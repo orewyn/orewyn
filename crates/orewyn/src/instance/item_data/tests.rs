@@ -25,6 +25,7 @@ fn every_recipe_type_is_built_or_listed() {
         .collect();
     // Loading fails on a type that is neither built nor listed.
     let recipes = load(data, &ids).unwrap().recipes.clone();
+    assert!(recipes.smithing.len() > 1);
     let count = |kind: &str| {
         let dir = version.join("data/minecraft/recipe");
         let files = std::fs::read_dir(dir).unwrap();

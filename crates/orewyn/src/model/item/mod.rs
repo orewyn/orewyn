@@ -26,8 +26,8 @@ pub use container::{
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
-pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};
-pub use station::{Cut, Made, SpecialRecipe};
+pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
+pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
 pub use window::{ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Window};
 
@@ -78,6 +78,9 @@ pub struct ItemKind {
     /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
     #[serde(default)]
     pub dye: Option<u8>,
+    /// The `provides_trim_material` component: the trim that it gives at a smithing table.
+    #[serde(default)]
+    pub trim_material: Option<String>,
     /// The `food` component.
     #[serde(default)]
     pub food: Option<Food>,
@@ -101,6 +104,7 @@ impl ItemKind {
             fuel: 0,
             compost: 0,
             dye: None,
+            trim_material: None,
             food: None,
             remainder: None,
         }
@@ -215,6 +219,8 @@ pub struct ItemData {
     pub table: ItemTable,
     /// The recipes.
     pub recipes: Recipes,
+    /// Where plugins change the recipes; `None` where they cannot.
+    pub edits: Option<Arc<dyn RecipeEdits>>,
     /// The painting variants that a placed painting can have, in name order.
     pub paintings: Vec<PaintingKind>,
     /// How block entities keep items; `None` where no storage does.

@@ -44,6 +44,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - 0.2.4 adds chat and commands: the events `orewyn:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `orewyn:player/command`, plugin commands declared in code with `#[orewyn::command]` ([ADR 0280](../adr/0280-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
 - 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0590](../adr/0590-world-time-in-vanillas-files.md)).
 - 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
+- `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
 - `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
@@ -112,7 +113,7 @@ network          = false
 cluster-services = ["player-data"]
 ```
 
-- roles: game, proxy, or both. Proxy plugins do routing, login checks and chat across the cluster.
+- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service.
 - permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
 - A plugin repository and signing come after v1.
 

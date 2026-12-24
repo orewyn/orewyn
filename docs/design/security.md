@@ -62,6 +62,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
+- **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 

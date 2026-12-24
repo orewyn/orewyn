@@ -17,6 +17,19 @@ fn text(res: &Resolution, field: &str) -> Option<Text> {
         })
 }
 
+/// An accepted login, with the instance that a decision named, if one did.
+fn allowed(work: &Work) -> LoginDecision {
+    let named = work
+        .resolution
+        .fields
+        .iter()
+        .find(|f| f.field == "instance");
+    match named.and_then(|f| f.values.first()) {
+        Some(Datum::Str(name)) => LoginDecision::Route(name.clone()),
+        _ => LoginDecision::Allow,
+    }
+}
+
 /// The server list fields that decisions set.
 fn status(res: &Resolution) -> StatusDecision {
     let mut d = StatusDecision::default();
@@ -92,10 +105,12 @@ impl State {
                 let _ = tx.send(decision);
             }
             Reply::Login(tx) => {
-                let d = refusal(&core, work).map_or(LoginDecision::Allow, LoginDecision::Refuse);
+                let d = refusal(&core, work).map_or_else(|| allowed(work), LoginDecision::Refuse);
                 self.tee(|| format!("login {d:?}"));
                 // An accepted login that nobody waits for would keep its place.
-                if let (Err(LoginDecision::Allow), Body::Login(l)) = (tx.send(d), &core.body) {
+                if let (Err(LoginDecision::Allow | LoginDecision::Route(_)), Body::Login(l)) =
+                    (tx.send(d), &core.body)
+                {
                     self.places.unanswered.push(l.profile.uuid);
                 }
             }

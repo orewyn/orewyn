@@ -35,7 +35,7 @@ server-links = { bug-report = "https://example.com/bugs", "Our Discord" = "https
 enable-code-of-conduct = true
 ```
 
-The links show in the pause menu. The labels `bug-report`, `community-guidelines`, `support`, `status`, `feedback`, `community`, `website`, `forums`, `news` and `announcements` are shown in the player's language; any other label is shown as written.
+The links show in the pause menu. The labels `bug-report`, `community-guidelines`, `support`, `status`, `feedback`, `community`, `website`, `forums`, `news` and `announcements` are shown in the player's language; any other label is shown as written. A plugin can show [other links to one player or everyone](plugins.md) while they play.
 
 With the code of conduct on, write it as plain text in `codeofconduct/<language>.txt`, such as `en_us.txt` and `de_de.txt` (`join.code-of-conduct-dir` names the folder). A player gets the text of their language, else `en_us`, else the first file, and is let in after they accept it. They have `join.code-of-conduct-timeout-ms` to do so. Restart after a change to the files.
 

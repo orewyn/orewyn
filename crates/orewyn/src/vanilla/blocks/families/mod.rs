@@ -6,7 +6,7 @@ mod bed;
 mod bell;
 pub(crate) mod cake;
 pub(crate) mod cauldron;
-mod chest;
+pub(crate) mod chest;
 pub(crate) mod composter;
 mod connect;
 mod door;

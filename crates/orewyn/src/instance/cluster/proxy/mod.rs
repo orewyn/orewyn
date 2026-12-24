@@ -6,6 +6,7 @@ mod front;
 #[cfg(not(feature = "java"))]
 #[path = "no_front.rs"]
 mod front;
+mod plugins;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -24,6 +25,7 @@ use super::protocol::{VERSION, Voucher};
 use crate::config::{Cluster, Config};
 use crate::model::{EdgeLink, edge_channel};
 use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
+use crate::plugin::host::{Host, LoadReport};
 
 /// The first and the longest wait before a game instance is dialled again.
 const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_secs(10));
@@ -46,10 +48,12 @@ pub struct Proxy {
     channels: Channels,
     shutdown: CancellationToken,
     tasks: TaskTracker,
+    /// The plugins of the role `proxy`.
+    host: Host,
 }
 
 impl Proxy {
-    /// Loads the certificate, opens the game port and starts to dial the game
+    /// Loads the certificate and the plugins of the role `proxy`, opens the game port and starts to dial the game
     /// instances. A game instance that is down is dialled again until it is up.
     /// A new player goes to the first linked game instance by name; while none
     /// is linked, their connections are closed.
@@ -72,6 +76,8 @@ impl Proxy {
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
         let front = Arc::new(Front::prepare(config)?);
+        let (host, plugins) = crate::instance::running::off_the_runtime(|| plugins::start(config))?;
+        front.plugins(plugins);
         let (addr, accept) = front.listen().await?;
         let (set, linked) = watch::channel(BTreeSet::new());
         let shutdown = CancellationToken::new();
@@ -99,7 +105,14 @@ impl Proxy {
             channels,
             shutdown,
             tasks,
+            host,
         })
+    }
+
+    /// Which plugins loaded and which did not.
+    #[must_use]
+    pub fn load_report(&self) -> &LoadReport {
+        self.host.report()
     }
 
     /// The bound game port.
@@ -138,6 +151,7 @@ impl Proxy {
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
+        self.host.shutdown();
     }
 }
 

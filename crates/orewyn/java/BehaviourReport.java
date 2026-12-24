@@ -110,6 +110,8 @@ public final class BehaviourReport {
             .append(named("block.cake.add_candle", SoundEvents.CAKE_ADD_CANDLE))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
             .append(signalSounds())
+            .append(named("item.honeycomb.wax_on", SoundEvents.HONEYCOMB_WAX_ON.value()))
+            .append(named("block.respawn_anchor.charge", SoundEvents.RESPAWN_ANCHOR_CHARGE))
             .append(named("block.tripwire.attach", SoundEvents.TRIPWIRE_ATTACH))
             .append(named("block.tripwire.detach", SoundEvents.TRIPWIRE_DETACH))
             .append(named("block.tripwire.click_on", SoundEvents.TRIPWIRE_CLICK_ON))

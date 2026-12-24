@@ -28,7 +28,8 @@ pub(crate) struct RawField {
 pub(crate) struct RawEvent {
     #[serde(default)]
     world: bool,
-    #[serde(default = "both_roles")]
+    /// Empty: the file's `roles`, or both.
+    #[serde(default)]
     roles: Vec<Role>,
     #[serde(default)]
     stages: Vec<String>,
@@ -50,6 +51,9 @@ struct RawContract {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawFile {
+    /// The roles of each event that names none.
+    #[serde(default)]
+    roles: Vec<Role>,
     #[serde(default)]
     event: BTreeMap<String, RawEvent>,
     #[serde(default)]
@@ -74,7 +78,10 @@ pub struct Sidecar {
 pub fn parse_sidecar(text: &str) -> Result<Sidecar, String> {
     let raw: RawFile = toml::from_str(text).map_err(|e| e.to_string())?;
     let mut out = Sidecar::default();
-    for (id, ev) in raw.event {
+    for (id, mut ev) in raw.event {
+        if ev.roles.is_empty() {
+            ev.roles.clone_from(&raw.roles);
+        }
         out.events.push(build_event(&id, ev)?);
     }
     for (contract, c) in raw.contract {
@@ -103,7 +110,11 @@ pub(crate) fn build_event(id: &str, ev: RawEvent) -> Result<EventDef, String> {
     }
     Ok(EventDef {
         id: id.to_owned(),
-        roles: ev.roles,
+        roles: if ev.roles.is_empty() {
+            both_roles()
+        } else {
+            ev.roles
+        },
         world: ev.world,
         fields,
         stages: ev.stages,

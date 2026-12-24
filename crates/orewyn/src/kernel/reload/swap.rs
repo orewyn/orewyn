@@ -49,17 +49,21 @@ impl State {
         for (id, world, region, from, entries) in parked {
             self.parked.insert((id, world, region), (from, entries));
         }
-        // The new code edits the loot tables again, without what the old code did.
-        if let Some(book) = self.worlds.loot_book() {
-            for change in &changes {
-                let id = match change {
-                    Change::Replace { manifest, .. } => &manifest.id,
-                    Change::Remove(id) | Change::Rescope { id, .. } | Change::Add { id, .. } => id,
-                };
+        // The new code edits the loot tables and recipes again, without what the old code did.
+        let book = self.worlds.loot_book();
+        for change in &changes {
+            let id = match change {
+                Change::Replace { manifest, .. } => &manifest.id,
+                Change::Remove(id) | Change::Rescope { id, .. } | Change::Add { id, .. } => id,
+            };
+            if let Some(book) = &book {
                 book.forget(id.as_str());
             }
-            self.loot_load = true;
+            if let Some(edits) = &self.inventories.data.edits {
+                edits.forget(id.as_str());
+            }
         }
+        self.data_load = true;
         for change in changes {
             match change {
                 Change::Replace {
@@ -107,6 +111,7 @@ impl State {
         self.world_plugins.retain(|w| &w.manifest.id != id);
         self.registry.remove_plugin(id.as_str());
         self.drop_npcs(id.as_str());
+        self.drop_links(id.as_str());
         self.drop_entities_of(id.as_str());
         self.trap_totals.remove(id);
         tracing::info!(plugin = %id, "plugin removed by a reload");

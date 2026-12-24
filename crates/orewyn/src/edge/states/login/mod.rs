@@ -4,11 +4,13 @@
 mod cookies;
 mod forwarded;
 mod online;
+mod refusal;
+mod route;
 pub(crate) mod slot;
 
 use std::net::IpAddr;
+use std::sync::Arc;
 
-use crate::model::access::Refusal;
 use crate::model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
 use crate::net::Admission;
 use crate::net::auth::session::Profile;
@@ -17,20 +19,19 @@ use crate::protocol::generated::login::Serverbound;
 use crate::protocol::generated::login::clientbound::{
     LoginDisconnect, LoginFinished, SetupCompression,
 };
-use crate::protocol::generated::types::{GameProfile, Intent, ProfileProperty};
-use crate::protocol::{
-    BoundedString, JsonText, PROTOCOL_VERSION, PrefixedVec, VERSION_NAME, VarInt, marker,
-};
+use crate::protocol::generated::types::{GameProfile, ProfileProperty};
+use crate::protocol::{BoundedString, JsonText, PrefixedVec, VarInt, marker};
 use serde_json::Value;
 
 use crate::edge::context::{Auth, EdgeContext};
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
-use crate::edge::text::{component, plain, translate};
+use crate::edge::text::{plain, translate};
 
 /// Flag of `login_finished`: turn on compression.
 const OPTION_COMPRESSION: i8 = 2;
 
+use refusal::{access_reason, refusal, refused};
 pub(crate) use slot::LoginSlot;
 
 /// A player who finished login.
@@ -43,6 +44,10 @@ pub(crate) struct LoggedIn {
     pub forwarded_ip: Option<IpAddr>,
     /// The player's place until play.
     pub slot: LoginSlot,
+    /// The edge of the game instance that serves the player from here on.
+    pub ctx: Arc<EdgeContext>,
+    /// The player's place on a proxy, until the connection ends.
+    pub place: Option<LoginSlot>,
 }
 
 /// Runs the login from the handshake to `login_acknowledged`.
@@ -51,7 +56,7 @@ pub(crate) async fn run(
     hello: &Intention,
     mut connection: ConnectionInfo,
     admission: Admission,
-    ctx: &EdgeContext,
+    ctx: &Arc<EdgeContext>,
 ) -> Result<LoggedIn, EdgeError> {
     if let Some(reason) = refusal(hello, admission, ctx) {
         return Err(disconnect(&mut io, reason).await);
@@ -102,57 +107,34 @@ pub(crate) async fn run(
     // The login event: plugins can refuse the player, and the kernel checks
     // the player limit. After the answer the player counts as logging in;
     // the edge ends that if the login does not reach play.
-    let cookies = cookies::ask(&mut io, ctx).await?;
-    let request = LoginRequest {
+    // A proxy's plugins check first and may pick the game instance, whose
+    // plugins check next.
+    let mut request = LoginRequest {
         profile: PlayerProfile {
             uuid: profile.id,
             name: profile.name.clone(),
         },
         connection,
-        cookies,
+        cookies: Vec::new(),
     };
+    let route::Routed { ctx, place } = route::pick(&mut io, ctx, &mut request).await?;
+    let wanted = ctx.link.wanted_cookies();
+    cookies::ask(&mut io, &ctx, &wanted, &mut request.cookies).await?;
+    // A game instance gets the cookies of its own plugins, not those of the proxy's.
+    request.cookies.retain(|(name, _)| wanted.contains(name));
     if let LoginDecision::Refuse(reason) = ctx.link.login(request).await {
-        tracing::info!(name = %profile.name, "login refused: {}", reason.to_plain());
-        return Err(disconnect(&mut io, component(&reason)).await);
+        return Err(refused(&mut io, &profile.name, &reason).await);
     }
     let slot = LoginSlot::new(&ctx.link, profile.id);
-    let (io, profile) = finish(io, profile, ctx).await?;
+    let (io, profile) = finish(io, profile, &ctx).await?;
     Ok(LoggedIn {
         io,
         profile,
         forwarded_ip,
         slot,
+        ctx,
+        place,
     })
-}
-
-/// Vanilla's message for a ban or the whitelist.
-fn access_reason(refused: Refusal) -> Value {
-    match refused {
-        Refusal::Banned(why) => translate("multiplayer.disconnect.banned.reason", &[&why]),
-        Refusal::BannedAddress(why) => {
-            translate("multiplayer.disconnect.banned_ip.reason", &[&why])
-        }
-        Refusal::NotWhitelisted => translate("multiplayer.disconnect.not_whitelisted", &[]),
-    }
-}
-
-/// Why the client may not log in, checked before hello as vanilla does.
-fn refusal(hello: &Intention, admission: Admission, ctx: &EdgeContext) -> Option<Value> {
-    if let Admission::Refused(reason) = admission {
-        return Some(plain(reason));
-    }
-    if hello.protocol_version.0 != PROTOCOL_VERSION {
-        let key = if hello.protocol_version.0 < 754 {
-            "multiplayer.disconnect.outdated_client"
-        } else {
-            "multiplayer.disconnect.incompatible"
-        };
-        return Some(translate(key, &[VERSION_NAME]));
-    }
-    if hello.intention == Intent::Transfer && !ctx.settings.access.live().accept_transfers() {
-        return Some(translate("multiplayer.disconnect.transfers_disabled", &[]));
-    }
-    None
 }
 
 /// Vanilla's rule: at most 16 characters, none of them space or control.

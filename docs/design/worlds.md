@@ -59,6 +59,12 @@ A click that changes the held item's components, such as washing in a cauldron, 
 
 A geyser of potent sulfur waits by scheduled block ticks, and the kernel looks for its gas around the players who stand in water ([ADR i0713](../adr/i0713-geysers-wait-by-block-ticks.md)). The client lifts its own player, so the instance sends it only the state and the block event.
 
+### Redstone ore
+
+Redstone ore and deepslate redstone ore light when a player hits them at the start of a survival dig, clicks them, or walks on them without sneaking, and a random tick puts them out. The touch is a live hook of `vanilla:redstone`, so with that plugin off they stay dark; the random tick is `vanilla:blocks` ([ADR i0684](../adr/i0684-redstone-ore-lights-through-the-live-hooks.md)).
+
+Not built: other entities that step on the ore, and a click with a held item that is no block also uses the item.
+
 ## Sounds and block effects
 
 Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.

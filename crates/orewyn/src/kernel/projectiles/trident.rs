@@ -39,6 +39,7 @@ impl State {
         let launch = Launch {
             kind: Thrown::Trident,
             look,
+            turn: 0.0,
             inherits: true,
             speed: SPEED,
             metadata: Vec::new(),
@@ -49,6 +50,7 @@ impl State {
                 shakes: 0,
                 spent: false,
                 crossbow: false,
+                enchanted: super::Enchanted::default(),
             }),
             sound: (1.0, |_| 1.0, SoundCategory::Player),
         };
@@ -87,6 +89,7 @@ impl State {
                 kind: "trident",
                 amount: DAMAGE,
                 knocks_back: false,
+                shove: None,
             };
             self.projectile_hit(target, &hit);
         }

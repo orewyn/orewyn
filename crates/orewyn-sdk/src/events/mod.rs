@@ -30,10 +30,12 @@ mod damage;
 mod decisions;
 mod dialog;
 mod interaction;
+mod login;
 mod loot;
 mod player;
 mod portal;
 mod raised;
+mod recipe;
 mod status;
 mod world_events;
 
@@ -64,6 +66,7 @@ pub use player::{
 };
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
+pub use recipe::RecipeLoad;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind};

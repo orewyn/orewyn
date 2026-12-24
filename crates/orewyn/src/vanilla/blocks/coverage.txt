@@ -72,7 +72,7 @@ CoralBlock plain 0.5.2 its own shapes and uses
 CoralFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
 CoralPlantBlock plain 0.5.2 its own shapes and uses
 CoralWallFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
-CrafterBlock plain 0.4.1 opening
+CrafterBlock CrafterBlock
 CraftingTableBlock plain
 CreakingHeartBlock plain 0.5.2 its own shapes and uses
 CropBlock CropBlock
@@ -176,7 +176,7 @@ PoweredRailBlock BaseRailBlock
 PressurePlateBlock BasePressurePlateBlock
 PumpkinBlock plain
 RailBlock BaseRailBlock
-RedStoneOreBlock plain 0.5.2 lighting up when touched
+RedStoneOreBlock plain
 RedstoneLampBlock plain
 RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock

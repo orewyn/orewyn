@@ -73,6 +73,8 @@ A dropped item and an experience orb are entities with what they hold, their age
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
 
+Plugins add recipes and remove vanilla ones; the instance then reads the recipes again with every plugin's edits and swaps them in ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)). The smithing table does `smithing_transform`: the base becomes the result and keeps its damage and components. `smithing_trim` sets the base's `trim` component to the recipe's pattern and the material that the addition's `provides_trim_material` component names; a base that has that trim already gives no result. Plugins can remove trim recipes and cannot add them.
+
 ## The recipe book
 
 A player's recipe book is beside the items: the unlocked recipes, those not looked at yet, and whether each of the four books is open and filtering. The instance keeps it in the player data as vanilla's `recipeBook` compound, and keeps the names that it cannot show ([ADR i0254](../adr/i0254-the-recipe-book.md)).

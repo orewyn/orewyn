@@ -50,6 +50,11 @@ impl Front {
         })
     }
 
+    /// Sends each login to the kernel of the proxy's own plugins first.
+    pub(super) fn plugins(&self, link: EdgeLink) {
+        self.shared.set_proxy(link);
+    }
+
     /// Opens the game port.
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
         let shared = Arc::clone(&self.shared);
