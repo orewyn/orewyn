@@ -74,9 +74,9 @@ impl TerrainGenerator {
         &self,
         (cx, cz): (i32, i32),
     ) -> Vec<Arc<str>> {
-        // What fails here fails again, with its error, when the chunk takes its blender.
+        // What fails in the blender fails again, with its error, when the chunk takes it.
         let blend = self.blend.as_ref();
-        let old = blend.and_then(|b| Some((b, b.old.chunk((cx, cz)).ok()??)));
+        let old = blend.and_then(|b| Some((b, b.old.chunk((cx, cz))?)));
         if let Some((blend, old)) = old {
             return quarts(old.chunk.dimension)
                 .map(|(x, y, z)| {

@@ -1,7 +1,7 @@
 //! Reading the chunks of an older version, which new terrain blends with.
 
 use orewyn_shared::world::provider::OldChunk;
-use orewyn_shared::world::{ChunkPos, Status};
+use orewyn_shared::world::{ChunkPos, Dimension, Status};
 
 use super::Open;
 use crate::storage::anvil::error::AnvilError;
@@ -41,12 +41,26 @@ impl Open {
         if chunk.status < Status::Features {
             return Ok(None);
         }
+        let (min_section, max_section) = sections(&data, chunk.dimension)?;
         Ok(Some(OldChunk {
             chunk,
-            min_section: int(&data, "min_section")?,
-            max_section: int(&data, "max_section")?,
+            min_section,
+            max_section,
             heights: heights(&data),
         }))
+    }
+}
+
+/// The sections of the old terrain, which must lie in the dimension: a file can say anything.
+fn sections(data: &NbtCompound, extent: Dimension) -> Result<(i32, i32), AnvilError> {
+    let (min, max) = (int(data, "min_section")?, int(data, "max_section")?);
+    let (lowest, top) = (extent.min_y >> 4, (extent.min_y + extent.height) >> 4);
+    if lowest <= min && min < max && max <= top {
+        Ok((min, max))
+    } else {
+        Err(AnvilError::Invalid(format!(
+            "blending_data: sections {min} to {max} are outside the world"
+        )))
     }
 }
 

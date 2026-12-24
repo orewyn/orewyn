@@ -47,7 +47,7 @@ impl VanillaGenerator {
     /// Makes the generator that serves `world` blend with the old chunks in `storage`.
     /// Only the overworld has old terrain to blend with.
     pub(super) fn blend(&self, world: &WorldCtx, storage: Arc<dyn WorldStorage>) {
-        if self.stem.id != Stem::OVERWORLD.id {
+        if self.stem.id != Stem::OVERWORLD.id || !storage.may_hold_old_chunks(&world.world) {
             return;
         }
         let old = OldTerrain::new(storage, world.world.clone(), &self.dir, self.biomes.clone());
@@ -58,8 +58,8 @@ impl VanillaGenerator {
     }
 
     /// The old chunk at `pos` in the world that this generator blends with.
-    pub(super) fn old_chunk(&self, pos: (i32, i32)) -> Result<Option<Arc<OldChunk>>, String> {
-        self.old.as_ref().map_or(Ok(None), |old| old.chunk(pos))
+    pub(super) fn old_chunk(&self, pos: (i32, i32)) -> Option<Arc<OldChunk>> {
+        self.old.as_ref()?.chunk(pos)
     }
 
     /// Says which block, biome or structure set of `preset` does not exist, so that a typing

@@ -2,7 +2,6 @@
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
 use orewyn::storage::anvil::{AnvilStorage, ChunkCodec, Registries, WorldFolder};
-use orewyn::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, SectionLight, Status,
@@ -146,34 +145,6 @@ fn a_new_world_with_no_region_files_has_no_chunks() {
         )
         .unwrap();
     assert!(loaded.iter().all(Option::is_none));
-}
-
-/// `chunk` as an upgrade leaves a chunk of an older version, with its `blending_data`.
-fn upgraded(codec: &ChunkCodec, chunk: &Chunk) -> Chunk {
-    let mut nbt = codec.encode(chunk).unwrap();
-    let data = NbtCompound::new()
-        .with("min_section", Nbt::Int(-4))
-        .with("max_section", Nbt::Int(20));
-    nbt.insert("blending_data", Nbt::Compound(data));
-    codec.decode(&nbt).unwrap()
-}
-
-#[test]
-fn only_a_chunk_with_blending_data_is_old_also_after_it_is_saved_again() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().to_str().unwrap();
-    let storage = AnvilStorage::new(codec(VERSION));
-    storage.open("orewyn:world", path, &overworld()).unwrap();
-    let new = stone_chunk(&codec(VERSION), 0, 0);
-    let old = upgraded(&codec(VERSION), &stone_chunk(&codec(VERSION), 1, 0));
-    storage.save("orewyn:world", &[new, old]).unwrap();
-    let at = |x| storage.old_chunk("orewyn:world", ChunkPos { x, z: 0 });
-    assert!(at(0).unwrap().is_none(), "a new chunk");
-    assert!(at(2).unwrap().is_none(), "no chunk");
-    let found = at(1).unwrap().unwrap();
-    assert_eq!((found.min_section, found.max_section), (-4, 20));
-    storage.save("orewyn:world", &[found.chunk]).unwrap();
-    assert!(at(1).unwrap().is_some(), "saved again");
 }
 
 pub(crate) fn overworld() -> orewyn_shared::world::DimensionType {

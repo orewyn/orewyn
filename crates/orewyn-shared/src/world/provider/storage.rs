@@ -59,6 +59,12 @@ pub trait WorldStorage: Send + Sync {
     /// Returns a message if a chunk cannot be read, for example one of another `DataVersion`.
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String>;
 
+    /// Whether `world`, which is open, may hold chunks that
+    /// [`old_chunk`](Self::old_chunk) returns. A generator does not blend where it may not.
+    fn may_hold_old_chunks(&self, _world: &str) -> bool {
+        false
+    }
+
     /// The stored chunk at `pos` if an older version generated it. The default is that
     /// the storage holds no old chunks.
     ///

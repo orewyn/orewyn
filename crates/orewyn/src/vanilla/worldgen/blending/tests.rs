@@ -1,3 +1,11 @@
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use orewyn_shared::world::codec::WorldMeta;
+use orewyn_shared::world::provider::{OldChunk, WorldStorage};
+use orewyn_shared::world::{BiomeRegistry, Chunk, ChunkPos, DimensionType};
+
+use super::OldTerrain;
 use super::data::cell;
 use super::order::iteration_order;
 
@@ -26,4 +34,43 @@ fn old_chunks_come_in_the_order_of_vanillas_map() {
     assert_eq!(iteration_order(&[]), Vec::<usize>::new());
     // The zero key comes first.
     assert_eq!(iteration_order(&[(1, 0), (0, 0)])[0], 1);
+}
+
+/// A storage whose old chunks cannot be read.
+#[derive(Default)]
+struct Broken(AtomicUsize);
+
+impl WorldStorage for Broken {
+    fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {
+        Ok(WorldMeta::default())
+    }
+
+    fn load(&self, _: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        Ok(chunks.iter().map(|_| None).collect())
+    }
+
+    fn old_chunk(&self, _: &str, _: ChunkPos) -> Result<Option<OldChunk>, String> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        Err("broken".to_owned())
+    }
+
+    fn save(&self, _: &str, _: &[Chunk]) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn close(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_chunk_that_cannot_be_read_counts_as_new_and_is_asked_for_once() {
+    let storage = Arc::new(Broken::default());
+    let shared = Arc::clone(&storage);
+    let as_storage: Arc<dyn WorldStorage> = shared;
+    let biomes = BiomeRegistry::new(Vec::<String>::new());
+    let old = OldTerrain::new(as_storage, "world".to_owned(), "".as_ref(), biomes);
+    assert!(old.chunk((0, 0)).is_none());
+    assert!(old.data((0, 0)).is_ok_and(|data| data.is_none()));
+    assert_eq!(storage.0.load(Ordering::Relaxed), 1);
 }

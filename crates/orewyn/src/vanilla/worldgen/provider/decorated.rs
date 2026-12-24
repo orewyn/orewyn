@@ -60,7 +60,7 @@ impl VanillaGenerator {
         structures: bool,
         pos: (i32, i32),
     ) -> Result<ChunkData, String> {
-        if let Some(old) = self.old_chunk(pos)? {
+        if let Some(old) = self.old_chunk(pos) {
             return Ok(local.world.borrow().stored(&old.chunk));
         }
         let key = (local.seed, structures, pos);
@@ -142,7 +142,7 @@ impl VanillaGenerator {
     ) -> Result<Arc<Decoration>, String> {
         let key = (local.seed, structures, pos);
         self.decorations.get_or_make(key, || {
-            if self.old_chunk(pos)?.is_some() {
+            if self.old_chunk(pos).is_some() {
                 return Ok(Decoration::none());
             }
             let earlier = self.decorations(local, structures, order::before(pos))?;

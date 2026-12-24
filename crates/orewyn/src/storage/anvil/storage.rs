@@ -108,6 +108,14 @@ impl WorldStorage for AnvilStorage {
         Ok(out)
     }
 
+    // ponytail: every world with stored chunks may hold old ones, since a chunk that vanilla
+    // upgraded and saved looks current in all but its `blending_data`. Upgrade path: record
+    // at the first open whether any stored chunk has it.
+    fn may_hold_old_chunks(&self, world: &str) -> bool {
+        self.world(world)
+            .is_ok_and(|open| !lock(&open).regions.is_empty())
+    }
+
     fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
         let open = self.world(world)?;
         let mut open = lock(&open);

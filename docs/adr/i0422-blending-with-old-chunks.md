@@ -18,6 +18,9 @@ orewyn's generator takes a chunk from `empty` to `features` in one step with no 
 
 - Terrain next to an upgraded world matches vanilla's in every block and biome, which `anvil_blending_parity` checks.
 - A generator now reads the storage, so its output depends on the old chunks there. It stays the same on any worker, since a stored old chunk is not generated again.
+- A chunk that cannot be read for blending is logged and counts as new, so one broken chunk fails alone.
+- `blending_data` is read from world files, so its sections must lie in the dimension, or the chunk is refused (the [six questions](../design/security.md#before-you-merge-a-change): the input is bounded by that check and by the chunk size limit of the Anvil reader; the caches hold 512 old chunks and 131,072 positions; it adds no listener, key or packet).
+- A world with no region file when it opens does not blend and pays nothing.
 - A world with a storage looks up the chunks within 7 chunks of each chunk that it generates, once each.
 - Not as vanilla:
   - A chunk that the old version left half made is generated again, and blends with nothing of its own; vanilla keeps its terrain and counts it as old.
