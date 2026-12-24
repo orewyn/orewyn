@@ -45,6 +45,10 @@ A failed scope or reload test writes two recordings to `target/replays/`. Play o
 
 `the declaration is wrong` means the scope promise is false (see `orewyn-scopes`). `the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `restore` failed, and the reason follows (see `orewyn-reload`).
 
+## Find a slow plugin
+
+On a running instance, `profiler start` and later `profiler stop` in the console list each plugin's time, calls, memory and traps, the dearest first: see the [operations guide](../../docs/guides/operations.md#plugin-profiler).
+
 ## Does not cover
 
 Writing the plugin: `orewyn-extension`. Docs: [testing guide](../../docs/guides/sdk/testing.md).

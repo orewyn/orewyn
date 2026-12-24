@@ -218,7 +218,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         pending_events: Vec::new(),
         data_load: true,
         inboxes: BTreeMap::new(),
-        trap_totals: BTreeMap::new(),
+        diagnostics: crate::kernel::profiler::Diagnostics::default(),
         tick: 0,
         cfg: parts.config,
         stats: Arc::clone(stats),

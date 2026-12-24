@@ -13,7 +13,7 @@ use crate::plugin::host::bindings::Extension;
 use crate::plugin::host::byte_calls;
 use crate::plugin::host::clock::{Clock, Running};
 use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
-use crate::plugin::host::ctx::{Caller, Ctx};
+use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::val::{from_result_val, to_val};
 
 /// What every copy of one plugin ID shares.
@@ -61,10 +61,12 @@ impl Copy {
         let mut store = Store::new(
             &shared.engine,
             Ctx {
-                limits: StoreLimitsBuilder::new()
-                    .memory_size((limits.memory_mib as usize) << 20)
-                    .trap_on_grow_failure(true)
-                    .build(),
+                limits: MemoryLimits::new(
+                    StoreLimitsBuilder::new()
+                        .memory_size((limits.memory_mib as usize) << 20)
+                        .trap_on_grow_failure(true)
+                        .build(),
+                ),
                 overrun: false,
                 deciding: false,
                 queued: 0,

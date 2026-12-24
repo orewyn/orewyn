@@ -25,6 +25,7 @@ mod lookup;
 mod moderation;
 mod players;
 mod pregenerate;
+mod profiler;
 mod recipes;
 mod selector;
 mod source;
