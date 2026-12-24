@@ -18,6 +18,7 @@ impl Control {
         }
         display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
         self.chunks.fakes.clear();
+        self.others.end_outlines(io, &mut self.board).await?;
         // The next instance sends only the links that its config has.
         self.clear_links(io).await?;
         let none = crate::model::Text::plain("");

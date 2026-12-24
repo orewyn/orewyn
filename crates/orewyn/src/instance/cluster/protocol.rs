@@ -30,7 +30,7 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(4);
+pub const VERSION: Version = Version(5);
 
 /// The first version with [`ToProxy::Player`] and [`ToProxy::PlayerGone`].
 pub(crate) const OTHER_PROXIES: Version = Version(4);
@@ -41,11 +41,15 @@ const SYSTEM_MESSAGES: Version = Version(2);
 /// The first version with [`PlayerCommand::Vanished`].
 const VANISHED: Version = Version(3);
 
+/// The first version with [`PlayerCommand::Outline`].
+const OUTLINES: Version = Version(5);
+
 /// Whether a proxy on a link of `version` can read `command`.
 pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
     let since = match command {
         PlayerCommand::SystemMessage { .. } => SYSTEM_MESSAGES,
         PlayerCommand::Vanished(_) => VANISHED,
+        PlayerCommand::Outline(..) => OUTLINES,
         _ => return true,
     };
     version >= since

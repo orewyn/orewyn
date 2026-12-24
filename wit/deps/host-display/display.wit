@@ -234,4 +234,20 @@ interface write {
   /// them away with any higher stage. `at` is one position of 12 bytes. The client
   /// drops them after 20 seconds, so send them again to keep them.
   block-crack: func(player: player-handle, at: list<u8>, stage: u8) -> result<_, string>;
+
+  /// Outlines the player with a glow for one viewer, in one of the 16 chat colours,
+  /// such as `red`. A later call changes the colour. Among plugins the last call wins.
+  /// The player's own glowing effect and team stay as they are, but for the colour of
+  /// its name, which the client takes from the same place.
+  outline-player: func(viewer: player-handle, player: player-handle, color: string) -> result<_, string>;
+
+  /// Ends the outline for one viewer, also one given to everyone.
+  clear-player-outline: func(viewer: player-handle, player: player-handle) -> result<_, string>;
+
+  /// Outlines the player for everyone, also those who join later; it replaces what
+  /// this plugin said for single viewers.
+  outline-player-for-all: func(player: player-handle, color: string) -> result<_, string>;
+
+  /// Ends all outlines that this plugin gave the player.
+  clear-player-outline-for-all: func(player: player-handle) -> result<_, string>;
 }
