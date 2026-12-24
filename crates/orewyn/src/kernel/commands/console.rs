@@ -30,8 +30,8 @@ struct Waiting {
 #[derive(Default)]
 pub(crate) struct Consoles {
     next: u32,
-    /// The events to raise in this tick.
-    raise: Vec<New>,
+    /// The commands to raise in this tick, each with its name.
+    raise: Vec<(String, ConsoleCommand)>,
     waiting: Vec<Waiting>,
     /// Whether the line that just ran queued a command.
     queued: bool,
@@ -53,11 +53,16 @@ impl State {
         let owns = |m: &crate::plugin::Manifest| m.commands.contains_key(name);
         let default = self.worlds.default_world();
         let mut copies = self.slots.iter().filter(|s| s.on && owns(&s.manifest));
-        let whole = copies
-            .clone()
-            .any(|s| s.region.is_none() && s.sees(default));
-        if whole {
-            return Some((default.to_owned(), None));
+        // A copy of no world of its own, as at instance scope: the default world, or
+        // else the first world that the plugin is enabled in.
+        let mut unbound = copies.clone().filter(|s| s.world.is_none());
+        if let Some(slot) = unbound.next() {
+            let world = if slot.sees(default) {
+                default.to_owned()
+            } else {
+                self.worlds.list().into_iter().find(|w| slot.sees(w))?
+            };
+            return Some((world, None));
         }
         let first = copies
             .clone()
@@ -85,22 +90,14 @@ impl State {
             return Err(format!("The command {name} needs a player"));
         }
         let call = self.call_of(by, spec, i)?;
-        let (world, region) = self
-            .console_place(name)
-            .ok_or_else(|| format!("The plugin of {name} does not run now"))?;
         self.consoles.next = self.consoles.next.wrapping_add(1);
         let console = self.consoles.next;
-        self.consoles.raise.push(New {
-            event: COMMAND.to_owned(),
-            world,
-            region,
-            body: Body::Console(ConsoleCommand {
-                console,
-                line: line.strip_prefix('/').unwrap_or(line).to_owned(),
-                call,
-            }),
-            reply: None,
-        });
+        let command = ConsoleCommand {
+            console,
+            line: line.strip_prefix('/').unwrap_or(line).to_owned(),
+            call,
+        };
+        self.consoles.raise.push((name.clone(), command));
         self.consoles.waiting.push(Waiting {
             console,
             said: String::new(),
@@ -128,9 +125,26 @@ impl State {
         None
     }
 
-    /// The events of the commands queued since the last tick.
+    /// The events of the commands queued since the last tick. Called after the region
+    /// map of this tick is made, so that each goes to a copy that runs.
     pub(crate) fn console_events(&mut self) -> Vec<New> {
-        std::mem::take(&mut self.consoles.raise)
+        let mut events = Vec::new();
+        for (name, command) in std::mem::take(&mut self.consoles.raise) {
+            let Some((world, region)) = self.console_place(&name) else {
+                let why = format!("The plugin of {name} does not run now");
+                self.console_said(command.console, &why);
+                self.console_done(command.console, false);
+                continue;
+            };
+            events.push(New {
+                event: COMMAND.to_owned(),
+                world,
+                region,
+                body: Body::Console(command),
+                reply: None,
+            });
+        }
+        events
     }
 
     /// Adds what a plugin said to a command; the log gets it too.

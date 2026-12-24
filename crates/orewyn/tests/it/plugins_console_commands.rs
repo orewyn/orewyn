@@ -50,3 +50,14 @@ async fn rcon_runs_a_plugin_command_and_reads_its_answer() {
         instance.shutdown().await;
     }
 }
+
+#[tokio::test]
+async fn a_plugin_outside_the_default_world_still_gets_the_command() {
+    let extra = format!("{TWO_WORLDS}{RCON}");
+    let dir = only("test:commands", "").set("test:commands", "worlds = [\"orewyn:arena\"]");
+    let instance = plugins::start(&dir, &extra).await;
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+    assert_eq!(admin.run("kit list").await, "list of kits");
+    instance.shutdown().await;
+}

@@ -71,7 +71,10 @@ pub struct Command<'a> {
     /// The line without its `/`.
     pub line: &'a str,
     /// What the answer to standard input or RCON goes to.
-    #[cfg_attr(not(orewyn_worlds), allow(dead_code, reason = "a world plugin reads it"))]
+    #[cfg_attr(
+        not(orewyn_worlds),
+        allow(dead_code, reason = "a world plugin reads it")
+    )]
     console: Option<u32>,
 }
 
