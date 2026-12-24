@@ -148,3 +148,22 @@ fn a_chunk_whose_last_entity_is_gone_leaves_no_entity_chunk() {
     storage.save(WORLD, &[chunk]).unwrap();
     assert_eq!(stored(dir.path()), None);
 }
+
+/// 1.17, which wrote the first entity files and is older than what orewyn upgrades.
+const TOO_OLD: i32 = 2730;
+
+#[test]
+fn an_entity_chunk_from_before_1_18_stays_as_it_is() {
+    let dir = world(&entry(TOO_OLD, unknown()));
+    let before = std::fs::read(entity_file(dir.path())).unwrap();
+    let storage = open(dir.path());
+    let mut chunk = storage.load(WORLD, &[HERE]).unwrap().remove(0).unwrap();
+    // A block fell through the chunk and landed: its list must not replace the old one.
+    chunk.falling = Some(Vec::new());
+    storage.save(WORLD, &[chunk]).unwrap();
+    let (jobs, _lock) = storage.upgrade_jobs(dir.path().to_str().unwrap()).unwrap();
+    for job in jobs {
+        job.run().unwrap();
+    }
+    assert_eq!(std::fs::read(entity_file(dir.path())).unwrap(), before);
+}

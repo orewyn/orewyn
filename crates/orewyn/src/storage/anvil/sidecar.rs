@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::protocol::{Nbt, NbtCompound};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::poi::Point;
-use orewyn_shared::world::provider::UPGRADE_ENTITIES;
+use orewyn_shared::world::provider::{UPGRADE_ENTITIES, UPGRADE_OLDEST};
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;
@@ -56,7 +56,9 @@ impl Sidecars {
         upgrade: Option<(&Upgrade, &Path)>,
     ) -> Result<(), AnvilError> {
         if let Some(mut entry) = self.entities.read_nbt(pos.x, pos.z)? {
-            let older = upgrade::data_version(&entry).filter(|v| *v < data_version);
+            // What is older than 1.18 has no steps and stays as it is.
+            let older = upgrade::data_version(&entry)
+                .filter(|v| (UPGRADE_OLDEST..data_version).contains(v));
             if let (Some(from), Some((upgrade, world))) = (older, upgrade) {
                 Backup::new(world, from).keep(&self.entities.file_path(pos.x, pos.z))?;
                 let what = format!("entity chunk ({}, {})", pos.x, pos.z);
@@ -87,8 +89,7 @@ impl Sidecars {
         let carried = chunk.remove(POI_KEY);
         let disk = self.poi.read_nbt(pos.x, pos.z)?;
         // An entry of another version is left alone: `join` did not give it to the chunk.
-        let other = |nbt: &NbtCompound| upgrade::data_version(nbt) != Some(data_version);
-        if disk.as_ref().is_some_and(other) {
+        if disk.as_ref().is_some_and(|nbt| is_other(nbt, data_version)) {
             return Ok(());
         }
         let stored = match carried {
@@ -118,7 +119,8 @@ impl Sidecars {
         }
     }
 
-    /// Stores the entity list of a chunk. A chunk with none is removed, as vanilla does.
+    /// Stores the entity list of a chunk. A chunk with none is removed, as vanilla does. An
+    /// entry of a version that `join` cannot give to the chunk is left alone.
     fn split_entities(
         &mut self,
         pos: ChunkPos,
@@ -126,10 +128,19 @@ impl Sidecars {
         value: Nbt,
         now: u32,
     ) -> Result<(), AnvilError> {
+        let disk = self.entities.read_nbt(pos.x, pos.z)?;
+        // ponytail: a block that falls through such a chunk is not saved there. Upgrade path:
+        // steps for the entity data before 1.18.
+        // An older entry that has steps was upgraded into the chunk, so it is replaced.
+        let joined = |nbt: &NbtCompound| {
+            upgrade::data_version(nbt).is_some_and(|v| (UPGRADE_OLDEST..=data_version).contains(&v))
+        };
+        if disk.as_ref().is_some_and(|nbt| !joined(nbt)) {
+            return Ok(());
+        }
         if matches!(&value, Nbt::List(list) if list.items().is_empty()) {
             return self.entities.delete_chunk(pos.x, pos.z);
         }
-        let disk = self.entities.read_nbt(pos.x, pos.z)?;
         let mut new = entry(disk.as_ref(), data_version, "Entities", value);
         new.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
         write_changed(&mut self.entities, pos, disk.as_ref(), &new, now)
@@ -150,6 +161,10 @@ impl Sidecars {
         }
         Ok(points.points().collect())
     }
+}
+
+fn is_other(entry: &NbtCompound, data_version: i32) -> bool {
+    upgrade::data_version(entry) != Some(data_version)
 }
 
 /// Moves the `from` of an entry of the current version into the chunk, as `to`.

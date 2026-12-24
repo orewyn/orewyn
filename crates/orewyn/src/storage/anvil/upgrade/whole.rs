@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use orewyn_shared::world::provider::{UPGRADE_CHUNK, UPGRADE_ENTITIES};
+use orewyn_shared::world::provider::{UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_OLDEST};
 
 use super::{Backup, Upgrade, data_version};
 use crate::storage::anvil::compression::Compression;
@@ -86,6 +86,10 @@ impl RegionJob {
             let Some(from) = data_version(&nbt).filter(|v| *v < self.current) else {
                 continue;
             };
+            // Entity chunks from before 1.18 lie beside newer terrain and stay as they are.
+            if from < UPGRADE_OLDEST && self.kind() == UPGRADE_ENTITIES {
+                continue;
+            }
             Backup::new(&self.world, from).keep(&self.file)?;
             let what = format!("chunk ({x}, {z}) of {}", self.file.display());
             let new = self.upgrade.apply(&what, self.kind(), from, &nbt)?;

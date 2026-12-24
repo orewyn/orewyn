@@ -20,7 +20,7 @@ pub(crate) use block_entities::util::list as nbt_list;
 pub use fixer::FixError;
 
 /// The oldest `DataVersion` that is upgraded: 1.18.
-pub const OLDEST: i32 = 2860;
+pub const OLDEST: i32 = orewyn_shared::world::provider::UPGRADE_OLDEST;
 
 /// Why an upgrade failed.
 #[derive(Debug, thiserror::Error)]
