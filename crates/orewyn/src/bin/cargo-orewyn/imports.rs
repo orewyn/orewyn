@@ -7,7 +7,7 @@ use orewyn::plugin::Manifest;
 use wasmparser::{Chunk, Parser, Payload};
 
 /// Each host contract with the permission that asks for it.
-const HOST_CONTRACTS: [(&str, &str); 24] = [
+const HOST_CONTRACTS: [(&str, &str); 25] = [
     ("host:log/log", "host:log/write"),
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),

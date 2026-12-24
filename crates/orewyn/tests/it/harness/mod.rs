@@ -4,7 +4,7 @@
 mod common;
 mod faults;
 mod images;
-mod scenarios;
 mod paths;
+mod scenarios;
 mod structures;
 mod timing;

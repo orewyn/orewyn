@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding is built (milestone 0.3.2, in part). Goals, brains, spawning and movement are not.
+Status: pathfinding and its host service for plugins are built (milestone 0.3.2, in part). Goals, brains, spawning and movement are not.
 
 ## Pathfinding
 
@@ -15,6 +15,18 @@ A native service in `orewyn::kernel::path` ([ADR 0219](../adr/0219-pathfinding-a
 
 Numbers are those of the 26.4.1 classes.
 
+### For plugins
+
+`host:paths/query` ([ADR i0204](../adr/i0204-plugins-ask-for-paths.md)): a plugin with the permission `host:paths/find` asks for many paths in one call and gets them in later ticks.
+
+| Limit | Value |
+|---|---|
+| Nodes visited by one world in a tick | 5,000, passed by less than one search |
+| Waiting queries of one plugin | 1,024; a call past that fails with `busy` |
+| Width and height | over 0, at most 4 |
+| Follow range | at most 64, so one search visits at most 1,024 nodes |
+| Fall, targets | at most 32 blocks, 1 to 8 |
+
 ### Parity with vanilla
 
 `cargo xtask path-record --accept-eula` builds each case of `crates/orewyn/tests/path/cases.json` in a vanilla server, spawns the mob and asks its navigation for a path (`java/PathOracle.java`). It commits `recording.json`: the blocks, what the mob is, and vanilla's answer. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
@@ -27,7 +39,7 @@ Not compared, because they are not ported: amphibious mobs, striders and the ran
 
 `cargo bench -p orewyn --bench path`, walkers on a 128 by 128 field with walls, target 10 blocks away, cache off, on a shared 4-core machine under load: 18 to 35 µs a request (about 29 visited nodes), 0.6 to 1.2 µs a node. The cost grows linearly from 100 to 10,000 requests; the spread between runs is larger than the difference between 1 and 4 workers on that machine. Vanilla was not measured.
 
-A budget of 5,000 nodes a tick is then 3 to 6 ms of one core. The default budget will be chosen with the mob benchmarks.
+The budget of 5,000 nodes a tick is then 3 to 6 ms of one core for each world. It is a constant until the mob benchmarks choose a default.
 
 ## Where the code of a mob lives
 

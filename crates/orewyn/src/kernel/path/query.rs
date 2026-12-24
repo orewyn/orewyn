@@ -26,12 +26,7 @@ fn inside([x, y, z]: [f64; 3]) -> bool {
 
 fn check(q: &PathQuery) -> Result<(), &'static str> {
     let size = |v: f32| v > 0.0 && v <= MAX_SIZE;
-    if !inside(q.feet)
-        || !q
-            .targets
-            .iter()
-            .all(|t| inside(t.map(f64::from)))
-    {
+    if !inside(q.feet) || !q.targets.iter().all(|t| inside(t.map(f64::from))) {
         return Err("a position is inside the world border");
     }
     if !size(q.width) || !size(q.height) {

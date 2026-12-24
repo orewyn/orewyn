@@ -104,7 +104,9 @@ impl State {
             if service.pending() > 0 {
                 // The shapes that the world's blocks fall on: vanilla's also where
                 // the moves of players are trusted.
-                let physics = chunks.get(world).and_then(|c| c.providers.physics.as_deref());
+                let physics = chunks
+                    .get(world)
+                    .and_then(|c| c.providers.physics.as_deref());
                 let found = worlds.with_path_world(world, physics, |ground| {
                     service.run(ground, pool, NODES_PER_TICK)
                 });

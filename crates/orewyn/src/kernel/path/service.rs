@@ -137,19 +137,16 @@ impl PathService {
             };
             self.waiting.remove(&entity);
             let key = key(&request);
-            match self.cache.get(&key) {
-                Some(hit) => {
-                    spent += 1;
-                    out.push(PathOutcome {
-                        entity,
-                        path: hit.path.clone(),
-                        work: 1,
-                    });
-                }
-                None => {
-                    worst += request.mover.max_visited();
-                    misses.push((key, request));
-                }
+            if let Some(hit) = self.cache.get(&key) {
+                spent += 1;
+                out.push(PathOutcome {
+                    entity,
+                    path: hit.path.clone(),
+                    work: 1,
+                });
+            } else {
+                worst += request.mover.max_visited();
+                misses.push((key, request));
             }
         }
         let found = self.search(world, pool, &misses);

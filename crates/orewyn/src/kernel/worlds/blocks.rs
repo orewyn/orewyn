@@ -67,7 +67,10 @@ impl Worlds {
         unloaded: &[ChunkPos],
     ) {
         let ready: Vec<_> = ready.into_iter().collect();
-        self.paths_changed(world, ready.iter().map(|c| c.pos).chain(unloaded.iter().copied()));
+        self.paths_changed(
+            world,
+            ready.iter().map(|c| c.pos).chain(unloaded.iter().copied()),
+        );
         let Ok(mut s) = self.chunks.write() else {
             return;
         };

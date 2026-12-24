@@ -95,7 +95,9 @@ impl Worlds {
     ) -> Result<u64, String> {
         let world = self.known(world)?;
         if bytes.len() > MAX_BYTES {
-            return Err(format!("the queries of one call are at most {MAX_BYTES} bytes"));
+            return Err(format!(
+                "the queries of one call are at most {MAX_BYTES} bytes"
+            ));
         }
         let queries: Vec<PathQuery> = db::decode(bytes).ok_or("the queries are not valid")?;
         let requests = queries
@@ -107,7 +109,9 @@ impl Worlds {
         }
         let mut books = self.paths.lock().map_err(|_| lock_err())?;
         if books.states.is_none() {
-            return Err("this instance has no path data: run `cargo xtask extract-data`".to_owned());
+            return Err(
+                "this instance has no path data: run `cargo xtask extract-data`".to_owned(),
+            );
         }
         let waiting = books.waiting.get(by.plugin).copied().unwrap_or_default();
         if waiting + requests.len() > MAX_WAITING_PATHS {
@@ -155,7 +159,11 @@ impl Worlds {
     /// Blocks of these chunks may have changed, so cached paths over them are old.
     pub(super) fn paths_changed(&self, world: &str, chunks: impl IntoIterator<Item = ChunkPos>) {
         if let Ok(mut books) = self.paths.lock() {
-            books.changed.entry(world.to_owned()).or_default().extend(chunks);
+            books
+                .changed
+                .entry(world.to_owned())
+                .or_default()
+                .extend(chunks);
         }
     }
 

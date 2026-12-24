@@ -169,3 +169,19 @@ mod tests {
         assert_eq!(decode(&encode(&answer)), Some(answer));
     }
 }
+
+#[cfg(test)]
+mod hostile {
+    use proptest::prelude::*;
+
+    use super::*;
+    use crate::world::db::decode;
+
+    proptest! {
+        #[test]
+        fn any_bytes_decode_without_a_panic(bytes in proptest::collection::vec(any::<u8>(), 0..256)) {
+            let _ = decode::<Vec<PathQuery>>(&bytes);
+            let _ = decode::<Vec<PathAnswer>>(&bytes);
+        }
+    }
+}
