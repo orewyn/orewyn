@@ -5,14 +5,15 @@
 use crate::model::{ClientAction, CombatCommand, DeathMessage, Hand, Hurt, MetadataValue, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
-    Animate, DamageEvent, EntityEvent, GameEvent, HurtAnimation, PlayerCombatKill, SetEntityMotion,
-    SetHealth, SystemChat,
+    AddEntityMotion, Animate, DamageEvent, EntityEvent, GameEvent, HurtAnimation, PlayerCombatKill,
+    SetEntityMotion, SetHealth, SystemChat,
 };
 use crate::protocol::generated::types::InteractionHand;
 use crate::protocol::{LpVec3, Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
 use super::control::Control;
 use super::entity::data;
+use super::explosion::explosion;
 use super::others::Others;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -114,6 +115,22 @@ impl Control {
             CombatCommand::Velocity([x, y, z]) => {
                 let movement = LpVec3::from_xyz(x, y, z);
                 io.send(&SetEntityMotion { id, movement }).await
+            }
+            CombatCommand::Explosion {
+                center,
+                radius,
+                blocks,
+                sound,
+            } => {
+                let blast = explosion(center, radius, blocks, sound);
+                io.send(&blast).await
+            }
+            CombatCommand::Impulse(push) => {
+                let impulse = AddEntityMotion {
+                    id: VarInt(self.entity_id),
+                    impulse: LpVec3::from_xyz(push[0], push[1], push[2]),
+                };
+                io.send(&impulse).await
             }
             CombatCommand::Hurt { hurt, yaw } => {
                 let cause = hurt.attacker.and_then(|a| self.others.shown_id(a));

@@ -3,6 +3,7 @@
 use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
 use orewyn_shared::world::behaviour::Pos;
 
+use super::WORN;
 use super::allowed::{Allowed, Ask};
 use super::click::{Board, Drag, Grid, Make, Slot};
 use super::container::Kind;
@@ -68,6 +69,10 @@ impl State {
             dragged: Vec::new(),
         };
         board.click(click, &mut inventory.drag);
+        if !creative && open.is_none() && self.takes_off_bound(&before, &board.slots) {
+            self.inventory(player).cursor = cursor;
+            return self.show_window(player);
+        }
         if let Some(refused) = self.held_back(player, click, allowed, &board) {
             self.inventory(player).cursor = cursor;
             if refused {
@@ -98,6 +103,14 @@ impl State {
             &slots,
             (spill, thrown),
         );
+    }
+
+    /// Whether a click on the own window takes off armour with the curse of binding.
+    fn takes_off_bound(&self, before: &[Slot], after: &[Slot]) -> bool {
+        let slots = before.iter().zip(after);
+        slots.skip(WORN.start).take(WORN.len()).any(|(was, is)| {
+            was.stack != is.stack && was.stack.as_ref().is_some_and(|s| self.binds(s))
+        })
     }
 
     /// Unlocks the recipe of what a click took from a crafting grid.

@@ -30,6 +30,10 @@ A region copy is dropped when its region merges with another, and a new one star
 
 A plugin that has memory state and no hooks fails at region scope in the harness. The `scoped` template avoids the problem: its only state is a component, which the host keeps.
 
+## Timers
+
+A [timer](events.md#timers) needs no hooks. At world scope it belongs to the world's copy. At region scope the region copies of a world share the timers, because players and entities move between regions: each copy is told when one is due, so act only when the player or entity of the name is in the copy (a query has it), and do nothing otherwise. Cancelling a name in one region cancels it for the world. Merges and splits change nothing. A timer about no one, such as a countdown, runs in every region copy, so tell the players of your query and they hear it once. A one-shot due while the world has no region copy, as with no players, waits for one; a repeat skips those ticks. Each new region copy runs `#[orewyn::start]`, so an `after` there starts its delay again for the whole world: schedule it on an event instead, or use `every`. Region copies do not see each other's calls of the same tick.
+
 ## Messages between copies
 
 `ctx.send_to_world(name, bytes)` and `ctx.send_to_region(key, bytes)` send bytes to another copy; the receiver gets them with a `#[orewyn::message]` method at the start of the next tick, in the order of the sender's world, region and sequence number. Needs `host:bus/send` and the `world-plugin` or `scoped-plugin` cargo feature of `orewyn`.

@@ -1,6 +1,7 @@
 //! The box of an entity, as blocks that entities matter to see it.
 
 use orewyn_shared::world::behaviour::{Pos, TouchBox};
+use orewyn_shared::world::physics::Aabb;
 
 /// An entity that reaches into a block.
 #[derive(Debug, Clone, Copy)]
@@ -12,9 +13,22 @@ pub(crate) struct Toucher {
     pub minecart: bool,
     /// The comparator signal of a minecart with slots.
     pub signal: Option<u8>,
+    /// An arrow or a trident, which holds wooden buttons down.
+    pub arrow: bool,
 }
 
 impl Toucher {
+    pub(crate) const fn arrow(body: Aabb) -> Self {
+        Self {
+            min: body.min,
+            max: body.max,
+            living: false,
+            minecart: false,
+            arrow: true,
+            signal: None,
+        }
+    }
+
     /// Whether it reaches into `area` of the block at `pos`; a touching face does not.
     pub(crate) fn reaches(&self, pos: Pos, area: TouchBox) -> bool {
         (0..3).all(|i| {

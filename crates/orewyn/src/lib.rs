@@ -8,6 +8,7 @@
 pub mod config;
 #[cfg(all(feature = "instance", feature = "java"))]
 pub mod edge;
+pub mod extraction;
 #[cfg(feature = "instance")]
 pub mod instance;
 #[cfg(feature = "instance")]

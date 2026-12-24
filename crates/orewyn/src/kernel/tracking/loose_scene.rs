@@ -1,4 +1,4 @@
-//! The falling blocks and minecarts in the scene, which live with their chunks and get their
+//! The falling blocks, primed TNT and minecarts in the scene, which live with their chunks and get their
 //! entity IDs here.
 
 use std::collections::BTreeMap;
@@ -19,9 +19,10 @@ impl State {
                 let id = self.tracking.falls.get(&key).copied();
                 let id = id.unwrap_or_else(|| self.store.reserve());
                 kept.insert(key, id);
-                let mut i = input(id, "falling_block", f.position);
-                i.velocity = [0.0, f.velocity, 0.0];
-                let source = Source::Fall(Fallers::uuid(world, number), f.state);
+                let uuid = Fallers::uuid(world, number);
+                let (kind, source) = Source::in_the_air(uuid, f.state, f.fuse);
+                let mut i = input(id, kind, f.position);
+                i.velocity = f.velocity;
                 scenes.entry(world.clone()).or_default().add(i, source);
             }
         }

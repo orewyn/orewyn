@@ -207,7 +207,7 @@ impl State {
         (mobs, bodies)
     }
 
-    fn add_natural(&mut self, world: &str, seed: u64, mob: &NewMob) {
+    pub(crate) fn add_natural(&mut self, world: &str, seed: u64, mob: &NewMob) {
         let Some(kind) = EntityKind::by_name(&mob.kind) else {
             return;
         };

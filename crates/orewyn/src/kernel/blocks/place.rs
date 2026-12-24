@@ -123,7 +123,17 @@ impl State {
         hotbar: u8,
         held: Option<&ItemStack>,
     ) -> Result<bool, String> {
-        if self.use_campfire(player, used.block, hotbar) {
+        let fuels = held.is_some_and(|i| i.kind.name == "minecraft:glowstone");
+        if self.use_bed(player, used.block) {
+            self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
+        } else if self.use_anchor(player, used.block, hotbar) {
+            let deed = if fuels {
+                BlockDeed::ItemUsedOn
+            } else {
+                BlockDeed::UsedWithoutItem
+            };
+            self.block_deed(player, deed, used.block, held);
+        } else if self.use_campfire(player, used.block, hotbar) {
             self.block_deed(player, BlockDeed::ItemUsedOn, used.block, held);
         } else if self.open_container(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
@@ -195,7 +205,7 @@ impl crate::kernel::partition::Partitions {
     ///
     /// `ponytail:` the whole cube and a standing player. Upgrade path: the collision shapes of
     /// 0.2.0.
-    pub(super) fn inside(
+    pub(crate) fn inside(
         &self,
         members: &std::collections::BTreeMap<EntityId, String>,
         world: &str,

@@ -126,6 +126,11 @@ pub trait BlockLevel: BlockView {
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32;
     /// The output that the comparator at `pos` stores; 0 for a new one.
     fn comparator_output(&self, pos: Pos) -> u8;
+    /// Spawns primed TNT for the TNT at `pos`, which the caller then removes. False, with
+    /// nothing done, where TNT may not explode.
+    fn prime_tnt(&mut self, _pos: Pos) -> bool {
+        false
+    }
     /// Stores the output of the comparator at `pos`.
     fn set_comparator_output(&mut self, pos: Pos, output: u8);
 }
@@ -165,6 +170,17 @@ pub trait LiveBlocks: Send + Sync {
     }
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
+    /// A projectile hit the block at `pos` at `point` (`onProjectileHit`), an arrow or a
+    /// trident if `arrow`. Returns whether it was a target.
+    fn projectile_hit(
+        &self,
+        _level: &mut dyn BlockLevel,
+        _pos: Pos,
+        _point: [f64; 3],
+        _arrow: bool,
+    ) -> bool {
+        false
+    }
     /// A player is about to break the block at `pos` (`playerWillDestroy`), with shears or
     /// not, and with drops or, in creative mode, without.
     fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool);

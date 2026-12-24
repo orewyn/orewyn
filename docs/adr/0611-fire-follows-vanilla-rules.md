@@ -1,6 +1,6 @@
 # 0611. Fire follows vanilla's rules, from extracted odds
 
-Status: accepted
+Status: accepted; TNT burns since [ADR i0202](i0202-explosions.md)
 
 ## Context
 

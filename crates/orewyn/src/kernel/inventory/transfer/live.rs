@@ -5,8 +5,9 @@ use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
+use orewyn_shared::world::ticks::Reaction;
 
-use super::{Area, Store, ask, craft, dispense, hopper};
+use super::{Area, Store, ask, cart_tick, craft, dispense, hopper};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
@@ -76,9 +77,16 @@ impl Store for Running<'_> {
     }
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
+        let (reaction, held) = ask(self.state.chunks.get_mut(self.world)?, used)?;
+        self.react(reaction);
+        Some(held)
+    }
+
+    fn react(&mut self, reaction: Reaction) {
         let watched = self.state.watched_changes();
-        let chunks = self.state.chunks.get_mut(self.world)?;
-        let (reaction, held) = ask(chunks, used)?;
+        let Some(chunks) = self.state.chunks.get_mut(self.world) else {
+            return;
+        };
         let changed = self.state.blocks.changed.entry(self.world.to_owned());
         Reactor {
             editor: Editor::new(chunks, changed.or_default()),
@@ -88,7 +96,6 @@ impl Store for Running<'_> {
             deferred: &mut self.state.blocks.deferred,
         }
         .react(reaction);
-        Some(held)
     }
 
     fn pick_up(
@@ -230,7 +237,7 @@ impl State {
                 world: &world,
                 items,
             };
-            hopper::tick_cart(&mut store, cart);
+            cart_tick::tick_cart(&mut store, cart);
         }
     }
 }

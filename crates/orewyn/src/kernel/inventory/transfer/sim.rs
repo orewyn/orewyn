@@ -3,8 +3,9 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{Dispensed, Flags, Held, Pos};
+use orewyn_shared::world::ticks::Reaction;
 
-use super::{Store, ask, craft, dispense, hopper};
+use super::{Store, ask, cart_tick, craft, dispense, hopper};
 use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
@@ -39,6 +40,11 @@ impl Store for Simulated<'_> {
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
         let (reaction, held) = ask(self.chunks, used)?;
+        self.react(reaction);
+        Some(held)
+    }
+
+    fn react(&mut self, reaction: Reaction) {
         let mut deferred = Vec::new();
         Reactor {
             editor: Editor::new(self.chunks, self.changed),
@@ -48,7 +54,6 @@ impl Store for Simulated<'_> {
             deferred: &mut deferred,
         }
         .react(reaction);
-        Some(held)
     }
 
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
@@ -103,7 +108,7 @@ pub(crate) fn tick(chunks: &mut WorldChunks, changed: &mut Changed) {
     craft::cool_down(&mut store);
     // Entities tick before block entities.
     for (cart, _) in carts {
-        hopper::tick_cart(&mut store, cart);
+        cart_tick::tick_cart(&mut store, cart);
     }
     for pos in all {
         hopper::tick(&mut store, pos);

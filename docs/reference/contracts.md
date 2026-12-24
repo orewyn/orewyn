@@ -106,6 +106,7 @@ Version 0.1.0; implemented by the host.
 - `spawn(target: Handle, number: u32, kind: String, pose: String) -> ()`
 - `teleport(target: Handle, number: u32, pose: String) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
+- `drive(target: Handle, drives: Vec<u8>) -> ()`
 - `remove(target: Handle, number: u32) -> ()`
 - `attach(target: Handle, number: u32, component: String, data: Vec<u8>) -> ()`
 - `detach(target: Handle, number: u32, component: String) -> ()`
@@ -199,6 +200,14 @@ Version 0.1.0; implemented by the host.
 - `tagged(registry: String, tag: String, member: String) -> bool`
 - `correct-tool(item: String, state: u32) -> bool`
 - `with-property(state: u32, property: String, value: String) -> u32`
+
+## `host:schedule/timers`
+
+Version 0.1.0; implemented by the host.
+
+- `after(name: String, ticks: u32) -> ()`
+- `every(name: String, ticks: u32) -> ()`
+- `cancel(name: String) -> bool`
 
 ## `host:scope/region-hooks`
 

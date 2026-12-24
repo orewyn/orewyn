@@ -2,7 +2,8 @@
 
 use serde_json::Value;
 
-use super::circuits::{Rig, pos};
+use super::circuits::pos;
+use super::rig::Rig;
 
 pub fn act(w: &mut impl Rig, action: &Value) {
     let kind = action["do"].as_str().unwrap();
@@ -22,6 +23,12 @@ pub fn act(w: &mut impl Rig, action: &Value) {
         }
         "leave" => w.entities(at, 0),
         "cart" => w.cart(at),
+        "shoot" => {
+            let three =
+                |key: &str| [0, 1, 2].map(|i| action[key][i].as_f64().expect("three numbers"));
+            let arrow = action["kind"].as_str().is_none_or(|k| k == "arrow");
+            w.shoot(arrow, three("from"), three("motion"));
+        }
         other => panic!("unknown action {other}"),
     }
 }

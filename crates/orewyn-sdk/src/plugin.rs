@@ -64,6 +64,9 @@ pub trait Handlers {
     /// A message from another copy arrived.
     fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 
+    /// A timer of this copy is due ([`crate::schedule`], `#[orewyn::timer]`).
+    fn timer(&mut self, _ctx: &mut Ctx, _name: &str) {}
+
     /// The database answered a request of this copy.
     fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::db::Reply) {}
 
@@ -87,6 +90,6 @@ pub trait Handlers {
 
     /// Runs once for each tick that has no decide work: the place for systems
     /// that read queries and write columns. The host ticks a copy only if its
-    /// manifest has a query, or a bus message waits for it.
+    /// manifest has a query, or a message or a due timer waits for it.
     fn tick(&mut self, _ctx: &mut Ctx) {}
 }

@@ -13,7 +13,7 @@ cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --fe
 ## 2. Make a plugin
 
 ```sh
-cargo orewyn new my-plugin            # the extension template; --template contract|scoped|foundation for the others
+cargo orewyn new my-plugin            # the extension template; --template contract|scoped|foundation|mob for the others
 cd my-plugin
 cargo orewyn build                    # target/orewyn/my-plugin.wasm
 cargo orewyn test                     # builds, then runs tests/ with the harness

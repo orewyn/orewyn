@@ -9,9 +9,8 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
 use super::holder::Holder;
-use super::{Area, Store};
+use super::{Area, Store, composter};
 use crate::kernel::inventory::container::Kind;
-use crate::kernel::minecart::{HEIGHT, WIDTH, block_of};
 
 /// Ticks between two moves of a hopper.
 const COOLDOWN: i32 = 8;
@@ -125,6 +124,10 @@ fn eject<S: Store>(store: &mut S, pos: Pos, facing: Side) -> bool {
     };
     let to = facing.from(pos);
     let face = facing.opposite();
+    if (0..own.slots.len()).any(|slot| composter::feed(store, &mut own, slot, to) == Some(true)) {
+        own.save(store);
+        return true;
+    }
     let Some(mut into) = Holder::at(store, to).filter(|h| !h.is_full(face)) else {
         return false;
     };
@@ -159,7 +162,7 @@ fn suck<S: Store>(store: &mut S, pos: Pos) -> bool {
 
 /// Fills `own` from the container at `above`, or else from the item stacks in `area`. `block`
 /// is where `own` is if it is a hopper block, which then waits.
-fn fill_from<S: Store>(
+pub(super) fn fill_from<S: Store>(
     store: &mut S,
     mut own: Holder,
     block: Option<Pos>,
@@ -167,6 +170,12 @@ fn fill_from<S: Store>(
     area: Area,
 ) -> bool {
     let was_empty = own.is_empty();
+    if let Some(taken) = composter::extract(store, &mut own, above) {
+        if taken {
+            own.save(store);
+        }
+        return taken;
+    }
     let Some(mut from) = Holder::at_except(store, above, own.cart()) else {
         return gather(store, &mut own, block, area);
     };
@@ -196,7 +205,12 @@ fn fill_from<S: Store>(
 }
 
 /// Takes the first item stack in `area` that fits, or what fits of each.
-fn gather<S: Store>(store: &mut S, own: &mut Holder, block: Option<Pos>, area: Area) -> bool {
+pub(super) fn gather<S: Store>(
+    store: &mut S,
+    own: &mut Holder,
+    block: Option<Pos>,
+    area: Area,
+) -> bool {
     let was_empty = own.is_empty();
     store.pick_up(area, &mut |store, stack| {
         let count = stack.count;
@@ -209,33 +223,4 @@ fn gather<S: Store>(store: &mut S, own: &mut Holder, block: Option<Pos>, area: A
         }
         left
     })
-}
-
-/// One tick of the hopper cart `cart` (`MinecartHopper.tryConsumeItems`): one move each tick,
-/// with no wait, unless an activator rail stopped it.
-pub(super) fn tick_cart<S: Store>(store: &mut S, cart: u64) {
-    let Some([x, y, z]) = store.chunks().and_then(|c| c.carts.enabled_hopper(cart)) else {
-        return;
-    };
-    let Some(own) = Holder::of_cart(store, cart) else {
-        return;
-    };
-    // The hopper sits half a block above the foot of the cart.
-    let above = block_of([x, y + 1.5, z]);
-    let area = [
-        [x - 0.5, y + 11.0 / 16.0, z - 0.5],
-        [x + 0.5, y + 2.0, z + 0.5],
-    ];
-    if fill_from(store, own, None, above, area) {
-        return;
-    }
-    // And what lies against the cart itself.
-    let reach = WIDTH / 2.0 + 0.25;
-    let area = [
-        [x - reach, y, z - reach],
-        [x + reach, y + HEIGHT, z + reach],
-    ];
-    if let Some(mut own) = Holder::of_cart(store, cart) {
-        gather(store, &mut own, None, area);
-    }
 }

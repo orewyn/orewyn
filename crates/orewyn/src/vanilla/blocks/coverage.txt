@@ -40,16 +40,16 @@ BushBlock plain
 ButtonBlock FaceAttachedHorizontalDirectionalBlock
 CactusBlock plain
 CactusFlowerBlock plain
-CakeBlock plain 0.5.2 its own shapes and uses
+CakeBlock CakeBlock
 CalibratedSculkSensorBlock plain 0.4.0 redstone output, with vibrations
 CampfireBlock CampfireBlock 0.5.2 its own shapes and uses
 CandleBlock AbstractCandleBlock
-CandleCakeBlock AbstractCandleBlock 0.5.2 its own shapes and uses
+CandleCakeBlock CandleCakeBlock
 CarpetBlock plain
 CarrotBlock CropBlock
 CartographyTableBlock plain
 CarvedPumpkinBlock plain
-CauldronBlock plain 0.5.2 its own shapes and uses
+CauldronBlock plain
 CaveVinesBlock GrowingPlantBlock
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
@@ -62,7 +62,7 @@ CocoaBlock CocoaBlock
 ColoredFallingBlock FallingBlock
 CommandBlock plain 0.5.2 its own shapes and uses
 ComparatorBlock DiodeBlock
-ComposterBlock plain 0.5.2 its own shapes and uses
+ComposterBlock ComposterBlock
 ConcretePowderBlock ConcretePowderBlock
 ConduitBlock plain 0.5.2 its own shapes and uses
 CopperBulbBlock plain
@@ -130,8 +130,8 @@ KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
 LanternBlock LanternBlock
-LavaCauldronBlock plain 0.5.2 its own shapes and uses
-LayeredCauldronBlock plain 0.5.2 its own shapes and uses
+LavaCauldronBlock plain
+LayeredCauldronBlock plain
 LeafLitterBlock plain 0.5.2 its own shapes and uses
 LeavesBlock LeavesBlock
 LecternBlock plain 0.5.2 opening
@@ -182,7 +182,7 @@ RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock
 RedstoneWireBlock plain
 RepeaterBlock DiodeBlock
-RespawnAnchorBlock plain 0.5.2 its own shapes and uses
+RespawnAnchorBlock plain 0.5.2 its sounds
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock
@@ -229,12 +229,12 @@ TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
-TargetBlock plain 0.4.0 the signal of a hit
+TargetBlock plain
 TestBlock plain 0.5.2 its own shapes and uses
 TestInstanceBlock plain 0.5.2 its own shapes and uses
 TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
-TntBlock plain 0.2.3 burning
+TntBlock plain
 TorchBlock BaseTorchBlock
 TorchflowerCropBlock CropBlock
 TransparentBlock plain

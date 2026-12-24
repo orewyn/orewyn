@@ -6,14 +6,16 @@
 //! changed to every client that has the chunk, and then acknowledges the client's sequence
 //! number, as vanilla does at the end of a tick.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+use crate::kernel::explosion::Blast;
 use crate::model::{ClientAction, GameMode, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
-pub(crate) mod contacts;
+pub(crate) mod cauldron;
+mod contacts;
 mod dig;
 pub(crate) mod effects;
 mod entities;
@@ -24,6 +26,7 @@ mod held;
 pub(crate) mod live;
 mod live_use;
 mod loot;
+mod meal;
 pub mod neighbors;
 pub(crate) mod pistons;
 mod place;
@@ -47,6 +50,8 @@ pub(crate) struct Blocks {
     acks: BTreeMap<EntityId, i32>,
     /// Changed blocks by world, to send at the end of the tick.
     pub(crate) changed: BTreeMap<String, write::Changed>,
+    /// Explosions that wait their turn.
+    pub(crate) blasts: VecDeque<(String, Blast)>,
     /// Block entities that a plugin set, by world, to send at the end of the tick.
     pub(crate) entities: BTreeMap<String, BTreeSet<Pos>>,
     pub(crate) stored: BTreeSet<(String, orewyn_shared::world::ChunkPos)>, // For plugin reads.

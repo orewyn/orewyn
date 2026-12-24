@@ -219,6 +219,17 @@ impl LiveBlocks for RedstoneLive {
             .entity_inside(&mut self.host(level), block_pos(pos));
     }
 
+    fn projectile_hit(
+        &self,
+        level: &mut dyn BlockLevel,
+        pos: Pos,
+        point: [f64; 3],
+        arrow: bool,
+    ) -> bool {
+        self.engine
+            .projectile_hit(&mut self.host(level), block_pos(pos), point, arrow)
+    }
+
     fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool) {
         let host = &mut self.host(level);
         self.engine

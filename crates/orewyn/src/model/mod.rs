@@ -95,7 +95,7 @@ pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use movement::Movement;
 pub use npc::{Npc, NpcLook, NpcSkin};
-pub use player_data::{PlayerStore, SavedFood, SavedItems, SavedPlayer};
+pub use player_data::{PlayerStore, RespawnPoint, SavedFood, SavedItems, SavedPlayer};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
@@ -108,6 +108,7 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{
     AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
+    Operation,
 };
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};

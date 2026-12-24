@@ -120,10 +120,6 @@ fn burn_neighbours(
         if random.next_below(chance) >= odds(&seen, there).1 {
             continue;
         }
-        // ponytail: TNT stays, as nothing can prime it. Upgrade path: 0.3.1's explosions.
-        if seen.is(there, "TntBlock") {
-            continue;
-        }
         let next = if random.next_below(age + 10) < 5 {
             let older = 15.min(age + random.next_below(5) / 4);
             aged(&seen, to, older)

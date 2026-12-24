@@ -1,8 +1,8 @@
 //! Breaking blocks: at once in creative mode, after vanilla's break time in survival, which
 //! the held tool shortens.
 //!
-//! `ponytail:` the break time is that of a player on the ground without enchantments or
-//! effects, out of water. Upgrade path: the enchantments and effects of 0.5.0.
+//! `ponytail:` the break time is that of a player on the ground without effects. Upgrade
+//! path: the effects of 0.5.0.
 
 use crate::model::{Dig, DigStage};
 use orewyn_shared::world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
@@ -101,10 +101,27 @@ impl State {
             chunks.registry()?.block_name(chunks.state(pos)?)
         });
         let held = self.inventories.players.get(&player).and_then(|i| i.held());
-        match (held.and_then(|h| h.kind.tool.as_ref()), block) {
+        let (speed, correct) = match (held.and_then(|h| h.kind.tool.as_ref()), block) {
             (Some(tool), Some(block)) => tool.against(block),
             _ => (1.0, false),
+        };
+        (self.boosted(player, speed), correct)
+    }
+
+    /// The speed with what the player's items add: Efficiency to a tool that is fit for
+    /// the block, and under water the part that Aqua Affinity gives back.
+    #[expect(clippy::cast_possible_truncation, reason = "a mining speed is small")]
+    fn boosted(&self, player: EntityId, speed: f32) -> f32 {
+        let mut speed = f64::from(speed);
+        if speed > 1.0 {
+            let efficiency = self.attribute(player, "mining_efficiency", 0.0);
+            speed += efficiency.total();
         }
+        if self.eyes_in_water(player) {
+            let submerged = self.attribute(player, "submerged_mining_speed", 0.2);
+            speed *= submerged.total();
+        }
+        speed as f32
     }
 
     /// Breaks a block in survival mode, which costs the tool durability.
@@ -203,7 +220,7 @@ impl State {
         }
         if harvests {
             let world = world.clone();
-            self.drop_block(&world, pos, state, Some(player));
+            self.drop_block(&world, pos, state, Some(player), None);
         }
         Ok(())
     }

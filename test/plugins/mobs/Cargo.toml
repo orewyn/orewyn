@@ -1,0 +1,17 @@
+[package]
+name = "orewyn-test-mobs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The source of the mob template, so the integration tests run the example itself.
+[lib]
+crate-type = ["cdylib"]
+path = "../../../templates/mob/src/lib.rs"
+
+[dependencies]
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
+
+[lints]
+workspace = true

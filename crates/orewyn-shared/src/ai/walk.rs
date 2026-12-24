@@ -1,0 +1,141 @@
+//! Walking a path, as vanilla 26.4.1's `PathNavigation.followThePath` and `MoveControl` do:
+//! head for the next node, and jump when it is above a step.
+
+use alloc::vec::Vec;
+
+use crate::world::paths::FoundPath;
+use crate::world::physics::Drive;
+
+/// What a mob that walks steps up without a jump: vanilla's default `step_height`.
+const STEP_HEIGHT: f64 = 0.6;
+
+/// The block that a position is in: what a path leads to.
+#[must_use]
+pub fn block_of(position: [f64; 3]) -> [i32; 3] {
+    #[allow(clippy::cast_possible_truncation, reason = "a world is far smaller")]
+    position.map(|v| libm::floor(v) as i32)
+}
+
+/// How far a mob is along one path.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Walk {
+    nodes: Vec<[i32; 3]>,
+    next: usize,
+}
+
+/// The place in the node that a mob of this width heads for.
+fn centre(node: [i32; 3], width: f32) -> [f64; 3] {
+    let half = f64::from(libm::floorf(width + 1.0)) * 0.5;
+    let [x, y, z] = node.map(f64::from);
+    [x + half, y, z + half]
+}
+
+fn flat_distance_sq(a: [f64; 3], b: [f64; 3]) -> f64 {
+    let (x, z) = (a[0] - b[0], a[2] - b[2]);
+    x * x + z * z
+}
+
+impl Walk {
+    /// Walks `path` from its start.
+    #[must_use]
+    pub fn new(path: &FoundPath) -> Self {
+        Self {
+            nodes: path.nodes.clone(),
+            next: 0,
+        }
+    }
+
+    /// Whether the node ahead is behind the mob: a path asked for some ticks ago starts
+    /// where the mob was.
+    fn passed(&self, position: [f64; 3], width: f32) -> bool {
+        let at = |i: usize| self.nodes.get(i).map(|n| centre(*n, width));
+        let (Some(node), Some(after)) = (at(self.next), at(self.next + 1)) else {
+            return false;
+        };
+        flat_distance_sq(position, after) < flat_distance_sq(node, after)
+    }
+
+    fn reached(&self, position: [f64; 3], width: f32) -> bool {
+        let near = f64::from(if width > 0.75 {
+            width / 2.0
+        } else {
+            0.75 - width / 2.0
+        });
+        self.nodes.get(self.next).is_some_and(|node| {
+            let to = centre(*node, width);
+            (position[0] - to[0]).abs() < near
+                && (position[2] - to[2]).abs() < near
+                && (position[1] - to[1]).abs() < 1.0
+        })
+    }
+
+    /// The yaw and the inputs for a mob at `position` that walks at `speed`, its movement
+    /// speed attribute. `None` once the path is walked: stop the mob with a default
+    /// [`Drive`]. Call it in every tick that the mob moves.
+    pub fn steer(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {
+        while self.reached(position, width) || self.passed(position, width) {
+            self.next += 1;
+        }
+        let to = centre(*self.nodes.get(self.next)?, width);
+        let (x, y, z) = (
+            to[0] - position[0],
+            to[1] - position[1],
+            to[2] - position[2],
+        );
+        #[allow(clippy::cast_possible_truncation, reason = "an angle in degrees fits")]
+        let yaw = libm::atan2(z, x).to_degrees() as f32 - 90.0;
+        let drive = Drive {
+            side: 0.0,
+            ahead: speed,
+            speed,
+            jump: y > STEP_HEIGHT && x * x + z * z < f64::from(width.max(1.0)),
+            floats: true,
+        };
+        Some((yaw, drive))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn walk(nodes: &[[i32; 3]]) -> Walk {
+        Walk::new(&FoundPath {
+            nodes: Vec::from(nodes),
+            target: [0; 3],
+            reached: true,
+            distance: 0.0,
+            climb_to: None,
+        })
+    }
+
+    #[test]
+    fn a_position_is_in_the_block_below_and_west_of_it() {
+        assert_eq!(block_of([-0.5, 63.0, 2.9]), [-1, 63, 2]);
+    }
+
+    #[test]
+    fn a_mob_faces_the_next_node_and_stops_at_the_end() {
+        let mut path = walk(&[[0, 0, 0], [0, 0, 1]]);
+        // At the first node, so it heads south: yaw 0.
+        let (yaw, drive) = path.steer([0.5, 0.0, 0.5], 0.6, 0.25).unwrap_or_default();
+        assert!(yaw.abs() < 0.001 && !drive.jump, "{yaw} {drive:?}");
+        assert_eq!((drive.ahead, drive.speed), (0.25, 0.25));
+        assert_eq!(path.steer([0.5, 0.0, 1.5], 0.6, 0.25), None);
+    }
+
+    #[test]
+    fn a_mob_jumps_when_it_is_next_to_a_higher_node() {
+        let mut path = walk(&[[1, 1, 0]]);
+        let (yaw, drive) = path.steer([0.7, 0.0, 0.5], 0.6, 0.25).unwrap_or_default();
+        assert!((yaw + 90.0).abs() < 0.001 && drive.jump, "{yaw} {drive:?}");
+    }
+
+    #[test]
+    fn a_node_behind_the_mob_is_skipped() {
+        let mut path = walk(&[[0, 0, 0], [1, 0, 0], [2, 0, 0]]);
+        // Past the middle of the first node: it goes on east and does not turn back.
+        let (yaw, _) = path.steer([1.1, 0.0, 0.5], 0.6, 0.25).unwrap_or_default();
+        assert!((yaw + 90.0).abs() < 0.001, "{yaw}");
+    }
+}

@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView, Dispensed, Effect, Held, Pos, S
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::holder::Holder;
-use super::{Store, craft, hopper};
+use super::{Store, composter, craft, hopper};
 use crate::kernel::inventory::container::Kind;
 use crate::model::item::ItemStack;
 
@@ -121,6 +121,12 @@ pub(super) const fn level(event: i32, data: i32) -> Effect {
 /// A dropper moves one item into the container that it faces. Returns whether there is one.
 fn insert<S: Store>(store: &mut S, own: &mut Holder, slot: usize, pos: Pos, facing: Side) -> bool {
     let to = facing.from(pos);
+    if let Some(fed) = composter::feed(store, own, slot, to) {
+        if fed {
+            own.save(store);
+        }
+        return true;
+    }
     let Some(mut into) = Holder::at(store, to) else {
         return false;
     };
@@ -174,7 +180,8 @@ fn spend<S: Store>(
     held: Held,
 ) {
     match held {
-        Held::Keep => {}
+        // A dispenser edits no item: no cauldron answers one.
+        Held::Keep | Held::Edited(_) => {}
         Held::UseOne => {
             own.take_one(slot);
         }

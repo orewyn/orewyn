@@ -5,6 +5,8 @@
 //! It reaches the world through [`Store`], so a running instance and the simulation that the
 //! recorded cases run on move items with the same code.
 
+mod cart_tick;
+mod composter;
 mod craft;
 mod dispense;
 mod holder;
@@ -109,6 +111,9 @@ pub(crate) trait Store {
     /// Uses an item as the providers of the blocks know it, and returns what that costs.
     /// `None` where none of them can.
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held>;
+
+    /// Applies what a provider asks for.
+    fn react(&mut self, reaction: Reaction);
 
     /// Offers each item stack that reaches into `area` to `take`, which returns what is left
     /// of it, until one is taken in full. Returns whether one was.
