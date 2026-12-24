@@ -64,6 +64,16 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/break-block`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `drops` | string | set-ops | add, remove | open: the field keeps its default |
+| `experience` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:player/chat`
 
 Raised with a world: yes.
@@ -246,6 +256,14 @@ Raised with a world: yes.
 No field: handlers react to it.
 
 ## `orewyn:player/pickup-item`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/place-block`
 
 Raised with a world: yes.
 

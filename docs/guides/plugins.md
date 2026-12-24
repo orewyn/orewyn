@@ -187,6 +187,8 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
+| `orewyn:player/break-block` | none | A player is about to break a block. Cancel it and the block stays; `drops` and `experience` change what it gives |
+| `orewyn:player/place-block` | none | A player is about to place a block. Cancel it and the block and the item stay as they were |
 | `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
 | `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
