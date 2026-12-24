@@ -1,14 +1,14 @@
 //! Reading and writing one block of the loaded chunks: the only place where the blocks of a
 //! running world change.
 
-use super::daylight::darkening;
+use super::daylight::{darkening, eyeblossoms_open};
 use super::heights::{counts, update_heights};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, DimensionType, HeightmapKind, Status};
 
 use super::world::WorldChunks;
 
@@ -19,6 +19,17 @@ const MAPS: [HeightmapKind; 4] = [
     HeightmapKind::MotionBlocking,
     HeightmapKind::MotionBlockingNoLeaves,
 ];
+
+/// Whether the block entity stays when one block turns into the other, as vanilla's
+/// `shouldChangedStateKeepBlockEntity`: a copper chest or golem statue that weathers, or is
+/// waxed or scraped, keeps what it holds.
+fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
+    ["copper_chest", "copper_golem_statue"].iter().any(|kind| {
+        [old, new]
+            .iter()
+            .all(|n| n.is_some_and(|n| n.ends_with(kind)))
+    })
+}
 
 impl BlockView for WorldChunks {
     fn state(&self, [x, y, z]: Pos) -> Option<u32> {
@@ -48,6 +59,14 @@ impl BlockView for WorldChunks {
         &self.settings.dimension_type
     }
 
+    fn eyeblossom_open(&self) -> Option<bool> {
+        // ponytail: vanilla's dimensions without the `day` timeline, by name. Upgrade path:
+        // the timelines of the dimension type.
+        let kind = self.dimension_type();
+        let timeless = kind == DimensionType::THE_NETHER || kind == DimensionType::THE_END;
+        (!timeless).then(|| eyeblossoms_open(self.live.day_time))
+    }
+
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
         self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
     }
@@ -65,6 +84,7 @@ impl WorldChunks {
 
     /// Sets the time of day that light is read at.
     pub(crate) fn set_day_time(&mut self, day_time: u64) {
+        self.live.day_time = day_time;
         // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
         // does not know its dimension type here. Upgrade path: the timeline of the type.
         if self.settings.dimension.sky_light {
@@ -157,7 +177,8 @@ impl WorldChunks {
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;
         let at = BlockPos { x, y, z };
-        if !same_block {
+        let names = (registry.block_name(old), registry.block_name(state));
+        if !same_block && !keeps_block_entity(names) {
             chunk.data.remove(&Some(at));
             chunk.block_entities.remove(&at);
             if let Some(entity) = self.live.takes_up(at, registry.block_name(state)) {

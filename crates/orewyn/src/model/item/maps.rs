@@ -1,4 +1,4 @@
-//! The saved maps that a cartography table scales and locks.
+//! The saved maps that a cartography table copies, scales and locks.
 
 use std::fmt::Debug;
 
@@ -27,6 +27,9 @@ pub struct NewMap {
 /// The maps of a save. Storage keeps them and reads the components of a map item, so the
 /// kernel reads no NBT.
 pub trait Maps: Debug + Send + Sync {
+    /// Whether the save has data for the map that `map` carries.
+    fn saved(&self, map: &ItemStack) -> bool;
+
     /// One `map` marked with `change`, as the output slot shows it. `None` if the map has no
     /// saved data or cannot change so.
     fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack>;

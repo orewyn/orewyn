@@ -9,7 +9,7 @@
 
 use crate::common;
 
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -18,7 +18,7 @@ use common::rcon::{COMMAND, Rcon};
 use common::replays::{motd_plugin, traffic};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
-use tokio::net::TcpStream;
+use tokio::net::{TcpSocket, TcpStream};
 
 const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"hunter2-planted\"\n";
 
@@ -81,6 +81,41 @@ async fn the_endpoint_serves_the_instance_in_prometheus_text() {
     );
     assert!(get(addr, "/").await.starts_with("HTTP/1.1 404"));
     drop(player);
+    instance.shutdown().await;
+}
+
+/// A connection from another loopback address than the clients of `get`.
+async fn from_another_address(addr: SocketAddr) -> TcpStream {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket
+        .bind((Ipv4Addr::new(127, 0, 0, 2), 0).into())
+        .unwrap();
+    socket.connect(addr).await.unwrap()
+}
+
+#[tokio::test]
+async fn one_address_has_only_a_share_of_the_metrics_places() {
+    const SHARE: usize = 4;
+    let instance =
+        common::start("online-mode = false\n[metrics]\nenabled = true\nport = 0\n").await;
+    let addr = instance.metrics_addr().expect("metrics are on");
+    // Silent connections keep their places until the request runs out of time.
+    let mut held = Vec::new();
+    for _ in 0..SHARE {
+        held.push(from_another_address(addr).await);
+    }
+    let mut over = from_another_address(addr).await;
+    let read = tokio::time::timeout(Duration::from_secs(2), over.read(&mut [0; 1])).await;
+    assert!(
+        matches!(read, Ok(Ok(0) | Err(_))),
+        "over the share: {read:?}"
+    );
+    assert!(
+        get(addr, "/metrics")
+            .await
+            .starts_with("HTTP/1.1 200 OK\r\n")
+    );
+    drop(held);
     instance.shutdown().await;
 }
 

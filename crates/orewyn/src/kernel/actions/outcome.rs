@@ -63,6 +63,11 @@ impl State {
             self.screen_action(player, &e.action);
             return Ok(());
         }
+        if e.action == ClientAction::SwapHands {
+            let slot = self.take_queued_slot(e.seq);
+            self.swap_hands(player, slot);
+            return Ok(());
+        }
         if e.action == ClientAction::Swing {
             self.swing(player, Hand::Main);
             return Ok(());
@@ -91,6 +96,9 @@ impl State {
         let Some(player) = self.handles.resolve(e.player) else {
             return;
         };
+        if e.action == ClientAction::SwapHands {
+            self.take_queued_slot(e.seq);
+        }
         // The client moved the items on its own: it gets the true ones back.
         if matches!(
             e.action,
@@ -98,6 +106,7 @@ impl State {
                 | ClientAction::ContainerCraft(_)
                 | ClientAction::ContainerDrag(_)
                 | ClientAction::PlaceRecipe(_)
+                | ClientAction::SwapHands
         ) {
             self.show_window(player);
             return;

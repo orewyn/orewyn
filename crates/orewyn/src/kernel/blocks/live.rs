@@ -17,7 +17,7 @@ use super::pistons::PistonState;
 use super::pistons::Push;
 use super::toucher::Toucher;
 use super::write::Editor;
-use crate::kernel::inventory::transfer::Hoppers;
+use crate::kernel::inventory::transfer::{Hoppers, Playing};
 use crate::model::item::ItemData;
 
 /// What a world keeps for its live blocks.
@@ -34,12 +34,16 @@ pub(crate) struct LiveState {
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     pub(crate) hoppers: Hoppers,
+    /// The jukeboxes that play.
+    pub(crate) jukeboxes: BTreeMap<Pos, Playing>,
     /// The beacons and conduits, with what they were at their last look.
     pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.
     pub(crate) dispensing: Vec<Pos>,
     /// The crafters that show their craft, with the ticks that they still do.
     pub(crate) crafting: BTreeMap<Pos, u8>,
+    /// The time of day, as last set, for the blocks that follow it.
+    pub(crate) day_time: u64,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
 }
@@ -78,6 +82,10 @@ impl BlockView for Editor<'_> {
 
     fn dimension_type(&self) -> &str {
         self.chunks.dimension_type()
+    }
+
+    fn eyeblossom_open(&self) -> Option<bool> {
+        self.chunks.eyeblossom_open()
     }
 
     fn biome(&self, pos: Pos) -> Option<u32> {
@@ -170,6 +178,10 @@ impl BlockLevel for Editor<'_> {
 
     fn openers(&self, pos: Pos) -> u32 {
         self.chunks.live.openers.get(&pos).copied().unwrap_or(0)
+    }
+
+    fn playing(&self, pos: Pos) -> bool {
+        self.chunks.live.jukeboxes.contains_key(&pos)
     }
 
     fn comparator_output(&self, pos: Pos) -> u8 {

@@ -16,6 +16,7 @@ use common::inventory::Player;
 /// Numbers in the enchantment registry.
 const LOYALTY: i32 = 19;
 const RIPTIDE: i32 = 32;
+const UNBREAKING: i32 = 40;
 
 /// The first hotbar slot in the player's window.
 const HAND: i16 = 36;
@@ -40,6 +41,21 @@ async fn a_trident_with_loyalty_comes_back() {
     assert!(ann.own.at(36).is_none(), "{:?}", ann.own);
     ann.until(|a| a.own.at(36).is_some()).await;
     assert_eq!(ann.own.at(36).map(|s| s.damage), Some(1), "{:?}", ann.own);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn unbreaking_spares_a_thrown_trident() {
+    // At this level a throw wears one time in 256, so three in a row all but never do.
+    let (instance, mut ann, _bob) = pair((UNBREAKING, 255), -6.5).await;
+    for _ in 0..3 {
+        // Into the floor at her feet, from where she picks it up again.
+        shoot(&mut ann.client, (180.0, 80.0), 700).await;
+        ann.until(|a| a.own.at(36).is_none()).await;
+        ann.until(|a| a.own.at(36).is_some()).await;
+    }
+    let damage = ann.own.at(36).map(|s| s.damage);
+    assert!(damage < Some(3), "{:?}", ann.own);
     instance.shutdown().await;
 }
 

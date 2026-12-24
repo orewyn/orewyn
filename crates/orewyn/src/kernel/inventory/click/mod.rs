@@ -25,28 +25,6 @@ pub(crate) use drag::Drag;
 /// The slot number of a click outside the screen.
 const OUTSIDE: i16 = -999;
 
-/// The items that the first slot of a cartography table takes: vanilla's `#clonable_maps`, the
-/// items that carry a map. The kernel reads no component, so it cannot ask for `map_id`.
-pub(crate) const CHART_MAPS: [&str; 17] = [
-    "filled_map",
-    "ocean_monument_map",
-    "woodland_mansion_map",
-    "buried_trial_chambers_map",
-    "jungle_pyramid_map",
-    "swamp_hut_map",
-    "desert_village_map",
-    "plains_village_map",
-    "savanna_village_map",
-    "snowy_village_map",
-    "taiga_village_map",
-    "buried_treasure_map",
-    "buried_ancient_city_map",
-    "buried_mineshaft_map",
-    "desert_pyramid_map",
-    "abandoned_camp_map",
-    "warm_ocean_ruins_map",
-];
-
 /// Whether the item is one of `names`, without `minecraft:`.
 pub(crate) fn is_one_of(stack: &ItemStack, names: &[&str]) -> bool {
     let name = stack.kind.name.strip_prefix("minecraft:");

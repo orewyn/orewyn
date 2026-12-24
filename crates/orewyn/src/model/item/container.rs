@@ -60,6 +60,8 @@ pub struct ContainerData {
     pub disabled: u16,
     /// What a beacon keeps; `None` for every other block.
     pub beacon: Option<BeaconData>,
+    /// The ticks that a jukebox has played its disc; `None` while it is silent.
+    pub song_ticks: Option<u32>,
 }
 
 /// The powers of a beacon and the levels of its pyramid.
@@ -214,6 +216,9 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
 
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
+
+    /// Whether an item with these components carries a map: it has a `map_id`.
+    fn mapped(&self, components: &[u8]) -> bool;
 
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;

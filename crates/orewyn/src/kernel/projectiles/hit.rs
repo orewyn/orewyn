@@ -7,11 +7,12 @@ use super::launch::unit;
 use super::{Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::melee::Projectile;
 use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{MetadataValue, SoundCategory};
+use crate::model::MetadataValue;
 
 /// The entity event of a snowball or an egg that bursts.
 const BURST: i8 = 3;
@@ -113,20 +114,13 @@ impl State {
         if unit(random) < f64::from(0.05_f32) {
             self.spawn_from_hit(world, "endermite", at.block(), Vec::new(), random);
         }
-        self.apply_client(
-            owner,
-            crate::kernel::worlds::ClientOp::Teleport {
-                position: before,
-                rotation: [at.yaw, at.pitch],
-            },
-        );
-        self.pearl_landed(owner);
-        self.sound_near(
-            world,
-            before,
-            "entity.player.teleport",
-            SoundCategory::Player,
-            (1.0, 1.0),
-        );
+        let to = Teleport {
+            world: world.to_owned(),
+            position: before,
+            rotation: [at.yaw, at.pitch],
+            cause: TeleportCause::EnderPearl,
+            moves: false,
+        };
+        self.ask_teleport(owner, to);
     }
 }

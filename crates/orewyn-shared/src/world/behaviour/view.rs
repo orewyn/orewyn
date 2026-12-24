@@ -18,6 +18,12 @@ pub trait BlockView {
         0
     }
 
+    /// Whether the time of day has eyeblossoms open; `None` in a dimension with no day, where
+    /// they stay as they are. A view that wraps another passes it on.
+    fn eyeblossom_open(&self) -> Option<bool> {
+        None
+    }
+
     /// The biome ID at a position, or `None` outside the loaded world.
     fn biome(&self, _pos: Pos) -> Option<u32> {
         None

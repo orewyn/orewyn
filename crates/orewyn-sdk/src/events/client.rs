@@ -2,6 +2,7 @@
 //! event adds one arm here.
 
 use super::Raised;
+use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
 use super::command::{CommandCall, PlayerCommand};
 use super::containers::{
@@ -55,6 +56,9 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             id,
         }),
         pe::ClientAction::Swing => Raised::PlayerSwing(PlayerSwing { player, seq: c.seq }),
+        pe::ClientAction::SwapHands => {
+            Raised::PlayerSwapHands(PlayerSwapHands { player, seq: c.seq })
+        }
         pe::ClientAction::Attack(target) => super::damage::attack(player, c.seq, target),
         pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
             player,

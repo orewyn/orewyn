@@ -6,6 +6,7 @@
 use super::bow::Draw;
 use super::launch::Launch;
 use super::{Arrow, Enchanted, Shot, Thrown};
+use crate::kernel::item_events::DAMAGE as DAMAGE_ITEM;
 use crate::kernel::melee::Projectile;
 use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
@@ -54,11 +55,15 @@ impl State {
         let Some(mut item) = self.held_in(player, draw.hand, draw.hotbar) else {
             return;
         };
+        // Unbreaking may spare the throw, which then raises nothing.
+        let cost = self.unspared(player, &item, 1);
         // A creative player keeps its trident, and the thrown one gives nobody a trident.
-        let item = (!endless).then(|| {
-            item.damage += 1;
+        let watched = self.watched(DAMAGE_ITEM);
+        let thrown = (!endless).then(|| {
             item.count = 1;
-            item
+            // A plugin that watches `damage-item` decides first.
+            item.damage += if watched { 0 } else { cost };
+            item.clone()
         });
         let launch = Launch {
             kind: Thrown::Trident,
@@ -69,7 +74,7 @@ impl State {
             metadata,
             rocket: None,
             arrow: Some(Arrow {
-                item,
+                item: thrown,
                 critical: false,
                 stuck_for: 0,
                 shakes: 0,
@@ -81,14 +86,30 @@ impl State {
             lift: 0.0,
             sound: (1.0, |_| 1.0, SoundCategory::Player),
         };
-        if self.launch(player, launch).is_none() {
+        let Some(flying) = self.launch(player, launch) else {
             return;
+        };
+        if watched && !endless && cost > 0 {
+            self.hold_thrown_damage(player, flying, &item, cost);
         }
         self.count(player, StatType::Used, "minecraft:trident", 1);
         if !endless {
             let _ = self.inventory(player).use_one_of(draw.hand, draw.hotbar);
             self.show_window(player);
         }
+    }
+
+    /// Wears a trident in the air, whose throw the plugins allowed to cost durability.
+    pub(crate) fn apply_thrown_wear(
+        &mut self,
+        id: EntityId,
+        cost: u32,
+    ) -> Result<(), &'static str> {
+        let shot = self.entities.all.get_mut(&id).and_then(|e| e.shot.as_mut());
+        let item = shot.and_then(|s| s.arrow.as_mut()?.item.as_mut());
+        let item = item.ok_or("the trident is gone")?;
+        item.damage = item.damage.saturating_add(cost);
+        Ok(())
     }
 
     /// The trident met a player or a mob: it hurts a player and drops off either.

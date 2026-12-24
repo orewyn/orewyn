@@ -202,4 +202,15 @@ impl State {
             None => {}
         }
     }
+
+    /// Trades the items of the two hands.
+    pub(crate) fn swap_hands(&mut self, player: EntityId, hotbar: Option<u8>) {
+        self.stop_eating(player);
+        let inventory = self.inventory(player);
+        let held = HOTBAR + usize::from(hotbar.unwrap_or(inventory.selected));
+        inventory.own.swap(held, OFF_HAND);
+        if inventory.own[held].is_some() || inventory.own[OFF_HAND].is_some() {
+            self.show_window(player);
+        }
+    }
 }

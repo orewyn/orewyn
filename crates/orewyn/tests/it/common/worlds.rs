@@ -12,6 +12,18 @@ use std::time::Duration;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Joined, LoginOutcome, Seen, TestClient};
 
+use super::logs;
+
+/// How long a test waits for something that needs a generated world. It only ends a hang: a
+/// dev build does not optimise the generator (ADR i0555), and the other tests share the cores.
+pub const GENERATED: Duration = Duration::from_mins(2);
+
+/// Waits for the chunks around a player who joined a generated world with view distance 2.
+pub async fn generated_chunks(client: &mut TestClient) {
+    let got = client.wait_for_chunks(25, GENERATED).await.unwrap();
+    assert!(got, "{:#?}", logs::lines());
+}
+
 /// Two persistent worlds; players join the lobby.
 pub const TWO_WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     gamemode = \"spectator\"\n\

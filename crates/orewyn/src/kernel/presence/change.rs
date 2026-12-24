@@ -2,7 +2,7 @@
 
 use crate::model::ClientChange;
 
-use crate::kernel::events::wire::WakeReason;
+use crate::kernel::events::wire::{Change, WakeReason};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -13,21 +13,23 @@ impl State {
             ClientChange::Latency(ms) => {
                 self.worlds.set_client(entity, |r| r.latency = Some(ms));
             }
-            ClientChange::Info(info) => self.worlds.set_client(entity, |r| r.info = info),
-            ClientChange::Flying(f) => self.worlds.set_client(entity, |r| {
-                r.abilities.flying = f && r.abilities.may_fly;
-            }),
-            ClientChange::Sneaking(on) => self.body(entity).stance.sneaking = on,
-            ClientChange::Sprinting(on) => self.body(entity).stance.sprinting = on,
-            ClientChange::LeftBed => self.get_up(entity, WakeReason::Asked),
-            // As vanilla: the client asks, and only an elytra makes it glide.
-            ClientChange::Gliding => {
-                let glides = self.can_glide(entity);
-                self.body(entity).stance.gliding = glides;
-                if !glides {
-                    self.resend_stance(entity);
+            ClientChange::Info(info) => {
+                self.worlds.set_client(entity, |r| r.info = info);
+                self.report(entity, Change::Settings);
+            }
+            ClientChange::Flying(f) => self.ask_flight(entity, f),
+            ClientChange::Sneaking(on) => {
+                if std::mem::replace(&mut self.body(entity).stance.sneaking, on) != on {
+                    self.report(entity, Change::Sneak(on));
                 }
             }
+            ClientChange::Sprinting(on) => {
+                if std::mem::replace(&mut self.body(entity).stance.sprinting, on) != on {
+                    self.report(entity, Change::Sprint(on));
+                }
+            }
+            ClientChange::LeftBed => self.get_up(entity, WakeReason::Asked),
+            ClientChange::Gliding => self.ask_glide(entity),
         }
     }
 

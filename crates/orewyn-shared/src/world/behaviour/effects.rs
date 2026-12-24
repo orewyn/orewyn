@@ -64,6 +64,11 @@ pub enum Effect {
         /// What the event takes, such as the state of the broken block.
         data: i32,
     },
+    /// A level event that the client of the player who acts has shown itself already.
+    Particles {
+        /// The level event.
+        event: i32,
+    },
     /// A sound of a block, in the `blocks` category.
     Sound(Sound),
     /// A sound of a block in the `records` category, as a note block's.
@@ -71,6 +76,15 @@ pub enum Effect {
     /// A sound that the player who acts makes: from where they stand, in the `players`
     /// category.
     PlayerSound(Sound),
+    /// The `trail` particle, which flies from the middle of the block to `target`.
+    Trail {
+        /// Where it flies to.
+        target: [f64; 3],
+        /// As `0xRRGGBB`.
+        color: u32,
+        /// How long it flies.
+        ticks: u32,
+    },
     /// A vanilla block event, such as a chest lid.
     Block {
         /// What happens.

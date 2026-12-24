@@ -67,7 +67,7 @@ Not built: other entities that step on the ore, and a click with a held item tha
 
 ## Sounds and block effects
 
-Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
+Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, a particle 32, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
 
 | What happens | What others get |
 |---|---|
@@ -89,6 +89,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | Bone meal is used | Level event 1505, to the user too |
 | A tick breaks a cactus, sugar cane, bamboo, kelp or a vine | Level event 2001 with its state |
 | Lava turns to stone or washes a block away | Level event 1501 |
+| An eyeblossom opens or closes | A `trail` particle and its sound |
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
 
@@ -264,7 +265,7 @@ Game rules, weather, sleeping and the world border: [world-rules.md](world-rules
 
 Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)). Woodland mansions and end cities are one template piece for each room, wall or tower, with vanilla's shape updates ([ADR 0430](../adr/0430-template-pieces-and-their-shape-updates.md)). Igloos and ruined portals are such pieces too, moved, weathered and overgrown by their type ([ADR 0451](../adr/0451-template-types-move-weather-and-grow-their-piece.md)). The height that a temple, a hut or an igloo settles on is kept in the chunks it meets ([ADR 0452](../adr/0452-a-piece-keeps-its-settled-height-in-the-chunks.md)). The witch and the cat of a swamp hut are dropped, as milestone 0.1.5 decides.
 
-The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Strongholds and mineshafts place their blocks, loot chests and spawners and save their pieces; a mineshaft's chest minecarts are not spawned ([ADR 0410](../adr/0410-strongholds-and-mineshafts.md)). Woodland mansions and end cities do the same; the entities they spawn (evokers, vindicators, allays, shulkers, the elytra's item frame) are not spawned. Ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks too, without their elder guardians and drowned ([ADR 0440](../adr/0440-the-ocean-structures.md)). Not done: pieces of the other structure types (temples and so on), so those neither save data nor shape the terrain.
+The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Strongholds and mineshafts place their blocks, loot chests and spawners and save their pieces ([ADR 0410](../adr/0410-strongholds-and-mineshafts.md)); a mineshaft's chest minecarts are spawned with their loot table and seed ([ADR i0762](../adr/i0762-mineshaft-chest-minecarts.md)). Woodland mansions and end cities do the same; the entities they spawn (evokers, vindicators, allays, shulkers, the elytra's item frame) are not spawned. Ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks too, without their elder guardians and drowned ([ADR 0440](../adr/0440-the-ocean-structures.md)). Not done: pieces of the other structure types (temples and so on), so those neither save data nor shape the terrain.
 
 ## Sharding
 

@@ -177,6 +177,10 @@ pub(super) fn fill_from<S: Store>(
         return taken;
     }
     let Some(mut from) = Holder::at_except(store, above, own.cart()) else {
+        // Only a hopper block is stopped; a minecart picks up all the same.
+        if block.is_some() && covered(store, above) {
+            return false;
+        }
         return gather(store, &mut own, block, area);
     };
     let hopper = from.kind == Kind::Hopper && from.cart().is_none();
@@ -202,6 +206,20 @@ pub(super) fn fill_from<S: Store>(
         return true;
     }
     false
+}
+
+/// Whether the block at `above` is a full cube, which keeps items from a hopper under it.
+/// Beehives do not (`#does_not_block_hoppers`).
+fn covered<S: Store + ?Sized>(store: &mut S, above: Pos) -> bool {
+    let Some(chunks) = store.chunks() else {
+        return false;
+    };
+    let Some(state) = chunks.state(above) else {
+        return false;
+    };
+    let name = chunks.registry().and_then(|r| r.block_name(state));
+    !matches!(name, Some("minecraft:beehive" | "minecraft:bee_nest"))
+        && chunks.traits(state).is_some_and(|t| t.full_cube)
 }
 
 /// Takes the first item stack in `area` that fits, or what fits of each.

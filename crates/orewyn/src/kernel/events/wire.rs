@@ -10,6 +10,7 @@ use crate::plugin::DecisionKind;
 use crate::plugin::contracts::Handle;
 
 pub use super::apply_call::{ApplyRequest, Verdict};
+pub use super::change_call::{Change, ChangeCall, ModeCause, Teleport, TeleportCause};
 pub use super::command_call::{CommandCall, CommandValue, ConsoleCommand};
 pub use super::damage_call::DamageCall;
 pub use super::item_call::{ItemActKind, ItemCall};
@@ -163,6 +164,8 @@ pub enum Body {
     Block(BlockChange),
     /// A player about to travel through a portal.
     Portal(PortalTravel),
+    /// What a player changed, or is about to.
+    Change(ChangeCall),
     /// A player about to lie down, get up or keep a respawn point.
     Rest(RestCall),
     /// A player's item is about to be dropped, picked up, consumed or damaged.

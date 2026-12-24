@@ -74,6 +74,21 @@ impl TestClient {
             .await
     }
 
+    /// Presses the key that trades the items of the two hands.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn swap_hands(&mut self) -> Result<(), ClientError> {
+        self.send_packet(&PlayerAction {
+            action: PlayerActionKind::SwapItemWithOffhand,
+            pos: Position::default(),
+            face: 0,
+            sequence: VarInt(0),
+        })
+        .await
+    }
+
     async fn player_command(&mut self, action: PlayerCommandKind) -> Result<(), ClientError> {
         self.send_packet(&PlayerCommand {
             entity: VarInt(0),

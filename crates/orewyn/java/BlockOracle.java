@@ -20,10 +20,12 @@ import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -264,12 +266,27 @@ final class BlockOracle {
                 burn(at(step.get("at")));
                 return null;
             });
+            case "time" -> {
+                oracle.run(() -> {
+                    time(step.get("at_time").getAsLong());
+                    return null;
+                });
+                // The environment attributes follow the clock from the next tick.
+                oracle.step();
+            }
             case "random" -> {
                 return oracle.run(() -> random(at(step.get("at")), step.get("times").getAsInt()));
             }
             default -> throw new IllegalArgumentException(step.toString());
         }
         return oracle.run(() -> changes(true));
+    }
+
+    /** Sets the clock of the overworld. */
+    private void time(long ticks) {
+        var clock = oracle.level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK)
+                .getOrThrow(WorldClocks.OVERWORLD);
+        oracle.server.clockManager().setTotalTicks(clock, ticks);
     }
 
     /** Every outcome that one random tick of the block at `pos` had in `times` tries. */
@@ -309,6 +326,11 @@ final class BlockOracle {
         ignore.clear();
         list(spec, "ignore").forEach(p -> ignore.add(p.getAsString()));
         oracle.load(box);
+        // Every case starts in the morning, whatever the last one set.
+        oracle.run(() -> {
+            time(0);
+            return null;
+        });
         oracle.run(() -> {
             setUp(spec);
             return null;

@@ -54,7 +54,7 @@ pub(crate) const OWN: usize = 46;
 /// The first hotbar slot of the player's window.
 const HOTBAR: usize = 36;
 /// The off hand slot of the player's window.
-const OFF_HAND: usize = 45;
+pub(crate) const OFF_HAND: usize = 45;
 /// The slots that a player wears.
 const WORN: std::ops::Range<usize> = 5..9;
 /// The slots of an ender chest.
@@ -230,14 +230,9 @@ impl State {
                 slot,
                 enabled,
             } => self.set_slot_state(player, *window, *slot, *enabled),
-            ClientAction::SwapHands => {
-                self.stop_eating(player);
-                let inventory = self.inventory(player);
-                let held = HOTBAR + usize::from(inventory.selected);
-                inventory.own.swap(held, OFF_HAND);
-                if inventory.own[held].is_some() || inventory.own[OFF_HAND].is_some() {
-                    self.show_window(player);
-                }
+            // A watched swap waits for its event.
+            ClientAction::SwapHands if !self.watched("orewyn:player/swap-hands") => {
+                self.swap_hands(player, None);
             }
             ClientAction::Drop { all } => self.drop_held(player, *all),
             ClientAction::ReleaseItem => self.release_item(player),

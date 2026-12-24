@@ -1,0 +1,24 @@
+{
+"ticks": 1500,
+"blocks": [
+ {"at": [-2, 100, 629], "state": "minecraft:stone", "count": 5},
+ {"at": [-2, 100, 630], "state": "minecraft:stone", "count": 5},
+ {"at": [-2, 100, 631], "state": "minecraft:stone", "count": 5},
+ {"at": [1, 101, 630], "state": "minecraft:chest[facing=north]"},
+ {"at": [0, 102, 630], "state": "minecraft:jukebox"},
+ {"at": [0, 101, 630], "state": "minecraft:hopper[facing=east]"},
+ {"at": [0, 103, 630], "state": "minecraft:hopper[facing=down]", "items": [[0, "minecraft:cobblestone", 1], [1, "minecraft:music_disc_11", 1], [2, "minecraft:music_disc_11", 1]]},
+ {"at": [1, 102, 630], "state": "minecraft:redstone_lamp"}
+],
+"actions": [],
+"watch": [
+ {"state": [0, 102, 630]},
+ {"slots": [0, 102, 630]},
+ {"slots": [0, 103, 630]},
+ {"slots": [0, 101, 630]},
+ {"slots": [1, 101, 630]},
+ {"state": [1, 102, 630]},
+ {"state": [0, 101, 630]},
+ {"state": [0, 103, 630]}
+]
+}

@@ -207,7 +207,11 @@ public final class BehaviourReport {
             + named("block.beehive.shear", SoundEvents.BEEHIVE_SHEAR)
             + named("entity.copper_golem.become_statue", SoundEvents.COPPER_GOLEM_BECOME_STATUE)
             + named("block.dried_ghast.transition", SoundEvents.DRIED_GHAST_TRANSITION)
-            + named("entity.ghastling.spawn", SoundEvents.GHASTLING_SPAWN);
+            + named("entity.ghastling.spawn", SoundEvents.GHASTLING_SPAWN)
+            + named("block.eyeblossom.open", SoundEvents.EYEBLOSSOM_OPEN)
+            + named("block.eyeblossom.open_long", SoundEvents.EYEBLOSSOM_OPEN_LONG)
+            + named("block.eyeblossom.close", SoundEvents.EYEBLOSSOM_CLOSE)
+            + named("block.eyeblossom.close_long", SoundEvents.EYEBLOSSOM_CLOSE_LONG);
     }
 
     /** The sounds of note blocks by instrument, of bells and of copper bulbs, and the block IDs

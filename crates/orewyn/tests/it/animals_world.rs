@@ -3,11 +3,12 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::common;
 
 use common::building::{plain, registry_id};
+use common::worlds::{GENERATED, generated_chunks, join};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -23,7 +24,8 @@ async fn a_player_finds_the_animals_of_a_new_chunk() {
          generator = \"vanilla:overworld\"\nlighting = \"vanilla:lighting\"\n",
     );
     let instance = Instance::start(&config).await.expect("instance starts");
-    let mut ann = common::building::joined(&instance, "Ann").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    generated_chunks(&mut ann).await;
     instance.command("tp Ann 4160 90 4306");
     let pig = registry_id("entity_type", "pig");
     assert!(sees(&mut ann, pig).await, "{:#?}", common::logs::lines());
@@ -31,10 +33,11 @@ async fn a_player_finds_the_animals_of_a_new_chunk() {
     instance.shutdown().await;
 }
 
-/// Whether the client is told of an entity of `kind` in [`CHUNK`] within 45 seconds.
+/// Whether the client is told of an entity of `kind` in [`CHUNK`] within [`GENERATED`].
 async fn sees(client: &mut TestClient, kind: i32) -> bool {
     let inside = |v: f64, edge: f64| (edge..edge + 16.0).contains(&v);
-    for _ in 0..90 {
+    let deadline = Instant::now() + GENERATED;
+    while Instant::now() < deadline {
         let seen = client.others_for(Duration::from_millis(500)).await.unwrap();
         let found = seen.iter().any(|s| match s {
             Other::Spawned {

@@ -11,6 +11,7 @@ mod craft;
 mod dispense;
 mod holder;
 mod hopper;
+mod jukebox;
 mod live;
 mod occupied;
 mod sim;
@@ -25,6 +26,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 pub(crate) use hopper::Hoppers;
+pub(crate) use jukebox::Playing;
 pub(crate) use sim::{contents, disable, fill, tick as tick_simulated};
 
 /// Keeps the random source of a dispensed item apart from those of ticks.
@@ -128,6 +130,12 @@ pub(crate) trait Store {
 
     /// Tells the players that the block entity at `pos` changed.
     fn block_entity_written(&mut self, _pos: Pos) {}
+
+    /// Sets whether the jukebox at `pos` holds a disc, and tells its neighbours.
+    fn set_record(&mut self, pos: Pos, state: u32);
+
+    /// Tells the neighbours of the block at `pos` that its signal changed.
+    fn signal_changed(&mut self, pos: Pos);
 
     /// Sets the state of a block without telling its neighbours.
     fn set_state(&mut self, pos: Pos, state: u32);

@@ -181,10 +181,10 @@ impl State {
         self.members.insert(entity, world.to_owned());
         self.play.floating.remove(&entity);
         self.fakes.forget(entity);
-        // The client of a new world starts its attributes over.
         if let Some(inventory) = self.inventories.players.get_mut(&entity) {
             inventory.attributes.clear();
         }
+        self.overtake_changes(entity);
         self.worlds.place(entity, world);
         self.set_world_component(entity, world);
         // The client of another world starts without effects and attributes.

@@ -2,7 +2,8 @@
 
 use orewyn_shared::world::ChunkPos;
 
-use super::world::{Entry, WorldChunks};
+use super::entry::Entry;
+use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
 
 impl WorldChunks {

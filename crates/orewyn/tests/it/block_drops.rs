@@ -90,3 +90,31 @@ async fn nothing_drops_in_creative_or_with_the_rule_off() {
     assert_eq!(mine(&mut ann).await, Vec::<i32>::new());
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn setblock_and_fill_destroy_spill_a_container() {
+    let (instance, mut ann) = with("survival", None).await;
+    let cases: [(&str, &[&str]); 2] = [
+        ("chest", &["chest", "diamond"]),
+        // It drops once, as an item that keeps its contents.
+        ("shulker_box", &["shulker_box"]),
+    ];
+    for command in [
+        "setblock 2 63 0 air destroy",
+        "fill 2 63 0 2 63 0 air destroy",
+    ] {
+        for (block, names) in cases {
+            instance.command(&format!(
+                r#"setblock 2 63 0 {block}{{Items:[{{Slot:0b,id:"minecraft:diamond",count:3}}]}}"#
+            ));
+            seen(&mut ann, 300).await;
+            instance.command(command);
+            let mut got = dropped(&seen(&mut ann, 1_000).await);
+            got.sort_unstable();
+            let mut want: Vec<i32> = names.iter().map(|n| item(n)).collect();
+            want.sort_unstable();
+            assert_eq!(got, want, "{command} on {block}");
+        }
+    }
+    instance.shutdown().await;
+}

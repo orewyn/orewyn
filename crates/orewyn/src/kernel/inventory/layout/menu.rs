@@ -39,7 +39,8 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         | Kind::Furnace(CookingKind::Campfire)
         | Kind::Pot
         | Kind::Bookshelf
-        | Kind::Shelf => (2, "Campfire"),
+        | Kind::Shelf
+        | Kind::Jukebox => (2, "Campfire"),
     };
     (id, Text::plain(title))
 }

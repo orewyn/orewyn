@@ -155,11 +155,18 @@ fn water() -> DataComponent {
     }
 }
 
-/// The client's blocks, at the positions of the case.
-pub struct Seeing<'a>(pub &'a Player);
+/// The client's blocks, at the positions of the case, at a time of day.
+pub struct Seeing<'a> {
+    pub player: &'a Player,
+    pub day_time: u64,
+}
 
 impl BlockView for Seeing<'_> {
     fn state(&self, pos: Pos) -> Option<u32> {
-        self.0.sees(pos)
+        self.player.sees(pos)
+    }
+
+    fn eyeblossom_open(&self) -> Option<bool> {
+        Some((12_600..23_401).contains(&self.day_time))
     }
 }

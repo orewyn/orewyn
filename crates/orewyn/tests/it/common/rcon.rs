@@ -18,6 +18,11 @@ impl Rcon {
         Self(TcpStream::connect(addr).await.expect("RCON accepts"))
     }
 
+    /// A client on a connection that the test opened itself.
+    pub fn from(stream: TcpStream) -> Self {
+        Self(stream)
+    }
+
     pub async fn send(&mut self, id: i32, kind: i32, text: &str) -> io::Result<()> {
         let mut out = Vec::new();
         let length = i32::try_from(text.len() + 10).expect("short text");

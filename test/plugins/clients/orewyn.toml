@@ -594,6 +594,21 @@ sets = ["cancel"]
 sets = ["cancel"]
 
 [[plugin]]
+id = "test:items-unworn"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:player/damage-item"]
+sets = ["cancel"]
+
+[[plugin]]
 id = "test:items-see"
 version = "0.5.0"
 kind = "extension"
@@ -628,3 +643,70 @@ safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[[plugin]]
+id = "test:changes-see"
+version = "0.5.3"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:player/toggle-sneak"]
+react = true
+
+[plugin.events."orewyn:player/toggle-sprint"]
+react = true
+
+[plugin.events."orewyn:player/toggle-glide"]
+react = true
+
+[plugin.events."orewyn:player/toggle-flight"]
+react = true
+
+[plugin.events."orewyn:player/jump"]
+react = true
+
+[plugin.events."orewyn:player/settings"]
+react = true
+
+[plugin.events."orewyn:player/swap-hands"]
+react = true
+
+[plugin.events."orewyn:player/teleport"]
+react = true
+
+[plugin.events."orewyn:player/game-mode"]
+react = true
+
+
+[[plugin]]
+id = "test:changes-stop"
+version = "0.5.3"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:player/toggle-glide"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/toggle-flight"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/swap-hands"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/teleport"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/game-mode"]
+sets = ["cancel"]

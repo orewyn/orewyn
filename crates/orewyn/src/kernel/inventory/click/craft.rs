@@ -3,7 +3,7 @@
 use crate::model::item::{ItemStack, Made, MapChange};
 
 use super::moves::fill;
-use super::{Board, CHART_MAPS, Grid, Make, is_one_of};
+use super::{Board, Grid, Make, is_one_of};
 
 impl Board<'_> {
     /// Puts into the output slot what the grid makes now.
@@ -36,13 +36,12 @@ impl Board<'_> {
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;
-                if !is_one_of(map, &CHART_MAPS) {
-                    return None;
-                }
+                let maps = self.maps?;
                 if is_one_of(other, &["map"]) {
-                    return map.with_count(2).map(Made::from);
+                    let copy = maps.saved(map).then(|| map.with_count(2)).flatten();
+                    return copy.map(Made::from);
                 }
-                self.maps?.offer(map, self.chart()?).map(Made::from)
+                maps.offer(map, self.chart()?).map(Made::from)
             }
         }
     }

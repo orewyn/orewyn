@@ -109,6 +109,16 @@ fn packet(
     }
 }
 
+/// One `trail` particle that flies from `from` to `target`.
+pub(super) fn trail(from: [f64; 3], [x, y, z]: [f64; 3], bits: u32, ticks: u32) -> LevelParticles {
+    let particle = Particle::Trail {
+        target: Vec3d { x, y, z },
+        color: color(bits),
+        duration: varint(ticks),
+    };
+    packet(particle, false, from, [0.0; 3], 0.0, 1)
+}
+
 /// The wire keeps colours as `i32` bit patterns.
 const fn color(bits: u32) -> i32 {
     bits.cast_signed()

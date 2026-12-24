@@ -36,6 +36,7 @@ impl State {
             },
             Body::Portal(travel) => self.apply_portal(&core.world, travel, res),
             Body::Rest(call) => self.apply_rest(&core.world, call),
+            Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Damage(call) => self.apply_damage(call, res),
             Body::Item(call) => self.apply_item(&core.world, call),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),

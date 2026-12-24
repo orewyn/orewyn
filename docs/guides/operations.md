@@ -37,7 +37,7 @@ enabled = true
 # port = 9225
 ```
 
-`curl http://127.0.0.1:9225/metrics` gives the [metrics](../reference/metrics.md) in the Prometheus text format. A Prometheus job needs only the target `127.0.0.1:9225`. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks.
+`curl http://127.0.0.1:9225/metrics` gives the [metrics](../reference/metrics.md) in the Prometheus text format. A Prometheus job needs only the target `127.0.0.1:9225`. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks. The endpoint answers at most 16 connections at once, at most 4 from one address (an IPv6 `/64` is one address), and closes the others.
 
 `--metrics-out <file>` writes the same source as one JSON line each second; the benchmark tool uses it. A build with `--features metrics` also counts packets, bytes and allocations.
 
@@ -61,7 +61,7 @@ password = "a long random password"
 
 Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does, those of [plugins](commands.md#commands-of-plugins) included.
 
-The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). The config file holds the password: let only the instance's user read it.
+The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
 
 ## Query
 

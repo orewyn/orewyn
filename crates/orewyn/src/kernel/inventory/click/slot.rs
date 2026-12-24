@@ -27,6 +27,8 @@ pub(crate) enum Rule {
     Single,
     /// One of what pays a beacon.
     Payment,
+    /// An item that carries a map: the first slot of a cartography table.
+    Mapped,
     /// A shulker box takes no shulker box.
     NoShulker,
     /// Only the items with these names, without `minecraft:`.
@@ -66,6 +68,13 @@ impl Slot {
             Rule::Wear(at) => u8::from(stack.kind.equip == Some(at)),
             Rule::Fuel => {
                 if stack.kind.fuel > 0 {
+                    max
+                } else {
+                    0
+                }
+            }
+            Rule::Mapped => {
+                if recipes.mapped(stack) {
                     max
                 } else {
                     0

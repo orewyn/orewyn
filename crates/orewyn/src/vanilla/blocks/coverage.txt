@@ -94,7 +94,7 @@ EndPortalBlock plain
 EndPortalFrameBlock EndPortalFrameBlock
 EndRodBlock RodBlock
 EnderChestBlock EnderChestBlock
-EyeblossomBlock plain
+EyeblossomBlock EyeblossomBlock
 FarmlandBlock plain
 FenceBlock FenceBlock
 FenceGateBlock FenceGateBlock
@@ -102,7 +102,7 @@ FireBlock FireBlock
 FireflyBushBlock plain
 FlowerBedBlock FlowerBedBlock
 FlowerBlock plain
-FlowerPotBlock FlowerPotBlock 0.5.2 eyeblossoms opening and closing (#784)
+FlowerPotBlock FlowerPotBlock
 FrogspawnBlock plain 0.3.3 hatching into tadpoles
 FrostedIceBlock plain
 FurnaceBlock AbstractFurnaceBlock
