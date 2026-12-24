@@ -34,6 +34,8 @@ fn the_security_defaults_are_pinned() {
         ("management.enabled", "false"),
         ("management.bind", "\"127.0.0.1\""),
         ("management.tls", "true"),
+        ("mode", "\"standalone\""),
+        ("cluster.listen", "\"127.0.0.1:25566\""),
         // The one default that is open on purpose, until 0.7.1 closes it
         // ([ADR 0063](../../../../docs/adr/0063-approve-all-permissions-by-default.md)).
         ("plugins.approve-all-permissions", "true"),

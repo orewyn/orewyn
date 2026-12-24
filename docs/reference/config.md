@@ -6,6 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
+| `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port` are used by `standalone` only. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
 | `motd` | `"An orewyn server"` | Message of the day in the server list. |
@@ -64,6 +65,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `tick.workers` | `0` | Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number. |
 | `tick.max-call-rounds` | `8` | Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins. |
 | `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096. |
+| `cluster.name` | `""` | Name of this instance, as given to `orewyn certs`. Needed by a proxy and a game instance. |
+| `cluster.certificates` | `"cluster-certs"` | Folder with `ca.pem`, `<name>.pem` and `<name>.key`. |
+| `cluster.listen` | `"127.0.0.1:25566"` | IP address and port where a game instance accepts links from proxies. Open it to a private network only. |
+| `cluster.games` | `{}` | The game instances of a proxy, each as `name = "host:port"`. |
 | `plugin-reload.enabled` | `true` | Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only. |
 | `plugin-reload.poll-ms` | `1000` | Milliseconds between two looks at the plugin directory and the config file. |
 | `plugin-reload.debounce-ms` | `500` | Changes that are seen within this many milliseconds of each other make one reload. |

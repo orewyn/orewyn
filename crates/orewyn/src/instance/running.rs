@@ -5,7 +5,7 @@ mod operators;
 mod start;
 pub use operators::Completer;
 
-use crate::instance::{commands, player_store, replay, settings};
+use crate::instance::{cluster, commands, player_store, replay, settings};
 use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -17,7 +17,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use start::{bind_game, longest_call, random_uuid};
+use start::{longest_call, random_uuid};
 
 use crate::plugin::host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
@@ -94,6 +94,7 @@ impl Instance {
         recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
+        cluster::refuse_proxy(config)?;
         let greeting = crate::instance::greeting::load(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
@@ -159,10 +160,8 @@ impl Instance {
             shutdown.clone(),
         )?);
         let game = crate::instance::query::Game::new(config, Arc::clone(&ctx));
-        let (listener, addr) = bind_game(config).await?;
         let tasks = TaskTracker::new();
-        let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
-        tracing::info!(%addr, "listening");
+        let (addr, accept) = start::listen(config, ctx, &shutdown, &tasks).await?;
         let admin = admin.serve(console.clone(), notices, host.stats(), game.listening(addr));
         Ok(Self {
             addr,
@@ -205,7 +204,7 @@ impl Instance {
         self.host.stats()
     }
 
-    /// The bound address.
+    /// The bound address: the game port, or the link port of a game instance.
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
         self.addr

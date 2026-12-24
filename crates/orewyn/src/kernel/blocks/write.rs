@@ -16,6 +16,8 @@ pub(crate) struct Changed {
     pub blocks: BTreeMap<Pos, u32>,
     /// What players hear and see of them.
     pub cues: Vec<Cue>,
+    /// Blocks that broke and have not dropped their loot: where, and the state they had.
+    pub broken: Vec<(Pos, u32)>,
 }
 
 /// Writes blocks of one world.
@@ -134,6 +136,7 @@ impl Editor<'_> {
                     .filter(|n| *n != state);
                 if next == Some(self.chunks.air()) {
                     self.broke(pos, state);
+                    self.changed.broken.push((pos, state));
                 }
                 (pos, next.map(|n| self.left_behind(state, n)))
             }
