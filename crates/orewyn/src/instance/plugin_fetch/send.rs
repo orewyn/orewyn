@@ -43,7 +43,7 @@ pub(super) async fn send(hosts: &Hosts, request: Outgoing) -> Outcome {
         };
         // As browsers do, these go on as a `GET` without the body.
         let status = response.status();
-        if status == StatusCode::SEE_OTHER
+        if (status == StatusCode::SEE_OTHER && method != Method::HEAD)
             || (method == Method::POST
                 && matches!(status, StatusCode::MOVED_PERMANENTLY | StatusCode::FOUND))
         {

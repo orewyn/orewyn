@@ -1,10 +1,10 @@
 //! Using the held item for what its provider knows: buckets, bone meal, flint and steel.
 
-use crate::model::statistics::StatType;
 use crate::model::{BlockDeed, Face, GameMode, Hand, UseItem};
 use orewyn_shared::world::behaviour::{Held, ItemUse, Pos, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
+use super::asked::{Source, Using};
 use super::react::Reactor;
 use super::write::Editor;
 use super::{place, reach::EYES};
@@ -83,17 +83,20 @@ impl State {
         let Some((reaction, held)) = self.asked(player, &used)? else {
             return Ok(false);
         };
-        let creative = self.may_change(player, clicked.map(|c| c.0), &reaction)?;
-        let spills = reaction.spills.clone();
-        if let Some((block, ..)) = clicked {
-            self.transforming(player, hotbar, block, &reaction);
-        }
-        self.react_now(player, reaction)?;
-        self.hand_out(player, spills, Vec::new(), None);
-        self.count(player, StatType::Used, &item, 1);
-        if !creative {
-            self.spend(player, hotbar, held);
-        }
+        let block = clicked.map(|c| c.0);
+        let creative = self.may_change(player, block, &reaction)?;
+        let Some(stack) = self.inventory(player).hotbar(hotbar).cloned() else {
+            return Ok(false);
+        };
+        let using = Using {
+            hotbar,
+            creative,
+            held: stack,
+            source: Source::Item(block),
+            reaction,
+            left: held,
+        };
+        self.use_or_hold(player, using)?;
         Ok(true)
     }
 
@@ -109,7 +112,13 @@ impl State {
 
     /// The deed of an axe or honeycomb on the block it is about to change: vanilla's
     /// advancements ask for the block as it was.
-    fn transforming(&mut self, player: EntityId, hotbar: u8, block: Pos, reaction: &Reaction) {
+    pub(super) fn transforming(
+        &mut self,
+        player: EntityId,
+        hotbar: u8,
+        block: Pos,
+        reaction: &Reaction,
+    ) {
         let held = self.inventory(player).hotbar(hotbar).cloned();
         let transforms = held
             .as_ref()

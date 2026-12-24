@@ -33,7 +33,30 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned` and `entity-removed`. The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned`, `entity-removed` and the [events of worlds and chunks](#worlds-and-chunks). The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+
+## Worlds and chunks
+
+| Event | Raised when |
+|---|---|
+| `orewyn:world/loaded` | A world loaded: each configured one at the start, and each temporary one |
+| `orewyn:world/unloaded` | A temporary world unloads |
+| `orewyn:world/chunk-loaded` | A chunk is ready to play in |
+| `orewyn:world/chunk-unloaded` | A ready chunk left memory |
+| `orewyn:world/chunk-generated` | The generator finished a new chunk, before its `chunk-loaded` |
+
+None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those. A region copy hears the chunks of its region while it has one, and no `loaded` or `unloaded`.
+
+```rust
+#[orewyn::on_world("orewyn:world/chunk-generated")]
+fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+    if let Some([x, z]) = event.chunk {
+        ctx.info(format!("new chunk {x} {z} in {}", event.world));
+    }
+}
+```
+
+`ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR i0521](../../adr/i0521-world-and-chunk-events.md)).
 
 ## Timers
 
@@ -297,12 +320,12 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 
 | Event | SDK type | Fields | Decisions |
 |---|---|---|---|
-| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
+| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops`, `experience` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
 | `orewyn:player/place-block` | `PlayerPlaceBlock` | `player`, `against`, `updates`, `item` | `cancel` |
 
-`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. Blocks drop no experience yet, so `set_experience` is all there is, and it goes straight to the player.
+`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. `experience` is what the block gives, as in vanilla: 0 for most blocks, in creative mode and with silk touch. `set_experience` changes it. The points drop as orbs at the block.
 
-Buckets, fire, carts and other uses of an item raise neither event; cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
+Buckets and lighting have [their own events](#buckets-and-lighting); carts and other uses of an item raise neither, so cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
 
 ```rust
 use orewyn::prelude::*;
@@ -350,6 +373,29 @@ fn no_flying(ev: &PlayerToggleFlight) -> Decisions<PlayerToggleFlight> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/toggle-flight"]`, or `react = true` to hear of a change. While a plugin watches an event that can be cancelled, what it decides happens one tick later than in vanilla.
+
+### Buckets and lighting
+
+| Event | SDK type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/use-bucket` | `PlayerUseBucket` | `player`, `block`, `updates`, `item` | `cancel` |
+| `orewyn:player/ignite` | `PlayerIgnite` | `player`, `block`, `updates`, `item` | `cancel` |
+
+`use-bucket` is a bucket that takes up or puts down water, lava or powder snow, on the ground or in a cauldron, or lets a fish or another mob out. Pouring powder snow raises `use-bucket`, not `place-block`. `ignite` is flint and steel or a fire charge on a fire, a campfire, a candle or TNT. `item` is what the player holds before the use, and `updates` has each block that changes; a lit TNT block turns to air. A cancel keeps the blocks and the item. A dispenser and a mob raise neither.
+
+```rust
+use orewyn::prelude::*;
+
+fn no_lava(ev: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
+    match ev.item.as_str() {
+        "minecraft:lava_bucket" => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = no_lava;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/use-bucket"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
 
 ### Sleep and respawn points
 

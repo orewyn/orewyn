@@ -35,6 +35,7 @@ use super::recipe::RecipeLoad;
 use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
+use super::use_item::{PlayerIgnite, PlayerUseBucket};
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]
@@ -127,6 +128,10 @@ pub enum Raised {
     PlayerTeleport(PlayerTeleport),
     /// `orewyn:player/game-mode`.
     PlayerGameMode(PlayerGameMode),
+    /// `orewyn:player/use-bucket`.
+    PlayerUseBucket(PlayerUseBucket),
+    /// `orewyn:player/ignite`.
+    PlayerIgnite(PlayerIgnite),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.

@@ -96,6 +96,7 @@ mod ticks;
 mod tracking;
 mod traps;
 mod weather;
+mod world_events;
 mod world_plugin;
 mod worlds;
 mod writes;
@@ -134,6 +135,7 @@ pub const HTTP_PERMISSION: &str = "host:http/serve";
 pub use worlds::{Job, Scene, Searchable};
 
 pub use crate::plugin::contracts::Registry;
+pub use blocks::causes::Deed;
 pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
     Settings, Template, TemplateWorlds, WorldChunks, storage_key,
