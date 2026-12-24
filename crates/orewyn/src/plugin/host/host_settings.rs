@@ -3,8 +3,7 @@
 
 use orewyn_shared::world::db::encode;
 
-use crate::kernel::{FolderWrite, Worlds};
-use crate::model::FolderChange;
+use crate::kernel::{Edited, FolderWrite, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::valid_file_path;
 
@@ -68,35 +67,46 @@ pub(crate) fn write(
     if !valid_file_path(path) || std::path::Path::new(path).extension() != Some("toml".as_ref()) {
         return Err(failed(format!("`{path}` is not a TOML file of the folder")));
     }
-    let mut folder = worlds.plugin_folder(plugin).unwrap_or_default();
+    let folder = worlds.plugin_folder(plugin).unwrap_or_default();
     let old = text(worlds, plugin, path)?.unwrap_or_default();
     let added = crate::config::add_key(&old, key, value, comment)
         .map_err(|e| failed(format!("{path}: {e}")))?;
     let Some(new) = added else {
         return Ok(Value::Bool(false));
     };
-    folder.files.insert(path.clone(), new.clone().into_bytes());
-    let bytes: u64 = folder.files.values().map(|f| f.len() as u64).sum();
-    if bytes > MAX_BYTES || folder.files.len() > MAX_FILES {
+    let others: u64 = folder
+        .files
+        .iter()
+        .filter(|(p, _)| *p != path)
+        .map(|(_, f)| f.len() as u64)
+        .sum();
+    let count = folder.files.len() + usize::from(!folder.files.contains_key(path));
+    if others + new.len() as u64 > MAX_BYTES || count > MAX_FILES {
         return Err(failed("the folder is full".to_owned()));
     }
-    let values = (path == CONFIG)
-        .then(|| crate::config::plugin_values(&new))
-        .transpose()
-        .map_err(failed)?;
-    worlds.change_plugin_folder(&FolderChange {
-        plugin: plugin.to_owned(),
-        files: [(path.clone(), Some(new.into_bytes()))].into(),
-        values,
-    });
-    worlds.queue_folder_write(FolderWrite {
+    worlds.add_folder_key(FolderWrite {
         plugin: plugin.to_owned(),
         path: path.clone(),
         key: key.clone(),
         value: value.clone(),
         comment: comment.clone(),
+        edit,
     });
     Ok(Value::Bool(true))
+}
+
+/// The file with the key, when it still lacks it and still fits.
+fn edit(old: &str, write: &FolderWrite) -> Option<Edited> {
+    let text = crate::config::add_key(old, &write.key, &write.value, &write.comment)
+        .ok()
+        .flatten()?;
+    if text.len() as u64 > MAX_BYTES {
+        return None;
+    }
+    let values = (write.path == CONFIG)
+        .then(|| crate::config::plugin_values(&text).ok())
+        .flatten();
+    Some(Edited { text, values })
 }
 
 fn no_file(path: &str) -> ContractError {

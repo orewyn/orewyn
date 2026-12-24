@@ -26,6 +26,7 @@ mod npc;
 mod packs;
 mod portals;
 mod rest;
+mod richtext;
 mod sounds;
 mod tab;
 mod travel;
@@ -51,6 +52,7 @@ use npc::Guide;
 use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
+use richtext::RichText;
 use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
@@ -327,7 +329,7 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Config, Display, Bossbar, Board, Scores, Particles, TeamMove,
+    Kicker, Setback, Creative, Info, Settings, Config, Display, RichText, Bossbar, Board, Scores, Particles, TeamMove,
     Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, LightningStop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,

@@ -114,6 +114,10 @@ mod calls {
         /// nothing is there, under `comment`. The rest of the file stays.
         /// Gives `false` when the key is set. Needs `host:settings/write`.
         ///
+        /// Every copy reads the key from the next tick, when
+        /// `#[orewyn::settings_changed]` runs, so that no copy sees a folder
+        /// change in the middle of a tick.
+        ///
         /// # Errors
         ///
         /// When the key, the value or the file is not valid TOML, a part of the

@@ -4,7 +4,7 @@
 
 use crate::kernel::Worlds;
 use crate::model::item::ItemData;
-use crate::model::{Metadata, MetadataValue, Text};
+use crate::model::{Metadata, MetadataValue};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
@@ -123,7 +123,8 @@ fn value(worlds: &Worlds, form: &Form, tag: &Tag) -> Option<MetadataValue> {
         (Form::Vector, list) => MetadataValue::Vector(floats(list)?),
         (Form::Quaternion, list) => MetadataValue::Quaternion(floats(list)?),
         (Form::Text, sent) => {
-            let text = Text::from_wire(&bytes(sent)?).ok()?;
+            let items = worlds.item_data().unwrap_or_default();
+            let text = host_items::text(&items.table, &bytes(sent)?).ok()?;
             MetadataValue::Text((text.spans.len() <= MAX_SPANS).then_some(text)?)
         }
         (Form::Item, sent) => {

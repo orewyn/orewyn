@@ -37,6 +37,14 @@ pub trait Rig {
     fn shoot(&mut self, _arrow: bool, _from: [f64; 3], _motion: [f64; 3]) {
         panic!("this host flies nothing");
     }
+    /// Puts a book of `pages` pages on the lectern at `at`.
+    fn shelve(&mut self, _at: BlockPos, _pages: u64) {
+        panic!("this host has no lecterns");
+    }
+    /// Turns the book on the lectern at `at` to `page`.
+    fn turn_page(&mut self, _at: BlockPos, _page: i32) {
+        panic!("this host has no lecterns");
+    }
     /// Puts stacks, each as slot, item and count, into the container at `at`.
     fn fill(&mut self, _at: BlockPos, _items: &Value) {
         panic!("this host holds no items");

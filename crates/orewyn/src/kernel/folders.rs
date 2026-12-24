@@ -16,10 +16,38 @@ impl State {
         }
         let plugin = change.plugin.clone();
         self.note(|| Input::Folder(Box::new(change)));
+        self.tell_readers(&plugin, &paths);
+    }
+
+    /// Applies the keys that plugins added in the last tick. A replay's plugins
+    /// add them again, so they are not inputs.
+    pub(crate) fn apply_added_keys(&mut self) {
+        for write in self.worlds.take_added_keys() {
+            let old = self
+                .worlds
+                .plugin_file(&write.plugin, &write.path)
+                .and_then(|bytes| String::from_utf8(bytes).ok())
+                .unwrap_or_default();
+            let Some(edited) = (write.edit)(&old, &write) else {
+                continue;
+            };
+            let plugin = write.plugin.clone();
+            let paths = self.worlds.change_plugin_folder(&FolderChange {
+                plugin: plugin.clone(),
+                files: [(write.path.clone(), Some(edited.text.into_bytes()))].into(),
+                values: edited.values,
+            });
+            self.worlds.queue_folder_write(write);
+            self.tell_readers(&plugin, &paths);
+        }
+    }
+
+    /// Tells the copies of `plugin` and of its child IDs which files differ.
+    fn tell_readers(&mut self, plugin: &str, paths: &[String]) {
         let readers: Vec<(String, String, u64)> = self
             .slots
             .iter()
-            .filter(|s| s.on && reads(s.id().as_str(), &plugin))
+            .filter(|s| s.on && reads(s.id().as_str(), plugin))
             .map(|s| {
                 (
                     s.id().as_str().to_owned(),

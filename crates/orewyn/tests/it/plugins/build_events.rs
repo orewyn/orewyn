@@ -3,6 +3,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod uses;
+
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};

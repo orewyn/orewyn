@@ -358,6 +358,8 @@ interface events {
     tool: option<string>,
     /// What the blocks drop, one entry for each kind of item.
     drops: list<block-drop>,
+    /// The experience points that the blocks give, which drop as orbs.
+    experience: u32,
   }
 
   /// A player about to place a block: the body of `orewyn:player/place-block`.
@@ -366,6 +368,18 @@ interface events {
     /// The block that the player clicked.
     against: block-position,
     /// Every block that is placed, so that a door or a bed is one event.
+    updates: list<block-update>,
+    /// The ID of the held item.
+    item: string,
+  }
+
+  /// A player about to use a bucket or light something: the body of
+  /// `orewyn:player/use-bucket` and `orewyn:player/ignite`.
+  record use-request {
+    player: player-handle,
+    /// The block that changes.
+    block: block-position,
+    /// Every block that changes.
     updates: list<block-update>,
     /// The ID of the held item.
     item: string,

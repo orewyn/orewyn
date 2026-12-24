@@ -58,7 +58,7 @@ All may be called in decide. No answer changes while the instance runs, so a plu
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
 
-With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set.
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. The key is there from the next tick, when `settings_changed` runs.
 
 A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
 
@@ -254,6 +254,20 @@ fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Er
     Ok(())
 }
 ```
+
+## Causing what vanilla causes
+
+With the permission `host:blocks/write` a plugin also causes what the game would, at the end of the tick and after the writes of earlier calls:
+
+| Call | What happens |
+|---|---|
+| `ctx.explode(world, at, Explosion { power, fire, breaks_blocks })` | An explosion of at most power 16 (TNT has 4). It always hurts and pushes; broken blocks drop their loot |
+| `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod and cleans copper. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it |
+| `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
+| `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail |
+| `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere |
+
+Explosions, lightning, bone meal and trees raise the [events](events.md) that vanilla's own causes raise, such as `orewyn:block/explode` and `orewyn:block/grow`, also to the plugin that asked, so a handler that causes the same again must end somewhere. `break_naturally` raises none, as a block that loses its support does. Nothing happens in a chunk that is not loaded. A plugin causes at most 16 explosions and 256 of the other calls in one tick.
 
 ## Inventories, containers and items
 

@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::tag::{Compound, Tag};
 
-use crate::text::{Span, Text, style};
+use crate::text::{Click, Content, Extra, Hover, Span, Text, style};
 
 const STYLES: [(&str, u8); 5] = [
     ("bold", style::BOLD),
@@ -16,7 +16,13 @@ const STYLES: [(&str, u8); 5] = [
 ];
 
 fn span(span: Span) -> Compound {
-    let mut out = Compound::from([("text".into(), Tag::String(span.text))]);
+    let extra = span.extra.map(|e| *e).unwrap_or_default();
+    let content = match extra.content {
+        Content::Literal => "text",
+        Content::Translate(_) => "translate",
+        Content::Keybind => "keybind",
+    };
+    let mut out = Compound::from([(content.into(), Tag::String(span.text))]);
     if let Some(color) = span.color {
         out.insert("color".into(), Tag::String(color));
     }
@@ -25,7 +31,61 @@ fn span(span: Span) -> Compound {
             out.insert(name.into(), Tag::Byte(1));
         }
     }
+    parts(&mut out, extra);
     out
+}
+
+fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Tag {
+    Tag::Compound(entries.into_iter().map(|(k, v)| (k.into(), v)).collect())
+}
+
+/// The arguments of a translation, the click, the hover, the insertion, the font and
+/// the shadow colour.
+fn parts(out: &mut Compound, extra: Extra) {
+    if let Content::Translate(with) = extra.content
+        && !with.is_empty()
+    {
+        out.insert(
+            "with".into(),
+            Tag::List(with.into_iter().map(write).collect()),
+        );
+    }
+    if let Some(click) = extra.click {
+        let (action, key, value) = match click {
+            Click::Run(v) => ("run_command", "command", v),
+            Click::Suggest(v) => ("suggest_command", "command", v),
+            Click::Url(v) => ("open_url", "url", v),
+            Click::Copy(v) => ("copy_to_clipboard", "value", v),
+        };
+        let fields = [
+            ("action", Tag::String(action.into())),
+            (key, Tag::String(value)),
+        ];
+        out.insert("click_event".into(), compound(fields));
+    }
+    if let Some(hover) = extra.hover {
+        let event = match hover {
+            Hover::Text(text) => compound([
+                ("action", Tag::String("show_text".into())),
+                ("value", write(text)),
+            ]),
+            Hover::Item { id, count } => compound([
+                ("action", Tag::String("show_item".into())),
+                ("id", Tag::String(id)),
+                ("count", Tag::Int(i32::from(count))),
+            ]),
+        };
+        out.insert("hover_event".into(), event);
+    }
+    if let Some(insertion) = extra.insertion {
+        out.insert("insertion".into(), Tag::String(insertion));
+    }
+    if let Some(font) = extra.font {
+        out.insert("font".into(), Tag::String(font));
+    }
+    if let Some(shadow) = extra.shadow {
+        out.insert("shadow_color".into(), Tag::Int(shadow.cast_signed()));
+    }
 }
 
 /// One span is a compound of its own; more go in `extra` of an empty one.
@@ -53,6 +113,7 @@ pub(super) fn words(tag: &Tag) -> String {
             let mut out = c
                 .get("text")
                 .or_else(|| c.get("translate"))
+                .or_else(|| c.get("keybind"))
                 .map(words)
                 .unwrap_or_default();
             if let Some(extra) = c.get("extra") {

@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
+use super::using::{IGNITE, USE_BUCKET};
 use super::{Asked, BREAK_BLOCK, Intent, Mined, PLACE_BLOCK, Placing, Waiting};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::events::chain::New;
@@ -84,12 +85,16 @@ impl State {
                 None => drops.push((stack.kind.name.clone(), count)),
             }
         }
+        let gives = mined.filter(|m| m.harvests);
+        let gives = gives.and_then(|_| self.experience_at(player, pos));
+        let experience = gives.map_or(0, |(_, points)| points);
         let inventory = self.inventory(player);
         let (slot, tool) = (inventory.selected, inventory.held().cloned());
         let act = BuildAct::Break {
             block: pos,
             tool: tool.as_ref().map(|t| t.kind.name.clone()),
             drops,
+            experience,
         };
         let intent = Intent::Break {
             pos,
@@ -97,6 +102,7 @@ impl State {
             slot,
             tool,
             loot,
+            experience,
         };
         self.hold_build(player, updates, act, intent)
     }
@@ -114,14 +120,16 @@ impl State {
             .iter()
             .filter_map(|&(at, to)| Some((at, chunks.state(at)?, to)))
             .collect();
-        let act = BuildAct::Place {
-            against,
-            item: placing.held.kind.name.clone(),
+        let item = placing.held.kind.name.clone();
+        let act = if item == "minecraft:powder_snow_bucket" {
+            BuildAct::Bucket { item }
+        } else {
+            BuildAct::Place { against, item }
         };
         self.hold_build(player, updates, act, Intent::Place(placing))
     }
 
-    fn hold_build(
+    pub(super) fn hold_build(
         &mut self,
         player: EntityId,
         updates: Vec<(Pos, u32, u32)>,
@@ -165,6 +173,8 @@ impl State {
                 let event = match act {
                     BuildAct::Break { .. } => BREAK_BLOCK,
                     BuildAct::Place { .. } => PLACE_BLOCK,
+                    BuildAct::Bucket { .. } => USE_BUCKET,
+                    BuildAct::Ignite { .. } => IGNITE,
                 };
                 Some(New {
                     event: event.to_owned(),

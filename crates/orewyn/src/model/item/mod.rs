@@ -13,6 +13,7 @@ mod food;
 mod kind;
 mod maps;
 mod ops;
+mod parts;
 mod recipe;
 mod station;
 mod tool;
@@ -25,12 +26,12 @@ pub use book::{
 pub use brewing::{Brewing, BrewingRecipe, PotionIngredient};
 pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
-    LoadedProjectile, PlacedBlock, PotionContents,
 };
 pub use food::Food;
 pub use kind::{Equip, ItemKind, Song};
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
+pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};

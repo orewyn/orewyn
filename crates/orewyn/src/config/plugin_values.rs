@@ -107,6 +107,11 @@ fn value_of(value: DeValue<'_>, lines: &[usize]) -> Result<ConfigValue, String> 
     })
 }
 
+/// The most bytes of a key that a plugin adds.
+const MAX_KEY: usize = 256;
+/// The most parts of such a key.
+const MAX_PARTS: usize = 16;
+
 /// `text` with `value`, written as TOML, at the dotted `key` when nothing is
 /// there, under `comment`; `None` when the key is set. Everything that the
 /// admin wrote stays, comments included.
@@ -130,8 +135,12 @@ pub fn add_key(
     let Some((last, tables)) = parts.split_last() else {
         return Err("an empty key".to_owned());
     };
-    if parts.iter().any(|p| p.is_empty()) {
-        return Err(format!("`{key}` is not a dotted key"));
+    // A table for each part, written one inside another: a long key would
+    // overflow the stack and write a header for each part.
+    if key.len() > MAX_KEY || parts.len() > MAX_PARTS || parts.iter().any(|p| p.is_empty()) {
+        return Err(format!(
+            "a key is at most {MAX_PARTS} parts joined by `.`, {MAX_KEY} bytes in all"
+        ));
     }
     let mut table: &mut dyn toml_edit::TableLike = doc.as_table_mut();
     for part in tables {
@@ -205,6 +214,7 @@ mod tests {
         );
         assert_eq!(add_key(text, "speed", "9", ""), Ok(None));
         assert!(add_key(text, "speed.x", "9", "").is_err());
+        assert!(add_key(text, &"a.".repeat(100), "1", "").is_err());
         assert!(add_key(text, "a", "not toml", "").is_err());
     }
 }

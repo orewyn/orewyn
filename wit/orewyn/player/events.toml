@@ -411,7 +411,8 @@ kinds   = ["allow", "cancel"]
 timeout = "open"
 
 # A player is about to break a block. A cancel keeps every block of it. `drops` starts as the
-# loot of the blocks, each element as `<item> <count>`; `experience` is given to the player.
+# loot of the blocks, each element as `<item> <count>`, and `experience` as the points that
+# they give, which drop as orbs.
 [event."orewyn:player/break-block"]
 world = true
 
@@ -440,6 +441,28 @@ max     = 100000
 world = true
 
 [event."orewyn:player/place-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to fill or empty a bucket. A cancel keeps the blocks and the bucket as they
+# are.
+[event."orewyn:player/use-bucket"]
+world = true
+
+[event."orewyn:player/use-bucket".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to light a fire, a campfire, a candle or TNT. A cancel keeps the blocks and
+# the item as they are.
+[event."orewyn:player/ignite"]
+world = true
+
+[event."orewyn:player/ignite".field.cancel]
 type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]

@@ -226,7 +226,7 @@ pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 mod reads;
 mod settings;
-pub use settings::{FolderWrite, PluginFolder};
+pub use settings::{Edited, FolderWrite, PluginFolder};
 mod scene;
 mod sender;
 mod sounds;

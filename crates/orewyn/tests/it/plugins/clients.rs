@@ -157,17 +157,19 @@ async fn a_default_file_is_written_once_and_the_admins_file_stays() {
 /// comments stay.
 #[tokio::test]
 async fn a_key_is_added_and_an_edit_reaches_the_plugin_without_a_restart() {
-    let said = |what: &str, speed: &str| {
-        [Seen::Message(format!(
-            "{what} Some(\"sky@3\") Some(\"8@5\") {speed}"
-        ))]
-    };
     for scope in SCOPES {
         let dir = only("test:config", scope);
         let file = dir.path.join("test.config/config.toml");
         let instance = plugins::start(&dir, TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
-        assert_eq!(seen(&mut ann, 600).await, said("Ok(true)", "None"));
+        // The key is there from the next tick, and the plugin hears of it.
+        assert_eq!(
+            seen(&mut ann, 600).await,
+            [
+                Seen::Message("Ok(true) Some(\"sky@3\") None None".into()),
+                Seen::Message("config.toml Some(\"sky@3\") Some(\"8@5\") None".into()),
+            ]
+        );
 
         // The key reaches the file, under its comment.
         let added = "# The arenas.\n[arena]\nnames = [\"pit\", \"sky\"]\n\

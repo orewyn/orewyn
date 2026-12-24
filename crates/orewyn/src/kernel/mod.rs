@@ -133,6 +133,7 @@ pub const HTTP_PERMISSION: &str = "host:http/serve";
 pub use worlds::{Job, Scene, Searchable};
 
 pub use crate::plugin::contracts::Registry;
+pub use blocks::causes::Deed;
 pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
     Settings, Template, TemplateWorlds, WorldChunks, storage_key,
@@ -160,7 +161,7 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, DataOwner, EntityChange, EntityKey, EntityView,
+    BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
     ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder,
     Sender, Sent, WorldLimits, WorldRow, Worlds, check_template_path,
 };

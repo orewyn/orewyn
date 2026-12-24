@@ -32,6 +32,7 @@ interface read {
 interface write {
   /// Adds `value`, written as TOML, at the dotted `key` of the file when
   /// nothing is there, under `comment`. What the file holds stays as it is,
-  /// and a file that is not there is made. `false` when the key is set.
+  /// and a file that is not there is made. `false` when the key is set. The
+  /// key, at most 16 parts, is there from the next tick.
   add: func(path: string, key: string, value: string, comment: string) -> result<bool, string>;
 }
