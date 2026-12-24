@@ -22,7 +22,7 @@ pub use book::{
 };
 pub use container::{
     BeaconData, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile,
-    PlacedBlock,
+    PlacedBlock, PotionContents,
 };
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};

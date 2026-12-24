@@ -10,6 +10,8 @@
  {"kind": "egg", "position": [2.5, 101.52, 5.5], "velocity": [1.06, 1.06, 0.013]},
  {"kind": "ender_pearl", "position": [2.5, 101.52, 8.5], "velocity": [0.7, 1.3, 0.1]},
  {"kind": "snowball", "position": [2.5, 101.52, 11.5], "velocity": [0.1, -0.4, 0.0]},
- {"kind": "ender_pearl", "position": [2.5, 110.0, 14.5], "velocity": [0.0, 0.0, 0.0]}
+ {"kind": "ender_pearl", "position": [2.5, 110.0, 14.5], "velocity": [0.0, 0.0, 0.0]},
+ {"kind": "splash_potion", "position": [2.5, 101.52, 17.5], "velocity": [0.45, 0.3, 0.02]},
+ {"kind": "lingering_potion", "position": [2.5, 106.0, 18.5], "velocity": [0.3, -0.1, 0.0]}
 ]
 }

@@ -1,6 +1,6 @@
 //! The status state: the server list entry and the ping.
 
-use crate::model::{StatusRequest, StatusView, Text};
+use crate::model::{SampleEntry, StatusRequest, StatusView, Text};
 use crate::protocol::generated::status::Serverbound;
 use crate::protocol::generated::status::clientbound::{PongResponse, StatusResponse};
 use crate::protocol::{JsonText, PROTOCOL_VERSION, VERSION_NAME, marker};
@@ -77,9 +77,29 @@ pub(crate) fn defaults(ctx: &EdgeContext) -> StatusView {
         protocol: PROTOCOL_VERSION,
         online: ctx.online(),
         max: s.access.live().max_players(),
-        sample: Vec::new(),
+        sample: sample(ctx),
         favicon: s.favicon.clone(),
     }
+}
+
+/// The most names in the sample, as vanilla.
+const SAMPLE: usize = 12;
+
+/// Some of the players online, unless they are hidden. One who does not allow
+/// listing shows as vanilla's anonymous player.
+fn sample(ctx: &EdgeContext) -> Vec<SampleEntry> {
+    if ctx.settings.access.live().hide_online_players() {
+        return Vec::new();
+    }
+    let players = ctx.listed_players();
+    let spare = players.len().saturating_sub(SAMPLE);
+    // ponytail: a window that the clock picks, in ID order; vanilla shuffles it too.
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap_or_default();
+    let from = usize::try_from(now.subsec_nanos()).unwrap_or_default() % (spare + 1);
+    let shown = players.into_iter().skip(from).take(SAMPLE);
+    shown
+        .map(|(uuid, name)| SampleEntry { name, uuid })
+        .collect()
 }
 
 /// The server list entry as JSON.

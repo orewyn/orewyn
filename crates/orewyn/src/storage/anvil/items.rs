@@ -9,7 +9,7 @@ use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use crate::model::item::{
     ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
-    PlacedBlock,
+    PlacedBlock, PotionContents,
 };
 use crate::wire::{Encode, Nbt, NbtCompound};
 
@@ -26,6 +26,7 @@ mod crossbow;
 mod held;
 mod loot;
 mod placed;
+mod potion;
 mod slots;
 mod stack;
 mod stored;
@@ -170,6 +171,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {
         held::enchantments(components)
+    }
+
+    fn potion(&self, components: &[u8]) -> PotionContents {
+        potion::potion(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {

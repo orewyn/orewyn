@@ -9,7 +9,7 @@ use crate::model::{
 };
 use uuid::Uuid;
 
-use crate::kernel::commands::{OP_LEVEL, REASON};
+use crate::kernel::commands::REASON;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -54,7 +54,9 @@ impl State {
         });
         Some(OperatorRecord {
             player,
-            permission_level: edit.permission_level.unwrap_or(OP_LEVEL),
+            permission_level: edit
+                .permission_level
+                .unwrap_or_else(|| self.commands.access.live().operator_level()),
             bypasses_player_limit: bypasses,
         })
     }
