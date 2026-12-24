@@ -1,5 +1,6 @@
 //! How a block entity keeps its items: a seam, so that the kernel reads no NBT.
 
+use super::PotionContents;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
@@ -155,6 +156,9 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The enchantments of an item with these components, by ID with their levels.
     /// What an enchanted book stores is not among them.
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)>;
+
+    /// The potion components of an item with these components.
+    fn potion(&self, components: &[u8]) -> PotionContents;
 
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;

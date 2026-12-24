@@ -1,0 +1,19 @@
+{
+"ticks": 60,
+"area": [[0, 98, 96], [48, 110, 144]],
+"blocks": [
+ {"from": [0, 99, 96], "to": [48, 99, 144], "state": "minecraft:stone"}
+],
+"targets": [],
+"throws": [],
+"splashes": [
+ {"item": "splash_potion", "potion": "swiftness", "target": [8.5, 100.0, 100.5], "position": [2.5, 101.0, 100.5], "velocity": [0.6, 0.0, 0.0]},
+ {"item": "splash_potion", "potion": "swiftness", "target": [8.5, 100.0, 108.5], "position": [8.5, 102.0, 109.7], "velocity": [0.0, -0.5, 0.0]},
+ {"item": "splash_potion", "potion": "strong_poison", "target": [8.5, 100.0, 116.5], "position": [10.7, 102.0, 116.5], "velocity": [0.0, -0.5, 0.0]},
+ {"item": "splash_potion", "potion": "slowness", "target": [8.5, 100.0, 124.5], "position": [12.6, 102.0, 124.5], "velocity": [0.0, -0.5, 0.0]},
+ {"item": "splash_potion", "potion": "strong_harming", "target": [8.5, 100.0, 132.5], "position": [10.4, 101.0, 132.5], "velocity": [0.0, -0.5, 0.0]},
+ {"item": "splash_potion", "potion": "harming", "target": [24.5, 100.0, 100.5], "position": [24.5, 102.0, 102.9], "velocity": [0.0, -0.5, 0.0]},
+ {"item": "lingering_potion", "potion": "regeneration", "target": [24.5, 100.0, 116.5], "position": [24.5, 101.0, 117.5], "velocity": [0.0, -0.5, 0.0]},
+ {"item": "lingering_potion", "potion": "turtle_master", "target": [40.5, 100.0, 116.5], "position": [40.5, 101.0, 118.0], "velocity": [0.0, -0.5, 0.0]}
+]
+}

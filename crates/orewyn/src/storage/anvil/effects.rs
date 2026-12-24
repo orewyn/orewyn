@@ -50,7 +50,7 @@ fn write_effect(e: &EffectInstance) -> NbtCompound {
     out
 }
 
-fn read_active(compound: &NbtCompound) -> Option<EffectInstance> {
+pub(super) fn read_active(compound: &NbtCompound) -> Option<EffectInstance> {
     let effect = Effect::from_name(compound.get("id")?.as_str()?)?;
     read_effect(compound, effect, HIDDEN)
 }

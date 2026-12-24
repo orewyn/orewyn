@@ -11,6 +11,7 @@ mod container;
 mod food;
 mod maps;
 mod ops;
+mod potion;
 mod recipe;
 mod station;
 mod tool;
@@ -26,6 +27,7 @@ pub use container::{
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
+pub use potion::PotionContents;
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
