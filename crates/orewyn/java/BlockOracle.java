@@ -232,6 +232,15 @@ final class BlockOracle {
         player.gameMode.useItem(player, oracle.level, stack, InteractionHand.MAIN_HAND);
     }
 
+    /** The player, on fire, is in the block for a moment. */
+    private void burn(BlockPos at) {
+        player.setRemainingFireTicks(100);
+        player.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        player.applyEffectsFromBlocks(player.position(), player.position());
+        player.clearFire();
+        stand(0, 0);
+    }
+
     private JsonElement play(JsonObject step) throws InterruptedException {
         switch (step.get("do").getAsString()) {
             case "use" -> oracle.run(() -> {
@@ -251,6 +260,10 @@ final class BlockOracle {
                     oracle.step();
                 }
             }
+            case "burn" -> oracle.run(() -> {
+                burn(at(step.get("at")));
+                return null;
+            });
             case "random" -> {
                 return oracle.run(() -> random(at(step.get("at")), step.get("times").getAsInt()));
             }
