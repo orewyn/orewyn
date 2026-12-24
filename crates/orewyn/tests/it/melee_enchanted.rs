@@ -23,7 +23,14 @@ const CHEST: i16 = 6;
 const HELD: i16 = 36;
 
 /// Gives `who` the item with one enchantment, in a slot of its window.
-async fn equip(d: &mut Duel, who: &str, slot: i16, name: &str, enchantment: i32, level: i32) {
+pub(crate) async fn equip(
+    d: &mut Duel,
+    who: &str,
+    slot: i16,
+    name: &str,
+    enchantment: i32,
+    level: i32,
+) {
     d.instance.command(&format!("gamemode creative {who}"));
     let client: &mut TestClient = if who == "Ann" { &mut d.ann } else { &mut d.bob };
     client

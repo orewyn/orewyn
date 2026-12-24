@@ -165,7 +165,7 @@ pub mod prelude {
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
     pub use crate::dialogs::{Dialog, DialogInput};
-    pub use crate::display::{BarColor, Sound, SoundCategory, Team};
+    pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team};
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{

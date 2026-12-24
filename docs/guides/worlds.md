@@ -76,6 +76,17 @@ biome     = "minecraft:desert"
 - A stored `normal` leaves the config's `preset` to apply, also to the new chunks of an old normal world. So does a preset that orewyn does not make (debug, or a generator of a data pack) or that names a block, biome or structure set that only a data pack has.
 - A copy of a template takes the template's preset.
 
+## Hardcore worlds
+
+```toml
+[worlds."orewyn:world"]
+storage  = "vanilla:anvil"
+path     = "worlds/world"
+hardcore = true
+```
+
+The difficulty of a hardcore world is `hard` and stays so. A player who dies in it respawns as a spectator, also after a restart, until an operator changes the game mode. An Anvil world that vanilla saved as hardcore is hardcore without the key, and the key writes the flag into `level.dat` unless the world is read-only. Worlds that share a `path` are hardcore together. The client shows hardcore hearts when the default world is hardcore; through a proxy it shows normal ones.
+
 ## Read-only worlds
 
 ```toml

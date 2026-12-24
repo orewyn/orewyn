@@ -6,7 +6,7 @@ mod bubble;
 mod bucket;
 mod flow;
 mod mix;
-mod ray;
+pub(crate) mod ray;
 mod shape;
 mod slope;
 mod sponge;

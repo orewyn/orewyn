@@ -63,6 +63,7 @@ pub(crate) async fn run(
     let first = &ctx.settings.spawns.apply(first);
     world::join(io, ctx, entity_id, first).await?;
     show_in_tab_list(io, profile).await?;
+    control.others.listed_self(profile.id);
     world::arrive(io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play

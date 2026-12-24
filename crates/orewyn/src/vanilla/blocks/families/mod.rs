@@ -22,6 +22,7 @@ mod hanging;
 mod multiface;
 mod plain;
 mod plant;
+pub(crate) mod plants;
 pub(crate) mod portal;
 mod scaffolding;
 mod slab;
@@ -61,7 +62,19 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("WallSignBlock", &torch::Sign),
     ("AbstractBannerBlock", &torch::Sign),
     ("AbstractSkullBlock", &torch::Skull),
-    ("BaseCoralFanBlock", &torch::CoralFan),
+    ("BaseCoralPlantTypeBlock", &plants::Coral),
+    ("CoralBlock", &plants::Coral),
+    ("BambooStalkBlock", &plants::BambooStalk),
+    ("BambooSaplingBlock", &plants::BambooSapling),
+    ("BigDripleafBlock", &plants::BigDripleaf),
+    ("BigDripleafStemBlock", &plants::BigDripleafStem),
+    ("ChorusPlantBlock", &plants::ChorusPlant),
+    ("ChorusFlowerBlock", &plants::ChorusFlower),
+    ("HugeMushroomBlock", &plants::HugeMushroom),
+    ("FlowerBedBlock", &plants::Petals),
+    ("LeafLitterBlock", &plants::Petals),
+    ("HangingMossBlock", &plants::HangingMoss),
+    ("MossyCarpetBlock", &plants::MossCarpet),
     ("CeilingHangingSignBlock", &hanging::HangingSign),
     ("WallHangingSignBlock", &hanging::HangingSign),
     ("LadderBlock", &attached::Ladder),

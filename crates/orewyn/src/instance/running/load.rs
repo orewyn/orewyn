@@ -7,7 +7,9 @@ use tokio::runtime::{Handle, RuntimeFlavor};
 
 use crate::config::Config;
 use crate::instance::world_providers::{self, WorldProviders};
-use crate::instance::{advancements, commands, facts, player_store, replay, settings, vanilla};
+use crate::instance::{
+    advancements, commands, facts, hardcore, player_store, replay, settings, vanilla,
+};
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink};
@@ -60,7 +62,8 @@ pub(super) fn load(
     let items = Arc::new(vanilla::items(&config.data_dir)?);
     let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
     let recording = replay::record::with_seeds(recording, &chunked.seeds);
-    let worlds = settings::with_spawns(settings::world_set(config), &chunked);
+    let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
+    hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
     let mut commands = commands::env(config, access);
     commands.directory = crate::instance::directory::of(config)?;
     commands.seeds = chunked.seeds;
@@ -73,6 +76,7 @@ pub(super) fn load(
     let services = settings::services(config, link)?;
     let mut players = player_store::settings(config, chunked.physics, &items)?;
     let biomes = world_providers::biome_registry(&registries);
+    players.hardcore.clone_from(&worlds.hardcore);
     players.advancements = advancements::of(config, &players.items, biomes);
     let facts = facts::facts(&config.data_dir, &players.items);
     let host = Host::start(
