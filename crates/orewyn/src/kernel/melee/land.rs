@@ -7,7 +7,8 @@ use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::tick::State;
 
-use super::hurt::{Blow, Push, decide};
+use super::blow::{Blow, Push};
+use super::hurt::decide;
 
 /// A velocity of gravity alone, which a client that stands has.
 const RESTING: f64 = -0.078_4;
@@ -38,6 +39,7 @@ impl State {
         self.show_hurt(blow, kind.unwrap_or_default());
         self.react_to(blow, &hit, &outcome);
         if outcome.success {
+            self.wear_weapon(blow);
             let taken = outcome.resolved.health + outcome.resolved.absorbed;
             self.hit_deeds(blow.target, blow.attacker, blow.amount, taken);
             self.after_hit(blow);

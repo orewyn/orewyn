@@ -32,6 +32,7 @@ mod potion;
 mod slots;
 mod stack;
 mod stored;
+mod testing;
 mod washing;
 
 use cooking::{read_campfire, read_used, write_cooking};

@@ -34,7 +34,10 @@ async fn open_with_levels(player: &mut Player, levels: i16) {
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         player.use_on(BEACON).await;
-        assert_eq!(player.opened.expect("a screen").1, 9);
+        assert_eq!(
+            player.opened.expect("a screen").1,
+            registry_id("menu", "beacon")
+        );
         player.until(|p| p.data.contains_key(&2)).await;
         if player.data[&0] == levels {
             return;

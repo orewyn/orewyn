@@ -10,68 +10,13 @@ use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+use super::blow::{Blow, Projectile};
+
 /// The event of a player that is about to be hurt.
 const DAMAGE: &str = "orewyn:player/damage";
 
 /// The stage fields are thousandths, as events carry no floats.
 const MILLI: f32 = 1000.0;
-
-/// What a projectile does to the player that it hits.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Projectile {
-    pub attacker: Option<EntityId>,
-    pub velocity: [f64; 3],
-    /// The damage type, such as `arrow`.
-    pub kind: &'static str,
-    pub amount: f32,
-    /// It knocks back also when it does no damage.
-    pub knocks_back: bool,
-    /// A push along the ground on top of the knockback.
-    pub shove: Option<[f64; 2]>,
-}
-
-/// Extra knockback along a yaw.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Push {
-    pub power: f64,
-    pub yaw: f32,
-}
-
-/// One hit that may happen.
-#[derive(Debug, Clone)]
-pub(crate) struct Blow {
-    pub target: EntityId,
-    pub source: Source,
-    pub amount: f32,
-    pub attacker: Option<EntityId>,
-    pub push: Option<Push>,
-    /// A velocity along the ground that is added after the knockback.
-    pub shove: Option<[f64; 2]>,
-    /// A critical hit, of the magic kind when true.
-    pub critical: Option<bool>,
-    pub stops_sprint: bool,
-    /// The swing that costs the attacker food; its sweep blows do not cost again.
-    pub exhausts: bool,
-    /// The blows that follow when this one counts.
-    pub sweep: Vec<Blow>,
-}
-
-impl Blow {
-    pub(crate) fn new(target: EntityId, source: Source, amount: f32) -> Self {
-        Self {
-            target,
-            source,
-            amount,
-            attacker: None,
-            push: None,
-            shove: None,
-            critical: None,
-            stops_sprint: false,
-            exhausts: false,
-            sweep: Vec::new(),
-        }
-    }
-}
 
 impl State {
     /// What `attacker` threw or shot hits `target`, from the way `velocity`. Returns whether

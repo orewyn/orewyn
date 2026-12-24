@@ -36,6 +36,8 @@ pub(super) struct Players {
     pub(super) edge: EdgeLink,
     pub(super) access: Arc<Access>,
     pub(super) owners: Owners,
+    /// The number of this link among all.
+    pub(super) link: u64,
     /// The proxy, whose key its identities are signed with.
     pub(super) proxy: Peer,
     pub(super) gate: Gate,
@@ -66,6 +68,7 @@ pub(super) async fn serve(
     let mut players = Players {
         edge,
         access,
+        link: owners.number(),
         owners,
         proxy,
         gate,
@@ -153,7 +156,8 @@ impl Players {
                 session,
                 uuid,
                 connection,
-            } => self.join(session, uuid, connection),
+                properties,
+            } => self.join(session, uuid, connection, properties),
             ToGame::Left { session } => {
                 if let Some(stay) = self.stays.remove(&session) {
                     self.leave(&stay);

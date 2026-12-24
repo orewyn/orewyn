@@ -52,7 +52,7 @@ pub(crate) use outside::Before;
 /// The slots of the player's window: result, grid, armour, main, hotbar, off hand.
 pub(crate) const OWN: usize = 46;
 /// The first hotbar slot of the player's window.
-const HOTBAR: usize = 36;
+pub(crate) const HOTBAR: usize = 36;
 /// The off hand slot of the player's window.
 pub(crate) const OFF_HAND: usize = 45;
 /// The slots that a player wears.
