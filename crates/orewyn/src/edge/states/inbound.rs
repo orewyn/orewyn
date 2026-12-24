@@ -36,6 +36,14 @@ pub(super) async fn answer(
         Some(Screened::Act(action)) => acted(ctx, profile, action),
         None => {}
     }
+    if let Serverbound::ResourcePack(p) = packet
+        && let Some((status, refused)) = control.packs.answered(p)
+    {
+        acted(ctx, profile, ClientAction::ResourcePack(status));
+        if refused {
+            return Ok(Some("multiplayer.requiredTexturePrompt.disconnect"));
+        }
+    }
     // A click on a menu needs an answer at once too: it is undone.
     if let Serverbound::ContainerClick(c) = packet {
         clicked(io, ctx, profile, control, c).await?;

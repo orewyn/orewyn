@@ -1,5 +1,7 @@
-//! What plugins ask of the links of the pause menu.
+//! What plugins ask a client to take beside the game: the links of the pause
+//! menu and resource packs.
 
+use crate::kernel::packs::PackChange;
 use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds};
@@ -25,6 +27,29 @@ impl Worlds {
                 plugin,
                 player,
                 links,
+            },
+        )
+    }
+
+    /// Asks to offer a player a resource pack, or to take one away.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub fn resource_pack(
+        &self,
+        by: &Sender<'_>,
+        player: Handle,
+        change: PackChange,
+    ) -> Result<(), String> {
+        let player = self.player(player)?;
+        let plugin = by.plugin.to_string();
+        self.push(
+            by,
+            Op::ResourcePack {
+                plugin,
+                player,
+                change,
             },
         )
     }

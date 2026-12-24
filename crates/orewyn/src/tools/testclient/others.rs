@@ -3,6 +3,7 @@
 mod packet;
 mod tab;
 
+use crate::tools::testclient::seen::Seen;
 use std::time::Duration;
 
 use crate::protocol::Uuid;
@@ -104,6 +105,8 @@ pub enum Other {
         /// 0 to 9, or a higher number that takes them away.
         stage: u8,
     },
+    /// A team changed, as [`TestClient::seen_for`] would tell it too.
+    Teamed(Box<Seen>),
     /// Entities went away.
     Removed(Vec<i32>),
     /// An entity showed what it does by itself, such as a TNT minecart that was lit: the

@@ -14,7 +14,7 @@ Plugins need to read the world's blocks, biomes and heights: a build tool checks
 - A read never loads a chunk and never waits. The kernel publishes a snapshot of each world's chunks that reached `full` after a tick changed them, behind a read lock, so plugin calls (which run on pool threads) never touch the chunk manager. A read sees the chunks as of the end of the last tick that changed them.
 - The SDK wraps it as `orewyn::blocks`: `BlockState`, `BiomeId`, `HeightKind` and `Ctx::{block_state, block_state_name, block, blocks, biomes, height}`.
 - The host reads the block registry from the first world with a chunk generator. `ponytail:` one registry for all worlds, which is right while the platform supports one game version. Upgrade path: a registry for each world's dimension type.
-- `ponytail:` there are no writes (`host:blocks/write`, with the command buffer and light and heightmap updates) and no read of block entities yet; they come with the block-change track. The SDK test harness has no `observe_block` yet; the end-to-end test is `plugins_blocks.rs`, with the `test:blocks` plugin.
+- `ponytail:` there are no writes (`host:blocks/write`, with the command buffer and light and heightmap updates) and no read of block entities yet; they come with the block-change track. The SDK test harness has no `observe_block` yet; the end-to-end test is `plugins/blocks.rs`, with the `test:blocks` plugin.
 
 ## Consequences
 

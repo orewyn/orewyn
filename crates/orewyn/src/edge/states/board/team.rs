@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::model::Text;
 use crate::model::board::{TeamRules, Who};
+use crate::model::{TEAM_COLORS, Text};
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::{
     CollisionRule, NameTagVisibility, TeamChange, TeamColor, TeamParameters,
@@ -15,7 +15,16 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
 
-fn players(members: &[String]) -> Result<PrefixedVec<BoundedString<32_767>, 1_048_576>, EdgeError> {
+/// What a plugin said of a team.
+#[derive(Debug)]
+pub(super) struct Team {
+    pub(super) parameters: TeamParameters,
+    pub(super) members: Vec<String>,
+}
+
+pub(super) fn players(
+    members: &[String],
+) -> Result<PrefixedVec<BoundedString<32_767>, 1_048_576>, EdgeError> {
     PrefixedVec::new(members.iter().map(|m| name(m)).collect())
         .map_err(|_| EdgeError::Setup("too many team members".into()))
 }
@@ -64,12 +73,18 @@ impl Board {
         members.retain(|m| seen.insert(m.clone()));
         // The client keeps a name on one team and moves it to the newest, and
         // disconnects when told that it left a team it is not on.
-        for (other, names) in &mut self.teams {
+        for (other, t) in &mut self.teams {
             if other != team {
-                names.retain(|m| !seen.contains(m));
+                t.members.retain(|m| !seen.contains(m));
             }
         }
-        let changes = match self.teams.insert(team.to_owned(), members.clone()) {
+        let new = Team {
+            parameters: parameters.clone(),
+            members: members.clone(),
+        };
+        let old = self.teams.insert(team.to_owned(), new).map(|t| t.members);
+        let touched: Vec<_> = old.iter().flatten().chain(&members).cloned().collect();
+        let changes = match old {
             None => vec![TeamChange::Add {
                 parameters,
                 players: players(&members)?,
@@ -77,7 +92,8 @@ impl Board {
             Some(old) => {
                 let left: Vec<_> = old
                     .iter()
-                    .filter(|m| !members.contains(m))
+                    // An outlined name is in the team of its outline, not in this one.
+                    .filter(|m| !members.contains(m) && !self.glows.contains_key(*m))
                     .cloned()
                     .collect();
                 let joined: Vec<_> = members
@@ -106,6 +122,9 @@ impl Board {
             })
             .await?;
         }
+        for member in &touched {
+            self.reglow(io, member).await?;
+        }
         Ok(())
     }
 
@@ -115,38 +134,22 @@ impl Board {
         io: &mut Io<marker::Play>,
         team: &str,
     ) -> Result<(), EdgeError> {
-        if self.teams.remove(team).is_none() {
+        let Some(gone) = self.teams.remove(team) else {
             return Ok(());
-        }
+        };
         io.send(&SetPlayerTeam {
             name: name(team),
             change: TeamChange::Remove,
         })
-        .await
+        .await?;
+        for member in &gone.members {
+            self.reglow(io, member).await?;
+        }
+        Ok(())
     }
 }
 
-/// The colour names of `host:display`, in vanilla's order.
-pub(crate) const TEAM_COLORS: [&str; 16] = [
-    "black",
-    "dark_blue",
-    "dark_green",
-    "dark_aqua",
-    "dark_red",
-    "dark_purple",
-    "gold",
-    "gray",
-    "dark_gray",
-    "blue",
-    "green",
-    "aqua",
-    "red",
-    "light_purple",
-    "yellow",
-    "white",
-];
-
-fn team_color(color: &str) -> Option<TeamColor> {
+pub(super) fn team_color(color: &str) -> Option<TeamColor> {
     use TeamColor as C;
     let all = [
         C::Black,

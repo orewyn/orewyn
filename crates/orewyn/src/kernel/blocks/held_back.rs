@@ -20,14 +20,27 @@ impl Editor<'_> {
     /// Whether turning the block at `pos` into `next` waits for the plugins: it is a block
     /// that forms, and a plugin watches that.
     pub(super) fn holds_back(&mut self, pos: Pos, next: u32) -> bool {
+        let was = self.chunks.state(pos);
+        was.is_some_and(|was| self.hold_form(pos, was, next))
+    }
+
+    /// What to set at `pos` for a block that falls or is moved there as `coming` and would
+    /// arrive as `next`: it stays `coming` while the plugins decide on the block that forms.
+    pub(crate) fn arriving(&mut self, pos: Pos, coming: u32, next: u32) -> u32 {
+        if self.hold_form(pos, coming, next) {
+            coming
+        } else {
+            next
+        }
+    }
+
+    /// Holds `next` back if `old` forms it and a plugin watches that.
+    fn hold_form(&mut self, pos: Pos, old: u32, next: u32) -> bool {
         if !self.chunks.live.held.watched.watches(Cause::Form) {
             return false;
         }
-        let Some(was) = self.chunks.state(pos) else {
-            return false;
-        };
         let provider = self.chunks.behaviour(next);
-        if !provider.is_some_and(|b| b.forms(was, next)) {
+        if !provider.is_some_and(|b| b.forms(old, next)) {
             return false;
         }
         // Each update of a neighbour asks again, and the last one is what counts.
@@ -36,7 +49,7 @@ impl Editor<'_> {
         held.push(BlockChange {
             from: pos,
             blocks: vec![(pos, next)],
-            was,
+            was: old,
             cause: Cause::Form,
             owner: None,
         });

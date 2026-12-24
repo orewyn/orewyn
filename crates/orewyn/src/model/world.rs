@@ -82,9 +82,10 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
-    /// The links of the pause menu, as label and URL, that plugins set for
-    /// this player; `None` shows those of the config again.
+    /// Plugin links of the pause menu as label and URL; `None`: the config's.
     ServerLinks(Option<Vec<(String, String)>>),
+    /// A plugin's resource pack to offer or take away.
+    ResourcePack(super::PackCommand),
     /// What a fight does to the player's own entity.
     Combat(super::CombatCommand),
     /// The difficulty of the world that the player is in.
@@ -93,8 +94,7 @@ pub enum PlayerCommand {
     Kick(Text),
     /// End the connection with a reason that the client may translate.
     Disconnect(crate::model::Message),
-    /// Move the player within its world: a setback. The edge drops the
-    /// client's moves until the client confirms the teleport.
+    /// A setback within the world; the edge drops moves until the client confirms it.
     Teleport {
         /// `[x, y, z]`, finite.
         position: [f64; 3],
@@ -123,8 +123,7 @@ pub enum PlayerCommand {
     ChunkChanged(Box<ChunkChange>),
     /// Fake blocks of this player that change.
     FakeBlocks(Box<crate::model::FakeBlocks>),
-    /// The crack of digging on a block, or with a stage above 9 none. A crack has its own
-    /// ID, which is negative, so it belongs to no entity.
+    /// The crack of digging on a block (a stage above 9 is none), under its own negative ID.
     Crack {
         /// Which crack.
         id: i32,
@@ -169,6 +168,8 @@ pub enum PlayerCommand {
     RemoveBossBar(uuid::Uuid),
     /// Changes the sidebar, a team or the numbers beside names.
     Board(Box<crate::model::board::BoardCommand>),
+    /// Outlines the entity with this kernel ID, or ends it.
+    Outline(u64, Option<crate::model::Outline>),
     /// Open a menu, or change the one that is open.
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.

@@ -35,12 +35,14 @@ mod decisions;
 mod dialog;
 mod interaction;
 mod item;
+mod lightning;
 mod login;
 mod loot;
 mod player;
 mod portal;
 mod raised;
 mod recipe;
+mod resource_pack;
 mod rest;
 mod status;
 mod world_events;
@@ -79,6 +81,7 @@ pub use interaction::{
 pub use item::{
     ITEM_FIELDS, PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem,
 };
+pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
@@ -87,6 +90,7 @@ pub use player::{
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
+pub use resource_pack::{PackState, PlayerResourcePack};
 pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};

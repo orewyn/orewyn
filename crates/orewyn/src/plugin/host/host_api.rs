@@ -124,6 +124,7 @@ pub fn call(
         }
         (
             "host:dialogs/write"
+            | "host:resource-packs/write"
             | "host:display/write"
             | "host:menus/write"
             | "host:npcs/write"
@@ -162,9 +163,10 @@ fn shown(
     first: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
-    use crate::plugin::host::{host_dialogs, host_display, host_entities, host_npcs};
+    use crate::plugin::host::{host_dialogs, host_display, host_entities, host_npcs, host_packs};
     match contract {
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
+        "host:resource-packs/write" => host_packs::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
             host_dialogs::screen(worlds, by, contract, function, first, rest)
         }

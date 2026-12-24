@@ -3,7 +3,9 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod advancements;
 mod mobs;
+mod plugins;
 mod rods;
 mod struck;
 

@@ -61,6 +61,25 @@ pub struct PackSettings {
     pub timeout: Duration,
 }
 
+/// Whether a client may be sent to this URL for a pack.
+pub(crate) fn check_url(url: &str) -> Result<(), String> {
+    if url.starts_with("https://") && super::is_web_url(url) {
+        return Ok(());
+    }
+    Err(format!(
+        "needs an https URL of at most {} bytes",
+        super::MAX_URL
+    ))
+}
+
+/// Whether this can be the SHA-1 of a pack.
+pub(crate) fn check_sha1(sha1: &str) -> Result<(), String> {
+    if sha1.len() == 40 && sha1.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Ok(());
+    }
+    Err("needs the SHA-1 of the pack, 40 hex digits".to_owned())
+}
+
 pub(super) fn settings(f: &PackFile) -> Result<Option<PackSettings>, ConfigError> {
     if f.timeout_ms == 0 {
         return Err(value("join.resource-pack.timeout-ms", "must be at least 1"));
@@ -74,18 +93,8 @@ pub(super) fn settings(f: &PackFile) -> Result<Option<PackSettings>, ConfigError
         }
         return Ok(None);
     }
-    if !(f.url.starts_with("https://") && super::is_web_url(&f.url)) {
-        return Err(value(
-            "join.resource-pack.url",
-            format!("needs an https URL of at most {} bytes", super::MAX_URL),
-        ));
-    }
-    if f.sha1.len() != 40 || !f.sha1.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(value(
-            "join.resource-pack.sha1",
-            "needs the SHA-1 of the pack, 40 hex digits",
-        ));
-    }
+    check_url(&f.url).map_err(|why| value("join.resource-pack.url", why))?;
+    check_sha1(&f.sha1).map_err(|why| value("join.resource-pack.sha1", why))?;
     if f.prompt.len() > MAX_PROMPT {
         return Err(value(
             "join.resource-pack.prompt",

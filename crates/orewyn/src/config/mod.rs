@@ -51,6 +51,8 @@ pub use import::{Imported, import};
 #[cfg(feature = "instance")]
 pub(crate) use join::check_links;
 pub use join::{ConductSettings, JoinFile, JoinSettings, PackFile, PackSettings};
+#[cfg(feature = "instance")]
+pub(crate) use join::{check_pack_sha1, check_pack_url};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
 pub use log::{LogFile, LogLevel, LogSettings};

@@ -157,6 +157,27 @@ interface events {
     values: list<tuple<string, dialog-value>>,
   }
 
+  /// What a client says happened to a resource pack.
+  enum pack-state {
+    loaded,
+    declined,
+    failed-download,
+    accepted,
+    downloaded,
+    invalid-url,
+    failed-reload,
+    discarded,
+  }
+
+  /// The client's word on a pack of `host:resource-packs`.
+  record resource-pack {
+    /// The ID of the plugin that sent the pack.
+    plugin: string,
+    /// The plugin's number for the pack.
+    pack: u8,
+    state: pack-state,
+  }
+
   /// How a client clicked on an inventory screen.
   enum click-mode {
     pickup,
@@ -376,6 +397,8 @@ interface events {
     menu-closed(menu-closed),
     /// `orewyn:player/dialog-answer`.
     dialog-answer(dialog-answer),
+    /// `orewyn:player/resource-pack`.
+    resource-pack(resource-pack),
     /// `orewyn:player/chat`: the message as the player typed it.
     chat(string),
     /// `orewyn:player/command`.
@@ -476,6 +499,25 @@ interface events {
     to: block-position,
     /// The block state ID that `to` gets.
     state: u32,
+  }
+
+  /// What brings a bolt down.
+  enum lightning-cause {
+    /// A thunderstorm.
+    weather,
+    /// A trident with channeling.
+    channeling,
+    /// The `summon` command.
+    command,
+    /// The bolt that springs a skeleton trap.
+    trap,
+  }
+
+  /// A bolt that is about to come down: the body of `orewyn:world/lightning-strike`.
+  record lightning-strike {
+    /// The block that the bolt comes down in.
+    position: block-position,
+    cause: lightning-cause,
   }
 
   enum portal-kind {

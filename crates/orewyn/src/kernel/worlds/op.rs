@@ -185,6 +185,15 @@ pub enum Op {
         /// The links; `None` takes the plugin's away.
         links: Option<Vec<(String, String)>>,
     },
+    /// A change of a plugin's resource pack at a player.
+    ResourcePack {
+        /// The plugin that asks.
+        plugin: String,
+        /// The player.
+        player: EntityId,
+        /// What it asks.
+        change: crate::kernel::packs::PackChange,
+    },
     /// A change of a player's client: kick, teleport, game mode, abilities.
     Client {
         /// The player.
