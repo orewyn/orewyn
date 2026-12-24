@@ -1,6 +1,6 @@
 //! What the block hooks take from the growth rules.
 
-use orewyn_world::behaviour::{BlockView, Held, ItemUse, Pos, Used};
+use orewyn_world::behaviour::{BONE_MEAL, BlockView, Effect, Held, ItemUse, Pos, Used};
 use orewyn_world::ticks::TickRandom;
 
 use super::VanillaBlocks;
@@ -48,10 +48,19 @@ impl VanillaBlocks {
             pos,
             state,
         };
-        growth::bonemeal(cx, &mut Dice(random)).map_or(Used::NotMine, |reaction| Used::Done {
+        let Some(mut reaction) = growth::bonemeal(cx, &mut Dice(random)) else {
+            return Used::NotMine;
+        };
+        // Vanilla shows it also when the roll to grow fails.
+        let particles = Effect::Level {
+            event: BONE_MEAL,
+            data: 15,
+        };
+        reaction.effects.push((pos, particles));
+        Used::Done {
             reaction,
             held: Held::UseOne,
-        })
+        }
     }
 
     /// Whether the registry has the state.

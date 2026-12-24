@@ -76,6 +76,12 @@ public final class BehaviourReport {
             .append(toggles()).append("},\"use\":{")
             .append("\"minecraft:flint_and_steel\":").append(sound(SoundEvents.FLINTANDSTEEL_USE))
             .append(",\"minecraft:fire_charge\":").append(sound(SoundEvents.FIRECHARGE_USE))
+            .append(named("item.bucket.fill", SoundEvents.BUCKET_FILL))
+            .append(named("item.bucket.fill_lava", SoundEvents.BUCKET_FILL_LAVA))
+            .append(named("item.bucket.fill_powder_snow", SoundEvents.BUCKET_FILL_POWDER_SNOW))
+            .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
+            .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
+            .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
             .append("},\"items\":{");
         boolean first = true;
         for (Item item : BuiltInRegistries.ITEM) {
@@ -100,6 +106,10 @@ public final class BehaviourReport {
 
     private static int sound(SoundEvent event) {
         return BuiltInRegistries.SOUND_EVENT.getId(event);
+    }
+
+    private static String named(String key, SoundEvent event) {
+        return ",\"" + key + "\":" + sound(event);
     }
 
     /**

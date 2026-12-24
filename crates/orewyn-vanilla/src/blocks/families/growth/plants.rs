@@ -3,7 +3,7 @@
 use orewyn_world::behaviour::{Pos, Side};
 use orewyn_world::ticks::Reaction;
 
-use super::{Cx, Dice, Growth, set};
+use super::{Cx, Dice, Growth, destroyed};
 use crate::blocks::family::family;
 use crate::blocks::level::World;
 use crate::worldgen::features::State;
@@ -59,7 +59,7 @@ impl Growth for Body {
 
     fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
         if unheld(cx).is_some() {
-            set(vec![(cx.pos, cx.w.data.air)])
+            destroyed(cx)
         } else {
             Reaction::default()
         }
@@ -99,7 +99,7 @@ impl Growth for Head {
 
     fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
         if unheld(cx).is_some() {
-            set(vec![(cx.pos, cx.w.data.air)])
+            destroyed(cx)
         } else {
             Reaction::default()
         }

@@ -14,7 +14,7 @@ mod traits;
 mod use_item;
 mod view;
 
-pub use effects::{BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Sound, TRAVEL};
+pub use effects::{BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Sound, TRAVEL, Vary};
 pub use fall::{Fall, Landing};
 pub use placement::{Placed, Placement};
 pub use traits::Traits;

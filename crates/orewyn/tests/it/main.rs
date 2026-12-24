@@ -112,6 +112,7 @@ mod replay_failed;
 mod replay_regions;
 mod shutdown;
 mod sounds;
+mod sounds_items;
 mod status;
 #[path = "upgrade_world/support.rs"]
 mod support;

@@ -2,15 +2,27 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_world::behaviour::{Effect, FIZZ, Lid, Sound};
+use orewyn_world::behaviour::{Effect, FIZZ, Lid, Sound, Vary};
 use serde_json::Value;
 
 use crate::blocks::level::World;
 use crate::worldgen::features::{State, flag};
 
 /// Vanilla picks a pitch of 0.9 to 1 for doors and chests.
-/// `ponytail:` the middle of the range. Upgrade path: a random number for each sound.
-const WOBBLY: f32 = 0.95;
+const WOBBLY: (f32, Vary) = (0.9, Vary::Up(0.1));
+
+fn sound(id: u32, volume: f32, (pitch, vary): (f32, Vary)) -> Sound {
+    Sound {
+        id,
+        volume,
+        pitch,
+        vary,
+    }
+}
+
+const fn exactly(pitch: f32) -> (f32, Vary) {
+    (pitch, Vary::No)
+}
 
 /// The sounds of the report.
 pub(crate) struct Sounds {
@@ -18,7 +30,7 @@ pub(crate) struct Sounds {
     place: Vec<Option<Sound>>,
     /// Open (or on) and close (or off) sound and block ID, by block name.
     toggles: BTreeMap<String, [u32; 3]>,
-    /// The sound of using an item, by item name.
+    /// The sound of using an item, by item name, and the sounds of buckets, by their own.
     used: BTreeMap<String, u32>,
 }
 
@@ -36,11 +48,11 @@ fn number(v: &Value) -> f32 {
 
 /// A state's row: `[hardness, tool, lava, sound, volume, pitch]`.
 fn place(row: &Value) -> Option<Sound> {
-    Some(Sound {
-        id: id(&row[3])?,
-        volume: f32::midpoint(number(&row[4]), 1.0),
-        pitch: number(&row[5]) * 0.8,
-    })
+    Some(sound(
+        id(&row[3])?,
+        f32::midpoint(number(&row[4]), 1.0),
+        exactly(number(&row[5]) * 0.8),
+    ))
 }
 
 impl Sounds {
@@ -64,25 +76,30 @@ impl Sounds {
 
     /// The sound of an item that was used, such as flint and steel.
     pub fn used(&self, item: &str) -> Option<Effect> {
-        let id = *self.used.get(item)?;
-        Some(Effect::Sound(Sound {
-            id,
-            volume: 1.0,
-            pitch: 1.0,
-        }))
+        let pitch = match item {
+            "minecraft:flint_and_steel" => (0.8, Vary::Up(0.4)),
+            "minecraft:fire_charge" => (1.0, Vary::Around(0.2)),
+            _ => exactly(1.0),
+        };
+        self.named(item, 1.0, pitch).map(Effect::Sound)
+    }
+
+    /// The sound of `key` in the report's `use` table.
+    pub fn named(&self, key: &str, volume: f32, pitch: (f32, Vary)) -> Option<Sound> {
+        Some(sound(*self.used.get(key)?, volume, pitch))
     }
 
     /// The sound of a block of `name` that opens or closes.
     fn toggle(&self, name: &str, class: Class, open: bool) -> Option<Sound> {
         let [on, off, _] = *self.toggles.get(name)?;
         let (volume, pitch) = match class {
-            Class::Lever => (0.3, if open { 0.6 } else { 0.5 }),
-            Class::Button => (1.0, 1.0),
+            Class::Lever => (0.3, exactly(if open { 0.6 } else { 0.5 })),
+            Class::Button => (1.0, exactly(1.0)),
             Class::Door => (1.0, WOBBLY),
             Class::Container => (0.5, WOBBLY),
         };
         let id = if open { on } else { off };
-        Some(Sound { id, volume, pitch })
+        Some(sound(id, volume, pitch))
     }
 
     fn block_id(&self, name: &str) -> Option<u32> {

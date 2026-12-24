@@ -5,6 +5,7 @@ use std::time::Duration;
 use orewyn_net::NetError;
 use orewyn_protocol::generated::play::Clientbound;
 use orewyn_protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
+use orewyn_protocol::generated::types::SoundSource;
 
 use crate::client::TestClient;
 use crate::error::ClientError;
@@ -97,8 +98,9 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
-    /// A sound: its ID in the sound registry, the place, the volume and the pitch.
-    Sound(i32, (f64, f64, f64), f32, f32),
+    /// A sound: its ID in the sound registry, the place, the volume, the pitch and the
+    /// category.
+    Sound(i32, (f64, f64, f64), f32, f32, SoundSource),
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
