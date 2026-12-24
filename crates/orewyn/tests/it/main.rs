@@ -120,6 +120,7 @@ mod portals_rules;
 mod protocol;
 mod query;
 mod read_only;
+mod recipe_book;
 use common::recordings;
 mod reference_worlds;
 mod reload_components;

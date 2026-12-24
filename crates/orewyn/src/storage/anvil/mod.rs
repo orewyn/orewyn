@@ -6,6 +6,7 @@
 
 mod block_data;
 mod block_entity;
+mod book;
 mod compression;
 mod container;
 mod convert;

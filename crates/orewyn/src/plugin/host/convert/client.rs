@@ -100,6 +100,14 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             button: c.button,
             mode: click_mode(c.mode),
         }),
+        // A click in the recipe book is a click that fills the first input slot.
+        ClientAction::PlaceRecipe(p) => pe::ClientAction::ContainerClick(pe::ContainerClick {
+            window: p.window,
+            block: p.block.map(block),
+            slot: p.slot,
+            button: 0,
+            mode: click_mode(ClickMode::Pickup),
+        }),
         ClientAction::ContainerOpen(_)
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
@@ -116,6 +124,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)
         | ClientAction::ContainerButton { .. }
+        | ClientAction::BookSettings { .. }
+        | ClientAction::RecipeSeen(_)
         | ClientAction::SwapHands
         | ClientAction::Drop { .. }
         | ClientAction::PickBlock { .. } => pe::ClientAction::Pong(0),

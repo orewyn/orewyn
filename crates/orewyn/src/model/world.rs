@@ -189,6 +189,8 @@ pub enum PlayerCommand {
     CloseMenu(crate::model::menu::MenuId),
     /// Show the player's inventory or an open container as it is now.
     Window(Box<crate::model::item::Window>),
+    /// Change what the client's recipe book holds, or show a ghost recipe.
+    RecipeBook(Box<crate::model::item::BookUpdate>),
     /// Close the container screen with this ID, if it is open.
     CloseWindow(i32),
     /// Select this hotbar slot, 0 to 8.

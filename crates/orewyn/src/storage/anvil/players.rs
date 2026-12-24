@@ -4,10 +4,12 @@
 //! orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
+use crate::model::item::RecipeBook;
 use crate::model::item::{ItemStack, ItemTable};
 use crate::model::{Experience, SavedItems};
 use crate::protocol::{Nbt, NbtCompound, NbtList, Uuid};
 
+use crate::storage::anvil::book::{read_book, write_book};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
 use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
@@ -31,6 +33,8 @@ pub struct PlayerData {
     pub items: SavedItems,
     /// The experience of the player.
     pub experience: Experience,
+    /// The recipe book of the player.
+    pub recipes: RecipeBook,
 }
 
 fn floats<const N: usize>(
@@ -72,6 +76,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         flying,
         items: read_items(root, table),
         experience: read_experience(root),
+        recipes: read_book(root),
     })
 }
 
@@ -202,6 +207,7 @@ impl WorldFolder {
         root.insert("abilities", Nbt::Compound(abilities));
         write_items(&mut root, &data.items);
         write_experience(&mut root, data.experience);
+        write_book(&mut root, &data.recipes);
         write_gzip_nbt(&path, &root)
     }
 }

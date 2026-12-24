@@ -20,7 +20,7 @@ use crate::edge::states::commands;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::{self, Screens};
-use crate::edge::states::{block_view, display, effects, particles, world};
+use crate::edge::states::{block_view, display, effects, particles, recipe_book, world};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -168,6 +168,7 @@ impl Control {
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }
             | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
+            PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
             | PlayerCommand::HeldSlot(_)

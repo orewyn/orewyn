@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, world,
-    worldborder,
+    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, recipes, talk,
+    world, worldborder,
 };
 
 /// One built-in command.
@@ -82,6 +82,10 @@ builtins! {
         "<targets:players>",
         "<targets:players> <item:word>",
         "<targets:players> <item:word> <count:int(0..6400)>"
+    ];
+    "recipe" [] 2 recipes::recipe, "Gives or takes recipes of the recipe book", [
+        "give <targets:players> <recipe:word>",
+        "take <targets:players> <recipe:word>"
     ];
     "setblock" [] 2 blocks::set_block, "Changes a block", [
         "<pos:block_pos> <block:block>",

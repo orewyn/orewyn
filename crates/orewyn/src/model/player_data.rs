@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::model::client::GameMode;
 use crate::model::experience::Experience;
-use crate::model::item::ItemStack;
+use crate::model::item::{ItemStack, RecipeBook};
 
 /// A player as it was when it left.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -27,6 +27,9 @@ pub struct SavedPlayer {
     /// The experience of the player.
     #[serde(default)]
     pub experience: Experience,
+    /// The recipe book of the player.
+    #[serde(default)]
+    pub recipes: RecipeBook,
 }
 
 /// The items of a player.

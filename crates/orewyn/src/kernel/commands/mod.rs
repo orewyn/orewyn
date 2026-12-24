@@ -17,6 +17,7 @@ mod lists;
 mod locate;
 mod moderation;
 mod players;
+mod recipes;
 mod talk;
 mod tree;
 mod world;

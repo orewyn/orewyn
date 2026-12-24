@@ -50,6 +50,7 @@ impl State {
                 | ClientAction::ContainerCraft(_)
                 | ClientAction::ContainerDrag(_)
                 | ClientAction::ContainerClose(_)
+                | ClientAction::PlaceRecipe(_)
         ) {
             self.screen_action(player, &e.action);
             return Ok(());
@@ -78,6 +79,7 @@ impl State {
             ClientAction::ContainerClick(_)
                 | ClientAction::ContainerCraft(_)
                 | ClientAction::ContainerDrag(_)
+                | ClientAction::PlaceRecipe(_)
         ) {
             self.show_window(player);
             return;

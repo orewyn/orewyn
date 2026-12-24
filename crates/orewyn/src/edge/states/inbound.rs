@@ -17,6 +17,7 @@ use crate::edge::states::clicks::clicked;
 use crate::edge::states::client_info;
 use crate::edge::states::control::Control;
 use crate::edge::states::interact;
+use crate::edge::states::recipe_book;
 
 /// Answers a packet that needs an answer at once, and screens chat and commands with `gate`
 /// for a player who is an operator or not. Returns the translation key to disconnect the
@@ -123,13 +124,17 @@ pub(super) fn incoming(
                 ctx.link.client(me, change);
             }
         }
-        p => {
-            if let Some(action) = interact::action(&ctx.components, &p) {
-                acted(ctx, profile, action);
-            } else {
-                tracing::trace!(packet = p.name(), "play packet");
-            }
-        }
+        p => other(ctx, profile, &p),
+    }
+}
+
+/// The packets of the recipe book and of what a player does with blocks and items.
+fn other(ctx: &EdgeContext, profile: &Profile, packet: &Serverbound) {
+    let action = recipe_book::action(packet);
+    if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
+        acted(ctx, profile, action);
+    } else {
+        tracing::trace!(packet = packet.name(), "play packet");
     }
 }
 

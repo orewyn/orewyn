@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
 use crate::model::item::SlotClick;
+use crate::model::item::{BookKind, PlaceRecipe};
 use crate::model::menu::MenuId;
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 
@@ -96,6 +97,20 @@ pub enum ClientAction {
     ContainerDrag(ContainerDrag),
     /// `orewyn:player/container-close`: a container's screen closed.
     ContainerClose(OpenedContainer),
+    /// A click on a recipe of the recipe book. Plugins see it as a `container-click` on
+    /// the first slot that it fills.
+    PlaceRecipe(PlaceRecipe),
+    /// A recipe book was opened, closed or filtered. Not an event.
+    BookSettings {
+        /// Which book.
+        book: BookKind,
+        /// Whether it is open.
+        open: bool,
+        /// Whether it shows only what can be made.
+        filtering: bool,
+    },
+    /// The player looked at a recipe of the book. Not an event.
+    RecipeSeen(u32),
     /// A button of a screen, such as a recipe of the stonecutter. Not an event.
     ContainerButton {
         /// The window.
@@ -155,7 +170,7 @@ impl ClientAction {
             Self::Payload(_) => Some("orewyn:player/payload"),
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
-            Self::ContainerClick(_) => Some("orewyn:player/container-click"),
+            Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
             Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
             Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
             Self::ContainerDrag(_) => Some("orewyn:player/container-drag"),
@@ -167,6 +182,8 @@ impl ClientAction {
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
+            | Self::BookSettings { .. }
+            | Self::RecipeSeen(_)
             | Self::SwapHands
             | Self::Drop { .. }
             | Self::PickBlock { .. } => None,

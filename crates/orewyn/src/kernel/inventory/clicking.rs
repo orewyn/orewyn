@@ -3,9 +3,9 @@
 use crate::model::item::{ItemStack, SlotClick};
 
 use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag};
+use super::click::{Board, Drag, Make, Slot};
 use super::container::Kind;
-use super::layout::{self, SlotRef};
+use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -81,22 +81,53 @@ impl State {
             cursor,
             spill,
             thrown,
+            taken,
             ..
         } = board;
         self.inventory(player).cursor = cursor;
+        if let (Some(made), Some(grid)) = (taken, &layout.grid)
+            && let Make::Craft(_) = grid.make
+        {
+            let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
+            let items: Vec<i32> = inputs
+                .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
+                .collect();
+            self.award_crafted(player, made.kind.id, &items);
+        }
+        self.apply_slots(
+            player,
+            open.as_ref(),
+            &layout,
+            &before,
+            &slots,
+            (spill, thrown),
+        );
+    }
+
+    /// Writes back the slots that differ, gives back what has no slot and what is thrown,
+    /// and shows it all to whoever looks.
+    pub(super) fn apply_slots(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+        layout: &Layout,
+        before: &[Slot],
+        slots: &[Slot],
+        (spill, thrown): (Vec<ItemStack>, Vec<ItemStack>),
+    ) {
         let changed: Vec<(SlotRef, Option<ItemStack>)> = layout
             .slots
             .iter()
-            .zip(before.iter().zip(&slots))
+            .zip(before.iter().zip(slots))
             .filter(|(_, (a, b))| a.stack != b.stack)
             .map(|((at, _), (_, b))| (*at, b.stack.clone()))
             .collect();
         self.forget_choice(player, &changed);
-        let blocks = self.write_back(player, open.as_ref(), changed);
+        let blocks = self.write_back(player, open, changed);
         self.give_back(player, spill, thrown);
         self.show_window(player);
         for pos in blocks {
-            if let Some(open) = &open {
+            if let Some(open) = open {
                 // Plugins that react to the click read what it left.
                 self.publish_container(&open.world, pos);
                 self.show_viewers(&open.world, pos, Some(player));

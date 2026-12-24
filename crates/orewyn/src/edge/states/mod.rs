@@ -34,6 +34,7 @@ mod operator;
 pub(crate) mod others;
 pub(crate) mod particles;
 pub(crate) mod play;
+mod recipe_book;
 pub(crate) mod status;
 mod time;
 mod window;

@@ -6,12 +6,17 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+mod book;
 mod container;
 mod ops;
 mod recipe;
 mod station;
 mod window;
 
+pub use book::{
+    Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
+    RecipeBook,
+};
 pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, PlacedBlock};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};

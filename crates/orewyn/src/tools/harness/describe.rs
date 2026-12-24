@@ -97,6 +97,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::ScreenData(..)
         | Seen::HeldSlot(_)
         | Seen::Experience { .. }) => screen(s, items),
+        Seen::Book(b) => ("recipe-book", format!("{b:?}")),
         Seen::Message(t) => ("message", t),
         Seen::LowDiskSpace => ("low-disk-space", String::new()),
         Seen::ActionBar(t) => ("action-bar", t),
