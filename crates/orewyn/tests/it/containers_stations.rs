@@ -212,7 +212,7 @@ async fn leather_armour_is_dyed_in_the_inventory_grid() {
 }
 
 #[tokio::test]
-async fn food_cooks_on_a_campfire_and_is_taken_by_hand() {
+async fn food_cooks_on_a_campfire_and_drops_when_it_is_done() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_with(&instance, &["campfire", "beef"]).await;
     ann.use_on(FLOOR).await;
@@ -220,10 +220,10 @@ async fn food_cooks_on_a_campfire_and_is_taken_by_hand() {
     ann.use_on(PLACED).await;
     assert_eq!(ann.own.total(item("beef")), 0);
     ann.client.select_slot(8).await.unwrap();
-    // 600 ticks.
+    // 600 ticks, then it drops and Ann, who stands beside the fire, walks into it.
     ann.wait(32_000).await;
-    ann.use_on(PLACED).await;
-    ann.wait(300).await;
+    instance.command("tp Ann 2.5 63.5 0.5");
+    ann.wait(2_000).await;
     assert_eq!(ann.own.total(item("cooked_beef")), 1);
     instance.shutdown().await;
 }

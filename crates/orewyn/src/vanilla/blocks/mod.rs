@@ -28,7 +28,6 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 use crate::vanilla::worldgen::features::flag;
 
 pub use data::{Data, LoadError};
-use families::fluid;
 use families::growth::Dice;
 use family::family;
 use ticking::Nowhere;
@@ -128,11 +127,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn fluid_of(&self, state: u32) -> Option<&'static str> {
-        if !self.known(state) {
-            return None;
-        }
-        // The fluid of a state does not depend on the world.
-        fluid::Fluid::of(&self.world(&Nowhere), state).map(fluid::Fluid::id)
+        self.fluid_id(state)
     }
 
     fn fluid_tick_after_update(
@@ -141,8 +136,7 @@ impl BlockBehaviour for VanillaBlocks {
         pos: Pos,
         state: u32,
     ) -> Option<(u32, TickPriority)> {
-        self.known(state)
-            .then(|| fluid::tick_after_update(&self.world(view), pos, state))?
+        self.flow_due(view, pos, state)
     }
 
     fn fluid_tick(
@@ -152,10 +146,7 @@ impl BlockBehaviour for VanillaBlocks {
         state: u32,
         _random: &mut TickRandom,
     ) -> Reaction {
-        if !self.known(state) {
-            return Reaction::default();
-        }
-        fluid::tick(&self.world(view), pos, state)
+        self.flow(view, pos, state)
     }
 
     fn blown(&self, view: &dyn BlockView, pos: Pos, _state: u32) -> Reaction {
@@ -209,6 +200,10 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn explosion_fire(&self, view: &dyn BlockView, pos: Pos) -> Option<u32> {
         families::fire::for_explosion(&self.world(view), pos)
+    }
+
+    fn punched(&self, view: &dyn BlockView, pos: Pos, random: &mut TickRandom) -> Option<Reaction> {
+        families::egg::teleport(&self.world(view), pos, random)
     }
 
     fn named_sound(&self, key: &str, volume: f32, pitch: f32) -> Option<Sound> {
