@@ -3,8 +3,11 @@
 use std::collections::BTreeMap;
 
 use crate::tools::testclient::Dropped;
-use crate::tools::testclient::{Seen, ShownDialog, ShownItem};
+use crate::tools::testclient::{Seen, ShownItem};
 use orewyn_shared::world::BlockRegistry;
+
+mod shown;
+use shown::{abilities, boss_bar, dialog};
 
 /// The name of each item ID.
 pub type ItemNames = BTreeMap<i32, String>;
@@ -42,18 +45,6 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::Experience { level, total, .. } => ("experience", format!("{level} {total}")),
         other => ("screen", format!("{other:?}")),
     }
-}
-
-/// A dialog on one line: title, paragraphs, input keys and buttons.
-fn dialog(d: &ShownDialog) -> String {
-    let inputs: Vec<&str> = d.inputs.iter().map(|(key, _)| key.as_str()).collect();
-    format!(
-        "{}|{}|{}|{}",
-        d.title,
-        d.body.join(","),
-        inputs.join(","),
-        d.buttons.join(",")
-    )
 }
 
 /// What the sidebar and the teams show.
@@ -136,15 +127,6 @@ fn effect(seen: &Seen) -> (&'static str, String) {
     }
 }
 
-/// What changes of a boss bar show.
-fn boss_bar(seen: Seen) -> (&'static str, String) {
-    match seen {
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        _ => ("boss-bar-removed", String::new()),
-    }
-}
-
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
         s @ (Seen::LevelEvent(..)
@@ -218,17 +200,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
-        Seen::Abilities {
-            may_fly,
-            flying,
-            instabuild,
-            fly_speed,
-        } => (
-            "abilities",
-            format!(
-                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
-            ),
-        ),
+        s @ Seen::Abilities { .. } => abilities(&s),
     }
 }
 
