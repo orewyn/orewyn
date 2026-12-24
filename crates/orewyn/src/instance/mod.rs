@@ -17,6 +17,7 @@ mod guard;
 mod item_data;
 #[cfg(feature = "java")]
 mod java;
+pub mod logging;
 mod management;
 pub mod metrics;
 mod places;
