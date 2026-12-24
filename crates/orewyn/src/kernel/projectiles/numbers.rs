@@ -59,6 +59,11 @@ const POTION: Numbers = Numbers {
     gravity: 0.05,
     ..THROWN
 };
+/// A bottle o' enchanting falls faster still.
+const BOTTLE: Numbers = Numbers {
+    gravity: 0.07,
+    ..THROWN
+};
 /// A wind charge keeps its speed, in air and water.
 const WIND: Numbers = Numbers {
     size: 0.3125,
@@ -80,6 +85,12 @@ impl Flight {
     #[must_use]
     pub const fn potion(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, POTION)
+    }
+
+    /// A bottle o' enchanting that was just thrown.
+    #[must_use]
+    pub const fn bottle(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, BOTTLE)
     }
 
     /// An arrow that was just shot.
