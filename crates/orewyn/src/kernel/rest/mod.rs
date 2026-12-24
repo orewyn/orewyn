@@ -17,6 +17,7 @@ mod blocks;
 mod night;
 mod phantom;
 mod point;
+mod wake;
 
 /// What is kept about sleeping and respawn points.
 #[derive(Debug, Default)]

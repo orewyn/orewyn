@@ -169,6 +169,7 @@ mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
 mod resource_pack;
+mod respawn_points;
 mod save_failures;
 mod selectors;
 mod shutdown;

@@ -16,7 +16,7 @@ const DARK: u8 = 4;
 /// How high a sleeper lies above the floor of the bed's block.
 const LYING: f64 = 0.6875;
 /// A bed of straw keeps no respawn point and falls apart when its sleeper gets up.
-const STRAW: &str = "minecraft:straw_bed";
+pub(super) const STRAW: &str = "minecraft:straw_bed";
 /// The mobs that keep a survival player awake when near: vanilla's `Monster`s. A zombified
 /// piglin only does so when angry, which mobs cannot be yet.
 const MONSTERS: &[&str] = &[
@@ -204,48 +204,10 @@ impl State {
         };
         self.custom(player, slept, 1);
     }
-
-    /// Marks both halves of a bed.
-    pub(super) fn set_occupied(&mut self, world: &str, head: Pos, occupied: bool) {
-        let Some(facing) = self.facing_at(world, head) else {
-            return;
-        };
-        let value = if occupied { "true" } else { "false" };
-        for pos in [head, facing.opposite().from(head)] {
-            if self.is_bed(world, pos) {
-                self.set_property(world, pos, "occupied", value);
-            }
-        }
-    }
-
-    /// Gets a sleeper up and, if it is still at its bed, puts it beside the bed.
-    pub(crate) fn leave_bed(&mut self, player: EntityId) {
-        let Some(asleep) = self.rest.asleep.remove(&player) else {
-            return;
-        };
-        self.set_occupied(&asleep.world, asleep.bed, false);
-        let straw = self.name_of_block(&asleep.world, asleep.bed) == Some(STRAW);
-        self.body(player).stance.sleeping = None;
-        self.resend_stance(player);
-        let at = self.parts.positions.get(&player).copied();
-        let here = self.members.get(&player) == Some(&asleep.world)
-            && at.is_some_and(|p| in_reach(p.block(), asleep.bed));
-        if here && !self.deaths.is_dead(player) {
-            let position = self.beside(&asleep.world, asleep.bed, Some(asleep.facing));
-            let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
-            let op = crate::kernel::worlds::ClientOp::Teleport { position, rotation };
-            self.apply_client(player, op);
-        }
-        if straw {
-            let foot = asleep.facing.opposite().from(asleep.bed);
-            self.remove_block(&asleep.world, asleep.bed);
-            self.remove_block(&asleep.world, foot);
-        }
-    }
 }
 
 /// Vanilla's reach of a bed: three blocks across and two up or down.
-fn in_reach(at: [f64; 3], bed: Pos) -> bool {
+pub(super) fn in_reach(at: [f64; 3], bed: Pos) -> bool {
     let [x, y, z] = bed.map(f64::from);
     (at[0] - x - 0.5).abs() <= 3.0 && (at[1] - y).abs() <= 2.0 && (at[2] - z - 0.5).abs() <= 3.0
 }

@@ -25,6 +25,7 @@ pub async fn start(toml: &str) -> Instance {
         .expect("instance starts")
 }
 
+pub mod beds;
 pub mod building;
 pub mod clients;
 pub mod dimensions;
