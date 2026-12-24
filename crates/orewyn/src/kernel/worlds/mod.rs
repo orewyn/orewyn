@@ -229,5 +229,7 @@ mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod requests;
 mod storage;
+mod tab;
 pub use sender::{Sender, Sent};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
+pub use tab::TabChange;

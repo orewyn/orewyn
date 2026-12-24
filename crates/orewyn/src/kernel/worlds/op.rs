@@ -132,6 +132,13 @@ pub enum Op {
     },
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
+    /// A change of the tab list, from `host:display/write`.
+    Tab {
+        /// The plugin that asked.
+        plugin: String,
+        /// The change.
+        change: super::TabChange,
+    },
     /// Spawn or change an NPC, or remove it.
     Npc {
         /// Which.

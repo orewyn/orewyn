@@ -118,6 +118,13 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 - **test**: a replay holds each answer and asks nobody.
 - **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
 
+### The tab list
+
+Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
+- **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):

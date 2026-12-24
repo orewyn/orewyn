@@ -55,6 +55,7 @@ impl State {
                 }
                 Op::Client { entity, op } => self.apply_client(entity, op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
+                Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }

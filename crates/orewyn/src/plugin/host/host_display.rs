@@ -1,5 +1,5 @@
 //! The host contract `host:display`: styled messages, the action bar,
-//! titles, boss bars, the sidebar, teams, particles and sounds ([ADR 0118](../../../docs/adr/0118-host-display.md)).
+//! titles, boss bars, the sidebar, teams, particles, sounds and the tab list ([ADR 0118](../../../docs/adr/0118-host-display.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
@@ -7,6 +7,8 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 
 mod particles;
 mod sound;
+mod tab;
+pub(crate) use tab::header_all;
 
 use particles::{batch, particle};
 
@@ -149,6 +151,9 @@ pub(crate) fn call(
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     if let Some(done) = sound::call(worlds, by, function, player, rest) {
+        return done.map(|()| Value::Unit);
+    }
+    if let Some(done) = tab::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }
     let command = match (function, rest) {

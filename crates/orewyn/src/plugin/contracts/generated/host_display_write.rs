@@ -39,6 +39,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("player-sound", true),
         ("npc-sound", true),
         ("stop-sound", true),
+        ("tab-header", true),
+        ("tab-header-all", false),
+        ("tab-entry", true),
+        ("tab-entry-for", true),
     ],
 };
 
@@ -205,6 +209,40 @@ pub trait DisplayWrite: Send + Sync {
         player: Handle,
         sound: String,
         category: String,
+    ) -> Result<(), ContractError>;
+    /// `tab-header`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_header(
+        &self,
+        player: Handle,
+        header: Vec<u8>,
+        footer: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `tab-header-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_header_all(&self, header: Vec<u8>, footer: Vec<u8>) -> Result<(), ContractError>;
+    /// `tab-entry`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_entry(&self, player: Handle, entry: Vec<u8>) -> Result<(), ContractError>;
+    /// `tab-entry-for`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_entry_for(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        entry: Vec<u8>,
     ) -> Result<(), ContractError>;
 }
 
@@ -382,6 +420,40 @@ impl DisplayWrite for Guard {
         }
         self.inner.stop_sound(player, sound, category)
     }
+    fn tab_header(
+        &self,
+        player: Handle,
+        header: Vec<u8>,
+        footer: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.tab_header(player, header, footer)
+    }
+    fn tab_header_all(&self, header: Vec<u8>, footer: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.tab_header_all(header, footer)
+    }
+    fn tab_entry(&self, player: Handle, entry: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.tab_entry(player, entry)
+    }
+    fn tab_entry_for(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.tab_entry_for(viewer, player, entry)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -544,6 +616,36 @@ impl DynContract for Adapter {
                 let category = a.string()?;
                 a.done()?;
                 self.0.stop_sound(player, sound, category).map(Value::from)
+            }
+            "tab-header" => {
+                let mut a = Args::new("tab-header", args);
+                let player = a.handle()?;
+                let header = a.bytes()?;
+                let footer = a.bytes()?;
+                a.done()?;
+                self.0.tab_header(player, header, footer).map(Value::from)
+            }
+            "tab-header-all" => {
+                let mut a = Args::new("tab-header-all", args);
+                let header = a.bytes()?;
+                let footer = a.bytes()?;
+                a.done()?;
+                self.0.tab_header_all(header, footer).map(Value::from)
+            }
+            "tab-entry" => {
+                let mut a = Args::new("tab-entry", args);
+                let player = a.handle()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0.tab_entry(player, entry).map(Value::from)
+            }
+            "tab-entry-for" => {
+                let mut a = Args::new("tab-entry-for", args);
+                let viewer = a.handle()?;
+                let player = a.handle()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0.tab_entry_for(viewer, player, entry).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -758,6 +860,44 @@ impl DisplayWrite for Proxy {
                 Value::from(sound),
                 Value::from(category),
             ],
+        )?)
+    }
+    fn tab_header(
+        &self,
+        player: Handle,
+        header: Vec<u8>,
+        footer: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "tab-header",
+            vec![
+                Value::from(player),
+                Value::from(header),
+                Value::from(footer),
+            ],
+        )?)
+    }
+    fn tab_header_all(&self, header: Vec<u8>, footer: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "tab-header-all",
+            vec![Value::from(header), Value::from(footer)],
+        )?)
+    }
+    fn tab_entry(&self, player: Handle, entry: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("tab-entry", vec![Value::from(player), Value::from(entry)])?,
+        )
+    }
+    fn tab_entry_for(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "tab-entry-for",
+            vec![Value::from(viewer), Value::from(player), Value::from(entry)],
         )?)
     }
 }

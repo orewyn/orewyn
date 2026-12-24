@@ -1,60 +1,123 @@
-//! The tab list: every player of the instance.
+//! The tab list: every player of the instance, with the header and footer, as each
+//! viewer sees it ([ADR i0515](../../../../docs/adr/i0515-plugins-control-the-tab-list.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::{GameMode, Tracked};
+use crate::model::{GameMode, PlayerCommand, TabEntry, TabListing, Text, Tracked};
 use uuid::Uuid;
 
 use super::deliver::Outbox;
 use super::scene::Player;
+use super::tab_overrides::{Headers, Overrides};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::TabChange;
 
-type Entries = BTreeMap<EntityId, (Uuid, GameMode)>;
+/// What one client was told, and at which version.
+#[derive(Debug, Default)]
+struct Told {
+    at: u64,
+    entries: BTreeMap<EntityId, TabListing>,
+    header: Option<Headers>,
+}
 
 #[derive(Debug, Default)]
-pub(super) struct TabList {
-    roster: Entries,
-    /// Rises when the roster changes.
+pub(crate) struct TabList {
+    roster: BTreeMap<EntityId, (Uuid, GameMode)>,
+    /// Rises when the roster or what plugins and the join event set changes.
     version: u64,
-    /// What each client was told, and at which version.
-    told: BTreeMap<EntityId, (u64, Entries)>,
+    told: BTreeMap<EntityId, Told>,
+    /// The header and footer that the join event resolved for each player.
+    joined: BTreeMap<EntityId, Headers>,
+    overrides: Overrides,
+}
+
+impl TabList {
+    /// Applies what a plugin asked.
+    pub(crate) fn apply(&mut self, plugin: &str, change: TabChange) {
+        self.overrides.apply(plugin, change);
+        self.version += 1;
+    }
+
+    /// Shows vanilla's list again where a plugin that stops had changed it.
+    pub(crate) fn drop_plugin(&mut self, plugin: &str) {
+        self.overrides.drop_plugin(plugin);
+        self.version += 1;
+    }
+
+    /// Keeps the header and footer that the join event resolved.
+    pub(crate) fn joined(&mut self, player: EntityId, header: Text, footer: Text) {
+        self.joined.insert(player, (header, footer));
+        self.version += 1;
+    }
+
+    /// What `viewer` should see: everyone else, and itself once a plugin changed its
+    /// own entry, which the client has from its join.
+    fn view(&self, viewer: EntityId, told: &Told) -> BTreeMap<EntityId, TabListing> {
+        let entries = self.roster.iter().filter_map(|(&target, &(uuid, mode))| {
+            let change = self.overrides.entry(viewer, target);
+            let own_and_unchanged = target == viewer
+                && change == TabEntry::default()
+                && !told.entries.contains_key(&target);
+            let entry = TabListing {
+                uuid,
+                mode,
+                name: change.name,
+                order: change.order.unwrap_or(0),
+                listed: change.listed.unwrap_or(true),
+            };
+            (!own_and_unchanged).then_some((target, entry))
+        });
+        entries.collect()
+    }
 }
 
 impl State {
     /// The changes of the tab list of each client, which open its outbox.
     pub(super) fn tab_list_changes(&mut self, players: &[Player]) -> Outbox {
+        let roster = players.iter().map(|p| (p.entity, (p.uuid, p.mode)));
+        let roster = roster.collect();
         let tab = &mut self.tracking.tab;
-        let roster: Entries = players
-            .iter()
-            .map(|p| (p.entity, (p.uuid, p.mode)))
-            .collect();
         if roster != tab.roster {
             tab.roster = roster;
             tab.version += 1;
+            let online: BTreeSet<EntityId> = self.players.values().copied().collect();
+            tab.overrides.retain_players(&online);
+            tab.joined.retain(|e, _| online.contains(e));
         }
         tab.told.retain(|e, _| tab.roster.contains_key(e));
         let mut out = Outbox::default();
+        let mut headers = Vec::new();
         for me in players {
-            let (at, told) = tab.told.entry(me.entity).or_default();
-            if *at == tab.version {
-                continue;
-            }
-            *at = tab.version;
-            let mut now = tab.roster.clone();
-            now.remove(&me.entity);
-            let list = out.first(me.entity);
-            for (e, (uuid, _)) in told.iter() {
-                if !now.contains_key(e) {
-                    list.push(Tracked::Unlist(*uuid));
+            let mut told = tab.told.remove(&me.entity).unwrap_or_default();
+            if told.at != tab.version {
+                told.at = tab.version;
+                let now = tab.view(me.entity, &told);
+                let list = out.first(me.entity);
+                for (e, entry) in &told.entries {
+                    if !now.contains_key(e) {
+                        list.push(Tracked::Unlist(entry.uuid));
+                    }
+                }
+                for (e, entry) in &now {
+                    if told.entries.get(e) != Some(entry) {
+                        list.push(Tracked::List(Box::new(entry.clone())));
+                    }
+                }
+                told.entries = now;
+                let header = tab.overrides.header(me.entity);
+                let header = header.or_else(|| tab.joined.get(&me.entity)).cloned();
+                if header != told.header {
+                    told.header.clone_from(&header);
+                    let (header, footer) =
+                        header.unwrap_or_else(|| (Text::plain(""), Text::plain("")));
+                    headers.push((me.entity, PlayerCommand::TabList { header, footer }));
                 }
             }
-            for (e, &(uuid, mode)) in &now {
-                if told.get(e) != Some(&(uuid, mode)) {
-                    list.push(Tracked::List { uuid, mode });
-                }
-            }
-            *told = now;
+            tab.told.insert(me.entity, told);
+        }
+        for (player, command) in headers {
+            self.send_command(player, command);
         }
         out
     }

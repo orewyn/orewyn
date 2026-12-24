@@ -88,7 +88,7 @@ pub enum PlayerCommand {
     },
     /// A system message (not chat).
     Message(Text),
-    /// The tab list header and footer, as the join event resolved them.
+    /// The tab list header and footer: from the join event or from a plugin.
     TabList {
         /// Above the player list.
         header: Text,
