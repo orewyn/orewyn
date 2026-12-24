@@ -108,6 +108,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 ## Tests
 
 - A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (the `commit-msg` hook).
+- **review**: a test waits for what must happen, never for a fixed time (`next_seen` and `others_until` in `tests/it/common`): a busy machine answers later than any window. A plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
 - **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
 - Tests may `unwrap`, `expect` and `panic` (`clippy.toml`); a test file states that with a reasoned `allow`.

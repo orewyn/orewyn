@@ -10,9 +10,10 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Joined, LoginOutcome, Seen, TestClient};
+use orewyn::tools::testclient::{Joined, LoginOutcome, Other, Seen, TestClient};
 
 use super::logs;
+use super::movement::PATIENCE;
 
 /// How long a test waits for something that needs a generated world. It only ends a hang: a
 /// dev build does not optimise the generator (ADR i0555), and the other tests share the cores.
@@ -47,6 +48,23 @@ pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
     client.configure(None).await.unwrap();
     let joined = client.join().await.unwrap();
     (client, joined)
+}
+
+/// The next thing the client sees. It waits for as long as a busy machine may take.
+pub async fn next_seen(client: &mut TestClient) -> Seen {
+    let seen = client.next_seen(PATIENCE).await.unwrap();
+    seen.expect("the client sees something")
+}
+
+/// What the client sees of others until `done` holds for all of it, or
+/// [`PATIENCE`] runs out: a busy machine answers later than any fixed window.
+pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let mut got = Vec::new();
+    while !done(&got) && tokio::time::Instant::now() < deadline {
+        got.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+    }
+    got
 }
 
 /// What the client sees in the next `ms` milliseconds.

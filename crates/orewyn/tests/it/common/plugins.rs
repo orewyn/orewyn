@@ -12,6 +12,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::Instance;
@@ -160,9 +161,17 @@ pub use super::manifests::{WORLD_PERMS, manifest, pings, region, world};
 #[allow(unused_imports, reason = "each test file uses some helpers")]
 pub use super::packages::{package_of, packages_of, status_package};
 
-/// The config for an instance with plugins from `dir`.
+/// The hard deadline of a plugin call in a test, as in the plugin test harness: it is wall-clock
+/// time, so a busy machine turns a long call into a trap at the 20 ms of an instance.
+pub const HARD_DEADLINE: Duration = Duration::from_millis(250);
+
+/// The config for an instance with plugins from `dir`, with [`HARD_DEADLINE`] unless `extra` sets one.
 pub fn config(dir: &Dir, extra: &str) -> Config {
-    Config::from_toml(&config_text(dir, extra)).expect("test config is valid")
+    let mut config = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
+    if !extra.contains("hard-deadline-ms") {
+        config.plugin_limits.hard_deadline = HARD_DEADLINE;
+    }
+    config
 }
 
 /// The TOML text of [`config`].
@@ -219,7 +228,7 @@ pub async fn try_start(
     natives: Vec<Box<dyn NativeFoundation>>,
 ) -> anyhow::Result<Instance> {
     let text = config_text(dir, extra);
-    let config = Config::from_toml(&text).expect("test config is valid");
+    let config = config(dir, extra);
     // A failed test leaves its recording in target/replays.
     let recording = if config.replay.record {
         orewyn::instance::replay::request(&config)?
