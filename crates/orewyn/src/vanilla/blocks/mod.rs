@@ -15,11 +15,12 @@ mod level;
 mod look;
 mod sounds;
 mod ticking;
+mod uses;
 mod vanilla;
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, Held, ItemUse, Landing, Lid,
+    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
     LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
@@ -114,6 +115,7 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn ticks_randomly(&self, state: u32) -> bool {
         self.data.states.has(state, flag::LAVA)
+            || self.lit_ore(state)
             || self
                 .growth(&Nowhere, [0, 0, 0], state)
                 .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
@@ -128,6 +130,9 @@ impl BlockBehaviour for VanillaBlocks {
     ) -> Reaction {
         if self.data.states.has(state, flag::LAVA) {
             return families::fire::lava::tick(&self.world(view), pos, random);
+        }
+        if self.lit_ore(state) {
+            return self.put_out(view, pos, state);
         }
         self.growth(view, pos, state)
             .map(|(rules, cx)| rules.random(cx, &mut Dice(random)))
@@ -165,33 +170,17 @@ impl BlockBehaviour for VanillaBlocks {
         fluid::tick(&self.world(view), pos, state)
     }
 
-    fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
-        let w = self.world(view);
-        if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
-            return eye;
-        }
-        let state = w.get(used.pos);
-        match family(&w, state).clicked(&w, state, used.yaw) {
-            None => families::fire::ignite::use_block(&w, used),
-            Some(next) => Used::Done {
-                reaction: Reaction {
-                    blocks: vec![(used.pos, next)],
-                    ..Reaction::default()
-                },
-                held: Held::Keep,
-            },
-        }
+    fn use_block(
+        &self,
+        view: &dyn BlockView,
+        used: &BlockUse<'_>,
+        random: &mut TickRandom,
+    ) -> Used {
+        self.clicked(view, used, random)
     }
 
     fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
-        if used.item == "minecraft:bone_meal" {
-            return self.bone_meal(view, used, random);
-        }
-        let w = self.world(view);
-        match fluid::use_item(&w, used) {
-            Used::NotMine => families::fire::ignite::use_item(&w, used),
-            done => done,
-        }
+        self.used(view, used, random)
     }
 
     fn dispense(
@@ -211,14 +200,24 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn slows_fall(&self, state: u32) -> Option<f64> {
-        if state as usize >= self.data.states.len() {
-            return None;
-        }
-        match self.data.states.name(state) {
+        let name = self.known(state).then(|| self.data.states.name(state))?;
+        match name {
             "minecraft:cobweb" => Some(0.05),
             "minecraft:powder_snow" => Some(1.5),
             _ => None,
         }
+    }
+
+    fn blast_resistance(&self, state: u32) -> Option<f32> {
+        self.data.blast_resistance(state)
+    }
+
+    fn is_explosive(&self, state: u32) -> bool {
+        self.data.states.is_class(state, "TntBlock")
+    }
+
+    fn explosion_sounds(&self) -> Option<[Sound; 2]> {
+        self.data.sounds.explosions()
     }
 
     fn place_sound(&self, state: u32) -> Option<Sound> {

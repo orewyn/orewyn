@@ -34,6 +34,7 @@ mod loot;
 mod player;
 mod portal;
 mod raised;
+mod recipe;
 mod status;
 mod world_events;
 
@@ -43,7 +44,7 @@ mod tests;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 
-pub use block::{BlockFlow, BlockGrow, BlockSpread};
+pub use block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};
 pub use containers::{
@@ -64,6 +65,7 @@ pub use player::{
 };
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
+pub use recipe::RecipeLoad;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind};

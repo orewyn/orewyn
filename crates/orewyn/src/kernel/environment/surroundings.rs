@@ -166,6 +166,8 @@ impl State {
                     let top = f64::from(pos[1]) + cells_of.height(pos, state);
                     at.lava |= body.min[1] < top;
                 }
+                // Its lava stands at 15 pixels.
+                "minecraft:lava_cauldron" => at.lava |= body.min[1] < f64::from(pos[1]) + 0.9375,
                 "minecraft:fire" => at.fire = at.fire.or(Some(1.0)),
                 "minecraft:soul_fire" => at.fire = Some(2.0),
                 "minecraft:cactus" => at.cactus = true,
@@ -177,6 +179,11 @@ impl State {
     }
 
     /// What is around a player now; `None` without a position or a world of blocks.
+    /// Whether a player's eyes are under water.
+    pub(crate) fn eyes_in_water(&self, player: EntityId) -> bool {
+        self.surroundings(player).is_some_and(|s| s.eyes_in_water)
+    }
+
     pub(super) fn surroundings(&self, player: EntityId) -> Option<Surroundings> {
         let mut at = self.in_blocks(player)?;
         let p = self.parts.positions.get(&player)?;

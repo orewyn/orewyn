@@ -122,6 +122,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, reg
     match role {
         "tick" => handlers.push(quote! { fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { self.#name(ctx); } }),
         "message" => handlers.push(quote! { fn message(&mut self, ctx: &mut ::orewyn::Ctx, m: &::orewyn::messages::Message) { self.#name(ctx, m); } }),
+        "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { self.#name(ctx, name); } }),
         "database" => handlers.push(quote! { fn database(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::db::Reply) { self.#name(ctx, reply); } }),
         "http" => handlers.push(quote! { fn http(&mut self, ctx: &mut ::orewyn::Ctx, request: &::orewyn::http::Incoming) { self.#name(ctx, request); } }),
         "rendered" => handlers.push(quote! { fn rendered(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::images::Rendered) { self.#name(ctx, reply); } }),

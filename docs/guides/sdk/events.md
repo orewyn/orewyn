@@ -35,6 +35,33 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 `#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned` and `entity-removed`. The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
+## Timers
+
+A `world-plugin` or `scoped-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
+
+The name identifies a timer and carries its data, such as `respawn:7`. Scheduling a name again replaces it, so a timer scheduled in `#[orewyn::start]` does not pile up after a reload or a trap: `after` starts its delay again, and `every` at the same period keeps its ticks.
+
+```rust
+use orewyn::prelude::*;
+
+fn schedule(ctx: &mut Ctx, team: u32) -> Result<(), Error> {
+    ctx.after(&format!("respawn:{team}"), 100)?;
+    ctx.every("announce", 1200)
+}
+
+fn run(name: &str) {
+    if let Some(team) = name.strip_prefix("respawn:") {
+        // respawn that team
+        let _ = team;
+    }
+}
+# let _ = (schedule, run);
+```
+
+`ticks` is at least 1, a name at most 256 bytes, and a plugin has at most 1024 pending timers in a world (or at instance scope).
+
+A timer belongs to the copy that made it at instance and world scope. At region scope it belongs to the world, and every region copy is told when it is due: see [scopes](scopes.md#timers). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A copy with nothing due is not called, and no query is needed, unlike `#[orewyn::tick]`. A timer is dropped when its world unloads, the plugin is disabled or removed, or a reload changes the plugin's scope. It is not kept across an instance restart.
+
 ## Loot tables
 
 A `world-plugin` or `scoped-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only.
@@ -51,6 +78,25 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 ```
 
 `ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
+
+## Recipes
+
+A `world-plugin` or `scoped-plugin` crate with `host:recipes/write` adds recipes and removes vanilla ones. React to `orewyn:recipe/load`, raised like `orewyn:loot/load`.
+
+```rust
+use orewyn::events::{Reaction, RecipeLoad};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
+    ctx.remove_recipe("minecraft:oak_planks")?;
+    let recipe = r#"{"type":"minecraft:crafting_shapeless","ingredients":["minecraft:dirt"],
+        "result":{"id":"minecraft:diamond","components":{"minecraft:custom_name":"Prize"}}}"#;
+    ctx.add_recipe("my_plugin:prize", recipe)
+}
+# let _ = load;
+```
+
+The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform`. A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
 ## Client events
 
@@ -77,6 +123,7 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 | `orewyn:block/flow` | `BlockFlow` | `from`, `to`, `state` | yes |
 | `orewyn:block/spread` | `BlockSpread` | `from`, `to`, `state` | yes |
 | `orewyn:block/grow` | `BlockGrow` | `from`, `to`, `state` | yes |
+| `orewyn:block/explode` | `BlockExplode` | `from` (the explosion's center), `to`, `state` (air) | yes |
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 

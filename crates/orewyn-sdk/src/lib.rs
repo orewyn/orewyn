@@ -20,12 +20,14 @@
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
 //! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
+//! | [`schedule`] | Timers: run a handler later or on a repeat |
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`loot`] | Loot tables |
+//! | [`recipe`] | Recipes |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Forms with text, inputs and buttons |
@@ -95,8 +97,10 @@ mod npcs;
 pub mod paths;
 pub mod plugin;
 pub mod random;
+pub mod recipe;
 pub mod registry;
 pub mod rt;
+pub mod schedule;
 mod scope;
 pub mod sensors;
 pub mod settings;
@@ -163,14 +167,14 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerAttack,
-        PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
+        BlockExplode, BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode,
+        Decisions, DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier,
+        PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
         PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
-        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView,
-        Step, Value, WorldEvent, WorldEventKind,
+        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing,
+        StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

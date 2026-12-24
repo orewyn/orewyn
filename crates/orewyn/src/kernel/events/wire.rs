@@ -1,6 +1,10 @@
 //! What crosses the plugin boundary for events, in neutral types. The
 //! plugin host maps them to the WIT records of `orewyn:plugin`.
 
+mod block_change;
+
+pub use block_change::BlockChange;
+
 use crate::model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, StatusRequest, Text};
 use crate::plugin::DecisionKind;
 use crate::plugin::contracts::Handle;
@@ -138,17 +142,6 @@ pub struct ClientEvent {
     pub command: Option<CommandCall>,
     /// For `orewyn:player/attack`: who is hit.
     pub target: Option<Handle>,
-}
-
-/// What a block event carries (`orewyn:block/flow`, `spread` and `grow`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BlockChange {
-    /// The block that causes the change.
-    pub from: [i32; 3],
-    /// The states to set, all or none; the event names the first.
-    pub blocks: Vec<([i32; 3], u32)>,
-    /// The state at the first position when the change was raised.
-    pub was: u32,
 }
 
 /// What an event is about.

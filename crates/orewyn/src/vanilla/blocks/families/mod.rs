@@ -4,7 +4,10 @@ mod attached;
 mod axis;
 mod bed;
 mod bell;
+pub(crate) mod cake;
+pub(crate) mod cauldron;
 mod chest;
+pub(crate) mod composter;
 mod connect;
 mod door;
 mod double;
@@ -69,6 +72,7 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("DiodeBlock", &attached::Diode),
     ("CocoaBlock", &attached::Cocoa),
     ("SnowLayerBlock", &stack::Snow),
+    ("CandleCakeBlock", &cake::Cake),
     ("AbstractCandleBlock", &stack::Candle),
     ("SeaPickleBlock", &stack::Pickle),
     ("TurtleEggBlock", &stack::Egg),
@@ -104,6 +108,8 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("CampfireBlock", &facing::Campfire),
     ("NetherPortalBlock", &portal::NetherPortal),
     ("EndPortalFrameBlock", &portal::EndPortalFrame),
+    ("ComposterBlock", &composter::Composter),
+    ("CakeBlock", &cake::Cake),
 ];
 
 /// The row of [`TABLE`] of each state, or its length for a plain block: the classes of a block

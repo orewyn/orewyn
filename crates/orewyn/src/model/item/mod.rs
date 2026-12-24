@@ -26,8 +26,8 @@ pub use container::{
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
-pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};
-pub use station::{Cut, Made, SpecialRecipe};
+pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
+pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
 pub use window::{ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Window};
 
@@ -71,6 +71,10 @@ pub struct ItemKind {
     pub tool: Option<Tool>,
     /// How long it burns in a furnace, in ticks; 0 for no fuel.
     pub fuel: u32,
+    /// The chance in percent that a composter gains a layer from it; 0 for an item that does
+    /// not compost.
+    #[serde(default)]
+    pub compost: u8,
     /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
     #[serde(default)]
     pub dye: Option<u8>,
@@ -95,6 +99,7 @@ impl ItemKind {
             glider: false,
             tool: None,
             fuel: 0,
+            compost: 0,
             dye: None,
             food: None,
             remainder: None,
@@ -210,6 +215,8 @@ pub struct ItemData {
     pub table: ItemTable,
     /// The recipes.
     pub recipes: Recipes,
+    /// Where plugins change the recipes; `None` where they cannot.
+    pub edits: Option<Arc<dyn RecipeEdits>>,
     /// The painting variants that a placed painting can have, in name order.
     pub paintings: Vec<PaintingKind>,
     /// How block entities keep items; `None` where no storage does.

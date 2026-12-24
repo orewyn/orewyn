@@ -3,7 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::block::{BlockFlow, BlockGrow, BlockSpread};
+use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::containers::{
@@ -20,6 +20,7 @@ use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::recipe::RecipeLoad;
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.
@@ -79,8 +80,12 @@ pub enum Raised {
     BlockSpread(BlockSpread),
     /// `orewyn:block/grow`.
     BlockGrow(BlockGrow),
+    /// `orewyn:block/explode`.
+    BlockExplode(BlockExplode),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
+    /// `orewyn:recipe/load`.
+    RecipeLoad(RecipeLoad),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

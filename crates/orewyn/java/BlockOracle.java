@@ -26,6 +26,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
@@ -160,6 +163,8 @@ final class BlockOracle {
             }
         };
         player.getAbilities().instabuild = true;
+        // As creative mode gives it, so that the player can eat.
+        player.getAbilities().invulnerable = true;
         player.getAbilities().mayBuild = true;
         stand(0, 0);
         seen.clear();
@@ -194,13 +199,17 @@ final class BlockOracle {
         player.setYHeadRot(yaw);
     }
 
+    /** The item of a step. A potion is a bottle of water. */
+    private static ItemStack stack(JsonObject step) {
+        var item = BuiltInRegistries.ITEM.getValue(Identifier.parse(step.get("item").getAsString()));
+        return item == Items.POTION ? PotionContents.createItemStack(item, Potions.WATER) : new ItemStack(item);
+    }
+
     /** A click with an item, or with the empty hand, on a face of a block. */
     private void use(JsonObject step) {
         BlockPos against = at(step.get("against"));
         Direction face = Direction.byName(step.get("face").getAsString());
-        ItemStack stack = step.has("item")
-                ? new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(step.get("item").getAsString())))
-                : ItemStack.EMPTY;
+        ItemStack stack = step.has("item") ? stack(step) : ItemStack.EMPTY;
         stand(number(step, "yaw"), number(step, "pitch"));
         player.setShiftKeyDown(step.has("sneak") && step.get("sneak").getAsBoolean());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);

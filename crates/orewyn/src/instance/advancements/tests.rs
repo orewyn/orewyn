@@ -63,6 +63,7 @@ fn placed(how: BlockDeed) -> Deed {
 #[test]
 fn the_second_tells_of_the_tick_and_the_place() {
     assert!(earns("tick", &json!({}), &Deed::Second));
+    assert!(earns("slept_in_bed", &json!({}), &Deed::SleptInBed));
     let plains = json!({ "player": [{
         "type": "minecraft:entity_properties",
         "entity": "this",

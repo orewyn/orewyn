@@ -14,7 +14,7 @@ fn load(tables: &[(&str, Value)]) -> Option<Result<LootTables, LootError>> {
         eprintln!("data/vanilla/26.4.1 has no loot tables: run `cargo xtask extract-data`");
         return None;
     }
-    let data = LootData::load(&dir).ok()?;
+    let data = LootData::load(&dir).expect("the vanilla loot data loads");
     let files = tables.iter().map(|(n, v)| (id(n), v.clone()));
     let files: Vec<_> = files.collect();
     Some(LootTables::from_json(data, Vec::new(), &files))

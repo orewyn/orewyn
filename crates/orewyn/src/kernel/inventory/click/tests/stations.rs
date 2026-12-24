@@ -35,7 +35,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
     let recipes: &'static Recipes = Box::leak(Box::new(Recipes {
         cutting: [Cut {
             input: BTreeSet::from([1]),
-            result: (2, 1),
+            result: stack(&table(), 2, 1).unwrap(),
         }]
         .into(),
         ..Recipes::default()

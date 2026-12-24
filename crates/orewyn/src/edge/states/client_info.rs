@@ -43,6 +43,7 @@ pub(crate) fn command(kind: PlayerCommandKind) -> Option<ClientChange> {
     match kind {
         PlayerCommandKind::StartSprinting => Some(ClientChange::Sprinting(true)),
         PlayerCommandKind::StopSprinting => Some(ClientChange::Sprinting(false)),
+        PlayerCommandKind::StopSleeping => Some(ClientChange::LeftBed),
         PlayerCommandKind::StartFallFlying => Some(ClientChange::Gliding),
         _ => None,
     }

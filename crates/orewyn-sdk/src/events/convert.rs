@@ -7,6 +7,7 @@ use super::client::{client, console};
 use super::decisions::{Modifier, Op, Step, Value};
 use super::loot::LootLoad;
 use super::player::{PlayerJoin, PlayerLogin};
+use super::recipe::RecipeLoad;
 use super::status::{SampleEntry, StatusPing, StatusView};
 pub(crate) use super::world_events::world_event;
 use super::{Decision, Event, Raised};
@@ -146,6 +147,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Portal(t) => super::portal::portal(t),
         t::Body::Damage(d) => super::damage::damage(d),
         t::Body::Custom(_) if event == LootLoad::NAME => Raised::LootLoad(LootLoad),
+        t::Body::Custom(_) if event == RecipeLoad::NAME => Raised::RecipeLoad(RecipeLoad),
         t::Body::Custom(payload) => Raised::Custom {
             event: event.into(),
             payload,

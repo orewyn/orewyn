@@ -123,6 +123,9 @@ pub enum Cause {
     Spread,
     /// A block grows, such as a crop or a tree: `orewyn:block/grow`.
     Grow,
+    /// An explosion takes a block: `orewyn:block/explode`. With a radius, the block's loot
+    /// decays by it, as under vanilla's `*_explosion_drop_decay` rules.
+    Explosion(Option<u8>),
 }
 
 /// One change that plugins decide on, as a whole.
@@ -150,6 +153,12 @@ pub struct Reaction {
     pub fluid_ticks: Vec<(Pos, u32, TickPriority)>,
     /// Blocks that start to fall.
     pub falls: Vec<Pos>,
+    /// TNT that is lit: it turns into primed TNT, unless the `tnt_explodes` rule is off.
+    pub primes: Vec<Pos>,
     /// What players hear and see that the blocks do not tell by themselves.
     pub effects: Vec<(Pos, Effect)>,
+    /// Items, by name, that drop one each above the position. Only a click drops them.
+    pub spills: Vec<(Pos, String)>,
+    /// The food that the player who clicked eats, by its name without the namespace.
+    pub eats: Option<&'static str>,
 }

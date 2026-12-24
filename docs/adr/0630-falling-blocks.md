@@ -1,6 +1,6 @@
 # 0630. Falling blocks
 
-Status: accepted
+Status: accepted; primed TNT and pushed blocks in [ADR i0202](i0202-explosions.md)
 
 ## Context
 

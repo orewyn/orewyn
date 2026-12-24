@@ -16,6 +16,10 @@
     {"do": "use", "item": "minecraft:sticky_piston", "against": [4, -1, 1], "face": "up", "yaw": 0, "pitch": 80},
     {"do": "use", "item": "minecraft:anvil", "against": [-1, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
     {"do": "use", "item": "minecraft:campfire", "against": [-2, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
-    {"do": "use", "item": "minecraft:campfire", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30}
+    {"do": "use", "item": "minecraft:campfire", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:crafter", "against": [0, -1, -2], "face": "up", "yaw": 0, "pitch": 0},
+    {"do": "use", "item": "minecraft:crafter", "against": [1, -1, -2], "face": "up", "yaw": -90, "pitch": 30},
+    {"do": "use", "item": "minecraft:crafter", "against": [2, -1, -2], "face": "up", "yaw": 0, "pitch": 80},
+    {"do": "use", "item": "minecraft:crafter", "against": [3, -1, -2], "face": "up", "yaw": 90, "pitch": -60}
   ]
 }

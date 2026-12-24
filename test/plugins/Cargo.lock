@@ -292,6 +292,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-recipes"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-region-caller"
 version = "0.0.2"
 dependencies = [
@@ -385,6 +392,20 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-templates"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-timers"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-timers-idle"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
