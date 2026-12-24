@@ -44,12 +44,11 @@ impl State {
         }
     }
 
-    /// Holds the ticket of a portal that someone came out of at a position.
-    pub(crate) fn keep_portal(&mut self, world: &str, [x, _, z]: [f64; 3]) {
+    /// Holds a ticket of a kind that times out, for the chunk at a position.
+    pub(crate) fn keep_at(&mut self, world: &str, kind: TicketKind, [x, _, z]: [f64; 3]) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
-        let kind = TicketKind::Portal;
         chunks.keep(Ticket {
             kind,
             chunk: crate::kernel::chunks::chunk_of(x, z),
@@ -69,7 +68,7 @@ impl State {
             let Some(saved) = self.commands.tickets.get(world) else {
                 continue;
             };
-            match saved.write(&kept.tickets()) {
+            match saved.write(&kept.saved()) {
                 Ok(()) => (kept.unsaved, kept.fresh) = (false, false),
                 Err(e) => {
                     tracing::warn!("the chunk tickets of `{world}` were not saved: {e}");

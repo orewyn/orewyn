@@ -1,4 +1,5 @@
-//! The tickets of a world: chunks that `/forceload` and portals keep loaded and ticking with
+//! The tickets of a world: chunks that `/forceload`, portals and thrown ender
+//! pearls keep loaded and ticking with
 //! no player near them ([ADR i0415](../../../../docs/adr/i0415-chunk-tickets.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -16,7 +17,7 @@ use crate::model::tickets::{Ticket, TicketKind};
 #[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
 pub(crate) struct Kept {
     /// The ticks left of each ticket; 0 for a kind with no timeout.
-    all: BTreeMap<(ChunkPos, u8), (TicketKind, u64)>,
+    all: BTreeMap<(ChunkPos, TicketKind), u64>,
     /// Whether the save was asked for its tickets.
     pub(crate) read: bool,
     /// Whether the save lacks a change.
@@ -29,14 +30,17 @@ pub(crate) struct Kept {
 }
 
 impl Kept {
-    fn changed(&mut self) {
-        self.unsaved = true;
-        self.fresh = true;
+    /// Marks the save as stale, for a kind that it keeps.
+    fn changed(&mut self, kind: TicketKind) {
+        if kind.saved() {
+            self.unsaved = true;
+            self.fresh = true;
+        }
     }
 
-    /// Every ticket, as it is saved.
+    /// Every ticket.
     pub(crate) fn tickets(&self) -> Vec<Ticket> {
-        let ticket = |(&(chunk, _), &(kind, ticks_left))| Ticket {
+        let ticket = |(&(chunk, kind), &ticks_left)| Ticket {
             kind,
             chunk,
             ticks_left,
@@ -44,29 +48,39 @@ impl Kept {
         self.all.iter().map(ticket).collect()
     }
 
+    /// The tickets that the save keeps.
+    pub(crate) fn saved(&self) -> Vec<Ticket> {
+        let mut tickets = self.tickets();
+        tickets.retain(|t| t.kind.saved());
+        tickets
+    }
+
     /// The forced chunks, in vanilla's order: by z, then by x as an unsigned number.
     pub(crate) fn forced(&self) -> Vec<ChunkPos> {
-        let forced = self.all.values().zip(self.all.keys());
-        let mut out: Vec<ChunkPos> = forced
-            .filter(|((kind, _), _)| *kind == TicketKind::Forced)
-            .map(|(_, &(chunk, _))| chunk)
+        let mut out: Vec<ChunkPos> = self
+            .all
+            .keys()
+            .filter(|(_, kind)| *kind == TicketKind::Forced)
+            .map(|&(chunk, _)| chunk)
             .collect();
         out.sort_by_key(|c| (c.z, c.x.cast_unsigned()));
         out
     }
 
     pub(crate) fn is_forced(&self, chunk: ChunkPos) -> bool {
-        self.all.contains_key(&key(chunk, TicketKind::Forced))
+        self.all.contains_key(&(chunk, TicketKind::Forced))
     }
 
-    /// Whether a ticket counts down, so that the save goes stale by itself.
+    /// Whether a saved ticket counts down, so that the save goes stale by itself.
     pub(crate) fn times_out(&self) -> bool {
-        self.all.values().any(|(kind, _)| kind.timeout().is_some())
+        self.all
+            .keys()
+            .any(|(_, kind)| kind.saved() && kind.timeout().is_some())
     }
 
     /// Adds to the chunks that run scheduled ticks, and to those that also get random ticks.
     pub(crate) fn ticking(&self, block: &mut BTreeSet<ChunkPos>, random: &mut BTreeSet<ChunkPos>) {
-        for (&(chunk, _), &(kind, _)) in &self.all {
+        for &(chunk, kind) in self.all.keys() {
             block.extend(square(chunk, kind.block_radius()));
             random.extend(square(chunk, kind.random_radius()));
         }
@@ -76,10 +90,6 @@ impl Kept {
     pub(crate) fn is_empty(&self) -> bool {
         self.all.is_empty()
     }
-}
-
-fn key(chunk: ChunkPos, kind: TicketKind) -> (ChunkPos, u8) {
-    (chunk, kind.level())
 }
 
 fn square(center: ChunkPos, radius: u8) -> impl Iterator<Item = ChunkPos> {
@@ -95,8 +105,8 @@ impl WorldChunks {
             chunk,
             ticks_left,
         } = ticket;
-        let new = self.kept.all.insert(key(chunk, kind), (kind, ticks_left));
-        self.kept.changed();
+        let new = self.kept.all.insert((chunk, kind), ticks_left);
+        self.kept.changed(kind);
         if new.is_none() {
             self.kept.moved = true;
             let shape = Shape::new(&self.pipeline, kind.loaded_radius().into());
@@ -106,10 +116,10 @@ impl WorldChunks {
 
     /// Lets a ticket go; whether it was held.
     pub(crate) fn release(&mut self, chunk: ChunkPos, kind: TicketKind) -> bool {
-        if self.kept.all.remove(&key(chunk, kind)).is_none() {
+        if self.kept.all.remove(&(chunk, kind)).is_none() {
             return false;
         }
-        self.kept.changed();
+        self.kept.changed(kind);
         self.kept.moved = true;
         let shape = Shape::new(&self.pipeline, kind.loaded_radius().into());
         self.remove_shape(chunk, &shape);
@@ -127,16 +137,33 @@ impl WorldChunks {
     /// Counts one tick off the tickets that time out, and lets go of those that have none left.
     pub(crate) fn expire_tickets(&mut self) {
         let mut over = Vec::new();
-        for (&(chunk, _), (kind, left)) in &mut self.kept.all {
+        for (&(chunk, kind), left) in &mut self.kept.all {
             if kind.timeout().is_some() {
                 *left = left.saturating_sub(1);
                 if *left == 0 {
-                    over.push((chunk, *kind));
+                    over.push((chunk, kind));
                 }
             }
         }
         for (chunk, kind) in over {
             self.release(chunk, kind);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pearl_ticket_shares_a_chunk_with_a_forced_one_and_is_not_saved() {
+        let mut kept = Kept::default();
+        let chunk = ChunkPos { x: 1, z: 2 };
+        kept.all.insert((chunk, TicketKind::EnderPearl), 40);
+        assert!(!kept.times_out());
+        kept.all.insert((chunk, TicketKind::Forced), 0);
+        assert_eq!(kept.tickets().len(), 2);
+        let kinds: Vec<TicketKind> = kept.saved().iter().map(|t| t.kind).collect();
+        assert_eq!(kinds, [TicketKind::Forced]);
     }
 }
