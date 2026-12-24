@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
@@ -98,8 +99,6 @@ public final class BehaviourReport {
             .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
             .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
-            .append(named("block.piston.extend", SoundEvents.PISTON_EXTEND))
-            .append(named("block.piston.contract", SoundEvents.PISTON_CONTRACT))
             .append("},\"items\":{");
         boolean first = true;
         for (Item item : BuiltInRegistries.ITEM) {
@@ -198,6 +197,9 @@ public final class BehaviourReport {
                 BlockSetType type = (BlockSetType) field(ButtonBlock.class, "type", block);
                 open = type.buttonClickOn();
                 close = type.buttonClickOff();
+            } else if (block instanceof PistonBaseBlock) {
+                open = SoundEvents.PISTON_EXTEND;
+                close = SoundEvents.PISTON_CONTRACT;
             } else if (block instanceof LeverBlock) {
                 open = SoundEvents.LEVER_CLICK;
                 close = SoundEvents.LEVER_CLICK;

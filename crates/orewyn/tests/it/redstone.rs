@@ -4,10 +4,13 @@
 
 use crate::common;
 
-use common::building::{assert_blocks, joined, place, start, state_of, world};
+use std::time::Duration;
+
+use crate::sounds::{heard, id as id_of, sound, varied};
+use common::building::{assert_blocks, dig, joined, place, start, state_of, world};
 use common::worlds::seen;
-use orewyn::tools::testclient::TestClient;
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 const LEVER: [i32; 3] = [1, 63, 2];
 const DUST: [i32; 3] = [2, 63, 2];
@@ -93,5 +96,94 @@ async fn without_the_plugin_redstone_does_nothing() {
     becomes(&mut ann, [3, 63, 2], "redstone_block").await;
     seen(&mut ann, 500).await;
     assert_blocks(&ann, &[(LAMP, state_of("redstone_lamp"))]);
+    instance.shutdown().await;
+}
+
+const PISTON: [i32; 3] = [3, 63, 2];
+const SWITCH: [i32; 3] = [2, 63, 2];
+const FRONT: [i32; 3] = [4, 63, 2];
+const BEYOND: [i32; 3] = [5, 63, 2];
+
+/// A second player sees a sticky piston push a stone and pull it back, and gets the block
+/// events that move the arm on its client and the two sounds.
+#[tokio::test]
+async fn others_see_and_hear_a_piston_extend_and_retract() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    place(&mut ann, "lever", [2, 62, 2], 1).await;
+    instance.command("setblock 3 63 2 sticky_piston[facing=east]");
+    instance.command("setblock 4 63 2 stone");
+    becomes(&mut bob, FRONT, "stone").await;
+    let _ = heard(&mut bob).await;
+
+    let turns = [
+        (
+            0,
+            "block.piston.extend",
+            0.85,
+            "piston_head[facing=east,type=sticky]",
+            "stone",
+        ),
+        (1, "block.piston.contract", 0.75, "stone", "air"),
+    ];
+    for (sequence, (event, name, high, front, beyond)) in (2..).zip(turns) {
+        click(&mut ann, SWITCH, sequence).await;
+        // The block event and the sound come first, then the blocks arrive.
+        let mut got = heard(&mut bob).await;
+        // The lever's own click is not of the piston.
+        got.retain(|s| !matches!(s, Seen::Sound(_, at, ..) if at.0 != 3.5));
+        let got = varied(got, 0.6, high);
+        becomes(&mut bob, FRONT, front).await;
+        becomes(&mut bob, BEYOND, beyond).await;
+        let block = id_of("minecraft:block", "sticky_piston");
+        let moved = Seen::BlockEvent((PISTON[0], PISTON[1], PISTON[2]), event, 5, block);
+        assert!(got.contains(&moved), "{got:?}");
+        assert!(
+            got.contains(&sound(name, (3.5, 63.5, 2.5), 0.5, 0.6)),
+            "{got:?}"
+        );
+    }
+    instance.shutdown().await;
+}
+
+/// Where the client last saw the item that was dropped since `known` was found.
+async fn item_at(client: &mut TestClient, known: &mut Option<(i32, f64)>) -> f64 {
+    for other in client.others_for(Duration::from_secs(2)).await.unwrap() {
+        match other {
+            Other::Spawned { id, position, kind, .. }
+                if kind == id_of("minecraft:entity_type", "item") =>
+            {
+                *known = Some((id, position.0));
+            }
+            Other::Moved { id, position, .. } if known.is_some_and(|k| k.0 == id) => {
+                *known = Some((id, position.0));
+            }
+            _ => {}
+        }
+    }
+    known.expect("an item").1
+}
+
+/// An item that lies in front of a piston is carried on by it.
+#[tokio::test]
+async fn a_piston_pushes_a_loose_item() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // Ann drops a diamond at their feet and steps away.
+    ann.move_to(4.5, 63.0, 2.5).await.unwrap();
+    ann.look(0.0, 90.0).await.unwrap();
+    instance.command("give Ann diamond 1");
+    seen(&mut ann, 300).await;
+    dig(&mut ann, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
+    ann.move_to(10.5, 63.0, 2.5).await.unwrap();
+    let mut item = None;
+    let before = item_at(&mut ann, &mut item).await;
+    assert!((4.0..5.0).contains(&before), "the item lies at {before}");
+
+    instance.command("setblock 3 63 2 piston[facing=east]");
+    instance.command("setblock 2 63 2 redstone_block");
+    let after = item_at(&mut ann, &mut item).await;
+    assert!(after >= 5.0, "the item was left at {after}");
     instance.shutdown().await;
 }

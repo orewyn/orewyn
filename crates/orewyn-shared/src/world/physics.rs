@@ -97,6 +97,9 @@ pub trait Physics: Send + Sync {
     /// climbing, the blocks that change movement, gliding and flight.
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys);
 
+    /// The collision boxes of a block state, from the corner of its block.
+    fn boxes(&self, state: u32) -> &[Aabb];
+
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
 }

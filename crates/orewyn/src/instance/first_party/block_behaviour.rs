@@ -31,6 +31,6 @@ pub(super) fn vanilla(
             pushing: vanilla.pushing(state),
         }
     })
-    .with_piston_sounds(vanilla.piston_sounds());
+    .with_pistons(vanilla.pistons());
     Ok(vanilla.with_live(Arc::new(live)))
 }

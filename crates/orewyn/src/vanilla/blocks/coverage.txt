@@ -162,7 +162,7 @@ NyliumBlock plain
 ObserverBlock ObserverBlock 0.4.1 moving and powered parts
 PathBlock plain
 PiglinWallSkullBlock AbstractSkullBlock
-PistonBaseBlock plain 0.4.1 moving and powered parts
+PistonBaseBlock PistonBaseBlock
 PistonHeadBlock plain 0.4.1 moving and powered parts
 PitcherCropBlock DoublePlantBlock
 PlayerHeadBlock AbstractSkullBlock

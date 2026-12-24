@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{Effect, FIZZ, Lid, Sound, Vary};
+use orewyn_shared::world::behaviour::{Effect, FIZZ, Lid, Pistons, Sound, Vary};
 use serde_json::Value;
 
 use crate::vanilla::blocks::level::World;
@@ -56,16 +56,16 @@ fn place(row: &Value) -> Option<Sound> {
 }
 
 impl Sounds {
-    /// The sounds of a piston that extends and one that contracts.
-    pub(crate) fn piston(&self) -> Option<[Sound; 2]> {
-        let play = |name: &str, spread: f32| {
-            let id = *self.used.get(name)?;
-            Some(sound(id, 0.5, (0.6, Vary::Up(spread))))
-        };
-        Some([
-            play("block.piston.extend", 0.25)?,
-            play("block.piston.contract", 0.15)?,
-        ])
+    /// The sounds of a piston that extends and one that contracts, and the block IDs of the
+    /// plain and the sticky piston.
+    pub(crate) fn pistons(&self) -> Option<Pistons> {
+        let [extend, contract, plain] = *self.toggles.get("minecraft:piston")?;
+        let [.., sticky] = *self.toggles.get("minecraft:sticky_piston")?;
+        let play = |id, spread| sound(id, 0.5, (0.6, Vary::Up(spread)));
+        Some(Pistons {
+            sounds: [play(extend, 0.25), play(contract, 0.15)],
+            blocks: [plain, sticky],
+        })
     }
 
     pub fn new(doc: &Value) -> Option<Self> {

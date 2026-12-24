@@ -9,7 +9,7 @@ use crate::world::ticks::TickPriority;
 mod piston;
 mod toggles;
 
-pub use piston::{Flags, Moving, PushReaction, Pushing};
+pub use piston::{Flags, Moving, Pistons, PushReaction, Pushing};
 
 pub use toggles::TorchToggles;
 
@@ -103,8 +103,10 @@ pub trait LiveBlocks: Send + Sync {
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool;
     /// Whether a block of the state gives comparators a signal by itself.
     fn gives_output(&self, state: u32) -> bool;
-    /// A queued block event of the block at `pos`; true if the clients are told.
-    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> bool;
+    /// A queued block event of the block at `pos`. If the clients are to play it too, the
+    /// ID of its block in the block registry.
+    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8)
+    -> Option<u32>;
     /// The tick of the moving block at `pos`.
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// The signal that comparators read at `pos` may have changed

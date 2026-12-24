@@ -4,7 +4,7 @@
 mod analog;
 mod host;
 
-use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Pushing, Side, Sound};
+use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Pistons, Pushing, Side};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::signal::Wires;
@@ -30,8 +30,9 @@ pub struct RedstoneLive {
     engine: Redstone,
     shapes: Vec<Shape>,
     analog: Vec<Analog>,
-    /// The sounds of a piston that extends and one that contracts.
-    piston_sounds: Option<[Sound; 2]>,
+    pistons: Option<Pistons>,
+    /// The index of `sticky_piston` among the blocks of the registry.
+    sticky: Option<BlockId>,
 }
 
 impl RedstoneLive {
@@ -43,14 +44,20 @@ impl RedstoneLive {
             engine: Redstone::new(registry),
             shapes: (0..count).map(shape).collect(),
             analog: (0..count).map(|s| Analog::of(registry, s)).collect(),
-            piston_sounds: None,
+            pistons: None,
+            sticky: registry
+                .block_names()
+                .iter()
+                .position(|n| n == "minecraft:sticky_piston")
+                .and_then(|at| u32::try_from(at).ok())
+                .map(BlockId),
         }
     }
 
-    /// Pistons sound, extending and contracting.
+    /// Pistons sound and clients play their block events.
     #[must_use]
-    pub fn with_piston_sounds(mut self, sounds: Option<[Sound; 2]>) -> Self {
-        self.piston_sounds = sounds;
+    pub fn with_pistons(mut self, pistons: Option<Pistons>) -> Self {
+        self.pistons = pistons;
         self
     }
 
@@ -152,10 +159,24 @@ impl LiveBlocks for RedstoneLive {
             .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
     }
 
-    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> bool {
+    fn block_event(
+        &self,
+        level: &mut dyn BlockLevel,
+        pos: Pos,
+        id: u8,
+        param: u8,
+    ) -> Option<u32> {
         let block = self.block_at(level, pos);
-        self.engine
-            .block_event(&mut self.host(level), block_pos(pos), block, id, param)
+        let played = self
+            .engine
+            .block_event(&mut self.host(level), block_pos(pos), block, id, param);
+        let [plain, sticky] = self.pistons?.blocks;
+        let sent = if self.sticky == Some(block) {
+            sticky
+        } else {
+            plain
+        };
+        played.then_some(sent)
     }
 
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos) {

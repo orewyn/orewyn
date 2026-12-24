@@ -1,7 +1,7 @@
 //! What a piston needs from the world: how a block is written, how a block reacts to a push,
 //! and the block that a piston moves.
 
-use crate::world::behaviour::Side;
+use crate::world::behaviour::{Side, Sound};
 
 /// Vanilla's `setBlock` flags, which say what a block change sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -70,6 +70,15 @@ pub struct Pushing {
     pub fixed: bool,
     /// It has a block entity.
     pub block_entity: bool,
+}
+
+/// What players hear and see of pistons.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pistons {
+    /// Extending and contracting.
+    pub sounds: [Sound; 2],
+    /// The IDs in the block registry of the plain and the sticky piston.
+    pub blocks: [u32; 2],
 }
 
 /// The block entity of `minecraft:moving_piston` (`PistonMovingBlockEntity`).

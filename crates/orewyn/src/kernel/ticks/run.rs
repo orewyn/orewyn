@@ -74,6 +74,15 @@ impl State {
             };
             reactor.step(&active, speed.unsigned_abs());
         }
+        let pushes: Vec<_> = self
+            .blocks
+            .changed
+            .iter_mut()
+            .map(|(world, c)| (world.clone(), std::mem::take(&mut c.pushes)))
+            .collect();
+        for (world, pushes) in pushes {
+            self.push_by_pistons(&world, &pushes);
+        }
     }
 }
 

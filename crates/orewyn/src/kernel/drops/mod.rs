@@ -49,6 +49,16 @@ pub(crate) struct Loose {
     pub delay: u32,
 }
 
+impl Loose {
+    /// Its width and height.
+    pub(crate) const fn size(&self) -> f64 {
+        match self.content {
+            Content::Item(_) => step::ITEM,
+            Content::Orb(_) => step::ORB,
+        }
+    }
+}
+
 /// What the kernel keeps about loose entities between ticks.
 #[derive(Debug, Default)]
 pub(crate) struct Drops {

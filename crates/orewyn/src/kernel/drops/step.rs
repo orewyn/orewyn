@@ -14,7 +14,7 @@ use crate::kernel::tick::State;
 
 /// The width and height of an item and of an orb.
 pub(super) const ITEM: f64 = 0.25;
-const ORB: f64 = 0.5;
+pub(super) const ORB: f64 = 0.5;
 /// Ticks after which a loose entity goes.
 const LIFE: u32 = 6000;
 /// Vanilla's gravity, and drag in the air.

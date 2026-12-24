@@ -200,7 +200,8 @@ impl Host for LevelHost<'_> {
     }
 
     fn piston_sound(&mut self, pos: BlockPos, extends: bool) {
-        if let Some([extend, contract]) = self.live.piston_sounds {
+        if let Some(pistons) = self.live.pistons {
+            let [extend, contract] = pistons.sounds;
             let sound = if extends { extend } else { contract };
             self.level.play(side_of(pos), Effect::Sound(sound));
         }

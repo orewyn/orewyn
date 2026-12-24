@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::behaviour::{BlockView, LiveBlocks};
-use orewyn_shared::world::behaviour::{Pushing, Sound};
+use orewyn_shared::world::behaviour::{Pistons, Pushing};
 
 use crate::vanilla::blocks::data::{Data, LoadError};
 use crate::vanilla::blocks::families::growth::Trees;
@@ -52,10 +52,10 @@ impl VanillaBlocks {
             .unwrap_or_default()
     }
 
-    /// The sounds of a piston that extends and one that contracts.
+    /// What players hear and see of pistons.
     #[must_use]
-    pub fn piston_sounds(&self) -> Option<[Sound; 2]> {
-        self.data.sounds.piston()
+    pub fn pistons(&self) -> Option<Pistons> {
+        self.data.sounds.pistons()
     }
 
     /// Whether a state carries redstone power, and the faces that hold a block: bit
