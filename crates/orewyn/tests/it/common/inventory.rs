@@ -101,6 +101,19 @@ impl Player {
         }
     }
 
+    /// Waits until the instance has handled the use or dig of `sequence`, and 300 ms more for
+    /// what the same tick shows. Returns the chat messages.
+    pub async fn until_acked(&mut self, sequence: i32) -> Vec<String> {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        let mut messages = Vec::new();
+        while self.acked < sequence {
+            assert!(Instant::now() < deadline, "{:#?}", super::logs::lines());
+            messages.extend(self.wait(100).await);
+        }
+        messages.extend(self.wait(300).await);
+        messages
+    }
+
     /// The window of the open container.
     pub fn window(&self) -> i32 {
         self.opened.expect("a container is open").0

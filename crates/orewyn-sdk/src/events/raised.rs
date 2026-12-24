@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::containers::{
@@ -91,6 +92,10 @@ pub enum Raised {
     PlayerConsumeItem(PlayerConsumeItem),
     /// `orewyn:player/damage-item`.
     PlayerDamageItem(PlayerDamageItem),
+    /// `orewyn:player/break-block`.
+    PlayerBreakBlock(PlayerBreakBlock),
+    /// `orewyn:player/place-block`.
+    PlayerPlaceBlock(PlayerPlaceBlock),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.

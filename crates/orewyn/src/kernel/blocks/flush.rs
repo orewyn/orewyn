@@ -77,7 +77,12 @@ impl State {
             let chunk = self.chunks.get(&world).and_then(|c| c.full(pos));
             self.worlds.publish_chunks(&world, chunk, &[]);
         }
-        for (player, sequence) in std::mem::take(&mut self.blocks.acks) {
+        let acks = std::mem::take(&mut self.blocks.acks);
+        for (player, sequence) in acks {
+            if self.blocks.asked.waits(player) {
+                self.blocks.acks.insert(player, sequence);
+                continue;
+            }
             self.send_command(player, PlayerCommand::BlockAck(sequence));
         }
     }

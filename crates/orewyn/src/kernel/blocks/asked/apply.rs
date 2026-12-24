@@ -1,0 +1,175 @@
+//! Doing what nothing cancelled, if it still can be done, and putting the client right where
+//! something did.
+
+use orewyn_shared::world::behaviour::{BlockView, Pos};
+
+use super::{Intent, Waiting};
+use crate::kernel::events::chain::Applied;
+use crate::kernel::events::resolve::Resolution;
+use crate::kernel::events::wire::{BuildCall, Datum, drop_element};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::PlayerCommand;
+use crate::model::item::ItemStack;
+
+/// The most items of one kind that a plugin makes a broken block drop.
+const MOST_DROPPED: u32 = 6_400;
+/// The most stacks that one break drops, whatever the plugins add.
+const MOST_STACKS: usize = 256;
+
+impl State {
+    pub(crate) fn apply_build(
+        &mut self,
+        world: &str,
+        call: &BuildCall,
+        res: &Resolution,
+    ) -> Applied {
+        let Some(waiting) = self.blocks.asked.held.remove(&call.ticket) else {
+            return Applied::Refused("it is not waiting".to_owned());
+        };
+        let (player, updates) = (waiting.player, waiting.updates.clone());
+        match self.build(world, waiting, res) {
+            Ok(()) => Applied::Ok(Vec::new()),
+            Err(why) => {
+                self.undo_prediction(player, &updates);
+                Applied::Refused(why)
+            }
+        }
+    }
+
+    /// A cancel, or a refusal: nothing happened, and the client is shown that.
+    pub(crate) fn cancel_build(&mut self, call: &BuildCall) {
+        if let Some(waiting) = self.blocks.asked.held.remove(&call.ticket) {
+            self.undo_prediction(waiting.player, &waiting.updates);
+        }
+    }
+
+    fn undo_prediction(&mut self, player: EntityId, updates: &[(Pos, u32, u32)]) {
+        let Some(chunks) = self.members.get(&player).and_then(|w| self.chunks.get(w)) else {
+            return;
+        };
+        let blocks = updates
+            .iter()
+            .filter_map(|&(p, ..)| Some((p, chunks.state(p)?)))
+            .collect();
+        self.send_command(player, PlayerCommand::Blocks(blocks));
+        self.show_window(player);
+    }
+
+    fn build(&mut self, world: &str, waiting: Waiting, res: &Resolution) -> Result<(), String> {
+        let player = waiting.player;
+        let here = self.members.get(&player).is_some_and(|w| w == world);
+        if !here || self.deaths.is_dead(player) {
+            return Err("the player left the world or died".to_owned());
+        }
+        let chunks = self.chunks.get(world).ok_or("the world is gone")?;
+        let moved = |&(p, was, _): &(Pos, u32, u32)| chunks.state(p) != Some(was);
+        if waiting.updates.iter().any(moved) {
+            return Err("the block changed before the event was decided".to_owned());
+        }
+        match waiting.intent {
+            Intent::Place(placing) => {
+                let slot = 36 + usize::from(placing.hotbar);
+                let held = self.inventory(player).own.get(slot);
+                let held = held.and_then(Option::as_ref);
+                if held.is_none_or(|s| s.kind.name != placing.held.kind.name) {
+                    return Err("the item is gone".to_owned());
+                }
+                self.place(player, &placing)
+            }
+            Intent::Break {
+                pos,
+                mined,
+                slot,
+                tool,
+                loot,
+            } => {
+                let inventory = self.inventory(player);
+                if inventory.selected != slot || inventory.held() != tool.as_ref() {
+                    return Err("the tool changed before the event was decided".to_owned());
+                }
+                let block = self.block_name_at(player, pos);
+                // The drops are those of the event's result, not of the loot table.
+                self.break_block(player, pos, false)?;
+                for stack in self.decided_drops(&loot, res) {
+                    self.drop_from_block(world, pos, stack);
+                }
+                if let Some(mined) = mined {
+                    self.after_mining(player, block.as_deref(), mined);
+                }
+                self.give_block_experience(player, res);
+                Ok(())
+            }
+        }
+    }
+
+    /// The stacks of the `drops` field: an element that the loot gave keeps its stacks with
+    /// their components, one that a plugin added becomes plain stacks.
+    fn decided_drops(&self, loot: &[ItemStack], res: &Resolution) -> Vec<ItemStack> {
+        // A field that no plugin decided on is not in the result: the loot stands.
+        let Some(field) = res.fields.iter().find(|f| f.field == "drops") else {
+            return loot.to_vec();
+        };
+        let elements = field.values.iter().filter_map(|v| match v {
+            Datum::Str(s) => Some(s),
+            _ => None,
+        });
+        let mut out = Vec::new();
+        for element in elements {
+            let Some((item, count)) = element.split_once(' ') else {
+                tracing::warn!(%element, "a drop is not `<item> <count>`");
+                continue;
+            };
+            let rolled = loot.iter().filter(|s| s.kind.name == item);
+            let total: u32 = rolled.clone().map(|s| u32::from(s.count)).sum();
+            if total > 0 && drop_element(item, total) == *element {
+                out.extend(rolled.cloned());
+            } else if let Ok(count) = count.parse() {
+                out.extend(self.plain_stacks(item, count));
+            } else {
+                tracing::warn!(%element, "a drop has no count");
+            }
+        }
+        out.truncate(MOST_STACKS);
+        out
+    }
+
+    fn plain_stacks(&self, item: &str, count: u32) -> Vec<ItemStack> {
+        let data = &self.inventories.data;
+        let stack = data
+            .format
+            .as_ref()
+            .and_then(|f| f.loot_stack(&data.table, item, 1, "{}"));
+        let Some(stack) = stack else {
+            tracing::warn!(%item, "a plugin drops an item that there is not");
+            return Vec::new();
+        };
+        let mut left = count.min(MOST_DROPPED);
+        let mut out = Vec::new();
+        while left > 0 {
+            let mut next = stack.clone();
+            next.count = u8::try_from(left.min(u32::from(stack.kind.max_stack)))
+                .unwrap_or(1)
+                .max(1);
+            left = left.saturating_sub(u32::from(next.count));
+            out.push(next);
+        }
+        out
+    }
+
+    /// `ponytail:` straight to the player, and only what a plugin says, as blocks drop no
+    /// experience yet. Upgrade path: the orbs and the experience of ores.
+    fn give_block_experience(&mut self, player: EntityId, res: &Resolution) {
+        let points = res
+            .fields
+            .iter()
+            .find(|f| f.field == "experience")
+            .and_then(|f| match f.values.first() {
+                Some(Datum::Int(points)) => u32::try_from(*points).ok(),
+                _ => None,
+            });
+        if let Some(points) = points.filter(|p| *p > 0) {
+            self.change_body(player, crate::model::BodyChange::Experience(points));
+        }
+    }
+}

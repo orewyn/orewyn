@@ -125,6 +125,7 @@ mod plugin;
 mod plugins_advancements;
 mod plugins_blocks;
 mod plugins_body;
+mod plugins_build_events;
 mod plugins_builds;
 mod plugins_cache;
 mod plugins_clients;

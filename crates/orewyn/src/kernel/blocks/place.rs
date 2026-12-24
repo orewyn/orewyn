@@ -7,6 +7,7 @@ use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
 
+use super::asked::{PLACE_BLOCK, Placing};
 use super::effects::Cue;
 use super::write::Editor;
 use crate::kernel::store::EntityId;
@@ -101,15 +102,36 @@ impl State {
         let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
         self.may_use_game_master(player, &placed, None)?;
         self.inside_border(player, states.iter().map(|(p, _)| *p))?;
-        self.put(player, &states)?;
+        self.room_for(player, &states)?;
+        let placing = Placing {
+            hotbar,
+            creative,
+            held,
+            states,
+        };
+        if self.watched(PLACE_BLOCK) {
+            return self.hold_place(player, used.block, placing);
+        }
+        self.place(player, &placing)
+    }
+
+    /// Puts the blocks in the world and takes the item.
+    pub(super) fn place(&mut self, player: EntityId, placing: &Placing) -> Result<(), String> {
+        let Placing {
+            hotbar,
+            creative,
+            held,
+            states,
+        } = placing;
+        self.put(player, states)?;
         self.count(player, StatType::Used, &held.kind.name, 1);
         if let Some(&(pos, state)) = states.first() {
-            self.fill_placed(player, pos, state, &held);
-            self.block_deed(player, BlockDeed::Placed, pos, Some(&held));
+            self.fill_placed(player, pos, state, held);
+            self.block_deed(player, BlockDeed::Placed, pos, Some(held));
         }
-        self.swing(player, used.hand);
+        self.swing(player, Hand::Main);
         if !creative {
-            self.inventory(player).use_one(hotbar);
+            self.inventory(player).use_one(*hotbar);
             self.show_window(player);
         }
         Ok(())
@@ -166,12 +188,10 @@ impl State {
         Ok(Vec::new())
     }
 
-    fn put(&mut self, player: EntityId, states: &[(Pos, u32)]) -> Result<(), String> {
+    /// Whether the blocks are in the loaded world and no player stands where one goes.
+    fn room_for(&self, player: EntityId, states: &[(Pos, u32)]) -> Result<(), String> {
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
-        let chunks = self
-            .chunks
-            .get_mut(world)
-            .ok_or("this world has no blocks")?;
+        let chunks = self.chunks.get(world).ok_or("this world has no blocks")?;
         for (pos, state) in states {
             chunks.state(*pos).ok_or("outside the loaded world")?;
             let full = chunks.traits(*state).is_some_and(|t| t.full_cube);
@@ -179,6 +199,16 @@ impl State {
                 return Err("a player is in the way".to_owned());
             }
         }
+        Ok(())
+    }
+
+    fn put(&mut self, player: EntityId, states: &[(Pos, u32)]) -> Result<(), String> {
+        self.room_for(player, states)?;
+        let world = self.members.get(&player).ok_or("the player is nowhere")?;
+        let chunks = self
+            .chunks
+            .get_mut(world)
+            .ok_or("this world has no blocks")?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
         let mut editor = Editor::new(chunks, changed);
         for &(pos, mut state) in states {

@@ -7,6 +7,7 @@
 use crate::model::{Dig, DigStage};
 use orewyn_shared::world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
 
+use super::asked::{BREAK_BLOCK, Mined};
 use super::effects::Cue;
 use super::write::Editor;
 use crate::kernel::store::EntityId;
@@ -43,7 +44,7 @@ impl State {
         if creative {
             // The client of a creative player only starts.
             return match dig.stage {
-                DigStage::Start => self.break_block(player, dig.block, false),
+                DigStage::Start => self.break_in_creative(player, dig.block),
                 _ => Ok(()),
             };
         }
@@ -124,7 +125,14 @@ impl State {
         speed as f32
     }
 
-    /// Breaks a block in survival mode, which costs the tool durability.
+    fn break_in_creative(&mut self, player: EntityId, pos: Pos) -> Result<(), String> {
+        if self.watched(BREAK_BLOCK) {
+            return self.hold_break(player, pos, None);
+        }
+        self.break_block(player, pos, false)
+    }
+
+    /// Breaks a block in survival mode, at once unless a plugin decides on it.
     fn break_with_tool(
         &mut self,
         player: EntityId,
@@ -133,14 +141,28 @@ impl State {
     ) -> Result<(), String> {
         // Vanilla decides the drops with the tool as it was before the block wore it.
         let harvests = !traits.needs_tool || self.mining(player, pos).1;
+        let mined = Mined {
+            harvests,
+            hardness: traits.hardness,
+        };
+        if self.watched(BREAK_BLOCK) {
+            return self.hold_break(player, pos, Some(mined));
+        }
         let block = self.block_name_at(player, pos);
         self.break_block(player, pos, harvests)?;
-        self.count_mining(player, block.as_deref(), harvests);
-        if harvests {
+        self.after_mining(player, block.as_deref(), mined);
+        Ok(())
+    }
+
+    /// What breaking a block costs a survival player: statistics, food and the tool's
+    /// durability.
+    pub(super) fn after_mining(&mut self, player: EntityId, block: Option<&str>, mined: Mined) {
+        self.count_mining(player, block, mined.harvests);
+        if mined.harvests {
             self.exhaust(player, 0.005);
         }
-        if traits.hardness == 0.0 {
-            return Ok(());
+        if mined.hardness == 0.0 {
+            return;
         }
         let inventory = self.inventory(player);
         let held = inventory.held();
@@ -148,12 +170,11 @@ impl State {
             .and_then(|h| h.kind.tool.as_ref())
             .map_or(0, |t| t.damage_per_block);
         if cost == 0 || held.is_none_or(|h| h.kind.max_damage == 0) {
-            return Ok(());
+            return;
         }
         let selected = inventory.selected;
         self.wear_held(player, selected, cost);
         self.show_window(player);
-        Ok(())
     }
 
     fn breakable(&self, player: EntityId, pos: Pos) -> Result<Traits, String> {
@@ -172,7 +193,12 @@ impl State {
     }
 
     /// Breaks a block for a player. `harvests` is whether it drops loot: never in creative.
-    fn break_block(&mut self, player: EntityId, pos: Pos, harvests: bool) -> Result<(), String> {
+    pub(super) fn break_block(
+        &mut self,
+        player: EntityId,
+        pos: Pos,
+        harvests: bool,
+    ) -> Result<(), String> {
         self.may_use_game_master(player, &[], Some(pos))?;
         let creative = self.game_mode(player) == crate::model::GameMode::Creative;
         if let Some(world) = self.members.get(&player).cloned() {

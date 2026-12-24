@@ -171,13 +171,14 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        AdvancementLoad, AdvancementReward, BlockExplode, BlockFace, BlockFlow, BlockGrow,
-        BlockSpread, Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity, Hand,
-        Kind, LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand, PlayerConsumeItem,
-        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
-        PlayerContainerOpen, PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig,
-        PlayerDropItem, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
-        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPong, PlayerPortal, PlayerRespawnPoint,
+        AdvancementLoad, AdvancementReward, BlockDrop, BlockExplode, BlockFace, BlockFlow,
+        BlockGrow, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue,
+        DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerAttack, PlayerBreakBlock,
+        PlayerChat, PlayerCommand, PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose,
+        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
+        PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerHeldSlot,
+        PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload,
+        PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerRespawnPoint,
         PlayerSleep, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind,
         Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, Value, WakeReason,
         WorldEvent, WorldEventKind,

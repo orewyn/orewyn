@@ -6,6 +6,7 @@ use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
 mod board;
+mod building;
 mod builds;
 mod chat;
 mod combat;
@@ -24,6 +25,7 @@ mod tab;
 mod travel;
 
 use board::{Board, Particles};
+use building::{ChangeDrops, KeepBlocks, SeeBlocks};
 use builds::Builds;
 use chat::Chat;
 use combat::{Pacifist, Sturdy};
@@ -264,7 +266,8 @@ orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
-    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems, SeeItems
+    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems, SeeItems,
+    KeepBlocks, SeeBlocks, ChangeDrops
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

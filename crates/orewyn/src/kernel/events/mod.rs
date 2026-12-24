@@ -4,6 +4,7 @@
 //! Wasmtime ([ADR 0043](../../../docs/adr/0043-the-merge-sort-key.md)).
 
 mod apply_call;
+mod build_call;
 pub mod catalog;
 pub mod chain;
 mod command_call;

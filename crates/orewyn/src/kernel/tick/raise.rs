@@ -62,7 +62,7 @@ impl State {
         first.extend(self.rest_events());
         first.extend(self.damage_events());
         first.extend(self.action_events());
-        first.extend(self.item_events());
+        first.extend(self.held_events());
         first.extend(self.console_events());
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
@@ -94,5 +94,12 @@ impl State {
             });
         }
         first
+    }
+
+    /// The events of the builds and the item acts that wait for plugins.
+    fn held_events(&mut self) -> Vec<New> {
+        let mut events = self.build_events();
+        events.extend(self.item_events());
+        events
     }
 }
