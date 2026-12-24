@@ -246,6 +246,11 @@ Version 0.1.0; implemented by the host.
 
 - `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
 - `remove(target: Handle, npc: u32) -> ()`
+- `equip(target: Handle, npc: u32, items: Vec<u8>) -> ()`
+- `name-shown(target: Handle, npc: u32, shown: bool) -> ()`
+- `viewer-skin(target: Handle, npc: u32, on: bool) -> ()`
+- `animate(target: Handle, npc: u32, animation: String) -> ()`
+- `turn(target: Handle, npc: u32, viewer: Handle, angles: String) -> ()`
 - `hide(target: Handle, number: u32, viewer: Handle) -> ()`
 - `show(target: Handle, number: u32, viewer: Handle) -> ()`
 - `hide-from-all(target: Handle, number: u32) -> ()`

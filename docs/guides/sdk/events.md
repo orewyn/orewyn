@@ -397,6 +397,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
+| `orewyn:player/npc-click` | `PlayerNpcClick` | `plugin`, `npc`, `hand`, `attack`: a hit or a use of an [NPC](satchel.md#player-npcs) | no |
 
 ```toml
 # orewyn.toml

@@ -64,7 +64,33 @@ fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Err
 - Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. Get them from a [profile lookup](data.md#look-up-profiles), or put both strings in the plugin or in its settings.
 - A player sees the NPCs of its world within the view distance. They are not in the tab list.
 - `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
-- A click on an NPC reaches no plugin yet.
+- A click on an NPC is the event [`orewyn:player/npc-click`](events.md), with `plugin`, `npc`, `hand` and `attack` (a hit, not a use). Compare `plugin` with your own ID. A client that uses an NPC may try each hand, so a use can arrive twice. A click from farther than 8 blocks is dropped.
+
+The NPC can also be dressed and animated. All of this needs `host:npcs/write`, does nothing for a number with no NPC, and the settings stay when you spawn the number again.
+
+```rust
+use orewyn::prelude::*;
+
+/// A guard: armed, with no name tag, in the skin of whoever looks, waving at one player.
+fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), Error> {
+    let worn = [
+        (NpcSlot::MainHand, Item::new("iron_sword")),
+        (NpcSlot::Head, Item::new("iron_helmet")),
+    ];
+    ctx.equip_npc(world, 1, &worn)?;
+    ctx.show_npc_name(world, 1, false)?;
+    ctx.npc_viewer_skin(world, 1, true)?;
+    ctx.animate_npc(world, 1, NpcAnimation::Swing)?;
+    ctx.turn_npc(world, 1, viewer, (90.0, 0.0))
+}
+# let _ = guard;
+```
+
+- `equip_npc` gives all that the NPC holds and wears; an empty list takes everything off.
+- `animate_npc` plays `Swing`, `SwingOffHand` or `Hurt` for those who see the NPC.
+- `turn_npc` turns it for one viewer only, until the NPC moves or the viewer gets it again. The viewer must already see it.
+- `show_npc_name(.., false)` hides the tag. A client hides tags by name, so a player or another NPC with the same name loses its tag too.
+- `npc_viewer_skin` shows each viewer the NPC in the viewer's own skin. In offline mode a player has no signed skin and sees the NPC's own.
 
 ## Formatted text
 
