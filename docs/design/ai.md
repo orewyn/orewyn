@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), and the goal selector and brain are built (milestone 0.3.2, in part). No mob runs goals or brains yet: spawning, the sensors of the world and `orewyn::mobs` are not built.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), and the goal selector and brain are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. Spawning and `orewyn::mobs` are not built, and no mob of the platform runs goals or brains yet.
 
 ## Pathfinding
 
@@ -92,6 +92,26 @@ Sensors that look at the world, and the memories of vanilla's mobs, come with th
 ### Cost
 
 10,000 mobs take 39 ns (goals) and 119 ns (brains) for each mob and tick natively, and 136 and 348 ns inside a plugin, against a budget of about 5 µs for a mob ([ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md), `cargo bench -p orewyn --bench ai`).
+
+## Sensors
+
+`host:sensors/query` ([ADR i0637](../adr/i0637-sensors-answer-many-mobs-in-one-call.md)): a plugin with the permission `host:sensors/read` asks about many of its mobs in one call and gets the answers in the next tick. The code is `orewyn::kernel::sensors`.
+
+A mob learns what vanilla's two sensors would write in its memories, nearest first:
+
+| List | Holds | Vanilla |
+|---|---|---|
+| `entities` | Living entities and players whose box is in the mob's box widened by the follow range | `NearestLivingEntitySensor` |
+| `players` | Players within follow range, spectators left out | `PlayerSensor` |
+
+Each entry says whether the mob sees it (`visible`) and may attack it (`attackable`):
+
+- Sneaking, invisibility with the armour worn and a matching mob head shorten the range, to no less than 2 blocks. The attack target is not shortened.
+- The line from eye to eye meets no collision shape, and is at most 128 blocks long.
+- A spectator and an invisible armour stand are never seen, and a creative player is never attackable.
+- A dead player is not among the living entities, and in `players` is neither seen nor attackable.
+
+Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin, and mobs have their adult size. Teams and the species rules of `canAttack` are the mob's own.
 
 ## Where the code of a mob lives
 

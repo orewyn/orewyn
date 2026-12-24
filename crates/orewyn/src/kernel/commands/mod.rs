@@ -25,6 +25,7 @@ mod players;
 mod recipes;
 mod selector;
 mod source;
+mod switch;
 mod talk;
 mod transfer;
 mod tree;

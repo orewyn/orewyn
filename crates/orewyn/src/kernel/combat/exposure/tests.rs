@@ -100,3 +100,20 @@ fn water_breathing_keeps_the_air_and_the_nautilus_does_not_refill_it() {
     exposure.tick(&at, 2);
     assert_eq!(exposure.air, 104);
 }
+
+#[test]
+fn a_block_that_suffocates_keeps_the_border_from_hurting() {
+    let outside = Surroundings {
+        border: Some(3.0),
+        ..Surroundings::default()
+    };
+    assert_eq!(
+        Exposure::default().tick(&outside, 1),
+        [("outside_border", 3.0)]
+    );
+    let buried = Surroundings {
+        suffocating: true,
+        ..outside
+    };
+    assert_eq!(Exposure::default().tick(&buried, 1), [("in_wall", 1.0)]);
+}

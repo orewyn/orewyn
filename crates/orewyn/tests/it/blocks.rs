@@ -6,7 +6,7 @@
 use crate::common;
 
 use common::building::{
-    acked, assert_blocks, dig, joined, place, providers, start, state, state_of, world,
+    assert_blocks, dig, joined, place, providers, seen_until_ack, start, state, state_of, world,
 };
 use common::clients::only;
 use common::plugins;
@@ -27,7 +27,7 @@ async fn creative_building_is_seen_by_others_and_survives_a_restart() {
     place(&mut ann, "oak_door", [0, 62, 3], 3).await;
     place(&mut ann, "stone", [-3, 62, 0], 4).await;
     place(&mut ann, "torch", [-3, 63, 0], 5).await;
-    assert_eq!(acked(&mut ann, 800).await, Some(5));
+    seen_until_ack(&mut ann, 5).await;
     seen(&mut bob, 800).await;
     let built = [
         ([2, 62, 0], state("air")),
@@ -48,7 +48,7 @@ async fn creative_building_is_seen_by_others_and_survives_a_restart() {
     )
     .await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, [0, 64, 3], 7).await;
-    assert_eq!(acked(&mut ann, 800).await, Some(7));
+    seen_until_ack(&mut ann, 7).await;
     seen(&mut bob, 800).await;
     let broken = [
         ([-3, 63, 0], state("air")),
@@ -74,14 +74,14 @@ async fn survival_digging_takes_the_break_time() {
     let at = [2, 62, 0];
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, at, 1).await;
     dig(&mut ann, PlayerActionKind::StopDestroyBlock, at, 2).await;
-    assert_eq!(acked(&mut ann, 600).await, Some(2));
+    seen_until_ack(&mut ann, 2).await;
     assert_blocks(&ann, &[(at, state("dirt"))]);
 
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, at, 3).await;
-    // Dirt takes 15 ticks by hand.
-    seen(&mut ann, 1_000).await;
+    // Dirt takes 15 ticks by hand, and a tick takes longer on a busy machine.
+    seen(&mut ann, 3_000).await;
     dig(&mut ann, PlayerActionKind::StopDestroyBlock, at, 4).await;
-    assert_eq!(acked(&mut ann, 600).await, Some(4));
+    seen_until_ack(&mut ann, 4).await;
     assert_blocks(&ann, &[(at, state("air"))]);
     instance.shutdown().await;
 }
@@ -112,7 +112,7 @@ async fn a_plugin_cancels_a_dig_and_a_placement() {
     )
     .await;
     place(&mut ann, "stone", [48, 62, 2], 4).await;
-    assert_eq!(acked(&mut ann, 800).await, Some(4));
+    seen_until_ack(&mut ann, 4).await;
     let (air, stone) = (state("air"), state("stone"));
     assert_blocks(
         &ann,

@@ -1,5 +1,5 @@
 //! What the surroundings do to a player, one tick at a time: fire, lava, water, air,
-//! powder snow, cactus, suffocation and the void. The numbers and their order are vanilla's
+//! powder snow, cactus, suffocation, the void and the world border. The numbers and their order are vanilla's
 //! (`Entity.baseTick`, `LivingEntity.baseTick` and the blocks' `entityInside`).
 
 /// The most air a player holds, in ticks.
@@ -43,6 +43,8 @@ pub struct Surroundings {
     pub warm: bool,
     /// The feet are more than 64 blocks under the world.
     pub below_world: bool,
+    /// The harm of the world border to a player this far past it.
+    pub border: Option<f32>,
 }
 
 /// A hit by the surroundings: the damage type and the amount.
@@ -93,6 +95,8 @@ impl Exposure {
         }
         if at.suffocating {
             harms.push(("in_wall", 1.0));
+        } else if let Some(damage) = at.border {
+            harms.push(("outside_border", damage));
         }
         self.breathe(at, &mut harms);
         self.burn(at, age, &mut harms);

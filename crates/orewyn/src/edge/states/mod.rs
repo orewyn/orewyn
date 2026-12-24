@@ -43,6 +43,7 @@ mod sounds;
 mod statistics;
 pub(crate) mod status;
 mod status_effects;
+pub(crate) mod switch;
 mod time;
 mod travel;
 mod values;

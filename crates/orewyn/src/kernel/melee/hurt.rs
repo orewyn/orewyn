@@ -16,6 +16,18 @@ const DAMAGE: &str = "orewyn:player/damage";
 /// The stage fields are thousandths, as events carry no floats.
 const MILLI: f32 = 1000.0;
 
+/// What a projectile does to the player that it hits.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Projectile {
+    pub attacker: Option<EntityId>,
+    pub velocity: [f64; 3],
+    /// The damage type, such as `arrow`.
+    pub kind: &'static str,
+    pub amount: f32,
+    /// It knocks back also when it does no damage.
+    pub knocks_back: bool,
+}
+
 /// Extra knockback along a yaw.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Push {
@@ -54,35 +66,33 @@ impl Blow {
 }
 
 impl State {
-    /// A thing that `attacker` threw hits `target`, from the way `velocity`.
-    pub(crate) fn thrown_hit(
-        &mut self,
-        target: EntityId,
-        attacker: Option<EntityId>,
-        velocity: [f64; 3],
-        knocks_back: bool,
-    ) {
+    /// What `attacker` threw or shot hits `target`, from the way `velocity`. Returns whether
+    /// it can hurt the target now.
+    pub(crate) fn projectile_hit(&mut self, target: EntityId, hit: &Projectile) -> bool {
         let Some(at) = self.parts.positions.get(&target).map(Position::block) else {
-            return;
+            return false;
         };
-        let behind = [at[0] - velocity[0], at[1], at[2] - velocity[2]];
+        let [vx, _, vz] = hit.velocity;
+        let behind = [at[0] - vx, at[1], at[2] - vz];
         let data = self.player_settings.combat.as_ref();
-        let Some(kind) = data.and_then(|d| d.kind("thrown")) else {
-            return;
+        let Some(kind) = data.and_then(|d| d.kind(hit.kind)) else {
+            return false;
         };
         let source = Source {
-            cause: if attacker.is_some() {
+            cause: if hit.attacker.is_some() {
                 Cause::Player
             } else {
                 Cause::Environment
             },
             position: Some(behind),
-            zero_knocks_back: knocks_back,
+            zero_knocks_back: hit.knocks_back,
             ..Source::environment(kind)
         };
-        let mut blow = Blow::new(target, source, 0.0);
-        blow.attacker = attacker;
+        let mut blow = Blow::new(target, source, hit.amount);
+        blow.attacker = hit.attacker;
+        let hurts = self.prepare_blow(&blow).is_some();
         self.strike(blow);
+        hurts
     }
 
     /// The landing of a thrown pearl costs its thrower 5 health and ends their fall.
