@@ -109,6 +109,11 @@ async fn the_schema_of_each_served_method_is_vanillas() {
                 "use_allowlist",
                 "accept_transfers",
                 "view_distance",
+                "enforce_allowlist",
+                "status_replies",
+                "hide_online_players",
+                "player_idle_timeout",
+                "operator_user_permission_level",
             ]
             .into_iter()
             .flat_map(|s| ["", "/set"].map(|v| format!("serversettings/{s}{v}"))),
