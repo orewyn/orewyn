@@ -65,6 +65,11 @@ impl State {
 
     /// Brings the region maps up to date and logs what changed.
     fn update_regions(&mut self) {
+        for (world, chunks) in &mut self.chunks {
+            if let Some(sections) = chunks.changed_circuit_sections() {
+                self.parts.set_circuits(world, sections);
+            }
+        }
         let changes = self.parts.update(self.tick, &self.members);
         if !changes.is_empty() || self.parts.changed() {
             self.worlds.set_regions(self.parts.snapshot());

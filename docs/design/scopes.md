@@ -72,7 +72,7 @@ Determinism:
 
 Region details (0.0.6):
 
-- A section is 8 × 8 chunks (128 blocks). A player keeps the sections of its footprint active: the chunks within `regions.simulation-distance-chunks` (default 2, the view distance of the edge). Positions come from the move packets; only a world with physics checks them ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)).
+- A section is 8 × 8 chunks (128 blocks). A player keeps the sections of its footprint active: the chunks within `regions.simulation-distance-chunks` (default 2, the view distance of the edge). Positions come from the move packets; only a world with physics checks them ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). A loaded redstone circuit that reaches into a footprint keeps its other sections active too ([ADR i0236](../adr/i0236-circuit-sections-are-active.md)).
 - Regions merge at once and split after `regions.split-delay-ticks` (default 600) with the keys of [ADR 0065](../adr/0065-region-merge-split-and-keys.md). A player that is moved further than the merge buffer opens a region at once; a player that walks away makes a gap and a delayed split.
 - A region is a partition of the world by membership ([ADR 0072](../adr/0072-regions-are-partitions-by-membership.md)). A region copy gets the rows and events of its region only.
 - A handle of another region returns `outside-region`. A message to a region key goes to the copy of the same plugin in that region; one to a key that merged away goes to the region that took it over; one to a key that no longer exists is dropped and logged.

@@ -11,6 +11,7 @@ impl WorldChunks {
     /// Drops every change and every loaded chunk; they load again from the template.
     pub(crate) fn reset(&mut self) {
         self.entries.clear();
+        self.circuits.clear();
         self.viewers.clear();
         self.unloaded.clear();
         self.behind.clear();

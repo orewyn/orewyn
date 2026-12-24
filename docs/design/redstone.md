@@ -53,6 +53,14 @@ Rust hash map.
 Among the blocks of this engine only doors read a second position: both halves. Pistons,
 droppers and dispensers (0.4.1) use `has_quasi_signal`.
 
+## Regions
+
+A section that holds a loaded redstone block, and chains to a player's footprint through such
+sections, is active. So a loaded circuit is in one region, and two players that it joins are in
+that region too
+([ADR i0236](../adr/i0236-circuit-sections-are-active.md)). The kernel ticks the blocks of a
+world on one thread, so a circuit behaves the same with one region and with many.
+
 ## Circuit cases
 
 A case in `crates/orewyn/tests/vanilla/redstone/cases` states the blocks, the inputs of each
@@ -77,7 +85,7 @@ Not verified against vanilla:
 - Comparators that read item frames; arrows in wooden buttons; weighted plates above three
   entities.
 - The neighbour update limit, which the test host implements and no case reaches.
-- Regions: the kernel ticks the blocks of a world in one thread, so there is one region.
+- Region borders inside a circuit: none can exist, see [Regions](#regions).
 
 Not built in the engine: tripwire, targets (0.3.1), sculk sensor output (0.3.4), and the sound of water that a
 waterlogged trapdoor schedules.
