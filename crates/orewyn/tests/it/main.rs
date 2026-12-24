@@ -17,6 +17,7 @@ mod bench;
 mod block_cases;
 mod block_drops;
 mod block_entities;
+mod block_experience;
 mod block_hands;
 mod block_ticks;
 mod block_uses;

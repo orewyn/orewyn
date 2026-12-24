@@ -22,6 +22,8 @@ impl State {
         }
         for (world, (pos, state)) in broken {
             self.drop_block(&world, pos, state, None, None);
+            let points = self.block_experience(&world, pos, state, None);
+            self.drop_experience(&world, pos, points);
         }
         for (world, (kind, at, yaw)) in spawns {
             self.spawn_from_egg(&world, kind, at, yaw);

@@ -337,6 +337,8 @@ interface events {
     tool: option<string>,
     /// What the blocks drop, one entry for each kind of item.
     drops: list<block-drop>,
+    /// The experience points that the blocks give, which drop as orbs.
+    experience: u32,
   }
 
   /// A player about to place a block: the body of `orewyn:player/place-block`.

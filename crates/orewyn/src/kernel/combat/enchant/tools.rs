@@ -56,10 +56,17 @@ pub(super) struct Rest {
     repair: Option<f32>,
     binds: bool,
     vanishes: bool,
+    /// Whether a block that its tool breaks gives no experience.
+    takes_experience: bool,
     pub(super) footing: Footing,
 }
 
 impl EnchantmentValues {
+    /// Silk touch, whose `block_experience` effect sets it to 0.
+    pub(crate) fn takes_block_experience(&self, on: Enchantment) -> bool {
+        self.rest(on).is_some_and(|r| r.takes_experience)
+    }
+
     pub(super) fn rest(&self, on: Enchantment) -> Option<&Rest> {
         self.0.get(on.kind as usize).map(|e| &e.rest)
     }
@@ -161,6 +168,7 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
         slots: slots.filter_map(text).collect(),
         binds: effects.get("minecraft:prevent_armor_change").is_some(),
         vanishes: effects.get("minecraft:prevent_equipment_drop").is_some(),
+        takes_experience: effects.get("minecraft:block_experience").is_some(),
         footing: footing::parse(path, effects)?,
         ..Rest::default()
     };

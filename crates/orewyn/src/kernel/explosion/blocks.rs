@@ -183,6 +183,11 @@ impl State {
         editor.change(pos, air, Flags::ALL);
         if !explosive {
             self.drop_block(world, pos, state, None, radius.map(f32::from));
+            // As vanilla, only an explosion that a player set off gives experience.
+            if let Some(owner) = owner.filter(|o| self.inventories.players.contains_key(o)) {
+                let points = self.block_experience(world, pos, state, Some((owner, false)));
+                self.drop_experience(world, pos, points);
+            }
         }
     }
 }
