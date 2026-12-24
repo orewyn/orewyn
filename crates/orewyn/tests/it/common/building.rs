@@ -11,11 +11,11 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
-use orewyn_testclient::{Seen, TestClient};
-use orewyn_vanilla::worldgen::features::StateRegistry;
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::vanilla::worldgen::features::StateRegistry;
 
 use super::flat::{Flat, registry};
 use super::logs;

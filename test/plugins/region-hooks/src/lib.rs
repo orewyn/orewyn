@@ -3,7 +3,7 @@
 #![no_std]
 extern crate alloc;
 
-use orewyn_guest::region_plugin as g;
+use orewyn_shared::guest::region_plugin as g;
 
 include!("../../regions/src/logic.rs");
 
@@ -55,4 +55,4 @@ impl g::exports::host::scope::region_hooks::Guest for Regions {
     }
 }
 
-orewyn_guest::region_plugin::export!(Regions with_types_in orewyn_guest::region_plugin);
+orewyn_shared::guest::region_plugin::export!(Regions with_types_in orewyn_shared::guest::region_plugin);

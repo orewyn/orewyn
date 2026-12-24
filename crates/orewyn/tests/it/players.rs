@@ -9,8 +9,8 @@ use std::time::Duration;
 use common::clients::only;
 use common::inventory::wear_elytra;
 use common::worlds::{join, seen};
-use orewyn_testclient::protocol::generated::types::InteractionHand;
-use orewyn_testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 /// An adventure world and a spectator one, both void.
 const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\

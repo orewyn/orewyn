@@ -1,0 +1,115 @@
+//! The kernel: the entity and component store, the 20 TPS tick loop, the
+//! queries that give plugins their data, and the plugin scheduler.
+//!
+//! The kernel knows no Java packet and no Wasmtime. The edge reaches it
+//! through the bounded channels of `orewyn-model`; plugins reach it through
+//! the [`PluginInstance`] trait
+//! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+mod actions;
+pub mod blocks;
+mod border;
+mod chat;
+mod chunks;
+mod client_ops;
+mod clock;
+pub mod combat;
+mod commands;
+mod config;
+mod copies;
+mod copy_ops;
+mod entities;
+pub mod entity_tracking;
+mod event_settings;
+pub mod events;
+mod export_ops;
+mod falling;
+pub mod grid;
+mod handles;
+mod http;
+mod inventory;
+mod lifecycle;
+mod management;
+mod movement;
+mod npcs;
+mod pace;
+mod partition;
+pub mod path;
+mod pipeline;
+mod player_settings;
+mod plugin;
+mod plugin_input;
+mod presence;
+mod query;
+pub mod region;
+pub mod reload;
+pub mod replay;
+mod rules;
+mod runner;
+mod saving;
+pub mod sim;
+mod slot;
+mod stats;
+mod store;
+mod tick;
+mod ticks;
+mod tracking;
+mod traps;
+mod world_plugin;
+mod worlds;
+mod writes;
+
+pub mod players;
+mod portals;
+pub use portals::Links as PortalLinks;
+
+/// The sender of the message that carries a database reply to a copy. No
+/// world has this name: the namespace `host` is not a plugin's.
+pub const DATABASE_SENDER: &str = "host:database";
+
+/// The sender of the message that carries the answer of a structure search.
+pub const STRUCTURES_SENDER: &str = "host:structures";
+
+/// The sender of the message that carries a rendered picture.
+pub const IMAGES_SENDER: &str = "host:images";
+
+/// The sender of the message that carries an HTTP request to a plugin.
+pub const HTTP_SENDER: &str = "host:http";
+
+/// The permission of a plugin that serves HTTP.
+pub const HTTP_PERMISSION: &str = "host:http/serve";
+
+pub use worlds::{Job, Scene, Searchable};
+
+pub use crate::plugin::contracts::Registry;
+pub use chunks::{
+    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
+    Settings, Template, TemplateWorlds, WorldChunks, storage_key,
+};
+pub use commands::CommandEnv;
+pub use config::KernelConfig;
+pub use entities::EntityOp;
+pub use event_settings::EventSettings;
+pub use handles::{SharedHandles, Target};
+pub use lifecycle::{ENTERED, LEFT};
+pub use pace::Pace;
+pub use player_settings::PlayerSettings;
+pub use plugin::{
+    BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
+    ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
+};
+pub use query::{QueryState, matching_rows, pack_column};
+pub use runner::{Kernel, KernelParts, Recording};
+pub use slot::PluginSlot;
+pub use stats::{Gauges, KernelStats, PluginTime, TICK_BUCKETS_NS};
+pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use tick::pool::{Pool, spawn_thread};
+pub use tick::{JOIN, LOGIN, PING};
+pub use world_plugin::WorldPlugin;
+pub use worlds::{
+    BoxMove, Catalog, ClientOp, ClientRow, ExportRequest, MAX_STORED_CHUNKS, PluginFolder, Sender,
+    Sent, WorldLimits, WorldRow, Worlds, check_template_path,
+};
+pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

@@ -1,6 +1,6 @@
 //! Scenario tests: run with `cargo orewyn test`, which builds the package first.
 
-use orewyn_sdk_test::prelude::*;
+use orewyn::test::prelude::*;
 
 #[test]
 fn warp_answers_and_send_needs_the_permission() {

@@ -60,7 +60,7 @@ async fn a_client_in_a_vanilla_end_sees_the_main_island() {
     assert_eq!(client.dimension_type(), "minecraft:the_end");
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
     let report = std::fs::read_to_string(format!("{data}/reports/blocks.json")).unwrap();
-    let blocks = orewyn_world::BlockRegistry::from_report(&report).unwrap();
+    let blocks = orewyn_shared::world::BlockRegistry::from_report(&report).unwrap();
     let id = |n: &str| blocks.state_id(n, &[]);
     let stone = id("minecraft:end_stone");
     assert!((0..128).any(|y| client.block_at(0, y, 0) == stone));

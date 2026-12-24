@@ -60,6 +60,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Temporary worlds made from templates, and worlds in the Polar or Slime format.
 - Walking in survival mode (the default world), with other players visible, with what they hold and wear, their arm swings and the cracks in the blocks that they mine; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
+- The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. On an entity it does nothing yet.
 - A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes (which keep their contents when broken), crafting (also dyeing and other special recipes), stonecutter, cartography copies, furnaces, campfires and tools.
 - The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava and portals ([worlds](../design/worlds.md#sounds-and-block-effects)).
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).

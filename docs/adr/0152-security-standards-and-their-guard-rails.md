@@ -22,7 +22,7 @@ The owner asked on 2026-12-22 that what orewyn builds is secure by default. Secu
 3. **One deadline before play**: `pre-play-timeout-ms` (default 60000) bounds the way from connect to play. A guard (`LoginSlot`) ends the player's place on every path that does not reach play, also when the future is dropped.
 4. **One connection for each player**: the edge keeps the connection of each player in play (`Sessions`). A new login ends the earlier connection with `multiplayer.disconnect.duplicate_login`, as vanilla does; the join of the new connection and the leave of the old one are ordered under one lock, and the old one reports no leave after it was replaced. A closed command queue ends the connection.
 5. **A login budget for each address**: `max-logins-per-address-per-minute` (default 60), a token bucket that holds one minute of logins, checked in the edge before the key exchange. An IPv6 `/64` is one address. The table holds at most 16,384 addresses; when it is full, addresses with a full budget are forgotten, and if none is, a new address is not limited. Server list pings do not count. The swarm tests and the bench instances raise the key, because all their clients come from one address.
-6. **Claimed counts**: `orewyn_protocol::codec::reserve_for` caps what a decoder reserves at 1,024 items; lists grow as items arrive.
+6. **Claimed counts**: `orewyn::protocol::codec::reserve_for` caps what a decoder reserves at 1,024 items; lists grow as items arrive.
 7. **The session check stays on TLS and reads at most 256 KiB**: `services-discovery-url` must be `https`, or `http` to a loopback address for the test stub; a document read over `https` cannot name an `http` endpoint.
 8. **Limits cannot be configured away**: a wait or a rate of 0 is refused; `pre-play-timeout-ms` is at least `login-timeout-ms`.
 9. **An external chunk file is read up to the chunk size limit.**
@@ -31,7 +31,7 @@ The owner asked on 2026-12-22 that what orewyn builds is secure by default. Secu
 
 `ponytail:` the packet budget counts packets, not their cost. Upgrade path: a weight for each packet type when a costly one appears (chat, commands, creative item sets). `ponytail:` the login budget is for each address only; many addresses together are not limited. Upgrade path: a budget for the whole instance on session service requests, with the cluster's proxy in 0.6.0.
 
-Added on 2026-12-22, when `Connection::set_frame_limit` reached `main`: **a frame limit for each state**. A frame's length is the client's claim, and the connection makes room for it. The edge accepts frames of at most 8 KiB in handshake, status and login, 64 KiB in configuration, and the protocol's 2 MiB only in play (`orewyn_edge::io::frame_limit`). A longer frame is refused by its length prefix, before its body arrives.
+Added on 2026-12-22, when `Connection::set_frame_limit` reached `main`: **a frame limit for each state**. A frame's length is the client's claim, and the connection makes room for it. The edge accepts frames of at most 8 KiB in handshake, status and login, 64 KiB in configuration, and the protocol's 2 MiB only in play (`orewyn::edge::io::frame_limit`). A longer frame is refused by its length prefix, before its body arrives.
 
 ## Consequences
 

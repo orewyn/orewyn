@@ -8,7 +8,7 @@ use crate::common;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 fn stopped(name: Option<&str>, category: Option<&str>) -> Seen {
     Seen::SoundStopped {

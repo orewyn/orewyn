@@ -1,0 +1,147 @@
+//! What players hear and see of the changes of a tick, sent after the blocks
+//! ([worlds](../../../../docs/design/worlds.md#sounds-and-block-effects)).
+
+use std::collections::BTreeMap;
+
+use crate::model::{PlayerCommand, WorldEffect};
+use orewyn_shared::world::behaviour::{BlockView, END_PORTAL, Effect, Pos};
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// How far a level event or a block event carries.
+const EVENT_RANGE: f64 = 64.0;
+/// How far a sound of volume 1 or less carries; a louder one carries this many times its volume.
+const SOUND_RANGE: f64 = 16.0;
+
+/// One effect that waits for the end of the tick.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Cue {
+    pub pos: Pos,
+    /// Where a sound comes from.
+    pub at: [f64; 3],
+    pub effect: Effect,
+    /// The player who caused it and whose client has played it already.
+    pub except: Option<EntityId>,
+}
+
+impl Cue {
+    /// An effect from the middle of the block at `pos`, for everyone near.
+    pub(crate) fn new(pos: Pos, effect: Effect) -> Self {
+        let at = pos.map(|v| f64::from(v) + 0.5);
+        Self {
+            pos,
+            at,
+            effect,
+            except: None,
+        }
+    }
+
+    /// Without the client of `player`.
+    pub(crate) const fn except(mut self, player: Option<EntityId>) -> Self {
+        self.except = player;
+        self
+    }
+
+    /// Vanilla's test: closer than the range to where it happens.
+    fn carries_to(&self, [x, y, z]: [f64; 3]) -> bool {
+        let (from, range) = match self.effect {
+            Effect::Level {
+                event: END_PORTAL, ..
+            } => return true,
+            Effect::Sound(s) => (self.at, SOUND_RANGE * f64::from(s.volume.max(1.0))),
+            Effect::Level { .. } | Effect::Block { .. } => (self.pos.map(f64::from), EVENT_RANGE),
+        };
+        let (dx, dy, dz) = (x - from[0], y - from[1], z - from[2]);
+        dx * dx + dy * dy + dz * dz < range * range
+    }
+}
+
+impl State {
+    /// Sends the effects of one world to the players who see or hear them.
+    pub(crate) fn play(&mut self, world: &str, cues: Vec<Cue>) {
+        if cues.is_empty() {
+            return;
+        }
+        let here: BTreeMap<EntityId, [f64; 3]> = self
+            .members
+            .iter()
+            .filter_map(|(e, w)| {
+                let p = self.parts.positions.get(e)?;
+                (w == world).then_some((*e, [p.x, p.y, p.z]))
+            })
+            .collect();
+        for cue in cues {
+            // An end portal that opens is heard in every world.
+            let everywhere = matches!(
+                cue.effect,
+                Effect::Level {
+                    event: END_PORTAL,
+                    ..
+                }
+            );
+            let listeners: Vec<EntityId> = if everywhere {
+                self.players.values().copied().collect()
+            } else {
+                let near = here.iter().filter(|(_, at)| cue.carries_to(**at));
+                near.map(|(e, _)| *e).collect()
+            };
+            for player in listeners {
+                if cue.except != Some(player) {
+                    let effect = WorldEffect {
+                        pos: cue.pos,
+                        at: cue.at,
+                        effect: cue.effect,
+                        global: everywhere,
+                    };
+                    self.send_command(player, PlayerCommand::Effect(effect));
+                }
+            }
+        }
+    }
+
+    /// A container's lid opens or closes, with `viewers` players who have it open now: the block
+    /// events of each of its blocks and one sound between them.
+    pub(crate) fn move_lid(&mut self, world: &str, at: &[Pos], viewers: usize, open: bool) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        // Only the first and the last viewer move and sound the lid; the count follows each.
+        let edge = viewers == usize::from(open);
+        let param = u8::try_from(viewers).unwrap_or(u8::MAX);
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let mut sound = None;
+        for &pos in at {
+            let lid = chunks
+                .state(pos)
+                .and_then(|s| chunks.behaviour(s)?.lid(s, open));
+            let Some(lid) = lid else {
+                continue;
+            };
+            if let Some(block) = lid.event {
+                let effect = Effect::Block {
+                    action: 1,
+                    param,
+                    block,
+                };
+                changed.cues.push(Cue::new(pos, effect));
+            }
+            if edge && let Some(state) = lid.state {
+                let mut editor = super::write::Editor {
+                    chunks: &mut *chunks,
+                    changed: &mut *changed,
+                };
+                editor.set(pos, state, true);
+            }
+            sound = sound.or(lid.sound);
+        }
+        if let (true, Some(sound), Some(&first)) = (edge, sound, at.first()) {
+            let mut cue = Cue::new(first, Effect::Sound(sound));
+            let last = at.last().copied().unwrap_or(first);
+            for (place, (a, b)) in cue.at.iter_mut().zip(first.iter().zip(last)) {
+                *place += f64::from(b - a) / 2.0;
+            }
+            changed.cues.push(cue);
+        }
+    }
+}

@@ -1,0 +1,72 @@
+//! The player NPCs that plugins spawn, and who sees them
+//! ([ADR 0485](../../../docs/adr/0485-player-npcs.md)).
+
+use std::collections::BTreeMap;
+
+use crate::model::Npc;
+use uuid::Uuid;
+
+use crate::kernel::tick::State;
+use crate::kernel::worlds::NpcKey;
+
+/// The NPCs of one world, by plugin and number.
+type InWorld = BTreeMap<(String, u32), (Uuid, Npc)>;
+
+/// The NPCs of each world.
+#[derive(Debug, Default)]
+pub(crate) struct Npcs(BTreeMap<String, InWorld>);
+
+/// The same for the same key on every instance and in every replay. Version 2,
+/// which no player has, as other platforms give their NPCs.
+fn uuid_of(key: &NpcKey) -> Uuid {
+    let owner = format!("{}\0{}", key.plugin, key.world);
+    let hash = crate::model::hash_bytes(owner.as_bytes());
+    let mut bytes = Uuid::from_u64_pair(hash, u64::from(key.number)).into_bytes();
+    bytes[6] = 0x20 | (bytes[6] & 0x0f);
+    bytes[8] = 0x80 | (bytes[8] & 0x3f);
+    Uuid::from_bytes(bytes)
+}
+
+impl Npcs {
+    pub(crate) fn unload(&mut self, world: &str) {
+        self.0.remove(world);
+    }
+
+    /// The UUID of a plugin's NPC in a world.
+    pub(crate) fn uuid(&self, world: &str, plugin: &str, number: u32) -> Option<Uuid> {
+        let key = (plugin.to_owned(), number);
+        self.0.get(world)?.get(&key).map(|(uuid, _)| *uuid)
+    }
+
+    /// The NPCs of a world with their UUIDs.
+    pub(crate) fn of(&self, world: &str) -> impl Iterator<Item = &(Uuid, Npc)> {
+        self.0.get(world).into_iter().flat_map(BTreeMap::values)
+    }
+}
+
+impl State {
+    /// Takes away every NPC of a plugin that stops running.
+    pub(crate) fn drop_npcs(&mut self, plugin: &str) {
+        for npcs in self.npcs.0.values_mut() {
+            npcs.retain(|(p, _), _| p != plugin);
+        }
+        self.worlds.forget_npcs(|k| k.plugin == plugin);
+    }
+
+    /// Applies one spawn or removal that a plugin asked for.
+    pub(crate) fn apply_npc(&mut self, key: NpcKey, npc: Option<Npc>) {
+        let loaded = self.worlds.row(&key.world).is_some();
+        if let Some(npc) = npc.filter(|_| loaded) {
+            let uuid = uuid_of(&key);
+            let world = self.npcs.0.entry(key.world).or_default();
+            world.insert((key.plugin, key.number), (uuid, npc));
+        } else {
+            if let Some(world) = self.npcs.0.get_mut(&key.world) {
+                world.remove(&(key.plugin.clone(), key.number));
+            }
+            if !loaded {
+                self.worlds.forget_npcs(|k| *k == key);
+            }
+        }
+    }
+}

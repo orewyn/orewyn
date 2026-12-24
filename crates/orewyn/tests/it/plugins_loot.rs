@@ -8,7 +8,7 @@ use crate::common;
 use common::plugins;
 use common::reload;
 use common::worlds::{join, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 const EDITOR: &str = "test:loot";
 

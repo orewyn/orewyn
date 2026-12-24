@@ -8,12 +8,12 @@ use crate::common;
 use common::clients::only;
 use common::plugins;
 use common::worlds::{join, seen};
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::Seen;
-use orewyn_world::codec::WorldMeta;
-use orewyn_world::provider::WorldStorage;
-use orewyn_world::{
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::Seen;
+use orewyn_shared::world::codec::WorldMeta;
+use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, DimensionType, Formats, SectionLight,
     Status, Strategy,
 };

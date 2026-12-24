@@ -1,0 +1,85 @@
+//! Building: what a creative player puts in the hotbar, and the block changes that the client
+//! applies to its copy of the chunks.
+
+use crate::protocol::generated::play::Clientbound;
+use crate::protocol::generated::play::serverbound::{PickItemFromBlock, SetCreativeModeSlot};
+use crate::protocol::generated::types::{UntrustedComponentPatch, UntrustedItemStack};
+use crate::protocol::{Patch, Position, VarInt};
+use orewyn_shared::world::ChunkPos;
+
+use crate::tools::testclient::chunks::{View, block_entities};
+use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::error::ClientError;
+
+impl TestClient {
+    /// Puts one item of the item registry ID `item` in an inventory slot, as a creative client
+    /// does. The hotbar is slots 36 to 44.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn set_creative_slot(&mut self, slot: i16, item: i32) -> Result<(), ClientError> {
+        self.send_packet(&SetCreativeModeSlot {
+            slot,
+            item: UntrustedItemStack::Stack {
+                count: VarInt(1),
+                item: VarInt(item),
+                components: UntrustedComponentPatch {
+                    changes: Patch {
+                        added: Vec::new(),
+                        removed: Vec::new(),
+                    },
+                },
+            },
+        })
+        .await
+    }
+
+    /// Presses the pick key on a block. `include_data` asks for its block entity data too,
+    /// which only a creative client does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the position is out of range or the write fails.
+    pub async fn pick_block(
+        &mut self,
+        at: [i32; 3],
+        include_data: bool,
+    ) -> Result<(), ClientError> {
+        let [x, y, z] = at;
+        let pos = Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))?;
+        self.send_packet(&PickItemFromBlock { pos, include_data })
+            .await
+    }
+}
+
+impl View {
+    /// Applies a block update of one block or of one chunk section.
+    pub(crate) fn update(&mut self, packet: &Clientbound) {
+        match packet {
+            Clientbound::BlockUpdate(u) => {
+                let at = [u.pos.x(), u.pos.y(), u.pos.z()];
+                self.set(at, u.block_state.0.cast_unsigned());
+            }
+            Clientbound::BlockEntityData(p) => block_entities::apply(&mut self.chunks, p),
+            Clientbound::SectionBlocksUpdate(u) => {
+                // x in bits 42 to 63, z in bits 20 to 41, y in bits 0 to 19, each signed.
+                let p = u.section_pos;
+                let part = |v: i64| i32::try_from(v).unwrap_or(0) << 4;
+                let base = [part(p >> 42), part(p << 44 >> 44), part(p << 22 >> 42)];
+                for change in u.changes.iter() {
+                    let low = |shift: u32| i32::try_from((change.0 >> shift) & 15).unwrap_or(0);
+                    let at = [base[0] + low(8), base[1] + low(0), base[2] + low(4)];
+                    self.set(at, u32::try_from(change.0 >> 12).unwrap_or(0));
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn set(&mut self, [x, y, z]: [i32; 3], state: u32) {
+        if let Some(chunk) = self.chunks.get_mut(&ChunkPos::of_block(x, z)) {
+            chunk.set_block(x, y, z, state);
+        }
+    }
+}

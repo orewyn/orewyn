@@ -9,7 +9,7 @@ orewyn has several Rust repositories. Their checks, hooks, lints and layout star
 ## Decision
 
 - This repository follows the template's `core` kind. `.copier-answers.yml` records the template version, and `copier update` brings later changes.
-- Shared code of `xtask` has the file names and, where nothing here needs more, the content of the template. What is specific to orewyn stays here: the generated-code, layering, skill and event checks, the slow steps in `xtask/src/check/suite.rs`, the choice of crates for `--changed`, and the extra coding standards.
+- Shared code of `xtask` has the file names and, where nothing here needs more, the content of the template. What is specific to orewyn stays here: the generated-code, layering, skill and event checks, the slow steps in `crates/orewyn/src/bin/xtask/check/suite.rs`, the choice of crates for `--changed`, and the extra coding standards.
 - Every external dependency is stated in `[workspace.dependencies]`, and the workspace members are `crates/*` and `xtask`.
 - The template's starter crate test and its ADR 0001 are not taken: this repository has its own tests, and [ADR 0014](0014-pre-commit-checks-instead-of-ci.md) and [ADR 0360](0360-check-what-changed-and-watch-main.md) hold the same decision.
 

@@ -12,8 +12,8 @@ use common::flat::registry;
 use common::plugins;
 use common::templates::{ANVIL, Format, POLAR, SLIME, expect, make_template, other};
 use common::worlds::join;
-use orewyn::{Instance, WorldProviders};
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::{Seen, TestClient};
 use satchel::schematic::Schematic;
 
 /// Every file of a stored world: the file itself, or the files of its folder.
@@ -42,7 +42,7 @@ fn config(
     format: Format,
     template: &Path,
     more: &str,
-) -> orewyn_config::Config {
+) -> orewyn::config::Config {
     let extra = format!(
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
          [templates]\n{more}\n\

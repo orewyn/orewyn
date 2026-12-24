@@ -10,7 +10,7 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn a_plugin_sees_moves_and_a_cancelled_one_sets_the_player_back() {

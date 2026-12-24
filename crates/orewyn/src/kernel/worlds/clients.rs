@@ -1,0 +1,122 @@
+//! What plugins read and change about a player's client: the game mode and
+//! abilities, kicks and teleports
+//! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//!
+//! Reads answer from the directory as of the last applied change. Changes
+//! are queued like every other request and applied after the plugin calls
+//! of a tick.
+
+use crate::model::{Abilities, ClientInfo, GameMode, NamedSound, PlayerCommand, Stance, Text};
+use crate::plugin::contracts::Handle;
+
+use super::{Op, Sender, Worlds, lock_err};
+use crate::kernel::store::EntityId;
+
+/// What the kernel knows about a player's client.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ClientRow {
+    /// The game mode.
+    pub mode: GameMode,
+    /// The abilities.
+    pub abilities: Abilities,
+    /// What the client said about itself.
+    pub info: ClientInfo,
+    /// The round trip of the last keep-alive in milliseconds; `None` before the first.
+    pub latency: Option<u32>,
+    /// The operator level, 0 for none.
+    pub operator: u8,
+    /// What the body does, as of the start of this tick.
+    pub stance: Stance,
+}
+
+/// A change of a player's client, as a plugin asked for it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ClientOp {
+    /// End the connection with a reason.
+    Kick(Text),
+    /// Move the player within its world.
+    Teleport {
+        /// `[x, y, z]`.
+        position: [f64; 3],
+        /// `[yaw, pitch]`.
+        rotation: [f32; 2],
+    },
+    /// A new game mode, with its vanilla abilities.
+    GameMode(GameMode),
+    /// New abilities.
+    Abilities(Abilities),
+    /// Something to show the client that changes no state of the kernel:
+    /// an action bar, a title.
+    Show(PlayerCommand),
+    /// Play a sound that comes from another entity; the kernel names it when it applies.
+    Sound(SoundSource, NamedSound),
+}
+
+/// The entity a sound comes from.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SoundSource {
+    /// A player.
+    Player(EntityId),
+    /// The plugin's NPC with this number, in the listener's world.
+    Npc {
+        /// The plugin.
+        plugin: String,
+        /// Its number for the NPC.
+        number: u32,
+    },
+}
+
+impl Worlds {
+    pub(super) fn player(&self, player: Handle) -> Result<EntityId, String> {
+        self.handles
+            .resolve(player)
+            .ok_or_else(|| "not a live player handle".to_owned())
+    }
+
+    /// The client row of a player.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub fn client(&self, player: Handle) -> Result<ClientRow, String> {
+        let entity = self.player(player)?;
+        self.dir
+            .read()
+            .map_err(|_| lock_err())?
+            .player_client
+            .get(&entity)
+            .cloned()
+            .ok_or_else(|| "not a live player handle".to_owned())
+    }
+
+    /// Asks for a change of a player's client.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, or a teleport to a position that is not finite.
+    pub fn client_op(&self, by: &Sender<'_>, player: Handle, op: ClientOp) -> Result<(), String> {
+        let entity = self.player(player)?;
+        if let ClientOp::Teleport { position, rotation } = &op {
+            let finite =
+                position.iter().all(|v| v.is_finite()) && rotation.iter().all(|v| v.is_finite());
+            if !finite {
+                return Err("a teleport needs a finite position and rotation".to_owned());
+            }
+        }
+        self.push(by, Op::Client { entity, op })
+    }
+
+    /// The client row of a player entity.
+    pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
+        self.dir.read().ok()?.player_client.get(&entity).cloned()
+    }
+
+    /// Sets a player's client row, when the kernel applies a change.
+    pub(crate) fn set_client(&self, entity: EntityId, f: impl FnOnce(&mut ClientRow)) {
+        if let Ok(mut d) = self.dir.write()
+            && let Some(row) = d.player_client.get_mut(&entity)
+        {
+            f(row);
+        }
+    }
+}

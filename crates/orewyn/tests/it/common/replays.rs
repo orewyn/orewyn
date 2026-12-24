@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, Once};
 use std::thread::ThreadId;
 
-use orewyn_config::Config;
-use orewyn_kernel::replay::{MemorySink, RecordingRequest};
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::config::Config;
+use orewyn::kernel::replay::{MemorySink, RecordingRequest};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 struct Saved {
     thread: ThreadId,
@@ -50,7 +50,7 @@ pub fn capture(
         }));
     });
     let sink = MemorySink::new();
-    let mut header = orewyn::replay::header(config);
+    let mut header = orewyn::instance::replay::header(config);
     header.full = true;
     if let Ok(mut saved) = SAVED.lock() {
         saved.push(Saved {

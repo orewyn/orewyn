@@ -1,0 +1,41 @@
+//! One module per protocol state. Each takes its state's [`Io`] by value
+//! and returns the next state's.
+//!
+//! [`Io`]: crate::edge::io::Io
+
+mod abilities;
+pub(crate) mod block_view;
+pub(crate) mod board;
+mod board_commands;
+mod border;
+mod budget;
+pub(crate) mod chat;
+pub(crate) mod chunks;
+mod clicks;
+pub(crate) mod client_info;
+pub(crate) mod commands;
+pub(crate) mod conduct;
+pub(crate) mod configuration;
+pub(crate) mod control;
+mod dimension;
+pub(crate) mod display;
+mod effects;
+mod entity;
+mod gestures;
+pub(crate) mod handshake;
+mod inbound;
+mod interact;
+mod items;
+mod kick;
+pub(crate) mod login;
+pub(crate) mod menu;
+mod npcs;
+mod operator;
+pub(crate) mod others;
+pub(crate) mod particles;
+pub(crate) mod play;
+mod sounds;
+pub(crate) mod status;
+mod time;
+mod window;
+pub(crate) mod world;

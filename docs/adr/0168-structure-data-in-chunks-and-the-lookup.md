@@ -8,7 +8,7 @@ Vanilla keeps a chunk's structure starts and references under its `structures` k
 
 ## Decision
 
-- The generator describes the data with the neutral types of `orewyn_world::structures`. `orewyn_anvil::structures_opaque` turns them into the compound that goes into the chunk's opaque part, which storage already writes back unchanged. The server hands that function to `VanillaOverworld`.
+- The generator describes the data with the neutral types of `orewyn_shared::world::structures`. `orewyn_anvil::structures_opaque` turns them into the compound that goes into the chunk's opaque part, which storage already writes back unchanged. The server hands that function to `VanillaOverworld`.
 - Only jigsaw starts and their references are written. The other types have no pieces yet, and vanilla treats a start without pieces as broken.
 - `WorldStructures::nearest` is the lookup. The host service waits until something calls it (`/locate` in 0.2.4), so no contract is added before a user of it exists.
 

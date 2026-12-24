@@ -12,9 +12,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use orewyn_world::physics::{BlockReader, Keys};
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{BlockRegistry, Chunk, ChunkPos, Status, StatusPlan};
+use orewyn_shared::world::physics::{BlockReader, Keys};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Status, StatusPlan};
 use serde_json::Value;
 
 use super::flat::{Flat, flat, registry};

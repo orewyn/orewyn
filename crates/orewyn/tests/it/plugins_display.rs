@@ -8,7 +8,7 @@ use crate::common;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn a_plugin_shows_a_styled_message_an_action_bar_and_a_title() {

@@ -18,7 +18,7 @@ A profile showed where the time went. 58 % wrote the masks of every chunk sectio
 - **Arrays that stay.** A thread keeps its row arrays between chunks (`scratch`). Who gives one back clears the rows that it wrote.
 - **Whole rows.** A row of 16 blocks that are all the same, as most rows of stone and of air are, costs one comparison. A chunk section of air is known by its words, not block by block: a generator leaves the blocks it replaced in the palette, so the palette alone does not say.
 - Finding the blocks of each palette index in turn, in place of the table for mixed rows, was measured and is slower.
-- The measurement is `light_cost` in `crates/orewyn/tests/chunk_cost.rs`, on three places of seed 1: ocean, land and coast. `crates/orewyn-vanilla/reference/LightBench.java` lights the same chunks with the vanilla engine.
+- The measurement is `light_cost` in `crates/orewyn/tests/chunk_cost.rs`, on three places of seed 1: ocean, land and coast. `crates/orewyn/reference/vanilla/LightBench.java` lights the same chunks with the vanilla engine.
 
 ## Consequences
 
