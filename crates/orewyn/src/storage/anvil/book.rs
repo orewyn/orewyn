@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::model::item::RecipeBook;
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 /// Vanilla's keys for the settings of each book, in the order of the protocol.
 const SETTINGS: [(&str, &str); 4] = [
