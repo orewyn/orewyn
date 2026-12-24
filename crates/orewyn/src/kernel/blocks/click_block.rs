@@ -1,0 +1,92 @@
+//! Clicking a block for what its provider knows: doors, levers, cauldrons, cakes.
+
+use crate::model::statistics::StatType;
+use crate::model::{GameMode, UseOnBlock};
+use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemEdit};
+use orewyn_shared::world::ticks::Reaction;
+
+use super::use_item::answer;
+use super::{place, reach::EYES};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// Asks the provider of the clicked block what a click does to it. Returns whether it
+    /// answered. The caller has checked the reach and the sneaking.
+    pub(super) fn click_block(
+        &mut self,
+        player: EntityId,
+        clicked: &UseOnBlock,
+        hotbar: u8,
+    ) -> Result<bool, String> {
+        let item = self.hotbar_item(player, hotbar);
+        let at = self
+            .parts
+            .positions
+            .get(&player)
+            .ok_or("the player is nowhere")?;
+        let yaw = at.yaw;
+        let eyes = [at.x, at.y + EYES, at.z];
+        let pitch = at.pitch;
+        let click = Click {
+            yaw,
+            face: place::side(clicked.face),
+            height: clicked.cursor[1],
+            head: item
+                .as_deref()
+                .is_some_and(|i| i.ends_with("_head") || i.ends_with("_skull")),
+        };
+        if self.use_live(player, clicked.block, click) {
+            return Ok(true);
+        }
+        let used = BlockUse {
+            pos: clicked.block,
+            face: place::side(clicked.face),
+            cursor: clicked.cursor,
+            item: item.as_deref(),
+            eyes,
+            yaw,
+            pitch,
+            facts: self.held_facts(player, hotbar),
+            hungry: self.can_eat(player),
+        };
+        let Some((reaction, held)) = self.block_answer(player, &used)? else {
+            return Ok(false);
+        };
+        let (spills, eats) = (reaction.spills.clone(), reaction.eats);
+        self.react_now(player, reaction)?;
+        self.spill(player, spills);
+        if let Some(food) = eats {
+            self.eat_from_block(player, food);
+        }
+        self.count_cauldron(player, clicked.block, item.as_deref(), &held);
+        let kept = matches!(held, Held::Keep);
+        self.used_deed(player, clicked.block, hotbar, kept);
+        // Vanilla counts the use of an item that the block took or wore.
+        if let Some(item) = item.as_deref().filter(|_| !matches!(held, Held::Keep)) {
+            self.count(player, StatType::Used, item, 1);
+        }
+        // Vanilla takes the dye off the stack itself, in creative mode too.
+        if self.game_mode(player) != GameMode::Creative
+            || matches!(held, Held::Edited(ItemEdit::Undye))
+        {
+            self.spend(player, hotbar, held);
+        }
+        Ok(true)
+    }
+
+    fn block_answer(
+        &self,
+        player: EntityId,
+        used: &BlockUse<'_>,
+    ) -> Result<Option<(Reaction, Held)>, String> {
+        let Some(chunks) = self.members.get(&player).and_then(|w| self.chunks.get(w)) else {
+            return Ok(None);
+        };
+        let Some(provider) = chunks.state(used.pos).and_then(|s| chunks.behaviour(s)) else {
+            return Ok(None);
+        };
+        let mut random = self.use_random(chunks.seed(), used.eyes);
+        answer(provider.use_block(chunks, used, &mut random))
+    }
+}

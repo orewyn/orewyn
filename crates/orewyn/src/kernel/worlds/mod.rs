@@ -212,6 +212,7 @@ pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
 mod jobs;
+mod links;
 mod permissions;
 mod plugin_entities;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};

@@ -38,6 +38,7 @@ mod npcs;
 mod operator;
 pub(crate) mod others;
 pub(crate) mod particles;
+mod pause_links;
 pub(crate) mod play;
 mod recipe_book;
 pub(crate) mod resource_pack;

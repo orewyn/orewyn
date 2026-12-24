@@ -5,7 +5,7 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::{host_advancements, host_storage};
+use crate::plugin::host::{host_data, host_storage};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -78,7 +78,7 @@ pub fn call(
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
-            data(worlds, &by, contract, f, args)
+            host_data::call(worlds, &by, contract, f, args)
         }
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
@@ -114,6 +114,9 @@ pub fn call(
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
+        }
+        ("host:display/write", f, args) if f.contains("server-links") => {
+            crate::plugin::host::host_links::call(worlds, &by, f, args)
         }
         (
             "host:dialogs/write"
@@ -231,18 +234,4 @@ fn paths(
     };
     let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
     Ok(Value::U64(ticket))
-}
-
-fn data(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    contract: &str,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    match contract {
-        "host:loot/tables" => crate::plugin::host::host_loot::call(worlds, by, function, args),
-        "host:advancements/tree" => host_advancements::call(worlds, by, function, args),
-        _ => crate::plugin::host::host_recipes::call(worlds, by, function, args),
-    }
 }

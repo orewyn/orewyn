@@ -17,6 +17,7 @@ mod sounds;
 mod ticking;
 mod uses;
 mod vanilla;
+mod wax;
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
