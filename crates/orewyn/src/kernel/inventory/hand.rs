@@ -81,7 +81,10 @@ impl Inventory {
 impl State {
     /// Costs the tool in a hotbar slot durability, and counts and tells of it.
     pub(crate) fn wear_held(&mut self, player: EntityId, hotbar: u8, cost: u32) {
-        let held = self.inventory(player).hotbar(hotbar);
+        let held = self.inventory(player).hotbar(hotbar).cloned();
+        let cost = held
+            .as_ref()
+            .map_or(cost, |h| self.unspared(player, h, cost));
         let worn = held.filter(|h| cost > 0 && h.kind.max_damage > 0).map(|h| {
             let left = h
                 .kind

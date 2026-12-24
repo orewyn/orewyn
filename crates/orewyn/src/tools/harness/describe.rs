@@ -164,6 +164,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::HeldSlot(_)
         | Seen::Statistics(_)
         | Seen::Advancements { .. }
+        | Seen::Attributes(_)
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
         Seen::LowDiskSpace => ("low-disk-space", String::new()),

@@ -10,7 +10,7 @@ use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::enchanted::ARMOR;
+use crate::kernel::inventory::enchantments::ARMOR;
 
 const WIDTH: f64 = 0.6;
 /// How far the eye may be from the box of the target: the range of 3 and vanilla's margin.

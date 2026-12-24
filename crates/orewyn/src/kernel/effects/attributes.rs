@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use crate::kernel::combat::Living;
-use crate::model::{AttributeModifier, AttributeState, Effect, EffectInstance};
+use crate::model::{AttributeModifier, AttributeState, Effect, EffectInstance, Operation};
 
 /// An attribute, its base for a player and what changes it: the effect, the amount per
 /// level and whether it multiplies.
@@ -54,7 +54,11 @@ pub(super) fn states(living: &Living, rows: &[&Row], sprinting: bool) -> Vec<Att
                 .map(|&(e, amount, multiplies)| AttributeModifier {
                     id: format!("effect.{}", e.name()),
                     amount: amount * f64::from(living.effects.level(e)),
-                    multiplies,
+                    operation: if multiplies {
+                        Operation::AddMultipliedTotal
+                    } else {
+                        Operation::AddValue
+                    },
                 })
                 .collect();
             // An update replaces all modifiers, also the one the client added itself.
@@ -62,7 +66,7 @@ pub(super) fn states(living: &Living, rows: &[&Row], sprinting: bool) -> Vec<Att
                 modifiers.push(AttributeModifier {
                     id: "sprinting".to_owned(),
                     amount: f64::from(0.3_f32),
-                    multiplies: true,
+                    operation: Operation::AddMultipliedTotal,
                 });
             }
             AttributeState {

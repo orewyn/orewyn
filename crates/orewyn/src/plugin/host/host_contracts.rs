@@ -22,6 +22,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:worlds/manage", "host:worlds/manage"),
     ("host:players/message", "host:players/message"),
     ("host:bus/send", "host:bus/send"),
+    ("host:schedule/timers", "host:schedule/timers"),
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
