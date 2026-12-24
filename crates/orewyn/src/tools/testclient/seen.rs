@@ -1,6 +1,7 @@
 //! What a client is shown.
 
 use crate::protocol::generated::types::SoundSource;
+use crate::tools::testclient::packs::PackShown;
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -38,6 +39,8 @@ pub enum Seen {
     /// The links of the pause menu, as label and URL. A label that the client
     /// translates is its kind, such as `Website`.
     ServerLinks(Vec<(String, String)>),
+    /// A resource pack offered or removed in play.
+    Pack(PackShown),
     /// Go to the instance at this host and port.
     Transfer(String, i32),
     /// The action bar, as markup.
