@@ -4,6 +4,7 @@
 //! orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
+use crate::model::full_health;
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
 use crate::model::{
     EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems, WaypointIcon,
@@ -37,6 +38,8 @@ pub struct PlayerData {
     pub flying: bool,
     /// What the player carries.
     pub items: SavedItems,
+    /// The hit points of the player; a file without any, or a dead player's, reads as 20.
+    pub health: f32,
     /// The experience of the player.
     pub experience: Experience,
     /// The recipe book of the player.
@@ -69,6 +72,13 @@ fn floats<const N: usize>(
     values.iter().all(|v| v.is_finite()).then_some(values)
 }
 
+fn read_health(root: &NbtCompound) -> f32 {
+    match root.get("Health") {
+        Some(Nbt::Float(v)) if v.is_finite() && *v > 0.0 => *v,
+        _ => full_health(),
+    }
+}
+
 fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
     let position = floats::<3>(root.get("Pos"), |n| match n {
         Nbt::Double(v) => Some(*v),
@@ -96,6 +106,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         game_type,
         flying,
         items: read_items(root, table),
+        health: read_health(root),
         experience: read_experience(root),
         recipes: read_book(root),
         waypoint: read_icon(root),
@@ -232,6 +243,7 @@ impl WorldFolder {
         root.insert("Rotation", list(data.rotation.map(Nbt::Float).to_vec()));
         root.insert("playerGameType", Nbt::Int(data.game_type));
         root.insert("abilities", Nbt::Compound(abilities));
+        root.insert("Health", Nbt::Float(data.health));
         write_items(&mut root, &data.items);
         write_experience(&mut root, data.experience);
         write_book(&mut root, &data.recipes);

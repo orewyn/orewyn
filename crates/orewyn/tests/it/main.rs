@@ -110,6 +110,7 @@ mod management_start;
 mod management_state;
 mod melee;
 mod melee_enchanted;
+mod melee_gear;
 mod melee_weapons;
 mod metrics;
 mod minecarts;

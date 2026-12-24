@@ -60,7 +60,7 @@ fn hurt(health: f32) -> Living {
 fn unbreaking_spares_a_tool_vanillas_share_of_its_wear() {
     let values = &data().enchantments;
     let on = orewyn::kernel::combat::Enchantment::named("minecraft:unbreaking", 3).unwrap();
-    assert!((values.spare_chance(on) - 0.75).abs() < 1e-6);
+    assert!((values.spare_chance(on, false) - 0.75).abs() < 1e-6);
 }
 
 #[test]

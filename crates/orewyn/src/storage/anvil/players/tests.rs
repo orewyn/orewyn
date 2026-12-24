@@ -18,6 +18,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
     speed.hidden = Some(Box::new(EffectInstance::new(Effect::Speed, 0, 900)));
     let data = PlayerData {
         effects: vec![speed],
+        health: 7.5,
         absorption: 4.0,
         recipes: RecipeBook {
             known: ["minecraft:oak_door".to_owned()].into(),
