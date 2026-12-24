@@ -114,6 +114,15 @@ async fn the_schema_of_each_served_method_is_vanillas() {
                 "hide_online_players",
                 "player_idle_timeout",
                 "operator_user_permission_level",
+                "pause_when_empty_seconds",
+                "spawn_protection_radius",
+                "allow_flight",
+                "game_mode",
+                "force_game_mode",
+                "entity_broadcast_range",
+                "simulation_distance",
+                "autosave",
+                "difficulty",
             ]
             .into_iter()
             .flat_map(|s| ["", "/set"].map(|v| format!("serversettings/{s}{v}"))),

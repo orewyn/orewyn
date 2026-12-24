@@ -18,6 +18,12 @@ pub struct Decoration {
 }
 
 impl Decoration {
+    /// What an old chunk's decoration changes: nothing, since it is never decorated again.
+    #[must_use]
+    pub fn none() -> Self {
+        Self { chunks: Vec::new() }
+    }
+
     /// The changes to the chunk at `offset` from the decorated chunk, if it is one of the 9.
     #[must_use]
     pub fn of(&self, offset: (i32, i32)) -> Option<&ChunkChanges> {

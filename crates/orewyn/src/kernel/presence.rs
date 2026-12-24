@@ -195,8 +195,12 @@ impl State {
         self.addresses.insert(entity, connection.remote_ip);
         if let Some(saved) = &saved {
             self.restore_player(entity, saved);
-        } else {
-            self.enter_game_mode(entity);
+        }
+        self.join_game_mode(entity, saved.is_some());
+        // A proxy's login packet has the distance that its game instance started with.
+        if self.play.distance_changed {
+            let distance = self.cfg.simulation_distance;
+            self.send_command(entity, PlayerCommand::SimulationDistance(distance));
         }
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
@@ -230,6 +234,7 @@ impl State {
         self.advancements.remove(&entity);
         self.forget_waypoints(entity);
         self.links.forget(entity);
+        self.fakes.forget(entity);
         self.store.despawn(entity);
     }
 }

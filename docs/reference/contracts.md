@@ -65,6 +65,20 @@ Version 0.1.0; implemented by the host.
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
+## `host:data/read`
+
+Version 0.1.0; implemented by the host.
+
+- `chunk(target: Handle, x: i32, z: i32) -> Vec<u8>`
+- `block(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
+
+## `host:data/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set-chunk(target: Handle, x: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
+- `set-block(target: Handle, x: i32, y: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
+
 ## `host:database/query`
 
 Version 0.1.0; implemented by the host.
@@ -111,6 +125,11 @@ Version 0.1.0; implemented by the host.
 - `clear-server-links(player: Handle) -> ()`
 - `server-links-for-everyone(links: String) -> ()`
 - `clear-server-links-for-everyone() -> ()`
+- `fake-blocks(player: Handle, blocks: Vec<u8>) -> ()`
+- `fake-sign(player: Handle, at: Vec<u8>, front: Vec<u8>, back: Vec<u8>) -> ()`
+- `clear-fake-blocks(player: Handle, positions: Vec<u8>) -> ()`
+- `clear-all-fake-blocks(player: Handle) -> ()`
+- `block-crack(player: Handle, at: Vec<u8>, stage: u8) -> ()`
 
 ## `host:entities/read`
 

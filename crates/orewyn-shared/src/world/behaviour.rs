@@ -1,8 +1,7 @@
 //! `orewyn:block-behaviour/api`: how blocks are placed, react to their neighbours and break.
 //!
-//! The contract is shared and routed by block: several providers may be linked, and each answers
-//! for the blocks it claims. The kernel owns the changes; a provider only reads the world through
-//! [`BlockView`] and returns states. The first-party provider is `vanilla:blocks` (`orewyn::vanilla::blocks`).
+//! The contract is shared and routed by block. The kernel owns the changes; a provider reads the
+//! world through [`BlockView`] and returns states. The first-party one is `orewyn::vanilla::blocks`.
 
 use crate::world::prelude::*;
 use crate::world::ticks::{Reaction, TickPriority, TickRandom};
@@ -52,9 +51,8 @@ pub trait BlockBehaviour: Send + Sync {
         neighbour: u32,
     ) -> u32;
 
-    /// Vanilla's `onPlace`, after the block at `pos` was set. Returns the blocks to set at
-    /// once, in order: lava that lands next to water turns to stone, and a sponge takes up
-    /// the water around it.
+    /// Vanilla's `onPlace`, after the block at `pos` was set: the blocks to set at once, in
+    /// order, such as lava that turns to stone and water a sponge takes up.
     fn on_place(&self, _view: &dyn BlockView, _pos: Pos, _state: u32) -> Vec<(Pos, u32)> {
         Vec::new()
     }
@@ -172,8 +170,7 @@ pub trait BlockBehaviour: Send + Sync {
         Reaction::default()
     }
 
-    /// A falling block of this provider has moved: vanilla's `FallingBlockEntity.tick` after
-    /// the move.
+    /// Vanilla's `FallingBlockEntity.tick` after a falling block of this provider moved.
     fn land(&self, _view: &dyn BlockView, _fall: &Fall, _random: &mut TickRandom) -> Landing {
         Landing::Fly
     }
@@ -183,8 +180,7 @@ pub trait BlockBehaviour: Send + Sync {
         Reaction::default()
     }
 
-    /// What the state does to the strength of an explosion's ray; `None` for air, which
-    /// takes nothing from it.
+    /// What the state takes from an explosion's ray; `None` for air, which takes nothing.
     fn blast_resistance(&self, _state: u32) -> Option<f32> {
         None
     }
@@ -199,15 +195,23 @@ pub trait BlockBehaviour: Send + Sync {
         None
     }
 
-    /// The fire that an explosion may leave at `pos`: `None` where it is not air or nothing
-    /// solid is under it.
+    /// The fire an explosion may leave at `pos`: only in air above something solid.
     fn explosion_fire(&self, _view: &dyn BlockView, _pos: Pos) -> Option<u32> {
         None
     }
 
-    /// The part of its speed that a falling block keeps in the block `state`, such as a
-    /// cobweb; `None` where nothing holds it.
+    /// The part of its speed a falling block keeps in `state`, such as a cobweb.
     fn slows_fall(&self, _state: u32) -> Option<f64> {
+        None
+    }
+
+    /// A survival player starts to dig the block at `pos`: what jumps away from a punch does.
+    fn punched(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _random: &mut TickRandom,
+    ) -> Option<Reaction> {
         None
     }
 
@@ -221,8 +225,7 @@ pub trait BlockBehaviour: Send + Sync {
         None
     }
 
-    /// What players hear of a block that changes from `old` to `new` by a click, a tick or
-    /// redstone, such as a door that opens. Not asked for blocks that are placed or broken.
+    /// What players hear of a click, tick or redstone change, not of placing or breaking.
     fn change_effect(&self, _old: u32, _new: u32) -> Option<Effect> {
         None
     }

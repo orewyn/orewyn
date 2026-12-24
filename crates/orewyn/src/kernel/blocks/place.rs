@@ -45,7 +45,7 @@ impl State {
             .get(36 + usize::from(hotbar))
             .and_then(Clone::clone);
         let sneaking = self.body(player).stance.sneaking;
-        within_block(used.cursor).and_then(|()| self.inside_border(player, [used.block]))?;
+        within_block(used.cursor).and_then(|()| self.may_change_all(player, [used.block]))?;
         let opens = self.game_mode(player) != crate::model::GameMode::Spectator
             && !(sneaking && held.is_some());
         if opens
@@ -103,7 +103,7 @@ impl State {
         }
         let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
         self.may_use_game_master(player, &placed, None)?;
-        self.inside_border(player, states.iter().map(|(p, _)| *p))?;
+        self.may_change_all(player, states.iter().map(|(p, _)| *p))?;
         self.put(player, &states)?;
         self.count(player, StatType::Used, &held.kind.name, 1);
         if let Some(&(pos, state)) = states.first() {

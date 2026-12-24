@@ -67,6 +67,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)).
 - **test** (`plugins_advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
+- **test** (`plugins_data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
@@ -87,7 +88,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
 
-- **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address for five minutes.
+- **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address (an IPv6 `/64` counts as one) for five minutes.
 - **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR i0480](../adr/i0480-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
@@ -136,6 +137,14 @@ Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i05
 
 - **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
 - **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
+
+### Fake blocks
+
+Plugins show a player blocks that are not there through `host:display/write` ([ADR i0518](../adr/i0518-plugins-show-fake-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a player is shown a fake at 32768 positions at most, over all plugins; a sign line is at most 1024 bytes. The kernel forgets the fakes when the player leaves or changes the world, or the plugin stops.
+- **review**: a block state that does not exist is refused, since it would end the client's connection. Only a plugin with `host:display/write` can call it. It adds no listener, key or log line.
+- **review**: nothing of the world, and no other player, sees a fake.
 
 ### Hidden players and entities
 

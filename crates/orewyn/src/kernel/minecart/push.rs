@@ -8,7 +8,7 @@ use orewyn_shared::world::physics::Aabb;
 const AROUND: f64 = 0.200_000_002_980_232_24;
 
 impl Cart {
-    pub(super) fn body(&self) -> Aabb {
+    pub(crate) fn body(&self) -> Aabb {
         Aabb::of_entity(self.position, WIDTH, HEIGHT)
     }
 
@@ -152,6 +152,13 @@ impl Carts {
             body.max[axis] += cut[axis];
         }
         cut
+    }
+
+    /// Adds `push` to the speed of cart `id`. Returns where the cart is.
+    pub(crate) fn shove(&mut self, id: u64, push: [f64; 3]) -> Option<[f64; 3]> {
+        let cart = self.all.get_mut(&id)?;
+        cart.velocity = std::array::from_fn(|a| cart.velocity[a] + push[a]);
+        Some(cart.position)
     }
 
     /// Pushes the carts that the box of a player at `position` reaches.

@@ -5,14 +5,28 @@ use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_shared::world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, CartKind, Chunk, Compound, PaletteKind,
-    SavedCart, Tag,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, CartKind, Chunk, Compound, HeightmapKind,
+    PaletteKind, SavedCart, Tag,
 };
 
 use super::EncodeBlockEntity;
 use crate::vanilla::worldgen::biome::ChunkBiomes;
 use crate::vanilla::worldgen::features::ChunkData;
+use crate::vanilla::worldgen::features::Heightmap;
 use crate::vanilla::worldgen::terrain::{Block, ChunkBuffer};
+
+/// The chunk model's heightmaps and the vanilla predicate of each.
+pub(super) const MAPS: [(HeightmapKind, Heightmap); 6] = [
+    (HeightmapKind::WorldSurfaceWg, Heightmap::WorldSurfaceWg),
+    (HeightmapKind::WorldSurface, Heightmap::WorldSurface),
+    (HeightmapKind::OceanFloorWg, Heightmap::OceanFloorWg),
+    (HeightmapKind::OceanFloor, Heightmap::OceanFloor),
+    (HeightmapKind::MotionBlocking, Heightmap::MotionBlocking),
+    (
+        HeightmapKind::MotionBlockingNoLeaves,
+        Heightmap::MotionBlockingNoLeaves,
+    ),
+];
 
 /// Marks a noise biome that the registry does not know; an error only when a block has it.
 const UNKNOWN: u32 = u32::MAX;

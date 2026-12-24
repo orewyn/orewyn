@@ -62,6 +62,26 @@ impl State {
         if let Some(state) = editor.chunks.state(pos) {
             editor.live(state, |live, level| live.attack(level, pos));
             self.count_block(player, state, "play_noteblock", "");
+            self.punch(player, pos);
+        }
+    }
+
+    /// Lets the block answer a punch with a jump.
+    fn punch(&mut self, player: EntityId, pos: Pos) {
+        let world = self.members.get(&player);
+        let Some(chunks) = world.and_then(|w| self.chunks.get(w)) else {
+            return;
+        };
+        let Some(provider) = chunks.state(pos).and_then(|s| chunks.behaviour(s)) else {
+            return;
+        };
+        let at = self.parts.positions.get(&player);
+        let eyes = at.map_or([0.0; 3], |a| [a.x, a.y, a.z]);
+        let mut random = self.use_random(chunks.seed(), eyes);
+        if let Some(reaction) = provider.punched(chunks, pos, &mut random)
+            && let Err(why) = self.react_now(player, reaction)
+        {
+            tracing::debug!("a punched block stays: {why}");
         }
     }
 

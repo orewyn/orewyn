@@ -110,6 +110,19 @@ impl TestClient {
         self.send_packet(&MovePlayerPos { x, y, z, flags }).await
     }
 
+    /// [`Self::move_to`] for a player that does not stand on anything.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn move_in_air(&mut self, x: f64, y: f64, z: f64) -> Result<(), ClientError> {
+        let flags = MoveFlags {
+            on_ground: false,
+            horizontal_collision: false,
+        };
+        self.send_packet(&MovePlayerPos { x, y, z, flags }).await
+    }
+
     /// Tells the instance that the player looks along `(yaw, pitch)`.
     ///
     /// # Errors

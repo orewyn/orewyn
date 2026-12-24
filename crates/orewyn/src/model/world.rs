@@ -1,5 +1,6 @@
 //! Worlds and what the kernel tells the edge about a player.
 
+use crate::model::ChunkChange;
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
 
@@ -12,27 +13,13 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
-/// What changed in a chunk that the client has, to show it.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ChunkChange {
-    /// The chunk as it is now, for a client that has not been sent it yet.
-    #[serde(with = "crate::model::chunk_bytes::one")]
-    pub chunk: std::sync::Arc<orewyn_shared::world::Chunk>,
-    /// The new state of each changed block, in position order.
-    pub blocks: Vec<([i32; 3], u32)>,
-    /// The blocks whose block entity changed; `chunk` holds the new data.
-    pub entities: Vec<[i32; 3]>,
-    /// The light sections that changed, as bits: 0 is the section below the world.
-    pub sky_light: u64,
-    /// The same for block light.
-    pub block_light: u64,
-}
-
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
     /// The chunks around the player that the client shows from now on.
     ViewDistance(u32),
+    /// The chunks around the player that the client simulates from now on.
+    SimulationDistance(u32),
     /// The disk is nearly full or a save failed: an operator is warned.
     LowDiskSpace,
     /// The whole world border, on each change.
@@ -134,6 +121,18 @@ pub enum PlayerCommand {
     Forget(Vec<(i32, i32)>),
     /// Blocks changed in a chunk that the client has.
     ChunkChanged(Box<ChunkChange>),
+    /// Fake blocks of this player that change.
+    FakeBlocks(Box<crate::model::FakeBlocks>),
+    /// The crack of digging on a block, or with a stage above 9 none. A crack has its own
+    /// ID, which is negative, so it belongs to no entity.
+    Crack {
+        /// Which crack.
+        id: i32,
+        /// The block.
+        pos: [i32; 3],
+        /// 0 to 9.
+        stage: u8,
+    },
     /// The states of blocks, to undo what the client predicted.
     Blocks(Vec<([i32; 3], u32)>),
     /// The instance handled the client's block changes up to this sequence number.

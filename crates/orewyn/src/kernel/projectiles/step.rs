@@ -148,6 +148,9 @@ impl State {
     /// What the block that a shot hit does, and counts for who shot it.
     pub(super) fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
         self.shatter_pot(world, struck.block);
+        if shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning) {
+            self.light_campfire(world, struck.block);
+        }
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
@@ -196,7 +199,7 @@ impl State {
         owner.is_some_and(|owner| way.intersects(&owner))
     }
 
-    /// The players and mobs that a thing can hit, with their boxes.
+    /// The players, mobs and carts that a thing can hit, with their boxes.
     pub(super) fn in_the_way(&self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
         let players = self.players.values().filter_map(|&p| {
             let own = shot.owner == Some(p) && !shot.left_owner;
@@ -209,17 +212,11 @@ impl State {
             let body = mob_box(e)?;
             (e.world == world && !shot.has_passed(id)).then_some((id, body))
         });
-        // ponytail: only what burns meets a cart, and only a TNT cart. Upgrade path:
-        // projectiles hit every cart.
-        let burning = shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning);
-        let carts = if burning {
-            self.tnt_carts(world)
-        } else {
-            Vec::new()
-        };
-        let carts = carts
+        let carts = self
+            .known_carts(world)
             .into_iter()
-            .map(|(id, _, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
+            .filter(|&(id, _)| !shot.has_passed(id))
+            .map(|(id, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
         players.chain(mobs).chain(carts).collect()
     }
 }

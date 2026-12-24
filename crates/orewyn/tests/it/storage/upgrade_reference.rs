@@ -7,6 +7,7 @@
     reason = "a test reports through panics and messages"
 )]
 
+use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;
 use crate::storage::diff;
 
@@ -17,12 +18,6 @@ use orewyn::storage::anvil::RegionFile;
 use orewyn::storage::upgrade::VanillaUpgrade;
 use orewyn_shared::world::provider::UPGRADE_CHUNK;
 
-/// Where the old layout and the new one keep the region files of each dimension.
-const DIMENSIONS: [(&str, &str); 3] = [
-    ("region", "overworld"),
-    ("DIM-1/region", "the_nether"),
-    ("DIM1/region", "the_end"),
-];
 /// How many differences a failure shows.
 const SHOWN: usize = 20;
 
@@ -33,10 +28,11 @@ fn version_of(chunk: &NbtCompound) -> i32 {
     }
 }
 
-/// The differences of every chunk of one region file.
-fn region(input: &Path, expected: &Path, out: &mut Vec<String>) {
+/// The differences of every chunk of one region file, and how many chunks it compared.
+fn region(input: &Path, expected: &Path, out: &mut Vec<String>) -> usize {
     let mut old = RegionFile::open(input).unwrap();
     let mut new = RegionFile::open(expected).unwrap();
+    let mut seen = 0;
     for (x, z) in old.chunks() {
         let mut chunk = old.read_nbt(x, z).unwrap().unwrap();
         let what = format!("{} chunk {x},{z}", input.display());
@@ -49,7 +45,9 @@ fn region(input: &Path, expected: &Path, out: &mut Vec<String>) {
             .upgrade_nbt(UPGRADE_CHUNK, from, &mut chunk)
             .unwrap();
         diff::compare(&what, &Nbt::Compound(chunk), &Nbt::Compound(want), out);
+        seen += 1;
     }
+    seen
 }
 
 fn report(world: &Path, out: &[String]) {
@@ -67,16 +65,12 @@ fn report(world: &Path, out: &[String]) {
 fn upgraded_chunks_equal_vanillas() {
     for world in recordings::upgrades() {
         let mut out = Vec::new();
-        for (old, dimension) in DIMENSIONS {
-            let new = world.join(format!("forced/dimensions/minecraft/{dimension}/region"));
-            let Ok(files) = std::fs::read_dir(world.join("input").join(old)) else {
-                continue;
-            };
-            for file in files.flatten() {
-                region(&file.path(), &new.join(file.file_name()), &mut out);
-            }
+        let mut seen = 0;
+        for (old, new) in upgrade_files(&world, "region") {
+            seen += region(&old, &new, &mut out);
         }
         report(&world, &out);
+        assert!(seen > 0, "{}: no chunk compared", world.display());
     }
 }
 
