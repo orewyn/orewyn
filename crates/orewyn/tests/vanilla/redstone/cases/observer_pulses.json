@@ -1,0 +1,38 @@
+{
+"ticks": 40,
+"blocks": [
+ {"at": [-1, 100, 383], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 384], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 385], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 386], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 387], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 388], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 389], "state": "minecraft:stone", "count": 14},
+ {"at": [1, 101, 384], "state": "minecraft:observer[facing=west]"},
+ {"at": [2, 101, 384], "state": "minecraft:redstone_wire"},
+ {"at": [3, 101, 384], "state": "minecraft:redstone_lamp"},
+ {"at": [1, 101, 386], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 386], "state": "minecraft:observer[facing=west]"},
+ {"at": [3, 101, 386], "state": "minecraft:stone"},
+ {"at": [4, 101, 386], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 386], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [1, 101, 388], "state": "minecraft:observer[facing=east]"},
+ {"at": [2, 101, 388], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 1, "do": "set", "at": [0, 101, 384], "state": "minecraft:stone"},
+ {"tick": 10, "do": "set", "at": [0, 101, 384], "state": "minecraft:glass"},
+ {"tick": 20, "do": "break", "at": [0, 101, 384]},
+ {"tick": 24, "do": "use", "at": [0, 101, 386]},
+ {"tick": 32, "do": "use", "at": [0, 101, 386]}
+],
+"watch": [
+ {"state": [1, 101, 384]},
+ {"state": [2, 101, 384]},
+ {"state": [3, 101, 384]},
+ {"state": [2, 101, 386]},
+ {"state": [4, 101, 386]},
+ {"state": [1, 101, 388]},
+ {"state": [2, 101, 388]}
+]
+}
