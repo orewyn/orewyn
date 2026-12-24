@@ -1,11 +1,11 @@
-//! What a client loses when it moves to another instance.
-
-use crate::model::PlayerCommand;
-use crate::protocol::marker;
+//! What a client keeps of this instance when it leaves it.
 
 use super::Control;
+use crate::edge::error::EdgeError;
+use crate::edge::io::Io;
 use crate::edge::states::{display, world};
-use crate::edge::{error::EdgeError, io::Io};
+use crate::model::PlayerCommand;
+use crate::protocol::marker;
 
 impl Control {
     /// Takes what stays on the client's screen when it leaves this instance.

@@ -2,11 +2,14 @@
 //! applies to its copy of the chunks.
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{PickItemFromBlock, SetCreativeModeSlot};
-use crate::protocol::generated::types::{
-    DataComponent, UntrustedComponentPatch, UntrustedItemStack,
+use crate::protocol::generated::play::serverbound::{
+    PickItemFromBlock, SetCreativeModeSlot, SetTestBlock, TestInstanceBlockAction,
 };
-use crate::protocol::{Delimited, Patch, Position, VarInt};
+use crate::protocol::generated::types::{
+    DataComponent, TestBlockMode, TestInstanceAction, TestInstanceData, UntrustedComponentPatch,
+    UntrustedItemStack,
+};
+use crate::protocol::{BoundedString, Delimited, Patch, Position, VarInt};
 use orewyn_shared::world::ChunkPos;
 
 use crate::tools::testclient::chunks::{View, block_entities};
@@ -64,11 +67,54 @@ impl TestClient {
         at: [i32; 3],
         include_data: bool,
     ) -> Result<(), ClientError> {
-        let [x, y, z] = at;
-        let pos = Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))?;
+        let pos = position(at)?;
         self.send_packet(&PickItemFromBlock { pos, include_data })
             .await
     }
+
+    /// Sets the mode and the message of a test block, as its screen does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the position or the message does not fit or the write fails.
+    pub async fn set_test_block(
+        &mut self,
+        at: [i32; 3],
+        mode: TestBlockMode,
+        message: &str,
+    ) -> Result<(), ClientError> {
+        let message = BoundedString::new(message.to_owned())
+            .map_err(|e| ClientError::Unexpected(e.to_string()))?;
+        self.send_packet(&SetTestBlock {
+            pos: position(at)?,
+            mode,
+            message,
+        })
+        .await
+    }
+
+    /// Presses a button of a test instance block's screen.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the position does not fit or the write fails.
+    pub async fn test_instance_action(
+        &mut self,
+        at: [i32; 3],
+        action: TestInstanceAction,
+        data: TestInstanceData,
+    ) -> Result<(), ClientError> {
+        self.send_packet(&TestInstanceBlockAction {
+            pos: position(at)?,
+            action,
+            data,
+        })
+        .await
+    }
+}
+
+fn position([x, y, z]: [i32; 3]) -> Result<Position, ClientError> {
+    Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))
 }
 
 impl View {

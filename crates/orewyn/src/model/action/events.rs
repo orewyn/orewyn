@@ -37,6 +37,8 @@ impl ClientAction {
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
             | Self::SetBeacon { .. }
+            | Self::SetTestBlock { .. }
+            | Self::TestInstance { .. }
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)

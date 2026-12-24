@@ -111,7 +111,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
-        // Not events: the kernel never raises them.
+        // Not events, the attack (`client_to_wit` names its target) and the release.
         ClientAction::Confirmed(_)
         | ClientAction::RequestStatistics
         | ClientAction::Respawn
@@ -121,6 +121,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::UseEntity { .. }
         | ClientAction::ContainerButton { .. }
         | ClientAction::SetBeacon { .. }
+        | ClientAction::SetTestBlock { .. }
+        | ClientAction::TestInstance { .. }
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)
@@ -128,7 +130,6 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::Spectate(_)
         | ClientAction::TeleportToEntity(_)
         | ClientAction::PickBlock { .. }
-        // `client_to_wit` names the target of an attack; a release raises no event.
         | ClientAction::Attack { .. }
         | ClientAction::ReleaseItem
         | ClientAction::Stab => pe::ClientAction::Pong(0),

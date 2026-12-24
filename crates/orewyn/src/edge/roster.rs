@@ -22,11 +22,38 @@ pub(crate) struct Member {
 
 /// Who is in play.
 #[derive(Debug, Default)]
-pub(crate) struct Roster(Mutex<BTreeMap<Uuid, Member>>);
+pub(crate) struct Roster {
+    members: Mutex<BTreeMap<Uuid, Member>>,
+    /// The players of other proxies that this one has been told of, each with
+    /// the number of their stay. They are shown, but not counted or listed to pings.
+    others: Mutex<BTreeMap<Uuid, (u64, Member)>>,
+}
 
 impl Roster {
     fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<Uuid, Member>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.members.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn others(&self) -> std::sync::MutexGuard<'_, BTreeMap<Uuid, (u64, Member)>> {
+        self.others.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Takes in a player of another proxy. The same stay keeps its entity ID, and
+    /// a card of an earlier stay that arrives late changes nothing.
+    pub(crate) fn introduce(&self, stay: u64, member: Member) {
+        let mut others = self.others();
+        let uuid = member.profile.id;
+        if others.get(&uuid).is_none_or(|(known, _)| *known < stay) {
+            others.insert(uuid, (stay, member));
+        }
+    }
+
+    /// Forgets a player of another proxy, unless a later stay of them is known.
+    pub(crate) fn forget(&self, uuid: Uuid, stay: u64) {
+        let mut others = self.others();
+        if others.get(&uuid).is_some_and(|(known, _)| *known == stay) {
+            others.remove(&uuid);
+        }
     }
 
     pub(crate) fn add(&self, member: Member) {
@@ -34,7 +61,8 @@ impl Roster {
     }
 
     pub(crate) fn get(&self, uuid: Uuid) -> Option<Member> {
-        self.lock().get(&uuid).cloned()
+        let own = self.lock().get(&uuid).cloned();
+        own.or_else(|| self.others().get(&uuid).map(|(_, member)| member.clone()))
     }
 
     pub(crate) fn set_listing(&self, uuid: Uuid, allows: bool) {

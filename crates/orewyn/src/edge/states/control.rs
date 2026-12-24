@@ -149,6 +149,7 @@ impl Control {
     }
 
     /// Runs one command from the kernel. A kick ends the connection.
+    #[allow(clippy::too_many_lines, reason = "one arm a command")]
     pub(crate) async fn run(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -225,6 +226,7 @@ impl Control {
             | PlayerCommand::HeldSlot(_)
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
+            | PlayerCommand::TestStatus { .. }
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
             c @ (PlayerCommand::ShowDialog(_)
             | PlayerCommand::ShowRegistryDialog(_)

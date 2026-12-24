@@ -6,6 +6,7 @@
 //! with a default is read by the version before. A new kind of message is not:
 //! it is sent only on a link whose version has it, and [`VERSION`] goes up.
 
+mod card;
 mod identity;
 mod view;
 
@@ -19,15 +20,20 @@ use crate::model::ConnectionInfo;
 use crate::model::LoginDecision;
 use crate::model::PlayerCommand;
 use crate::model::{StatusDecision, StatusRequest};
+use crate::net::auth::session::ProfileProperty;
 use crate::net::link::Version;
 
+pub use card::PlayerCard;
 pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(4);
+pub const VERSION: Version = Version(5);
+
+/// The first version with [`ToProxy::Player`] and [`ToProxy::PlayerGone`].
+pub(crate) const OTHER_PROXIES: Version = Version(4);
 
 /// The first version with [`PlayerCommand::SystemMessage`].
 const SYSTEM_MESSAGES: Version = Version(2);
@@ -36,7 +42,7 @@ const SYSTEM_MESSAGES: Version = Version(2);
 const VANISHED: Version = Version(3);
 
 /// The first version with [`PlayerCommand::Outline`].
-const OUTLINES: Version = Version(4);
+const OUTLINES: Version = Version(5);
 
 /// Whether a proxy on a link of `version` can read `command`.
 pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
@@ -68,6 +74,10 @@ pub enum ToGame {
         /// How they connected. The game instance sets the operator level
         /// itself and takes the address from the login's identity.
         connection: ConnectionInfo,
+        /// The profile properties, such as the skin textures, which the
+        /// players of other proxies are shown.
+        #[serde(default)]
+        properties: Vec<ProfileProperty>,
     },
     /// A player left.
     Left {
@@ -148,6 +158,15 @@ pub enum ToProxy {
     Cookies(Vec<String>),
     /// The worlds and distances: first on a link, and again when they change.
     World(GameView),
+    /// A player of another proxy, before the first command that shows them.
+    Player(PlayerCard),
+    /// A player of another proxy left the game instance.
+    PlayerGone {
+        /// Who.
+        uuid: Uuid,
+        /// Which of their stays, as in the [`PlayerCard`].
+        stay: u64,
+    },
 }
 
 /// Bytes that are no message of this version.

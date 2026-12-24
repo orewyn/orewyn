@@ -2,7 +2,7 @@
 
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
-use crate::model::{ChunkChange, WorldInfo};
+use crate::model::{ChunkChange, TestDescription, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -65,6 +65,13 @@ pub enum PlayerCommand {
         id: i32,
         /// The completions.
         found: crate::model::command::Suggestions,
+    },
+    /// What a test instance block's screen shows; `None` as the test for one that is not known.
+    TestStatus {
+        /// The test that is typed in.
+        test: Option<TestDescription>,
+        /// Its structure's size.
+        size: Option<[i32; 3]>,
     },
     /// A system message (not chat).
     Message(Text),
