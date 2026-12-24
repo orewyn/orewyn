@@ -34,6 +34,8 @@ struct Fluids {
     gold: u32,
 }
 
+impl orewyn_shared::world::behaviour::Grows for Fluids {}
+
 impl BlockBehaviour for Fluids {
     fn claims(&self, block: &str) -> bool {
         matches!(block, "minecraft:sponge" | "minecraft:emerald_block")
