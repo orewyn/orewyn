@@ -185,6 +185,17 @@ impl ItemTable {
     }
 }
 
+/// A painting variant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaintingKind {
+    /// Its name, such as `minecraft:kebab`.
+    pub name: Arc<str>,
+    /// In blocks.
+    pub width: u8,
+    /// In blocks.
+    pub height: u8,
+}
+
 /// Everything the instance knows about items.
 #[derive(Clone, Default)]
 pub struct ItemData {
@@ -192,6 +203,8 @@ pub struct ItemData {
     pub table: ItemTable,
     /// The recipes.
     pub recipes: Recipes,
+    /// The painting variants that a placed painting can have, in name order.
+    pub paintings: Vec<PaintingKind>,
     /// How block entities keep items; `None` where no storage does.
     pub format: Option<Arc<dyn ContainerFormat>>,
     /// What the pick key gives for a block, by block name. A block that is not here gives

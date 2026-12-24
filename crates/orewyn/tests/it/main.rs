@@ -91,6 +91,7 @@ mod nether_vanilla_save;
 mod nether_world;
 mod operations;
 mod pick_block;
+mod placed_entities;
 mod play;
 mod players;
 mod plugin;

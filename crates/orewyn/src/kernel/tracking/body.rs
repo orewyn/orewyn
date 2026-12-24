@@ -25,7 +25,7 @@ const SLOTS: [EquipmentSlot; 6] = [
 ];
 
 /// What a player holds and wears, in the order of [`SLOTS`].
-type Worn = [Option<ItemStack>; 6];
+pub(super) type Worn = [Option<ItemStack>; 6];
 
 /// Vanilla shows cracks to players nearer than this to the block.
 const CRACKS_SEEN: f64 = 32.0;
@@ -42,6 +42,8 @@ struct Crack {
 #[derive(Debug, Default)]
 pub(super) struct Bodies {
     worn: BTreeMap<EntityId, Worn>,
+    /// What the armour stands hold and wear.
+    pub(super) stands: BTreeMap<EntityId, Worn>,
     /// The slots that changed in this tick.
     changed: BTreeMap<EntityId, Vec<Equipped>>,
     /// The arms that swung since the last tick: one swing for each, however many the client
@@ -62,7 +64,7 @@ impl Bodies {
 
     /// The filled slots of a player, for a client that starts to see it.
     pub(super) fn filled(&self, id: EntityId) -> Vec<Equipped> {
-        let worn = self.worn.get(&id);
+        let worn = self.worn.get(&id).or_else(|| self.stands.get(&id));
         let slots = worn.into_iter().flat_map(|w| SLOTS.iter().zip(w));
         slots
             .filter(|(_, stack)| stack.is_some())

@@ -19,6 +19,7 @@ pub(crate) mod effects;
 mod entities;
 mod flush;
 mod game_master;
+mod hang;
 mod held;
 pub(crate) mod live;
 mod loot;
