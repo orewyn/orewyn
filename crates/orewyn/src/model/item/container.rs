@@ -39,6 +39,17 @@ pub struct ContainerData {
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
 }
 
+/// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].
+#[derive(Debug, Clone, Copy)]
+pub struct PlacedBlock<'a> {
+    /// Its type, such as `minecraft:chest`.
+    pub block_entity: &'a str,
+    /// How many item slots it has; 0 for none.
+    pub slots: u8,
+    /// Whether the player may apply the item's `block_entity_data` to this type.
+    pub data: bool,
+}
+
 /// Reads and writes the NBT of a container block entity.
 pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// What a block entity holds. An item that the table does not have is left out.
@@ -65,6 +76,12 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         components: &str,
     ) -> Option<ItemStack>;
 
+    /// The output that the block entity of a comparator stores; 0 without one.
+    fn comparator_output(&self, nbt: &[u8]) -> u8;
+
+    /// The block entity of a comparator, `old`, with its output set.
+    fn with_comparator_output(&self, old: &[u8], output: u8) -> Vec<u8>;
+
     /// The data tag that a command writes, such as `{Lock:"key"}`, in the stored form.
     ///
     /// # Errors
@@ -78,8 +95,19 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// Whether a block entity holds all that the data of a command's filter names.
     fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool;
 
+    /// The changed components of a stack as a JSON object in the form of vanilla's codecs,
+    /// which is what a loot table reads of a tool.
+    fn components_json(&self, stack: &ItemStack) -> String;
+
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
+
+    /// Checks component data from outside: empty, or one network NBT compound.
+    ///
+    /// # Errors
+    ///
+    /// The bytes are anything else.
+    fn check_components(&self, components: &[u8]) -> Result<(), String>;
 
     /// The components of the item that keeps what a broken block entity held: its items and
     /// its custom name. Empty if there is neither.
@@ -94,13 +122,15 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     fn enchanted(&self, components: &[u8]) -> bool;
 
     /// The block entity `old` of a block just placed, with what the item's components keep;
-    /// `None` if they keep nothing. Only slots below `size` are filled.
+    /// `None` if they keep nothing.
     fn filled_by_item(
         &self,
         table: &ItemTable,
         old: &[u8],
-        block_entity: &str,
-        size: u8,
+        block: &PlacedBlock<'_>,
         components: &[u8],
     ) -> Option<Vec<u8>>;
+
+    /// The block state properties that an item with these components places.
+    fn kept_state(&self, components: &[u8]) -> Vec<(String, String)>;
 }

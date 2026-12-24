@@ -8,7 +8,7 @@ use crate::protocol::{PrefixedVec, VarInt};
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::world::Seen;
+use crate::tools::testclient::seen::Seen;
 
 /// The slots of the player's own inventory below a menu's slots.
 const PLAYER_SLOTS: usize = 36;

@@ -5,10 +5,12 @@
 #![deny(missing_docs)]
 
 mod admin;
+mod cluster;
 mod commands;
 pub mod convert;
 mod crash;
 mod export;
+mod facts;
 mod favicon;
 mod first_party;
 mod forwarding;
@@ -33,6 +35,7 @@ mod vanilla;
 mod world_providers;
 
 pub use crate::plugin::Report;
+pub use cluster::Proxy;
 pub use crash::CrashReporter;
 pub use running::{Completer, Instance};
 pub use upgrade::{Upgraded, upgrade_world};

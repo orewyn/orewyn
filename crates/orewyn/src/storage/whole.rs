@@ -169,7 +169,7 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
     fn usable_space(&self, world: &str) -> Option<u64> {
         let open = self.world(world).ok()?;
         let open = lock(&open);
-        crate::storage::disk::usable(&open.path)
+        crate::storage::file::usable(&open.path)
     }
 
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {

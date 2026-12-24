@@ -1,9 +1,9 @@
 //! What a command says and who hears it: the sender, and for a command that changed
-//! something the other operators, as vanilla does
+//! something the other operators and the console, as vanilla does
 //! ([commands guide](../../../../docs/guides/commands.md#what-operators-hear)).
 
 use crate::model::{PlayerCommand, Span, Style, Text};
-use orewyn_shared::world::game_rules::SEND_COMMAND_FEEDBACK;
+use orewyn_shared::world::game_rules::{LOG_ADMIN_COMMANDS, SEND_COMMAND_FEEDBACK};
 
 use super::Source;
 use crate::kernel::store::EntityId;
@@ -39,7 +39,8 @@ impl State {
         }
     }
 
-    /// Answers a command that changed something, and tells the other operators.
+    /// Answers a command that changed something, and tells the other operators and the
+    /// console.
     pub(crate) fn success(&mut self, by: Source, message: &str) {
         self.answer(by, message);
         self.tell_operators(by, message);
@@ -51,7 +52,16 @@ impl State {
             None if by.rcon => ("Rcon".to_owned(), self.commands.broadcast_rcon),
             None => ("Server".to_owned(), self.commands.broadcast_console),
         };
-        if !wanted || !self.feedback_on(by) {
+        if !wanted {
+            return;
+        }
+        // The console has its own answer already.
+        let logged = by.player.is_some() || by.rcon;
+        let world = self.world_of_source(by);
+        if logged && self.rules_of(&world).bool(LOG_ADMIN_COMMANDS) {
+            tracing::info!(target: "orewyn::console", "[{name}: {message}]");
+        }
+        if !self.feedback_on(by) {
             return;
         }
         let operators: Vec<EntityId> = self
@@ -65,6 +75,7 @@ impl State {
                 text: format!("[{name}: {message}]"),
                 color: Some("gray".to_owned()),
                 style: Style(Style::ITALIC),
+                ..Span::default()
             }],
         };
         for p in operators {

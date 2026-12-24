@@ -15,13 +15,7 @@ struct Images {
 #[orewyn::handlers]
 impl Images {
     #[orewyn::command("shot <width:int> <count:int>")]
-    fn shot(
-        &mut self,
-        ctx: &mut Ctx,
-        cmd: &Command,
-        width: i32,
-        count: i32,
-    ) -> Result<(), Error> {
+    fn shot(&mut self, ctx: &mut Ctx, cmd: &Command, width: i32, count: i32) -> Result<(), Error> {
         let world = ctx.world("orewyn:lobby")?;
         let view = View::orthographic([0.5, 200.0, 0.5], 32.0)
             .looking(180.0, 90.0)

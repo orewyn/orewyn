@@ -25,6 +25,8 @@
 //! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
+//! | [`items`] | Item stacks with names, lore, heads and model data |
+//! | [`inventory`] | What players carry and what containers hold |
 //! | [`menus`] | Chest screens with named items |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
@@ -76,6 +78,8 @@ pub mod hooks;
 pub mod http;
 pub mod images;
 pub mod instance;
+pub mod inventory;
+pub mod items;
 pub mod loot;
 pub mod manifest;
 pub mod menus;
@@ -83,6 +87,7 @@ pub mod messages;
 mod npcs;
 pub mod plugin;
 pub mod random;
+pub mod registry;
 pub mod rt;
 mod scope;
 pub mod settings;
@@ -144,7 +149,7 @@ pub mod prelude {
     pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
-    pub use crate::display::{BarColor, Team};
+    pub use crate::display::{BarColor, Sound, SoundCategory, Team};
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions, DigStage,
         Hand, Kind, LootLoad, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,
@@ -156,10 +161,13 @@ pub mod prelude {
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
+    pub use crate::inventory::Container;
+    pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem};
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
+    pub use crate::registry::{BlockProperties, ItemProperties};
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};

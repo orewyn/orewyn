@@ -152,7 +152,7 @@ impl WorldStorage for AnvilStorage {
     fn usable_space(&self, world: &str) -> Option<u64> {
         let open = self.world(world).ok()?;
         let open = lock(&open);
-        crate::storage::disk::usable(open.folder.root())
+        crate::storage::file::usable(open.folder.root())
     }
 
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {

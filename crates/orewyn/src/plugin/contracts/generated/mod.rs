@@ -15,11 +15,14 @@ pub mod host_display_write;
 pub mod host_http_serve;
 pub mod host_images_render;
 pub mod host_instance_read;
+pub mod host_inventory_read;
+pub mod host_inventory_write;
 pub mod host_log_log;
 pub mod host_loot_tables;
 pub mod host_menus_write;
 pub mod host_npcs_write;
 pub mod host_players_message;
+pub mod host_registry_read;
 pub mod host_scope_region_hooks;
 pub mod host_settings_read;
 pub mod host_storage_write;
@@ -49,11 +52,14 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_http_serve::INFO,
     host_images_render::INFO,
     host_instance_read::INFO,
+    host_inventory_read::INFO,
+    host_inventory_write::INFO,
     host_log_log::INFO,
     host_loot_tables::INFO,
     host_menus_write::INFO,
     host_npcs_write::INFO,
     host_players_message::INFO,
+    host_registry_read::INFO,
     host_scope_region_hooks::INFO,
     host_settings_read::INFO,
     host_storage_write::INFO,
@@ -94,11 +100,14 @@ pub fn provide_dynamic(
         "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),
         "host:instance/read" => host_instance_read::provide_dynamic(reg, plugin, provider),
+        "host:inventory/read" => host_inventory_read::provide_dynamic(reg, plugin, provider),
+        "host:inventory/write" => host_inventory_write::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
+        "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
         }

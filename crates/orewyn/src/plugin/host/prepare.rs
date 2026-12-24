@@ -101,7 +101,7 @@ pub(crate) fn prepare(
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
-    load_loot(&manifests, &graph.enabled, pipeline);
+    crate::plugin::host::preload::load_data(&manifests, &graph.enabled, pipeline);
     let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
     let registry = Arc::new(Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
@@ -172,23 +172,6 @@ pub(crate) fn prepare(
     ))
 }
 
-/// Reads the loot tables before the first tick when a plugin may use them.
-fn load_loot(
-    manifests: &[crate::plugin::Manifest],
-    enabled: &[PluginId],
-    pipeline: &PipelineSettings<'_>,
-) {
-    let wants = manifests
-        .iter()
-        .filter(|m| enabled.contains(&m.id))
-        .any(|m| m.permissions.request.contains("host:loot/write"));
-    if let Some(loot) = pipeline.loot.as_ref().filter(|_| wants)
-        && let Err(why) = loot.load()
-    {
-        tracing::error!("the loot tables were not read: {why}");
-    }
-}
-
 /// Gives the kernel the folder of each plugin that runs, and gives the
 /// digests of their files.
 /// digests of their files.
@@ -233,9 +216,11 @@ fn worlds_for(
             bus_per_tick: limits.bus_messages_per_tick,
         },
     );
-    worlds.set_item_registry(Arc::clone(&pipeline.items));
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));
+    }
+    if let Some(facts) = &pipeline.facts {
+        worlds.set_facts(Arc::clone(facts));
     }
     worlds
 }

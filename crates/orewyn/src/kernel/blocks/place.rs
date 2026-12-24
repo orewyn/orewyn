@@ -77,7 +77,10 @@ impl State {
             pitch,
             sneaking,
         };
-        let states = self.placed_states(player, &placement)?;
+        let mut states = self.placed_states(player, &placement)?;
+        if let Some((_, state)) = states.first_mut() {
+            *state = self.with_kept_state(player, *state, &held);
+        }
         if states.is_empty() {
             return Ok(());
         }
@@ -85,7 +88,9 @@ impl State {
         self.may_use_game_master(player, &placed, None)?;
         self.inside_border(player, states.iter().map(|(p, _)| *p))?;
         self.put(player, &states)?;
-        self.fill_placed(player, &states, &held);
+        if let Some(&(pos, state)) = states.first() {
+            self.fill_placed(player, pos, state, &held);
+        }
         self.swing(player, used.hand);
         if !creative {
             self.inventory(player).use_one(hotbar);
@@ -130,9 +135,13 @@ impl State {
             }
         }
         let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
-        for (pos, state) in states {
-            editor.set(*pos, *state, true);
+        let mut editor = Editor::new(chunks, changed);
+        for &(pos, mut state) in states {
+            editor.live(state, |live, level| {
+                state = live.placement_state(level, pos, state);
+            });
+            editor.set(pos, state, true);
+            editor.live(state, |live, level| live.placed_by(level, pos));
         }
         // The first block is the one that the player placed; the placer's client has played it.
         if let Some(&(pos, state)) = states.first() {

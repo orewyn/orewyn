@@ -60,7 +60,7 @@ impl Change {
         let old = editor.chunks.state(pos).unwrap_or(air);
         let destroyed = self.mode == Mode::Destroy && old != air;
         if destroyed {
-            // Nothing drops: there are no items on the ground yet.
+            editor.changed.broken.push((pos, old));
             let left = editor.left_behind(old, air);
             editor.set(pos, left, true);
         }
@@ -153,7 +153,7 @@ impl State {
         let failed = || "Could not set the block".to_owned();
         let chunks = self.chunks.get_mut(&world).ok_or_else(failed)?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
+        let mut editor = Editor::new(chunks, changed);
         let air = editor.chunks.air();
         let current = editor.chunks.state(pos);
         if change.mode == Mode::Keep && current != Some(air) {

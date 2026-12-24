@@ -50,7 +50,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-`ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls only the tables of containers, when a player first opens them.
+`ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
 
 ## Client events
 
@@ -123,6 +123,36 @@ react = true
 ```
 
 A cancelled event reaches no `#[orewyn::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
+
+### Cookies and transfers
+
+A plugin moves a player to another instance, or to another network, without a proxy. It needs `host:clients/manage`:
+
+```rust
+# use orewyn::prelude::*;
+fn send(ctx: &mut Ctx, player: PlayerHandle, signed: &[u8]) -> Result<(), Error> {
+    ctx.store_cookie(player, "acme:ticket", signed)?;
+    ctx.transfer(player, "arena.example.net", 25565)?;
+    Ok(())
+}
+# let _ = send;
+```
+
+The client keeps a cookie through the transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
+
+The plugin there lists the cookies it reads in its manifest, at most 8, and subscribes to the login event:
+
+```toml
+# orewyn.toml, in the plugin's table
+cookies = ["acme:ticket"]
+
+[plugin.events."orewyn:player/login"]
+decide = { cancel = ["cancel"], reason = ["set"] }
+```
+
+`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and every plugin that subscribes to the login event sees all of them.
+
+**A cookie comes from the client, so it proves nothing by itself.** The player can read it, change it, or make one up, and can show an old one again. Sign what another instance must believe, with a key that both instances have and no client does (an HMAC over the player's UUID, the value and an expiry), and check the signature, the UUID and the expiry at login. Do not store a secret in a cookie.
 
 ## Chat
 

@@ -33,9 +33,11 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
+| `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
+| `transfer <hostname> [<port> [<players>]]` | 3 | Sends players to another instance, on port 25565 unless one is given. It must have `allow-transfers = true` |
 | `ban <players> [<reason>]` | 3 | Bans players |
 | `ban-ip <address or player> [<reason>]` | 3 | Bans an address |
 | `banlist [players|ips]` | 3 | Shows the bans |
@@ -69,13 +71,19 @@ Where orewyn differs:
 
 ## Locate
 
-`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in the answer cannot be clicked.
+`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR i0168](../adr/i0168-a-span-suggests-a-command.md)); `y` is `~` for a structure and a point of interest.
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
 
 ## Time
 
 Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
+
+## Locator bar
+
+The bar above the hotbar points to the other players of your world. `waypoint list` names who is on it. `waypoint modify <player> color <name>`, `color hex <RRGGBB or RGB>` and `color reset` change a player's colour, and `style set <id>` and `style reset` its shape, a waypoint style of the client's resource packs. The change is saved with the player. `/gamerule locator_bar false` turns the bar off. [Who is on it and how precisely](../design/world-rules.md#locator-bar).
+
+As vanilla, but `modify` takes only a player who is online, and no other selector than a name, `@s`, `@p` or `@a` with one player.
 
 ## World border
 
@@ -85,7 +93,9 @@ Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla 
 
 As in vanilla, when a command changes something, the other operators online see it in grey italics: `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, chat commands and the commands of plugins are not told.
 
-The game rule `send_command_feedback` of the sender's world turns this off: `gamerule send_command_feedback false`. A player's own commands are then not answered either, except to say why one failed; the console and RCON are always answered. To keep operators uninformed of the console or of RCON only:
+The console's log gets the same line for a command of a player or of RCON, while the game rule `log_admin_commands` of the sender's world is on: `gamerule log_admin_commands false` stops it. A command typed at the console is not logged twice.
+
+The game rule `send_command_feedback` of the sender's world turns this off: `gamerule send_command_feedback false`. A player's own commands are then not answered either, except to say why one failed; the console and RCON are always answered, and the log keeps its lines. To keep operators uninformed of the console or of RCON only (the second also keeps RCON's commands out of the log):
 
 ```toml
 broadcast-console-to-ops = false

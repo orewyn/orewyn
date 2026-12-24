@@ -88,6 +88,17 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 
+### Cookies and transfers
+
+A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):
+
+- **type**: an answer holds at most 5,120 bytes, in a login frame of at most 8 KiB. An instance asks only for the names in the manifests of the plugins that are on, at most 8 for each plugin, and drops an answer for another name by ending the connection.
+- **review**: the questions cost the client that logs in, one round trip each, after the login rate limit and the session check.
+- **review**: each answer is waited for with `handshake-timeout-ms`, inside the one deadline before play (`pre-play-timeout-ms`).
+- **test**: the answer is a generated packet, so it is covered by the decoder tests and fuzz targets.
+- **review**: a cookie is the player's claim, never a proof. A plugin that believes one checks a signature; the [guide](../guides/sdk/events.md#cookies-and-transfers) says so.
+- **review**: no cookie reaches a log. A replay recording holds the cookies of each login, as it holds the rest of what players send.
+
 ### Files and paths
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
@@ -116,6 +127,7 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
+| `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game instance, and only to this machine until the admin says more; only a proxy with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
 | `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |

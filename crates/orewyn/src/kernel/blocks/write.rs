@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
 use super::effects::Cue;
-use super::neighbors::{NeighbourQueue, Update};
+use super::neighbors::{NeighbourQueue, Update, neighbours, shapes};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 
@@ -16,38 +16,70 @@ pub(crate) struct Changed {
     pub blocks: BTreeMap<Pos, u32>,
     /// What players hear and see of them.
     pub cues: Vec<Cue>,
+    /// Blocks that broke and have not dropped their loot: where, and the state they had.
+    pub broken: Vec<(Pos, u32)>,
+}
+
+/// Which updates a change of a block sends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Updates {
+    /// None: the client learns of it.
+    None,
+    /// The shapes of the blocks around it (vanilla flags 2).
+    Shapes,
+    /// Its neighbours and their shapes (vanilla flags 3).
+    All,
 }
 
 /// Writes blocks of one world.
 pub(crate) struct Editor<'a> {
     pub chunks: &'a mut WorldChunks,
     pub changed: &'a mut Changed,
+    /// The player whose use changes blocks, who has heard of it already.
+    pub actor: Option<EntityId>,
+    queue: NeighbourQueue,
 }
 
-impl Editor<'_> {
+impl<'a> Editor<'a> {
+    pub(crate) fn new(chunks: &'a mut WorldChunks, changed: &'a mut Changed) -> Self {
+        Self {
+            chunks,
+            changed,
+            actor: None,
+            queue: NeighbourQueue::default(),
+        }
+    }
+
     /// Sets a block. With `updates`, its neighbours react as in vanilla. Returns false where
     /// the position is not in a loaded chunk.
     pub(crate) fn set(&mut self, pos: Pos, state: u32, updates: bool) -> bool {
-        let mut queue = NeighbourQueue::default();
-        if !self.change(pos, state, updates.then_some(&mut queue)) {
-            return false;
-        }
-        let dropped = queue.run(|u, q| self.update(u, q));
-        if dropped > 0 {
-            tracing::error!(?pos, dropped, "a chain of neighbour updates was cut");
-        }
-        true
+        let updates = if updates { Updates::All } else { Updates::None };
+        self.change(pos, state, updates)
     }
 
     /// Tells the neighbours of a block that was set without updates, as vanilla does after
     /// `setblock` and `fill`.
     pub(crate) fn notify(&mut self, pos: Pos) {
-        let mut queue = NeighbourQueue::default();
-        queue.changed(pos);
         self.chunks.tick_after_update(pos);
-        let dropped = queue.run(|u, q| self.update(u, q));
+        let block = self
+            .chunks
+            .state(pos)
+            .map_or(0, |s| self.chunks.block_of(s));
+        self.queue_all(neighbours(pos, block).chain(shapes(pos)));
+    }
+
+    /// Queues updates and, unless a chain runs already, runs them.
+    pub(crate) fn queue_all(&mut self, updates: impl IntoIterator<Item = Update>) {
+        updates.into_iter().for_each(|u| self.queue.push(u));
+        if !self.queue.start() {
+            return;
+        }
+        while let Some(next) = self.queue.take() {
+            self.update(next);
+        }
+        let dropped = self.queue.finish();
         if dropped > 0 {
-            tracing::error!(?pos, dropped, "a chain of neighbour updates was cut");
+            tracing::error!(dropped, "a chain of neighbour updates was cut");
         }
     }
 
@@ -70,7 +102,8 @@ impl Editor<'_> {
         }
     }
 
-    fn change(&mut self, pos: Pos, state: u32, queue: Option<&mut NeighbourQueue>) -> bool {
+    /// Vanilla's `setBlock`, with the hooks of the old and the new block.
+    pub(crate) fn change(&mut self, pos: Pos, state: u32, updates: Updates) -> bool {
         let Some(old) = self.chunks.set_block(pos, state) else {
             return false;
         };
@@ -78,69 +111,70 @@ impl Editor<'_> {
             return true;
         }
         self.changed.blocks.insert(pos, state);
-        let (mut queue, placed) = (queue, self.on_place(pos, state));
+        let block = self.chunks.block_of(state);
+        let replaced_block = self.chunks.block_of(old) != block;
+        if replaced_block && updates == Updates::All {
+            self.live(old, |live, level| live.removed(level, pos, old));
+        }
+        // A hook that changed the block again has done the rest.
+        if self.chunks.state(pos).map(|s| self.chunks.block_of(s)) != Some(block) {
+            return true;
+        }
+        let placed = self.on_place(pos, state);
         // A block that the placed one turns into another tells its neighbours as itself.
         let replaced = placed.iter().any(|(at, _)| *at == pos);
         for (at, next) in placed {
             self.hear(at, next, None);
-            self.change(at, next, queue.as_deref_mut());
+            self.change(at, next, updates);
         }
-        if !replaced {
-            if let Some(q) = queue {
-                q.changed(pos);
-            }
-            self.chunks.tick_after_update(pos);
-            // Vanilla's flags for these: no neighbour is told.
-            for (at, portal) in crate::kernel::portals::light::lit(self.chunks, pos) {
-                self.change(at, portal, None);
-            }
+        if replaced {
+            return true;
+        }
+        self.live(state, |live, level| live.placed(level, pos, old));
+        if self.chunks.state(pos) != Some(state) {
+            return true;
+        }
+        self.chunks.tick_after_update(pos);
+        self.spread(pos, old, state, updates);
+        // Vanilla's flags for these: no neighbour is told.
+        for (at, portal) in crate::kernel::portals::light::lit(self.chunks, pos) {
+            self.change(at, portal, Updates::None);
         }
         true
+    }
+
+    /// The updates that the change from `old` to `state` at `pos` sends.
+    fn spread(&mut self, pos: Pos, old: u32, state: u32, updates: Updates) {
+        if updates == Updates::None {
+            return;
+        }
+        if updates == Updates::All {
+            let block = self.chunks.block_of(old);
+            self.queue_all(neighbours(pos, block));
+            self.output_changed(pos, old, state);
+        }
+        self.live(old, |live, level| live.indirect_shapes(level, pos, old));
+        self.queue_all(shapes(pos));
+        self.live(state, |live, level| live.indirect_shapes(level, pos, state));
+    }
+
+    /// Tells comparators of a new state with a signal or of a container, and, as vanilla's
+    /// containers do, of one that is gone.
+    fn output_changed(&mut self, pos: Pos, old: u32, state: u32) {
+        let gone = self.chunks.holds_items(old)
+            && self.chunks.block_of(old) != self.chunks.block_of(state);
+        let holds = self.chunks.holds_items(state);
+        self.live_any(state, |live, level| {
+            if gone || holds || live.gives_output(state) {
+                live.output_changed(level, pos);
+            }
+        });
     }
 
     /// What the block's provider sets right after a block was set.
     fn on_place(&self, pos: Pos, state: u32) -> Vec<(Pos, u32)> {
         let provider = self.chunks.behaviour(state);
         provider.map_or_else(Vec::new, |p| p.on_place(&*self.chunks, pos, state))
-    }
-
-    fn update(&mut self, update: Update, queue: &mut NeighbourQueue) {
-        let (pos, next) = match update {
-            Update::Neighbour { pos, source } => {
-                let Some(state) = self.chunks.state(pos) else {
-                    return;
-                };
-                let provider = self.chunks.behaviour(state);
-                let next = provider.map_or_else(Vec::new, |b| {
-                    b.neighbour_changed(&*self.chunks, pos, state, source)
-                });
-                for (at, next) in next {
-                    self.hear(at, next, None);
-                    self.change(at, next, Some(queue));
-                }
-                self.chunks.tick_after_update(pos);
-                return;
-            }
-            Update::Shape { pos, side } => {
-                let (Some(state), Some(other)) =
-                    (self.chunks.state(pos), self.chunks.state(side.from(pos)))
-                else {
-                    return;
-                };
-                let next = self
-                    .chunks
-                    .behaviour(state)
-                    .map(|b| b.update_shape(&*self.chunks, pos, state, side, other))
-                    .filter(|n| *n != state);
-                if next == Some(self.chunks.air()) {
-                    self.broke(pos, state);
-                }
-                (pos, next.map(|n| self.left_behind(state, n)))
-            }
-        };
-        if let Some(next) = next {
-            self.change(pos, next, Some(queue));
-        }
     }
 
     /// Notes what players hear of the block at `pos` when it turns into `next`.
@@ -155,7 +189,7 @@ impl Editor<'_> {
     }
 
     /// The block of `state` at `pos` breaks because a neighbour changed.
-    fn broke(&mut self, pos: Pos, state: u32) {
+    pub(super) fn broke(&mut self, pos: Pos, state: u32) {
         let provider = self.chunks.behaviour(state);
         if let Some(effect) = provider.and_then(|p| p.break_effect(state)) {
             self.changed.cues.push(Cue::new(pos, effect));

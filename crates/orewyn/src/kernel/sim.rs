@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::io;
+use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
@@ -12,6 +13,7 @@ use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::{Providers, Settings, WorldChunks};
 use crate::kernel::tick::pool::Pool;
+use crate::model::item::ItemData;
 
 /// A world of the given providers that the caller ticks.
 pub struct Sim {
@@ -60,11 +62,57 @@ impl Sim {
 
     /// Sets a block as a player or a plugin does: its neighbours react.
     pub fn set(&mut self, pos: Pos, state: u32) {
-        let mut editor = Editor {
-            chunks: &mut self.chunks,
-            changed: &mut self.changed,
-        };
+        let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
         editor.set(pos, state, true);
+    }
+
+    /// Knows items and block entities, which containers and comparators need.
+    pub fn set_items(&mut self, items: Arc<ItemData>) {
+        self.chunks.live.items = Some(items);
+    }
+
+    /// Places a block as a player does.
+    pub fn place(&mut self, pos: Pos, state: u32) {
+        let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
+        let mut state = state;
+        editor.live(state, |live, level| {
+            state = live.placement_state(level, pos, state);
+        });
+        editor.set(pos, state, true);
+        editor.live(state, |live, level| live.placed_by(level, pos));
+    }
+
+    /// Uses the block at `pos` as a player who looks toward `yaw` does.
+    pub fn use_block(&mut self, pos: Pos, yaw: f32) {
+        let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
+        let Some(state) = editor.chunks.state(pos) else {
+            return;
+        };
+        editor.live(state, |live, level| {
+            live.use_block(level, pos, yaw);
+        });
+    }
+
+    /// Lets `count` living entities stand on the block at `pos`, which touch it from the next
+    /// tick on.
+    pub fn stand(&mut self, pos: Pos, count: u32) {
+        if count == 0 {
+            self.chunks.live.standing.remove(&pos);
+        } else {
+            self.chunks.live.standing.insert(pos, count);
+        }
+    }
+
+    /// The output that the comparator at `pos` stores.
+    #[must_use]
+    pub fn comparator_output(&self, pos: Pos) -> u8 {
+        self.chunks.comparator_output(pos)
+    }
+
+    /// The world as a live block sees it, to query it as one does.
+    #[must_use]
+    pub fn level(&mut self) -> impl orewyn_shared::world::behaviour::BlockLevel + '_ {
+        Editor::new(&mut self.chunks, &mut self.changed)
     }
 
     /// How many blocks are in the air.
@@ -78,10 +126,7 @@ impl Sim {
         self.chunks.tick(&self.pool, &self.viewers);
         let mut deferred = Vec::new();
         Reactor {
-            editor: Editor {
-                chunks: &mut self.chunks,
-                changed: &mut self.changed,
-            },
+            editor: Editor::new(&mut self.chunks, &mut self.changed),
             world: "sim",
             actor: None,
             watched: Watched::default(),

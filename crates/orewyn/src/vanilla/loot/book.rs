@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use orewyn_shared::world::loot::{ContainerLoot, LootBook, LootStack, Refused};
+use orewyn_shared::world::loot::{BlockLoot, ContainerLoot, LootBook, LootStack, Refused};
 use serde_json::{Value, json};
 
 use crate::vanilla::loot::item::{Id, id};
@@ -203,6 +203,10 @@ impl LootBook for Book {
         free: Vec<usize>,
     ) -> Result<Vec<(usize, LootStack)>, Refused> {
         self.with(|state| state.fill(loot, free))
+    }
+
+    fn block_drops(&self, loot: BlockLoot<'_>) -> Result<Vec<LootStack>, Refused> {
+        self.with(|state| Ok(state.block_drops(loot)))
     }
 
     fn forget(&self, plugin: &str) {

@@ -26,6 +26,16 @@ fn payload(channel: &str, data: &[u8]) -> String {
     format!("{channel} {}", String::from_utf8_lossy(data))
 }
 
+/// What the client is sent to keep or to act on.
+fn sent(seen: Seen) -> (&'static str, String) {
+    match seen {
+        Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
+        Seen::Cookie(key, data) => ("cookie", payload(&key, &data)),
+        Seen::Transfer(host, port) => ("transfer", format!("{host}:{port}")),
+        other => ("screen", format!("{other:?}")),
+    }
+}
+
 /// What menus, inventory and container screens show.
 fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
@@ -82,13 +92,55 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::BlockEvent((x, y, z), action, param, _) => {
             ("block-event", format!("{action} {param} at {x},{y},{z}"))
         }
+        Seen::Particles(name, (x, y, z), _, count) => (
+            "particles",
+            // A count of 0 is one particle with a velocity.
+            format!("{} {name} at {x:.1},{y:.1},{z:.1}", (*count).max(1)),
+        ),
+        Seen::Title {
+            title, subtitle, ..
+        } => ("title", format!("{title} / {subtitle}")),
+        Seen::PlayedSound {
+            name,
+            category,
+            at: (x, y, z),
+            volume,
+            pitch,
+            ..
+        } => (
+            "sound",
+            format!("{name} {category} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
+        ),
+        // The entity's ID depends on the order of joins, so it is left out.
+        Seen::EntitySound {
+            name,
+            category,
+            volume,
+            pitch,
+            ..
+        } => (
+            "sound",
+            format!("{name} {category} from an entity {volume:.2} {pitch:.2}"),
+        ),
+        Seen::SoundStopped { name, category } => {
+            let or_all = |v: &Option<String>| v.clone().unwrap_or_else(|| "all".to_owned());
+            let (name, category) = (or_all(name), or_all(category));
+            ("sound-stopped", format!("{name} {category}"))
+        }
         other => ("sound", format!("{other:?}")),
     }
 }
 
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
-        s @ (Seen::LevelEvent(..) | Seen::Sound(..) | Seen::BlockEvent(..)) => effect(&s),
+        s @ (Seen::LevelEvent(..)
+        | Seen::Sound(..)
+        | Seen::PlayedSound { .. }
+        | Seen::EntitySound { .. }
+        | Seen::SoundStopped { .. }
+        | Seen::BlockEvent(..)
+        | Seen::Particles(..)
+        | Seen::Title { .. }) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
@@ -116,14 +168,6 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::TeamJoined(..)
         | Seen::TeamLeft(..)
         | Seen::TeamRemoved(_)) => board(s),
-        Seen::Particles(name, (x, y, z), _, count) => (
-            "particles",
-            // A count of 0 is one particle with a velocity.
-            format!("{} {name} at {x:.1},{y:.1},{z:.1}", count.max(1)),
-        ),
-        Seen::Title {
-            title, subtitle, ..
-        } => ("title", format!("{title} / {subtitle}")),
         Seen::Respawn {
             dimension,
             position,
@@ -136,6 +180,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             ),
         ),
         Seen::Disconnected(r) => ("disconnected", r),
+        // `heard` leaves these out of the observations.
+        Seen::Waypoint(_) => ("waypoint", String::new()),
         Seen::Teleport {
             position, rotation, ..
         } => (
@@ -154,7 +200,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
-        Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
+        s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {

@@ -55,6 +55,22 @@ async fn answer(ann: &mut TestClient, line: &str) -> String {
     }
 }
 
+/// `said` as a player receives it: the position is green, and a click on it suggests the
+/// teleport there.
+fn clickable(said: &str) -> String {
+    let parts = said
+        .split_once('[')
+        .and_then(|(before, rest)| Some((before, rest.split_once(']')?)));
+    let Some((before, (position, after))) = parts else {
+        return said.to_owned();
+    };
+    let to = position.replace(',', "");
+    format!(
+        "{before}[green]<suggest_command /tp @s {to}><show_text chat.coordinates.tooltip>\
+         [{position}]{after}"
+    )
+}
+
 /// Asks every query of the cases and compares with what vanilla said.
 async fn ask(ann: &mut TestClient, cases: &Value) {
     let said = read("recording.json");
@@ -67,7 +83,8 @@ async fn ask(ann: &mut TestClient, cases: &Value) {
             run(ann, &format!("tp {from}")).await;
         }
         let line = format!("locate poi {}", query["type"].as_str().unwrap());
-        assert_eq!(answer(ann, &line).await, want.as_str().unwrap(), "{from}");
+        let want = clickable(want.as_str().unwrap());
+        assert_eq!(answer(ann, &line).await, want, "{from}");
     }
 }
 
@@ -92,6 +109,13 @@ async fn locate_poi_answers_as_vanilla_does() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ask(&mut ann, &cases).await;
+
+    // The suggested command teleports when the player sends it.
+    let said = run(&mut ann, "tp @s 4 ~ 6").await;
+    assert!(
+        format!("{said:?}").contains("Teleported Ann to 4 "),
+        "{said:?}"
+    );
 
     let (mut bob, _) = crate::common::worlds::join(&instance, "Bob").await;
     seen(&mut bob, 800).await;

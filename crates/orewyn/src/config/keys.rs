@@ -11,6 +11,7 @@ pub const KEYS: &[&[Key]] = &[
     GENERAL,
     access::KEYS,
     REST,
+    crate::config::cluster::KEYS,
     plugin::KEYS,
     database::KEYS,
     crate::config::join::KEYS,
@@ -21,6 +22,10 @@ pub const KEYS: &[&[Key]] = &[
 ];
 
 const GENERAL: &[Key] = &[
+    Key {
+        name: "mode",
+        doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port` are used by `standalone` only.",
+    },
     Key {
         name: "bind",
         doc: "IP address to listen on.",

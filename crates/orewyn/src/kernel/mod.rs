@@ -39,6 +39,7 @@ mod pace;
 mod partition;
 pub mod path;
 mod pipeline;
+mod places;
 mod player_settings;
 mod plugin;
 mod plugin_input;
@@ -115,3 +116,4 @@ pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, ExportRequest, MAX_STORED_CHUNKS, PluginFolder, Sender,
     Sent, WorldLimits, WorldRow, Worlds, check_template_path,
 };
+pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

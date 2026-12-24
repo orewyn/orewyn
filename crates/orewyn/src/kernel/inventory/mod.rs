@@ -26,12 +26,15 @@ mod hand;
 mod held;
 mod layout;
 mod loot;
+mod outside;
 mod pick;
 mod screen;
+mod signal;
 mod view;
 
 pub(crate) use furnace::Furnaces;
 use layout::Open;
+pub(crate) use outside::Before;
 
 /// The slots of the player's window: result, grid, armour, main, hotbar, off hand.
 pub(crate) const OWN: usize = 46;

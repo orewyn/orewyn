@@ -8,6 +8,7 @@ use std::sync::Arc;
 use crate::config::Config;
 use crate::kernel::KernelStats;
 use crate::model::EdgeLink;
+use crate::model::access::Notices;
 use anyhow::Context as _;
 use tokio::net::{TcpListener, UdpSocket};
 use tokio_util::sync::CancellationToken;
@@ -86,6 +87,7 @@ impl Listeners {
     pub(crate) fn serve(
         self,
         console: EdgeLink,
+        notices: Notices,
         stats: Arc<KernelStats>,
         game: query::Game,
     ) -> Admin {
@@ -116,7 +118,10 @@ impl Listeners {
             tasks.spawn(management::serve(
                 listener,
                 loaded,
-                console.clone(),
+                management::Links {
+                    kernel: console.clone(),
+                    notices,
+                },
                 stop.clone(),
                 tasks.clone(),
             ));

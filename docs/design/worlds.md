@@ -47,7 +47,7 @@ A client digs and places in creative and survival mode (the `game-mode` key of i
 
 Command, structure, jigsaw and test blocks are placed and broken only by a creative player of operator level 2 or more, as in vanilla; plugins write them freely.
 
-What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); `vanilla:blocks` is the module `orewyn::vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
+What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); a provider whose blocks change the world from inside a hook, such as redstone, also gives the kernel live hooks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `vanilla:blocks` is the module `orewyn::vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 
 Block cases that vanilla recorded check these rules: each is played on an instance by a test client, which must see vanilla's blocks after every step ([ADR 0520](../adr/0520-block-cases-are-recorded-from-vanilla.md), [the cases](../../crates/orewyn/src/vanilla/README.md#block-cases)). A click opens and closes doors, trapdoors and fence gates, but not iron ones. A click places a command block for a player who is not an operator.
 
@@ -75,6 +75,8 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | Lava turns to stone or washes a block away | Level event 1501 |
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
+
+Plugins play and stop sounds of their own through `host:display` ([ADR i0439](../adr/i0439-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
 
 Not built: pressure plates, note blocks, pistons and dispensers, steps and hits, and the smoke of water that boils away.
 

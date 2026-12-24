@@ -115,8 +115,8 @@ fn main() {
             generators: Vec::new(),
             commands: orewyn::kernel::CommandEnv::default(),
             players: orewyn::kernel::PlayerSettings::default(),
-            items: std::sync::Arc::default(),
             loot: None,
+            facts: None,
         },
     )
     .expect("host starts");

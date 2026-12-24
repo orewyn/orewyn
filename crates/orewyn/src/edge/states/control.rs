@@ -20,7 +20,7 @@ use crate::edge::states::commands;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::{self, Screens};
-use crate::edge::states::{block_view, display, effects, particles, world};
+use crate::edge::states::{block_view, display, effects, particles, sounds, world};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -129,7 +129,9 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
+            PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
+            PlayerCommand::Travel(travel) => super::travel::send(io, travel).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
             PlayerCommand::Teleport { position, rotation } => {
                 self.ordered += 1;
@@ -157,6 +159,10 @@ impl Control {
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
             | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            PlayerCommand::Sound(from, sound) => {
+                sounds::play(io, ctx, &self.others, from, sound).await
+            }
+            PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
             PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
             PlayerCommand::Particle {
                 name,
@@ -204,7 +210,11 @@ impl Control {
                 {
                     ctx.link.acted(a);
                 }
-                if let Some(old) = self.menu.open(io, *menu, &self.screens.lower).await? {
+                if let Some(old) = self
+                    .menu
+                    .open(io, &ctx.components, *menu, &self.screens.lower)
+                    .await?
+                {
                     closed(ctx, player, old);
                 }
                 Ok(())

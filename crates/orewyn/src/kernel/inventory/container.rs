@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use crate::model::item::{CAMPFIRE_SLOTS, ContainerData, CookingKind, ItemStack};
+use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
 /// What a block with a screen is.
@@ -50,6 +52,11 @@ impl Kind {
         })
     }
 
+    /// Whether a player can open it. A campfire has places but no screen.
+    pub(crate) const fn has_screen(self) -> bool {
+        !matches!(self, Self::Campfire | Self::Furnace(CookingKind::Campfire))
+    }
+
     /// The slots of one block of the kind, and its block entity type.
     pub(crate) const fn entity(self) -> Option<(&'static str, u8)> {
         match self {
@@ -89,27 +96,32 @@ fn partner(pos: Pos, properties: &[(Arc<str>, Arc<str>)]) -> Option<(Pos, bool)>
     Some((side.from(pos), right))
 }
 
+/// The kind of the block at `pos`, with the positions that its screen shows: both halves
+/// of a double chest, the first half first. `state_at` reads the block state of a position.
+pub(crate) fn resolve(
+    registry: &BlockRegistry,
+    state_at: impl Fn(Pos) -> Option<u32>,
+    pos: Pos,
+) -> Option<(Kind, Vec<Pos>)> {
+    let state = state_at(pos)?;
+    let name = registry.block_name(state)?;
+    let kind = Kind::of(name)?;
+    let properties = &registry.state(state)?.properties;
+    let other = partner(pos, properties)
+        .filter(|(at, _)| state_at(*at).is_some_and(|s| registry.block_name(s) == Some(name)));
+    let at = match other {
+        Some((other, true)) => vec![pos, other],
+        Some((other, false)) => vec![other, pos],
+        None => vec![pos],
+    };
+    Some((kind, at))
+}
+
 impl State {
-    /// The kind of the block at `pos`, with the positions that its screen shows: both halves
-    /// of a double chest, the first half first.
+    /// The kind of the block at `pos`, with the positions that its screen shows.
     pub(crate) fn container_at(&self, world: &str, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
         let chunks = self.chunks.get(world)?;
-        let registry = chunks.registry()?;
-        let state = chunks.state(pos)?;
-        let name = registry.block_name(state)?;
-        let kind = Kind::of(name)?;
-        let properties = &registry.state(state)?.properties;
-        let other = partner(pos, properties).filter(|(at, _)| {
-            chunks
-                .state(*at)
-                .is_some_and(|s| registry.block_name(s) == Some(name))
-        });
-        let at = match other {
-            Some((other, true)) => vec![pos, other],
-            Some((other, false)) => vec![other, pos],
-            None => vec![pos],
-        };
-        Some((kind, at))
+        resolve(chunks.registry()?, |at| chunks.state(at), pos)
     }
 
     /// What the block entity at `pos` holds; empty for a block that never held anything.
@@ -149,6 +161,22 @@ impl State {
         };
         let old = chunks.block_entity(pos).unwrap_or_default().to_vec();
         chunks.set_block_entity(pos, format.write(&old, entity, data));
+        let chunk = orewyn_shared::world::ChunkPos::of_block(pos[0], pos[2]);
+        self.blocks.stored.insert((world.to_owned(), chunk));
+        self.tell_comparators(world, pos);
+    }
+
+    /// Tells the comparators that read the container at `pos` that its contents changed.
+    pub(crate) fn tell_comparators(&mut self, world: &str, pos: Pos) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        chunks.live.items = Some(Arc::clone(&self.inventories.data));
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let mut editor = Editor::new(chunks, changed);
+        if let Some(state) = editor.chunks.state(pos) {
+            editor.live_any(state, |live, level| live.output_changed(level, pos));
+        }
     }
 
     /// The slots of one block of a container.

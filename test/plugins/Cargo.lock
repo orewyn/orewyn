@@ -185,6 +185,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-facts"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-flood"
 version = "0.0.2"
 dependencies = [
@@ -235,6 +242,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-instance"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-inventory"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
@@ -398,7 +412,7 @@ dependencies = [
 [[package]]
 name = "satchel"
 version = "0.0.1"
-source = "git+https://github.com/orewyn/satchel?rev=b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4#b52a055874e94ba7c16fe9645db6f71f88f7dc57ad97f4b7bfe0a1c7673340f4"
+source = "git+https://github.com/orewyn/satchel?rev=9afd0f35bdbbca782ff3e79c4cc80576637b894756215cbf183390edc375dc3d#9afd0f35bdbbca782ff3e79c4cc80576637b894756215cbf183390edc375dc3d"
 dependencies = [
  "font8x8",
  "libm",

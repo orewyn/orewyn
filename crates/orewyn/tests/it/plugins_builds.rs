@@ -1,11 +1,11 @@
-//! Large builds by plugins: more blocks than one tick takes, and a schematic with a filled
-//! chest that a client opens (milestone 0.2.1).
+//! Large builds by plugins: more blocks than one tick takes, a schematic with a filled chest
+//! and a structure file that vanilla saved, which a client opens (milestone 0.2.1).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use crate::common;
 
-use common::building::{joined, providers, state, world};
+use common::building::{joined, providers, state, state_of, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
@@ -13,7 +13,7 @@ use orewyn::instance::Instance;
 use std::time::{Duration, Instant};
 
 #[tokio::test]
-async fn a_plugin_builds_over_the_limit_of_a_tick_and_pastes_a_filled_chest() {
+async fn a_plugin_builds_over_a_tick_limit_and_places_filled_chests() {
     common::logs::capture();
     let dir = only("test:builds", "");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
@@ -29,6 +29,8 @@ async fn a_plugin_builds_over_the_limit_of_a_tick_and_pastes_a_filled_chest() {
         ((-16, 70, -16), gold),
         ((23, 94, 23), gold),
         ((2, 63, 0), state("chest")),
+        ((0, 63, 2), state_of("chest[facing=east]")),
+        ((-1, 64, 2), state_of("oak_stairs[facing=west]")),
     ];
     let started = Instant::now();
     let mut messages = Vec::new();
@@ -54,5 +56,11 @@ async fn a_plugin_builds_over_the_limit_of_a_tick_and_pastes_a_filled_chest() {
     // The chest of the schematic, pasted after the build, holds its sticks.
     ann.use_on([2, 63, 0]).await;
     assert_eq!(ann.screen().at(0), some("stick", 7));
+    ann.close().await;
+    // The structure's void position keeps the ground, and its chest holds what vanilla saved.
+    assert_eq!(ann.client.block_at(1, 63, 2), gold);
+    ann.use_on([0, 63, 2]).await;
+    assert_eq!(ann.screen().at(0), some("stick", 7));
+    assert_eq!(ann.screen().at(4), some("diamond", 2));
     instance.shutdown().await;
 }

@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value, json};
 
 use super::methods::Method;
+use super::notifications::NOTIFICATIONS;
 
 /// The type of a value on the wire.
 #[derive(Debug, Clone, Copy)]
@@ -25,23 +26,39 @@ pub(super) struct Component {
     pub(super) properties: &'static [(&'static str, Schema)],
 }
 
-pub(super) const PLAYER: Schema = Schema::Component(&Component {
-    name: "player",
-    properties: &[("id", Schema::String), ("name", Schema::String)],
-});
+macro_rules! component {
+    ($name:ident, $title:literal, { $($field:literal: $schema:expr),+ $(,)? }) => {
+        pub(super) const $name: Schema = Schema::Component(&Component {
+            name: $title,
+            properties: &[$(($field, $schema)),+],
+        });
+    };
+}
 
-const VERSION: Schema = Schema::Component(&Component {
-    name: "version",
-    properties: &[("name", Schema::String), ("protocol", Schema::Int)],
+component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
+component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
+component!(SERVER_STATE, "server_state", {
+    "players": Schema::Array(&PLAYER), "started": Schema::Bool, "version": VERSION,
 });
-
-pub(super) const SERVER_STATE: Schema = Schema::Component(&Component {
-    name: "server_state",
-    properties: &[
-        ("players", Schema::Array(&PLAYER)),
-        ("started", Schema::Bool),
-        ("version", VERSION),
-    ],
+component!(MESSAGE, "message", {
+    "literal": Schema::String, "translatable": Schema::String,
+    "translatableParams": Schema::Array(&Schema::String),
+});
+component!(KICK_PLAYER, "kick_player", { "message": MESSAGE, "player": PLAYER });
+component!(OPERATOR, "operator", {
+    "bypassesPlayerLimit": Schema::Bool, "permissionLevel": Schema::Int, "player": PLAYER,
+});
+component!(USER_BAN, "user_ban", {
+    "expires": Schema::String, "player": PLAYER, "reason": Schema::String,
+    "source": Schema::String,
+});
+component!(IP_BAN, "ip_ban", {
+    "expires": Schema::String, "ip": Schema::String, "reason": Schema::String,
+    "source": Schema::String,
+});
+component!(INCOMING_IP_BAN, "incoming_ip_ban", {
+    "expires": Schema::String, "ip": Schema::String, "player": PLAYER,
+    "reason": Schema::String, "source": Schema::String,
 });
 
 /// The types that the methods name, each once.
@@ -73,24 +90,23 @@ impl Components {
     fn named(&mut self, name: &str, schema: Schema) -> Value {
         json!({ "name": name, "schema": self.refer(schema) })
     }
+
+    /// A parameter, which is never optional.
+    fn required(&mut self, name: &str, schema: Schema) -> Value {
+        json!({ "name": name, "required": true, "schema": self.refer(schema) })
+    }
 }
 
 /// The whole document for `methods`.
 pub(super) fn discover(methods: &[Method]) -> Value {
     let mut components = Components::default();
-    let methods: Vec<Value> = methods
+    let mut listed: Vec<Value> = methods
         .iter()
         .map(|m| {
             let params: Vec<Value> = m
                 .param
                 .iter()
-                .map(|(name, schema)| {
-                    let mut param = components.named(name, *schema);
-                    if let Some(param) = param.as_object_mut() {
-                        param.insert("required".to_owned(), Value::Bool(true));
-                    }
-                    param
-                })
+                .map(|(name, schema)| components.required(name, *schema))
                 .collect();
             json!({
                 "name": m.name,
@@ -100,10 +116,17 @@ pub(super) fn discover(methods: &[Method]) -> Value {
             })
         })
         .collect();
+    listed.extend(NOTIFICATIONS.iter().map(|n| {
+        json!({
+            "name": n.name,
+            "description": n.description,
+            "params": [components.required(n.param.0, n.param.1)],
+        })
+    }));
     json!({
         "openrpc": "1.3.2",
         "info": { "title": "Minecraft Server JSON-RPC", "version": "3.1.0" },
-        "methods": methods,
+        "methods": listed,
         "components": { "schemas": components.0 },
     })
 }

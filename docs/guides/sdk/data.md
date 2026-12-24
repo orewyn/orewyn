@@ -19,6 +19,21 @@ write = ["acme:template/seen"]
 
 `ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
 
+## Blocks and items
+
+With the permission `host:registry/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
+
+| Call | Answer |
+|---|---|
+| `ctx.block_properties(state)` | `solid`, `full_cube`, `replaceable`, `air`, `liquid`, `requires_tool`, `hardness` (-1 is unbreakable), `light_emission`, `light_opacity` |
+| `ctx.item_properties(name)` | `max_stack`, `max_damage` (durability, 0 for none), `food` (`nutrition`, `saturation`, `always_eat`) |
+| `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds` |
+| `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
+| `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
+| `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
+
+All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
+
 ## World time
 
 With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
@@ -126,3 +141,27 @@ fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Er
     Ok(())
 }
 ```
+
+## Inventories, containers and items
+
+With `host:inventory/read` and `host:inventory/write`, a plugin reads what players carry and what container blocks hold, and changes both. An `Item` has a count, a damage and components: `name`, `lore`, `model_data`, `model`, `head_of`, `head_skin`, and `component` for any other, as vanilla stores it. Slots are those of the client's window (`slot::HEAD`, `slot::hotbar(0)`). Changes apply after the call.
+
+```rust
+use orewyn::chunks::BlockPos;
+use orewyn::prelude::*;
+
+fn kit(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.clear_inventory(player)?;
+    ctx.set_slot(player, slot::HEAD, Some(&Item::new("iron_helmet")))?;
+    let bread = Item::new("bread").count(16).name(text!("Lunch").color("gold"));
+    ctx.give_items(player, &[bread])
+}
+
+fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let at = BlockPos { x: 0, y: 64, z: 0 };
+    ctx.set_container(world, at, &[(0, Some(Item::new("diamond")))])
+}
+# let _ = (kit, stock);
+```
+
+`set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.

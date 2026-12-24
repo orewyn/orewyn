@@ -4,11 +4,12 @@
 //! with its defaults. The kernel drains the queues once for each tick.
 
 mod console;
+mod cookies;
 mod events;
+mod login;
 
 pub use events::{LoginEvent, StatusEvent};
-
-use crate::model::command::Suggestions;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
@@ -17,18 +18,13 @@ use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
-use crate::model::login::{LoginDecision, LoginRequest};
+use crate::model::command::Suggestions;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::status::{StatusDecision, StatusRequest};
-use crate::model::text::Text;
 use crate::model::world::PlayerCommand;
 
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
-
-/// How much longer than a status ping a login waits for its answer. A login
-/// that gets no answer is refused, so a slow tick must not be enough.
-const LOGIN_SLACK: Duration = Duration::from_secs(2);
 
 /// Queued client actions for each place in the presence queue. A client sends
 /// about one a tick, so the queue holds a few ticks of a full instance.
@@ -51,6 +47,11 @@ pub enum EdgeEvent {
     },
     /// A player left.
     Left {
+        /// Who.
+        uuid: Uuid,
+    },
+    /// An accepted login ended before play.
+    LoginAbandoned {
         /// Who.
         uuid: Uuid,
     },
@@ -94,9 +95,6 @@ pub enum EdgeEvent {
     Http(Box<crate::model::http::HttpCall>),
 }
 
-/// The least time a login waits for the kernel.
-const LOGIN_WAIT: Duration = Duration::from_secs(5);
-
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
@@ -105,6 +103,7 @@ pub struct EdgeLink {
     pub(crate) login: SyncSender<LoginEvent>,
     actions: SyncSender<Acted>,
     status_wait: Duration,
+    cookies: cookies::Wanted,
 }
 
 /// The kernel's end of the channels.
@@ -114,6 +113,7 @@ pub struct EdgeEvents {
     status: Receiver<StatusEvent>,
     login: Receiver<LoginEvent>,
     actions: Receiver<Acted>,
+    cookies: cookies::Wanted,
 }
 
 /// Makes both ends. `status_wait` is how long the edge waits for decisions.
@@ -128,6 +128,7 @@ pub fn edge_channel(
     let (login_tx, login_rx) = sync_channel(status_capacity);
     let (actions_tx, actions_rx) =
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
+    let cookies = cookies::Wanted::default();
     (
         EdgeLink {
             presence: presence_tx,
@@ -135,12 +136,14 @@ pub fn edge_channel(
             login: login_tx,
             actions: actions_tx,
             status_wait,
+            cookies: Arc::clone(&cookies),
         },
         EdgeEvents {
             presence: presence_rx,
             status: status_rx,
             login: login_rx,
             actions: actions_rx,
+            cookies,
         },
     )
 }
@@ -214,31 +217,6 @@ impl EdgeLink {
         match tokio::time::timeout(self.status_wait, answer).await {
             Ok(Ok(decision)) => decision,
             Ok(Err(_)) | Err(_) => StatusDecision::default(),
-        }
-    }
-}
-
-impl EdgeLink {
-    /// Raises the login event and waits for the answer. A full queue, a
-    /// kernel that is gone or a wait that ends refuses the login: a login
-    /// that no plugin could check does not go through.
-    pub async fn login(&self, request: LoginRequest) -> LoginDecision {
-        let busy = || LoginDecision::Refuse(Text::plain("The server is busy. Try again."));
-        let (reply, answer) = oneshot::channel();
-        match self.login.try_send(LoginEvent { request, reply }) {
-            Ok(()) => {}
-            Err(TrySendError::Full(_)) => {
-                tracing::warn!("the login queue is full; refusing a login");
-                return busy();
-            }
-            Err(TrySendError::Disconnected(_)) => return busy(),
-        }
-        // A login waits longer than a status ping: it fails closed, so a tick that is late must
-        // not refuse the player.
-        let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);
-        match tokio::time::timeout(wait, answer).await {
-            Ok(Ok(decision)) => decision,
-            Ok(Err(_)) | Err(_) => busy(),
         }
     }
 }

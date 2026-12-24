@@ -378,6 +378,24 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 read = ["host:player/profile"]
 
 [[plugin]]
+id = "test:sounds"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:npcs/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[[plugin]]
 id = "test:portal-stop"
 version = "0.2.3"
 kind = "extension"
@@ -407,3 +425,19 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [plugin.events."orewyn:player/portal"]
 decide = { to = ["set"] }
 react = true
+
+# Cookies and transfers. Instance scope only: a login has no world.
+[[plugin]]
+id = "test:traveller"
+version = "0.4.0"
+kind = "extension"
+roles = ["game"]
+cookies = ["test:ticket", "test:unset"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:npcs/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:player/login"]
+decide = { cancel = ["cancel"], reason = ["set"] }
+
+[plugin.events."orewyn:world/player-entered"]
