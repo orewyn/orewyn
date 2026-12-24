@@ -36,7 +36,12 @@ impl Fakes {
     #[orewyn::command("fake sign", needs_player)]
     fn sign(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let sign = ctx.block_state("minecraft:oak_sign")?;
-        let lines = [text!("Keep"), text!("out").color("gold"), text!(""), text!("")];
+        let lines = [
+            text!("Keep"),
+            text!("out").color("gold"),
+            text!(""),
+            text!(""),
+        ];
         let front = SignSide::new(lines).color(DyeColor::Red).glowing();
         ctx.fake_sign(cmd.player()?, SIGN, sign, &front, &SignSide::default())
     }

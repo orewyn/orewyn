@@ -17,6 +17,7 @@ use crate::edge::states::board::Board;
 use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
 use crate::edge::states::dialog::DialogView;
+use crate::edge::states::environment::Environment;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
@@ -44,6 +45,7 @@ pub(crate) struct Control {
     pub(super) plugin_links: bool,
     /// The sidebar and the teams.
     board: Board,
+    environment: Environment,
     /// The menu that is open.
     pub menu: MenuView,
     /// The plugin dialog that awaits an answer.
@@ -110,6 +112,9 @@ impl Control {
         self.dialog.forget();
         world::respawn(io, ctx, to, &mut self.teleports).await?;
         self.screens.resend_own(io).await?;
+        if new_level {
+            self.environment.resend(io).await?;
+        }
         // The respawn packet makes the client a spectator again.
         if self.mode != GameMode::Spectator {
             self.game_mode(io, player, self.mode, self.abilities)
@@ -173,8 +178,9 @@ impl Control {
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
-            PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
-            PlayerCommand::Border(border) => super::border::send(io, &border).await,
+            c @ (PlayerCommand::Time { .. }
+            | PlayerCommand::Border(_)
+            | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,

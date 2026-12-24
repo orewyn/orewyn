@@ -163,6 +163,8 @@ pub enum PlayerCommand {
         /// 0 for a plain bar, or 6, 10, 12 or 20 notches.
         notches: u8,
     },
+    /// What this player sees in place of the world's time, weather or border.
+    Environment(crate::model::EnvironmentChange),
     /// Takes a boss bar away.
     RemoveBossBar(uuid::Uuid),
     /// Shows the sidebar, or changes it: a title and at most 15 lines, top first.

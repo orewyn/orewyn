@@ -12,6 +12,7 @@ mod chat;
 mod combat;
 mod commands;
 mod dialog;
+mod environment;
 mod events;
 mod fakes;
 mod hide;
@@ -33,6 +34,7 @@ use chat::Chat;
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
+use environment::Environment;
 use events::{Moves, Payloads, Pings};
 use fakes::Fakes;
 use hide::Hiding;
@@ -268,11 +270,58 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
-    NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
-    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges
+    Kicker,
+    Setback,
+    Creative,
+    Info,
+    Settings,
+    Display,
+    Bossbar,
+    Board,
+    Particles,
+    Blocks,
+    Moves,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Sounds,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Traveller,
+    Pacifist,
+    Sturdy,
+    Links,
+    TabList,
+    KeepItems,
+    SeeItems,
+    UnwornItems,
+    Fakes,
+    SeeChanges,
+    StopChanges,
+    Environment
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.
