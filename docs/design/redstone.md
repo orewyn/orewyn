@@ -24,11 +24,32 @@ containers. The item sorter matches vanilla on each of 1,000 ticks.
 
 A signal at the block or above it makes a dropper or dispenser give out one item 4 ticks later,
 from one of its filled slots. A dropper puts it into the container that it faces, or throws it
-out. A dispenser pours and fills water and lava buckets, lights with flint and steel and grows
-with bone meal, asking the block providers (`BlockProvider::dispense`); it throws out every other
-item. The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680),
-and a test lists them. Players hear and see vanilla's level events. Cases:
-`tests/vanilla/transfer`.
+out. Players hear and see vanilla's level events.
+
+A dispenser does what vanilla's behaviour of the item does, and throws out every item whose
+behaviour is not built:
+
+| Item | What happens | Where it cannot |
+|---|---|---|
+| Water and lava buckets, empty bucket | Pours or fills | Thrown out |
+| Flint and steel, bone meal | Lights or grows | Stays, with the click of an empty one |
+| Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
+| Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
+| Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
+| Armour stand | Stands in front, turned as the dispenser faces | Stays |
+| Spawn egg | Its mob appears in front | Stays |
+| TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
+| Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
+
+The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
+the item report of the vanilla data. Blocks are changed by the block providers
+(`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
+the recorded cases has none. A projectile has no owner, and no effect of a tipped or spectral
+arrow yet, and a stand or a mob takes no name or data from its item. A mob that the spawn cycle
+knows despawns like any other; the rest stay. A peaceful world keeps the egg of a monster.
+
+The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680), and a
+test lists them. Cases: `tests/vanilla/transfer`.
 
 ## The crafter
 

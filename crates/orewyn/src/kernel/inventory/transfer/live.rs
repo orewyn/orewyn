@@ -15,6 +15,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::Content;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
+use crate::model::SoundCategory;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 /// Half the width of an item entity, which is also half its height.
@@ -53,6 +54,32 @@ impl Store for Running<'_> {
 
     fn throw(&mut self, pos: Pos, facing: Side, stack: ItemStack) {
         self.state.throw_from_block(self.world, pos, facing, stack);
+    }
+
+    fn shoot(&mut self, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
+        self.state.dispense_shot(self.world, pos, facing, stack)
+    }
+
+    fn spawn_mob(&mut self, kind: &str, at: [f64; 3], yaw: f32) -> bool {
+        self.state.spawn_from_egg(self.world, kind, at, yaw)
+    }
+
+    fn prime(&mut self, pos: Pos) -> bool {
+        self.state.dispense_tnt(self.world, pos)
+    }
+
+    fn occupied(&mut self, pos: Pos) -> bool {
+        self.state.body_in(self.world, pos)
+    }
+
+    fn sound(&mut self, at: [f64; 3], name: &str, volume: f32, pitch: f32) {
+        let category = SoundCategory::Block;
+        self.state
+            .sound_near(self.world, at, name, category, (volume, pitch));
+    }
+
+    fn block_entity_written(&mut self, pos: Pos) {
+        self.state.block_entity_written(self.world, pos);
     }
 
     fn set_state(&mut self, pos: Pos, state: u32) {
