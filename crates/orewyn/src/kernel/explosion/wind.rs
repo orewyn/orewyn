@@ -37,6 +37,7 @@ impl State {
             decay: false,
             owner,
             respawn_point: false,
+            spares_rails: false,
         };
         let Some(chunks) = self.chunks.get(world) else {
             return;

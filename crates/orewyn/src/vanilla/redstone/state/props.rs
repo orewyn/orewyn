@@ -6,7 +6,7 @@
 
 use orewyn_shared::world::BlockRegistry;
 
-use super::INSTRUMENTS;
+use super::{CHAIN, INSTRUMENTS};
 use crate::vanilla::redstone::Direction;
 use crate::vanilla::redstone::rail::RailShape;
 
@@ -37,9 +37,10 @@ pub(crate) enum Prop {
     Instrument,
     Triggered,
     Crafting,
+    SideChain,
 }
 
-const NAMES: [(Prop, &str); 24] = [
+const NAMES: [(Prop, &str); 25] = [
     (Prop::Power, "power"),
     (Prop::Powered, "powered"),
     (Prop::Lit, "lit"),
@@ -64,10 +65,17 @@ const NAMES: [(Prop, &str); 24] = [
     (Prop::Instrument, "instrument"),
     (Prop::Triggered, "triggered"),
     (Prop::Crafting, "crafting"),
+    (Prop::SideChain, "side_chain"),
 ];
 
 /// The values of one property fit in this many codes.
 const CODES: usize = 32;
+
+/// The number that stands for a `side_chain` value.
+pub(super) fn chain_code(value: &str) -> u8 {
+    let at = CHAIN.iter().position(|n| *n == value);
+    at.and_then(|at| u8::try_from(at).ok()).unwrap_or(0)
+}
 
 /// The number that stands for a property value.
 fn code(prop: Prop, value: &str) -> u8 {
@@ -80,6 +88,9 @@ fn code(prop: Prop, value: &str) -> u8 {
     if prop == Prop::Instrument {
         let at = INSTRUMENTS.iter().position(|n| *n == value);
         return at.and_then(|at| u8::try_from(at).ok()).unwrap_or(0);
+    }
+    if prop == Prop::SideChain {
+        return chain_code(value);
     }
     match value {
         "true" | "subtract" | "upper" | "side" | "sticky" => 1,

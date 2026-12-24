@@ -1,5 +1,5 @@
-//! What a click on a block feeds the player, and what drops from the block: a cake, a full
-//! composter.
+//! What a click on a block feeds or gives the player, and what drops from the block: a cake, a
+//! full composter, a flower pot.
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -22,11 +22,27 @@ impl State {
         &mut self,
         player: EntityId,
         spills: Vec<(Pos, String)>,
+        gives: Vec<String>,
         eats: Option<&str>,
     ) {
         self.spill(player, spills);
+        self.give(player, gives);
         if let Some(food) = eats {
             self.eat_from_block(player, food);
+        }
+    }
+
+    /// Puts one of each item into the player's inventory.
+    fn give(&mut self, player: EntityId, gives: Vec<String>) {
+        let named = !gives.is_empty();
+        for name in gives {
+            let kind = self.inventories.data.table.get(&name);
+            if let Some(stack) = kind.and_then(|kind| ItemStack::new(kind, 1)) {
+                self.store_or_drop(player, stack);
+            }
+        }
+        if named {
+            self.show_window(player);
         }
     }
 

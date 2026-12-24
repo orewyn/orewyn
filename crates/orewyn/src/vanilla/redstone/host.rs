@@ -43,6 +43,11 @@ pub enum Noise {
     },
     /// A bell that rings.
     Bell,
+    /// A shelf that gains or loses its signal.
+    Shelf {
+        /// Whether it is powered now.
+        powered: bool,
+    },
     /// A copper bulb that lights or goes out.
     Bulb {
         /// Whether it is lit now.

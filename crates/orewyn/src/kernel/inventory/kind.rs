@@ -1,0 +1,104 @@
+//! The kinds of blocks that hold items or open a screen.
+
+use crate::model::item::{CAMPFIRE_SLOTS, CookingKind};
+
+/// What a block with a screen is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// A chest, barrel or shulker box: rows of 9. The text is its block entity type.
+    Rows(&'static str),
+    /// A shulker box.
+    Shulker,
+    Ender,
+    Hopper,
+    /// A dispenser or dropper.
+    Grid(&'static str),
+    Crafter,
+    Furnace(CookingKind),
+    Crafting,
+    Stonecutter,
+    Cartography,
+    Enchanting,
+    Smithing,
+    /// A beacon: a payment slot that is the player's, and powers in the block entity.
+    Beacon,
+    /// A campfire or soul campfire, which has places but no screen.
+    Campfire,
+    /// A decorated pot, a chiseled bookshelf or a shelf: they hold items and have no screen.
+    Pot,
+    Bookshelf,
+    Shelf,
+}
+
+impl Kind {
+    /// The kind of a block, by its name.
+    pub(crate) fn of(block: &str) -> Option<Self> {
+        let name = block.strip_prefix("minecraft:")?;
+        Some(match name {
+            "ender_chest" => Self::Ender,
+            "trapped_chest" => Self::Rows("minecraft:trapped_chest"),
+            "barrel" => Self::Rows("minecraft:barrel"),
+            "hopper" => Self::Hopper,
+            "dispenser" => Self::Grid("minecraft:dispenser"),
+            "dropper" => Self::Grid("minecraft:dropper"),
+            "crafter" => Self::Crafter,
+            "furnace" => Self::Furnace(CookingKind::Smelting),
+            "blast_furnace" => Self::Furnace(CookingKind::Blasting),
+            "smoker" => Self::Furnace(CookingKind::Smoking),
+            "crafting_table" => Self::Crafting,
+            "stonecutter" => Self::Stonecutter,
+            "cartography_table" => Self::Cartography,
+            "enchanting_table" => Self::Enchanting,
+            "smithing_table" => Self::Smithing,
+            "beacon" => Self::Beacon,
+            "campfire" | "soul_campfire" => Self::Campfire,
+            "decorated_pot" => Self::Pot,
+            "chiseled_bookshelf" => Self::Bookshelf,
+            _ if name.ends_with("_shelf") => Self::Shelf,
+            _ if name.ends_with("shulker_box") => Self::Shulker,
+            _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
+            _ => return None,
+        })
+    }
+
+    /// Whether a player can open it.
+    pub(crate) const fn has_screen(self) -> bool {
+        !matches!(
+            self,
+            Self::Campfire
+                | Self::Furnace(CookingKind::Campfire)
+                | Self::Pot
+                | Self::Bookshelf
+                | Self::Shelf
+        )
+    }
+
+    /// The slots of one block of the kind, and its block entity type.
+    pub(crate) const fn entity(self) -> Option<(&'static str, u8)> {
+        match self {
+            Self::Rows(id) => Some((id, 27)),
+            Self::Shulker => Some(("minecraft:shulker_box", 27)),
+            Self::Hopper => Some(("minecraft:hopper", 5)),
+            Self::Grid(id) => Some((id, 9)),
+            Self::Crafter => Some(("minecraft:crafter", 9)),
+            Self::Pot => Some(("minecraft:decorated_pot", 1)),
+            Self::Bookshelf => Some(("minecraft:chiseled_bookshelf", 6)),
+            Self::Shelf => Some(("minecraft:shelf", 3)),
+            Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
+            Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
+            Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
+            Self::Beacon => Some(("minecraft:beacon", 0)),
+            Self::Campfire | Self::Furnace(CookingKind::Campfire) =>
+            {
+                #[allow(clippy::cast_possible_truncation, reason = "four slots")]
+                Some(("minecraft:campfire", CAMPFIRE_SLOTS as u8))
+            }
+            Self::Ender
+            | Self::Crafting
+            | Self::Stonecutter
+            | Self::Cartography
+            | Self::Enchanting
+            | Self::Smithing => None,
+        }
+    }
+}

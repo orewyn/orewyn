@@ -60,6 +60,10 @@ impl Ride<'_> {
             }
         }
         cart.on_ground = below;
+        cart.impact.sideways = [0, 2]
+            .into_iter()
+            .any(|a| (motion[a] - moved[a]).abs() >= BLOCKED);
+        cart.fall(moved[1], self.water);
         if rail::at(self.chunks, block_of(cart.position)).is_none() {
             let factor = self.speed_factor(cart.position);
             cart.velocity[0] *= factor;
@@ -94,6 +98,8 @@ impl Ride<'_> {
 
     /// `moveAlongTrack`.
     pub(super) fn along(&self, cart: &mut Cart, pos: Pos, track: &Rail) {
+        // A rail catches a cart, however far it fell onto it.
+        cart.stand();
         let [x, y, z] = cart.position;
         let before = rail::on_track(self.chunks, [x, y, z]);
         let mut height = f64::from(pos[1]);
