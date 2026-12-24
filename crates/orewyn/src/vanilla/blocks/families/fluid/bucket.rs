@@ -5,6 +5,7 @@
 use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used, Vary};
 use orewyn_shared::world::ticks::Reaction;
 
+use super::release::{mob_of, release};
 use super::{Fluid, Kind, ray, shape};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::sounds::break_effect;
@@ -18,6 +19,7 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
         "minecraft:bucket" => None,
         "minecraft:water_bucket" => Some(Kind::Water),
         "minecraft:lava_bucket" => Some(Kind::Lava),
+        item if mob_of(item).is_some() => Some(Kind::Water),
         _ => return Used::NotMine,
     };
     if used.clicked.is_some() {
@@ -37,7 +39,7 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
             pour(w, target, kind).or_else(|| pour(w, side.from(target), kind))
         }
     };
-    used_up(done)
+    used_up(done.map(|done| release(w, used.item, done)))
 }
 
 fn fill_bottle(w: &World<'_>, used: &ItemUse<'_>) -> Used {
@@ -76,9 +78,10 @@ pub(crate) fn dispense(w: &World<'_>, item: &str, front: Pos) -> Used {
         "minecraft:water_bucket" => pour(w, front, Kind::Water),
         "minecraft:lava_bucket" => pour(w, front, Kind::Lava),
         "minecraft:powder_snow_bucket" => snow(w, front),
+        item if mob_of(item).is_some() => pour(w, front, Kind::Water),
         _ => return Used::NotMine,
     };
-    used_up(done)
+    used_up(done.map(|done| release(w, item, done)))
 }
 
 /// The water at `front` fills a dispenser's glass bottle, flowing water too.
@@ -117,6 +120,7 @@ fn snow(w: &World<'_>, pos: Pos) -> Option<Done> {
         state: w.data.states.default_state("minecraft:powder_snow")?,
         item: "minecraft:bucket",
         effects: sound.map(Effect::Sound).into_iter().collect(),
+        mob: None,
     })
 }
 
@@ -125,6 +129,14 @@ fn used_up(done: Option<Done>) -> Used {
         reaction: Reaction {
             effects: done.effects.into_iter().map(|e| (done.at, e)).collect(),
             blocks: vec![(done.at, done.state)],
+            releases: done
+                .mob
+                .map(|kind| {
+                    let [x, y, z] = done.at.map(f64::from);
+                    (kind, [x + 0.5, y, z + 0.5])
+                })
+                .into_iter()
+                .collect(),
             ..Reaction::default()
         },
         held: Held::Becomes(done.item.to_owned()),
@@ -133,11 +145,12 @@ fn used_up(done: Option<Done>) -> Used {
 
 /// What a bucket does: the block that changes, the bucket in the hand afterwards, and what
 /// players hear and see.
-struct Done {
+pub(super) struct Done {
     at: Pos,
     state: State,
     item: &'static str,
-    effects: Vec<Effect>,
+    pub(super) effects: Vec<Effect>,
+    pub(super) mob: Option<&'static str>,
 }
 
 /// What vanilla's `pickupBlock` leaves at `pos`, and the bucket that it fills.
@@ -179,6 +192,7 @@ fn fill(w: &World<'_>, pos: Pos) -> Option<Done> {
             .into_iter()
             .chain(sound.map(Effect::PlayerSound))
             .collect(),
+        mob: None,
     })
 }
 
@@ -225,5 +239,6 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
         state: next,
         item: "minecraft:bucket",
         effects: broke.into_iter().chain(sound.map(Effect::Sound)).collect(),
+        mob: None,
     })
 }

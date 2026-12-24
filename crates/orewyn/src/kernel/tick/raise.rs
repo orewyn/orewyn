@@ -14,6 +14,7 @@ impl State {
         [
             self.block_events(),
             self.portal_events(),
+            self.lightning_events(),
             self.rest_events(),
             self.change_events(),
             self.damage_events(),

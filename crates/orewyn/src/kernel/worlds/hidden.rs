@@ -1,4 +1,4 @@
-//! What plugins ask to hide and to show again.
+//! What plugins ask single viewers to see of others: hidden, shown or outlined.
 
 use crate::plugin::contracts::Handle;
 
@@ -6,9 +6,10 @@ use super::{Op, Sender, Worlds};
 use crate::kernel::store::EntityId;
 
 /// What a viewer sees of an entity, from the most to the least.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Sight {
     /// All of it.
+    #[default]
     Shown,
     /// Not the entity; a player keeps its tab entry.
     Hidden,
@@ -48,6 +49,15 @@ pub enum HiddenSubject {
     },
 }
 
+/// What a plugin says a viewer sees of something.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    /// How much of it.
+    Sight(Sight),
+    /// A glowing outline in this colour, a place in [`crate::model::TEAM_COLORS`], or none.
+    Outline(Option<u8>),
+}
+
 /// One change of who sees what.
 #[derive(Debug)]
 pub struct HiddenChange {
@@ -55,8 +65,8 @@ pub struct HiddenChange {
     pub viewer: Option<EntityId>,
     /// What is seen or not.
     pub subject: HiddenSubject,
-    /// How much of it.
-    pub sight: Sight,
+    /// How it is seen.
+    pub look: Look,
 }
 
 impl Worlds {
@@ -64,13 +74,13 @@ impl Worlds {
     ///
     /// # Errors
     ///
-    /// A handle that is not live, or a player hidden from itself.
-    pub fn set_sight(
+    /// A handle that is not live, or a player as its own subject.
+    pub fn set_look(
         &self,
         by: &Sender<'_>,
         viewer: Option<Handle>,
         what: Hide,
-        sight: Sight,
+        look: Look,
     ) -> Result<(), String> {
         let viewer = viewer.map(|v| self.player(v)).transpose()?;
         let world = |w| {
@@ -89,12 +99,12 @@ impl Worlds {
             },
         };
         if matches!(subject, HiddenSubject::Player(p) if viewer == Some(p)) {
-            return Err("a player cannot be hidden from itself".to_owned());
+            return Err("a player cannot be hidden from or outlined for itself".to_owned());
         }
         let change = HiddenChange {
             viewer,
             subject,
-            sight,
+            look,
         };
         let plugin = by.plugin.to_owned();
         self.push(by, Op::Hidden { plugin, change })

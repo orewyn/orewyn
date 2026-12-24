@@ -5,6 +5,8 @@ use orewyn_shared::world::BiomeRegistry;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
+mod strikes;
+
 /// The identifier, or `Absent` for a name that is none.
 fn id(name: &str) -> Fact {
     Id::parse(name).map_or(Fact::Absent, Fact::Id)
@@ -93,27 +95,6 @@ fn inventory(
         .with("slots", slots)
 }
 
-/// A blow between players, for the one who struck it or the one who was hit.
-fn hit(
-    event: impl Fn(Trigger) -> TriggerEvent,
-    struck: bool,
-    dealt: f32,
-    taken: f32,
-) -> TriggerEvent {
-    let damage = Fact::record([
-        ("dealt", Fact::Number(dealt.into())),
-        ("taken", Fact::Number(taken.into())),
-    ]);
-    if struck {
-        let entity = Fact::record([("type", id("minecraft:player"))]);
-        event(Trigger::PlayerHurtEntity)
-            .with("damage", damage)
-            .with("entity", entity)
-    } else {
-        event(Trigger::EntityHurtPlayer).with("damage", damage)
-    }
-}
-
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
     let me = player(biomes, doer);
@@ -160,11 +141,9 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
                 .with("start_position", place(biomes, start))
                 .with("distance", distance(start.position, doer.at.position)),
         ],
-        Deed::Hit {
-            struck,
-            dealt,
-            taken,
-        } => vec![hit(event, *struck, *dealt, *taken)],
+        Deed::Hit { .. } | Deed::LightningStrike { .. } | Deed::ChanneledLightning { .. } => {
+            strikes::events(&event, doer, deed)
+        }
         Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(stack)),
         Deed::Durability {
             item: tool,

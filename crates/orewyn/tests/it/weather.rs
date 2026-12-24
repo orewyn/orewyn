@@ -7,11 +7,12 @@ use crate::common;
 
 use common::building::{joined, start, state, state_of, world};
 use common::logs;
-use common::worlds::seen;
+use common::plugins;
+use common::worlds::{TWO_WORLDS, join, respawn, seen};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Seen, TestClient};
 use std::time::{Duration, Instant};
 
 /// Runs a console line and lets the client hear what follows.
@@ -62,6 +63,39 @@ async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
     run(&instance, &mut ann, "weather clear", 6000).await;
     let sky = ann.sky();
     assert!(!sky.raining && sky.rain < 0.1, "{sky:?}");
+    instance.shutdown().await;
+}
+
+/// The move builds a new level on the client, which starts with a clear sky.
+#[tokio::test]
+async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
+    let mover = plugins::world("test:world-mover-arena", "extension", &[], "");
+    let dir = plugins::stage(&[("orewyn_test_worlds", &[mover])]);
+    // Only a world with a generator has a sky for weather. It is flat and narrow,
+    // as a login waits while the kernel makes the arena's chunks.
+    let flat_arena = "[worlds.\"orewyn:arena\"]\ngenerator = \"vanilla:overworld\"\n\
+         lighting = \"vanilla:lighting\"\npreset = \"flat\"\nbiome = \"minecraft:plains\"\n\
+         flat = { layers = [\"3*minecraft:stone\"], structure-sets = [] }\n";
+    let config = TWO_WORLDS
+        .replace("[worlds.\"orewyn:arena\"]\n", flat_arena)
+        .replace("[worlds]\n", "[worlds]\nview-distance = 2\n");
+    let instance = plugins::start(&dir, &config).await;
+    // Ann is moved to the arena, and the rain starts where Ann is.
+    let (mut ann, _) = join(&instance, "Ann").await;
+    seen(&mut ann, 500).await;
+    instance.command("execute at Ann run weather rain 1000s");
+    // The client counts the rain once its level passes 0.2.
+    let deadline = Instant::now() + Duration::from_secs(90);
+    while ann.sky().rain <= 0.3 {
+        assert!(Instant::now() < deadline, "{:?}", ann.sky());
+        seen(&mut ann, 200).await;
+    }
+
+    let (mut bob, _) = join(&instance, "Bob").await;
+    let got = seen(&mut bob, 1000).await;
+    let arena = respawn("orewyn:arena", (0.5, 100.0, 0.5));
+    let at = got.iter().position(|s| *s == arena).unwrap();
+    assert_eq!(got.get(at + 1), Some(&Seen::Weather(1, 0.0)), "{got:?}");
     instance.shutdown().await;
 }
 

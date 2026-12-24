@@ -35,7 +35,7 @@ Every other rule is kept and saved and changes nothing yet: its behaviour is not
 
 `Weather` is the saved state: a clear time, a rain time, a thunder time and two flags. While `advance_weather` holds, each tick counts the timers down and draws new ones. `WeatherLevels` belong to a dimension with a sky, no ceiling and that is not the End; they fade by 0.01 a tick. It rains above a rain level of 0.2 and thunders when thunder times rain is above 0.9. `tick` returns what moved, for the packets to players.
 
-A player is told of rain and thunder when they change and on entering a world, and [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm lets players sleep by day, and a skipped night ends rain and thunder.
+A player is told of rain and thunder when they change, and on entering a world where it rains, as vanilla does. A new world starts clear on the client, so a clear one says nothing. [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm lets players sleep by day, and a skipped night ends rain and thunder.
 
 Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
 
@@ -43,7 +43,9 @@ Vanilla draws these from unseeded generators, so there is no seed to match.
 
 In a thunderstorm the sky is as dark to monsters as at night, riptide and conduits take rain for water, and a channeling trident that hits under an open sky calls a bolt. Lightning strikes ticking chunks in vanilla's chance, is drawn to a lightning rod within 128 blocks or to an exposed living entity, and starts fire on normal and hard, powers rods and cleans copper. It harms players, turns pigs into zombified piglins and villagers into witches, charges creepers, recolours mooshrooms, removes turtles (leaving a bowl) and loose items, and damages carts. Now and then it leaves a skeleton horse whose trap springs when a player comes within 10 blocks ([ADR i0878](../adr/i0878-the-kernel-runs-lightning.md)). Cases of all of it are recorded from vanilla (`cargo xtask lightning-record`).
 
-Not built yet: lightning raises no plugin event and awards no advancement, bolts and traps are not saved, the skeletons of a trap carry no equipment, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
+A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR i0926](../adr/i0926-plugins-decide-lightning-strikes.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
+
+Not built yet: bolts and traps are not saved, the skeletons of a trap carry no equipment, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
 
 ## Sleeping
 

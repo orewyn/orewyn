@@ -482,6 +482,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/lightning-strike`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:world/player-entered`
 
 Raised with a world: yes.
