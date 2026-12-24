@@ -13,6 +13,7 @@ pub(crate) mod chat;
 pub(crate) mod chunks;
 mod clicks;
 pub(crate) mod client_info;
+mod combat;
 pub(crate) mod commands;
 pub(crate) mod conduct;
 pub(crate) mod configuration;

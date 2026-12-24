@@ -1,6 +1,6 @@
 //! The overworld generator of `world_gen_settings.dat`, as a [`Preset`].
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::preset::{DEFAULT_BIOME, Flat, FlatLayer, MAX_FLAT_HEIGHT};
 

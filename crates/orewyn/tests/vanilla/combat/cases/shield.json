@@ -1,0 +1,7 @@
+{
+"fights": [
+ {"name": "a raised shield blocks", "attacker": {"weapon": "diamond_sword"}, "victim": {"shield": 5}, "hits": [{"ticks": 0}, {"ticks": 20}]},
+ {"name": "a shield just raised does not", "attacker": {"weapon": "diamond_sword"}, "victim": {"shield": 4}, "hits": [{"ticks": 0}, {"ticks": 20}]},
+ {"name": "an axe disables it", "attacker": {"weapon": "netherite_axe"}, "victim": {"shield": 20}, "hits": [{"ticks": 0}, {"ticks": 25}]}
+]
+}

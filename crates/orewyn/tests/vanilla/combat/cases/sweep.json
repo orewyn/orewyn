@@ -1,0 +1,12 @@
+{
+"fights": [
+ {"name": "sweep", "attacker": {"weapon": "diamond_sword"}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "sweeping edge", "attacker": {"weapon": "diamond_sword", "enchantments": {"sweeping_edge": 3}}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "sweep with sharpness", "attacker": {"weapon": "diamond_sword", "enchantments": {"sharpness": 5, "sweeping_edge": 1}}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "no sweep on a critical", "attacker": {"weapon": "diamond_sword"}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0, "falling": true}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "no sweep while sprinting", "attacker": {"weapon": "diamond_sword"}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0, "sprinting": true}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "no sweep without cooldown", "attacker": {"weapon": "diamond_sword"}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0}, {"ticks": 8}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "no sweep with an axe", "attacker": {"weapon": "netherite_axe"}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]},
+ {"name": "a hit inside the cooldown sweeps only when it hurts", "attacker": {"weapon": "diamond_sword"}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0, "falling": true}, {"ticks": 15}, {"ticks": 0}], "bystanders": [[1, 2], [-1, 2], [0, 3], [2, 2], [0, 4]]}
+]
+}

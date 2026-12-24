@@ -16,6 +16,8 @@ pub(crate) struct SyncPackets {
     pub packets: Vec<Framed<marker::Configuration>>,
     /// The dimension type names; a name's position is its registry ID.
     pub dimension_types: Vec<String>,
+    /// The damage type names; a name's position is its registry ID.
+    pub damage_types: Vec<String>,
 }
 
 fn id(s: &str) -> Result<Identifier, EdgeError> {
@@ -78,6 +80,12 @@ impl SyncPackets {
             .find(|(name, _)| name == "minecraft:dimension_type")
             .map(|(_, entries)| entries.clone())
             .ok_or_else(|| EdgeError::Setup("no dimension type registry".into()))?;
+        let damage_types = sync
+            .registries
+            .iter()
+            .find(|(name, _)| name == "minecraft:damage_type")
+            .map(|(_, entries)| entries.clone())
+            .unwrap_or_default();
         let tags = UpdateTags {
             registries: list(tags, "tag registries")?,
         };
@@ -89,6 +97,7 @@ impl SyncPackets {
         Ok(Self {
             packets,
             dimension_types,
+            damage_types,
         })
     }
 }

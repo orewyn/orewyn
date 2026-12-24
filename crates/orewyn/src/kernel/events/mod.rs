@@ -6,6 +6,7 @@
 pub mod catalog;
 pub mod chain;
 mod command_call;
+mod damage_call;
 pub mod decision;
 pub mod ingest;
 pub mod inspector;

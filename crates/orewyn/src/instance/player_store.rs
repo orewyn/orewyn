@@ -124,7 +124,10 @@ pub(crate) fn settings(
     ids: &BTreeMap<String, i32>,
 ) -> anyhow::Result<PlayerSettings> {
     let items = crate::instance::item_data::load(&config.data_dir, ids)?;
+    let version = config.data_dir.join(crate::version::VERSION_NAME);
+    let combat = crate::kernel::combat::CombatData::load(&version)?;
     Ok(PlayerSettings {
+        combat: Some(Arc::new(combat)),
         physics,
         store: of(config, &items)?,
         maps: maps(config)?,

@@ -158,12 +158,13 @@ pub mod prelude {
     pub use crate::entities::EntityState;
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerChat,
-        PlayerCommand, PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft,
-        PlayerContainerDrag, PlayerContainerOpen, PlayerDialogAnswer, PlayerDig, PlayerHeldSlot,
-        PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload,
-        PlayerPong, PlayerPortal, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PortalKind,
-        Reaction, SampleEntry, StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
+        DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerAttack,
+        PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
+        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
+        PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
+        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
+        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView,
+        Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
