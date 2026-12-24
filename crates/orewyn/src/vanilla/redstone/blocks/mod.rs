@@ -3,6 +3,7 @@
 mod inputs;
 mod observer;
 mod receivers;
+mod rod;
 mod shelf;
 mod signals;
 mod support;

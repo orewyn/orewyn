@@ -7,11 +7,22 @@ use orewyn_shared::world::behaviour::{
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::VanillaBlocks;
-use super::families::fluid;
 use super::families::growth::{self, Cx, Dice};
+use super::families::{eyeblossom, fluid};
 use super::family::family;
 
 impl VanillaBlocks {
+    /// Whether random ticks matter to a state.
+    pub(super) fn has_random_ticks(&self, state: u32) -> bool {
+        self.data.states.has(state, flag::LAVA)
+            || family(&self.world(&Nowhere), state).ticks_randomly()
+            || self.lit_ore(state)
+            || (self.known(state) && eyeblossom::potted(&self.world(&Nowhere), state))
+            || self
+                .growth(&Nowhere, [0, 0, 0], state)
+                .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
+    }
+
     /// The growth rules of a state, and what they read.
     pub(super) fn growth<'a>(
         &'a self,

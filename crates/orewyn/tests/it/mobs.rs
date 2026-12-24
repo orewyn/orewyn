@@ -209,7 +209,12 @@ async fn a_plugin_mob_spawns_in_its_biome_within_its_cap_and_despawns() {
     let (mut ann, _) = join(&instance, "Ann").await;
 
     let (mut mobs, mut moves) = (BTreeSet::new(), 0);
-    for _ in 0..16 {
+    // At least 8 s for the cap to show; up to 60 s for a loaded machine, whose
+    // instance ticks more slowly, to spawn and steer one.
+    for round in 0..120 {
+        if round >= 16 && !mobs.is_empty() && moves > 0 {
+            break;
+        }
         moves += watch(&mut ann, &mut mobs, 500).await;
         // The cap of the ambient category.
         assert!(mobs.len() <= 15, "{} mobs", mobs.len());

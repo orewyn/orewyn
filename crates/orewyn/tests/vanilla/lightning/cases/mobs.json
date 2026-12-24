@@ -1,0 +1,2477 @@
+[
+ {
+  "name": "a pig turns into a zombified piglin",
+  "difficulty": "normal",
+  "strike": [
+   0,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     -2,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -2,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -2,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -2,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -2,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -1,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -1,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -1,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -1,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     -1,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     0,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     0,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     0,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     0,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     0,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "pig",
+    "at": [
+     1,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a pig on peaceful stays",
+  "difficulty": "peaceful",
+  "strike": [
+   40,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     38,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     38,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     38,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     38,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     38,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     39,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     39,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     39,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     39,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     39,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     40,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     40,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     40,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     40,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     40,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     41,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     41,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     41,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     41,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     41,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     42,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     42,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     42,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     42,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     42,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "pig",
+    "at": [
+     41,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a villager turns into a witch",
+  "difficulty": "normal",
+  "strike": [
+   80,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     78,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     78,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     78,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     78,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     78,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     79,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     79,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     79,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     79,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     79,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     80,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     80,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     80,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     80,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     80,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     81,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     81,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     81,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     81,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     81,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     82,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     82,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     82,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     82,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     82,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "villager",
+    "at": [
+     81,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a creeper is charged",
+  "difficulty": "normal",
+  "strike": [
+   120,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     118,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     118,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     118,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     118,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     118,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     119,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     119,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     119,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     119,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     119,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     120,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     120,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     120,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     120,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     120,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     121,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     121,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     121,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     121,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     121,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     122,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     122,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     122,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     122,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     122,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "creeper",
+    "at": [
+     121,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a red mooshroom turns brown",
+  "difficulty": "normal",
+  "strike": [
+   160,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     158,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     158,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     158,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     158,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     158,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     159,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     159,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     159,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     159,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     159,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     160,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     160,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     160,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     160,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     160,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     161,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     161,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     161,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     161,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     161,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     162,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     162,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     162,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     162,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     162,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "mooshroom",
+    "at": [
+     161,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a turtle dies",
+  "difficulty": "normal",
+  "strike": [
+   200,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     198,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     198,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     198,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     198,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     198,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     199,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     199,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     199,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     199,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     199,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     200,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     200,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     200,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     200,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     200,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     201,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     201,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     201,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     201,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     201,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     202,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     202,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     202,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     202,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     202,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "turtle",
+    "at": [
+     201,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a cow is hurt",
+  "difficulty": "normal",
+  "strike": [
+   240,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     238,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     238,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     238,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     238,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     238,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     239,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     239,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     239,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     239,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     239,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     240,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     240,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     240,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     240,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     240,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     241,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     241,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     241,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     241,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     241,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     242,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     242,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     242,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     242,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     242,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "cow",
+    "at": [
+     241,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a cow out of reach is not",
+  "difficulty": "normal",
+  "strike": [
+   280,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     278,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     278,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     278,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     278,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     278,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     279,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     279,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     279,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     279,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     279,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     280,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     280,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     280,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     280,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     280,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     281,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     281,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     281,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     281,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     281,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     282,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     282,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     282,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     282,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     282,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "cow",
+    "at": [
+     285,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "an item burns up",
+  "difficulty": "normal",
+  "strike": [
+   320,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     318,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     318,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     318,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     318,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     318,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     319,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     319,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     319,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     319,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     319,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     320,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     320,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     320,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     320,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     320,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     321,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     321,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     321,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     321,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     321,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     322,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     322,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     322,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     322,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     322,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "item",
+    "at": [
+     321,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "a minecart breaks",
+  "difficulty": "normal",
+  "strike": [
+   360,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     358,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     358,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     358,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     358,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     358,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     359,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     359,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     359,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     359,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     359,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     360,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     360,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     360,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     360,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     360,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     361,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     361,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     361,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     361,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     361,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     362,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     362,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     362,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     362,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     362,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "minecart",
+    "at": [
+     361,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ },
+ {
+  "name": "an armor stand is not converted",
+  "difficulty": "normal",
+  "strike": [
+   400,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     398,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     398,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     398,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     398,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     398,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     399,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     399,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     399,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     399,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     399,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     400,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     400,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     400,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     400,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     400,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     401,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     401,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     401,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     401,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     401,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     402,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     402,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     402,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     402,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     402,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [
+   {
+    "type": "armor_stand",
+    "at": [
+     401,
+     -50,
+     0
+    ]
+   }
+  ],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ]
+ }
+]

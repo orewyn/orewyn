@@ -28,6 +28,7 @@ mod pregenerate;
 mod recipes;
 mod selector;
 mod source;
+mod summon;
 mod switch;
 mod talk;
 mod transfer;
