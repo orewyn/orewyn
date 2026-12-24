@@ -67,7 +67,8 @@ impl Environment {
     }
 
     /// After a respawn. In a new level the client lost the weather and border of
-    /// the old one, and the kernel tells the new world's weather after this.
+    /// the old one, and the kernel tells the new world's weather after this if it
+    /// rains there.
     pub(crate) async fn respawned(
         &mut self,
         io: &mut Io<marker::Play>,

@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
-/// water, lava and powder snow; fish buckets are thrown out. `shears` cuts a full hive only.
+/// water, lava and powder snow and lets the mobs of buckets out. `shears` cuts a full hive only.
 const BUILT: [&str; 19] = [
     "armor_stand",
     "bone_meal",
@@ -70,16 +70,10 @@ fn each_item_of_a_built_behaviour_has_it() {
             .as_str()
             .and_then(|b| b.strip_prefix("minecraft:"))
             .unwrap_or("default");
-        // Fish buckets are still thrown out, and so is the bottle o' enchanting, which has
-        // vanilla's behaviour of a potion but no projectile yet.
-        let poured = [
-            "minecraft:water_bucket",
-            "minecraft:lava_bucket",
-            "minecraft:powder_snow_bucket",
-        ];
+        // The bottle o' enchanting is still thrown out: it has vanilla's behaviour of a
+        // potion but no projectile yet.
         let expected = (BUILT.contains(&vanilla) && vanilla != "default")
-            && item != "minecraft:experience_bottle"
-            && (vanilla != "filled_bucket" || poured.contains(&item.as_str()));
+            && item != "minecraft:experience_bottle";
         let found = behaviour::of(&item).map(|b| format!("{b:?}").to_lowercase());
         let expected = expected.then(|| vanilla.replace('_', ""));
         assert_eq!(found, expected, "{item}");

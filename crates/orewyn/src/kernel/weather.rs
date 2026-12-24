@@ -151,12 +151,12 @@ impl State {
             .collect();
         for (player, world) in due {
             let levels = self.weather.levels.get(&world).copied().unwrap_or_default();
-            // A client that just joined sees a clear sky; one that came from
-            // another world may still see rain.
-            let came = self.weather.shown.insert(player, world).is_some();
-            if came || levels.is_raining() {
+            // The client built the level anew with a clear sky, so only rain is
+            // worth telling, as vanilla does.
+            self.weather.shown.insert(player, world);
+            if levels.is_raining() {
                 for shown in [
-                    WeatherShown::Raining(levels.is_raining()),
+                    WeatherShown::Raining(true),
                     WeatherShown::Rain(levels.rain()),
                     WeatherShown::Thunder(levels.thunder()),
                 ] {

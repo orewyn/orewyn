@@ -17,20 +17,38 @@ const GROUND: [i32; 3] = [2, 62, 0];
 
 /// All that the client has been told about its advancements.
 #[derive(Default)]
-struct Told {
+pub(crate) struct Told {
     toasts: Vec<String>,
     obtained: Vec<(String, String)>,
     messages: Vec<String>,
 }
 
 impl Told {
-    fn has(&self, advancement: &str, criterion: &str) -> bool {
+    pub(crate) fn has(&self, advancement: &str, criterion: &str) -> bool {
         let want = (format!("minecraft:{advancement}"), criterion.to_owned());
         self.obtained.contains(&want)
     }
 
+    pub(crate) fn take(&mut self, got: Vec<Seen>) {
+        for event in got {
+            match event {
+                Seen::Advancements { toasts, obtained } => {
+                    self.toasts.extend(toasts);
+                    self.obtained.extend(obtained);
+                }
+                Seen::Message(message) => self.messages.push(message),
+                _ => {}
+            }
+        }
+    }
+
     /// Listens until the criterion arrives.
-    async fn hear(&mut self, client: &mut TestClient, advancement: &str, criterion: &str) {
+    pub(crate) async fn hear(
+        &mut self,
+        client: &mut TestClient,
+        advancement: &str,
+        criterion: &str,
+    ) {
         let until = Instant::now() + Duration::from_secs(20);
         while !self.has(advancement, criterion) {
             assert!(
@@ -40,16 +58,7 @@ impl Told {
             );
             let got = client.seen_for(Duration::from_millis(100)).await;
             let got = got.unwrap_or_else(|e| panic!("{e}: {:#?}", crate::common::logs::lines()));
-            for event in got {
-                match event {
-                    Seen::Advancements { toasts, obtained } => {
-                        self.toasts.extend(toasts);
-                        self.obtained.extend(obtained);
-                    }
-                    Seen::Message(message) => self.messages.push(message),
-                    _ => {}
-                }
-            }
+            self.take(got);
         }
     }
 }

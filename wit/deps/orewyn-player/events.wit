@@ -480,6 +480,25 @@ interface events {
     state: u32,
   }
 
+  /// What brings a bolt down.
+  enum lightning-cause {
+    /// A thunderstorm.
+    weather,
+    /// A trident with channeling.
+    channeling,
+    /// The `summon` command.
+    command,
+    /// The bolt that springs a skeleton trap.
+    trap,
+  }
+
+  /// A bolt that is about to come down: the body of `orewyn:world/lightning-strike`.
+  record lightning-strike {
+    /// The block that the bolt comes down in.
+    position: block-position,
+    cause: lightning-cause,
+  }
+
   enum portal-kind {
     nether,
     end,
