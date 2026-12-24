@@ -233,20 +233,15 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn change_effect(&self, old: u32, new: u32) -> Option<Effect> {
-        let w = self.world(&Nowhere);
-        (self.known(old) && self.known(new))
-            .then(|| sounds::change_effect(&w, &self.data.sounds, old, new))?
+        self.effect_of_change(old, new)
     }
 
     fn break_effect(&self, state: u32) -> Option<Effect> {
-        let w = self.world(&Nowhere);
-        self.known(state).then(|| sounds::break_effect(&w, state))?
+        self.effect_of_break(state)
     }
 
     fn lid(&self, state: u32, open: bool) -> Option<Lid> {
-        let w = self.world(&Nowhere);
-        self.known(state)
-            .then(|| sounds::lid(&w, &self.data.sounds, state, open))?
+        self.lid_of(state, open)
     }
 
     fn traits(&self, state: u32) -> Traits {

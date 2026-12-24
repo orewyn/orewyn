@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::model::full_health;
 use crate::model::{EquipmentSlot, Hand};
 use crate::plugin::contracts::Handle;
 
@@ -22,6 +23,7 @@ mod mace;
 mod reach;
 mod spear;
 mod strength;
+mod wear;
 
 pub(crate) use hurt::{Blow, Projectile};
 
@@ -98,6 +100,19 @@ impl Melee {
 }
 
 impl State {
+    /// What is saved of a player's health. One who is dead comes back healthy.
+    pub(crate) fn saved_health(&self, player: EntityId) -> f32 {
+        let living = self.living_of(player);
+        let alive = living.filter(|_| !self.deaths.is_dead(player));
+        alive.map_or_else(full_health, |l| l.health)
+    }
+
+    /// Gives a player who joins the health that it left with.
+    pub(crate) fn restore_health(&mut self, player: EntityId, health: f32) {
+        let living = self.living(player);
+        living.health = health.min(living.max_health());
+    }
+
     /// What a player carries from tick to tick about its surroundings.
     pub(crate) fn exposure(&mut self, player: EntityId) -> &mut Exposure {
         &mut self.fighter(player).exposure

@@ -2,9 +2,9 @@
 //! tripwires (`Entity.checkInsideBlocks`). The blocks hear of them after the entities moved; the
 //! block ticks look again before they run, as vanilla's ask where entities are then.
 //!
-//! `ponytail:` players, item entities, experience orbs, minecarts, falling blocks and arrows only, each where it
-//! is at the end of the tick and not along its path. Entities that plugins spawn press nothing.
-//! Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
+//! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
+//! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
+//! adult. Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
 
 use std::collections::BTreeMap;
 
@@ -13,6 +13,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::drops::size_of;
+use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -26,7 +27,7 @@ const FALLING: f64 = 0.98;
 const DEFLATE: f64 = 1.0e-5;
 
 /// The box of an entity with its feet at `at`.
-fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher {
+fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool, on_ground: bool) -> Toucher {
     Toucher {
         min: [x - half, y, z - half],
         max: [x + half, y + height, z + half],
@@ -34,6 +35,7 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher
         minecart: false,
         signal: None,
         arrow: false,
+        on_ground,
     }
 }
 
@@ -45,12 +47,27 @@ fn floor(v: f64) -> i32 {
     v.floor() as i32
 }
 
+/// The box of a mob, or nothing for what is no mob and for a bat, which sets off no block
+/// (`isIgnoringBlockTriggers`).
+fn mob_toucher(e: &Entity) -> Option<Toucher> {
+    let name = e.kind.info()?.name;
+    let (width, height, _) = living_size(name).filter(|_| name != "bat")?;
+    let half = f64::from(width) / 2.0;
+    Some(toucher(
+        e.position,
+        half,
+        f64::from(height),
+        true,
+        e.on_ground,
+    ))
+}
+
 /// The box of a minecart, with the signal of its slots.
 fn cart_toucher(cart: &Cart, items: Option<&ItemData>) -> Toucher {
     Toucher {
         minecart: true,
         signal: cart.signal(items),
-        ..toucher(cart.position, WIDTH / 2.0, HEIGHT, false)
+        ..toucher(cart.position, WIDTH / 2.0, HEIGHT, false, cart.on_ground)
     }
 }
 
@@ -115,7 +132,8 @@ impl State {
                 continue;
             }
             let height = self.player_height(player);
-            let found = toucher([p.x, p.y, p.z], PLAYER, height, true);
+            let on_ground = self.bodies.get(&player).is_some_and(|b| b.on_ground);
+            let found = toucher([p.x, p.y, p.z], PLAYER, height, true, on_ground);
             all.entry(world).or_default().push(found);
         }
         for e in self.entities.all.values() {
@@ -124,13 +142,18 @@ impl State {
             {
                 all.entry(&e.world).or_default().push(arrow);
             }
+            if let Some(mob) = mob_toucher(e)
+                && self.simulates(e)
+            {
+                all.entry(&e.world).or_default().push(mob);
+            }
             let Some(loose) = &e.loose else { continue };
             // An entity that does not tick touches nothing.
             if !self.simulates(e) {
                 continue;
             }
             let size = size_of(loose);
-            let found = toucher(e.position, size / 2.0, size, false);
+            let found = toucher(e.position, size / 2.0, size, false, e.on_ground);
             all.entry(&e.world).or_default().push(found);
         }
         for (world, chunks) in &self.chunks {
@@ -145,9 +168,9 @@ impl State {
                 let [x, _, z] = f.position.map(floor);
                 self.parts.region_at(world, x, z).is_some()
             });
-            all.entry(world)
-                .or_default()
-                .extend(simulated.map(|(_, f)| toucher(f.position, FALLING / 2.0, FALLING, false)));
+            all.entry(world).or_default().extend(
+                simulated.map(|(_, f)| toucher(f.position, FALLING / 2.0, FALLING, false, false)),
+            );
         }
         all
     }

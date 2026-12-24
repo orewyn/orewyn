@@ -152,6 +152,30 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 - An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
+## One player's time, weather and border
+
+A plugin with `host:display/write` shows one player a time of day, a weather and a world border of their own, for a hidden area at night, a storm over one arena or a warning at the screen edge:
+
+```rust
+use orewyn::prelude::*;
+
+fn warn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    // Midnight, standing still; `true` goes on with the world's clock.
+    ctx.player_time(player, 18_000, false)?;
+    ctx.player_weather(player, Weather::Thunder)?;
+    // 40 blocks wide around 0, 0; the screen edge turns red within 10 blocks.
+    ctx.player_border(player, (0.0, 0.0), 40.0, 10)?;
+    ctx.reset_player_time(player)?;
+    ctx.reset_player_weather(player)?;
+    ctx.reset_player_border(player)
+}
+# let _ = warn;
+```
+
+- Only that player's client changes. The world's time, weather and border stay, and the server holds nobody to a player's border; the client itself does not walk through it.
+- Each lasts until the plugin resets it or the player leaves the instance, also in another world and after the plugin stops. Among plugins the last call wins.
+- The override is what the player sees, not what happens: rain that a player alone sees wets and freezes nothing.
+
 ## Fake blocks
 
 A plugin with `host:display/write` shows one player blocks that the world does not have, for a preview of a build, a selection outline or a private door:
@@ -237,7 +261,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide and thrown tridents. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -453,8 +477,38 @@ The instance does the rest for each command:
 | `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
 | `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
 | `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
+| `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
+| `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
+| `<x:item>` (an item ID, without components) | `&str` or `String`, with its namespace |
+| `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
+| `<x:world>` (a world ID) | `&str` or `String` |
+| `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
+| `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
 
-A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
+A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found", and other wrong values with vanilla's words; the method is not called. An `Entity` is what the entity was when the command ran: UUID, type, position and, for a player, its handle.
+
+**Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::command("back [spot:position]")]
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+        text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
+    }
+```
+
+**Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::suggests("home <name:word>", "name")]
+    fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        // A real plugin lists the homes of `at.player`.
+        Vec::from([String::from("base")])
+    }
+```
+
+`at.line` is the line so far, so the words can depend on the arguments before.
 
 **The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
 

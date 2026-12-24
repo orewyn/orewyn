@@ -25,6 +25,11 @@ impl Worlds {
         }
     }
 
+    /// The block states, when the instance has them.
+    pub fn block_registry(&self) -> Option<Arc<BlockRegistry>> {
+        self.registry.read().ok()?.clone()
+    }
+
     /// The ID of a state written `name[property=value,...]`.
     ///
     /// # Errors

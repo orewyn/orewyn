@@ -67,6 +67,7 @@ mod player_settings;
 mod plugin;
 mod plugin_input;
 mod presence;
+mod profiler;
 pub mod projectiles;
 mod query;
 mod rays;

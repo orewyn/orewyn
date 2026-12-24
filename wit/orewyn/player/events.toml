@@ -179,6 +179,10 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# A player is typing an argument that a command's plugin completes. Handlers react to it.
+[event."orewyn:player/command-suggest"]
+world = true
+
 # A player is about to travel through a Nether or end portal. A cancel keeps them where they
 # are; `to` starts as the linked world.
 [event."orewyn:player/portal"]

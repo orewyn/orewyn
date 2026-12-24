@@ -5,7 +5,7 @@
 use super::plugins::{self, Dir};
 use super::worlds::WORLD_SCOPE;
 
-const ALL: [&str; 38] = [
+const ALL: [&str; 39] = [
     "test:kicker",
     "test:setback",
     "test:creative",
@@ -44,6 +44,7 @@ const ALL: [&str; 38] = [
     "test:fakes",
     "test:changes-see",
     "test:changes-stop",
+    "test:environment",
 ];
 
 /// Each test runs at instance, world and region scope.
@@ -51,11 +52,12 @@ pub const SCOPES: [&str; 3] = ["", WORLD_SCOPE, "scope = \"region\""];
 
 /// The test package with only `on` turned on, at `scope`.
 pub fn only(on: &str, scope: &str) -> Dir {
-    let dir = ALL
-        .iter()
-        .fold(plugins::package_of("orewyn_test_clients"), |d, id| {
-            d.toggle(id, *id == on)
-        });
+    only_in(plugins::package_of("orewyn_test_clients"), on, scope)
+}
+
+/// The same in a directory that holds more packages than the test package.
+pub fn only_in(packages: Dir, on: &str, scope: &str) -> Dir {
+    let dir = ALL.iter().fold(packages, |d, id| d.toggle(id, *id == on));
     if scope.is_empty() {
         dir
     } else {

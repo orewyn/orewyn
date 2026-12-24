@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: item frames. A powered TNT is
 primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
@@ -47,6 +47,9 @@ behaviour is not built:
 | Spawn egg | Its mob appears in front | Stays |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
+| Splash and lingering potions | Flies out and bursts as a thrown one; a bottle o' enchanting is still thrown out | Always flies |
+| Wind charge | Flies straight out and bursts as a thrown one | Always flies |
+| Firework rocket | Flies straight the way the dispenser faces and bursts when its time is over | Always flies |
 
 The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
 the item report of the vanilla data. Blocks are changed by the block providers
@@ -69,9 +72,10 @@ signal and the result. Cases: `tests/vanilla/transfer`.
 
 ## Entities
 
-Players, item entities, experience orbs and falling blocks press plates and tripwires
-([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)). Spectators and
-entities that do not tick press nothing, and entities that plugins spawn press nothing yet.
+Players, mobs, item entities, experience orbs and falling blocks press plates and tripwires
+([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)), whether a plugin,
+a spawn egg or the spawn cycle made the mob. A mob has the size of an adult of its type.
+Spectators, bats and entities that do not tick press nothing.
 
 ## Rails
 
@@ -144,7 +148,7 @@ It calls the hooks:
 | `update_shape` | `updateShape` | a shape update reaches the block; air means destroy it |
 | `indirect_shape_updates` | `updateIndirectNeighbourShapes` | before and after the shape updates of a change |
 | `use_block` | `useWithoutItem` | a player uses the block |
-| `entity_inside` | `entityInside` | an entity touches a plate, button or tripwire |
+| `entity_inside` | `entityInside` | an entity touches a plate, button, tripwire, detector rail or big dripleaf |
 | `block_event` | `triggerEvent` | a queued block event of a piston, note block or bell runs |
 | `attack` | `attack` | a survival player starts to break a block |
 | `hit_bell` | `BellBlock.onHit` | a player clicks a bell |
@@ -193,6 +197,10 @@ the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
 
 Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
 sound of a custom head on a note block, and the game events that sculk sensors hear.
+
+## Big dripleaves
+
+A leaf that an entity stands on turns unstable, then partial after 10 ticks and full after 10 more, when it has no collision. It comes back up 100 ticks later. A projectile tilts it all the way at once, and a redstone signal levels it and holds it level. A tick that already waits stays as it is, so a hit on an unstable leaf brings it back up with that tick. The entities that count are on the ground: players, mobs, items, experience orbs and minecarts. `"vanilla:redstone" = false` leaves every leaf level. The cases are in `crates/orewyn/tests/vanilla/dripleaf/`.
 
 ## Pistons
 

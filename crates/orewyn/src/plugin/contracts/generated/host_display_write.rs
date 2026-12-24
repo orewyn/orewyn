@@ -25,6 +25,7 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         ("message", true),
         ("answer-console", false),
+        ("suggest", false),
         ("action-bar", true),
         ("title", true),
         ("clear-title", true),
@@ -34,6 +35,12 @@ pub const INFO: ContractInfo = ContractInfo {
         ("clear-sidebar", true),
         ("team", true),
         ("remove-team", true),
+        ("player-time", true),
+        ("reset-player-time", true),
+        ("player-weather", true),
+        ("reset-player-weather", true),
+        ("player-border", true),
+        ("reset-player-border", true),
         ("particle", true),
         ("particles", true),
         ("sound", true),
@@ -78,6 +85,12 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError>;
+    /// `suggest`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn suggest(&self, ticket: u32, words: String) -> Result<(), ContractError>;
     /// `action-bar`.
     ///
     /// # Errors
@@ -156,6 +169,47 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError>;
+    /// `player-time`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn player_time(&self, player: Handle, time: u64, moves: bool) -> Result<(), ContractError>;
+    /// `reset-player-time`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn reset_player_time(&self, player: Handle) -> Result<(), ContractError>;
+    /// `player-weather`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn player_weather(&self, player: Handle, weather: String) -> Result<(), ContractError>;
+    /// `reset-player-weather`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn reset_player_weather(&self, player: Handle) -> Result<(), ContractError>;
+    /// `player-border`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn player_border(
+        &self,
+        player: Handle,
+        square: String,
+        warning: u32,
+    ) -> Result<(), ContractError>;
+    /// `reset-player-border`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn reset_player_border(&self, player: Handle) -> Result<(), ContractError>;
     /// `particle`.
     ///
     /// # Errors
@@ -371,6 +425,9 @@ impl DisplayWrite for Guard {
     fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError> {
         self.inner.answer_console(console, text)
     }
+    fn suggest(&self, ticket: u32, words: String) -> Result<(), ContractError> {
+        self.inner.suggest(ticket, words)
+    }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -451,6 +508,47 @@ impl DisplayWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.remove_team(player, team)
+    }
+    fn player_time(&self, player: Handle, time: u64, moves: bool) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.player_time(player, time, moves)
+    }
+    fn reset_player_time(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.reset_player_time(player)
+    }
+    fn player_weather(&self, player: Handle, weather: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.player_weather(player, weather)
+    }
+    fn reset_player_weather(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.reset_player_weather(player)
+    }
+    fn player_border(
+        &self,
+        player: Handle,
+        square: String,
+        warning: u32,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.player_border(player, square, warning)
+    }
+    fn reset_player_border(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.reset_player_border(player)
     }
     fn particle(
         &self,
@@ -677,6 +775,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.answer_console(console, text).map(Value::from)
             }
+            "suggest" => {
+                let mut a = Args::new("suggest", args);
+                let ticket = a.u32()?;
+                let words = a.string()?;
+                a.done()?;
+                self.0.suggest(ticket, words).map(Value::from)
+            }
             "action-bar" => {
                 let mut a = Args::new("action-bar", args);
                 let player = a.handle()?;
@@ -756,6 +861,49 @@ impl DynContract for Adapter {
                 let team = a.string()?;
                 a.done()?;
                 self.0.remove_team(player, team).map(Value::from)
+            }
+            "player-time" => {
+                let mut a = Args::new("player-time", args);
+                let player = a.handle()?;
+                let time = a.u64()?;
+                let moves = a.boolean()?;
+                a.done()?;
+                self.0.player_time(player, time, moves).map(Value::from)
+            }
+            "reset-player-time" => {
+                let mut a = Args::new("reset-player-time", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.reset_player_time(player).map(Value::from)
+            }
+            "player-weather" => {
+                let mut a = Args::new("player-weather", args);
+                let player = a.handle()?;
+                let weather = a.string()?;
+                a.done()?;
+                self.0.player_weather(player, weather).map(Value::from)
+            }
+            "reset-player-weather" => {
+                let mut a = Args::new("reset-player-weather", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.reset_player_weather(player).map(Value::from)
+            }
+            "player-border" => {
+                let mut a = Args::new("player-border", args);
+                let player = a.handle()?;
+                let square = a.string()?;
+                let warning = a.u32()?;
+                a.done()?;
+                self.0
+                    .player_border(player, square, warning)
+                    .map(Value::from)
+            }
+            "reset-player-border" => {
+                let mut a = Args::new("reset-player-border", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.reset_player_border(player).map(Value::from)
             }
             "particle" => {
                 let mut a = Args::new("particle", args);
@@ -965,6 +1113,12 @@ impl DisplayWrite for Proxy {
             vec![Value::from(console), Value::from(text)],
         )?)
     }
+    fn suggest(&self, ticket: u32, words: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("suggest", vec![Value::from(ticket), Value::from(words)])?,
+        )
+    }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         from_value(
             self.0
@@ -1056,6 +1210,51 @@ impl DisplayWrite for Proxy {
         from_value(
             self.0
                 .call("remove-team", vec![Value::from(player), Value::from(team)])?,
+        )
+    }
+    fn player_time(&self, player: Handle, time: u64, moves: bool) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "player-time",
+            vec![Value::from(player), Value::from(time), Value::from(moves)],
+        )?)
+    }
+    fn reset_player_time(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("reset-player-time", vec![Value::from(player)])?,
+        )
+    }
+    fn player_weather(&self, player: Handle, weather: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "player-weather",
+            vec![Value::from(player), Value::from(weather)],
+        )?)
+    }
+    fn reset_player_weather(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("reset-player-weather", vec![Value::from(player)])?,
+        )
+    }
+    fn player_border(
+        &self,
+        player: Handle,
+        square: String,
+        warning: u32,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "player-border",
+            vec![
+                Value::from(player),
+                Value::from(square),
+                Value::from(warning),
+            ],
+        )?)
+    }
+    fn reset_player_border(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("reset-player-border", vec![Value::from(player)])?,
         )
     }
     fn particle(

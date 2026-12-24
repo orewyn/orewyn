@@ -31,6 +31,21 @@ pub struct CreativeItem {
     pub components: Vec<u8>,
 }
 
+/// An argument of a plugin's command that a player is typing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CommandSuggest {
+    /// What the answer names.
+    pub ticket: u32,
+    /// The line up to the cursor, without its `/`.
+    pub line: String,
+    /// The declaration of the command.
+    pub pattern: String,
+    /// The name of the argument.
+    pub argument: String,
+    /// What is typed of it.
+    pub typed: String,
+}
+
 /// Something a client did.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -144,6 +159,9 @@ pub enum ClientAction {
         /// Whether a creative client asks for the block entity's data too.
         data: bool,
     },
+    /// `orewyn:player/command-suggest`: the kernel asks a plugin to complete an argument
+    /// of its command.
+    CommandSuggest(Box<CommandSuggest>),
     /// `orewyn:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
     /// `orewyn:player/menu-closed`: the client's menu closed.

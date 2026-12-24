@@ -184,6 +184,7 @@ impl Redstone {
             Kind::Dispenser => self.dispenser_check(h, pos, state),
             Kind::Crafter => self.crafter_check(h, pos, state),
             Kind::Shelf => self.shelf_check(h, pos, state),
+            Kind::BigDripleaf => self.dripleaf_neighbor_changed(h, pos, state),
             _ => {}
         }
     }
@@ -204,6 +205,7 @@ impl Redstone {
             Kind::Target => self.target_tick(h, pos, state),
             Kind::Observer => self.observer_tick(h, pos, state),
             Kind::DetectorRail => self.detector_tick(h, pos, state),
+            Kind::BigDripleaf => self.dripleaf_tick(h, pos, state),
             Kind::Dispenser | Kind::Crafter => h.dispense(pos),
             _ => {}
         }

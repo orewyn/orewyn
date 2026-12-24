@@ -15,6 +15,8 @@ use crate::kernel::inventory::enchantments::ARMOR;
 
 /// The part of a burning time that each level of fire protection takes away.
 const FIRE_PROTECTION_PER_LEVEL: f32 = 0.15;
+/// The durability that a piece loses when its thorns hurt.
+const THORNS_WEAR: u32 = 2;
 
 impl State {
     fn worn_enchantments(&self, player: EntityId) -> impl Iterator<Item = Enchantment> {
@@ -46,14 +48,20 @@ impl State {
         if kind == Some("mace_smash") {
             self.after_smash(attacker, blow.target);
         }
-        let worn: Vec<Enchantment> = self.worn_enchantments(blow.target).collect();
+        let worn: Vec<(EquipmentSlot, Enchantment)> = ARMOR
+            .into_iter()
+            .flat_map(|slot| {
+                let on = self.enchantments_in(blow.target, slot);
+                on.into_iter().map(move |on| (slot, on))
+            })
+            .collect();
         let (Some(from), Some(thorns)) = (
             self.parts.positions.get(&blow.target).map(Position::block),
             data.kind("thorns"),
         ) else {
             return;
         };
-        for (piece, on) in (0_u64..).zip(worn) {
+        for (piece, (slot, on)) in (0_u64..).zip(worn) {
             let Some((chance, (least, most))) = data.enchantments.thorns(on) else {
                 continue;
             };
@@ -70,6 +78,7 @@ impl State {
             let mut back = Blow::new(attacker, source, damage);
             back.attacker = Some(blow.target);
             self.strike(back);
+            self.wear_worn(blow.target, slot, THORNS_WEAR);
         }
     }
 

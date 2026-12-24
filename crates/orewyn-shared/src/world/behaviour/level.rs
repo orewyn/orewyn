@@ -28,7 +28,7 @@ pub const DETECTOR: TouchBox = TouchBox {
     max: [0.8, 0.8, 0.8],
 };
 
-/// Which entities press a plate, a button or a tripwire.
+/// Which entities press a plate, a button, a tripwire or a big dripleaf.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pressing {
     /// Every entity.
@@ -39,6 +39,8 @@ pub enum Pressing {
     Arrows,
     /// Minecarts only.
     Minecarts,
+    /// Entities on the ground, with their feet above the bottom of the area.
+    Standing,
 }
 
 /// Where a player clicks a live block.

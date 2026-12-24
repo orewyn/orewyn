@@ -41,6 +41,25 @@ enabled = true
 
 `--metrics-out <file>` writes the same source as one JSON line each second; the benchmark tool uses it. A build with `--features metrics` also counts packets, bytes and allocations.
 
+## Plugin profiler
+
+`profiler start` measures what each plugin costs until `profiler stop`, which prints one line for each plugin, the one that took the most time first. Both need operator level 4 and work from the console and [RCON](#rcon).
+
+```text
+plugin            time ms   avg ms   max ms   calls memory KiB traps
+acme:arena         84.120    0.421    6.004     200       4096     0
+acme:greeter        1.310    0.007    0.020     200       1152     0
+```
+
+| Column | Means |
+|---|---|
+| `time ms`, `avg ms`, `max ms` | Wall-clock time of the plugin's tick calls (events, queries and timers): in all, for one call, and the longest |
+| `calls` | Those calls |
+| `memory KiB` | Linear memory that the plugin's live copies hold at the stop; 0 for a native foundation |
+| `traps` | Traps between the start and the stop |
+
+A call to another plugin's contract counts as time of the caller. Saves, region merge and split hooks and calls from outside the tick loop, such as a world generator's, are not timed, and the spare copies of a world generator are not in its memory. A player who runs `profiler stop` is told that the report is in the instance log. A run is kept in memory only and ends with the instance.
+
 ## Failing saves and a full disk
 
 A save that fails is logged and tried again; the chunks stay in memory until they are saved. Operators of level 3 or higher get vanilla's low disk space warning when a save of chunks, player data, the time or the world border fails, and when a disk with a saved world has less than 64 MiB left. It comes at most once a minute. The log says which save failed and why.

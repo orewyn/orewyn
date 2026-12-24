@@ -8,7 +8,7 @@ use super::source::DamageType;
 ///
 /// `ponytail:` no kill credit (`death.attack.*.player`), no fall variants (`death.fell.*`)
 /// and no named weapon (`death.attack.*.item`). Upgrade paths: the first two with the
-/// environment damage of issue 197, the last with the item components of issue 578.
+/// environment damage of issue 197, the last by reading the weapon's custom name.
 #[must_use]
 pub fn death_message(kind: &DamageType, victim: String, killer: Option<String>) -> DeathMessage {
     // Vanilla's "intentional game design", whoever clicked.

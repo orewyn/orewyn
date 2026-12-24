@@ -3,7 +3,7 @@
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 
 use super::names::kind_of;
-use super::props::chain_code;
+use super::props::{chain_code, tilt_code};
 use super::{BlockId, Face, INSTRUMENTS, Info, Kind, Prop, Props, Side};
 use crate::vanilla::redstone::Direction;
 use crate::vanilla::redstone::rail::RailShape;
@@ -104,6 +104,11 @@ impl Table {
         self.with(id, self.info(id).chain, Prop::SideChain, chain)
     }
 
+    /// `id` with the tilt of a big dripleaf.
+    pub(crate) fn with_tilt(&self, id: u32, tilt: u8) -> u32 {
+        self.with(id, self.info(id).tilt, Prop::Tilt, tilt)
+    }
+
     /// `id` with a wire side set.
     pub(crate) fn with_side(&self, id: u32, dir: Direction, side: Side) -> u32 {
         let prop = match dir {
@@ -172,6 +177,7 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         triggered: false,
         crafting: false,
         chain: 0,
+        tilt: 0,
         lit: false,
         open: false,
         locked: false,
@@ -210,6 +216,7 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "triggered" => i.triggered = on,
             "crafting" => i.crafting = on,
             "side_chain" => i.chain = chain_code(value),
+            "tilt" => i.tilt = tilt_code(value),
             "lit" => i.lit = on,
             "open" => i.open = on,
             "locked" => i.locked = on,

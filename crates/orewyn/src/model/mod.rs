@@ -23,6 +23,7 @@ mod directory;
 mod earned;
 mod effect;
 mod entity;
+mod environment;
 mod experience;
 mod fake;
 mod hash;
@@ -42,6 +43,7 @@ mod movement;
 mod npc;
 pub mod particles;
 mod player_data;
+pub(crate) use player_data::full_health;
 mod png;
 pub mod pregen;
 mod profile;
@@ -67,9 +69,10 @@ mod travel;
 mod waypoint;
 mod weather;
 mod world;
+mod world_info;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CreativeItem};
+pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
@@ -91,6 +94,7 @@ pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
 };
+pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
 pub use fake::{Fake, FakeBlocks, FakeSign, SignSide};
 pub use hash::{StableHasher, hash_bytes};
@@ -135,5 +139,6 @@ pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
 pub use weather::WeatherShown;
-pub use world::{PlayerCommand, WorldInfo};
+pub use world::PlayerCommand;
+pub use world_info::WorldInfo;
 pub use world_set::WorldSet;

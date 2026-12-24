@@ -120,6 +120,13 @@ impl OldTerrain {
             .map_err(|e| eprintln!("{}: no blending with chunk {pos:?}: {e}", self.world))
             .ok()
             .map(Arc::new);
+        if let Some(data) = &data
+            && old.heights.as_deref() != Some(data.saved_heights())
+        {
+            let at = ChunkPos { x: pos.0, z: pos.1 };
+            self.storage
+                .keep_blending_heights(&self.world, at, data.saved_heights());
+        }
         self.known().data.insert(pos, data.clone());
         Ok(data)
     }

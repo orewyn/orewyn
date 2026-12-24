@@ -5,6 +5,7 @@
 use crate::common;
 
 use common::building::{dig, item, joined, seen_until_ack, start, world};
+use common::logs;
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
@@ -93,7 +94,6 @@ async fn nothing_drops_in_creative_or_with_the_rule_off() {
 
 #[tokio::test]
 async fn setblock_and_fill_destroy_spill_a_container() {
-    let (instance, mut ann) = with("survival", None).await;
     let cases: [(&str, &[&str]); 2] = [
         ("chest", &["chest", "diamond"]),
         // It drops once, as an item that keeps its contents.
@@ -104,6 +104,9 @@ async fn setblock_and_fill_destroy_spill_a_container() {
         "fill 2 63 0 2 63 0 air destroy",
     ] {
         for (block, names) in cases {
+            // A floor of its own: a drop merges into an equal one that still lies there,
+            // and the client sees that stack again.
+            let (instance, mut ann) = with("survival", None).await;
             instance.command(&format!(
                 r#"setblock 2 63 0 {block}{{Items:[{{Slot:0b,id:"minecraft:diamond",count:3}}]}}"#
             ));
@@ -114,7 +117,44 @@ async fn setblock_and_fill_destroy_spill_a_container() {
             let mut want: Vec<i32> = names.iter().map(|n| item(n)).collect();
             want.sort_unstable();
             assert_eq!(got, want, "{command} on {block}");
+            instance.shutdown().await;
         }
     }
+}
+
+#[tokio::test]
+async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
+    for (fluid, want) in [("water", vec![item("torch")]), ("lava", Vec::new())] {
+        let (instance, mut ann) = with("survival", None).await;
+        instance.command("setblock 3 63 0 torch");
+        seen(&mut ann, 300).await;
+        instance.command(&format!("setblock 4 63 0 {fluid}"));
+        // Lava flows every 30 ticks.
+        assert_eq!(dropped(&seen(&mut ann, 4_000).await), want, "{fluid}");
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn leaves_that_decay_drop_their_loot() {
+    let (instance, mut ann) = with("survival", None).await;
+    instance.command("gamerule random_tick_speed 4096");
+    instance.command("fill 2 64 -3 8 68 3 oak_leaves[distance=7,persistent=false]");
+    let got = dropped(&seen(&mut ann, 4_000).await);
+    let loot = [item("oak_sapling"), item("stick"), item("apple")];
+    assert!(!got.is_empty(), "245 leaves drop something");
+    assert!(got.iter().all(|i| loot.contains(i)), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Reading the tables takes longer than many ticks, so no tick may do it (issue 891).
+#[tokio::test]
+async fn the_loot_tables_are_read_before_anyone_breaks_a_block() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    assert!(
+        logs::has_line(&["the loot tables were read"]),
+        "{:#?}",
+        logs::lines()
+    );
     instance.shutdown().await;
 }

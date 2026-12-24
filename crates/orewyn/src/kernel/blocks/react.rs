@@ -80,6 +80,9 @@ impl Reactor<'_> {
         for pos in reaction.breaks {
             self.editor.destroy(pos);
         }
+        for pos in reaction.decays {
+            self.editor.decay(pos);
+        }
         for pos in reaction.falls {
             self.editor.fall(pos);
         }
@@ -127,6 +130,9 @@ impl Editor<'_> {
             self.hiss(pos);
         }
         self.hear(pos, state, None);
+        if cause == Cause::Flow {
+            self.wash_away(pos, state);
+        }
         self.set(pos, state, true);
     }
 }

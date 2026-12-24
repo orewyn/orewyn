@@ -1,10 +1,12 @@
 //! What a client did, from the bindings to the SDK's types. A new client
 //! event adds one arm here.
 
+use core::time::Duration;
+
 use super::Raised;
 use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
-use super::command::{CommandCall, PlayerCommand};
+use super::command::{CommandCall, PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
@@ -14,7 +16,7 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
-use crate::cmd::Arg;
+use crate::cmd::{Arg, Entity, Profile};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -102,6 +104,15 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
+        pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {
+            player,
+            seq: c.seq,
+            ticket: s.ticket,
+            line: s.line,
+            pattern: s.pattern,
+            argument: s.argument,
+            typed: s.typed,
+        }),
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
             seq: c.seq,
@@ -189,6 +200,16 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
     }
 }
 
+fn entity(e: pe::CommandEntity) -> Entity {
+    let (x, y, z) = e.position;
+    Entity {
+        uuid: e.uuid,
+        kind: e.kind,
+        position: [x, y, z],
+        player: e.player.map(PlayerHandle::from_wit),
+    }
+}
+
 fn command_call(call: pe::CommandCall) -> CommandCall {
     let value = |v| match v {
         pe::CommandValue::Text(t) => Arg::Text(t),
@@ -198,6 +219,16 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
             Arg::Players(p.into_iter().map(PlayerHandle::from_wit).collect())
         }
         pe::CommandValue::Position((x, y, z)) => Arg::Position([x, y, z]),
+        pe::CommandValue::Decimal(d) => Arg::Decimal(d),
+        // A tick is 50 milliseconds.
+        pe::CommandValue::Duration(t) => Arg::Duration(Duration::from_millis(u64::from(t) * 50)),
+        pe::CommandValue::Entities(all) => Arg::Entities(all.into_iter().map(entity).collect()),
+        pe::CommandValue::Profile(p) => Arg::Profile(Profile {
+            uuid: p.uuid,
+            name: p.name,
+            player: p.player.map(PlayerHandle::from_wit),
+        }),
+        pe::CommandValue::Absent => Arg::Absent,
     };
     CommandCall {
         pattern: call.pattern,
