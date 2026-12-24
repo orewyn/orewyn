@@ -188,7 +188,7 @@ impl Board {
 }
 
 /// The colour names of `host:display`, in vanilla's order.
-const TEAM_COLORS: [&str; 16] = [
+pub(super) const TEAM_COLORS: [&str; 16] = [
     "black",
     "dark_blue",
     "dark_green",

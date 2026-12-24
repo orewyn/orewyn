@@ -15,6 +15,17 @@
 
 #[cfg(orewyn_worlds)]
 pub use calls::EntityState;
+#[cfg(orewyn_worlds)]
+pub use choices::{Billboard, ItemContext, TextAlignment};
+#[cfg(orewyn_worlds)]
+pub use data::EntityData;
+
+#[cfg(orewyn_worlds)]
+mod choices;
+#[cfg(orewyn_worlds)]
+mod data;
+#[cfg(orewyn_worlds)]
+mod transform;
 
 #[cfg(orewyn_worlds)]
 mod calls {
