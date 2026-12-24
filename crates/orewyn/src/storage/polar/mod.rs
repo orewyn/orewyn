@@ -14,6 +14,8 @@ mod upgrade;
 mod write;
 
 #[cfg(test)]
+mod releases;
+#[cfg(test)]
 mod tests;
 
 use std::sync::Arc;
