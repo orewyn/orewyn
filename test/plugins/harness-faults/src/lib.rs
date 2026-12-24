@@ -1,4 +1,4 @@
-//! One plugin with every fault that the harness of `orewyn-sdk-test` must catch.
+//! One plugin with every fault that the harness of `orewyn::test` must catch.
 //!
 //! It counts the ticks in which it sees a player, in memory, and tells each
 //! player `seen N` every 5 ticks. The names of the players pick the rest:

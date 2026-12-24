@@ -4,7 +4,7 @@
 
 use super::plugins::{manifest, stage};
 use super::reload::{self, Running};
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 pub const CONSUMER_FILE: &str = "0-orewyn_test_greeter_consumer.wasm";
 pub const PROVIDER_FILE: &str = "1-orewyn_test_greeter_provider.wasm";

@@ -1,0 +1,137 @@
+//! Benchmark: one empty contract call through the registry, to a native
+//! provider and to a WebAssembly provider, and one call to the same
+//! WebAssembly provider at instance scope and at world scope, where the
+//! registry routes it by handle. Run with `cargo bench -p orewyn-host --bench
+//! calls` after `cargo xtask plugins`.
+
+#![allow(
+    clippy::disallowed_methods,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stdout,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    reason = "a benchmark prints"
+)]
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::hint::black_box;
+use std::sync::Arc;
+use std::time::Instant;
+
+use common::{host, settings, temp, wasm};
+use orewyn::kernel::{PluginInstance, SharedHandles};
+use orewyn::model::WorldSet;
+use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
+use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
+use orewyn::plugin::contracts::{ContractError, Handle};
+use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
+
+struct Greeter;
+
+impl GreeterApi for Greeter {
+    fn greet(&self, _: Handle, g: String) -> Result<String, ContractError> {
+        Ok(g)
+    }
+
+    fn count(&self) -> Result<u32, ContractError> {
+        Ok(1)
+    }
+}
+
+struct Native;
+
+impl NativeFoundation for Native {
+    fn manifest(&self) -> &'static str {
+        "id = \"bench:native\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+         [provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
+    }
+
+    fn start(self: Box<Self>, ctx: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {
+        test_greeter_api::provide(&ctx.registry, ctx.plugin.as_str(), Arc::new(Greeter))
+            .map_err(|e| e.to_string())?;
+        Ok(Box::new(Idle))
+    }
+}
+
+fn time(label: &str, mut call: impl FnMut()) {
+    for _ in 0..1_000 {
+        call();
+    }
+    let runs = 200_000u32;
+    let started = Instant::now();
+    for _ in 0..runs {
+        call();
+    }
+    let ns = started.elapsed().as_nanos() as f64 / f64::from(runs);
+    println!("{label}: {ns:.0} ns per call");
+}
+
+fn empty_call(label: &str, host: &Host) {
+    let api = test_greeter_api::get(&host.registry()).expect("a provider");
+    time(label, || {
+        black_box(api.count().unwrap());
+    });
+}
+
+fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host {
+    host(
+        &settings(dir, std::path::Path::new("")),
+        &WorldSet::default(),
+        natives,
+    )
+}
+
+fn stage(dir: &std::path::Path, component: &str, manifest: &str) {
+    std::fs::write(
+        dir.join("p.wasm"),
+        orewyn::plugin::wasm_with_manifests(&wasm(component), manifest),
+    )
+    .unwrap();
+}
+
+/// `answer-for(world)` to the same component at instance scope (one copy) and
+/// at world scope (the registry routes the call to the copy of the world).
+fn scoped(scope: &str) {
+    let dir = temp(scope);
+    let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        [scaling]\nsafe = [\"instance\", \"world\"]\n\
+        [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
+    stage(&dir, "orewyn_test_world_api_provider", manifest);
+    let mut settings = settings(&dir, std::path::Path::new(""));
+    settings.scopes = BTreeMap::from([("bench:api".to_owned(), scope.to_owned())]);
+    let host = host(&settings, &common::one_world(), Vec::new());
+    let api = world_api::get(&host.registry()).expect("a provider");
+    // A new handle table gives the first world the handle that the host gave it.
+    let world = SharedHandles::new().ensure_world("bench:w");
+    // The kernel thread makes the world copies at its start.
+    let waited = Instant::now();
+    while api.answer_for(world).is_err() && waited.elapsed().as_secs() < 5 {
+        std::thread::yield_now();
+    }
+    time(&format!("{scope:<8} scope    "), || {
+        black_box(api.answer_for(black_box(world)).expect("an answer"));
+    });
+    host.shutdown();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+fn main() {
+    let dir = temp("calls");
+    let native = start(&dir, vec![Box::new(Native)]);
+    empty_call("native provider  ", &native);
+    native.shutdown();
+
+    let manifest = "id = \"bench:wasm\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+        [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:greeter/api\" = \"1.0.0\"\n";
+    stage(&dir, "orewyn_test_greeter_provider", manifest);
+    let host = start(&dir, Vec::new());
+    empty_call("WebAssembly      ", &host);
+    host.shutdown();
+    let _ = std::fs::remove_dir_all(&dir);
+    for scope in ["instance", "world"] {
+        scoped(scope);
+    }
+}

@@ -1,0 +1,104 @@
+//! The calls of the management protocol, answered at the start of a tick.
+
+mod lists;
+
+use crate::model::{
+    Kick, ManagedPlayer, ManagementCall, ManagementReply, Message, Notice, PlayerRef,
+};
+use uuid::Uuid;
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::kernel::worlds::ClientOp;
+
+/// Vanilla's reason when a kick names none.
+const KICKED: &str = "multiplayer.disconnect.kicked";
+
+impl State {
+    /// Answers a call of the management protocol.
+    pub(crate) fn manage(&mut self, call: ManagementCall) -> ManagementReply {
+        match call {
+            ManagementCall::Status => {
+                let mut players: Vec<ManagedPlayer> = self
+                    .players
+                    .values()
+                    .filter_map(|p| self.managed(*p))
+                    .collect();
+                players.sort_by(|a, b| (&a.name, a.id).cmp(&(&b.name, b.id)));
+                ManagementReply::Players(players)
+            }
+            ManagementCall::Kick(kicks) => ManagementReply::Kicked(self.kick_all(kicks)),
+            ManagementCall::Allowlist(call) => self.manage_allowlist(call),
+            ManagementCall::Operators(call) => self.manage_operators(call),
+            ManagementCall::Bans(call) => self.manage_bans(call),
+            ManagementCall::IpBans(call) => self.manage_ip_bans(call),
+        }
+    }
+
+    /// Tells management clients that a player entered or left.
+    pub(crate) fn notify_presence(&self, player: EntityId, notice: fn(ManagedPlayer) -> Notice) {
+        if let Some(player) = self.managed(player) {
+            self.commands.access.notices().send(vec![notice(player)]);
+        }
+    }
+
+    fn managed(&self, player: EntityId) -> Option<ManagedPlayer> {
+        Some(ManagedPlayer {
+            id: self.player_id(player)?,
+            name: self.player_name(player),
+        })
+    }
+
+    /// The player online that a client means: by ID, or by name without one.
+    pub(crate) fn online(&self, of: &PlayerRef) -> Option<EntityId> {
+        match (of.id, &of.name) {
+            (Some(id), _) => self.players.get(&id).copied(),
+            (None, Some(name)) => self
+                .players
+                .values()
+                .copied()
+                .find(|p| self.player_name(*p).eq_ignore_ascii_case(name)),
+            (None, None) => None,
+        }
+    }
+
+    /// The ID and name of the player that a client means, if they can be
+    /// known: online, on a list, or, in offline mode, from the name. Mojang is
+    /// not asked.
+    fn resolve(&self, of: &PlayerRef) -> Option<ManagedPlayer> {
+        if let Some(player) = self.online(of).and_then(|p| self.managed(p)) {
+            return Some(player);
+        }
+        // A name of vanilla has at most 16 characters.
+        let name = of
+            .name
+            .as_deref()
+            .filter(|n| !n.is_empty() && n.len() <= 16);
+        let listed = self.commands.access.known(of.id, name);
+        if listed.is_some() {
+            return listed;
+        }
+        let name = name?;
+        let id: Uuid = of.id.or_else(|| self.offline_player(name))?;
+        Some(ManagedPlayer {
+            id,
+            name: name.to_owned(),
+        })
+    }
+
+    fn disconnect(&mut self, player: EntityId, why: Message) {
+        self.apply_client(player, ClientOp::Disconnect(why));
+    }
+
+    fn kick_all(&mut self, kicks: Vec<Kick>) -> Vec<PlayerRef> {
+        let mut kicked = Vec::new();
+        for kick in kicks {
+            if let Some(player) = self.online(&kick.player) {
+                let why = kick.message.unwrap_or_else(|| Message::key(KICKED));
+                self.disconnect(player, why);
+                kicked.push(kick.player);
+            }
+        }
+        kicked
+    }
+}

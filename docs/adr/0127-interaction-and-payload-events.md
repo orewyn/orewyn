@@ -8,7 +8,7 @@ An anti-cheat must see each thing a client does with its hands and channels (mil
 
 ## Decision
 
-- Six events, each a case of `orewyn_model::ClientAction`: `orewyn:player/swing`, `dig`, `use-on-block`, `use-item`, `held-slot` and `payload`. They share the queue, the sequence number and the rule that an event without a subscriber is not raised.
+- Six events, each a case of `orewyn::model::ClientAction`: `orewyn:player/swing`, `dig`, `use-on-block`, `use-item`, `held-slot` and `payload`. They share the queue, the sequence number and the rule that an event without a subscriber is not raised.
 - `dig` and `use-on-block` have a veto field, `cancel`, that fails open. A cancelled event reaches no react handler. The other four have no field.
 - The edge answers every dig stage, use and use-on-block packet with `block_changed_ack` at once, cancelled or not. The client then drops the block change that it predicted, so it sees the unchanged world.
 - `dig` reports start, abort and finish. Dropping and swapping items use the same packet and raise nothing. The 26.4 swing packet (`punch`) names no hand, so `swing` has none.

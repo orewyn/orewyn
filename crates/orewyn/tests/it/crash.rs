@@ -5,13 +5,13 @@
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::{CrashReporter, Instance};
-use orewyn_config::Config;
-use orewyn_host::{NativeContext, NativeFoundation};
-use orewyn_kernel::replay::read;
-use orewyn_kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
-use orewyn_model::Input;
-use orewyn_testclient::TestClient;
+use orewyn::config::Config;
+use orewyn::instance::{CrashReporter, Instance};
+use orewyn::kernel::replay::read;
+use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
+use orewyn::model::Input;
+use orewyn::plugin::host::{NativeContext, NativeFoundation};
+use orewyn::tools::testclient::TestClient;
 
 /// A native plugin that panics on the first status ping it sees.
 struct Bomb;

@@ -12,9 +12,9 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::TestClient;
+use orewyn::config::Config;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
 
 use super::plugins::{self, Dir};
 

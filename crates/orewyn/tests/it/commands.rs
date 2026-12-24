@@ -8,8 +8,8 @@ use common::clients::{SCOPES, only};
 use common::lists::{Lists, may, offline, refused, run, stops};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
-use orewyn_testclient::Seen;
-use orewyn_testclient::auth::offline_uuid;
+use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::auth::offline_uuid;
 use std::time::Duration;
 
 #[tokio::test]

@@ -1,0 +1,125 @@
+//! The swarm: one async task for each simulated player, on the caller's
+//! Tokio runtime. A failure of one player ends that player only.
+
+mod observed;
+mod player;
+
+use std::collections::BTreeMap;
+use std::net::SocketAddr;
+use std::time::{Duration, Instant};
+
+pub use observed::{CodecFailure, MEDIAN_SLIP_LIMIT, Observed, P99_SLIP_LIMIT, quantile};
+pub use player::TICK;
+
+use crate::tools::bench::behaviour::Behaviour;
+use crate::tools::bench::error::BenchError;
+use crate::tools::bench::scenario::Scenario;
+use crate::tools::bench::schedule::Schedule;
+
+/// Time the tasks get to start before tick 0.
+pub const LEAD: Duration = Duration::from_millis(200);
+/// Open files that the swarm keeps for itself.
+const SPARE_FILES: u64 = 128;
+
+/// Settings of a swarm.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Swarm {
+    verify_codecs: bool,
+}
+
+impl Swarm {
+    /// A swarm with the default settings.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            verify_codecs: false,
+        }
+    }
+
+    /// Makes every player check that each packet it receives decodes and
+    /// encodes again to the same bytes.
+    #[must_use]
+    pub const fn verify_codecs(mut self, on: bool) -> Self {
+        self.verify_codecs = on;
+        self
+    }
+
+    /// Runs `scenario` at `size` against `addr` with the built-in behaviours.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the scenario names an unknown behaviour or the size needs
+    /// more open files than the system allows.
+    pub async fn run(
+        addr: SocketAddr,
+        scenario: &Scenario,
+        size: u64,
+    ) -> Result<Observed, BenchError> {
+        Self::new()
+            .run_with(
+                addr,
+                scenario,
+                &crate::tools::bench::builtin::behaviours(),
+                size,
+            )
+            .await
+    }
+
+    /// Runs `scenario` at `size` with these behaviours.
+    ///
+    /// # Errors
+    ///
+    /// As [`Swarm::run`].
+    pub async fn run_with(
+        &self,
+        addr: SocketAddr,
+        scenario: &Scenario,
+        behaviours: &BTreeMap<String, Behaviour>,
+        size: u64,
+    ) -> Result<Observed, BenchError> {
+        let schedule = Schedule::build(scenario, behaviours, size)?;
+        check_files(schedule.plans.len())?;
+        let start = Instant::now() + LEAD;
+        let end = start + TICK * schedule.horizon;
+        let shared = player::Shared {
+            addr,
+            start,
+            end,
+            verify: self.verify_codecs,
+        };
+        let hash = schedule.hash();
+        let players = schedule.plans.len();
+        let mut tasks = tokio::task::JoinSet::new();
+        for plan in schedule.plans {
+            tasks.spawn(player::run(plan, shared));
+        }
+        let mut seen = Observed {
+            players,
+            schedule_hash: hash,
+            ..Observed::default()
+        };
+        while let Some(done) = tasks.join_next().await {
+            match done {
+                Ok(report) => seen.merge(report),
+                Err(_) => seen.failed_players += 1,
+            }
+        }
+        // Every run lasts to the end of the schedule, even with no players.
+        tokio::time::sleep_until(tokio::time::Instant::from_std(end)).await;
+        Ok(seen)
+    }
+}
+
+/// Raises the open-file limit as far as the platform permits and fails fast
+/// when `players` need more.
+fn check_files(players: usize) -> Result<(), BenchError> {
+    let wanted = players as u64 * 2 + SPARE_FILES;
+    let have = rlimit::increase_nofile_limit(wanted.max(65_536)).unwrap_or(1024);
+    if wanted > have {
+        return Err(BenchError::Limit(format!(
+            "{players} players need about {wanted} open files, and the limit is {have}: \
+             raise it with `ulimit -n {wanted}` or run a smaller size"
+        )));
+    }
+    Ok(())
+}

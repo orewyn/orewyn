@@ -9,10 +9,10 @@
 
 use std::time::Duration;
 
-use orewyn_testclient::TestClient;
+use orewyn::tools::testclient::TestClient;
 
 /// The MOTD of one status request.
-pub async fn motd(instance: &orewyn::Instance) -> String {
+pub async fn motd(instance: &orewyn::instance::Instance) -> String {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap()["description"]["text"]
         .as_str()
@@ -21,7 +21,7 @@ pub async fn motd(instance: &orewyn::Instance) -> String {
 }
 
 /// Asks for the status until the MOTD contains `part`, and returns the MOTD.
-pub async fn wait_for(instance: &orewyn::Instance, part: &str) -> String {
+pub async fn wait_for(instance: &orewyn::instance::Instance, part: &str) -> String {
     let mut last = String::new();
     for _ in 0..50 {
         last = motd(instance).await;

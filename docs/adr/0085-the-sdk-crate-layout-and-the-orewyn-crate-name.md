@@ -11,10 +11,10 @@ Milestone 0.0.8 adds a Rust SDK for third-party plugins. The layout of the works
 | Crate or path | Purpose |
 |---|---|
 | `crates/orewyn-sdk` | The guest SDK over `orewyn-guest`. Package `orewyn-sdk`, library `orewyn`, so plugin code reads `use orewyn::prelude::*`. |
-| `crates/orewyn-sdk-macros` | `#[orewyn::plugin]`, the handler attributes, `text!` and `contract!`. |
-| `crates/orewyn-sdk-test` | The test harness: a real core in one process, simulated players, the scope comparison. |
-| `crates/orewyn-witgen` | The contract generator, moved out of `xtask` ([ADR 0088](0088-the-contract-generator-is-a-crate.md)). |
-| `crates/cargo-orewyn` | The cargo subcommand ([ADR 0087](0087-cargo-orewyn-and-its-three-commands.md)). |
+| `crates/orewyn-macros` | `#[orewyn::plugin]`, the handler attributes, `text!` and `contract!`. |
+| `crates/orewyn/src/tools/harness` | The test harness: a real core in one process, simulated players, the scope comparison. |
+| `crates/orewyn/src/tools/witgen` | The contract generator, moved out of `xtask` ([ADR 0088](0088-the-contract-generator-is-a-crate.md)). |
+| `crates/orewyn/src/bin/cargo-orewyn` | The cargo subcommand ([ADR 0087](0087-cargo-orewyn-and-its-three-commands.md)). |
 | `templates/` | Three templates and the broken example. Outside the workspace, like `plugins/`. |
 
 Dependency rules, checked by `cargo xtask check` from `cargo metadata`:

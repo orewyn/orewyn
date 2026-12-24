@@ -5,8 +5,9 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use orewyn_testclient::auth::offline_uuid;
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::auth::offline_uuid;
+use orewyn::tools::testclient::{Seen, TestClient};
 use serde_json::{Value, json};
 
 use crate::common;
@@ -15,7 +16,7 @@ use common::lists::{Lists, may, offline, refused};
 use common::management::{Client, connect};
 use common::worlds::{join, seen};
 
-async fn started(lists: &Lists) -> (orewyn::Instance, SocketAddr) {
+async fn started(lists: &Lists) -> (Instance, SocketAddr) {
     start(&offline(lists, &table(""))).await
 }
 

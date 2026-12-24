@@ -1,0 +1,162 @@
+//! The facts of each item, from the default components of the item reports.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use crate::model::item::{Equip, ItemKind, ItemTable, Tool, ToolRule};
+use anyhow::Context as _;
+use serde_json::Value;
+
+use super::{Tags, json};
+
+/// The burn time in ticks of each `cooking/time_*` provider of the data, which
+/// `extract-data` does not write out.
+const FUEL: [(&str, u32); 18] = [
+    ("bamboo", 50),
+    ("blaze_rod", 2400),
+    ("boats", 1200),
+    ("coal", 1600),
+    ("coal_block", 16000),
+    ("dried_kelp_block", 4001),
+    ("dry_plants", 100),
+    ("hanging_signs", 800),
+    ("lava_bucket", 20000),
+    ("roots", 300),
+    ("wood_blocks", 300),
+    ("wood_items_extra_small", 100),
+    ("wood_items_large", 200),
+    ("wood_items_small", 300),
+    ("wood_slabs", 150),
+    ("wool", 100),
+    ("wool_carpets", 67),
+    ("wool_slabs", 50),
+];
+
+/// What vanilla leaves behind of an item used up in a recipe, which is in its code.
+const REMAINDERS: [(&str, &str); 5] = [
+    ("minecraft:water_bucket", "minecraft:bucket"),
+    ("minecraft:lava_bucket", "minecraft:bucket"),
+    ("minecraft:milk_bucket", "minecraft:bucket"),
+    ("minecraft:honey_bottle", "minecraft:glass_bottle"),
+    ("minecraft:dragon_breath", "minecraft:glass_bottle"),
+];
+
+fn number(value: Option<&Value>) -> Option<u32> {
+    u32::try_from(value?.as_u64()?).ok()
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "mining speeds are small numbers"
+)]
+fn speed(value: Option<&Value>) -> Option<f32> {
+    Some(value?.as_f64()? as f32)
+}
+
+/// The names of the dyes, in the order of vanilla's `DyeColor`.
+const DYES: [&str; 16] = [
+    "white",
+    "orange",
+    "magenta",
+    "light_blue",
+    "yellow",
+    "lime",
+    "pink",
+    "gray",
+    "light_gray",
+    "cyan",
+    "purple",
+    "blue",
+    "brown",
+    "green",
+    "red",
+    "black",
+];
+
+fn dye(components: &Value) -> Option<u8> {
+    let name = components.get("minecraft:dye")?.as_str()?;
+    u8::try_from(DYES.iter().position(|d| *d == name)?).ok()
+}
+
+fn equip(components: &Value) -> Option<Equip> {
+    let slot = components.get("minecraft:equippable")?.get("slot")?;
+    Some(match slot.as_str()? {
+        "head" => Equip::Head,
+        "chest" => Equip::Chest,
+        "legs" => Equip::Legs,
+        "feet" => Equip::Feet,
+        "offhand" => Equip::OffHand,
+        _ => return None,
+    })
+}
+
+fn swappable(components: &Value) -> bool {
+    components.get("minecraft:equippable").is_some_and(|e| {
+        // The reports leave out the default.
+        e.get("swappable").and_then(Value::as_bool).unwrap_or(true)
+    })
+}
+
+fn tool(components: &Value, blocks: &Tags) -> anyhow::Result<Option<Tool>> {
+    let Some(tool) = components.get("minecraft:tool") else {
+        return Ok(None);
+    };
+    let rules = tool.get("rules").and_then(Value::as_array);
+    let rules = rules
+        .context("a tool has no rules")?
+        .iter()
+        .map(|rule| {
+            Ok(ToolRule {
+                blocks: blocks.expand(rule.get("blocks").context("a rule has no blocks")?)?,
+                speed: speed(rule.get("speed")),
+                correct: rule.get("correct_for_drops").and_then(Value::as_bool),
+            })
+        })
+        .collect::<anyhow::Result<_>>()?;
+    Ok(Some(Tool {
+        rules,
+        default_speed: speed(tool.get("default_mining_speed")).unwrap_or(1.0),
+        damage_per_block: number(tool.get("damage_per_block")).unwrap_or(1),
+    }))
+}
+
+fn fuel(components: &Value) -> u32 {
+    let time = components
+        .get("minecraft:cooking_fuel")
+        .and_then(|f| f.get("burn_time")?.as_str())
+        .and_then(|t| t.strip_prefix("minecraft:cooking/time_"));
+    time.and_then(|t| FUEL.iter().find(|f| f.0 == t))
+        .map_or(0, |f| f.1)
+}
+
+pub(super) fn load(
+    version: &Path,
+    ids: &BTreeMap<String, i32>,
+    blocks: &Tags,
+) -> anyhow::Result<ItemTable> {
+    let mut items = Vec::with_capacity(ids.len());
+    for (name, id) in ids {
+        let short = name.split_once(':').map_or(name.as_str(), |n| n.1);
+        let report = json(&version.join(format!("reports/items/{short}.json")))?;
+        let c = report
+            .get("components")
+            .with_context(|| format!("{name} has no components"))?;
+        let max_stack = number(c.get("minecraft:max_stack_size"))
+            .and_then(|n| u8::try_from(n).ok())
+            .unwrap_or(1);
+        let mut item = ItemKind::plain(name.clone(), *id, max_stack);
+        item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
+        item.equip = equip(c);
+        item.swappable = swappable(c);
+        item.glider = c.get("minecraft:glider").is_some();
+        item.tool = tool(c, blocks).with_context(|| name.clone())?;
+        item.fuel = fuel(c);
+        item.dye = dye(c);
+        item.remainder = REMAINDERS
+            .iter()
+            .find(|r| r.0 == name)
+            .map(|r| r.1.to_owned());
+        items.push(item);
+    }
+    Ok(ItemTable::new(items))
+}

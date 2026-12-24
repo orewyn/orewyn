@@ -1,6 +1,6 @@
 //! The block cases that vanilla recorded, each played on an instance of its own by a creative
-//! client. The cases and recordings are in `orewyn-vanilla/tests/blocks`; the recorder is
-//! `xtask/java/BlockOracle.java` ([ADR 0520](../../../../docs/adr/0520-block-cases-are-recorded-from-vanilla.md)).
+//! client. The cases and recordings are in `tests/vanilla/blocks`; the recorder is
+//! `crates/orewyn/java/BlockOracle.java` ([ADR 0520](../../../../docs/adr/0520-block-cases-are-recorded-from-vanilla.md)).
 //! A new case is one JSON file and its recording.
 
 mod case;
@@ -11,14 +11,14 @@ mod setup;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use orewyn_vanilla::worldgen::features::StateRegistry;
+use orewyn::vanilla::worldgen::features::StateRegistry;
 use tokio::task::JoinSet;
 
 /// Cases that run at once.
 const AT_ONCE: usize = 4;
 
 fn tests() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../orewyn-vanilla/tests/blocks")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/vanilla/blocks")
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

@@ -1,6 +1,6 @@
 # World rules
 
-Weather and sleeping are the module `orewyn_vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Game rules are `orewyn_world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The wiring of weather and sleeping into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
+Weather and sleeping are the module `orewyn::vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The wiring of weather and sleeping into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
 
 ## Game rules
 
@@ -46,7 +46,7 @@ The harm that the safe zone and the damage amount describe is kept and saved, an
 
 ## Where they are saved
 
-As vanilla 26.4.1 does, in gzip NBT `{data, DataVersion}` files, read and written by `orewyn_storage::anvil` ([ADR 0187](../adr/0187-world-rules-are-saved-as-vanilla-does.md)):
+As vanilla 26.4.1 does, in gzip NBT `{data, DataVersion}` files, read and written by `orewyn::storage::anvil` ([ADR 0187](../adr/0187-world-rules-are-saved-as-vanilla-does.md)):
 
 | State | File | One for each |
 |---|---|---|

@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-exclude = ["test/plugins", "fuzz"]
-members = ["crates/*", "xtask"]
+exclude = ["test/plugins", "test/fuzz"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "0.0.1"
@@ -81,8 +81,8 @@ xxhash-rust = "0.8"
 zstd = "0.14"
 
 # The lint set is part of the coding standards (docs/design/coding-standards.md,
-# ADR 0126). `cargo xtask check` denies every warning. orewyn-guest repeats this
-# table without `unsafe_code`, and `cargo xtask check` keeps the two equal.
+# ADR 0126). `cargo xtask check` denies every warning. orewyn-shared repeats this
+# table with `unsafe_code` denied, and `cargo xtask check` keeps the two equal.
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"

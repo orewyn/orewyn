@@ -8,18 +8,18 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn_testclient::protocol::generated::configuration::serverbound::CustomPayload;
-use orewyn_testclient::protocol::{Identifier, RestBytes};
-use orewyn_testclient::{KeptAlive, LoginOutcome, TestClient};
+use orewyn::tools::testclient::protocol::generated::configuration::serverbound::CustomPayload;
+use orewyn::tools::testclient::protocol::{Identifier, RestBytes};
+use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
 
-async fn logged_in(instance: &orewyn::Instance, name: &str) -> TestClient {
+async fn logged_in(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login(name, |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
     client
 }
 
-async fn in_play(instance: &orewyn::Instance, name: &str) -> TestClient {
+async fn in_play(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
     let mut client = logged_in(instance, name).await;
     let seen = client.configure(None).await.unwrap();
     assert_eq!(seen.disconnected, None);

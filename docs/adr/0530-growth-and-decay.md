@@ -8,7 +8,7 @@ Milestone 0.2.3 grows crops and trees, spreads grass and vines, decays leaves, m
 
 ## Decision
 
-- Each rule is a port of the `randomTick` and `tick` of a 26.4.1 class, in `orewyn_vanilla::blocks`, chosen by the class as the placement families are. The chances are vanilla's and the random numbers are not, so a case is compared by the set of outcomes that vanilla can give for one tick.
+- Each rule is a port of the `randomTick` and `tick` of a 26.4.1 class, in `orewyn::vanilla::blocks`, chosen by the class as the placement families are. The chances are vanilla's and the random numbers are not, so a case is compared by the set of outcomes that vanilla can give for one tick.
 - A block that grows or spreads answers with a change that names why (`grow` or `spread`), which plugins can cancel as a whole; a tree is one change. Ageing that only counts (cane, cactus and farmland moisture), decay and melting set blocks with no event.
 - Bone meal is a use of an item that `vanilla:blocks` answers. The bone meal is spent where vanilla spends it, also when its roll fails, and what grows is a `grow` change. It is kept where vanilla would only drop an item (a tall flower, a full flower bed), since dropped items are not built, and grass gets no flowers of its biome, since a provider learns the biome only as an ID. Bone meal in water that is not on a block (seagrass and coral on the sea floor) is not built.
 - A sapling runs the tree features of world generation on a copy of the 3 by 3 chunks around it, 64 blocks high, and sets what differs. Where a block of the tree would fall outside the running world, nothing changes.

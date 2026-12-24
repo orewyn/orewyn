@@ -10,11 +10,13 @@ use std::sync::Arc;
 use common::building::{assert_blocks, joined, place, providers, state, world};
 use common::logs;
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::TestClient;
-use orewyn_world::behaviour::{BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits};
-use orewyn_world::ticks::{Reaction, TickPriority, TickRandom};
+use orewyn::config::Config;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
+use orewyn_shared::world::behaviour::{
+    BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits,
+};
+use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 /// Ticks between placing a sponge and its change.
 const DELAY: u32 = 60;

@@ -12,7 +12,7 @@ use super::plugins::Dir;
 impl Dir {
     /// Writes a file into the folder of a plugin, such as its `config.toml`.
     pub fn file(self, id: &str, path: &str, text: &str) -> Self {
-        let id: orewyn_plugin::PluginId = id.parse().expect("test plugin ID is valid");
+        let id: orewyn::plugin::PluginId = id.parse().expect("test plugin ID is valid");
         let file = self.path.join(id.folder()).join(path);
         std::fs::create_dir_all(file.parent().expect("a file has a folder")).unwrap();
         std::fs::write(file, text).unwrap();

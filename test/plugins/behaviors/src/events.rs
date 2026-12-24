@@ -6,8 +6,8 @@ use alloc::format;
 use alloc::string::ToString;
 use alloc::vec;
 
-use orewyn_guest::logging_extension::exports::orewyn::plugin::entry::{TickInput, TickOutput};
-use orewyn_guest::logging_extension::orewyn::plugin::types::{
+use orewyn_shared::guest::logging_extension::exports::orewyn::plugin::entry::{TickInput, TickOutput};
+use orewyn_shared::guest::logging_extension::orewyn::plugin::types::{
     BatchDecisions, Body, Command, Decision, FieldResult, ItemDecisions, Op, RaiseEvent, Value,
     Verdict,
 };
