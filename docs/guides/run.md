@@ -63,7 +63,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. On an entity it does nothing yet.
 - A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes (which keep their contents when broken), crafting (also dyeing and other special recipes), stonecutter, cartography copies, furnaces, campfires and tools.
 - Dropped items: the drop key and throwing from a screen, containers spill what they held, items merge, are picked up and despawn after 5 minutes (not yet saved over a stop). Furnaces pay their experience as orbs. A block broken in survival drops its vanilla loot (ores give no experience yet; a block that water washes away or a decayed leaf drops nothing).
-- The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava and portals ([worlds](../design/worlds.md#sounds-and-block-effects)).
+- The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava, portals, buckets, bone meal and plants that break by themselves ([worlds](../design/worlds.md#sounds-and-block-effects)).
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
 - A world border for each dimension, which players see and cannot cross or build beyond (`worldborder`, [commands](commands.md#world-border)). It does no harm yet.
 - Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.

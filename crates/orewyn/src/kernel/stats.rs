@@ -61,6 +61,7 @@ pub struct KernelStats {
     inspector: Mutex<Option<Arc<Inspector>>>,
     pace: crate::kernel::pace::Pace,
     stop: tokio::sync::Notify,
+    pub(crate) saves: crate::kernel::save_health::SaveStats,
 }
 
 impl KernelStats {
@@ -200,6 +201,12 @@ impl KernelStats {
     #[must_use]
     pub fn inspector(&self) -> Option<Arc<Inspector>> {
         self.inspector.lock().ok().and_then(|i| i.clone())
+    }
+
+    /// What is known about saves.
+    #[must_use]
+    pub const fn saves(&self) -> &crate::kernel::save_health::SaveStats {
+        &self.saves
     }
 
     /// The controls of a test harness over the tick loop.

@@ -43,7 +43,7 @@ pub(super) fn give(st: &mut State, by: Source, i: &Invocation) {
         }
         st.show_window(player);
         let to = st.player_name(player);
-        st.reply(by, &format!("Gave {count} {} to {to}", kind.name));
+        st.success(by, &format!("Gave {count} {} to {to}", kind.name));
     }
 }
 
@@ -60,6 +60,6 @@ pub(super) fn clear(st: &mut State, by: Source, i: &Invocation) {
         let taken = st.take_items(player, item, most);
         st.show_window(player);
         let name = st.player_name(player);
-        st.reply(by, &format!("Removed {taken} item(s) from player {name}"));
+        st.success(by, &format!("Removed {taken} item(s) from player {name}"));
     }
 }

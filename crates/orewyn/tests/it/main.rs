@@ -22,6 +22,7 @@ mod chat;
 mod chunk_cost;
 mod chunks;
 mod cluster_certs;
+mod command_feedback;
 mod commands;
 mod commands_block_data;
 mod commands_blocks;
@@ -129,8 +130,10 @@ mod replay;
 mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
+mod save_failures;
 mod shutdown;
 mod sounds;
+mod sounds_items;
 mod status;
 mod storage;
 #[path = "upgrade_world/support.rs"]

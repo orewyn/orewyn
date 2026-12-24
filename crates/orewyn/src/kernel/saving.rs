@@ -27,7 +27,7 @@ impl State {
         }
     }
 
-    fn save_player(&self, uuid: Uuid, entity: EntityId) {
+    fn save_player(&mut self, uuid: Uuid, entity: EntityId) {
         let Some(store) = self.player_settings.store.as_ref() else {
             return;
         };
@@ -49,24 +49,29 @@ impl State {
         };
         if let Err(e) = store.save(uuid, &saved) {
             tracing::error!(%uuid, "cannot save the player data: {e}");
+            self.health.players.insert(uuid);
+            self.save_failed(1);
+        } else {
+            self.health.players.remove(&uuid);
         }
     }
 
     /// Saves one player, if online.
-    pub(crate) fn save_uuid(&self, uuid: Uuid) {
+    pub(crate) fn save_uuid(&mut self, uuid: Uuid) {
         if let Some(&entity) = self.players.get(&uuid) {
             self.save_player(uuid, entity);
         }
     }
 
     /// Saves every player who is online.
-    pub(crate) fn save_players(&self) {
-        for (&uuid, &entity) in &self.players {
+    pub(crate) fn save_players(&mut self) {
+        let online: Vec<_> = self.players.iter().map(|(&u, &e)| (u, e)).collect();
+        for (uuid, entity) in online {
             self.save_player(uuid, entity);
         }
     }
 
-    pub(crate) fn autosave_players(&self) {
+    pub(crate) fn autosave_players(&mut self) {
         if self.tick.is_multiple_of(AUTOSAVE) {
             self.save_players();
         }
