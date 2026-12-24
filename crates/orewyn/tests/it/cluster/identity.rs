@@ -151,6 +151,7 @@ async fn a_replayed_expired_or_altered_identity_is_refused() {
             session,
             uuid,
             connection: connection(),
+            properties: Vec::new(),
         };
         proxy.send(&join(session)).await;
         if session == 9 {
