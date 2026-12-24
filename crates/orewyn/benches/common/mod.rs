@@ -87,13 +87,20 @@ pub fn one_world() -> WorldSet {
     }
 }
 
+/// Room for the players of the benchmark.
+fn busy_commands() -> orewyn::kernel::CommandEnv {
+    let commands = orewyn::kernel::CommandEnv::default();
+    let max = orewyn::model::Setting::MaxPlayers(20_000);
+    commands.access.live().set(max);
+    commands
+}
+
 pub fn pipeline(
     reload: orewyn::config::ReloadSettings,
     events: &orewyn::config::EventSettings,
 ) -> PipelineSettings<'_> {
     PipelineSettings {
         services: std::sync::Arc::default(),
-        max_players: 20_000,
         events,
         regions: orewyn::config::RegionSettings::default(),
         reload,
@@ -102,7 +109,7 @@ pub fn pipeline(
         chunk_worlds: std::collections::BTreeMap::new(),
         templates: orewyn::kernel::TemplateWorlds::default(),
         generators: Vec::new(),
-        commands: orewyn::kernel::CommandEnv::default(),
+        commands: busy_commands(),
         players: orewyn::kernel::PlayerSettings::default(),
         loot: None,
         path_report: PathBuf::new(),

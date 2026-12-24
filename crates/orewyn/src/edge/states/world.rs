@@ -72,8 +72,10 @@ pub(crate) async fn join(
         player_id: entity_id,
         hardcore: false,
         levels: PrefixedVec::new(names).map_err(|_| setup(&"levels"))?,
-        max_players: VarInt(i32::try_from(ctx.settings.max_players).unwrap_or(i32::MAX)),
-        chunk_radius: VarInt(i32::try_from(ctx.settings.view_distance).unwrap_or(2)),
+        max_players: VarInt(
+            i32::try_from(ctx.settings.access.live().max_players()).unwrap_or(i32::MAX),
+        ),
+        chunk_radius: VarInt(i32::try_from(ctx.view_distance()).unwrap_or(2)),
         simulation_distance: VarInt(i32::try_from(ctx.settings.simulation_distance).unwrap_or(2)),
         reduced_debug_info: false,
         show_death_screen: true,

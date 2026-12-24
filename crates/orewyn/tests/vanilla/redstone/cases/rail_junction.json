@@ -1,0 +1,32 @@
+{
+"ticks": 17,
+"blocks": [
+ {"at": [0, 100, 0], "state": "minecraft:stone", "count": 6},
+ {"at": [0, 100, 1], "state": "minecraft:stone", "count": 6},
+ {"at": [0, 100, 2], "state": "minecraft:stone", "count": 6},
+ {"at": [0, 100, 3], "state": "minecraft:stone", "count": 6},
+ {"at": [0, 100, 4], "state": "minecraft:stone", "count": 6},
+ {"at": [1, 101, 2], "state": "minecraft:rail"},
+ {"at": [3, 101, 2], "state": "minecraft:rail"},
+ {"at": [2, 101, 3], "state": "minecraft:rail"},
+ {"at": [2, 101, 2], "state": "minecraft:rail"},
+ {"at": [2, 101, 1], "state": "minecraft:lever[face=floor,facing=north]"}
+],
+"actions": [
+ {"tick": 1, "do": "use", "at": [2, 101, 1]},
+ {"tick": 3, "do": "use", "at": [2, 101, 1]},
+ {"tick": 5, "do": "use", "at": [2, 101, 1]},
+ {"tick": 7, "do": "set", "at": [2, 101, 1], "state": "minecraft:redstone_block"},
+ {"tick": 9, "do": "break", "at": [2, 101, 1]},
+ {"tick": 11, "do": "place", "at": [2, 101, 1], "state": "minecraft:rail"},
+ {"tick": 13, "do": "set", "at": [3, 101, 3], "state": "minecraft:redstone_torch"},
+ {"tick": 15, "do": "break", "at": [3, 101, 3]}
+],
+"watch": [
+ {"state": [1, 101, 2]},
+ {"state": [2, 101, 2]},
+ {"state": [3, 101, 2]},
+ {"state": [2, 101, 3]},
+ {"state": [2, 101, 1]}
+]
+}

@@ -44,7 +44,7 @@ impl State {
         let Some(held) = self.held_in(player, hand, hotbar) else {
             return;
         };
-        let armed = if held.kind.name == "minecraft:bow" {
+        let armed = if matches!(&*held.kind.name, "minecraft:bow" | "minecraft:crossbow") {
             mode == GameMode::Creative || self.inventory(player).arrow_slot().is_some()
         } else {
             // A trident that its throw would break stays in the hand.
@@ -77,6 +77,7 @@ impl State {
         let ticks = self.tick.saturating_sub(draw.since);
         match &*held.kind.name {
             "minecraft:bow" => self.release_bow(player, draw, ticks, look),
+            "minecraft:crossbow" => self.load_crossbow(player, draw, ticks),
             "minecraft:trident" => self.release_trident(player, draw, ticks, look),
             _ => {}
         }
@@ -101,6 +102,7 @@ impl State {
         let launch = Launch {
             kind: Thrown::Arrow,
             look,
+            inherits: true,
             speed: f64::from(power) * FULL_SPEED,
             metadata: vec![(FLAGS, MetadataValue::Byte(flags))],
             arrow: Some(Arrow {
@@ -109,6 +111,7 @@ impl State {
                 stuck_for: 0,
                 shakes: 0,
                 spent: false,
+                crossbow: false,
             }),
             sound: (1.0, shot_pitch, SoundCategory::Player),
         };

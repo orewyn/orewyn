@@ -34,7 +34,7 @@ pub(super) fn list(st: &mut State, by: &Source, _: &Invocation) {
     let message = format!(
         "There are {} of a max of {} players online: {}",
         names.len(),
-        st.cfg.max_players,
+        st.max_players(),
         names.join(", ")
     );
     st.answer(by, &message);

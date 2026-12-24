@@ -59,7 +59,7 @@ enabled = true
 
 Server lists and monitoring tools read the instance with the vanilla [Query protocol](https://minecraft.wiki/w/Query) over UDP: the MOTD, the default world, the game port, the version, and the players online with their names. The plugin list is empty. It has no password: **anyone who can reach the port can ask.** To open it to other machines, set `bind = "0.0.0.0"` and open the UDP port in the firewall.
 
-One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR 0700](../adr/0700-the-query-listener.md)). The answer takes the MOTD from `motd`; what a plugin changes in the server list does not show here.
+One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR 0700](../adr/0700-the-query-listener.md)). The answer takes the MOTD from `motd`, or from what the [management protocol](#management-protocol) set; what a plugin changes in the server list does not show here.
 
 ## Management protocol
 
@@ -100,6 +100,13 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 | `minecraft:server/stop` | Stops the instance, as the `stop` command does |
 | `minecraft:server/system_message` | Shows a `literal` or `translatable` message in the chat, or above the hotbar with `overlay`, to all players or to those in `receivingPlayers` |
 | `minecraft:serversettings/status_heartbeat_interval` | Reads the seconds between two status heartbeats; `/set` changes them until the instance stops |
+| `minecraft:serversettings/motd` | Reads the message of the day; `/set` changes it (at most 4096 bytes) |
+| `minecraft:serversettings/max_players` | Reads the player limit; `/set` changes it (0 to 2147483647) |
+| `minecraft:serversettings/use_allowlist` | Reads whether the whitelist is on; `/set` turns it on or off |
+| `minecraft:serversettings/accept_transfers` | Reads whether transferred players are accepted; `/set` changes it |
+| `minecraft:serversettings/view_distance` | Reads the view distance in chunks; `/set` changes it (2 to 32), also for players online |
+| `minecraft:gamerules` | Lists the game rules with their types and values |
+| `minecraft:gamerules/update` | Changes one game rule and returns it |
 | `minecraft:players` | Lists the players online |
 | `minecraft:players/kick` | Disconnects players, with a `literal` or `translatable` message |
 | `minecraft:allowlist` | The whitelist: get, and `/set`, `/add`, `/remove`, `/clear` |
@@ -109,7 +116,7 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 
 Each list method returns the list after the change. A change holds for the next login and is written to the vanilla list file, as when a command makes it. A ban of a player online, or of their address, disconnects them. `expires` is an ISO 8601 instant such as `2027-01-01T00:00:00Z`; without it a ban lasts until it is lifted.
 
-A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change. It also gets these under `minecraft:notification/server/`:
+A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change. It gets `minecraft:notification/gamerules/updated` when a game rule of the default world changes. It also gets these under `minecraft:notification/server/`:
 
 | Notification | When |
 |---|---|
@@ -126,7 +133,9 @@ Differences from vanilla:
 - `server/save` answers when everything is written, with or without `flush`, and answers `false` if something was not.
 - `server/system_message` refuses a `receivingPlayers` that is not a list of players, where vanilla sends to everyone, and a text of more than 32767 bytes.
 - `activity` is sent for logins in offline mode and behind a proxy too.
-- A new heartbeat interval is not written to the config file.
+- Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.
+- The game rules are those of the default world (`worlds.default`) and of the worlds that share its save. The protocol names no world, so the rules of other saves cannot be read or changed, and changing them sends no notification. Experimental rules are not listed.
+- On a game instance (`mode = "game"`), `motd`, `accept_transfers` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
 - `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.

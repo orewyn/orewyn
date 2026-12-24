@@ -38,6 +38,7 @@ mod kept;
 mod lifecycle;
 mod management;
 mod melee;
+mod minecart;
 mod movement;
 mod npcs;
 mod pace;

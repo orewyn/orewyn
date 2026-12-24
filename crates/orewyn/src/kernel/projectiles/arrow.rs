@@ -45,7 +45,7 @@ impl State {
         let name = if shot.kind == Thrown::Trident {
             "item.trident.hit_ground"
         } else {
-            "entity.arrow.hit"
+            hit_name(shot)
         };
         self.hit_sound(world, shot.flight.position, name, pitch(&mut random));
         if let Some(arrow) = &mut shot.arrow {
@@ -155,7 +155,7 @@ impl State {
         }
         let at = shot.flight.position;
         let mut random = self.arrow_random(id);
-        self.hit_sound(&world, at, "entity.arrow.hit", pitch(&mut random));
+        self.hit_sound(&world, at, hit_name(&shot), pitch(&mut random));
         // ponytail: a mob only takes the arrow, until mobs have health (issue 207).
         if !self.members.contains_key(&target) {
             return self.remove_entity(id);
@@ -188,6 +188,15 @@ impl State {
         shot.flight.velocity = shot.flight.velocity.map(|v| v * -0.2);
         shot.left_owner = true;
         self.keep_shot(id, shot);
+    }
+}
+
+/// What an arrow sounds like when it hits.
+fn hit_name(shot: &Shot) -> &'static str {
+    if shot.arrow.as_ref().is_some_and(|a| a.crossbow) {
+        "item.crossbow.hit"
+    } else {
+        "entity.arrow.hit"
     }
 }
 

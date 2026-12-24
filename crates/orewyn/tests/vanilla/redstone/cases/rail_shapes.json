@@ -1,0 +1,43 @@
+{
+"ticks": 14,
+"blocks": [
+ {"at": [0, 100, 0], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 1], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 2], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 3], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 4], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 5], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 6], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 7], "state": "minecraft:stone", "count": 8}
+],
+"actions": [
+ {"tick": 0, "do": "place", "at": [1, 101, 1], "state": "minecraft:rail"},
+ {"tick": 1, "do": "place", "at": [2, 101, 1], "state": "minecraft:rail"},
+ {"tick": 2, "do": "place", "at": [2, 101, 2], "state": "minecraft:rail"},
+ {"tick": 3, "do": "place", "at": [1, 101, 2], "state": "minecraft:rail"},
+ {"tick": 4, "do": "place", "at": [2, 101, 3], "state": "minecraft:rail"},
+ {"tick": 5, "do": "place", "at": [3, 101, 2], "state": "minecraft:rail"},
+ {"tick": 6, "do": "place", "at": [5, 101, 1], "state": "minecraft:rail"},
+ {"tick": 7, "do": "place", "at": [6, 101, 1], "state": "minecraft:rail"},
+ {"tick": 8, "do": "place", "at": [5, 101, 3], "state": "minecraft:rail"},
+ {"tick": 9, "do": "place", "at": [5, 101, 5], "state": "minecraft:rail"},
+ {"tick": 10, "do": "place", "at": [5, 101, 4], "state": "minecraft:rail"},
+ {"tick": 11, "do": "place", "at": [4, 101, 4], "state": "minecraft:rail"},
+ {"tick": 12, "do": "place", "at": [6, 101, 4], "state": "minecraft:rail"}
+],
+"watch": [
+ {"state": [1, 101, 1]},
+ {"state": [2, 101, 1]},
+ {"state": [2, 101, 2]},
+ {"state": [1, 101, 2]},
+ {"state": [2, 101, 3]},
+ {"state": [3, 101, 2]},
+ {"state": [5, 101, 1]},
+ {"state": [6, 101, 1]},
+ {"state": [5, 101, 3]},
+ {"state": [5, 101, 5]},
+ {"state": [5, 101, 4]},
+ {"state": [4, 101, 4]},
+ {"state": [6, 101, 4]}
+]
+}

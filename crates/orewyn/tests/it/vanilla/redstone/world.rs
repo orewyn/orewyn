@@ -11,6 +11,7 @@ use orewyn::kernel::{Providers, Settings};
 use orewyn::model::item::{ItemData, ItemKind, ItemTable};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
+use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn::vanilla::redstone::{RedstoneLive, Shape};
 use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_shared::world::{BlockRegistry, ChunkPos, Dimension, Formats, Strategy};
@@ -24,6 +25,7 @@ pub struct Vanilla {
     pub registry: BlockRegistry,
     pub states: StateRegistry,
     blocks: Arc<VanillaBlocks>,
+    physics: Arc<VanillaPhysics>,
     pub live: Arc<RedstoneLive>,
     /// The items that the cases name.
     pub items: ItemTable,
@@ -52,6 +54,8 @@ impl Vanilla {
     pub fn load() -> Self {
         let data = Path::new(DATA);
         let blocks = VanillaBlocks::load(data).unwrap();
+        let collision = std::fs::read_to_string(data.join("reports/collision.json")).unwrap();
+        let physics = VanillaPhysics::from_report(&collision, &registry()).unwrap();
         let live = Arc::new(RedstoneLive::new(&registry(), |state| {
             let (conductor, sturdy) = blocks.redstone_shape(state);
             Shape {
@@ -65,6 +69,7 @@ impl Vanilla {
             states: StateRegistry::load(data).unwrap(),
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
             live,
+            physics: Arc::new(physics),
             items: items(),
         }
     }
@@ -97,6 +102,7 @@ impl Vanilla {
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],
+            physics: Some(Arc::<VanillaPhysics>::clone(&self.physics)),
             ..Providers::default()
         };
         // Every block of a case, with a chunk around it for what reaches further.

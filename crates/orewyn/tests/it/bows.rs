@@ -1,5 +1,5 @@
 //! Players shoot arrows from bows and throw tridents, hit each other and pick them up again
-//! (issues #643 and #644).
+//! (issues #643, #644 and #675 for crossbows).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -125,5 +125,55 @@ async fn a_thrown_trident_is_picked_up_with_its_wear() {
         _ => None,
     });
     assert_eq!(back, Some(1), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// How many components beside the damage the first hotbar slot changed to last.
+fn charged(got: &[Seen]) -> Option<usize> {
+    got.iter().rev().find_map(|s| match s {
+        Seen::Screen(screen) => Some(screen.components.len()),
+        _ => None,
+    })
+}
+
+#[tokio::test]
+async fn a_loaded_crossbow_keeps_its_arrow_and_shoots_it_later() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    bob.move_to(6.5, 63.0, 0.5).await.unwrap();
+    instance.command("give Ann crossbow 1");
+    instance.command("give Ann arrow 1");
+    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    bob.others_for(Duration::from_millis(300)).await.unwrap();
+
+    ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 1)
+        .await
+        .unwrap();
+    ann.seen_for(Duration::from_millis(1600)).await.unwrap();
+    ann.dig(
+        PlayerActionKind::ReleaseUseItem,
+        [0, 0, 0],
+        BlockFace::Down,
+        0,
+    )
+    .await
+    .unwrap();
+    let loaded = seen(&mut ann, 600).await;
+    assert_eq!(charged(&loaded), Some(1), "{loaded:?}");
+
+    ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 2)
+        .await
+        .unwrap();
+    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let health = got.iter().find_map(|f| match f {
+        Fought::Health(h) => Some(*h),
+        _ => None,
+    });
+    // Speed 3.15 does 7, and a crossbow's arrow up to 5 more.
+    assert!(health.is_some_and(|h| (8.0..=13.0).contains(&h)), "{got:?}");
+    let empty = seen(&mut ann, 300).await;
+    assert_eq!(charged(&empty), Some(0), "{empty:?}");
     instance.shutdown().await;
 }

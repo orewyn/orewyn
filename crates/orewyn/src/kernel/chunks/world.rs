@@ -15,6 +15,7 @@ use super::settings::Settings;
 use super::template::Template;
 use super::tickets::{Shape, Wants};
 use crate::kernel::falling::Fallers;
+use crate::kernel::minecart::Carts;
 use crate::kernel::tick::pool::Pool;
 use crate::kernel::ticks::WorldTicks;
 
@@ -104,6 +105,8 @@ pub struct WorldChunks {
     pub(super) links: crate::kernel::portals::Links,
     /// The blocks in the air.
     pub(crate) falls: Fallers,
+    /// The minecarts.
+    pub(crate) carts: Carts,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
@@ -117,6 +120,8 @@ pub struct WorldChunks {
     pub(super) ran: u32,
     /// Saves that failed since they were last counted.
     pub(super) save_failures: u64,
+    /// Whether the view distance changed since the world loaded.
+    pub(super) view_changed: bool,
 }
 
 impl WorldChunks {
@@ -150,6 +155,7 @@ impl WorldChunks {
             ticks: WorldTicks::default(),
             links: crate::kernel::portals::Links::default(),
             falls: Fallers::default(),
+            carts: Carts::default(),
             placed: BTreeSet::new(),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
@@ -157,6 +163,7 @@ impl WorldChunks {
             counted: None,
             ran: 0,
             save_failures: 0,
+            view_changed: false,
         };
         world.find_random_states();
         world.find_circuit_states();
@@ -179,12 +186,6 @@ impl WorldChunks {
     #[must_use]
     pub fn get(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
         self.entries.get(&pos)?.chunk.clone()
-    }
-
-    /// The chunks around a player that it holds tickets for.
-    #[must_use]
-    pub fn view_distance(&self) -> u32 {
-        self.settings.view_distance
     }
 
     /// How many chunks are in memory.
@@ -228,6 +229,7 @@ impl WorldChunks {
             self.open_ticks(pos);
             self.open_moving(pos);
             self.open_falls(pos);
+            self.open_carts(pos);
             self.open_placed(pos);
             self.open_circuits(pos);
         }
