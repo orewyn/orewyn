@@ -101,6 +101,9 @@ impl State {
         };
         for (half, &block) in at.iter().enumerate() {
             let first = half * usize::from(size);
+            // A structure container gets its loot before a plugin changes it, as before a
+            // player does.
+            self.unpack_loot(world, block, kind);
             let old = before
                 .blocks
                 .entry((world.to_owned(), block))

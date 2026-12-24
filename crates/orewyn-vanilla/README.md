@@ -225,10 +225,9 @@ The target of twice Java is met only by one of the four. A roll allocates only f
 Not built yet; each waits for a milestone that is not finished:
 
 - Block drops and entity drops in the kernel (0.2.2 inventories, 0.3.x mobs), and moving the fixed drop, barter and trade lists to tables.
-- Chest loot: keep `LootTable` and `LootTableSeed` of generated chests (0.1.5) and fill on first open with `fill`.
 - Fishing (0.3.0), with `in_open_water` and luck.
 - Saving the random sequences in the world.
-- A `loot` scenario in `bench/` once the kernel rolls tables.
+- A `loot` scenario in `bench/`.
 - Conditions and functions that no vanilla 26.4.1 table uses (time and weather checks, lore, attributes and so on) are load errors; datapacks are out of scope.
 - The number providers that `orewyn_vanilla::worldgen::features` also reads are not shared yet: that module is being rewritten.
 

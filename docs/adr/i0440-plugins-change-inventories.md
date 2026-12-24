@@ -13,6 +13,7 @@ A kit, a shop or a reward needs a plugin to read and write what players carry an
 - `give`, `take` and the clears are relative and always apply.
 - `set` and `set-container` write a slot only while it still holds what the plugin was shown when it called: the published copy that its reads answer from. What earlier calls of plugins did in the same tick does not count, so the last call wins between plugins.
 - Player reads and container reads follow every click; other changes to a container are read from the next tick.
+- A structure container that nobody has opened reads as empty; a write to it fills it with its loot first, so the write does not lose to the loot later.
 - The slots are those of the client's inventory window, 5 to 45. The crafting grid, the cursor and the ender chest are not readable.
 
 ## The security questions
