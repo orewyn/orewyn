@@ -9,11 +9,21 @@
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 
+/// Where an instance of [`start`] keeps its user cache, unless its TOML names a
+/// file. The default is relative, so it would land in the checkout.
+pub fn user_cache() -> String {
+    let dir = env!("CARGO_TARGET_TMPDIR");
+    format!("{dir}/usercache-{}.json", std::process::id())
+}
+
 /// Starts an instance on 127.0.0.1 with a free port and the given TOML
 /// on top of the defaults.
 pub async fn start(toml: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let mut text = format!("bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{toml}");
+    if !toml.contains("user-cache-file") {
+        text.insert_str(0, &format!("user-cache-file = {:?}\n", user_cache()));
+    }
     if !text.contains("[worlds.\"") {
         // The default world is vanilla; these tests want the void.
         text.push_str("\n[worlds.\"orewyn:world\"]\n");
