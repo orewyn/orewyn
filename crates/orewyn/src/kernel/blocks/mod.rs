@@ -19,6 +19,7 @@ mod entities;
 mod flush;
 mod game_master;
 mod held;
+mod loot;
 pub mod neighbors;
 mod place;
 pub(crate) mod react;

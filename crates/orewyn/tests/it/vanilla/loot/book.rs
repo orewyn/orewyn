@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use orewyn::vanilla::loot::Book;
-use orewyn_shared::world::loot::LootBook;
+use orewyn_shared::world::loot::{BlockLoot, LootBook, LootStack};
 
 const DIRT: &str = "minecraft:blocks/dirt";
 
@@ -105,4 +105,29 @@ fn a_table_that_asks_for_billions_of_rolls_or_items_is_cut_off() {
     book.set("a:one", "test:many", table).unwrap();
     let lines = book.roll("test:many", 1).unwrap();
     assert!(lines.lines().count() <= 4096 * 64, "{}", lines.len());
+}
+
+#[test]
+fn a_block_gives_its_own_drop_to_silk_touch() {
+    let Some(book) = book() else { return };
+    let drops = |components: &str| {
+        let tool = LootStack {
+            item: "minecraft:netherite_pickaxe".to_owned(),
+            count: 1,
+            components: components.to_owned(),
+        };
+        let loot = BlockLoot {
+            world: "w",
+            world_seed: 1,
+            block: "minecraft:stone",
+            properties: &[],
+            tool: Some(&tool),
+            by_player: true,
+        };
+        let drops = book.block_drops(loot).unwrap();
+        drops.into_iter().map(|s| s.item).collect::<Vec<_>>()
+    };
+    assert_eq!(drops("{}"), ["minecraft:cobblestone"]);
+    let silk = r#"{"minecraft:enchantments":{"minecraft:silk_touch":1}}"#;
+    assert_eq!(drops(silk), ["minecraft:stone"]);
 }

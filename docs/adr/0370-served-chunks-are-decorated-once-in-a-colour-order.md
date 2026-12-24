@@ -1,6 +1,6 @@
 # 0370. Served chunks are decorated once, in a colour order
 
-Status: accepted
+Status: accepted (its dev build optimisation is changed by [ADR i555](i0555-dev-builds-are-not-optimised.md))
 
 ## Context
 

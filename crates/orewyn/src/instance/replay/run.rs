@@ -206,7 +206,8 @@ pub fn run(
     for record in &file.ticks {
         for input in &record.inputs {
             let fed = headless.link.feed(input.clone());
-            if matches!(fed, Fed::Commands(_)) {
+            // A dropped login answer would read as an edge that stopped waiting.
+            if matches!(fed, Fed::Commands(_) | Fed::Login(_)) {
                 kept.push(fed);
             }
         }

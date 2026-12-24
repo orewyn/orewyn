@@ -32,7 +32,7 @@ impl Growth for Leaves {
     }
 
     fn random(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        // Vanilla drops the loot of the leaves; drops come with item entities (0.3.1).
+        // ponytail: vanilla drops the loot of the leaves. Upgrade path: list removed blocks of ticks.
         set(vec![(cx.pos, cx.w.data.air)])
     }
 
