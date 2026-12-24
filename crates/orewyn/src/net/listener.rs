@@ -1,5 +1,7 @@
 //! The TCP listener and its connection limits.
 
+mod incoming;
+
 use std::collections::BTreeMap;
 use std::io;
 use std::net::{IpAddr, SocketAddr};
@@ -7,7 +9,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::net::TcpListener;
 
-use crate::net::connection::{Connection, ConnectionConfig};
+use crate::net::connection::ConnectionConfig;
+
+pub use incoming::Incoming;
 
 /// Connection limits.
 #[derive(Debug, Clone, Copy)]
@@ -40,12 +44,14 @@ pub struct Listener {
     counts: Arc<Mutex<Counts>>,
     limits: Limits,
     config: ConnectionConfig,
+    balancers: Arc<[(IpAddr, u8)]>,
 }
 
 /// Holds a connection's place in the counts until it is dropped.
 pub struct Permit {
     counts: Arc<Mutex<Counts>>,
-    address: IpAddr,
+    /// The client's address, once it is known.
+    address: Option<IpAddr>,
 }
 
 impl Listener {
@@ -64,7 +70,17 @@ impl Listener {
             counts: Arc::default(),
             limits,
             config,
+            balancers: Arc::default(),
         })
+    }
+
+    /// Takes connections only from these networks, as `(base, prefix)`, and
+    /// reads the client's address from the PROXY protocol header that each one
+    /// starts with. None turns this off.
+    #[must_use]
+    pub fn behind(mut self, balancers: &[(IpAddr, u8)]) -> Self {
+        self.balancers = balancers.into();
+        self
     }
 
     /// The bound address (useful with port 0).
@@ -76,39 +92,42 @@ impl Listener {
         self.inner.local_addr()
     }
 
-    /// Waits for the next connection. A connection over a limit is still
-    /// returned, with [`Admission::Refused`], so the caller can tell the
-    /// client why before closing it. Cancel-safe.
+    /// Waits for the next connection and gives it a place in the total.
+    /// [`Incoming::open`] learns who it is from. Cancel-safe.
     ///
     /// # Errors
     ///
     /// Fails if accepting fails.
-    pub async fn accept(&self) -> io::Result<(Connection, Permit, Admission)> {
+    pub async fn accept(&self) -> io::Result<Incoming> {
         let (stream, peer) = self.inner.accept().await?;
-        let address = peer.ip();
         let mut counts = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
-        let from_address = counts.by_address.get(&address).copied().unwrap_or(0);
-        let admission = if counts.total >= self.limits.max_connections {
-            Admission::Refused("The server is full of connections. Try again later.")
-        } else if from_address >= self.limits.max_per_address {
-            Admission::Refused("Too many connections from your address.")
-        } else {
-            Admission::Accepted
-        };
+        let full = counts.total >= self.limits.max_connections;
         counts.total = counts.total.saturating_add(1);
-        counts
-            .by_address
-            .insert(address, from_address.saturating_add(1));
         drop(counts);
-        let permit = Permit {
-            counts: Arc::clone(&self.counts),
-            address,
-        };
-        Ok((
-            Connection::new(stream, peer, self.config),
-            permit,
-            admission,
-        ))
+        Ok(Incoming {
+            stream,
+            peer,
+            permit: Permit {
+                counts: Arc::clone(&self.counts),
+                address: None,
+            },
+            full,
+            max_per_address: self.limits.max_per_address,
+            config: self.config,
+            balancers: Arc::clone(&self.balancers),
+        })
+    }
+}
+
+impl Permit {
+    /// Counts the connection for `address`; whether that is within its share.
+    fn claim(&mut self, address: IpAddr, max: usize) -> bool {
+        let mut counts = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
+        let held = counts.by_address.entry(address).or_default();
+        let within = *held < max;
+        *held = held.saturating_add(1);
+        self.address = Some(address);
+        within
     }
 }
 
@@ -116,10 +135,11 @@ impl Drop for Permit {
     fn drop(&mut self) {
         let mut counts = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
         counts.total = counts.total.saturating_sub(1);
-        if let Some(n) = counts.by_address.get_mut(&self.address) {
+        let Some(address) = self.address else { return };
+        if let Some(n) = counts.by_address.get_mut(&address) {
             *n = n.saturating_sub(1);
             if *n == 0 {
-                counts.by_address.remove(&self.address);
+                counts.by_address.remove(&address);
             }
         }
     }

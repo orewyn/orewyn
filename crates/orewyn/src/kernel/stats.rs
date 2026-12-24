@@ -62,6 +62,7 @@ pub struct KernelStats {
     pace: crate::kernel::pace::Pace,
     stop: tokio::sync::Notify,
     pub(crate) saves: crate::kernel::save_health::SaveStats,
+    pub(crate) liveness: crate::kernel::liveness::Liveness,
 }
 
 impl KernelStats {

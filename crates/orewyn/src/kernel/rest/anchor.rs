@@ -3,7 +3,7 @@
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;
 
-use crate::model::{GameMode, RespawnPoint};
+use crate::model::{GameMode, NamedSound, PlayerCommand, RespawnPoint, SoundCategory, SoundFrom};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -25,6 +25,7 @@ impl State {
         let held = self.hotbar_item(player, hotbar);
         if held.as_deref() == Some("minecraft:glowstone") && charges < FULL {
             self.set_property(&world, pos, "charges", &(charges + 1).to_string());
+            self.sound_of_anchor(&world, pos, "charge");
             if self.game_mode(player) != GameMode::Creative {
                 self.inventory(player).use_one(hotbar);
                 self.show_window(player);
@@ -46,12 +47,37 @@ impl State {
                 yaw,
                 forced: false,
             };
-            self.set_respawn_point(player, point);
+            self.ask_respawn_point(player, point);
         } else {
             self.remove_block(&world, pos);
             self.blast(&world, pos);
         }
         true
+    }
+
+    /// The sound `block.respawn_anchor.<what>` for everyone near.
+    pub(super) fn sound_of_anchor(&mut self, world: &str, pos: Pos, what: &str) {
+        let at = pos.map(|v| f64::from(v) + 0.5);
+        let sound = self.anchor_sound(what);
+        self.play_named(world, at, &sound);
+    }
+
+    /// The sound of an anchor that spends a charge, for the player who comes back at it.
+    pub(crate) fn hear_depleted(&mut self, player: EntityId, pos: Pos) {
+        let at = pos.map(|v| f64::from(v) + 0.5);
+        let sound = self.anchor_sound("deplete");
+        let command = PlayerCommand::Sound(SoundFrom::Place(at), sound);
+        self.send_command(player, command);
+    }
+
+    fn anchor_sound(&self, what: &str) -> NamedSound {
+        NamedSound {
+            name: format!("minecraft:block.respawn_anchor.{what}"),
+            category: SoundCategory::Block,
+            volume: 1.0,
+            pitch: 1.0,
+            seed: self.tick.cast_signed(),
+        }
     }
 
     pub(super) fn charges(&self, world: &str, pos: Pos) -> u8 {

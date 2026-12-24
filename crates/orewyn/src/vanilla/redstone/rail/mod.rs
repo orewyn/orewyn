@@ -5,19 +5,13 @@ mod power;
 mod shape;
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::behaviour::TouchBox;
+use orewyn_shared::world::behaviour::DETECTOR;
 
 pub(crate) use shape::RailShape;
 
 use crate::vanilla::redstone::state::{Info, Kind, Prop};
 use crate::vanilla::redstone::{
     BlockId, Direction, Entities, Flags, Host, Redstone, Support, TickPriority, offset,
-};
-
-/// Where a minecart presses a detector rail (`getSearchBB`).
-const DETECTOR: TouchBox = TouchBox {
-    min: [0.2, 0.0, 0.2],
-    max: [0.8, 0.8, 0.8],
 };
 
 /// How long a detector rail waits before it looks for a cart again.
@@ -102,6 +96,7 @@ impl Redstone {
         if pressed {
             h.schedule_tick(pos, i.block, DETECTOR_TICKS, TickPriority::Normal);
         }
+        h.output_changed(pos);
     }
 
     pub(crate) fn detector_tick<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {

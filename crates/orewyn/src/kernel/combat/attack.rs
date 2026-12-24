@@ -101,9 +101,12 @@ impl AttackState<'_> {
 fn enchanted(data: &CombatData, on: &[Enchantment], target: &Living, damage: f32) -> f32 {
     let traits = target.traits;
     on.iter().fold(damage, |sum, &e| {
-        sum + data
-            .enchantments
-            .damage(e, traits.sensitive_to_smite, traits.sensitive_to_bane)
+        sum + data.enchantments.damage(
+            e,
+            traits.sensitive_to_smite,
+            traits.sensitive_to_bane,
+            traits.sensitive_to_impaling,
+        )
     })
 }
 

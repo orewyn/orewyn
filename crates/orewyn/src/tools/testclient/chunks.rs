@@ -7,8 +7,9 @@ mod decode;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use crate::protocol::PrefixedBytes;
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::ChunkBatchReceived;
+use crate::protocol::generated::play::serverbound::{ChunkBatchReceived, CookieResponse};
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension, SectionLight};
 
 use crate::tools::testclient::client::TestClient;
@@ -101,6 +102,21 @@ impl TestClient {
             }
             Clientbound::SetChunkCacheCenter(c) => self.view.center = Some((c.x.0, c.z.0)),
             Clientbound::SetChunkCacheRadius(r) => self.view.radius = Some(r.radius.0),
+            // As a vanilla client: it keeps what it is given and gives it back when asked.
+            Clientbound::StoreCookie(c) => {
+                let data = c.payload.to_vec();
+                self.cookies.insert(c.key.to_string(), data);
+            }
+            Clientbound::CookieRequest(c) => {
+                let payload = self.cookies.get(&c.key.to_string()).cloned();
+                let payload = payload
+                    .map(PrefixedBytes::new)
+                    .transpose()
+                    .map_err(|e| ClientError::Unexpected(e.to_string()))?;
+                let key = c.key.clone();
+                // As the batch answer below: a failed answer must not hide what follows.
+                let _ = self.send_packet(&CookieResponse { key, payload }).await;
+            }
             Clientbound::Login(l) => {
                 self.entity_id = Some(l.player_id);
                 self.view.radius = Some(l.chunk_radius.0);

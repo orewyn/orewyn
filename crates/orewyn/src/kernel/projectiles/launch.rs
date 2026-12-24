@@ -187,7 +187,7 @@ fn throw_pitch(random: &mut TickRandom) -> f32 {
 
 impl State {
     /// How high the eyes of a player are over its feet.
-    fn eyes_of(&self, player: EntityId) -> f64 {
+    pub(super) fn eyes_of(&self, player: EntityId) -> f64 {
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
         if sneaking { 1.27 } else { 1.62 }
     }

@@ -18,7 +18,7 @@ pub(super) enum Source {
     Player(Uuid, Stance),
     Npc(Uuid, Npc),
     Fall(Uuid, u32),
-    Cart(Uuid, Vec<Metadata>),
+    Cart(Uuid, &'static str, Vec<Metadata>),
     Tnt(Uuid, u16),
     Entity,
     /// A placed entity of the chunk at this position, by UUID.
@@ -68,9 +68,9 @@ impl State {
                     },
                 )
             }
-            Source::Cart(uuid, metadata) => {
+            Source::Cart(uuid, kind, metadata) => {
                 let look = EntityLook::Object {
-                    kind: EntityKind::by_name("minecart")?.0,
+                    kind: EntityKind::by_name(kind.strip_prefix("minecraft:")?)?.0,
                     data: 0,
                     metadata: metadata.clone(),
                 };

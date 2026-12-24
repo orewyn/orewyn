@@ -3,6 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
@@ -21,6 +22,7 @@ use super::player::{
 };
 use super::portal::PlayerPortal;
 use super::recipe::RecipeLoad;
+use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.
@@ -74,6 +76,12 @@ pub enum Raised {
     PlayerCommand(PlayerCommand),
     /// `orewyn:player/portal`.
     PlayerPortal(PlayerPortal),
+    /// `orewyn:player/sleep`.
+    PlayerSleep(PlayerSleep),
+    /// `orewyn:player/wake`.
+    PlayerWake(PlayerWake),
+    /// `orewyn:player/respawn-point`.
+    PlayerRespawnPoint(PlayerRespawnPoint),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.
@@ -86,6 +94,10 @@ pub enum Raised {
     LootLoad(LootLoad),
     /// `orewyn:recipe/load`.
     RecipeLoad(RecipeLoad),
+    /// `orewyn:advancement/load`.
+    AdvancementLoad(AdvancementLoad),
+    /// `orewyn:advancement/reward`.
+    AdvancementReward(AdvancementReward),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

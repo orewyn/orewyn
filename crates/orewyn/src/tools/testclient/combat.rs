@@ -3,9 +3,11 @@
 use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, KeepAlive};
-use crate::protocol::generated::types::{ClientCommandAction, Difficulty, EntityDataValue};
-use crate::protocol::{Nbt, TextComponent, VarInt};
+use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, Interact, KeepAlive};
+use crate::protocol::generated::types::{
+    ClientCommandAction, Difficulty, EntityDataValue, InteractionHand,
+};
+use crate::protocol::{LpVec3, Nbt, TextComponent, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -78,18 +80,24 @@ fn translated(text: &TextComponent) -> Option<String> {
         return None;
     };
     let key = c.get("translate").and_then(Nbt::as_str)?;
-    let args: Vec<&str> = match c.get("with") {
-        Some(Nbt::List(list)) => list
-            .items()
-            .iter()
-            .filter_map(|n| match n {
-                Nbt::Compound(c) => c.get("text").and_then(Nbt::as_str),
-                other => other.as_str(),
-            })
-            .collect(),
+    let args: Vec<String> = match c.get("with") {
+        Some(Nbt::List(list)) => list.items().iter().filter_map(argument).collect(),
         _ => Vec::new(),
     };
     Some(format!("{key}({})", args.join(",")))
+}
+
+/// One argument of a translation: its text, or the translation that it is.
+fn argument(n: &Nbt) -> Option<String> {
+    let Nbt::Compound(c) = n else {
+        return n.as_str().map(str::to_owned);
+    };
+    match c.get("text").and_then(Nbt::as_str) {
+        Some(text) => Some(text.to_owned()),
+        None => TextComponent::from_nbt(n.clone())
+            .ok()
+            .and_then(|t| translated(&t)),
+    }
 }
 
 fn fought(packet: &Clientbound) -> Option<Fought> {
@@ -149,6 +157,25 @@ impl TestClient {
         })
         .await?;
         self.swing().await
+    }
+
+    /// Uses an entity with a hand, as a right click on it does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn use_entity(
+        &mut self,
+        entity: i32,
+        hand: InteractionHand,
+    ) -> Result<(), ClientError> {
+        self.send_packet(&Interact {
+            entity: VarInt(entity),
+            hand,
+            location: LpVec3::default(),
+            secondary_action: false,
+        })
+        .await
     }
 
     /// Presses the button of the death screen.

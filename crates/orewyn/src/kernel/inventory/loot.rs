@@ -1,10 +1,11 @@
 //! Filling a container from its loot table, the first time that a player opens it.
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::loot::ContainerLoot;
+use orewyn_shared::world::loot::{ContainerLoot, LootBook};
 
 use super::container::Kind;
 use crate::kernel::tick::State;
+use crate::model::item::{ContainerData, ContainerFormat, ItemTable};
 
 impl State {
     /// `RandomizableContainer.unpackLootTable`: a block entity with a `LootTable` gets its
@@ -18,32 +19,51 @@ impl State {
         ) else {
             return None;
         };
-        let world_seed = chunks.seed();
         let (table, seed, rest) = chunks.block_entity(pos).and_then(|n| format.take_loot(n))?;
-        let items = &self.inventories.data.table;
-        let mut data = format.read(items, &rest);
-        let free = (0..usize::from(size))
-            .filter(|slot| data.items.iter().all(|(at, _)| usize::from(*at) != *slot))
-            .collect();
+        let mut data = format.read(&self.inventories.data.table, &rest);
         let loot = ContainerLoot {
             world,
-            world_seed,
+            world_seed: chunks.seed(),
             table: &table,
             seed,
         };
-        let filled = match book.fill(loot, free) {
-            Ok(filled) => filled,
-            Err(why) => {
-                tracing::warn!(%table, "a container has no loot: {why}");
-                return None;
-            }
-        };
-        data.items.extend(filled.into_iter().filter_map(|(at, s)| {
-            let stack = format.loot_stack(items, &s.item, s.count, &s.components)?;
-            Some((u8::try_from(at).ok()?, stack))
-        }));
+        fill(
+            &*book,
+            &*format,
+            &self.inventories.data.table,
+            loot,
+            size,
+            &mut data,
+        )?;
         chunks.set_block_entity(pos, rest);
         self.write_container(world, pos, kind, &data);
         Some(table)
     }
+}
+
+/// Adds the loot to the free slots of `data`. `None` if the table could not be rolled.
+pub(super) fn fill(
+    book: &dyn LootBook,
+    format: &dyn ContainerFormat,
+    items: &ItemTable,
+    loot: ContainerLoot<'_>,
+    size: u8,
+    data: &mut ContainerData,
+) -> Option<()> {
+    let free = (0..usize::from(size))
+        .filter(|slot| data.items.iter().all(|(at, _)| usize::from(*at) != *slot))
+        .collect();
+    let table = loot.table.to_owned();
+    let filled = match book.fill(loot, free) {
+        Ok(filled) => filled,
+        Err(why) => {
+            tracing::warn!(%table, "a container has no loot: {why}");
+            return None;
+        }
+    };
+    data.items.extend(filled.into_iter().filter_map(|(at, s)| {
+        let stack = format.loot_stack(items, &s.item, s.count, &s.components)?;
+        Some((u8::try_from(at).ok()?, stack))
+    }));
+    Some(())
 }

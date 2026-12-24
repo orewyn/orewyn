@@ -9,7 +9,6 @@ use uuid::Uuid;
 use super::combat::Hurt;
 use super::waypoint::WaypointChange;
 
-use crate::model::client::GameMode;
 use crate::model::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
 use crate::model::interaction::Hand;
 use crate::model::item::ItemStack;
@@ -38,6 +37,9 @@ pub struct Stance {
     /// What status effects show on it.
     #[serde(default)]
     pub effects: EffectLook,
+    /// Spins along, as with a Riptide trident.
+    #[serde(default)]
+    pub spinning: bool,
 }
 
 /// What others see of the status effects of an entity.
@@ -55,6 +57,9 @@ pub struct EffectLook {
     pub glowing: bool,
 }
 
+/// The index of a living entity's flags in its data, and the flag of a spin.
+const LIVING_FLAGS: u8 = 8;
+const SPINNING: i8 = 4;
 /// The index of a living entity's sleeping position in its data.
 const SLEEPING_POS: u8 = 14;
 
@@ -83,6 +88,10 @@ impl Stance {
         vec![
             (0, MetadataValue::Byte(flags)),
             (6, MetadataValue::Pose(pose)),
+            (
+                LIVING_FLAGS,
+                MetadataValue::Byte(if self.spinning { SPINNING } else { 0 }),
+            ),
             (
                 10,
                 MetadataValue::EffectParticles {
@@ -129,13 +138,8 @@ pub type Equipped = (EquipmentSlot, Option<ItemStack>);
 /// by their stable kernel ID, which the edge maps to the client's.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Tracked {
-    /// Add the player to the tab list, or change its game mode there.
-    List {
-        /// Who.
-        uuid: Uuid,
-        /// Its game mode.
-        mode: GameMode,
-    },
+    /// Add the player to the tab list, or change its entry there.
+    List(Box<super::TabListing>),
     /// Take the player off the tab list.
     Unlist(Uuid),
     /// A change of the locator bar.

@@ -153,6 +153,8 @@ pub struct Reaction {
     pub fluid_ticks: Vec<(Pos, u32, TickPriority)>,
     /// Blocks that start to fall.
     pub falls: Vec<Pos>,
+    /// Blocks that break and drop their loot, as when their support goes.
+    pub breaks: Vec<Pos>,
     /// TNT that is lit: it turns into primed TNT, unless the `tnt_explodes` rule is off.
     pub primes: Vec<Pos>,
     /// What players hear and see that the blocks do not tell by themselves.

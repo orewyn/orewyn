@@ -2,12 +2,13 @@
 //! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md),
 //! [ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
 
-use crate::model::{ClientAction, CombatCommand, DeathMessage, Hurt, MetadataValue, Text};
+use crate::model::{ClientAction, CombatCommand, DeathMessage, Hand, Hurt, MetadataValue, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
     AddEntityMotion, Animate, DamageEvent, EntityEvent, GameEvent, HurtAnimation, PlayerCombatKill,
     SetEntityMotion, SetHealth, SystemChat,
 };
+use crate::protocol::generated::types::InteractionHand;
 use crate::protocol::{LpVec3, Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
 use super::control::Control;
@@ -62,6 +63,20 @@ impl Control {
         let mut shown = self.others.shown.iter();
         let found = shown.find(|(_, (id, _))| *id == a.entity.0);
         found.map(|(&target, _)| ClientAction::Attack { target })
+    }
+
+    /// The use of an entity that a packet reports. Only one that the client shows can be used.
+    pub(super) fn use_entity(&self, packet: &Serverbound) -> Option<ClientAction> {
+        let Serverbound::Interact(used) = packet else {
+            return None;
+        };
+        let mut shown = self.others.shown.iter();
+        let (&target, _) = shown.find(|(_, (id, _))| *id == used.entity.0)?;
+        let hand = match used.hand {
+            InteractionHand::MainHand => Hand::Main,
+            InteractionHand::OffHand => Hand::Off,
+        };
+        Some(ClientAction::UseEntity { target, hand })
     }
 
     /// The commands about the client's own body in a fight.
@@ -194,7 +209,18 @@ fn translated(message: &DeathMessage) -> Result<TextComponent, EdgeError> {
     let setup = |e: &dyn std::fmt::Display| EdgeError::Setup(e.to_string());
     let name =
         |n: &String| Nbt::Compound(NbtCompound::default().with("text", Nbt::String(n.clone())));
-    let args = NbtList::new(message.args.iter().map(name).collect()).map_err(|e| setup(&e))?;
+    let link = message.link.as_ref().map(|key| {
+        let inner = NbtCompound::default().with("translate", Nbt::String(key.clone()));
+        let with = NbtList::new(vec![Nbt::Compound(inner)]).map_err(|e| setup(&e))?;
+        Ok::<_, EdgeError>(Nbt::Compound(
+            NbtCompound::default()
+                .with("translate", Nbt::String("chat.square_brackets".to_owned()))
+                .with("with", Nbt::List(with)),
+        ))
+    });
+    let mut args: Vec<Nbt> = message.args.iter().map(name).collect();
+    args.extend(link.transpose()?);
+    let args = NbtList::new(args).map_err(|e| setup(&e))?;
     let component = NbtCompound::default()
         .with("translate", Nbt::String(message.key.clone()))
         .with("with", Nbt::List(args));

@@ -17,6 +17,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `allow-transfers` | `false` | Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops. |
 | `max-connections` | `1024` | Most open connections in total. |
 | `max-connections-per-address` | `8` | Most open connections from one IP address. |
+| `proxy-protocol-trusted` | `[]` | Addresses and networks of the TCP load balancers in front of the game port, such as `["10.0.0.5", "10.1.0.0/16"]`. When it is not empty, every connection must come from one of them and start with a PROXY protocol header, version 1 or 2, and the address in the header is the player's address for limits, bans and plugins; any other connection is closed. Empty, the default, is off. Only list addresses that nobody else can send from. Read at start. |
 | `keep-alive-interval-ms` | `15000` | Milliseconds between keep-alives (vanilla: 15000). |
 | `keep-alive-timeout-ms` | `30000` | Milliseconds a client has to answer a keep-alive. |
 | `login-timeout-ms` | `30000` | Milliseconds a client has for each step before play. |
@@ -35,6 +36,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
 | `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |
 | `enforce-secure-chat` | `false` | Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start. |
+| `max-tick-time-ms` | `60000` | Milliseconds one tick may run (vanilla: `max-tick-time`). Past it the instance writes a crash report and the process exits with status 1, so that a service manager restarts it. At least 1000, or 0 for no limit. |
 | `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
 | `commands.permissions` | `{}` | The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `"acme:arena/admin" = 3`. |

@@ -27,3 +27,11 @@ request = [
 # A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
 [plugin.queries.players]
 read = ["host:player/profile"]
+
+[plugin.events."orewyn:world/entity-spawned"]
+[plugin.events."orewyn:world/entity-removed"]
+
+# Only in the desert, which the arena of the walking tests is not.
+[plugin.spawns.silverfish]
+category = "ambient"
+biomes = ["minecraft:desert"]

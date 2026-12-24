@@ -27,6 +27,7 @@
 //! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`advancements`] | Advancements |
 //! | [`loot`] | Loot tables |
 //! | [`recipe`] | Recipes |
 //! | [`http`] | Serving HTTP through the instance |
@@ -67,6 +68,7 @@
 
 extern crate alloc;
 
+pub mod advancements;
 pub mod baked;
 pub mod blocks;
 pub mod clients;
@@ -165,18 +167,19 @@ pub mod prelude {
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
     pub use crate::dialogs::{Dialog, DialogInput};
-    pub use crate::display::{BarColor, Sound, SoundCategory, Team};
+    pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team};
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        BlockExplode, BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode,
-        Decisions, DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier,
-        PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
-        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
-        PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
-        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing,
-        StatusView, Step, Value, WorldEvent, WorldEventKind,
+        AdvancementLoad, AdvancementReward, BlockExplode, BlockFace, BlockFlow, BlockGrow,
+        BlockSpread, Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity, Hand,
+        Kind, LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick,
+        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+        PlayerDamage, PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin,
+        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal,
+        PlayerRespawnPoint, PlayerSleep, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PlayerWake,
+        PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, Value,
+        WakeReason, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

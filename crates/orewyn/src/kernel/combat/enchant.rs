@@ -50,8 +50,14 @@ struct Entry {
 }
 
 /// The values of every [`Enchant`].
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct EnchantmentValues([Entry; COUNT]);
+
+impl Default for EnchantmentValues {
+    fn default() -> Self {
+        Self(std::array::from_fn(|_| Entry::default()))
+    }
+}
 
 impl EnchantmentValues {
     pub(super) fn load(dir: &Path) -> Result<Self, DataError> {
@@ -82,12 +88,13 @@ impl EnchantmentValues {
     }
 
     /// The attack damage one enchantment adds, if the target qualifies
-    /// (`smite` and `arthropod` say which of the two tags the target has).
+    /// (`smite`, `arthropod` and `aquatic` say which of the three tags the target has).
     #[must_use]
-    pub fn damage(&self, on: Enchantment, smite: bool, arthropod: bool) -> f32 {
+    pub fn damage(&self, on: Enchantment, smite: bool, arthropod: bool, aquatic: bool) -> f32 {
         let qualifies = match on.kind {
             Enchant::Smite => smite,
             Enchant::BaneOfArthropods => arthropod,
+            Enchant::Impaling => aquatic,
             _ => true,
         };
         let entry = self.entry(on.kind);

@@ -16,6 +16,7 @@ use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
+use super::building::providers;
 use super::plugins::{self, Dir};
 
 /// The reload settings of a test: fast polling, so a reload shows within a fraction of a
@@ -40,6 +41,11 @@ pub struct Running {
 /// is more config text, such as a changed `[plugin-reload]` table (then it
 /// must set the polling too: pass it instead of [`FAST`]).
 pub async fn start(dir: Dir, extra: &str) -> Running {
+    start_on(dir, extra, "").await
+}
+
+/// Like [`start`], and `ground` names the flat ground of the `test:flat` generator.
+pub async fn start_on(dir: Dir, extra: &str, ground: &str) -> Running {
     let extra = if extra.contains("[plugin-reload]") {
         extra.to_owned()
     } else {
@@ -48,9 +54,12 @@ pub async fn start(dir: Dir, extra: &str) -> Running {
     let config = dir.path.join("orewyn.toml");
     std::fs::write(&config, plugins::config_text(&dir, &extra)).unwrap();
     let config_file = Config::load(&config).expect("test config is valid");
-    let instance = Instance::start(&config_file)
-        .await
-        .expect("instance starts");
+    let instance = if ground.is_empty() {
+        Instance::start(&config_file).await
+    } else {
+        Instance::start_full(&config_file, Vec::new(), None, &providers(ground)).await
+    }
+    .expect("instance starts");
     Running {
         dir,
         instance,

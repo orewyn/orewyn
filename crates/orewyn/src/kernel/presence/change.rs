@@ -2,6 +2,7 @@
 
 use crate::model::ClientChange;
 
+use crate::kernel::events::wire::WakeReason;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -18,7 +19,7 @@ impl State {
             }),
             ClientChange::Sneaking(on) => self.body(entity).stance.sneaking = on,
             ClientChange::Sprinting(on) => self.body(entity).stance.sprinting = on,
-            ClientChange::LeftBed => self.leave_bed(entity),
+            ClientChange::LeftBed => self.get_up(entity, WakeReason::Asked),
             // As vanilla: the client asks, and only an elytra makes it glide.
             ClientChange::Gliding => {
                 let glides = self.can_glide(entity);

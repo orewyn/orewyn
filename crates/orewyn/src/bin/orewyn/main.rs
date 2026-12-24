@@ -73,6 +73,7 @@ async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
     crashes.install();
     let instance = Instance::start(config).await?;
     crashes.watch(&instance);
+    let mut dead = crashes.guard(&instance).context("starting the watchdog")?;
     let metrics_stop = tokio_util::sync::CancellationToken::new();
     let metrics = args
         .metrics_out
@@ -95,6 +96,11 @@ async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
         tokio::select! {
             r = &mut signal => break r?,
             () = stats.stop_requested() => break,
+            Ok(()) = &mut dead => {
+                // No shutdown: it would wait for the thread that is stuck.
+                console.close();
+                std::process::exit(1);
+            }
             Some(typed) = console.typed() => match typed {
                 console::Typed::Line(line) => instance.command(&line),
                 console::Typed::Stop => break,

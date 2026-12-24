@@ -69,6 +69,10 @@ const GENERAL: &[Key] = &[
         doc: "Most open connections from one IP address.",
     },
     Key {
+        name: "proxy-protocol-trusted",
+        doc: "Addresses and networks of the TCP load balancers in front of the game port, such as `[\"10.0.0.5\", \"10.1.0.0/16\"]`. When it is not empty, every connection must come from one of them and start with a PROXY protocol header, version 1 or 2, and the address in the header is the player's address for limits, bans and plugins; any other connection is closed. Empty, the default, is off. Only list addresses that nobody else can send from. Read at start.",
+    },
+    Key {
         name: "keep-alive-interval-ms",
         doc: "Milliseconds between keep-alives (vanilla: 15000).",
     },
@@ -107,6 +111,10 @@ const GENERAL: &[Key] = &[
 ];
 
 const REST: &[Key] = &[
+    Key {
+        name: "max-tick-time-ms",
+        doc: "Milliseconds one tick may run (vanilla: `max-tick-time`). Past it the instance writes a crash report and the process exits with status 1, so that a service manager restarts it. At least 1000, or 0 for no limit.",
+    },
     Key {
         name: "crash-report-dir",
         doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",
