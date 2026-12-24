@@ -48,7 +48,7 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
 - Plugin messages and messages across regions apply in a fixed order.
 
-Advancements and statistics are player data outside the store, in [`orewyn::vanilla::progress`](progress.md).
+Advancements and [statistics](progress.md#statistics) are player data outside the store: advancements in [`orewyn::vanilla::progress`](progress.md), statistics in `orewyn::model::statistics`.
 
 ## Data access in 0.0.2
 

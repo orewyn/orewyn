@@ -49,7 +49,7 @@ impl Java {
             Some(parts.blocks),
             parts.access,
             parts.spawns,
-            crate::instance::vanilla::player_type(&config.data_dir)?,
+            crate::instance::vanilla::edge_ids(&config.data_dir)?,
         );
         let ctx = Arc::new(EdgeContext::new(
             edge,

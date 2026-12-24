@@ -1,11 +1,12 @@
 //! One click on the open screen: the board it changes and what is written back.
 
 use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
+use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::{Allowed, Ask};
 use super::click::{Board, Drag};
 use super::container::Kind;
-use super::layout::{self, SlotRef};
+use super::layout::{self, Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -63,6 +64,7 @@ impl State {
             thrown: Vec::new(),
             made: None,
             taken: None,
+            crafted: 0,
             dragged: Vec::new(),
         };
         board.click(click, &mut inventory.drag);
@@ -77,6 +79,7 @@ impl State {
             self.inventory(player).cursor = cursor;
             return self.show_window(player);
         }
+        self.count_crafted(player, board.taken.as_ref(), board.crafted);
         let Board {
             slots,
             cursor,
@@ -96,13 +99,7 @@ impl State {
         let blocks = self.write_back(player, open.as_ref(), changed);
         self.give_back(player, spill, thrown);
         self.show_window(player);
-        for pos in blocks {
-            if let Some(open) = &open {
-                // Plugins that react to the click read what it left.
-                self.publish_container(&open.world, pos);
-                self.show_viewers(&open.world, pos, Some(player));
-            }
-        }
+        self.after_click(player, open.as_ref(), blocks);
     }
 
     /// `None` if the click counts now. A craft or a drag may wait for the plugins
@@ -120,6 +117,17 @@ impl State {
         }
     }
 
+    /// Shows the containers that a click changed to their other viewers.
+    fn after_click(&mut self, player: EntityId, open: Option<&Open>, blocks: Vec<Pos>) {
+        for pos in blocks {
+            if let Some(open) = open {
+                // Plugins that react to the click read what it left.
+                self.publish_container(&open.world, pos);
+                self.show_viewers(&open.world, pos, Some(player));
+            }
+        }
+    }
+
     /// What a click left without a slot goes to the inventory, and what it threw, into the
     /// world.
     fn give_back(&mut self, player: EntityId, spill: Vec<ItemStack>, thrown: Vec<ItemStack>) {
@@ -127,6 +135,7 @@ impl State {
             self.store_or_drop(player, stack);
         }
         for stack in thrown {
+            self.count_drop(player, &stack);
             self.throw_item(player, stack);
         }
     }

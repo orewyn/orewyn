@@ -229,6 +229,7 @@ impl State {
             if let Some(stack) = stack
                 && self.entities.drops.allow_creative(player, self.tick)
             {
+                self.count_drop(player, &stack);
                 self.throw_item(player, stack);
             }
             return;

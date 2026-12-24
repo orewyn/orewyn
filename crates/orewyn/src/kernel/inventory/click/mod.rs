@@ -161,6 +161,8 @@ pub(crate) struct Board<'a> {
     pub made: Option<Made>,
     /// What the click took from the output.
     pub taken: Option<ItemStack>,
+    /// How many items the click took out of an output, over every craft.
+    pub crafted: u32,
     /// The slots that the click's drag filled.
     pub dragged: Vec<usize>,
 }

@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::kernel::statistics::movement::Step;
 use crate::model::{ClientAction, Hand, Input, Movement};
 
 use crate::kernel::blocks::uses_item;
@@ -96,10 +97,14 @@ impl State {
             }
             if let ClientAction::PickBlock { pos, data } = a.action {
                 // The reach check needs the position of the moves before the action.
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.catch_up(&mut last, player);
                 self.pick_block(player, pos, data);
+                continue;
+            }
+            if matches!(a.action, ClientAction::RequestStatistics) {
+                // The distances include the moves before the request.
+                self.catch_up(&mut last, player);
+                self.send_statistics(player);
                 continue;
             }
             let mut action = a.action;
@@ -118,14 +123,10 @@ impl State {
                     .push((player, self.actions.seq, action));
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.catch_up(&mut last, player);
                 let _ = self.block_action(player, None, &action);
             } else if let ClientAction::ContainerClick(click) = action {
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.catch_up(&mut last, player);
                 self.container_click(player, click);
             } else if let ClientAction::Move(m) = action {
                 let checked = self.physics_of(player).is_some()
@@ -171,15 +172,34 @@ impl State {
         true
     }
 
+    /// Applies the merged move of a player before what depends on its position.
+    fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
+        if let Some(m) = last.remove(&player) {
+            self.apply_movement(player, &m);
+        }
+    }
+
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
+        let (stance, was_on_ground) = (body.stance, body.on_ground);
         body.on_ground = m.on_ground;
         // Landing ends a glide.
         let landed = m.on_ground && body.stance.gliding;
         body.stance.gliding &= !m.on_ground;
         if let Some(old) = self.parts.positions.get(&player).copied() {
-            self.set_position(player, old.moved(m.position, m.rotation));
+            let new = old.moved(m.position, m.rotation);
+            self.set_position(player, new);
+            self.count_move(
+                player,
+                &Step {
+                    from: old,
+                    to: new,
+                    stance,
+                    was_on_ground,
+                    on_ground: m.on_ground,
+                },
+            );
         }
         if landed {
             self.resend_stance(player);

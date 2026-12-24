@@ -46,6 +46,7 @@ impl State {
             flying: client.abilities.flying,
             items: self.saved_items(entity),
             experience: self.experience(entity),
+            statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
         };
         if let Err(e) = store.save(uuid, &saved) {
