@@ -99,7 +99,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 ## Blocks
 
-A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without spaces; what you leave out is the block's default. A filter of `fill` can also be a tag, `#logs`. Modes, limits and answers are vanilla's: `fill` changes at most 32768 blocks, `strict` tells no neighbour, and `destroy` breaks what was there.
+A block is written as in vanilla, `oak_stairs[facing=east,half=top]`, without spaces; what you leave out is the block's default. A filter of `fill` can also be a tag, `#logs`. Modes, limits and answers are vanilla's: `fill` changes at most 32768 blocks, `strict` tells no neighbour, and `destroy` breaks what was there: a block drops its loot, and a container also drops what it held.
 
 A block can end in the data of its block entity, `{...}`, written as in vanilla. Spaces are allowed inside the brackets and quotes:
 
@@ -115,7 +115,6 @@ The data replaces what the block held, and a block without a block entity ignore
 Where orewyn differs:
 
 - A tag takes at most 2 MiB, and one `fill` writes at most 32 MiB of block data.
-- A broken block drops no item of its own; a container drops what it held.
 - `fill` refuses a box with a chunk that is not loaded, where vanilla loads it.
 
 ## Locate
