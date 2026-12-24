@@ -839,6 +839,12 @@ sets = ["cancel"]
 [plugin.events."orewyn:player/place-block"]
 sets = ["cancel"]
 
+[plugin.events."orewyn:player/use-bucket"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/ignite"]
+sets = ["cancel"]
+
 [[plugin]]
 id = "test:build-see"
 version = "0.5.0"
@@ -863,6 +869,12 @@ react = true
 react = true
 
 [plugin.events."orewyn:player/place-block"]
+react = true
+
+[plugin.events."orewyn:player/use-bucket"]
+react = true
+
+[plugin.events."orewyn:player/ignite"]
 react = true
 
 [[plugin]]
