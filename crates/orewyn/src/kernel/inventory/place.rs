@@ -16,6 +16,9 @@ use super::spots::{Cell, assign, spots};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// The output slot of a furnace screen.
+const FURNACE_OUTPUT: usize = 2;
+
 /// The most that one slot holds.
 const MOST: u8 = 99;
 
@@ -105,12 +108,13 @@ fn fill_recipe(
     recipe: &BookRecipe,
     cells: &[Cell<'_>],
     mut slots: Vec<Slot>,
-    inputs: &[usize],
+    (inputs, output): (&[usize], Option<usize>),
     pool: &[usize],
     max: bool,
 ) -> Option<(Vec<Slot>, bool)> {
     let again = placed(cells, &slots, inputs);
-    for &i in inputs {
+    // Vanilla takes a furnace's output back too.
+    for &i in inputs.iter().chain(&output) {
         let mut stack = slots.get_mut(i)?.stack.take();
         fill(&mut slots, pool, &mut stack);
         if stack.is_some() {
@@ -179,7 +183,14 @@ impl State {
         let before = self.assemble(player, open.as_ref(), &layout);
         let inputs: Vec<usize> = (first..first + width * width).collect();
         let pool = main_slots(&layout);
-        let done = fill_recipe(recipe, &cells, before.clone(), &inputs, &pool, place.max);
+        let done = fill_recipe(
+            recipe,
+            &cells,
+            before.clone(),
+            (&inputs, (width == 1).then_some(FURNACE_OUTPUT)),
+            &pool,
+            place.max,
+        );
         let Some((after, filled)) = done else {
             return self.show_window(player);
         };
@@ -195,10 +206,15 @@ impl State {
     }
 }
 
-/// The places of the screen that are the player's main inventory and hotbar.
+/// The places of the screen that are the player's hotbar and main inventory, in the order
+/// that vanilla looks through them.
 fn main_slots(layout: &Layout) -> Vec<usize> {
-    let own = |at: &SlotRef| matches!(at, SlotRef::Own(9..45));
-    (0..layout.slots.len())
-        .filter(|&i| layout.slots.get(i).is_some_and(|s| own(&s.0)))
-        .collect()
+    let among = |from: std::ops::Range<usize>| {
+        let own = move |&i: &usize| {
+            let at = layout.slots.get(i).map(|s| s.0);
+            matches!(at, Some(SlotRef::Own(n)) if from.contains(&n))
+        };
+        (0..layout.slots.len()).filter(own)
+    };
+    among(36..45).chain(among(9..36)).collect()
 }

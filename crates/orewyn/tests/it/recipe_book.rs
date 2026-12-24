@@ -206,6 +206,13 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
     let got = added(&mut ann);
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].1[0].id, iron);
+    // A click in the book takes what has cooked since out of the output.
+    ann.wait(11_000).await;
+    assert_eq!(ann.screen().at(2), some("iron_ingot", 1));
+    ann.client.place_recipe(window, iron, false).await.unwrap();
+    ann.wait(400).await;
+    assert_eq!(ann.screen().at(2), None);
+    assert_eq!(ann.screen().total(item("iron_ingot")), 2);
     instance.shutdown().await;
 }
 

@@ -58,6 +58,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Shard | The part of a world that one game instance owns. |
 | Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |
 | Criterion | One named condition of an advancement, completed by one trigger. |
+| Recipe book | The unlocked recipes of one player and how its client shows them. A click on one lays its items into the grid or the furnace. |
 | Trigger | A kind of thing that happens to a player, such as `inventory_changed`, that can complete criteria. |
 | Fact | What a trigger event says, as neutral data. A missing fact leaves a condition undecided. |
 | Statistic | A counter of one player, named by a type and a key. |

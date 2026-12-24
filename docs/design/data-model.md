@@ -69,6 +69,14 @@ A dropped item and an experience orb are entities with what they hold, their age
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
 
+## The recipe book
+
+A player's recipe book is beside the items: the unlocked recipes, those not looked at yet, and whether each of the four books is open and filtering. The instance keeps it in the player data as vanilla's `recipeBook` compound, and keeps the names that it cannot show ([ADR i0254](../adr/i0254-the-recipe-book.md)).
+
+A recipe unlocks when a player takes what it crafted or cooked, and by `recipe give`. The [recipe advancements](progress.md) unlock nothing yet (issue 252).
+
+A click in the book is a request. The instance checks that the recipe is unlocked and belongs to the open screen, takes the grid back into the inventory and lays the recipe out from it, or shows a ghost recipe. Plugins see it as a `player/container-click` on the first input slot, so one that cancels clicks in a container stops it too. A plugin that guards single slots of the inventory does not see which of them the recipe takes from.
+
 ## Player movement (0.2.0)
 
 The Java client simulates its own movement, and the instance checks it ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Each move packet of a world with physics is checked in the apply phase against the chunks as they are then: its length, and the collision shapes on the way ([ADR 0198](../adr/0198-collision-shapes-and-vanilla-physics.md)). A refused move leaves the position as it was and teleports the client back. A chunk that is not loaded stops nothing, as in vanilla: the move still counts and its length is still checked ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).

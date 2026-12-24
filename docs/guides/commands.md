@@ -23,6 +23,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `say <message>` | 2 | Says something to everyone |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
+| `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
