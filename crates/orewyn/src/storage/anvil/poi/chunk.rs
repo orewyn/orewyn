@@ -1,11 +1,10 @@
 //! The `poi/` file form of one chunk:
 //! `{DataVersion, Sections: {"<y>": {Valid, Records: [{pos, type, free_tickets}]}}}`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::poi::{Point, poi_type};
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;
@@ -100,48 +99,6 @@ impl PoiChunk {
         let mut bytes = Vec::new();
         self.encode().encode_named("", &mut bytes);
         regions.write_chunk(x, z, &bytes, Compression::Zlib, timestamp)
-    }
-
-    /// The points of a known type.
-    pub fn points(&self) -> impl Iterator<Item = Point> {
-        let records = self.sections.values().flat_map(PoiSection::records);
-        records.filter_map(|r| {
-            let pos = [r.pos.x, r.pos.y, r.pos.z];
-            poi_type(&r.kind).map(|kind| Point { pos, kind })
-        })
-    }
-
-    /// Makes `points` the points of the known types, and keeps the claims of those that stay
-    /// and every record of an unknown type. Returns whether anything changed. A section made
-    /// here is not `valid`: vanilla then looks at its blocks itself.
-    pub fn set_points(&mut self, points: &[Point]) -> bool {
-        let before = self.clone();
-        let wanted: BTreeSet<([i32; 3], &str)> =
-            points.iter().map(|p| (p.pos, p.kind.id)).collect();
-        for section in self.sections.values_mut() {
-            section.records.retain(|_, r| {
-                poi_type(&r.kind).is_none()
-                    || wanted.contains(&([r.pos.x, r.pos.y, r.pos.z], r.kind.as_str()))
-            });
-        }
-        for &Point {
-            pos: [x, y, z],
-            kind,
-        } in points
-        {
-            let section = self.sections.entry(y.div_euclid(16)).or_default();
-            let pos = BlockPos { x, y, z };
-            let kept = section.records.get(&relative(pos));
-            if kept.is_some_and(|r| r.kind == kind.id) {
-                continue;
-            }
-            section.insert(PoiRecord {
-                pos,
-                kind: kind.id.to_owned(),
-                free_tickets: kind.max_tickets,
-            });
-        }
-        *self != before
     }
 
     /// Reads the NBT of a POI chunk. `what` names it in errors.

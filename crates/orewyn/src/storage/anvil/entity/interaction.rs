@@ -1,6 +1,6 @@
 //! Interaction entities.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 nbt_fields! {
     /// An interaction entity: a box that players click.

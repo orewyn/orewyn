@@ -31,6 +31,8 @@ pub struct CommandEnv {
     /// The block entity type of each block that has one, for the data of `setblock`
     /// and `fill`.
     pub block_entities: Arc<BTreeMap<String, String>>,
+    /// The names of the dialog registry in the order the client numbers them.
+    pub dialogs: Arc<[String]>,
     /// Whether operators hear what the console's commands did.
     pub broadcast_console: bool,
     /// Whether operators hear what RCON's commands did.

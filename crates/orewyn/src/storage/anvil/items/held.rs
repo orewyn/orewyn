@@ -2,7 +2,7 @@
 //! and `custom_name` for the name.
 
 use crate::model::item::ItemTable;
-use crate::protocol::{Encode, Nbt, NbtCompound, NbtList};
+use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
 use super::{decode, read_slots, write_stack};
 

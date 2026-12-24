@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::model::RegistrySync;
+
 use crate::config::{Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
 use crate::model::Spawns;
@@ -31,7 +33,7 @@ pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
 
 /// The blocks of each block tag, empty without the vanilla data.
 fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
-    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    let dir = config.data_dir.join(crate::version::VERSION_NAME);
     Tags::load(&dir, "block")
         .all()
         .map(|(tag, blocks)| (format!("minecraft:{tag}"), blocks.clone()))
@@ -40,7 +42,7 @@ fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
 
 /// The block entity type of each block that has one, empty without the vanilla data.
 fn block_entities(config: &Config) -> BTreeMap<String, String> {
-    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let report = std::fs::read_to_string(dir.join("reports/block_entities.json"));
     let report = report
         .ok()
@@ -123,6 +125,17 @@ fn borders(config: &Config) -> BTreeMap<String, BorderSlot> {
         .collect()
 }
 
+/// The names of the dialog registry in the order the client numbers them, for `/dialog`.
+pub(crate) fn dialogs(sync: &RegistrySync) -> Arc<[String]> {
+    let found = sync
+        .registries
+        .iter()
+        .find(|(n, _)| n == "minecraft:dialog");
+    found
+        .map(|(_, entries)| entries.as_slice().into())
+        .unwrap_or_default()
+}
+
 /// The command settings of an instance.
 pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
@@ -136,6 +149,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         borders: borders(config),
         block_tags: Arc::new(block_tags(config)),
         block_entities: Arc::new(block_entities(config)),
+        dialogs: Arc::default(),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,
         broadcast_rcon: config.broadcast_to_ops.rcon,

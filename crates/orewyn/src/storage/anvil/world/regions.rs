@@ -5,7 +5,7 @@ mod open;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::container::{RegionContainer, RegionFormat};

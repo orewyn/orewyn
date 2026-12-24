@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos};
 use satchel::schematic::{BlockEntity, Schematic};

@@ -1,5 +1,5 @@
 //! The saved files of the world rules: `game_rules.dat`, `weather.dat` and
-//! `world_border.dat`.
+//! `world_border.dat`; and the maps, `maps/<id>.dat` and `maps/last_id.dat`.
 //!
 //! In 26.4.1 each is gzip NBT `{data: {...}, DataVersion}` under
 //! `data/minecraft/`, not in `level.dat`. Game rules and weather are one for a
@@ -11,17 +11,19 @@
 // Upgrade path: the saved-data fixes of the upgrade foundation (crate::storage::upgrade).
 
 mod border;
+mod maps;
 mod rules;
 mod time;
 mod weather;
 
 pub use border::AnvilBorder;
+pub use maps::AnvilMaps;
 pub use rules::AnvilRules;
 pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
 
 use std::path::{Path, PathBuf};
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::level::write_gzip_nbt;

@@ -8,12 +8,12 @@ pub use lists::{chained, lp_vec3, masked_vec, masked_vec_empty, move_delta, term
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::protocol::nbt::{Nbt, NbtCompound, NbtList, OptionalNbt};
 use crate::protocol::text::{JsonText, TextComponent};
 use crate::protocol::types::{
     BitSet, BoundedString, FixedBitSet, Identifier, Position, PrefixedBytes, PrefixedVec, RestBytes,
 };
 use crate::protocol::{Angle, VarInt, VarLong};
+use crate::wire::nbt::{Nbt, NbtCompound, NbtList, OptionalNbt};
 
 /// Most elements a generated collection has in tests, to keep them fast.
 pub const TEST_LEN: usize = 4;

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
-use orewyn::protocol::NbtCompound;
+use orewyn::wire::NbtCompound;
 
 use crate::workspace_root;
 

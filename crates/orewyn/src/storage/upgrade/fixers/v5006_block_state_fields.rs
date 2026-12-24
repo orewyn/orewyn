@@ -1,6 +1,6 @@
 //! 5006: block states are `{id, properties}` instead of `{Name, Properties}`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt_values::rename_key;

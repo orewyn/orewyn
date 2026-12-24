@@ -6,7 +6,8 @@
 
 use crate::model::item::{ItemStack, ItemTable};
 use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, SavedItems, WaypointIcon};
-use crate::protocol::{Nbt, NbtCompound, NbtList, Uuid};
+use crate::wire::{Nbt, NbtCompound, NbtList};
+use uuid::Uuid;
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};

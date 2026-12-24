@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::item::{ContainerData, ItemData, ItemStack};
+use crate::model::item::{ContainerData, ItemData, ItemStack, Maps};
 use crate::model::{
     ClientAction, CreativeItem, Experience, PlayerCommand, SavedItems, SavedPlayer,
 };
@@ -120,6 +120,7 @@ impl Inventory {
 #[derive(Debug, Default)]
 pub(crate) struct Inventories {
     pub data: Arc<ItemData>,
+    pub maps: Option<Arc<dyn Maps>>,
     pub players: BTreeMap<EntityId, Inventory>,
     pub furnaces: Furnaces,
     /// The campfires with food that still cooks.

@@ -1,6 +1,6 @@
 //! 4544: the world border is one compound.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt_values::{double_or, int, int_or};

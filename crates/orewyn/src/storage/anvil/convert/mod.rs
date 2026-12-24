@@ -8,12 +8,13 @@ mod extras;
 mod falling;
 mod light;
 mod noise_biomes;
+mod points;
 mod registries;
 mod sections;
 mod status;
 mod ticks;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ticks::ChunkTicks;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
@@ -89,6 +90,7 @@ impl ChunkCodec {
         let (sections, light) = sections::read(self, entries, lit, &what)?;
         let mut rest = nbt.clone();
         let falling = falling::read(self, &mut rest, &what);
+        let claims = points::claims(&rest);
         Ok(Chunk {
             pos: ChunkPos { x, z },
             dimension: self.dimension,
@@ -103,6 +105,7 @@ impl ChunkCodec {
             },
             opaque: extras::read_opaque(&rest, finished.map(|_| "retrogen")),
             falling,
+            claims,
             formats: self.registries.formats(),
         })
     }
@@ -134,6 +137,7 @@ impl ChunkCodec {
         extras::write_opaque(&chunk.opaque, &mut out, &what)?;
         defaults(&mut out);
         falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
+        points::write(self, chunk, &mut out);
         out.insert("sections", sections::write(self, chunk, &what)?);
         out.insert("block_ticks", ticks::write(&chunk.ticks.blocks, &what)?);
         out.insert("fluid_ticks", ticks::write(&chunk.ticks.fluids, &what)?);

@@ -1,6 +1,6 @@
 //! Item and block renames, in the places where block entities and items name them.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::{child, each};

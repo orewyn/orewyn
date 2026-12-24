@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use std::io::{Read, Seek, SeekFrom};
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, index};
 use crate::storage::anvil::compression::{Compression, MAX_DECOMPRESSED};

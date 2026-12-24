@@ -1,7 +1,7 @@
 //! The writer of version 13.
 
-use crate::protocol::{Nbt, NbtCompound};
 use crate::storage::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::{Chunk, LIGHT_BYTES};
 
 use super::chunk::{CHUNK_EXTRA, CUSTOM, PARTS, check_user};

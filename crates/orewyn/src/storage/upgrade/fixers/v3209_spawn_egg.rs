@@ -1,6 +1,6 @@
 //! 1.19.3: a pig spawn egg that spawns another mob becomes that mob's egg.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{
     compound_at, ensure_namespaced, str_at, text_tag,

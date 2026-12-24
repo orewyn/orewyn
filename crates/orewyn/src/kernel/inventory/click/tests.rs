@@ -59,6 +59,8 @@ impl Screen {
                 creative: false,
                 recipes,
                 items,
+                maps: None,
+                charted: Vec::new(),
                 spill: Vec::new(),
                 thrown: Vec::new(),
                 made: None,

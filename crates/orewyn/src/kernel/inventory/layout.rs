@@ -5,7 +5,7 @@ use crate::model::Text;
 use crate::model::item::{Equip, ItemStack, Recipes};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::click::{Grid, Make, Rule, is_one_of};
+use super::click::{CHART_MAPS, Grid, Make, Rule, is_one_of};
 use super::container::Kind;
 use super::{OFF_HAND, OWN, WORN};
 
@@ -85,7 +85,7 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(0), Rule::Result),
         ],
         Kind::Cartography => vec![
-            (SlotRef::Table(1), Rule::Only(&["filled_map"])),
+            (SlotRef::Table(1), Rule::Only(&CHART_MAPS)),
             (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
             (SlotRef::Table(0), Rule::Result),
         ],
@@ -179,7 +179,7 @@ pub(crate) fn targets(
         Kind::Furnace(_) if stack.kind.fuel > 0 => vec![1],
         Kind::Crafting => (1..10).chain(other).collect(),
         Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
-        Kind::Cartography if is_one_of(stack, &["filled_map"]) => vec![0],
+        Kind::Cartography if is_one_of(stack, &CHART_MAPS) => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
         Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),

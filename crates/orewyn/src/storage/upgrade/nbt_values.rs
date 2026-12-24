@@ -1,7 +1,7 @@
 //! Reading and building NBT values the way vanilla's fixers do: numbers of any width,
 //! names with or without the `minecraft:` namespace.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use crate::storage::upgrade::fixer::FixError;
 

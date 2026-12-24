@@ -1,6 +1,6 @@
 //! 1.20.5: beehives and banner patterns take the names that the item components use.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     compound, dye_name, int_at, rename_key, str_at, text_tag,

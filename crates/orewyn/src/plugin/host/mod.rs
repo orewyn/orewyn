@@ -29,6 +29,7 @@ mod host_bytes;
 mod host_clients;
 mod host_contracts;
 mod host_database;
+mod host_dialogs;
 mod host_display;
 mod host_entities;
 mod host_images;

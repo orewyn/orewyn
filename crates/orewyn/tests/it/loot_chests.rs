@@ -127,7 +127,7 @@ async fn a_loot_chest_is_filled_once_from_its_seed() {
     let slot = i16::try_from(first).unwrap();
     ann.click(ann.window(), slot, 0, ContainerInput::QuickMove)
         .await;
-    ann.wait(300).await;
+    ann.until(|ann| ann.screen().at(first).is_none()).await;
     ann.close().await;
     drop(ann);
     instance.shutdown().await;

@@ -4,7 +4,7 @@ mod chunk;
 mod level;
 mod property;
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use serde_json::Value;
 
 use crate::storage::upgrade::fixer::{Apply, Fixer};

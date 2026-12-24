@@ -1,7 +1,7 @@
 //! 5116: the 4x4x4 biomes of a chunk section are its `noise_biomes`. A chunk that had
 //! them goes back to that status, with a `retrogen` that makes the per block biomes again.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::each;

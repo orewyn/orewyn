@@ -13,7 +13,8 @@ use crate::edge::components::ComponentCodec;
 use crate::edge::error::EdgeError;
 use crate::edge::forwarding::ForwardingSecret;
 use crate::edge::frame_cache::FrameCache;
-use crate::edge::registries::{RegistrySync, SyncPackets};
+use crate::edge::registries::SyncPackets;
+use crate::model::RegistrySync;
 
 /// The edge's settings, mapped from the config by the instance.
 #[derive(Debug, Clone)]

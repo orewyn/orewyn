@@ -1,7 +1,7 @@
 //! The block entity of a comparator, which keeps its output.
 
 use super::int;
-use crate::protocol::{Encode as _, Nbt, NbtCompound};
+use crate::wire::{Encode as _, Nbt, NbtCompound};
 
 pub(super) fn output(entity: &NbtCompound) -> u8 {
     let output = int(entity.get("OutputSignal")).unwrap_or(0);

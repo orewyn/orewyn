@@ -12,7 +12,7 @@ pub(crate) mod text;
 pub(crate) mod util;
 pub(crate) mod walk;
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use walk::Node;
