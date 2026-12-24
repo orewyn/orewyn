@@ -22,6 +22,8 @@ const MAX_OFFERS: usize = 256;
 
 #[derive(Debug)]
 struct Offer {
+    /// Orders the offers by age.
+    age: u64,
     click: MessageClick,
     uses: u16,
     until: Instant,
@@ -30,7 +32,7 @@ struct Offer {
 /// The offers of one connection, by number.
 #[derive(Debug, Default)]
 pub(crate) struct MessageClicks {
-    last: i64,
+    made: u64,
     offers: BTreeMap<i64, Offer>,
 }
 
@@ -62,12 +64,22 @@ impl MessageClicks {
                 return;
             }
             self.offers.retain(|_, o| o.until > now);
-            while self.offers.len() >= MAX_OFFERS {
-                self.offers.pop_first();
+            if self.offers.len() >= MAX_OFFERS {
+                let oldest = self.offers.iter().min_by_key(|(_, o)| o.age);
+                if let Some(oldest) = oldest.map(|(token, _)| *token) {
+                    self.offers.remove(&oldest);
+                }
             }
-            self.last += 1;
-            click.token = self.last;
+            // A random number: chat keeps the button of an earlier connection, as
+            // after a switch of instance, and it must not press one of this one.
+            let Ok(random) = getrandom::u64() else {
+                return;
+            };
+            // 0 says that nothing is offered.
+            click.token = random.cast_signed() | 1;
+            self.made += 1;
             let offer = Offer {
+                age: self.made,
                 click: MessageClick {
                     plugin: click.plugin.clone(),
                     id: click.id,
@@ -76,7 +88,7 @@ impl MessageClicks {
                 uses: click.uses,
                 until: now + Duration::from_millis(click.millis.into()),
             };
-            self.offers.insert(self.last, offer);
+            self.offers.insert(click.token, offer);
             seen.push(click.clone());
         });
     }

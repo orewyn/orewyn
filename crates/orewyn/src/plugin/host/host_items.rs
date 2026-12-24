@@ -14,6 +14,13 @@ const MAX_ENTRIES: usize = 256;
 
 /// A text of the SDK's wire form. An item that a hover shows must be one of the data.
 pub(crate) fn text(items: &ItemTable, bytes: &[u8]) -> Result<Text, ContractError> {
+    let mut text = message(items, bytes)?;
+    text.drop_plugin_clicks();
+    Ok(text)
+}
+
+/// The text of a sent message, which keeps its plugin clicks.
+pub(crate) fn message(items: &ItemTable, bytes: &[u8]) -> Result<Text, ContractError> {
     Text::from_wire(bytes, &|id| items.get(id).is_some()).map_err(failed)
 }
 

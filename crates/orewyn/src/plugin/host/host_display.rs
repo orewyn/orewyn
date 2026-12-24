@@ -116,7 +116,8 @@ pub(crate) fn call(
     }
     let command = match (function, rest) {
         ("message", [Value::Bytes(t)]) => {
-            let mut message = text(worlds, t)?;
+            let items = worlds.item_data().unwrap_or_default();
+            let mut message = host_items::message(&items.table, t)?;
             message.stamp_clicks(by.plugin);
             PlayerCommand::Message(message)
         }

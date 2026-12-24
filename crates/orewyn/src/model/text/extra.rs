@@ -53,9 +53,39 @@ impl Text {
         }
     }
 
-    /// Says which plugin hears the clicks of this message.
+    /// Says which plugin hears the clicks of this message. A hover text cannot
+    /// be clicked, so it loses its clicks.
     pub(crate) fn stamp_clicks(&mut self, plugin: &str) {
         self.each_plugin_click(&mut |click| plugin.clone_into(&mut click.plugin));
+        for extra in self.spans.iter_mut().filter_map(|s| s.extra.as_deref_mut()) {
+            if let Some(Hover::Text(shown)) = &mut extra.hover {
+                shown.drop_plugin_clicks();
+            }
+        }
+    }
+
+    /// Takes the plugin clicks out: only a sent message offers them, so no
+    /// other text carries one over the link.
+    pub(crate) fn drop_plugin_clicks(&mut self) {
+        for extra in self.spans.iter_mut().filter_map(|s| s.extra.as_deref_mut()) {
+            if matches!(extra.click, Some(Click::Plugin(_))) {
+                extra.click = None;
+            }
+            if let Some(Hover::Text(shown)) = &mut extra.hover {
+                shown.drop_plugin_clicks();
+            }
+            if let Content::Translate(args) = &mut extra.content {
+                args.iter_mut().for_each(Self::drop_plugin_clicks);
+            }
+        }
+    }
+
+    /// Whether a click in this text tells a plugin.
+    pub(crate) fn has_plugin_click(&self) -> bool {
+        self.spans.iter().filter_map(|s| s.extra.as_deref()).any(|e| {
+            matches!(e.click, Some(Click::Plugin(_)))
+                || matches!(&e.content, Content::Translate(args) if args.iter().any(Self::has_plugin_click))
+        })
     }
 }
 

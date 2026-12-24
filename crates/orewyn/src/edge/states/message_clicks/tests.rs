@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{Click, Extra, Span};
+use crate::model::{Click, Extra, Hover, Span};
 use crate::protocol::{Identifier, LengthPrefixed, NbtCompound, OptionalNbt};
 
 fn button(uses: u16, plugin: &str) -> Span {
@@ -44,10 +44,11 @@ fn a_click_is_taken_as_often_and_as_long_as_offered() {
     let mut clicks = MessageClicks::default();
     let tokens = offered(&mut clicks, vec![button(2, "a:b"), button(2, "a:b")], now);
     // Both spans of one button share the number and its uses.
-    assert_eq!(tokens, [1, 1]);
-    assert_eq!(clicks.clicked(&click(1), now).map(|c| c.id), Some(7));
-    assert!(clicks.clicked(&click(1), now).is_some());
-    assert!(clicks.clicked(&click(1), now).is_none());
+    let token = tokens[..].first().copied().unwrap();
+    assert_eq!(tokens, [token, token]);
+    assert_eq!(clicks.clicked(&click(token), now).map(|c| c.id), Some(7));
+    assert!(clicks.clicked(&click(token), now).is_some());
+    assert!(clicks.clicked(&click(token), now).is_none());
     let late = offered(&mut clicks, vec![button(1, "a:b")], now).remove(0);
     let after = now + Duration::from_secs(1);
     assert!(clicks.clicked(&click(late), after).is_none());
@@ -68,12 +69,40 @@ fn another_connection_and_a_text_of_no_plugin_get_nothing() {
 }
 
 #[test]
+fn a_button_of_an_earlier_connection_presses_nothing() {
+    let now = Instant::now();
+    let old = offered(&mut MessageClicks::default(), vec![button(1, "a:b")], now).remove(0);
+    let mut new = MessageClicks::default();
+    offered(&mut new, vec![button(1, "a:b")], now);
+    assert!(new.clicked(&click(old), now).is_none());
+}
+
+#[test]
+fn only_a_sent_message_keeps_a_click_and_hovers_never_do() {
+    let mut shown = Text {
+        spans: vec![button(1, "a:b")],
+    };
+    let mut span = button(1, "");
+    if let Some(extra) = &mut span.extra {
+        extra.hover = Some(Hover::Text(shown.clone()));
+    }
+    let mut text = Text { spans: vec![span] };
+    text.stamp_clicks("a:b");
+    assert!(text.has_plugin_click());
+    text.drop_plugin_clicks();
+    assert!(!text.has_plugin_click());
+    shown.drop_plugin_clicks();
+    assert!(!shown.has_plugin_click());
+}
+
+#[test]
 fn a_client_holds_only_so_many_clicks() {
     let now = Instant::now();
     let mut clicks = MessageClicks::default();
-    for _ in 0..=MAX_OFFERS {
+    let first = offered(&mut clicks, vec![button(1, "a:b")], now).remove(0);
+    for _ in 0..MAX_OFFERS {
         offered(&mut clicks, vec![button(1, "a:b")], now);
     }
     assert_eq!(clicks.offers.len(), MAX_OFFERS);
-    assert!(clicks.clicked(&click(1), now).is_none());
+    assert!(clicks.clicked(&click(first), now).is_none());
 }

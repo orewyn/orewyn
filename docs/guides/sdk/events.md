@@ -434,7 +434,7 @@ A cancelled event reaches no `#[orewyn::react]` handler. No client can break or 
 
 ### Clicks in messages
 
-`on_click` makes a text of a message a button that only your plugin hears, for only the player who got it. No command is needed, so nobody else can type it ([ADR i0510](../../adr/i0510-message-clicks.md)):
+`on_click` makes a text of a message a button for only the player who got it. No command is needed, so nobody else can type it ([ADR i0510](../../adr/i0510-message-clicks.md)):
 
 ```rust
 use core::time::Duration;
@@ -448,7 +448,7 @@ fn invite(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 # let _ = invite;
 ```
 
-React to `PlayerMessageClick` and compare `plugin` with your own ID. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` offers them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
+React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` offers them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
 
 ### Cookies and transfers
 
