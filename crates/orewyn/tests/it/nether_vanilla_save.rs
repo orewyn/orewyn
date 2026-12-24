@@ -14,10 +14,10 @@ use std::time::Duration;
 
 use common::vanilla;
 use common::worlds::join;
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_storage::anvil::{ChunkCodec, Registries, WorldFolder};
-use orewyn_world::{Chunk, Dimension};
+use orewyn::config::Config;
+use orewyn::instance::Instance;
+use orewyn::storage::anvil::{ChunkCodec, Registries, WorldFolder};
+use orewyn_shared::world::{Chunk, Dimension};
 
 const SEED: &str = "12345";
 

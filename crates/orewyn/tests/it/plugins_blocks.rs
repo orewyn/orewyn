@@ -8,19 +8,26 @@ use crate::common;
 use common::clients::only;
 use common::plugins;
 use common::worlds::{join, seen};
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::Seen;
-use orewyn_world::codec::WorldMeta;
-use orewyn_world::provider::WorldStorage;
-use orewyn_world::{
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::Seen;
+use orewyn_shared::world::codec::WorldMeta;
+use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, DimensionType, Formats, SectionLight,
     Status, Strategy,
 };
 use std::sync::Arc;
 
-const WORLDS: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
-     generator = \"test:flat\"\nstorage = \"test:far\"\npath = \"unused\"\n";
+/// The world that `test:far` stores. The instance keeps files of its own under `path`,
+/// so the caller gives a temporary folder.
+fn worlds(path: &std::path::Path) -> String {
+    format!(
+        "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+         generator = \"test:flat\"\nstorage = \"test:far\"\npath = {:?}\n",
+        path.display()
+    )
+}
 
 /// Stores one chunk, far from every player: glowstone with a block entity and full light.
 struct Far;
@@ -79,7 +86,8 @@ fn far(pos: ChunkPos) -> Chunk {
 #[tokio::test]
 async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
     let dir = only("test:blocks", "");
-    let text = plugins::config_text(&dir, WORLDS);
+    let saved = tempfile::tempdir().unwrap();
+    let text = plugins::config_text(&dir, &worlds(saved.path()));
     let config = Config::from_toml(&text).expect("test config");
     let providers = WorldProviders::default()
         .generator("test:flat", common::flat::flat())

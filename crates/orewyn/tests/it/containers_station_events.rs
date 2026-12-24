@@ -8,8 +8,8 @@ use common::building::{joined, providers, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 /// An instance with `test:hands`, and Ann at `x` with the items. The directory holds the
 /// packages: the instance turns the plugin off when it goes, so the caller keeps it.

@@ -10,14 +10,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use common::plugins::{self, Dir, manifest, pings, stage};
 use common::replays::{motd_plugin, traffic};
-use orewyn::replay::{ReplayRunError, run};
-use orewyn_config::Config;
-use orewyn_contracts::generated::test_greeter_api::{self, GreeterApi};
-use orewyn_contracts::{ContractError, Handle};
-use orewyn_host::{Idle, NativeContext, NativeFoundation};
-use orewyn_kernel::PluginInstance;
-use orewyn_kernel::replay::{ReplayFile, read};
-use orewyn_model::Input;
+use orewyn::config::Config;
+use orewyn::instance::replay::{ReplayRunError, run};
+use orewyn::kernel::PluginInstance;
+use orewyn::kernel::replay::{ReplayFile, read};
+use orewyn::model::Input;
+use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
+use orewyn::plugin::contracts::{ContractError, Handle};
+use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
 
 /// Counts the calls of every provider in the process: a value that no input holds.
 static CALLS: AtomicU32 = AtomicU32::new(0);

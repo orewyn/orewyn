@@ -1,0 +1,55 @@
+//! The orewyn config file: TOML, parsed once into typed settings.
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
+
+mod admin;
+mod commands;
+mod create;
+mod database;
+mod defaults;
+mod events;
+mod file;
+mod forwarding;
+mod http;
+mod join;
+mod keys;
+mod limits;
+mod management;
+mod network;
+mod plugin_values;
+mod plugins;
+mod query;
+mod regions;
+mod reload;
+mod replay;
+mod settings;
+mod templates;
+mod world_table;
+mod worlds;
+
+pub use admin::{MetricsFile, RconFile, RconSettings};
+pub use commands::CommandsFile;
+pub use create::default_file_text;
+pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};
+pub use defaults::{Key, default_of};
+pub use events::{EventSettings, EventsFile, InspectorFile};
+pub use file::ConfigFile;
+pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
+pub use http::HttpFile;
+pub use join::{ConductSettings, JoinFile, JoinSettings};
+pub use keys::KEYS;
+pub use limits::{LimitsFile, PluginLimits};
+pub use management::{
+    ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
+};
+pub use plugin_values::plugin_values;
+pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
+pub use query::QueryFile;
+pub use regions::{RegionSettings, RegionsFile, TickFile};
+pub use reload::{ReloadFile, ReloadSettings};
+pub use replay::{ReplayFile, ReplaySettings};
+pub use settings::{Compression, Config, ConfigError, Mode};
+pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile};
+pub use world_table::{DIMENSION_TYPES, FALLBACK_SPAWN, OVERWORLD, WorldDef, WorldTable};
+pub use worlds::{FALLBACK_WORLD, WorldSettings, WorldsFile, valid_world_id};

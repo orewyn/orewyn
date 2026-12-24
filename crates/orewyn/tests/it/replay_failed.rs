@@ -6,9 +6,9 @@ use crate::common;
 
 use common::plugins;
 use common::replays::{motd_plugin, traffic};
-use orewyn::replay::run;
-use orewyn_config::Config;
-use orewyn_kernel::replay::read;
+use orewyn::config::Config;
+use orewyn::instance::replay::run;
+use orewyn::kernel::replay::read;
 
 #[test]
 fn a_failed_test_leaves_a_replay_that_runs_again() {

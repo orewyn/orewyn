@@ -8,7 +8,7 @@ World generation fills block entities: a chest's loot table, a spawner's mob, a 
 
 ## Decision
 
-`orewyn_world::Tag` is a typed value with the tag types of NBT, and `orewyn_world::Compound` maps names to values. Generators build these. A crate that may use `orewyn-protocol` turns them into NBT: the server hands the encoder to the generator, as it does for structure data. Extracted data that keeps NBT types is JSON in which each value names its type (`{"long": 5}`), read by `Tag::from_json`.
+`orewyn_shared::world::Tag` is a typed value with the tag types of NBT, and `orewyn_shared::world::Compound` maps names to values. Generators build these. A crate that may use `orewyn-protocol` turns them into NBT: the server hands the encoder to the generator, as it does for structure data. Extracted data that keeps NBT types is JSON in which each value names its type (`{"long": 5}`), read by `Tag::from_json`.
 
 ## Consequences
 

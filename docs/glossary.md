@@ -14,7 +14,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Watcher | A player as tracking sees it: a position and a view distance. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
-| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn-link`). |
+| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn::net::link`). |
 | Cluster CA | The certificate authority of one cluster. A certificate from it makes an instance a member. |
 | Instance name | The name of an instance in its certificate, such as `game-1`. |
 | Identity token | A player identity signed by a proxy for one game instance, good once and for a short time. |
@@ -112,13 +112,14 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Behaviour | A script of steps (join, leave, ping, send, move) on a simulated player's clock. |
 | Growth curve | The fit of the cost of a metric against the size of a scenario; its class is constant, linear or quadratic. |
 | Gate | The check in `cargo xtask check` that fails on a worse curve, a counter or time rise over its margin, or a codec failure. |
+| Management protocol | The vanilla Minecraft Server Management Protocol: JSON-RPC 2.0 over WebSocket, with a secret ([guide](guides/operations.md#management-protocol)). |
 | Query | The vanilla UDP protocol that server lists and monitoring tools read an instance with ([guide](guides/operations.md#query)). Not a kernel query. |
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Baseline | The unit costs of one machine, kept in `target/orewyn-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
 | Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
-| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn_storage::anvil`. |
+| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |

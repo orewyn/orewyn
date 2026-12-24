@@ -7,8 +7,8 @@ use crate::sounds::{heard, id, sound, start_three, varied};
 
 use common::building::{HOTBAR, item, joined, place, start, state_of, world};
 use common::worlds::seen;
-use orewyn_testclient::protocol::generated::types::{InteractionHand, SoundSource};
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, SoundSource};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The water goes on the floor under Ann.
 const UNDER: (f64, f64, f64) = (0.5, 63.5, 0.5);

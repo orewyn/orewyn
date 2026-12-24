@@ -10,36 +10,38 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Path | What it is |
 |---|---|
-| `crates/orewyn-protocol` | Primitive types, NBT, text, generated packet codecs |
-| `crates/orewyn-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
-| `crates/orewyn-link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
-| `crates/orewyn-edge` | Java connection state machine |
-| `crates/orewyn-storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar, the converter, and the upgrade of old world data (module `upgrade`) |
-| `crates/orewyn-config` | Config file and defaults |
-| `crates/orewyn` | The binary; integration tests in `tests/` |
-| `crates/orewyn-testclient` | Client on the generated codecs |
-| `crates/orewyn-bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
-| `crates/orewyn-model` | Neutral types shared by the edge and the kernel |
-| `crates/orewyn-vanilla` | The first-party vanilla providers, one module each: `worldgen` (`vanilla:overworld`, Java-exact random sources, noise, density functions, biomes, surface, carvers, features), `light`, `blocks`, `physics`, `redstone` (circuit cases and vanilla recordings in `tests/redstone/`), `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
-| `crates/orewyn-world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
-| `crates/orewyn-kernel` | Store, tick loop, queries, plugin scheduler |
-| `crates/orewyn-plugin` | Manifest, IDs, toggles, dependency graph |
-| `crates/orewyn-host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
-| `crates/orewyn-contracts` | Generated contract traits, adapters, proxies; the registry |
-| `crates/orewyn-guest` | Generated guest bindings for test plugins |
-| `crates/orewyn-sdk`, `orewyn-sdk-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
+| `crates/orewyn/src/protocol` | Primitive types, NBT, text, generated packet codecs |
+| `crates/orewyn/src/net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
+| `crates/orewyn/src/net/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
+| `crates/orewyn/src/edge` | Java connection state machine |
+| `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar, the converter, and the upgrade of old world data (module `upgrade`) |
+| `crates/orewyn/src/config` | Config file and defaults |
+| `crates/orewyn` | The instance and the tools, one crate ([ADR i0313](docs/adr/i0313-four-crates.md)); integration tests in `tests/` |
+| `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
+| `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
+| `crates/orewyn/src/tools/testclient` | Client on the generated codecs |
+| `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
+| `crates/orewyn/src/model` | Neutral types shared by the edge and the kernel |
+| `crates/orewyn/src/vanilla` | The first-party vanilla providers, one module each: `worldgen` (`vanilla:overworld`, Java-exact random sources, noise, density functions, biomes, surface, carvers, features), `light`, `blocks`, `physics`, `redstone` (circuit cases and vanilla recordings in `tests/redstone/`), `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
+| `crates/orewyn-shared/src/world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
+| `crates/orewyn/src/kernel` | Store, tick loop, queries, plugin scheduler |
+| `crates/orewyn/src/plugin` | Manifest, IDs, toggles, dependency graph |
+| `crates/orewyn/src/plugin/host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
+| `crates/orewyn/src/plugin/contracts` | Generated contract traits, adapters, proxies; the registry |
+| `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
+| `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
 | [`satchel`](https://github.com/orewyn/satchel) | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
-| `crates/orewyn-sdk-test` | The plugin test harness (preview): scenarios, scope comparison |
-| `crates/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
+| `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios, scope comparison |
+| `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
-| `crates/orewyn-witgen` | The contract generator (WIT to contract code and guest bindings) |
+| `crates/orewyn/src/tools/witgen` | The contract generator (WIT to contract code and guest bindings) |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `test/plugins` | Test plugins, outside the workspace |
-| `xtask` | `codegen`, `extract-data`, `docs` |
+| `crates/orewyn/src/bin/xtask` | `codegen`, `extract-data`, `docs`, `check` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
-| `fuzz` | cargo-fuzz targets |
+| `test/fuzz` | cargo-fuzz targets |
 | `skills` | The agent skills for building plugins; `.claude/skills/` and `.agent/skills/` hold one symlink for each |
 | `docs` | Design, ADRs, milestones, guides, generated reference ([index](docs/README.md)) |
 
@@ -63,17 +65,17 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Check with the real client | `cargo xtask client-check --accept-eula --java <Java 25>` ([guide](docs/guides/client-check.md); needs Xvfb, a Vulkan driver and network) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
-| Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn-vanilla/tests/redstone/cases` or `tests/blocks/cases`) |
-| Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn-edge/tests/components/cases.txt`) |
+| Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/redstone/cases` or `tests/blocks/cases`) |
+| Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn/tests/edge/components/cases.txt`) |
 | Record vanilla falling blocks | `cargo xtask falling-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/falling/cases`) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
 | Record vanilla Query answers | `cargo xtask query-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/query/cases.json`) |
 | Record vanilla movement | `cargo xtask movement-record --accept-eula --dir <folder>` (after `extract-data`; after a change to a case in `crates/orewyn/tests/movement/cases`, or in the one of [orewyn/assay](https://github.com/orewyn/assay)) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
-| Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [fuzz/README.md](fuzz/README.md)) |
+| Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [test/fuzz/README.md](test/fuzz/README.md)) |
 | Licences, advisories (by hand) | `cargo deny check` |
-| Benchmarks (by hand) | `cargo bench -p orewyn-protocol -p orewyn-net` |
-| Mutants, coverage (by hand) | `cargo mutants -p orewyn-protocol`, `cargo llvm-cov nextest --workspace` |
+| Benchmarks (by hand) | `cargo bench -p orewyn -p orewyn` |
+| Mutants, coverage (by hand) | `cargo mutants -p orewyn`, `cargo llvm-cov nextest --workspace` |
 | Benchmarks: gate, full suite (by hand) | `cargo xtask bench --gate` checks the growth curves and codecs, `cargo xtask bench [--accept]` runs every scenario; no check or merge depends on either ([guide](docs/guides/benchmarks.md)) |
 | Compare with the vanilla server | `cargo xtask compare --accept-eula` (after `extract-data`; [guide](docs/guides/benchmarks.md#compare-with-the-vanilla-server)) |
 | Replay a recording | `cargo xtask replay <file> [--config orewyn.toml] [--full]` ([guide](docs/guides/replay.md)); a failed integration test writes one to `target/replays/` |
@@ -92,13 +94,13 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Security standards, with the threat model and the check behind each rule: [docs/design/security.md](docs/design/security.md). A change that adds a packet handler, a host import, a file reader, a listener, a queue or a config key answers its six questions, and a default that weakens security needs an ADR.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR 0126](docs/adr/0126-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
-- Never edit `crates/orewyn-protocol/src/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
-- Only `orewyn-protocol` and `orewyn-edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+- Never edit `crates/orewyn/src/protocol/generated/` or `docs/reference/` by hand. Never commit Mojang data ([ADR 0012](docs/adr/0012-vanilla-data-not-committed.md)).
+- Only `orewyn::protocol` and `orewyn::edge` know Java packet types ([ADR 0006](docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
 - A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
 - A new integration test is a module in `tests/it/` of its crate, never a file of its own at the top of `tests/` ([ADR 0282](docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
-- A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
+- The workspace has four crates ([ADR i0313](docs/adr/i0313-four-crates.md)). A new one needs a reason that a module or a feature cannot meet: another compile target or a proc-macro. Otherwise add a module, and a row in `crates/orewyn/src/bin/xtask/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
 - Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Do not run the full check for your own change. Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
@@ -130,7 +132,7 @@ This repository follows [orewyn/template](https://github.com/orewyn/template) wi
 |---|---|
 | Design, one topic per file | `docs/design/` |
 | Background: problem, domain, constraints, research | `docs/context/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md); take the next free number, `cargo xtask check` refuses a number used twice |
+| Decisions | `docs/adr/iNNNN-title.md` from [the template](docs/adr/.TEMPLATE.md), where NNNN is the number of the issue (`i0473-title.md`); a second ADR of the same issue is `iNNNN.2-title.md` ([ADR i0473](docs/adr/i0473-adr-numbers-come-from-issues.md)) |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |

@@ -1,0 +1,22 @@
+[package]
+name = "orewyn-macros"
+description = "The attribute macros of the orewyn SDK (preview): #[orewyn::plugin], #[orewyn::handlers], #[orewyn::provides], orewyn::contract!."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+serde_json = { workspace = true }
+syn = { workspace = true, features = ["full"] }
+toml = { workspace = true }
+
+[lints]
+workspace = true

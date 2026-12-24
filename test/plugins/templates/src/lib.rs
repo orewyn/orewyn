@@ -94,6 +94,18 @@ impl Templates {
         Ok(())
     }
 
+    /// For the test of an instance with only void worlds: builds in a void world without a
+    /// template, and sends the player there.
+    fn build_void(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        let options = WorldOptions {
+            spawn: String::from("0.5 71 0.5"),
+            ..WorldOptions::default()
+        };
+        let world = Self::create(ctx, player, "test:built", &options)?;
+        ctx.set_blocks(world, &[(AT, gold)], false)
+    }
+
     fn step(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         let gold = ctx.block_state("minecraft:gold_block")?;
         let arena = options(TEMPLATE, None, "");
@@ -146,6 +158,8 @@ impl Templates {
         self.joined += 1;
         let done = if let Some(dir) = ctx.setting("export-to") {
             Self::export(ctx, &dir)
+        } else if ctx.setting("void").is_some() {
+            Self::build_void(ctx, event.player)
         } else if ctx.setting("far").is_some() {
             self.write_far(ctx, event.player)
         } else if ctx.setting("bench").is_some() {

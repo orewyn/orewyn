@@ -12,7 +12,7 @@ Status: accepted
 - The engine runs at instance scope only. A plugin that handles the server list ping has no world, so the host refuses it at world scope. The harness does not record what a player sees while joining (step 0), so a greeting on `orewyn:world/player-entered` cannot be observed. Both are noted in the skills.
 - `orewyn::contract!("...@1.0" as name)` gives the module of a contract another name, because the two test engine contracts are both called `api`.
 - The harness puts only the plugins of the package under test at the scope that it checks. Siblings stay at instance scope; before, a sibling that did not declare the scope stopped the run.
-- `cargo xtask plugins` builds the template with `cargo orewyn` and copies the code of both crates to `plugins/target/packages/`, so the integration tests of `orewyn` load a real SDK-built foundation and extension and change its manifest.
+- `cargo xtask plugins` builds the template with `cargo orewyn` and copies the code of both crates to `test/plugins/target/packages/`, so the integration tests of `orewyn` load a real SDK-built foundation and extension and change its manifest.
 
 ## Consequences
 

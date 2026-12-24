@@ -8,7 +8,7 @@ use crate::common;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn a_plugin_shows_a_styled_message_an_action_bar_and_a_title() {
@@ -151,7 +151,7 @@ async fn a_plugin_shows_particles_and_a_count_too_high_is_refused() {
                     1
                 ),
                 Seen::Particles("Flame".into(), (2.5, 66.0, 2.5), (0.0, 0.5, 0.0), 0),
-                Seen::Message("refused: this instance has no block registry".into()),
+                Seen::Message("refused: no block state 4294967295".into()),
             ],
             "at scope {scope:?}"
         );

@@ -1,6 +1,6 @@
 # Loot
 
-The module `orewyn_vanilla::loot` is the vanilla loot table engine (0.5.0). It has no plugin or kernel dependency, so block drops, chests, mobs, fishing, rewards and the `loot` command can all use it.
+The module `orewyn::vanilla::loot` is the vanilla loot table engine (0.5.0). It has no plugin or kernel dependency, so block drops, chests, mobs, fishing, rewards and the `loot` command can all use it.
 
 ## Data
 
@@ -39,9 +39,15 @@ A stack is an item ID, a count and the components that differ from the item's de
 
 ## Plugin edits
 
-A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn_vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_world::loot::LootBook`.
+A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn::vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_shared::world::loot::LootBook`.
 
-Nothing in the game rolls a table yet: blocks, mobs, structure chests and fishing come next. A plugin can roll one itself.
+A plugin can roll one itself.
+
+## Containers
+
+A container block entity with `LootTable` and `LootTableSeed` is filled when a player first opens it, as vanilla's `unpackLootTable` does: the two keys go, the roll is spread over the empty slots and the chunk saves the items ([ADR i0461](../adr/i0461-a-container-rolls-its-loot-when-it-is-opened.md)). Both halves of a large chest are filled. A spectator opens no container, so fills none.
+
+Blocks, mobs and fishing roll nothing yet: they wait for item entities and mobs.
 
 ## Verification
 

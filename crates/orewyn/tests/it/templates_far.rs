@@ -8,7 +8,7 @@ use common::flat::registry;
 use common::plugins;
 use common::templates::{expect, other};
 use common::worlds::join;
-use orewyn::{Instance, WorldProviders};
+use orewyn::instance::{Instance, WorldProviders};
 
 #[tokio::test]
 async fn a_plugin_writes_far_chunks_of_temporary_worlds_before_anyone_is_there() {
@@ -37,5 +37,23 @@ async fn a_plugin_writes_far_chunks_of_temporary_worlds_before_anyone_is_there()
     let (mut dan, _) = join(&instance, "Dan").await;
     expect(&mut dan, [4000, 70, 1], "minecraft:gold_block").await;
     expect(&mut dan, [4000, 10, 1], "minecraft:bedrock").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_builds_in_a_void_world_of_an_instance_with_only_void_worlds() {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_templates")
+        .set("test:templates", "worlds = [\"orewyn:lobby\"]")
+        .settings("test:templates", "void = \"yes\"");
+    let config = plugins::config(
+        &dir,
+        "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n",
+    );
+    let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
     instance.shutdown().await;
 }

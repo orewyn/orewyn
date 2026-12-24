@@ -7,11 +7,11 @@ use crate::common;
 
 use std::net::IpAddr;
 
-use orewyn::Instance;
-use orewyn_edge::forwarding::{self, Forwarded, ForwardingSecret};
-use orewyn_testclient::auth::offline_uuid;
-use orewyn_testclient::protocol::Uuid;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::auth::offline_uuid;
+use orewyn::tools::testclient::protocol::Uuid;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::json;
 
 const SECRET: &str = "a shared secret";

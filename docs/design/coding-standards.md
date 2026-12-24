@@ -28,17 +28,17 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
 | The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds the old name or a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
-| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn-guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
+| Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
 | Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` and `skills/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR 0495](../adr/0495-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR 0283](../adr/0282-the-check-runs-its-tests-with-nextest.md)) |
-| ADR numbers | `cargo xtask check`, step "coding standards" | An ADR file is named `NNNN-title.md` and no two share a number |
-| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn-vanilla`, `orewyn-storage` or `orewyn-net` may use ([ADR 0222](../adr/0222-fewer-crates.md)) |
+| ADR numbers | `cargo xtask check`, step "coding standards" | A new ADR is named `iNNNN-title.md` after its issue, then `iNNNN.2-title.md`; older ones keep `NNNN-title.md`; no two share a number ([ADR i0473](../adr/i0473-adr-numbers-come-from-issues.md)) |
+| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR i0313](../adr/i0313-four-crates.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
-| Security | lints, `crates/orewyn-config/tests/it/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
+| Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
@@ -48,7 +48,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 - **lint** (`allow_attributes_without_reason`): every `#[allow]` or `#[expect]` has `reason = "..."`. A comment beside it is not enough.
 - **review**: allow the narrowest item, never a whole crate, unless the reason is true of the whole crate.
-- **review**: code that copies Java's arithmetic converts numbers through named functions, not `as` under a module-wide `allow` (`orewyn_vanilla::worldgen` uses its `math::java`).
+- **review**: code that copies Java's arithmetic converts numbers through named functions, not `as` under a module-wide `allow` (`orewyn::vanilla::worldgen` uses its `math::java`).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
 
@@ -77,10 +77,10 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
 - **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth` and `orewyn-config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
 - **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
 - **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
-- **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `orewyn_kernel::spawn_thread` (**lint** in `orewyn-kernel` and `orewyn-host`).
+- **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `orewyn::kernel::spawn_thread` (**lint** in `orewyn::kernel` and `orewyn::plugin::host`).
 
 ## Efficiency
 
@@ -100,7 +100,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 ## Determinism
 
 - **lint** (`disallowed-types` in `clippy.toml`): no `HashMap` or `HashSet`; `BTreeMap` and `BTreeSet` give the same order in every run.
-- **lint** (`disallowed-methods` in the `clippy.toml` of `orewyn-kernel` and `orewyn-host`): no clock, unseeded hasher or thread start outside the one module that owns each.
+- **lint** (`disallowed-methods` in the `clippy.toml` of `orewyn::kernel` and `orewyn::plugin::host`): no clock, unseeded hasher or thread start outside the one module that owns each.
 - **lint** (`float_cmp_const`, `lossy_float_literal`, `mixed_read_write_in_expression`): no float literal that silently loses precision and no expression whose result depends on evaluation order.
 
 ## Tests
@@ -116,12 +116,12 @@ These rules are measured and wanted, but turning them on today would touch too m
 
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
-| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth`, `orewyn-config`. Next: `orewyn_storage::anvil` and `orewyn-world`, which read files |
-| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `xtask/src/skills` with `split_at_checked` and `strip_prefix` |
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
+| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `crates/orewyn/src/bin/xtask/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools |
-| No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn-protocol`, `orewyn-net` and `orewyn-edge`, through a crate-level attribute |
+| No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |
 | The same lints for the other `test/plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 
 ## Sources

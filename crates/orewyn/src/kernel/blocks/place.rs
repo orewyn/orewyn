@@ -1,0 +1,171 @@
+//! Placing blocks with the held item.
+
+use crate::model::{Face, Hand, UseOnBlock};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
+
+use super::effects::Cue;
+use super::write::Editor;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// Half the width and the height of a standing player.
+const HALF_WIDTH: f64 = 0.3;
+const HEIGHT: f64 = 1.8;
+
+pub(super) const fn side(face: Face) -> Side {
+    match face {
+        Face::Down => Side::Down,
+        Face::Up => Side::Up,
+        Face::North => Side::North,
+        Face::South => Side::South,
+        Face::West => Side::West,
+        Face::East => Side::East,
+    }
+}
+
+impl State {
+    /// A use of the held item on a block: opens the block's screen, or else places.
+    pub(super) fn use_on_block(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+    ) -> Result<(), String> {
+        // ponytail: only the main hand places. Upgrade path: the off hand.
+        if used.hand != Hand::Main {
+            return Ok(());
+        }
+        let held = self
+            .inventory(player)
+            .own
+            .get(36 + usize::from(hotbar))
+            .and_then(Clone::clone);
+        let sneaking = self.body(player).stance.sneaking;
+        self.inside_border(player, [used.block])?;
+        let opens = self.game_mode(player) != crate::model::GameMode::Spectator
+            && !(sneaking && held.is_some());
+        if opens
+            && self.reaches(player, used.block)
+            && (self.use_campfire(player, used.block, hotbar)
+                || self.open_container(player, used.block)
+                || self.click_block(player, used, hotbar)?)
+        {
+            self.swing(player, used.hand);
+            return Ok(());
+        }
+        let Some(held) = held else {
+            return Ok(());
+        };
+        let creative = self.may_build(player, used.block)?;
+        let at = self
+            .parts
+            .positions
+            .get(&player)
+            .ok_or("the player is nowhere")?;
+        let (yaw, pitch) = (at.yaw, at.pitch);
+        let clicked = Some((used.block, used.face, used.cursor));
+        if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
+            self.swing(player, used.hand);
+            return Ok(());
+        }
+        let placement = Placement {
+            item: &held.kind.name,
+            against: used.block,
+            face: side(used.face),
+            cursor: used.cursor,
+            yaw,
+            pitch,
+            sneaking,
+        };
+        let states = self.placed_states(player, &placement)?;
+        if states.is_empty() {
+            return Ok(());
+        }
+        let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
+        self.may_use_game_master(player, &placed, None)?;
+        self.inside_border(player, states.iter().map(|(p, _)| *p))?;
+        self.put(player, &states)?;
+        self.fill_placed(player, &states, &held);
+        self.swing(player, used.hand);
+        if !creative {
+            self.inventory(player).use_one(hotbar);
+            self.show_window(player);
+        }
+        Ok(())
+    }
+
+    /// Asks the providers in turn what the item places.
+    fn placed_states(
+        &self,
+        player: EntityId,
+        placement: &Placement<'_>,
+    ) -> Result<Vec<(Pos, u32)>, String> {
+        let chunks = self
+            .members
+            .get(&player)
+            .and_then(|w| self.chunks.get(w))
+            .ok_or("this world has no blocks")?;
+        for provider in &chunks.providers.blocks {
+            match provider.place(chunks, placement) {
+                Placed::NotMine => {}
+                Placed::Refused => return Err("the block cannot go there".to_owned()),
+                Placed::Blocks(states) => return Ok(states),
+            }
+        }
+        // An item that places no block does nothing here.
+        Ok(Vec::new())
+    }
+
+    fn put(&mut self, player: EntityId, states: &[(Pos, u32)]) -> Result<(), String> {
+        let world = self.members.get(&player).ok_or("the player is nowhere")?;
+        let chunks = self
+            .chunks
+            .get_mut(world)
+            .ok_or("this world has no blocks")?;
+        for (pos, state) in states {
+            chunks.state(*pos).ok_or("outside the loaded world")?;
+            let full = chunks.traits(*state).is_some_and(|t| t.full_cube);
+            if full && self.parts.inside(&self.members, world, *pos) {
+                return Err("a player is in the way".to_owned());
+            }
+        }
+        let changed = self.blocks.changed.entry(world.clone()).or_default();
+        let mut editor = Editor { chunks, changed };
+        for (pos, state) in states {
+            editor.set(*pos, *state, true);
+        }
+        // The first block is the one that the player placed; the placer's client has played it.
+        if let Some(&(pos, state)) = states.first() {
+            let sound = editor.chunks.behaviour(state);
+            if let Some(sound) = sound.and_then(|p| p.place_sound(state)) {
+                let cue = Cue::new(pos, Effect::Sound(sound)).except(Some(player));
+                editor.changed.cues.push(cue);
+            }
+        }
+        Ok(())
+    }
+}
+
+impl crate::kernel::partition::Partitions {
+    /// Whether a player of the world stands in the block at `pos`.
+    ///
+    /// `ponytail:` the whole cube and a standing player. Upgrade path: the collision shapes of
+    /// 0.2.0.
+    fn inside(
+        &self,
+        members: &std::collections::BTreeMap<EntityId, String>,
+        world: &str,
+        [x, y, z]: Pos,
+    ) -> bool {
+        let overlaps = |low: f64, high: f64, block: i32| {
+            let block = f64::from(block);
+            low < block + 1.0 && high > block
+        };
+        self.positions.iter().any(|(e, p)| {
+            members.get(e).is_some_and(|w| w == world)
+                && overlaps(p.x - HALF_WIDTH, p.x + HALF_WIDTH, x)
+                && overlaps(p.y, p.y + HEIGHT, y)
+                && overlaps(p.z - HALF_WIDTH, p.z + HALF_WIDTH, z)
+        })
+    }
+}

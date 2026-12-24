@@ -1,6 +1,6 @@
 # Redstone in parity mode
 
-`orewyn_vanilla::redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
+`orewyn::vanilla::redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
@@ -39,7 +39,7 @@ engine relies on:
 - `torch_toggles` and the comparator outputs live in the region, not in the engine
   ([ADR 0178](../adr/0178-redstone-state-belongs-to-the-region.md)).
 
-`crates/orewyn-vanilla/tests/redstone/common/` is a complete host in memory and the shortest reference for
+`crates/orewyn/tests/vanilla/redstone/common/` is a complete host in memory and the shortest reference for
 an integration.
 
 ## Order
@@ -56,10 +56,10 @@ droppers and dispensers (0.4.1) use `has_quasi_signal`.
 
 ## Circuit cases
 
-A case in `crates/orewyn-vanilla/tests/redstone/cases` states the blocks, the inputs of each
+A case in `crates/orewyn/tests/vanilla/redstone/cases` states the blocks, the inputs of each
 tick, what to watch and how many ticks to run. `cargo xtask behaviour-record --accept-eula`
 writes what vanilla showed on each tick to `tests/redstone/recordings`; no expected value is
-written by hand. `cargo test -p orewyn-vanilla --test redstone` fails at the first tick and
+written by hand. `cargo test -p orewyn --test redstone` fails at the first tick and
 watch that differ. After a change to a case, record again.
 
 ## What is verified
@@ -84,7 +84,7 @@ waterlogged trapdoor schedules.
 
 ## Performance
 
-`cargo bench -p orewyn-vanilla --bench redstone`, on 4 shared cores, against the same circuits on
+`cargo bench -p orewyn --bench redstone`, on 4 shared cores, against the same circuits on
 a full vanilla 26.4.1 server (measured once, with a program that is not committed). The orewyn
 figures include the test host and no kernel.
 

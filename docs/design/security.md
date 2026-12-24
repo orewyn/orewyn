@@ -16,7 +16,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 | A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
 | An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
 | A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick |
-| An admin interface user (from 0.7.0) | RCON, metrics, the console | Anything without the password; anything from another machine by default |
+| An admin interface user (from 0.7.0) | RCON, the management protocol, metrics, the console | Anything without the password or secret; anything from another machine by default |
 | The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum |
 
 Trusted: the admin, the config file, the operating system user of the instance, and a native foundation that the admin compiled in ([operations](operations.md#security)).
@@ -27,11 +27,11 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 - **type, check**: a packet is decoded once into valid types by generated code; nobody writes a codec by hand ([ADR 0004](../adr/0004-schema-is-source-of-truth.md)). Every string, byte array and list type of the schema carries its limit (`string(N)`, `bytes(N)`, `rest(N)`, `array(T, N)`), so a field without a limit cannot be written.
 - **test**: a frame's length is a claim too. Before play, a frame may be as long as the longest packet of its state and no longer: 8 KiB in handshake, status and login, 64 KiB in configuration. A longer frame is refused by its length prefix.
-- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`orewyn_protocol::codec::reserve_for`) and grows the list as items arrive.
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth` and `orewyn-config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
+- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`orewyn::protocol::codec::reserve_for`) and grows the list as items arrive.
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
-- **test**: every reader of outside bytes has a fuzz target in `fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
-- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn_storage::anvil` reads a `.mcc` file only up to the chunk limit).
+- **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
+- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
 - **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
 
 ### Resources and denial of service
@@ -39,7 +39,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
-- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place.
+- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The one exception is the time to accept the code of conduct, which has its own limit (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
@@ -56,10 +56,10 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Plugins
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
-- **test** (`plugins_limits.rs`, `crates/orewyn-kernel/tests/it/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
-- **test** (`orewyn-sdk-test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
+- **test** (`plugins_limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
-- **test** (`orewyn-vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
+- **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
@@ -71,11 +71,22 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 ### The Query listener
 
-- **test** (`orewyn-net`, `query`): a datagram is read by one parser with a property test and the fuzz target `query_datagram`; a short or unknown one gets no answer. At most 1,460 bytes of it are read.
+- **test** (`orewyn::net`, `query`): a datagram is read by one parser with a property test and the fuzz target `query_datagram`; a short or unknown one gets no answer. At most 1,460 bytes of it are read.
 - **test**: a stat goes only to the address and port that hold a token at most 30 seconds old. Tokens are a keyed hash and are not stored, so requests take no memory. The handshake answer is under 20 bytes.
 - **test**: one address (an IPv6 `/64`) is read 20 times a second, counted in a fixed table ([ADR 0700](../adr/0700-the-query-listener.md)).
 - **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
 - **review**: anyone who reaches the port learns the names of the players online, so it is off and on loopback by default.
+
+### The management protocol
+
+The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
+
+- **test** (`crates/orewyn/tests/it/management.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address for five minutes.
+- **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client. A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
+- **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
+- **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
+- **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
+- **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 
 ### Files and paths
 
@@ -92,7 +103,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 ## Secure defaults
 
-`crates/orewyn-config/tests/it/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
+`crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
 
 | Key | Default | Why |
 |---|---|---|
@@ -107,6 +118,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
+| `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
 A config value that would remove a limit is refused, not accepted with a warning: a wait or a rate of 0, a hard deadline of a whole tick, an `http` session service on another machine.
@@ -132,7 +144,7 @@ Every planned prompt applies this file ([roadmap](roadmap.md#planned-prompts)). 
 | 0.3.x to 0.5.x | Entities, redstone, survival | Every per-tick cost that a player can cause (entities, updates, explosions, drops) has a cap that a growth curve covers |
 | 0.6.0 | The internal link | mTLS with cluster certificates, a version handshake, frame limits and backpressure; identity tokens carry a nonce and a time and are refused when repeated or old; keys are files for the instance user |
 | 0.6.1 | Velocity forwarding | The secret comes from a file or the environment, has a minimum length, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
-| 0.7.0 | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
+| 0.7.0 | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; the management protocol is off by default, binds to loopback, uses TLS, needs a secret, checks the origin of a browser and limits message size, connections and queues; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
 | 0.7.1 | The review | The threat model above is checked against the code, the table of open defaults is emptied or justified, `cargo xtask fuzz` runs every target |
 | 0.8.x | Polar, Slime, Linear | The same rules as Anvil: limits before allocation, a fuzz target for each reader |
 
@@ -151,4 +163,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
-| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn-net`, `orewyn-kernel` and `orewyn-host` went to the threads that own those crates. |
+| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn::net`, `orewyn::kernel` and `orewyn::plugin::host` went to the threads that own those crates. |

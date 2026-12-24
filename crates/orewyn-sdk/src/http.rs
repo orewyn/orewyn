@@ -21,7 +21,7 @@
 //! # let _ = answer;
 //! ```
 
-pub use orewyn_world::http::{MAX_REQUEST_BODY, MAX_RESPONSE_BODY, Request, Response};
+pub use orewyn_shared::world::http::{MAX_REQUEST_BODY, MAX_RESPONSE_BODY, Request, Response};
 
 /// The name of the sender of an HTTP request among the bus messages.
 pub(crate) const SENDER: &str = "host:http";
@@ -42,13 +42,13 @@ pub struct Incoming {
 pub(crate) fn incoming(number: u64, bytes: &[u8]) -> Option<Incoming> {
     Some(Incoming {
         id: RequestId(number),
-        request: orewyn_world::db::decode(bytes)?,
+        request: orewyn_shared::world::db::decode(bytes)?,
     })
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use orewyn_world::db::encode;
+    use orewyn_shared::world::db::encode;
 
     use super::{RequestId, Response};
     use crate::ctx::Ctx;

@@ -5,11 +5,11 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use orewyn_testclient::protocol::generated::play::serverbound::{
+use orewyn::tools::testclient::protocol::generated::play::serverbound::{
     MovePlayerPos, MovePlayerPosRot, MovePlayerRot, MovePlayerStatusOnly,
 };
-use orewyn_testclient::protocol::generated::types::MoveFlags;
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::MoveFlags;
+use orewyn::tools::testclient::{Seen, TestClient};
 use tokio::sync::Semaphore;
 
 use super::traces::Tick;

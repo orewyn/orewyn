@@ -6,7 +6,7 @@ use crate::common;
 
 use common::plugins::{self, stage, world};
 use common::worlds::{BOTH_WORLDS, TWO_WORLDS, WORLD_SCOPE, join, message, respawn, seen};
-use orewyn_testclient::{KeptAlive, Seen};
+use orewyn::tools::testclient::{KeptAlive, Seen};
 
 const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
 
@@ -168,7 +168,7 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
         clients.push(join(&instance, name).await.0);
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     }
-    let mut c = orewyn_testclient::TestClient::connect(instance.local_addr())
+    let mut c = orewyn::tools::testclient::TestClient::connect(instance.local_addr())
         .await
         .unwrap();
     let status = c.status().await.unwrap();

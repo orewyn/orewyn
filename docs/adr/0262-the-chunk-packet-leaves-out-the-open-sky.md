@@ -18,7 +18,7 @@ The vanilla server sends no sky light above the terrain. A capture of its traffi
 - The buffers of the packet are sized before they are filled.
 - The compression level stays 6. Measured on these packets with libdeflate: level 4 takes 0.13 to 0.18 ms instead of 0.17 to 0.29 ms and gives 5 to 7 % more bytes; level 1 takes 0.11 to 0.13 ms for 11 to 15 % more bytes. A chunk is compressed once for all the players that see it, so the processor time buys less than the bytes cost.
 - The test client reads light as a client does: above the highest sky light layer of a packet is open sky.
-- The measurement is `packet_cost` in `crates/orewyn/tests/chunk_cost.rs`. `crates/orewyn-net/reference/DeflateBench.java` compresses the same packets as the vanilla server does.
+- The measurement is `packet_cost` in `crates/orewyn/tests/chunk_cost.rs`. `crates/orewyn/reference/net/DeflateBench.java` compresses the same packets as the vanilla server does.
 
 ## Consequences
 

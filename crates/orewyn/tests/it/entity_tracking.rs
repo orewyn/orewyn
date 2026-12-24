@@ -9,9 +9,9 @@ use std::time::Duration;
 
 use common::clients::only;
 use common::worlds::join;
-use orewyn::Instance;
-use orewyn_kernel::EntityOp;
-use orewyn_testclient::{Other, TestClient};
+use orewyn::instance::Instance;
+use orewyn::kernel::EntityOp;
+use orewyn::tools::testclient::{Other, TestClient};
 use uuid::Uuid;
 
 const WORLD: &str = "orewyn:lobby";
