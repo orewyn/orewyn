@@ -1,10 +1,12 @@
 //! What one play packet shows a client on its own: messages, titles, boss
 //! bars, the sidebar, teams, particles, sounds, block effects, teleports, game modes, abilities and pings.
 
-use crate::protocol::IdOr;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;
-use crate::protocol::generated::types::{BossEventOperation, ObjectiveChange, TeamChange};
+use crate::protocol::generated::types::{
+    BossEventOperation, ObjectiveChange, ServerLink, TeamChange,
+};
+use crate::protocol::{Either, IdOr};
 
 use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::seen::Seen;
@@ -43,6 +45,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 .collect(),
         ),
         Clientbound::StoreCookie(c) => Seen::Cookie(c.key.to_string(), c.payload.to_vec()),
+        Clientbound::ServerLinks(l) => Seen::ServerLinks(l.links.iter().map(link).collect()),
         Clientbound::Transfer(t) => Seen::Transfer(t.host.as_str().to_owned(), t.port.0),
         Clientbound::CustomPayload(p) => {
             Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())
@@ -89,6 +92,14 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         },
         _ => return None,
     })
+}
+
+fn link(link: &ServerLink) -> (String, String) {
+    let label = match &link.label {
+        Either::Left(kind) => format!("{kind:?}"),
+        Either::Right(text) => markup(text),
+    };
+    (label, link.url.as_str().to_owned())
 }
 
 fn team(t: &SetPlayerTeam) -> Seen {

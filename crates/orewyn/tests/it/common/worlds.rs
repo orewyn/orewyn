@@ -62,3 +62,16 @@ pub fn respawn(dimension: &str, position: (f64, f64, f64)) -> Seen {
         chunks_load_start: true,
     }
 }
+
+/// The ID of an entity type in the registry of the data generator.
+pub fn entity_kind(name: &str) -> i32 {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/vanilla/26.4.1/reports/registries.json"
+    );
+    let report: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let entries = &report["minecraft:entity_type"]["entries"];
+    let id = &entries[format!("minecraft:{name}")]["protocol_id"];
+    i32::try_from(id.as_i64().unwrap()).unwrap()
+}
