@@ -6,17 +6,21 @@ use std::time::Duration;
 
 use crate::model::{EdgeLink, ManagementCall, ManagementReply};
 use crate::net::jsonrpc::{Call, RpcError};
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
+use super::Links;
 use super::lists::{self, Verb};
 use super::params;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, Schema, USER_BAN,
-    discover,
+    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, SYSTEM_MESSAGE, Schema,
+    USER_BAN, discover,
 };
+use super::server;
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
+/// Answered before the instance has started, as is [`DISCOVER`].
+const STATUS: &str = "minecraft:server/status";
 /// Not in the table: vanilla does not list it either.
 const DISCOVER: &str = "minecraft:rpc.discover";
 
@@ -28,7 +32,7 @@ pub(super) struct Method {
     pub(super) description: &'static str,
     pub(super) param: Option<(&'static str, Schema)>,
     pub(super) result: (&'static str, Schema),
-    handler: for<'a> fn(&'a EdgeLink, Option<Value>) -> Reply<'a>,
+    handler: for<'a> fn(&'a Links, Option<Value>) -> Reply<'a>,
 }
 
 /// A row of the table: the name without `minecraft:`, the description, the
@@ -63,20 +67,35 @@ const ADDRESSES: Schema = Schema::Array(&Schema::String);
 /// The handler of one verb on one list.
 macro_rules! list {
     ($list:ident, $verb:ident) => {
-        |kernel, param| Box::pin(lists::$list(kernel, Verb::$verb, param))
+        |links, param| Box::pin(lists::$list(&links.kernel, Verb::$verb, param))
     };
 }
 
 methods! {
     "server/status" "Get server status"
         None => "status" SERVER_STATE,
-        |kernel, _| Box::pin(status(kernel));
+        |links, _| Box::pin(server::status(links));
+    "server/save" "Save server state"
+        Some(("flush", Schema::Bool)) => "saving" Schema::Bool,
+        |links, _| Box::pin(server::save(links));
+    "server/stop" "Stop server"
+        None => "stopping" Schema::Bool,
+        |links, _| Box::pin(server::stop(links));
+    "server/system_message" "Send a system message"
+        Some(("message", SYSTEM_MESSAGE)) => "sent" Schema::Bool,
+        |links, param| Box::pin(server::system_message(links, param));
+    "serversettings/status_heartbeat_interval" "Get the interval in seconds between server status heartbeats"
+        None => "seconds" Schema::Int,
+        |links, _| Box::pin(async move { Ok(server::heartbeat(links)) });
+    "serversettings/status_heartbeat_interval/set" "Set the interval in seconds between server status heartbeats"
+        Some(("seconds", Schema::Int)) => "seconds" Schema::Int,
+        |links, param| Box::pin(async move { server::set_heartbeat(links, param.as_ref()) });
     "players" "Get all connected players"
         None => "players" PLAYERS,
-        |kernel, _| Box::pin(lists::players(kernel));
+        |links, _| Box::pin(lists::players(&links.kernel));
     "players/kick" "Kick players"
         Some(("kick", KICKS)) => "kicked" PLAYERS,
-        |kernel, param| Box::pin(lists::kick(kernel, param));
+        |links, param| Box::pin(lists::kick(&links.kernel, param));
     "allowlist" "Get the allowlist"
         None => "allowlist" PLAYERS, list!(allowlist, Get);
     "allowlist/set" "Set the allowlist"
@@ -129,26 +148,8 @@ pub(super) async fn ask(
     }
 }
 
-async fn status(kernel: &EdgeLink) -> Result<Value, RpcError> {
-    let ManagementReply::Players(players) = ask(kernel, ManagementCall::Status).await? else {
-        return Err(lists::wrong_reply());
-    };
-    let mut status = Map::new();
-    status.insert("started".to_owned(), Value::Bool(true));
-    // Vanilla leaves an empty list out.
-    if !players.is_empty() {
-        status.insert("players".to_owned(), json!(players));
-    }
-    let version = json!({
-        "name": crate::version::VERSION_NAME,
-        "protocol": crate::version::PROTOCOL_VERSION,
-    });
-    status.insert("version".to_owned(), version);
-    Ok(Value::Object(status))
-}
-
 /// Runs one request.
-pub(super) async fn run(kernel: &EdgeLink, call: Call) -> Result<Value, RpcError> {
+pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
     if call.method == DISCOVER {
         params::read(None, call.params)?;
         return Ok(discover(METHODS));
@@ -157,6 +158,14 @@ pub(super) async fn run(kernel: &EdgeLink, call: Call) -> Result<Value, RpcError
         .iter()
         .find(|m| m.name == call.method)
         .ok_or_else(|| RpcError::method_not_found(&call.written))?;
+    // As vanilla before its server exists: only the discovery, and the status.
+    if !links.control.started() && method.name != STATUS {
+        let data = format!(
+            "Method cannot be dispatched pre server initialization: {}",
+            call.written
+        );
+        return Err(RpcError::invalid_request(Some(data)));
+    }
     let param = params::read(method.param, call.params)?;
-    (method.handler)(kernel, param).await
+    (method.handler)(links, param).await
 }

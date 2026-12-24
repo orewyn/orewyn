@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use crate::model::EdgeLink;
+use crate::model::Notice;
 use crate::model::access::Change;
 use crate::net::jsonrpc::{Item, Message as Rpc, read, response};
 use futures_util::{SinkExt as _, StreamExt as _};
@@ -17,7 +17,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Message};
 use tokio_util::sync::CancellationToken;
 
-use super::{Links, methods, notifications};
+use super::{Links, methods, notifications, server};
 
 /// Responses that wait for a client to read them.
 const QUEUE: usize = 4;
@@ -35,12 +35,12 @@ fn close(code: CloseCode, reason: &'static str) -> Message {
     }))
 }
 
-async fn answer(kernel: &EdgeLink, item: Item) -> Option<Value> {
+async fn answer(links: &Links, item: Item) -> Option<Value> {
     match item {
         Item::Call(mut call) => {
             let id = call.id.take();
             tracing::debug!(method = %call.method, "management call");
-            let outcome = methods::run(kernel, call).await;
+            let outcome = methods::run(links, call).await;
             id.map(|id| response(&id, outcome))
         }
         Item::Answer(value) => Some(value),
@@ -49,13 +49,13 @@ async fn answer(kernel: &EdgeLink, item: Item) -> Option<Value> {
 }
 
 /// What to send for one text message, and whether to go on.
-async fn handle(kernel: &EdgeLink, text: &str) -> (Option<Message>, bool) {
+async fn handle(links: &Links, text: &str) -> (Option<Message>, bool) {
     let reply = match read(text) {
-        Rpc::Single(item) => answer(kernel, item).await,
+        Rpc::Single(item) => answer(links, item).await,
         Rpc::Batch(items) => {
             let mut all = Vec::new();
             for item in items {
-                all.extend(answer(kernel, item).await);
+                all.extend(answer(links, item).await);
             }
             Some(Value::Array(all))
         }
@@ -67,6 +67,7 @@ async fn handle(kernel: &EdgeLink, text: &str) -> (Option<Message>, bool) {
 /// Queues the notifications of one change; false for a client that does not
 /// keep up.
 async fn tell(
+    links: &Links,
     queue: &mpsc::Sender<Message>,
     change: Result<Change, broadcast::error::RecvError>,
 ) -> bool {
@@ -76,7 +77,15 @@ async fn tell(
         return false;
     };
     for notice in change.iter() {
-        let text = notifications::message(notice).to_string();
+        let message = if *notice == Notice::Heartbeat {
+            let status = server::status(links).await;
+            status.ok().map(notifications::heartbeat)
+        } else {
+            notifications::message(notice)
+        };
+        let Some(text) = message.map(|m| m.to_string()) else {
+            continue;
+        };
         if queue
             .send_timeout(Message::text(text), WRITE_TIMEOUT)
             .await
@@ -119,12 +128,19 @@ where
                 continue;
             }
             () = stop.cancelled() => {
-                let _ = queue.try_send(close(CloseCode::Away, "The instance stops"));
+                // What happened before the stop is told first.
+                while let Ok(change) = notices.try_recv() {
+                    if !tell(&links, &queue, Ok(change)).await {
+                        break;
+                    }
+                }
+                let why = close(CloseCode::Away, "The instance stops");
+                let _ = queue.send_timeout(why, WRITE_TIMEOUT).await;
                 break;
             }
             () = queue.closed() => break,
             change = notices.recv() => {
-                if !tell(&queue, change).await {
+                if !tell(&links, &queue, change).await {
                     break;
                 }
                 continue;
@@ -132,7 +148,7 @@ where
         };
         heard = Instant::now();
         let (reply, go_on) = match next {
-            Some(Ok(Message::Text(text))) => handle(&links.kernel, &text).await,
+            Some(Ok(Message::Text(text))) => handle(&links, &text).await,
             // Vanilla ignores binary messages; pings are answered below.
             Some(Ok(_)) => (None, true),
             Some(Err(Error::Capacity(CapacityError::MessageTooLong { .. }))) => {

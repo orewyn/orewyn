@@ -127,9 +127,8 @@ impl State {
         }
     }
 
-    /// Records and logs what the stop could not save. `other` names what failed besides
-    /// chunks and players.
-    pub(crate) fn report_unsaved(&mut self, other: Vec<String>) {
+    /// What storage does not have. `other` names what failed besides chunks and players.
+    pub(crate) fn unsaved(&self, other: Vec<String>) -> Vec<String> {
         let mut unsaved: Vec<String> = self
             .chunks
             .iter()
@@ -141,6 +140,12 @@ impl State {
         let players = self.health.players.iter();
         unsaved.extend(players.map(|uuid| format!("the data of player {uuid}")));
         unsaved.extend(other);
+        unsaved
+    }
+
+    /// Records and logs what the stop could not save.
+    pub(crate) fn report_unsaved(&mut self, other: Vec<String>) {
+        let unsaved = self.unsaved(other);
         if !unsaved.is_empty() {
             tracing::error!("not saved: {}", unsaved.join(", "));
         }

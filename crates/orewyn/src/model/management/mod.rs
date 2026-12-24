@@ -2,10 +2,14 @@
 //! its clients. Each call is an input of a tick, so a replay needs no network.
 //! The serialised names are those of the protocol.
 
+mod notice;
+
 use std::net::IpAddr;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+pub use notice::Notice;
 
 /// A player that the management protocol names.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,6 +173,19 @@ pub struct Kick {
     pub message: Option<Message>,
 }
 
+/// A message for players: in the chat, or above the hotbar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemMessage {
+    /// What they read.
+    pub message: Message,
+    /// Above the hotbar rather than in the chat.
+    pub overlay: bool,
+    /// Who reads it; every player when missing.
+    #[serde(default)]
+    pub receiving_players: Option<Vec<PlayerRef>>,
+}
+
 /// One call of a management client.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -185,6 +202,12 @@ pub enum ManagementCall {
     Bans(ListCall<BanEdit, PlayerRef>),
     /// The banned addresses.
     IpBans(ListCall<IpBanEdit, String>),
+    /// Save the worlds and the players.
+    Save,
+    /// Stop the instance.
+    Stop,
+    /// Show a message to players.
+    SystemMessage(SystemMessage),
 }
 
 /// What the kernel answers to a [`ManagementCall`].
@@ -200,29 +223,6 @@ pub enum ManagementReply {
     Bans(Vec<BanRecord>),
     /// The banned addresses.
     IpBans(Vec<IpBanRecord>),
-}
-
-/// Something that happened, for the clients of the management protocol.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Notice {
-    /// A player entered play.
-    Joined(ManagedPlayer),
-    /// A player left.
-    Left(ManagedPlayer),
-    /// Put on the whitelist.
-    Allowed(ManagedPlayer),
-    /// Taken off the whitelist.
-    Disallowed(ManagedPlayer),
-    /// Made an operator, or changed.
-    Opped(OperatorRecord),
-    /// No operator any more.
-    Deopped(OperatorRecord),
-    /// Banned.
-    Banned(BanRecord),
-    /// The ban of a player was lifted.
-    Pardoned(ManagedPlayer),
-    /// An address was banned.
-    IpBanned(IpBanRecord),
-    /// The ban of an address was lifted.
-    IpPardoned(IpAddr),
+    /// Whether the call did all it was asked.
+    Done(bool),
 }
