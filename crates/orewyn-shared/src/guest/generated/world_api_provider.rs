@@ -2168,6 +2168,75 @@ pub mod host {
                     result8
                 }
             }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Behind a proxy, moves the player to the game instance that the proxy's
+            /// `cluster.games` names `instance`, on the connection that the client has.
+            /// That instance gets the cookies that its plugins list. The proxy tells
+            /// the player when it cannot: there is no such instance, the player is on
+            /// it, or it refuses them.
+            #[allow(async_fn_in_trait)]
+            pub fn send_to_instance(
+                player: PlayerHandle,
+                instance: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let vec1 = instance;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:clients/manage@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "send-to-instance"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
         }
     }
     pub mod database {
@@ -17344,8 +17413,8 @@ macro_rules! __export_world_api_provider_impl {
     #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
     #[doc(hidden)]
     #[allow(clippy::octal_escapes)]
-    pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 11105] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xd8U\x01A\x02\x01A^\x01\
+    pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 11149] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x84V\x01A\x02\x01A^\x01\
 B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\0\0\x01r\x02\x04\
 sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18host:types/handles\
 @0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-handle\x01B\x16\x02\
@@ -17376,7 +17445,7 @@ B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01
 ency\x01\x05\x04\0\x06stance\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\
 \x04\0\x0eoperator-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0aper\
 missions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\
-\x08\x01B\x14\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
+\x08\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
 @\x02\x06player\x01\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\
 \x08positions\0\x02\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\
 \x04\0\x0dset-game-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\
@@ -17384,14 +17453,15 @@ missions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\
 \x07\x01p}\x01@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-pa\
 yload\x01\x09\x01@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-co\
 okie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\
-\x0b\x03\0\x19host:clients/manage@0.1.0\x05\x09\x01B\x0a\x01j\x01s\x01s\x01@\x01\
-\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05file\
-s\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x03\
-\0\x18host:settings/read@0.1.0\x05\x0a\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer\
--handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\
-\x07message\x01\x04\x04\0\x0aaction-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\
-\x08subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\x04\0\x05title\x01\x05\x01\
-@\x01\x06player\x01\0\x03\x04\0\x0bclear-title\x01\x06\x01@\x06\x06player\x01\x03\
+\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\
+\x03\0\x19host:clients/manage@0.1.0\x05\x09\x01B\x0a\x01j\x01s\x01s\x01@\x01\x03\
+keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\
+\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x03\0\
+\x18host:settings/read@0.1.0\x05\x0a\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer-h\
+andle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\x07\
+message\x01\x04\x04\0\x0aaction-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\x08\
+subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\x04\0\x05title\x01\x05\x01@\
+\x01\x06player\x01\0\x03\x04\0\x0bclear-title\x01\x06\x01@\x06\x06player\x01\x03\
 bary\x04name\x02\x08progressy\x05colors\x07notches}\0\x03\x04\0\x08boss-bar\x01\x07\
 \x01@\x02\x06player\x01\x03bary\0\x03\x04\0\x0fremove-boss-bar\x01\x08\x01@\x03\x06\
 player\x01\x05title\x02\x05lines\x02\0\x03\x04\0\x07sidebar\x01\x09\x04\0\x0dcle\
@@ -17627,8 +17697,8 @@ pub use __export_world_api_provider_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 10764] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe3R\x01A\x02\x01AV\x01\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 10808] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x8fS\x01A\x02\x01AV\x01\
 B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\0\0\x01r\x02\x04\
 sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18host:types/handles\
 @0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-handle\x01B\x16\x02\
@@ -17659,7 +17729,7 @@ B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01
 ency\x01\x05\x04\0\x06stance\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\
 \x04\0\x0eoperator-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0aper\
 missions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\
-\x08\x01B\x14\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
+\x08\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
 @\x02\x06player\x01\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\
 \x08positions\0\x02\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\
 \x04\0\x0dset-game-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\
@@ -17667,14 +17737,15 @@ missions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\
 \x07\x01p}\x01@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-pa\
 yload\x01\x09\x01@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-co\
 okie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\
-\x0b\x03\0\x19host:clients/manage@0.1.0\x05\x09\x01B\x0a\x01j\x01s\x01s\x01@\x01\
-\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05file\
-s\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x03\
-\0\x18host:settings/read@0.1.0\x05\x0a\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer\
--handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\
-\x07message\x01\x04\x04\0\x0aaction-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\
-\x08subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\x04\0\x05title\x01\x05\x01\
-@\x01\x06player\x01\0\x03\x04\0\x0bclear-title\x01\x06\x01@\x06\x06player\x01\x03\
+\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\
+\x03\0\x19host:clients/manage@0.1.0\x05\x09\x01B\x0a\x01j\x01s\x01s\x01@\x01\x03\
+keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\
+\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x03\0\
+\x18host:settings/read@0.1.0\x05\x0a\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer-h\
+andle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\x07\
+message\x01\x04\x04\0\x0aaction-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\x08\
+subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\x04\0\x05title\x01\x05\x01@\
+\x01\x06player\x01\0\x03\x04\0\x0bclear-title\x01\x06\x01@\x06\x06player\x01\x03\
 bary\x04name\x02\x08progressy\x05colors\x07notches}\0\x03\x04\0\x08boss-bar\x01\x07\
 \x01@\x02\x06player\x01\x03bary\0\x03\x04\0\x0fremove-boss-bar\x01\x08\x01@\x03\x06\
 player\x01\x05title\x02\x05lines\x02\0\x03\x04\0\x07sidebar\x01\x09\x04\0\x0dcle\

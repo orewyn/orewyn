@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{Board, Rule, Slot};
 use super::container::Kind;
+use super::layout::menu;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -21,6 +22,10 @@ impl State {
             SlotRef::Own(i) => slot(&inventory.own, i),
             SlotRef::Ender(i) => slot(&inventory.ender, i),
             SlotRef::Table(i) => slot(&inventory.table, i),
+            SlotRef::Cart(i) => {
+                let open = inventory.open.as_ref()?;
+                slot(&self.cart_slots(open), i)
+            }
             SlotRef::Block(pos, i) => {
                 let world = &inventory.open.as_ref()?.world;
                 let data = self.read_container(world, pos);
@@ -48,6 +53,8 @@ impl State {
             }
         }
         let disabled = open.map_or(0, |o| self.disabled_slots(o));
+        // Read once, as the blocks are.
+        let cart = open.map_or_else(Vec::new, |o| self.cart_slots(o));
         layout
             .slots
             .iter()
@@ -62,6 +69,7 @@ impl State {
                         .iter()
                         .find(|b| b.0 == pos)
                         .and_then(|b| b.1.get(i).cloned().flatten()),
+                    SlotRef::Cart(i) => cart.get(i).cloned().flatten(),
                     at => self.read_slot(player, at),
                 };
                 Slot { stack, rule }
@@ -77,9 +85,14 @@ impl State {
         changed: Vec<(SlotRef, Option<ItemStack>)>,
     ) -> Vec<Pos> {
         let mut blocks: Vec<(Pos, Changes)> = Vec::new();
+        let mut cart: Changes = Vec::new();
         let inventory = self.inventory(player);
         for (at, stack) in changed {
             let slot = match at {
+                SlotRef::Cart(i) => {
+                    cart.push((i, stack));
+                    continue;
+                }
                 SlotRef::Own(i) => inventory.own.get_mut(i),
                 SlotRef::Ender(i) => inventory.ender.get_mut(i),
                 SlotRef::Table(i) => inventory.table.get_mut(i),
@@ -99,6 +112,7 @@ impl State {
         let Some(open) = open else {
             return Vec::new();
         };
+        self.set_cart_slots(player, open, &cart);
         for (pos, changes) in &blocks {
             let mut data = self.read_container(&open.world, *pos);
             if matches!(open.kind, Kind::Furnace(_)) {
@@ -179,7 +193,7 @@ impl State {
             dragged: Vec::new(),
         };
         board.refresh();
-        let (menu, title) = open.as_ref().map(layout::menu).unzip();
+        let (menu, title) = open.as_ref().map(menu).unzip();
         let furnace = open
             .as_ref()
             .filter(|o| matches!(o.kind, Kind::Furnace(_)))

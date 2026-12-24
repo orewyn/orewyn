@@ -8,26 +8,12 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::model::Movement;
 use crate::model::dialog::DialogAnswer;
-use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
+use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
 use crate::model::menu::{MenuClick, MenuId};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
-
-/// One movement packet. A packet that only turns has no position, one that
-/// only moves has no rotation, and one that only reports flags has neither.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct Movement {
-    /// The new position `[x, y, z]`, finite.
-    pub position: Option<[f64; 3]>,
-    /// The new look direction `[yaw, pitch]`, finite.
-    pub rotation: Option<[f32; 2]>,
-    /// The client says it stands on the ground.
-    pub on_ground: bool,
-    /// The client says it pushes against a wall.
-    pub horizontal_collision: bool,
-}
 
 /// An item that a creative client sends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +47,13 @@ pub enum ClientAction {
     Attack {
         /// Who is hit.
         target: u64,
+    },
+    /// A player used an entity, by its stable kernel ID. Not an event.
+    UseEntity {
+        /// What is used.
+        target: u64,
+        /// With which hand.
+        hand: Hand,
     },
     /// The client stopped using an item, such as lowering a shield. Not an event.
     ReleaseItem,
@@ -194,6 +187,7 @@ impl ClientAction {
             | Self::RequestStatistics
             | Self::Respawn
             | Self::Suggest { .. }
+            | Self::UseEntity { .. }
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
@@ -233,7 +227,6 @@ pub struct Acted {
 }
 
 // NaN and infinity never get in (see `new`), so equality is total.
-impl Eq for Movement {}
 impl Eq for UseOnBlock {}
 impl Eq for UseItem {}
 impl Eq for ClientAction {}

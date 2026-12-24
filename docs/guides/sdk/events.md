@@ -256,7 +256,9 @@ fn send(ctx: &mut Ctx, player: PlayerHandle, signed: &[u8]) -> Result<(), Error>
 # let _ = send;
 ```
 
-The client keeps a cookie through the transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
+Behind a [proxy](../clusters.md), `ctx.send_to_instance(player, "arena")` moves the player to the game instance of that name in `cluster.games`, on the connection that the client has: no reconnect and no `allow-transfers`. The call succeeds when the move is asked for. If the proxy cannot make it (no such instance, the player is on it, it refuses them, or their client does not answer for its cookies), it tells the player why and they stay.
+
+The client keeps a cookie through a move or a transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
 
 The plugin there lists the cookies it reads in its manifest, at most 8, and subscribes to the login event:
 
@@ -268,7 +270,7 @@ cookies = ["acme:ticket"]
 decide = { cancel = ["cancel"], reason = ["set"] }
 ```
 
-`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and every plugin that subscribes to the login event sees all of them.
+`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and at every move to it behind a proxy, and every plugin that subscribes to the login event sees all of them.
 
 **A cookie comes from the client, so it proves nothing by itself.** The player can read it, change it, or make one up, and can show an old one again. Sign what another instance must believe, with a key that both instances have and no client does (an HMAC over the player's UUID, the value and an expiry), and check the signature, the UUID and the expiry at login. Do not store a secret in a cookie.
 

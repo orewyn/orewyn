@@ -90,6 +90,12 @@ impl World<'_> {
         self.flag(state, 1 << (flag::CENTER_SHIFT + dir_index(side)))
     }
 
+    /// Whether the top of the block below `pos` holds a rail (`canSupportRigidBlock`).
+    pub fn rigid_below(&self, pos: Pos) -> bool {
+        let below = self.get(Side::Down.from(pos));
+        self.flag(below, 1 << (flag::RIGID_SHIFT + dir_index(Side::Up)))
+    }
+
     /// Whether the block next to `pos` on `side` gives a sturdy face toward `pos`.
     pub fn sturdy_at(&self, pos: Pos, side: Side) -> bool {
         self.sturdy(self.get(side.from(pos)), side.opposite())
