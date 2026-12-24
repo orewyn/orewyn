@@ -140,6 +140,8 @@ mod poi_claims;
 mod portals;
 mod portals_rules;
 mod preset_world;
+mod projectile_flights;
+mod projectiles;
 mod protocol;
 mod query;
 mod read_only;

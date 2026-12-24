@@ -4,7 +4,8 @@
 //! plays goal and brain cases on vanilla's classes, and
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
-//! `cargo xtask combat-record` records melee fights (ADR 0220).
+//! `cargo xtask combat-record` records melee fights (ADR 0220), and
+//! `cargo xtask projectile-record` the flights of projectiles.
 
 use std::fs;
 use std::process::Command;
@@ -36,6 +37,15 @@ pub fn run(args: &[String]) -> Result<()> {
 /// Records falling blocks (ADR 0630).
 pub fn falling(args: &[String]) -> Result<()> {
     record(args, "BehaviourOracle", &["crates/orewyn/tests/falling"])
+}
+
+/// Records the flights of projectiles (ADR i0642).
+pub fn projectile(args: &[String]) -> Result<()> {
+    record(
+        args,
+        "ProjectileOracle",
+        &["crates/orewyn/tests/vanilla/projectiles"],
+    )
 }
 
 /// Records the paths that vanilla's mobs find (ADR 0219).

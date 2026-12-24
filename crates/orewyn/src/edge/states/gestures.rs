@@ -2,10 +2,10 @@
 //! ([ADR i0188](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
 
 use crate::model::{EquipmentSlot, Equipped, Hand};
+use crate::protocol::generated::play::clientbound::TakeItemEntity;
 use crate::protocol::generated::play::clientbound::{
-    BlockDestruction, SetEquipment, SwingAnimation,
+    BlockDestruction, EntityEvent, SetEquipment, SwingAnimation,
 };
-use crate::protocol::generated::play::clientbound::{EntityEvent, TakeItemEntity};
 use crate::protocol::generated::types::{InteractionHand, SwingAnimationType, SwingStyle};
 use crate::protocol::{Chained, Position, VarInt, marker};
 
@@ -76,6 +76,18 @@ pub(super) async fn swing(
     .await
 }
 
+pub(super) async fn status(
+    io: &mut Io<marker::Play>,
+    entity_id: i32,
+    event_id: i8,
+) -> Result<(), EdgeError> {
+    io.send(&EntityEvent {
+        entity_id,
+        event_id,
+    })
+    .await
+}
+
 pub(super) async fn cracks(
     io: &mut Io<marker::Play>,
     entity: i32,
@@ -93,11 +105,7 @@ pub(super) async fn cracks(
 
 /// An entity falls over.
 pub(super) async fn died(io: &mut Io<marker::Play>, entity: i32) -> Result<(), EdgeError> {
-    io.send(&EntityEvent {
-        entity_id: entity,
-        event_id: DEATH_ANIMATION,
-    })
-    .await
+    status(io, entity, DEATH_ANIMATION).await
 }
 
 /// An item or an orb flies to the player who takes it.
