@@ -6,6 +6,7 @@ use std::io::Write as _;
 use std::path::Path;
 
 use crate::common;
+use crate::statistics::Screen;
 
 use common::building::{joined, registry_id, start, world};
 use common::inventory::{Player, some};
@@ -86,6 +87,9 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
     // The next seed gives other offers, and an enchanted item gets none.
     assert_eq!(data(&ann)[0..3], [0, 0, 0]);
     assert_ne!(data(&ann)[3], 42);
+
+    let screen = Screen::ask(&mut ann.client).await;
+    assert_eq!(screen.custom("enchant_item"), Some(1));
 
     // Closing gives both back.
     ann.close().await;

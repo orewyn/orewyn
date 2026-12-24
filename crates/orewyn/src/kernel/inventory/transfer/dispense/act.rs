@@ -31,6 +31,7 @@ pub(super) fn act<S: Store>(
         Behaviour::ArmorStand => stand(store, pos, facing),
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
         Behaviour::Tnt => store.prime(front),
+        Behaviour::Equipment => store.equip(front, stack),
         // Only a bottle of water makes mud.
         Behaviour::Potion if !water(store, stack) => false,
         // A shulker box is a full block, so nothing may stand where it goes.

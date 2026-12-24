@@ -6,6 +6,7 @@
 mod effects;
 mod fall;
 mod level;
+mod lightning;
 mod placement;
 mod provider;
 mod side;
@@ -21,6 +22,7 @@ pub use level::{
     BlockLevel, Click, DETECTOR, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction,
     Pushing, TorchToggles, TouchBox,
 };
+pub use lightning::Lightning;
 pub use placement::{Placed, Placement};
 pub use provider::BlockBehaviour;
 pub use side::Side;

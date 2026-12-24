@@ -4,8 +4,8 @@ use crate::world::prelude::*;
 use crate::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::{
-    BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid, LiveBlocks, Placed,
-    Placement, Pos, Side, Sound, Traits, Used,
+    BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid, Lightning, LiveBlocks,
+    Placed, Placement, Pos, Side, Sound, Traits, Used,
 };
 
 /// The typed form of `orewyn:block-behaviour/api`.
@@ -143,6 +143,17 @@ pub trait BlockBehaviour: Send + Sync {
     /// One weather tick of a column, at the first block above everything that
     /// blocks motion or holds a fluid: ice, snow and what rain fills.
     fn weather_tick(&self, _view: &dyn BlockView, _top: Pos, _random: &mut TickRandom) -> Reaction {
+        Reaction::default()
+    }
+
+    /// What a lightning bolt does at `pos`.
+    fn lightning(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _what: Lightning,
+        _random: &mut TickRandom,
+    ) -> Reaction {
         Reaction::default()
     }
 

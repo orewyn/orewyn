@@ -12,6 +12,7 @@ mod dispense;
 mod families;
 mod family;
 mod level;
+mod lightning;
 mod look;
 mod sounds;
 mod ticking;
@@ -21,7 +22,7 @@ mod vanilla;
 mod weather;
 
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
+    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid, Lightning,
     LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used, Vary,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
@@ -31,7 +32,6 @@ use crate::vanilla::worldgen::features::flag;
 pub use data::{Data, LoadError};
 use families::{eyeblossom, growth::Dice};
 use family::family;
-use ticking::Nowhere;
 pub use vanilla::VanillaBlocks;
 
 impl BlockBehaviour for VanillaBlocks {
@@ -103,13 +103,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn ticks_randomly(&self, state: u32) -> bool {
-        self.data.states.has(state, flag::LAVA)
-            || family(&self.world(&Nowhere), state).ticks_randomly()
-            || self.lit_ore(state)
-            || (self.known(state) && eyeblossom::potted(&self.world(&Nowhere), state))
-            || self
-                .growth(&Nowhere, [0, 0, 0], state)
-                .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
+        self.has_random_ticks(state)
     }
 
     fn random_tick(
@@ -137,6 +131,16 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
         weather::tick(&self.world(view), top, random)
+    }
+
+    fn lightning(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        what: Lightning,
+        r: &mut TickRandom,
+    ) -> Reaction {
+        lightning::strike(&self.world(view), pos, what, r)
     }
 
     fn fluid_of(&self, state: u32) -> Option<&'static str> {
@@ -228,20 +232,15 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn change_effect(&self, old: u32, new: u32) -> Option<Effect> {
-        let w = self.world(&Nowhere);
-        (self.known(old) && self.known(new))
-            .then(|| sounds::change_effect(&w, &self.data.sounds, old, new))?
+        self.effect_of_change(old, new)
     }
 
     fn break_effect(&self, state: u32) -> Option<Effect> {
-        let w = self.world(&Nowhere);
-        self.known(state).then(|| sounds::break_effect(&w, state))?
+        self.effect_of_break(state)
     }
 
     fn lid(&self, state: u32, open: bool) -> Option<Lid> {
-        let w = self.world(&Nowhere);
-        self.known(state)
-            .then(|| sounds::lid(&w, &self.data.sounds, state, open))?
+        self.lid_of(state, open)
     }
 
     fn traits(&self, state: u32) -> Traits {

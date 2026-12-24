@@ -1,7 +1,5 @@
 //! Throwing a trident and what it does to what it meets, as vanilla's `TridentItem` and
 //! `ThrownTrident`.
-//!
-//! `ponytail:` no Channeling, and Riptide only in water: both wait for weather (#256).
 
 use super::bow::Draw;
 use super::launch::Launch;
@@ -38,7 +36,7 @@ impl State {
         };
         let shooting = self.shooting(&held);
         if shooting.riptide > 0 {
-            if self.body_in_water(player) {
+            if self.in_water_or_rain(player) {
                 self.count(player, StatType::Used, "minecraft:trident", 1);
                 // ponytail: a trident in the off hand does not wear, as with bows.
                 if !endless && draw.hand == Hand::Main {
@@ -132,6 +130,7 @@ impl State {
             self.damage_cart(world, number, Harm::hit(DAMAGE, shot.owner));
         }
         // ponytail: a mob takes no damage, until mobs have health (issue 207).
+        let mut hurt = true;
         if self.members.contains_key(&target) {
             let hit = Projectile {
                 attacker: shot.owner,
@@ -142,7 +141,10 @@ impl State {
                 knocks_back: false,
                 shove: None,
             };
-            self.projectile_hit(target, &hit);
+            hurt = self.projectile_hit(target, &hit);
+        }
+        if hurt && shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling) {
+            self.channel_entity(world, target);
         }
         if let Some(arrow) = &mut shot.arrow {
             arrow.spent = true;

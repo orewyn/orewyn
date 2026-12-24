@@ -5,6 +5,7 @@ use orewyn_shared::world::{
 use super::*;
 
 mod retrogen;
+mod stands;
 mod statuses;
 
 const REPORT: &str = r#"{

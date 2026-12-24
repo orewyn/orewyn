@@ -4,6 +4,8 @@
 //! of the plugin's team that it left
 //! ([ADR i0544](../../../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md)).
 
+use std::collections::BTreeSet;
+
 use crate::model::{TEAM_COLORS, Text};
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::{
@@ -91,11 +93,15 @@ impl Board {
         color: &str,
         members: &[String],
     ) -> Result<(), EdgeError> {
+        // A vanilla client that is told twice that a name left disconnects.
+        let mut seen = BTreeSet::new();
+        let mut members = members.to_vec();
+        members.retain(|m| seen.insert(m.clone()));
         let parameters = parameters(team, [prefix, suffix], color)?;
         let new = Team {
             prefix: prefix.clone(),
             suffix: suffix.clone(),
-            members: members.to_vec(),
+            members: members.clone(),
         };
         let old = self.teams.insert(team.to_owned(), new);
         let added = old.is_none();
@@ -123,7 +129,7 @@ impl Board {
             self.home.insert(m.clone(), team.to_owned());
         }
         if added {
-            let players = players(members)?;
+            let players = players(&members)?;
             let change = TeamChange::Add {
                 parameters,
                 players,

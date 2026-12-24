@@ -35,6 +35,24 @@ impl WorldChunks {
             .collect()
     }
 
+    /// Replaces the placed entity that has the UUID of `entity`, in the chunk that it is in.
+    pub(crate) fn update_placed(&mut self, entity: SavedPlaced) {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let [x, z] = [entity.position[0], entity.position[2]].map(|v| v.floor() as i32);
+        let pos = ChunkPos::of_block(x, z);
+        let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
+        let Some(placed) = chunk.and_then(|c| Arc::make_mut(c).placed.as_mut()) else {
+            return;
+        };
+        if let Some(old) = placed.iter_mut().find(|p| p.uuid == entity.uuid) {
+            *old = entity;
+            self.touch(pos);
+        }
+    }
+
     /// Adds a placed entity to the chunk that it is in. `false` if that is not loaded.
     pub(crate) fn add_placed(&mut self, entity: SavedPlaced) -> bool {
         #[allow(

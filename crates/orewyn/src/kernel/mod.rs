@@ -48,6 +48,7 @@ mod inventory;
 mod item_events;
 mod kept;
 mod lifecycle;
+mod lightning;
 mod links;
 mod liveness;
 mod management;

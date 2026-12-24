@@ -15,7 +15,7 @@ mod bamboo;
 mod bonemeal;
 mod column;
 mod copper;
-pub(crate) use copper::scraped;
+pub(crate) use copper::{is_copper, scraped, unaged};
 mod crop;
 mod cx;
 mod decay;

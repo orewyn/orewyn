@@ -1,0 +1,132 @@
+[
+ {
+  "name": "a bare column is struck on top",
+  "from": [
+   2000,
+   0,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     2000,
+     -50,
+     0
+    ],
+    "state": "minecraft:stone"
+   }
+  ]
+ },
+ {
+  "name": "a rod draws the strike",
+  "from": [
+   2400,
+   0,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     2400,
+     -50,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2420,
+     -50,
+     5
+    ],
+    "state": "minecraft:lightning_rod"
+   }
+  ]
+ },
+ {
+  "name": "a roofed rod does not",
+  "from": [
+   2800,
+   0,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     2800,
+     -50,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     2820,
+     -50,
+     5
+    ],
+    "state": "minecraft:lightning_rod"
+   },
+   {
+    "at": [
+     2820,
+     -40,
+     5
+    ],
+    "state": "minecraft:stone"
+   }
+  ]
+ },
+ {
+  "name": "the nearest rod wins",
+  "from": [
+   3200,
+   0,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     3230,
+     -50,
+     0
+    ],
+    "state": "minecraft:lightning_rod"
+   },
+   {
+    "at": [
+     3190,
+     -45,
+     0
+    ],
+    "state": "minecraft:lightning_rod"
+   }
+  ]
+ },
+ {
+  "name": "a rod too far does not",
+  "from": [
+   3600,
+   0,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     3600,
+     -50,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     3700,
+     -50,
+     100
+    ],
+    "state": "minecraft:lightning_rod"
+   }
+  ]
+ }
+]
