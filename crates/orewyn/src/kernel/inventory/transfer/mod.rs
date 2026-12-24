@@ -5,6 +5,7 @@
 //! It reaches the world through [`Store`], so a running instance and the simulation that the
 //! recorded cases run on move items with the same code.
 
+mod dispense;
 mod holder;
 mod hopper;
 mod live;
@@ -12,7 +13,8 @@ mod sim;
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::behaviour::{BlockView, Dispensed, Effect, Held, Pos, Side, Used};
+use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
@@ -20,6 +22,25 @@ use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 pub(crate) use hopper::Hoppers;
 pub(crate) use sim::{contents, fill, tick as tick_simulated};
+
+/// Keeps the random source of a dispensed item apart from those of ticks.
+const USE: u64 = 0xD15F;
+
+/// What the providers of `chunks` do with an item: the changes that they ask for, and what it
+/// costs.
+fn ask(chunks: &WorldChunks, used: &Dispensed<'_>) -> Option<(Reaction, Held)> {
+    let [x, y, z] = used.from.map(|v| i64::from(v).cast_unsigned());
+    let seed = chunks.seed().cast_unsigned();
+    let mut random = TickRandom::new(&[seed, USE, chunks.now().cast_unsigned(), x, y, z]);
+    let providers = chunks.providers.blocks.iter();
+    let answer = providers
+        .map(|p| p.dispense(chunks, used, &mut random))
+        .find(|used| !matches!(used, Used::NotMine))?;
+    match answer {
+        Used::Done { reaction, held } => Some((reaction, held)),
+        Used::NotMine | Used::Refused => None,
+    }
+}
 
 /// The world as items move through it.
 pub(crate) trait Store {
@@ -32,6 +53,16 @@ pub(crate) trait Store {
 
     /// Keeps the new contents and tells the comparators that read them.
     fn write(&mut self, pos: Pos, kind: Kind, data: &ContainerData);
+
+    /// Throws a stack out of the front of the dispenser at `pos`.
+    fn throw(&mut self, _pos: Pos, _facing: Side, _stack: ItemStack) {}
+
+    /// Lets players hear and see what happens at `pos`.
+    fn effect(&mut self, _pos: Pos, _effect: Effect) {}
+
+    /// Uses an item as the providers of the blocks know it, and returns what that costs.
+    /// `None` where none of them can.
+    fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held>;
 
     /// Offers each item stack that lies in the reach of the hopper at `pos` to `take`, which
     /// returns what is left of it, until one is taken in full. Returns whether one was.

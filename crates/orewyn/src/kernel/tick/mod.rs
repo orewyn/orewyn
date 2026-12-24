@@ -203,6 +203,7 @@ impl State {
         self.tick_portals();
         self.find_touching();
         self.tick_blocks();
+        self.tick_dispensers();
         self.tick_furnaces();
         self.tick_living();
         self.tick_drops();
