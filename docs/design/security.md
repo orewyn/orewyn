@@ -130,6 +130,7 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game instance, and only to this machine until the admin says more; only a proxy with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
+| `metrics.enabled`, `metrics.bind` | `false`, `127.0.0.1` | The endpoint has no password: who can reach it reads the player count and the plugin IDs ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)) |
 | `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
