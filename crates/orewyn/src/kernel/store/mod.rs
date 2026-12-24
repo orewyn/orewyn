@@ -142,6 +142,23 @@ impl Store {
         Ok(())
     }
 
+    /// Takes a component off an entity.
+    pub(crate) fn unset(&mut self, id: EntityId, component: &str) {
+        if let Some(a) = self.arrays.get_mut(component)
+            && a.get(id).is_some()
+        {
+            a.remove(id);
+            self.layout = self.layout.wrapping_add(1);
+        }
+    }
+
+    /// Every component of an entity, by name.
+    pub(crate) fn rows_of(&self, id: EntityId) -> impl Iterator<Item = (&str, &[u8])> {
+        self.arrays
+            .iter()
+            .filter_map(move |(name, a)| Some((name.as_str(), a.get(id)?)))
+    }
+
     /// The component of an entity.
     #[must_use]
     pub fn get(&self, id: EntityId, component: &str) -> Option<&[u8]> {

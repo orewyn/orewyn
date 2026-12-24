@@ -117,7 +117,8 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, ExportRequest, MAX_STORED_CHUNKS, PluginFolder, Sender,
-    Sent, WorldLimits, WorldRow, Worlds, check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, EntityChange, EntityKey, EntityView, ExportRequest,
+    MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits, WorldRow,
+    Worlds, check_template_path,
 };
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

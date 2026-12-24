@@ -9,72 +9,10 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
-/// The contract of the facts of blocks and items.
-pub(crate) const REGISTRY: &str = "host:registry/read";
-
-/// The contract that the linker answers with the queue of the plugin.
-pub(crate) const DATABASE: &str = "host:database/query";
-
-/// The contract that the linker answers with the search thread.
-pub(crate) const STRUCTURES: &str = "host:structures/query";
-
-/// The contract that the linker answers with the render thread.
-pub(crate) const IMAGES: &str = "host:images/render";
-
-/// The contract that the linker answers with the facts of the instance.
-pub(crate) const INSTANCE: &str = "host:instance/read";
-
-/// Each host contract with the permission that its manifest must ask for.
-pub const HOST_CONTRACTS: &[(&str, &str)] = &[
-    ("host:log/log", "host:log/write"),
-    ("host:worlds/read", "host:worlds/read"),
-    ("host:worlds/manage", "host:worlds/manage"),
-    ("host:players/message", "host:players/message"),
-    ("host:bus/send", "host:bus/send"),
-    ("host:clients/read", "host:clients/read"),
-    ("host:clients/manage", "host:clients/manage"),
-    ("host:settings/read", "host:settings/read"),
-    ("host:display/write", "host:display/write"),
-    ("host:dialogs/write", "host:dialogs/write"),
-    ("host:menus/write", "host:menus/write"),
-    ("host:inventory/read", "host:inventory/read"),
-    ("host:inventory/write", "host:inventory/write"),
-    ("host:npcs/write", "host:npcs/write"),
-    ("host:blocks/read", "host:blocks/read"),
-    ("host:blocks/write", "host:blocks/write"),
-    ("host:loot/tables", "host:loot/write"),
-    (REGISTRY, "host:registry/read"),
-    ("host:templates/write", "host:templates/write"),
-    ("host:storage/write", "host:storage/write"),
-    (DATABASE, "host:database/use"),
-    (STRUCTURES, "host:structures/read"),
-    (IMAGES, "host:images/render"),
-    ("host:paths/query", "host:paths/find"),
-    ("host:http/serve", "host:http/serve"),
-    (INSTANCE, "host:instance/read"),
-];
-
-/// Whether a host contract function only reads. Decide may call these.
-#[must_use]
-pub fn read_only(contract: &str, function: &str) -> bool {
-    if (contract, function) == ("host:blocks/read", "fetch") {
-        return false;
-    }
-    if contract == "host:loot/tables" {
-        return matches!(function, "vanilla" | "roll");
-    }
-    matches!(
-        contract,
-        "host:log/log"
-            | "host:worlds/read"
-            | "host:clients/read"
-            | "host:settings/read"
-            | "host:inventory/read"
-            | "host:blocks/read"
-            | REGISTRY
-            | INSTANCE
-    )
-}
+pub(crate) use crate::plugin::host::host_contracts::{
+    DATABASE, IMAGES, INSTANCE, REGISTRY, STRUCTURES,
+};
+pub use crate::plugin::host::host_contracts::{HOST_CONTRACTS, read_only};
 
 pub(crate) fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
@@ -181,22 +119,45 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
-        ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_display::call(worlds, &by, f, *p, rest)
-        }
-        ("host:dialogs/write" | "host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_dialogs::screen(worlds, &by, contract, f, *p, rest)
-        }
+        (
+            "host:dialogs/write"
+            | "host:display/write"
+            | "host:menus/write"
+            | "host:npcs/write"
+            | "host:entities/read"
+            | "host:entities/write",
+            f,
+            [Value::Handle(h), rest @ ..],
+        ) => shown(worlds, caller, &by, contract, f, *h, rest),
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
-        }
-        ("host:npcs/write", f, [Value::Handle(w), rest @ ..]) => {
-            crate::plugin::host::host_npcs::call(worlds, &by, f, *w, rest)
         }
         ("host:settings/read", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
         (_, f, _) => Err(bad(f)),
+    }
+}
+
+/// The contracts about what players see: the first argument is the player or
+/// the world.
+fn shown(
+    worlds: &Worlds,
+    caller: &Caller,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    first: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    use crate::plugin::host::{host_dialogs, host_display, host_entities, host_npcs};
+    match contract {
+        "host:display/write" => host_display::call(worlds, by, function, first, rest),
+        "host:dialogs/write" | "host:menus/write" => {
+            host_dialogs::screen(worlds, by, contract, function, first, rest)
+        }
+        "host:npcs/write" => host_npcs::call(worlds, by, function, first, rest),
+        _ => host_entities::call(worlds, caller, function, first, rest),
     }
 }
 

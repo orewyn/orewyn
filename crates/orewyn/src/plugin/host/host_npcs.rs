@@ -56,10 +56,10 @@ fn skin(skin: &str) -> Result<Option<NpcSkin>, ContractError> {
 const MAX_COORDINATE: f64 = 3.0e7;
 
 /// Where an NPC is, `[yaw, pitch]` and whether it sneaks.
-type Pose = ([f64; 3], [f32; 2], bool);
+pub(crate) type Pose = ([f64; 3], [f32; 2], bool);
 
 /// `x y z yaw pitch`, all finite, then `sneaking` when it sneaks.
-fn pose(text: &str) -> Result<Pose, ContractError> {
+pub(crate) fn pose(text: &str) -> Result<Pose, ContractError> {
     let wrong = || failed(format!("`{text}` is not `x y z yaw pitch`"));
     let (numbers, sneaking) = match text.strip_suffix(" sneaking") {
         Some(numbers) => (numbers, true),

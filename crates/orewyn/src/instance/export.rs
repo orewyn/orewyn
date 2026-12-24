@@ -46,7 +46,7 @@ impl FileExporter {
                 if !report.lost.is_empty() {
                     tracing::warn!(path = job.path.as_str(), lost = ?report.lost, "the format does not hold everything");
                 }
-                target.world_ready(KEY, job.seed, Some(job.spawn))
+                target.world_ready(KEY, job.seed, Some(job.spawn), &job.preset)
             });
         // Close also after a failed write.
         let closed = target.close(KEY);

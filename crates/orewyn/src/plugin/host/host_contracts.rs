@@ -1,0 +1,71 @@
+//! The host contracts that there are, the permission of each and which only read.
+
+/// The contract of the facts of blocks and items.
+pub(crate) const REGISTRY: &str = "host:registry/read";
+
+/// The contract that the linker answers with the queue of the plugin.
+pub(crate) const DATABASE: &str = "host:database/query";
+
+/// The contract that the linker answers with the search thread.
+pub(crate) const STRUCTURES: &str = "host:structures/query";
+
+/// The contract that the linker answers with the render thread.
+pub(crate) const IMAGES: &str = "host:images/render";
+
+/// The contract that the linker answers with the facts of the instance.
+pub(crate) const INSTANCE: &str = "host:instance/read";
+
+/// Each host contract with the permission that its manifest must ask for.
+pub const HOST_CONTRACTS: &[(&str, &str)] = &[
+    ("host:log/log", "host:log/write"),
+    ("host:worlds/read", "host:worlds/read"),
+    ("host:worlds/manage", "host:worlds/manage"),
+    ("host:players/message", "host:players/message"),
+    ("host:bus/send", "host:bus/send"),
+    ("host:clients/read", "host:clients/read"),
+    ("host:clients/manage", "host:clients/manage"),
+    ("host:settings/read", "host:settings/read"),
+    ("host:display/write", "host:display/write"),
+    ("host:dialogs/write", "host:dialogs/write"),
+    ("host:menus/write", "host:menus/write"),
+    ("host:inventory/read", "host:inventory/read"),
+    ("host:inventory/write", "host:inventory/write"),
+    ("host:npcs/write", "host:npcs/write"),
+    ("host:entities/read", "host:entities/read"),
+    ("host:entities/write", "host:entities/write"),
+    ("host:blocks/read", "host:blocks/read"),
+    ("host:blocks/write", "host:blocks/write"),
+    ("host:loot/tables", "host:loot/write"),
+    (REGISTRY, "host:registry/read"),
+    ("host:templates/write", "host:templates/write"),
+    ("host:storage/write", "host:storage/write"),
+    (DATABASE, "host:database/use"),
+    (STRUCTURES, "host:structures/read"),
+    (IMAGES, "host:images/render"),
+    ("host:paths/query", "host:paths/find"),
+    ("host:http/serve", "host:http/serve"),
+    (INSTANCE, "host:instance/read"),
+];
+
+/// Whether a host contract function only reads. Decide may call these.
+#[must_use]
+pub fn read_only(contract: &str, function: &str) -> bool {
+    if (contract, function) == ("host:blocks/read", "fetch") {
+        return false;
+    }
+    if contract == "host:loot/tables" {
+        return matches!(function, "vanilla" | "roll");
+    }
+    matches!(
+        contract,
+        "host:log/log"
+            | "host:worlds/read"
+            | "host:clients/read"
+            | "host:settings/read"
+            | "host:inventory/read"
+            | "host:blocks/read"
+            | "host:entities/read"
+            | REGISTRY
+            | INSTANCE
+    )
+}

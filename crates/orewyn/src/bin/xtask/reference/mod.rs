@@ -7,7 +7,8 @@
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. A Java agent writes the order in which the first run decorated its chunks into
-//! `order.txt`, which the features parity check replays (`order.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
+//! `order.txt`, which the features parity check replays (`order.rs`). `--preset` records an
+//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
 //! entity and POI files instead (`entities.rs`).
 
 mod dimension;
@@ -17,6 +18,7 @@ mod landmarks;
 mod order;
 pub mod pack;
 mod plan;
+mod preset;
 mod record;
 mod relight;
 mod run;
@@ -68,6 +70,7 @@ pub fn run(args: &[String]) -> Result<()> {
         let world = Path::new(world);
         return verify::run(&java, &jar, &scratch, world, dimension);
     }
+    let preset = preset::parse(flag_value(args, "--preset"))?;
     let set = flag_value(args, "--set");
     if set == Some("light") {
         return light(&root, &version, &java, &jar, dimension);
@@ -86,6 +89,7 @@ pub fn run(args: &[String]) -> Result<()> {
         vanilla_data: vanilla.join("data"),
         data_format,
         agent,
+        preset,
     };
     for set in sets {
         for seed in &seeds {
@@ -106,7 +110,7 @@ pub fn run(args: &[String]) -> Result<()> {
             record_one(&forward, &reverse, &vanilla, &version, quick)?;
         }
     }
-    if set.is_none() {
+    if set.is_none() && preset.is_none() {
         light(&root, &version, &base.java, &base.jar, dimension)?;
     }
     Ok(())
@@ -161,7 +165,7 @@ fn record_one(
     );
     let spawn = run::probe_spawn(forward)?;
     let mut batches = plan::batches(forward.seed, spawn, quick);
-    if forward.set == Set::Structures && !quick {
+    if forward.set == Set::Structures && !quick && forward.preset.is_none() {
         batches.extend(landmarks::batches(forward.dimension.id, forward.seed));
     }
     let reversed: Vec<_> = batches.iter().rev().copied().collect();
@@ -169,11 +173,11 @@ fn record_one(
     let a = run::generate(forward, &batches)?;
     eprintln!("{} {}: reverse run", forward.set.name(), forward.seed);
     let b = run::generate(reverse, &reversed)?;
-    let out = forward
-        .dimension
-        .reference_dir(vanilla)
-        .join(forward.set.name())
-        .join(forward.seed.to_string());
+    let mut out = forward.dimension.reference_dir(vanilla);
+    if let Some(preset) = forward.preset {
+        out.push(format!("preset_{}", preset.name));
+    }
+    let out = out.join(forward.set.name()).join(forward.seed.to_string());
     let order = order::read(&forward.order_file(), forward.dimension.id)?;
     let outcome = record::record(
         &forward.world(),

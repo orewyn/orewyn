@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A plugin reads and writes the server's data through **queries**: named lists of rows. A row is an entity (a player, for now) that has all the components the query reads. The host fills the columns before the call and applies your writes after it.
+A plugin reads and writes the server's data through **queries**: named lists of rows. A row is an entity (a player, or an [entity of a plugin](#entities-of-a-plugin)) that has all the components the query reads. The host fills the columns before the call and applies your writes after it.
 
 ## Declare
 
@@ -189,3 +189,23 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 ```
 
 `set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
+
+## Entities of a plugin
+
+A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them.
+
+```rust
+use orewyn::prelude::*;
+
+fn marker(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.spawn_entity(world, 1, "armor_stand", [0.5, 64.0, 0.5], [0.0, 0.0])?;
+    // A component that the manifest defines; queries for it include the entity.
+    ctx.attach_component(world, 1, "acme:score", &7u32.to_le_bytes())
+}
+```
+
+`teleport_entity`, `remove_entity` and `detach_component` change it. All apply at the end of the tick, in the order asked. `ctx.entity(world, 1)` and `ctx.entity_component(world, 1, "acme:score")` read what the last tick left, so an entity is not there in the call that spawns it.
+
+In a query, `q.players()` also gives a handle for each entity row, which no player call accepts. To tell which entity a row is, keep its number in a component.
+
+An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.

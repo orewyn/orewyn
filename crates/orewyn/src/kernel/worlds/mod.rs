@@ -86,6 +86,8 @@ struct Queue {
     http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
+    /// The entities that each plugin has or asked for.
+    entities: std::collections::BTreeSet<EntityKey>,
     /// The sound calls of this tick: by plugin copy and player.
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
@@ -139,6 +141,8 @@ pub struct Worlds {
     carried: RwLock<inventory::Snapshot>,
     /// The paths that plugins wait for.
     paths: Mutex<paths::PathBooks>,
+    /// What plugins read of their entities, published by the kernel.
+    entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -190,6 +194,7 @@ impl Worlds {
             catalog: RwLock::default(),
             items: RwLock::default(),
             carried: RwLock::default(),
+            entity_views: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             paths: Mutex::default(),
@@ -227,6 +232,8 @@ mod fetch;
 mod inventory;
 mod jobs;
 mod permissions;
+mod plugin_entities;
+pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 mod reads;
 mod settings;
 pub use settings::PluginFolder;
