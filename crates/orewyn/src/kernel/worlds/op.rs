@@ -139,6 +139,15 @@ pub enum Op {
         /// The NPC; `None` removes it.
         npc: Option<crate::model::Npc>,
     },
+    /// The links of the pause menu, of a player or of everyone.
+    ServerLinks {
+        /// The plugin that asks.
+        plugin: String,
+        /// The player; `None` is everyone.
+        player: Option<EntityId>,
+        /// The links; `None` takes the plugin's away.
+        links: Option<Vec<(String, String)>>,
+    },
     /// A change of a player's client: kick, teleport, game mode, abilities.
     Client {
         /// The player.
