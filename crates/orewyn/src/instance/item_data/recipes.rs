@@ -75,7 +75,12 @@ impl Reader<'_> {
         let rows = rows.get(top..bottom).context("an empty pattern")?;
         let used = |r: &&str| r.chars().position(|c| c != ' ');
         let left = rows.iter().filter_map(used).min().unwrap_or(0);
-        let right = |r: &&str| r.chars().rev().position(|c| c != ' ').map(|p| r.len() - p);
+        let right = |r: &&str| {
+            r.chars()
+                .rev()
+                .position(|c| c != ' ')
+                .map(|p| r.chars().count() - p)
+        };
         let width = rows.iter().filter_map(right).max().unwrap_or(0) - left;
         let pattern = rows
             .iter()

@@ -52,6 +52,25 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 
 `ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
 
+## Recipes
+
+A `world-plugin` or `scoped-plugin` crate with `host:recipes/write` adds recipes and removes vanilla ones. React to `orewyn:recipe/load`, raised like `orewyn:loot/load`.
+
+```rust
+use orewyn::events::{Reaction, RecipeLoad};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
+    ctx.remove_recipe("minecraft:oak_planks")?;
+    let recipe = r#"{"type":"minecraft:crafting_shapeless","ingredients":["minecraft:dirt"],
+        "result":{"id":"minecraft:diamond","components":{"minecraft:custom_name":"Prize"}}}"#;
+    ctx.add_recipe("my_plugin:prize", recipe)
+}
+# let _ = load;
+```
+
+The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform`. A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:

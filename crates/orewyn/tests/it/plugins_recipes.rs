@@ -13,21 +13,15 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 const EDITOR: &str = "test:recipes";
 
-/// A world with chunks, so that blocks can be set.
+/// A flat world with its floor at y 62, so that stations can stand beside a player.
 const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
-    game-mode = \"survival\"\ngenerator = \"vanilla:overworld\"\nspawn = [0.5, 201.0, 0.5]\n";
+    game-mode = \"survival\"\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
 
-/// A player high above the spawn, on one block, so that stations can stand beside them.
+/// A player at `x`, with these items in the hotbar, in order.
 async fn player(running: &Running, name: &str, x: i32, items: &[&str]) -> Player {
     let mut player = Player::new(joined(&running.instance, name).await);
-    // The chunks come with the player, and a block is set only in one that is loaded.
-    for command in [
-        format!("tp {name} {x}.5 201 0.5"),
-        format!("setblock {x} 200 0 minecraft:stone"),
-    ] {
-        running.instance.command(&command);
-        player.wait(500).await;
-    }
+    running.instance.command(&format!("tp {name} {x}.5 63 0.5"));
+    player.wait(500).await;
     for item in items {
         running.instance.command(&format!("give {name} {item}"));
         player.wait(300).await;
@@ -56,10 +50,10 @@ async fn station(running: &Running, player: &mut Player, x: i32, block: &str, in
     }
     running
         .instance
-        .command(&format!("setblock {} 201 0 minecraft:{block}", x + 1));
+        .command(&format!("setblock {} 63 0 minecraft:{block}", x + 1));
     player.wait(500).await;
     player.client.select_slot(8).await.unwrap();
-    player.use_on([x + 1, 201, 0]).await;
+    player.use_on([x + 1, 63, 0]).await;
     for from in inputs {
         let window = player.window();
         // The hotbar comes last among the slots of a screen.
@@ -76,7 +70,7 @@ const ITEMS: [&str; 4] = ["oak_log", "dirt 8", "wooden_sword", "stick"];
 #[tokio::test]
 async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_recipes");
+    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_recipes"]);
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let mut running = reload::start(dir, &extra).await;
 

@@ -69,10 +69,17 @@ impl Editor {
         }
     }
 
-    fn edit(&self, plugin: &str, change: impl FnOnce(&mut Own) -> bool) -> Result<(), String> {
+    fn edit(
+        &self,
+        plugin: &str,
+        id: &str,
+        change: impl FnOnce(&mut Own) -> bool,
+    ) -> Result<(), String> {
         let mut state = self.state();
         let own = state.plugins.entry(plugin.to_owned()).or_default();
-        if own.removed.len() + own.added.len() >= MAX_EDITS {
+        // An edit that is made again takes no room.
+        let kept = own.added.contains_key(id) || own.removed.contains(id);
+        if !kept && own.removed.len() + own.added.len() >= MAX_EDITS {
             return Err(format!("a plugin keeps at most {MAX_EDITS} recipe edits"));
         }
         if change(own) {
@@ -90,7 +97,7 @@ impl RecipeEdits for Editor {
         }
         let recipe: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
         check::recipe(&self.items, &self.tags(), &recipe).map_err(|e| format!("{id}: {e:#}"))?;
-        self.edit(plugin, |own| {
+        self.edit(plugin, id, |own| {
             own.added.insert(id.to_owned(), recipe.clone()) != Some(recipe)
         })
     }
@@ -104,7 +111,7 @@ impl RecipeEdits for Editor {
         if !known {
             return Err(format!("there is no vanilla recipe `{id}`"));
         }
-        self.edit(plugin, |own| own.removed.insert(id.to_owned()))
+        self.edit(plugin, id, |own| own.removed.insert(id.to_owned()))
     }
 
     fn forget(&self, plugin: &str) {
@@ -125,8 +132,8 @@ impl RecipeEdits for Editor {
             changes.added.extend(own.added.clone());
         }
         drop(state);
-        // ponytail: reads every recipe file again. Upgrade path: keep the parsed JSON if a
-        // plugin edits recipes during play.
+        // ponytail: reads every recipe file again, in the tick. Upgrade path: keep the parsed
+        // JSON, or a rate limit, if a plugin edits recipes during play.
         load::recipes(
             &self.version,
             &self.items,

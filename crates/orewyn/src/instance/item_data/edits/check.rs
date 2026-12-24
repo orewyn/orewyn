@@ -9,6 +9,8 @@ use crate::instance::item_data::Tags;
 use crate::instance::item_data::load::Built;
 use crate::instance::item_data::recipes::Reader;
 
+/// The most experience that one use of a cooking recipe is worth; vanilla's is at most 2.
+const MAX_EXPERIENCE: f64 = 100.0;
 /// The longest recipe ID.
 const MAX_ID: usize = 128;
 
@@ -116,6 +118,12 @@ pub(super) fn recipe(items: &ItemTable, tags: &Tags, recipe: &Value) -> anyhow::
             ensure!(
                 time.is_some_and(|t| (1..=32_767).contains(&t)),
                 "a `cookingtime` of 1 to 32767 ticks"
+            );
+            // Orbs are spawned for what a player takes, so it is bounded.
+            let experience = recipe.get("experience").map_or(Some(0.0), Value::as_f64);
+            ensure!(
+                experience.is_some_and(|e| (0.0..=MAX_EXPERIENCE).contains(&e)),
+                "an `experience` of 0 to {MAX_EXPERIENCE}"
             );
         }
         "minecraft:smithing_transform" => {

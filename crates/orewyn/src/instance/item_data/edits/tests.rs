@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::*;
-use crate::instance::item_data::{VERSION_NAME, json, load};
+use crate::instance::item_data::{VERSION_NAME, json, load as read_items};
 
 fn items() -> Arc<crate::model::item::ItemData> {
     let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
@@ -20,7 +20,7 @@ fn items() -> Arc<crate::model::item::ItemData> {
             (name.clone(), i32::try_from(id).unwrap())
         })
         .collect();
-    load(data, &ids).unwrap()
+    read_items(data, &ids).unwrap()
 }
 
 /// A shapeless recipe of one dirt whose result has these fields.
@@ -39,7 +39,10 @@ fn a_bad_recipe_is_refused_and_changes_nothing() {
     for id in ["no_space", "a:../b", "A:b", "a:", "a:b//c"] {
         assert!(edits.add("p", id, &of_dirt(diamond)).is_err(), "{id}");
     }
+    let rich = r#"{"type":"minecraft:smelting","ingredient":"minecraft:dirt",
+        "experience":1e30,"result":{"id":"minecraft:diamond"}}"#;
     let bad = [
+        rich.to_owned(),
         of_dirt(r#"{"id":"minecraft:nothing"}"#),
         of_dirt(r#"{"id":"minecraft:diamond","count":65}"#),
         of_dirt(r#"{"id":"minecraft:diamond","components":1}"#),
@@ -49,7 +52,7 @@ fn a_bad_recipe_is_refused_and_changes_nothing() {
         format!("{}{}", of_dirt(diamond), " ".repeat(MAX_JSON)),
     ];
     for json in bad {
-        assert!(edits.add("p", "p:r", &json).is_err(), "{:.200}", json);
+        assert!(edits.add("p", "p:r", &json).is_err(), "{json:.200}");
     }
     assert!(edits.remove("p", "minecraft:no_such_recipe").is_err());
     assert!(edits.remove("p", "p:r").is_err());
@@ -63,7 +66,7 @@ fn edits_apply_once_and_leave_with_their_plugin() {
     let dirt = data.table.get("minecraft:dirt").unwrap().id;
     let gives = |recipes: &Recipes| {
         let made = recipes.craft(&[Some(dirt)], 1)?;
-        Some(made.kind.name.to_string())
+        Some(made.kind.name.clone())
     };
     // A padded pattern is cut to its items.
     let shaped = r##"{"type":"minecraft:crafting_shaped","pattern":["   "," # ","   "],

@@ -52,6 +52,16 @@ fn shapeless_recipes_need_each_ingredient_once() {
 }
 
 #[test]
+fn many_alike_ingredients_are_matched_fast() {
+    let ingredients: Vec<Ingredient> = (0..30).map(|i| [1, 100 + i].into()).collect();
+    let mut items = vec![1; 29];
+    items.push(2);
+    assert!(!covers(&ingredients, &items));
+    items[29] = 100;
+    assert!(covers(&ingredients, &items));
+}
+
+#[test]
 fn an_added_recipe_wins_over_a_vanilla_one() {
     let recipe = |result| Shapeless {
         ingredients: vec![one(1)],

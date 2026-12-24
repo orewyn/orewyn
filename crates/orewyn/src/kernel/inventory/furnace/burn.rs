@@ -30,6 +30,10 @@ impl State {
             };
             return false;
         };
+        // The input got a recipe while it lay here: a plugin added one.
+        if f.times.cook_total == 0 {
+            f.times.cook_total = recipe.map_or(0, |r| r.time);
+        }
         let mut changed = false;
         if f.times.lit == 0 {
             changed = self.refuel(f);

@@ -160,7 +160,6 @@ impl State {
 
     pub(crate) fn run_tick(&mut self) {
         self.apply_waiting_reload();
-        self.apply_recipe_edits();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.prepare();
@@ -223,6 +222,8 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        // After the plugins of this tick, so a reload never leaves a tick without their recipes.
+        self.apply_recipe_edits();
         self.publish_entities();
         self.flush_blocks();
         self.tick_paths();
