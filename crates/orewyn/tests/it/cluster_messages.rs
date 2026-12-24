@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
+use std::fmt::Write as _;
 use std::net::IpAddr;
 use std::time::Duration;
 
@@ -24,40 +25,57 @@ pub(crate) async fn cluster(
     dir: &std::path::Path,
     game_extra: &str,
 ) -> (Instance, Proxy, EdgeLink) {
+    let (mut games, proxy) = cluster_of(dir, &[game_extra]).await;
+    let edge = proxy.game("game-1").unwrap();
+    (games.remove(0), proxy, edge)
+}
+
+/// Game instances `game-1`, `game-2` and so on, each with its extra config,
+/// and a proxy that has linked them all.
+pub(crate) async fn cluster_of(
+    dir: &std::path::Path,
+    games_extra: &[&str],
+) -> (Vec<Instance>, Proxy) {
     certs::create_ca(dir).unwrap();
-    for (instance, role) in [("proxy-1", Role::Proxy), ("game-1", Role::Game)] {
+    let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
         certs::issue(dir, &name, role, 1).unwrap();
-    }
+    };
+    issue("proxy-1", Role::Proxy);
     let certificates = dir.display();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let config = Config::from_toml(&format!(
-        "data-dir = {data:?}\n{game_extra}mode = \"game\"\n[cluster]\nname = \"game-1\"\n\
-         certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
-         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n"
-    ))
-    .unwrap();
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    let game = Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
+    let (mut games, mut addresses) = (Vec::new(), String::new());
+    for (n, extra) in games_extra.iter().enumerate() {
+        let name = format!("game-{}", n + 1);
+        issue(&name, Role::Game);
+        let config = Config::from_toml(&format!(
+            "data-dir = {data:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
+             certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
+             [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n"
+        ))
         .unwrap();
+        let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
+        let game = Instance::start_full(&config, Vec::new(), None, &providers)
+            .await
+            .unwrap();
+        writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
+        games.push(game);
+    }
     let proxy = Proxy::start(
         &Config::from_toml(&format!(
             "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\nmode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
-             [cluster.games]\ngame-1 = \"{}\"\n",
-            game.local_addr(),
+             [cluster.games]\n{addresses}"
         ))
         .unwrap(),
     )
     .await
     .unwrap();
     let mut linked = proxy.linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|games| !games.is_empty()))
+    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == games.len()))
         .await
         .unwrap()
         .unwrap();
-    let edge = proxy.game("game-1").unwrap();
-    (game, proxy, edge)
+    (games, proxy)
 }
 
 pub(crate) fn profile(name: &str) -> PlayerProfile {

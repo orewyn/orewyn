@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::model::{ConnectionInfo, PlayerProfile};
+use crate::model::ConnectionInfo;
 use crate::net::auth::session::Profile;
 use crate::net::{Admission, Connection};
 use crate::protocol::generated::handshake::serverbound::Intention;
@@ -12,9 +12,10 @@ use tokio::time::timeout_at;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::roster::Member;
 use crate::edge::states::login::slot::LoginSlot;
-use crate::edge::states::{conduct, configuration, handshake, login, play, resource_pack, status};
+
+mod stay;
+use crate::edge::states::{conduct, configuration, handshake, login, resource_pack, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
 /// down. Errors are logged here, not returned: one bad client never
@@ -30,33 +31,7 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
-        Ok(Some((io, profile, connection))) => {
-            let info = connection.client.clone();
-            let entity_id = ctx.entity_id();
-            // In the roster before the kernel can name the player to others.
-            ctx.roster.add(Member {
-                entity_id,
-                profile: profile.clone(),
-                skin_parts: info.skin_parts,
-            });
-            let player = PlayerProfile {
-                uuid: profile.id,
-                name: profile.name.clone(),
-            };
-            // An earlier connection of the same player ends here.
-            let (session, commands) = ctx
-                .sessions
-                .begin(profile.id, || ctx.link.joined(player, connection));
-            let end = play::End {
-                commands,
-                replaced: session.replaced(),
-            };
-            let r = play::run(io, &ctx, &profile, end, info, entity_id).await;
-            session.end(|| ctx.link.left(profile.id));
-            ctx.roster.remove(profile.id, entity_id);
-            tracing::info!(name = %profile.name, "left the game");
-            r
-        }
+        Ok(Some((io, profile, connection))) => stay::run(io, ctx, &profile, connection).await,
         Ok(None) => Ok(()),
         Err(e) => Err(e),
     };
@@ -104,12 +79,12 @@ async fn before_play(
 }
 
 /// A player in configuration who is not yet through it.
-struct Joining<'a> {
+struct Joining {
     io: Io<marker::Configuration>,
     profile: Profile,
     connection: ConnectionInfo,
     /// Ends the login if the connection does not reach play.
-    slot: LoginSlot<'a>,
+    slot: LoginSlot,
 }
 
 /// Runs the states up to what the player is asked, or returns `None` after a
@@ -119,7 +94,7 @@ async fn until_asked(
     admission: Admission,
     ctx: &EdgeContext,
     remote_ip: std::net::IpAddr,
-) -> Result<Option<Joining<'_>>, EdgeError> {
+) -> Result<Option<Joining>, EdgeError> {
     match handshake::run(io, ctx).await? {
         handshake::Next::Status(io, hello) => {
             if let Admission::Refused(_) = admission {
@@ -141,8 +116,7 @@ async fn until_asked(
             connection.operator = ctx.settings.access.level(profile.id);
             tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
             // The slot ends the login if configuration fails or a deadline passes.
-            let (io, client) = configuration::begin(player.io, ctx).await?;
-            connection.client = client;
+            let io = configuration::begin(player.io, ctx, &mut connection.client).await?;
             Ok(Some(Joining {
                 io,
                 profile,

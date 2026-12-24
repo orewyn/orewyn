@@ -26,6 +26,8 @@ pub enum Entities {
     Living,
     /// Arrows only.
     Arrows,
+    /// Minecarts only.
+    Minecarts,
 }
 
 /// The world as the engine sees it. A host implements it with the block store, the neighbour
