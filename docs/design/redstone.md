@@ -15,7 +15,7 @@ primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics 
 Hoppers move items as vanilla's do: one item each 8 ticks, out first and then in, from the
 container above or the item entities that lie on them, and not while a signal holds them. A
 full block above keeps item entities from them, except a beehive or bee nest. They use every
-container, a jukebox among them, which plays the disc that goes in
+container, a jukebox among them, which plays the disc that goes in, whether a hopper or a player put it there
 ([ADR i0647](../adr/i0647-a-playing-jukebox-is-kept-in-the-world.md)).
 Comparators read them. The code is `kernel::inventory::transfer`
 ([ADR i0612](../adr/i0612-one-item-transfer-module.md), which lists what it leaves out).

@@ -37,6 +37,7 @@ mod outside;
 mod payment;
 mod pick;
 mod place;
+mod record;
 mod screen;
 pub(crate) mod signal;
 mod spots;

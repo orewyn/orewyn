@@ -88,6 +88,7 @@ mod hostile;
 mod hunger;
 mod import;
 mod items;
+mod jukeboxes;
 mod kernel;
 mod lightning;
 mod link;

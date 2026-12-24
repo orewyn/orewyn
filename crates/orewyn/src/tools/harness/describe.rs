@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+mod board;
+
 use crate::tools::testclient::Dropped;
 use crate::tools::testclient::{Seen, ShownItem};
 
@@ -60,34 +62,6 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::HeldSlot(slot) => ("held-slot", slot.to_string()),
         Seen::Experience { level, total, .. } => ("experience", format!("{level} {total}")),
         other => ("screen", format!("{other:?}")),
-    }
-}
-
-/// What the sidebar and the teams show.
-fn board(seen: Seen) -> (&'static str, String) {
-    match seen {
-        Seen::Sidebar(t) => ("sidebar", t),
-        Seen::SidebarLine(t, score) => ("sidebar-line", format!("{score} {t}")),
-        Seen::SidebarLineRemoved => ("sidebar-line-removed", String::new()),
-        Seen::SidebarRemoved => ("sidebar-removed", String::new()),
-        Seen::Team {
-            prefix,
-            suffix,
-            color,
-            members,
-            ..
-        } => (
-            "team",
-            format!(
-                "{prefix}|{suffix} {} {}",
-                color.unwrap_or_default(),
-                members.join(",")
-            ),
-        ),
-        Seen::TeamJoined(_, names) => ("team-joined", names.join(",")),
-        Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
-        Seen::TeamRemoved(_) => ("team-removed", String::new()),
-        other => ("sidebar", format!("{other:?}")),
     }
 }
 
@@ -193,10 +167,17 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::SidebarLine(..)
         | Seen::SidebarLineRemoved
         | Seen::SidebarRemoved
+        | Seen::SidebarScoredLine(..)
+        | Seen::BelowName(_)
+        | Seen::BelowNameRemoved
+        | Seen::ListScores
+        | Seen::ListScoresRemoved
+        | Seen::Score(..)
+        | Seen::ScoreRemoved(..)
         | Seen::Team { .. }
         | Seen::TeamJoined(..)
         | Seen::TeamLeft(..)
-        | Seen::TeamRemoved(_)) => board(s),
+        | Seen::TeamRemoved(_)) => board::describe(s),
         Seen::Respawn {
             dimension,
             position,
