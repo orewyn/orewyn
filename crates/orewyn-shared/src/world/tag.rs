@@ -4,6 +4,7 @@
 //! The crates that may use `orewyn-protocol` turn it into NBT. The extracted data keeps it as
 //! JSON in which each value names its type, such as `{"long": 5}`.
 
+pub mod binary;
 #[cfg(feature = "report")]
 mod json;
 

@@ -9,7 +9,7 @@ use crate::protocol::{
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::world::Seen;
+use crate::tools::testclient::seen::Seen;
 
 /// A dialog as the client holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]

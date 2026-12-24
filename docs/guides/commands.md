@@ -86,7 +86,9 @@ Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla 
 
 As in vanilla, when a command changes something, the other operators online see it in grey italics: `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, chat commands and the commands of plugins are not told.
 
-The game rule `send_command_feedback` of the sender's world turns this off: `gamerule send_command_feedback false`. A player's own commands are then not answered either, except to say why one failed; the console and RCON are always answered. To keep operators uninformed of the console or of RCON only:
+The console's log gets the same line for a command of a player or of RCON, while the game rule `log_admin_commands` of the sender's world is on: `gamerule log_admin_commands false` stops it. A command typed at the console is not logged twice.
+
+The game rule `send_command_feedback` of the sender's world turns this off: `gamerule send_command_feedback false`. A player's own commands are then not answered either, except to say why one failed; the console and RCON are always answered, and the log keeps its lines. To keep operators uninformed of the console or of RCON only (the second also keeps RCON's commands out of the log):
 
 ```toml
 broadcast-console-to-ops = false
