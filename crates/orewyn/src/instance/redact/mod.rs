@@ -8,17 +8,17 @@
 //! plugin manifest, registered with [`protect`].
 
 use std::io::Write;
-use std::net::Ipv4Addr;
 use std::sync::{Mutex, PoisonError};
 
+use std::net::Ipv4Addr;
 mod addresses;
 mod config;
 mod folder;
 
 use crate::config::Config;
 use crate::kernel::replay::TickRecord;
-use crate::model::{ClientAction, ConnectionInfo, Input, ListCall, ManagementCall};
-use addresses::{scrub, v4, v6};
+use crate::model::{ClientAction, ConnectionInfo, Input, ManagementCall};
+use addresses::{anonymise_bans, scrub, v4, v6};
 pub use config::config;
 pub(crate) use folder::protect_settings;
 use tracing_subscriber::fmt::MakeWriter;
@@ -95,20 +95,6 @@ fn secrets(input: &str) -> String {
         }
     }
     out
-}
-
-/// An address of a ban that a client sent, in place of which a replay reads
-/// the unspecified one.
-fn anonymise_bans(call: &mut ListCall<crate::model::IpBanEdit, String>) {
-    let unknown = Ipv4Addr::UNSPECIFIED.to_string();
-    match call {
-        ListCall::Set(bans) | ListCall::Add(bans) => bans
-            .iter_mut()
-            .filter_map(|b| b.ip.as_mut())
-            .for_each(|ip| ip.clone_from(&unknown)),
-        ListCall::Remove(ips) => ips.iter_mut().for_each(|ip| ip.clone_from(&unknown)),
-        ListCall::Get | ListCall::Clear => {}
-    }
 }
 
 /// Hides what a recorded tick holds about players' addresses and secrets. The
@@ -219,6 +205,7 @@ impl<W: Write> Write for RedactedWriter<W> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::ListCall;
 
     #[test]
     fn addresses_go_and_other_text_stays() {
