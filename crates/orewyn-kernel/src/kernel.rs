@@ -138,8 +138,10 @@ fn run(state: &mut State, stop: &AtomicBool) {
     state.stow_all();
     state.save_players();
     state.flush_chunks();
-    state.save_clocks();
-    state.save_borders();
+    let mut failed = state.save_clocks();
+    failed.extend(state.save_borders());
+    state.watch_saves();
+    state.report_unsaved(failed);
 }
 
 fn tap(r: Recording) -> crate::replay::Tap {
@@ -189,13 +191,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         players: BTreeMap::new(),
         clients: BTreeMap::new(),
         worlds: Arc::clone(&parts.worlds),
-        parts: crate::partition::Partitions::new(
-            crate::region::Settings {
-                buffer: parts.config.merge_buffer,
-                split_delay: parts.config.split_delay,
-            },
-            parts.config.simulation_distance,
-        ),
+        parts: declared::partitions(&parts.config),
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
         chunks: crate::chunks::build(parts.chunk_worlds, &parts.worlds),
@@ -211,6 +207,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         clocks: crate::clock::Clocks::default(),
         rules: crate::rules::WorldRules::default(),
         borders: crate::border::Borders::default(),
+        health: crate::save_health::SaveHealth::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
         loot_load: true,

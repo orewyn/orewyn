@@ -101,17 +101,21 @@ impl State {
         self.clocks.show_again();
     }
 
-    /// Writes each clock that has a save.
-    pub(crate) fn save_clocks(&self) {
+    /// Writes each clock that has a save, and returns what was not written.
+    pub(crate) fn save_clocks(&mut self) -> Vec<String> {
         let mut written = BTreeSet::new();
+        let mut failed = Vec::new();
         for (world, slot) in &self.commands.clocks {
             if let Some(time) = self.clocks.times.get(&slot.id)
                 && written.insert(&slot.id)
                 && let Err(e) = slot.saved.write(*time)
             {
                 tracing::warn!("the time of `{world}` was not saved: {e}");
+                failed.push(format!("the time of world {world}"));
             }
         }
+        self.save_failed(failed.len() as u64);
+        failed
     }
 
     /// Like [`Self::send_command`], and left out of replay records: the time

@@ -114,6 +114,12 @@ pub trait WorldStorage: Send + Sync {
         false
     }
 
+    /// The bytes that can still be written where `world` is saved, to warn operators before
+    /// the disk is full. `None`, the default, when the storage cannot say.
+    fn usable_space(&self, _world: &str) -> Option<u64> {
+        None
+    }
+
     /// Closes the world and releases its files.
     ///
     /// # Errors

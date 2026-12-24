@@ -48,6 +48,7 @@ pub mod region;
 pub mod reload;
 pub mod replay;
 mod rules;
+mod save_health;
 mod saving;
 pub mod sim;
 mod slot;
@@ -102,6 +103,7 @@ pub use plugin::{
     ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
 };
 pub use query::{QueryState, matching_rows, pack_column};
+pub use save_health::SaveStats;
 pub use slot::PluginSlot;
 pub use stats::{Gauges, KernelStats, PluginTime, TICK_BUCKETS_NS};
 pub use store::{ComponentArray, EntityId, Store, StoreError};

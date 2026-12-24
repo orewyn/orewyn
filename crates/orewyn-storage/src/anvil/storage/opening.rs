@@ -6,12 +6,29 @@ use orewyn_world::DimensionType;
 use orewyn_world::codec::WorldMeta;
 
 use super::{AnvilStorage, Open, lock};
+use crate::anvil::container::RegionFormat;
 use crate::anvil::error::AnvilError;
 use crate::anvil::read_only::open_session;
 use crate::anvil::sidecar::Sidecars;
+use crate::anvil::upgrade::Upgrade;
 use crate::anvil::world::WorldFolder;
 
 impl AnvilStorage {
+    /// Upgrades worlds and chunks of an older `DataVersion` instead of refusing them.
+    #[must_use]
+    pub fn with_upgrade(mut self, upgrade: Upgrade) -> Self {
+        self.upgrade = Some(upgrade);
+        self
+    }
+
+    /// Keeps the terrain in region files of `format`. `level.dat`, entities and points of
+    /// interest stay as Anvil has them.
+    #[must_use]
+    pub const fn with_region_format(mut self, format: RegionFormat) -> Self {
+        self.format = format;
+        self
+    }
+
     pub(super) fn insert(
         &self,
         world: &str,

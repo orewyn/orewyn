@@ -10,8 +10,9 @@ use orewyn_world::provider::{Lighting, WorldCtx, WorldGenerator};
 
 use super::Providers;
 use super::export::Exporter;
+use super::settings::Settings;
 use super::template::Template;
-use super::world::{Settings, WorldChunks};
+use super::world::WorldChunks;
 use crate::tick::pool::Pool;
 use crate::worlds::Catalog;
 

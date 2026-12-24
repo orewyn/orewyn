@@ -5,6 +5,7 @@
 
 pub mod anvil;
 mod convert;
+mod disk;
 mod file;
 mod json;
 mod polar;

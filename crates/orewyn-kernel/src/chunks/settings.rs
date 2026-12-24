@@ -1,0 +1,33 @@
+//! How a world loads its chunks.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use orewyn_world::{Dimension, Formats};
+
+/// How a world loads its chunks.
+#[derive(Debug, Clone)]
+pub struct Settings {
+    /// The vertical extent of the world.
+    pub dimension: Dimension,
+    /// The ID of its dimension type, such as `minecraft:the_end`.
+    pub dimension_type: String,
+    /// How containers are stored in chunks that the kernel makes.
+    pub formats: Formats,
+    /// The block state ID of air, for the chunks that the kernel makes.
+    pub air: u32,
+    /// The block states, for the names that plugins use.
+    pub blocks: Option<Arc<orewyn_world::BlockRegistry>>,
+    /// The biome ID that an empty chunk has.
+    pub biome: u32,
+    /// The chunks around a player that it holds tickets for.
+    pub view_distance: u32,
+    /// Ticks that a chunk with no ticket stays loaded.
+    pub unload_delay: u64,
+    /// Ticks between saves; 0 saves only when chunks unload and at shutdown.
+    pub save_interval: u64,
+    /// Never saves: changed chunks stay in memory until the world is dropped.
+    pub read_only: bool,
+    /// How long the jobs of one tick may run; `None` runs every job that is ready.
+    pub job_budget: Option<Duration>,
+}

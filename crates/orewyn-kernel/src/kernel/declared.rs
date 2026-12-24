@@ -34,3 +34,14 @@ pub(super) fn ranks(list: &[orewyn_plugin::PluginId]) -> BTreeMap<orewyn_plugin:
         .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
         .collect()
 }
+
+/// The entities of the worlds, split into regions as the config says.
+pub(super) fn partitions(config: &crate::config::KernelConfig) -> crate::partition::Partitions {
+    crate::partition::Partitions::new(
+        crate::region::Settings {
+            buffer: config.merge_buffer,
+            split_delay: config.split_delay,
+        },
+        config.simulation_distance,
+    )
+}

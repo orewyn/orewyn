@@ -94,6 +94,7 @@ impl WorldChunks {
                     }
                 }
                 Some(Err(why)) => {
+                    self.save_failures += 1;
                     tracing::error!(world = %self.ctx.world, "a save failed, trying again later: {why}");
                 }
                 None => {}
@@ -163,6 +164,28 @@ impl WorldChunks {
         gone.sort_unstable();
         gone.dedup();
         gone
+    }
+
+    /// The saves that failed since the last call.
+    pub(crate) fn take_save_failures(&mut self) -> u64 {
+        std::mem::take(&mut self.save_failures)
+    }
+
+    /// How many changed chunks storage does not have, of those that it should.
+    pub(crate) fn unsaved(&self) -> usize {
+        if self.providers.storage.is_none() || self.never_saves() {
+            return 0;
+        }
+        self.dirty(None).len()
+    }
+
+    /// The space left where this world is saved; `None` for a world that is never saved.
+    pub(crate) fn usable_space(&self) -> Option<u64> {
+        let storage = self.providers.storage.as_ref()?;
+        if self.never_saves() {
+            return None;
+        }
+        storage.usable_space(&self.ctx.world)
     }
 
     /// Saves every changed chunk, at shutdown. Returns how long it took.

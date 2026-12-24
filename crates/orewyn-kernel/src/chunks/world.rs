@@ -2,47 +2,20 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use std::time::Duration;
 
 use orewyn_world::behaviour::Pos;
 use orewyn_world::game_rules::GameRules;
 use orewyn_world::provider::WorldCtx;
-use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, Status};
+use orewyn_world::{Chunk, ChunkPos, Status};
 
 use super::Providers;
 use super::plan::Pipeline;
+use super::settings::Settings;
 use super::template::Template;
 use super::tickets::{Shape, Wants};
 use crate::falling::Fallers;
 use crate::tick::pool::Pool;
 use crate::ticks::WorldTicks;
-
-/// How a world loads its chunks.
-#[derive(Debug, Clone)]
-pub struct Settings {
-    /// The vertical extent of the world.
-    pub dimension: Dimension,
-    /// The ID of its dimension type, such as `minecraft:the_end`.
-    pub dimension_type: String,
-    /// How containers are stored in chunks that the kernel makes.
-    pub formats: Formats,
-    /// The block state ID of air, for the chunks that the kernel makes.
-    pub air: u32,
-    /// The block states, for the names that plugins use.
-    pub blocks: Option<Arc<orewyn_world::BlockRegistry>>,
-    /// The biome ID that an empty chunk has.
-    pub biome: u32,
-    /// The chunks around a player that it holds tickets for.
-    pub view_distance: u32,
-    /// Ticks that a chunk with no ticket stays loaded.
-    pub unload_delay: u64,
-    /// Ticks between saves; 0 saves only when chunks unload and at shutdown.
-    pub save_interval: u64,
-    /// Never saves: changed chunks stay in memory until the world is dropped.
-    pub read_only: bool,
-    /// How long the jobs of one tick may run; `None` runs every job that is ready.
-    pub job_budget: Option<Duration>,
-}
 
 /// What changed in a tick, for the code that sends chunks to clients.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -131,6 +104,8 @@ pub struct WorldChunks {
     pub(super) counted: Option<u32>,
     /// The jobs that the last tick ran.
     pub(super) ran: u32,
+    /// Saves that failed since they were last counted.
+    pub(super) save_failures: u64,
 }
 
 impl WorldChunks {
@@ -166,6 +141,7 @@ impl WorldChunks {
             held: super::held::Held::default(),
             counted: None,
             ran: 0,
+            save_failures: 0,
         };
         world.find_random_states();
         world

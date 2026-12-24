@@ -7,7 +7,8 @@ use orewyn_world::ChunkPos;
 use orewyn_world::provider::WorldCtx;
 
 use super::Providers;
-use super::world::{Report, Settings, WorldChunks};
+use super::settings::Settings;
+use super::world::{Report, WorldChunks};
 use crate::tick::State;
 
 /// What changed in a tick, by world.

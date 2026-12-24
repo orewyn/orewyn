@@ -69,21 +69,6 @@ impl AnvilStorage {
         }
     }
 
-    /// Upgrades worlds and chunks of an older `DataVersion` instead of refusing them.
-    #[must_use]
-    pub fn with_upgrade(mut self, upgrade: Upgrade) -> Self {
-        self.upgrade = Some(upgrade);
-        self
-    }
-
-    /// Keeps the terrain in region files of `format`. `level.dat`, entities and points of
-    /// interest stay as Anvil has them.
-    #[must_use]
-    pub const fn with_region_format(mut self, format: RegionFormat) -> Self {
-        self.format = format;
-        self
-    }
-
     fn world(&self, id: &str) -> Result<Arc<Mutex<Open>>, String> {
         lock(&self.worlds)
             .get(id)
@@ -162,6 +147,12 @@ impl WorldStorage for AnvilStorage {
             Ok(found)
         });
         Some(found)
+    }
+
+    fn usable_space(&self, world: &str) -> Option<u64> {
+        let open = self.world(world).ok()?;
+        let open = lock(&open);
+        crate::disk::usable(open.folder.root())
     }
 
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {

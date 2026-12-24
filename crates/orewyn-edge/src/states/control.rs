@@ -5,6 +5,7 @@
 
 use orewyn_model::{Abilities, Acted, ClientAction, GameMode, PlayerCommand, WorldInfo};
 use orewyn_protocol::Uuid;
+use orewyn_protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use orewyn_protocol::generated::play::clientbound::PlayerPosition;
 use orewyn_protocol::generated::types::{PositionMoveRotation, Vec3d};
 use orewyn_protocol::{VarInt, marker};
@@ -111,6 +112,7 @@ impl Control {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
+            PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, orewyn_model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,

@@ -94,7 +94,20 @@ async fn main() -> anyhow::Result<()> {
         let _ = m.await;
     }
     instance.shutdown().await;
-    Ok(())
+    all_saved(&stats)
+}
+
+/// A stop that lost data does not end as if all was well.
+fn all_saved(stats: &orewyn_kernel::KernelStats) -> anyhow::Result<()> {
+    let unsaved = stats.saves().unsaved();
+    if unsaved.is_empty() {
+        Ok(())
+    } else {
+        bail!(
+            "the instance stopped, but did not save {}",
+            unsaved.join(", ")
+        )
+    }
 }
 
 struct Args {

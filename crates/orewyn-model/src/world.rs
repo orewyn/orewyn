@@ -50,6 +50,8 @@ pub struct ChunkChange {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// The disk is nearly full or a save failed: an operator is warned.
+    LowDiskSpace,
     /// The whole world border, on each change.
     Border(Box<orewyn_world::border::Border>),
     /// A sound, a level event or a block event.
@@ -208,43 +210,4 @@ pub enum PlayerCommand {
         /// How many.
         count: u32,
     },
-}
-
-/// The worlds that an instance starts with.
-#[derive(Debug, Clone, PartialEq)]
-pub struct WorldSet {
-    /// The world players join.
-    pub default: String,
-    /// The most worlds, persistent and temporary.
-    pub max: usize,
-    /// The persistent worlds, in world-ID order.
-    pub worlds: Vec<WorldInfo>,
-}
-
-impl Default for WorldSet {
-    /// One world, `orewyn:world`, at the spawn point of 0.0.1.
-    fn default() -> Self {
-        Self {
-            default: "orewyn:world".to_owned(),
-            max: 64,
-            worlds: vec![WorldInfo {
-                id: "orewyn:world".to_owned(),
-                spawn: (0.5, 64.0, 0.5),
-            }],
-        }
-    }
-}
-
-impl WorldSet {
-    /// The world with this ID.
-    #[must_use]
-    pub fn get(&self, id: &str) -> Option<&WorldInfo> {
-        self.worlds.iter().find(|w| w.id == id)
-    }
-
-    /// The default world.
-    #[must_use]
-    pub fn default_world(&self) -> Option<&WorldInfo> {
-        self.get(&self.default)
-    }
 }

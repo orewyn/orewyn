@@ -166,6 +166,12 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
             .collect())
     }
 
+    fn usable_space(&self, world: &str) -> Option<u64> {
+        let open = self.world(world).ok()?;
+        let open = lock(&open);
+        crate::disk::usable(&open.path)
+    }
+
     fn save(&self, world: &str, chunks: &[Chunk]) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
