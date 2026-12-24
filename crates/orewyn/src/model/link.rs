@@ -85,6 +85,13 @@ pub enum EdgeEvent {
         /// What changed.
         change: ClientChange,
     },
+    /// The recorded answer of a name lookup, in a replay.
+    Looked {
+        /// Which lookup.
+        ticket: u64,
+        /// What it found.
+        found: crate::model::directory::Lookup,
+    },
     /// The database answered a plugin.
     Database(Box<crate::model::reply::HostReply>),
     /// A structure search of a plugin ended.

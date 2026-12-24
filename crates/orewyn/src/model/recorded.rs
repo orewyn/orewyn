@@ -49,6 +49,13 @@ pub enum Input {
     Console(String),
     /// A command line from RCON.
     Rcon(String),
+    /// A name was looked up; a replay asks nobody.
+    Looked {
+        /// Which lookup, counted from the start of the instance.
+        ticket: u64,
+        /// What it found.
+        found: crate::model::directory::Lookup,
+    },
     /// Something a client did: a movement, a pong.
     Acted(Acted),
     /// A login waited for decisions.
@@ -112,6 +119,10 @@ impl EdgeLink {
             Input::Rcon(line) => {
                 // Nobody waits for the answer of a replay.
                 drop(self.rcon(line));
+                Fed::Nothing
+            }
+            Input::Looked { ticket, found } => {
+                self.looked(ticket, found);
                 Fed::Nothing
             }
             Input::Acted(acted) => {
