@@ -52,7 +52,7 @@ pub struct Data {
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
-    light: LightProps,
+    pub(crate) light: LightProps,
     pub(crate) sounds: Sounds,
     /// The family of each state.
     pub(crate) families: ByState,
