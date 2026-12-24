@@ -3,6 +3,7 @@
 //! set or a neighbour changes, and falls if what is below does not hold it.
 
 use crate::vanilla::blocks::families::scaffolding::{self, UNSUPPORTED};
+use crate::vanilla::blocks::families::speleothem;
 use orewyn_shared::world::behaviour::{Fall, Landing, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -126,6 +127,9 @@ pub(crate) fn land(w: &World<'_>, fall: &Fall, random: &mut TickRandom) -> Landi
     let pos = water_at.unwrap_or(pos);
     if !fall.on_ground && water_at.is_none() {
         return Landing::Fly;
+    }
+    if w.is(state, "SpeleothemBlock") {
+        return speleothem::land(w, pos, state);
     }
     let there = w.get(pos);
     let held = water_at.is_some() || !is_free(w, w.get(Side::Down.from(pos)));

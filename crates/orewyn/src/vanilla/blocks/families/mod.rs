@@ -25,8 +25,10 @@ mod plant;
 pub(crate) mod portal;
 mod scaffolding;
 mod slab;
+pub(crate) mod speleothem;
 mod stack;
 mod stairs;
+pub(crate) mod sulfur;
 mod torch;
 mod wall;
 
@@ -109,6 +111,9 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("NetherPortalBlock", &portal::NetherPortal),
     ("EndPortalFrameBlock", &portal::EndPortalFrame),
     ("ComposterBlock", &composter::Composter),
+    ("SpeleothemBlock", &speleothem::Speleothem),
+    ("PotentSulfurBlock", &sulfur::PotentSulfur),
+    ("AbstractCauldronBlock", &cauldron::Cauldron),
     ("CakeBlock", &cake::Cake),
 ];
 

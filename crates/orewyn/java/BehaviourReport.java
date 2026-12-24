@@ -233,6 +233,9 @@ public final class BehaviourReport {
             } else if (block instanceof PistonBaseBlock) {
                 open = SoundEvents.PISTON_EXTEND;
                 close = SoundEvents.PISTON_CONTRACT;
+            } else if (block == Blocks.POTENT_SULFUR) {
+                open = SoundEvents.GEYSER_ERUPTION_START;
+                close = SoundEvents.GEYSER_CONTINUOUS_START;
             } else if (block instanceof LeverBlock) {
                 open = SoundEvents.LEVER_CLICK;
                 close = SoundEvents.LEVER_CLICK;

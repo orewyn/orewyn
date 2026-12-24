@@ -115,6 +115,7 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn ticks_randomly(&self, state: u32) -> bool {
         self.data.states.has(state, flag::LAVA)
+            || family(&self.world(&Nowhere), state).ticks_randomly()
             || self
                 .growth(&Nowhere, [0, 0, 0], state)
                 .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
@@ -130,9 +131,11 @@ impl BlockBehaviour for VanillaBlocks {
         if self.data.states.has(state, flag::LAVA) {
             return families::fire::lava::tick(&self.world(view), pos, random);
         }
-        self.growth(view, pos, state)
-            .map(|(rules, cx)| rules.random(cx, &mut Dice(random)))
-            .unwrap_or_default()
+        if let Some((rules, cx)) = self.growth(view, pos, state) {
+            return rules.random(cx, &mut Dice(random));
+        }
+        let w = self.world(view);
+        family(&w, state).random_tick(&w, pos, state, random)
     }
 
     fn fluid_of(&self, state: u32) -> Option<&'static str> {

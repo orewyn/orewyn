@@ -16,6 +16,7 @@ use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
 pub(crate) mod cauldron;
 mod contacts;
+mod destroy;
 mod dig;
 pub(crate) mod effects;
 mod entities;

@@ -57,6 +57,8 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 
 A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR i0711](../adr/i0711-blocks-edit-items-by-name.md)). A click can also feed the player and drop items from the block, which a cake and a full composter do ([ADR i0712](../adr/i0712-a-click-can-feed-and-drop-items.md)).
 
+A geyser of potent sulfur waits by scheduled block ticks, and the kernel looks for its gas around the players who stand in water ([ADR i0713](../adr/i0713-geysers-wait-by-block-ticks.md)). The client lifts its own player, so the instance sends it only the state and the block event.
+
 ## Sounds and block effects
 
 Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.

@@ -91,10 +91,7 @@ impl State {
         };
         let (spills, eats) = (reaction.spills.clone(), reaction.eats);
         self.react_now(player, reaction)?;
-        self.spill(player, spills);
-        if let Some(food) = eats {
-            self.eat_from_block(player, food);
-        }
+        self.hand_out(player, spills, eats);
         self.count_cauldron(player, clicked.block, item.as_deref(), &held);
         let kept = matches!(held, Held::Keep);
         self.used_deed(player, clicked.block, hotbar, kept);
