@@ -23,7 +23,7 @@ fn given(s: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_owned())
 }
 
-fn done(r: Result<(), String>) -> Result<Value, ContractError> {
+pub(super) fn done(r: Result<(), String>) -> Result<Value, ContractError> {
     r.map(|()| Value::Unit).map_err(failed)
 }
 

@@ -96,6 +96,7 @@ mod tracking;
 mod traps;
 mod weather;
 mod world_plugin;
+mod world_settings;
 mod worlds;
 mod writes;
 
@@ -160,7 +161,7 @@ pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, EntityChange, EntityKey, EntityView,
     ExportRequest, FakeChange, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent,
-    WorldLimits, WorldRow, Worlds, check_template_path,
+    Setting, WeatherKind, WorldLimits, WorldRow, WorldState, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

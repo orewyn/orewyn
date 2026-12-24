@@ -154,6 +154,25 @@ A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn po
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
+## Settings of a world
+
+A plugin with `host:worlds/read` reads, and one with `host:worlds/manage` sets, what `/time`, `/weather`, `/difficulty`, `/gamerule`, `/worldborder` and `/setworldspawn` set ([ADR i0520](../adr/i0520-plugins-set-the-settings-of-a-world.md)). With the SDK:
+
+```rust,ignore
+let arena = ctx.create_world("example:match-1", "0.5 65 0.5")?;
+ctx.set_world_time(arena, 6000)?;
+ctx.set_game_rule(arena, "advance_time", false)?;    // noon stays
+ctx.set_difficulty(arena, Difficulty::Normal)?;
+ctx.set_border_size(arena, 100.0, 0)?;
+ctx.set_border_size(arena, 20.0, 20 * 300)?;         // shrinks over 5 minutes
+```
+
+- The settings are the time, weather, difficulty, game rules, spawn point, and the border's centre, width and harm (damage, safe zone and warnings).
+- A change applies at the end of the tick. A read gives what the world had at the start of the tick, and fails for a world that this tick creates.
+- Set a new world's settings in the event that creates it: they apply before any player sees it.
+- Each change raises `orewyn:world/settings-changed` in that world, also a change by a command. `WorldEvent::setting` names what changed. Passing time and weather that turns by itself raise nothing.
+- A temporary world that unloads loses its settings. A void world has no sky, so its weather is kept but not shown.
+
 ## Templates and copies
 
 A template is a world that temporary worlds are made from, for example a minigame arena. It is an Anvil world folder, made in vanilla or in orewyn, or one [Polar](#polar-worlds) or [Slime](#slime-worlds) file. orewyn never writes to it.

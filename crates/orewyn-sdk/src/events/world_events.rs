@@ -1,4 +1,5 @@
-//! The world events: a player enters a world or leaves it, or a copy is reset.
+//! The world events: a player enters a world or leaves it, a copy is reset, or a setting of
+//! a world is set.
 
 use alloc::string::String;
 
@@ -13,6 +14,9 @@ pub enum WorldEventKind {
     PlayerLeft,
     /// `orewyn:world/reset`: a copy went back to its template. There is no player.
     Reset,
+    /// `orewyn:world/settings-changed`: a setting of a world was set, which
+    /// [`WorldEvent::setting`] names. There is no player.
+    SettingsChanged,
     /// `orewyn:world/entity-spawned`: an entity appeared. There is no player.
     EntitySpawned,
     /// `orewyn:world/entity-removed`: an entity is gone. There is no player.
@@ -27,10 +31,28 @@ impl WorldEventKind {
             Self::PlayerEntered => "orewyn:world/player-entered",
             Self::PlayerLeft => "orewyn:world/player-left",
             Self::Reset => "orewyn:world/reset",
+            Self::SettingsChanged => "orewyn:world/settings-changed",
             Self::EntitySpawned => "orewyn:world/entity-spawned",
             Self::EntityRemoved => "orewyn:world/entity-removed",
         }
     }
+}
+
+/// What of a world was set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorldSetting {
+    /// The time of day.
+    Time,
+    /// The weather.
+    Weather,
+    /// The difficulty.
+    Difficulty,
+    /// A game rule.
+    Rule,
+    /// The world border.
+    Border,
+    /// The spawn point.
+    Spawn,
 }
 
 /// The entity of an entity event: any that is no player, NPC or falling block,
@@ -65,6 +87,25 @@ pub struct WorldEvent {
     pub entity: Option<EventEntity>,
 }
 
+impl WorldEvent {
+    /// What was set, for [`WorldEventKind::SettingsChanged`].
+    #[must_use]
+    pub fn setting(&self) -> Option<WorldSetting> {
+        if self.kind != WorldEventKind::SettingsChanged {
+            return None;
+        }
+        Some(match self.other_world.as_str() {
+            "time" => WorldSetting::Time,
+            "weather" => WorldSetting::Weather,
+            "difficulty" => WorldSetting::Difficulty,
+            "rule" => WorldSetting::Rule,
+            "border" => WorldSetting::Border,
+            "spawn" => WorldSetting::Spawn,
+            _ => return None,
+        })
+    }
+}
+
 /// The SDK's world event, or `None` for one that it does not know.
 pub(crate) fn world_event(
     e: crate::world::orewyn::plugin::types::WorldEvent,
@@ -73,6 +114,7 @@ pub(crate) fn world_event(
         "orewyn:world/player-entered" => WorldEventKind::PlayerEntered,
         "orewyn:world/player-left" => WorldEventKind::PlayerLeft,
         "orewyn:world/reset" => WorldEventKind::Reset,
+        "orewyn:world/settings-changed" => WorldEventKind::SettingsChanged,
         "orewyn:world/entity-spawned" => WorldEventKind::EntitySpawned,
         "orewyn:world/entity-removed" => WorldEventKind::EntityRemoved,
         _ => return None,

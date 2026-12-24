@@ -510,6 +510,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/settings-changed`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## Rules
 
 - **Kinds**: Allow (admin band only), Cancel, Override, Set, Modify, Add, Remove, Transform.

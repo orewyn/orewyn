@@ -61,17 +61,6 @@ struct Queue {
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
 
-/// Limits of the bus and of the world count.
-#[derive(Debug, Clone, Copy)]
-pub struct WorldLimits {
-    /// Most worlds, persistent and temporary.
-    pub max_worlds: usize,
-    /// Largest bus payload in bytes.
-    pub bus_payload: usize,
-    /// Most bus messages that one copy sends in one tick.
-    pub bus_per_tick: u32,
-}
-
 /// The worlds, shared between the kernel thread and the plugin host.
 #[derive(Debug)]
 pub struct Worlds {
@@ -100,6 +89,8 @@ pub struct Worlds {
     permissions: RwLock<BTreeMap<String, u8>>,
     /// The time of day of each world.
     day_times: RwLock<BTreeMap<String, u64>>,
+    /// The other settings of each world, published by the kernel.
+    states: RwLock<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: RwLock<BTreeMap<String, Searchable>>,
     /// The physics of each world that has one.
@@ -181,6 +172,7 @@ impl Worlds {
             timers: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
+            states: RwLock::default(),
             storage: Mutex::default(),
         }
     }
@@ -245,6 +237,8 @@ mod requests;
 mod storage;
 mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
-pub use sender::{Sender, Sent};
+pub use sender::{Sender, Sent, WorldLimits};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
+mod world_settings;
+pub use world_settings::{Setting, WeatherKind, WorldState};

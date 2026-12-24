@@ -1857,7 +1857,9 @@ pub mod orewyn {
             /// or `orewyn:world/entity-spawned` or `orewyn:world/entity-removed`, which
             /// carry `entity` and no valid `player`.
             /// `other-world` is the world the player came from (entered) or goes to (left),
-            /// or empty at join and at disconnect. After a disconnect the player
+            /// or empty at join and at disconnect. Of `orewyn:world/settings-changed` it
+            /// names what changed: `time`, `weather`, `difficulty`, `rule`, `border` or
+            /// `spawn`, and `player` is the handle of the world. After a disconnect the player
             /// handle is stale.
             #[derive(Clone)]
             pub struct WorldEvent {

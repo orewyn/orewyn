@@ -129,6 +129,7 @@ mod placed_entities;
 mod play;
 mod players;
 mod plugin;
+mod plugin_world_settings;
 mod plugins;
 mod poi_claims;
 mod portals;

@@ -4,7 +4,9 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::{host_data, host_plugin_data, host_queued, host_storage, host_worlds};
+use crate::plugin::host::{
+    host_data, host_plugin_data, host_queued, host_storage, host_world_settings, host_worlds,
+};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -67,14 +69,8 @@ pub fn call(
     let by = sender(caller);
     outside_region(worlds, caller, args)?;
     match (contract, function, args) {
-        ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
-        ("host:worlds/read", "lookup", [Value::Str(id)]) => worlds
-            .row(id)
-            .map(|r| Value::Handle(r.handle))
-            .ok_or_else(|| failed(format!("no world `{id}`"))),
-        ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
-        ("host:worlds/manage" | "host:templates/write", f, a) => {
-            host_worlds::call(worlds, &by, contract, f, a)
+        ("host:worlds/read" | "host:worlds/manage" | "host:templates/write", ..) => {
+            world_call(worlds, &by, contract, function, args)
         }
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
@@ -141,6 +137,36 @@ pub fn call(
         }
         ("host:settings/read", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
+        }
+        (_, f, _) => Err(bad(f)),
+    }
+}
+
+/// The contracts about worlds: their directory, their settings and temporary worlds.
+fn world_call(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match (contract, function, args) {
+        ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
+        ("host:worlds/read", "lookup", [Value::Str(id)]) => worlds
+            .row(id)
+            .map(|r| Value::Handle(r.handle))
+            .ok_or_else(|| failed(format!("no world `{id}`"))),
+        (
+            "host:worlds/read",
+            f @ ("weather" | "difficulty" | "rule" | "border"),
+            [Value::Handle(w), rest @ ..],
+        ) => host_world_settings::get(worlds, f, *w, rest),
+        ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
+        ("host:worlds/manage", f, [Value::Handle(w), rest @ ..]) if f.starts_with("set-") => {
+            host_world_settings::set(worlds, by, f, *w, rest)
+        }
+        ("host:worlds/manage" | "host:templates/write", f, a) => {
+            host_worlds::call(worlds, by, contract, f, a)
         }
         (_, f, _) => Err(bad(f)),
     }

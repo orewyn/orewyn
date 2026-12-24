@@ -118,6 +118,7 @@ pub mod settings;
 pub mod storage;
 pub mod structures;
 pub mod temporary;
+pub mod world_settings;
 /// The plugin test harness: scenarios, observations and scope comparison.
 #[cfg(feature = "test")]
 pub mod test {
@@ -198,6 +199,7 @@ pub mod prelude {
         PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
         PlayerUseOnBlock, PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing,
         StatusView, Step, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
+        WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
@@ -214,6 +216,7 @@ pub mod prelude {
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
+    pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
     pub use crate::{Ctx, Error, Query, Scope, text};
 }
 
