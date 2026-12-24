@@ -1,0 +1,164 @@
+//! Melee between players: the fighters, their cooldown and shields, and the hits that land
+//! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
+//! The rules themselves are the pure module [`crate::kernel::combat`].
+
+use std::collections::BTreeMap;
+
+use crate::model::{EquipmentSlot, Hand};
+use crate::plugin::contracts::Handle;
+
+use crate::kernel::combat::{Living, Traits};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+mod attack;
+mod hurt;
+mod land;
+mod reach;
+
+const PLAYER_HEALTH: f32 = 20.0;
+
+/// What combat keeps about one player.
+#[derive(Debug)]
+pub(crate) struct Fighter {
+    living: Living,
+    /// The tick of the last attack, swing or item change; `None` is a full cooldown.
+    reset: Option<u64>,
+    /// The item in the main hand at the last tick.
+    held: String,
+    /// The tick since which a shield is up, and its hand.
+    raised: Option<(u64, Hand)>,
+    /// Until when an axe keeps the shield down.
+    disabled: u64,
+    /// The highest point since the player last stood or floated.
+    peak: Option<f64>,
+    /// The square of the horizontal distance of the last move.
+    speed_sq: f64,
+}
+
+impl Default for Fighter {
+    fn default() -> Self {
+        let traits = Traits {
+            player: true,
+            ..Traits::default()
+        };
+        Self {
+            living: Living::new(PLAYER_HEALTH, traits),
+            reset: None,
+            held: String::new(),
+            raised: None,
+            disabled: 0,
+            peak: None,
+            speed_sq: 0.0,
+        }
+    }
+}
+
+/// The fighters and the hits that wait for the plugins.
+#[derive(Debug, Default)]
+pub(crate) struct Melee {
+    fighters: BTreeMap<EntityId, Fighter>,
+    /// Hits that a plugin watches: they are decided in the next tick.
+    asked: Vec<hurt::Blow>,
+    /// Hits that were asked about, by number.
+    waiting: BTreeMap<u64, hurt::Blow>,
+    numbered: u64,
+    /// The cooldown at the packet of each attack that a plugin watches, by action number.
+    swings: BTreeMap<u64, Option<u64>>,
+}
+
+impl Melee {
+    pub(crate) fn forget(&mut self, player: EntityId) {
+        self.fighters.remove(&player);
+    }
+}
+
+impl State {
+    fn fighter(&mut self, player: EntityId) -> &mut Fighter {
+        self.melee.fighters.entry(player).or_default()
+    }
+
+    /// The name of what a player holds or wears in a slot.
+    fn item_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<String> {
+        let inventory = self.inventories.players.get(&player)?;
+        inventory.shown(slot).map(|s| s.kind.name.clone())
+    }
+
+    /// A changed item in the main hand resets the cooldown and lowers its shield.
+    fn sync_held(&mut self, player: EntityId) {
+        let held = self.item_in(player, EquipmentSlot::MainHand);
+        let held = held.unwrap_or_default();
+        let tick = self.tick;
+        let fighter = self.fighter(player);
+        if fighter.held != held {
+            fighter.held = held;
+            fighter.reset = Some(tick);
+            fighter.raised = fighter.raised.filter(|(_, hand)| *hand == Hand::Off);
+        }
+    }
+
+    /// Once a tick: invulnerability runs out, and changed items are noticed.
+    pub(crate) fn tick_melee(&mut self) {
+        let players: Vec<EntityId> = self.players.values().copied().collect();
+        for player in players {
+            self.fighter(player).living.tick_invulnerability();
+            self.sync_held(player);
+        }
+    }
+
+    /// The handle of the player that an attack names.
+    pub(crate) fn attacked(&mut self, target: u64) -> Option<Handle> {
+        let player = self.players.values().copied().find(|p| p.0 == target)?;
+        Some(self.handles.ensure(player))
+    }
+
+    /// Follows a move for the fall and the speed that a swing reads.
+    pub(crate) fn melee_moved(
+        &mut self,
+        player: EntityId,
+        from: [f64; 3],
+        to: [f64; 3],
+        ground: bool,
+    ) {
+        let fighter = self.fighter(player);
+        fighter.speed_sq = (to[0] - from[0]).powi(2) + (to[2] - from[2]).powi(2);
+        fighter.peak = (!ground).then(|| fighter.peak.unwrap_or(from[1]).max(to[1]));
+    }
+
+    /// A swing of the arm restarts the cooldown, as in vanilla.
+    pub(crate) fn melee_swung(&mut self, player: EntityId) {
+        let tick = self.tick;
+        self.fighter(player).reset = Some(tick);
+    }
+
+    /// The player uses the item in a hand: a shield goes up.
+    pub(crate) fn raise_shield(&mut self, player: EntityId, hand: Hand) {
+        let slot = match hand {
+            Hand::Main => EquipmentSlot::MainHand,
+            Hand::Off => EquipmentSlot::OffHand,
+        };
+        let shield = self.item_in(player, slot).as_deref() == Some("minecraft:shield");
+        let tick = self.tick;
+        let fighter = self.fighter(player);
+        if shield && fighter.disabled <= tick {
+            fighter.raised = Some((tick, hand));
+        }
+    }
+
+    /// The player stopped using its item.
+    pub(crate) fn lower_shield(&mut self, player: EntityId) {
+        self.fighter(player).raised = None;
+    }
+
+    /// Keeps the cooldown of an attack whose event is decided later: the swing packet that
+    /// follows it restarts the cooldown first.
+    pub(crate) fn queued_attack(&mut self, player: EntityId, seq: u64) {
+        let since = self.since_reset(player);
+        self.melee.swings.insert(seq, since);
+    }
+
+    fn since_reset(&mut self, player: EntityId) -> Option<u64> {
+        let tick = self.tick;
+        self.fighter(player).reset.map(|t| tick.saturating_sub(t))
+    }
+}

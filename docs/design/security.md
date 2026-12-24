@@ -175,4 +175,5 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-24 | `host:paths/query`, a new host import with a queue | The call is at most 1 MiB and 1,024 waiting queries a plugin, checked before a query is queued; each number of a query is bounded, so one search visits at most 1,024 nodes; a world visits 5,000 nodes a tick, so a plugin delays others by its own queue and no more; nothing waits on a peer; the decoder returns `None` on bad bytes; nothing about a player is logged. |
 | 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn::net`, `orewyn::kernel` and `orewyn::plugin::host` went to the threads that own those crates. |

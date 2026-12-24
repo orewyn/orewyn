@@ -100,16 +100,7 @@ impl State {
                 self.pick_block(player, pos, data);
                 continue;
             }
-            if let ClientAction::Spectate(target) = a.action {
-                // The reach check needs the position of the moves before the click.
-                self.catch_up(&mut last, player);
-                self.pick_camera(player, target);
-                continue;
-            }
-            if let ClientAction::TeleportToEntity(target) = a.action {
-                // The moves before the teleport do not undo it.
-                last.remove(&player);
-                self.teleport_to_entity(player, target);
+            if self.spectator_action(player, &mut last, &a.action) {
                 continue;
             }
             if matches!(a.action, ClientAction::RequestStatistics) {
@@ -127,14 +118,13 @@ impl State {
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
-                self.actions.seq += 1;
-                self.queued_hand(player, self.actions.seq, &action);
-                self.actions
-                    .pending
-                    .push((player, self.actions.seq, action));
+                self.queue_watched(player, action, &mut last);
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
                 self.catch_up(&mut last, player);
+                if let ClientAction::UseItem(u) = action {
+                    self.raise_shield(player, u.hand);
+                }
                 let _ = self.block_action(player, None, &action);
             } else if let ClientAction::ContainerClick(click) = action {
                 self.catch_up(&mut last, player);
@@ -145,9 +135,7 @@ impl State {
                 if checked {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
-                    if let Some(before) = last.remove(&player) {
-                        self.apply_movement(player, &before);
-                    }
+                    self.catch_up(&mut last, player);
                     if let Err(why) = self.checked_move(player, &m) {
                         tracing::debug!("a move was refused: {why}");
                     }
@@ -155,6 +143,9 @@ impl State {
                 }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if let ClientAction::Attack { target } = action {
+                self.catch_up(&mut last, player);
+                self.melee_attack(player, target, None);
             } else if action == ClientAction::Swing {
                 self.swing(player, Hand::Main);
             } else if let ClientAction::Chat(message) = action {
@@ -169,6 +160,24 @@ impl State {
         }
     }
 
+    /// Queues an action that a plugin watches, to be decided in this tick.
+    fn queue_watched(
+        &mut self,
+        player: EntityId,
+        action: ClientAction,
+        last: &mut BTreeMap<EntityId, Movement>,
+    ) {
+        self.actions.seq += 1;
+        self.queued_hand(player, self.actions.seq, &action);
+        if matches!(action, ClientAction::Attack { .. }) {
+            self.catch_up(last, player);
+            self.queued_attack(player, self.actions.seq);
+        }
+        self.actions
+            .pending
+            .push((player, self.actions.seq, action));
+    }
+
     /// Queues an event that the kernel itself raises for a container screen, if a plugin
     /// watches it. It is decided in the next tick, or in this one for an action of a client
     /// that raised no event.
@@ -180,6 +189,29 @@ impl State {
         self.actions
             .pending
             .push((player, self.actions.seq, action));
+        true
+    }
+
+    /// The click and the menu pick of a spectator. Neither raises an event.
+    fn spectator_action(
+        &mut self,
+        player: EntityId,
+        last: &mut BTreeMap<EntityId, Movement>,
+        action: &ClientAction,
+    ) -> bool {
+        match *action {
+            ClientAction::Spectate(target) => {
+                // The reach check needs the position of the moves before the click.
+                self.catch_up(last, player);
+                self.pick_camera(player, target);
+            }
+            ClientAction::TeleportToEntity(target) => {
+                // The moves before the teleport do not undo it.
+                last.remove(&player);
+                self.teleport_to_entity(player, target);
+            }
+            _ => return false,
+        }
         true
     }
 
@@ -206,6 +238,7 @@ impl State {
         if let Some(old) = self.parts.positions.get(&player).copied() {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
+            self.melee_moved(player, old.block(), new.block(), m.on_ground);
             self.count_move(
                 player,
                 &Step {

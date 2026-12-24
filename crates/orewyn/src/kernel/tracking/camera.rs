@@ -24,15 +24,15 @@ impl State {
             let Some(camera) = self.cameras.get_mut(&player) else {
                 continue;
             };
-            let seen = sees.then_some(spot.tracked);
-            if seen.is_some() && camera.shown != seen {
+            let now = sees.then_some(spot.tracked);
+            if now.is_some() && camera.shown != now {
                 let view = Tracked::Camera {
                     player: camera.player,
                     target: Some(spot.tracked.0),
                 };
                 out.then(player, view);
             }
-            camera.shown = seen;
+            camera.shown = now;
         }
     }
 }

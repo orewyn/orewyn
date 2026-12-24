@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use uuid::Uuid;
 
+use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -94,7 +95,7 @@ impl State {
         let Some(spot) = self.spot(target).filter(|s| s.pickable) else {
             return;
         };
-        let Some(from) = self.parts.positions.get(&player).map(|p| p.block()) else {
+        let Some(from) = self.parts.positions.get(&player).map(Position::block) else {
             return;
         };
         let [x, y, z] = spot.position;

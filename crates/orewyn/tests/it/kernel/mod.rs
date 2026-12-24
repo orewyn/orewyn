@@ -31,6 +31,7 @@ mod partition;
 mod path_common;
 mod path_move;
 mod path_service;
+mod path_vanilla;
 mod path_walk;
 mod region_map;
 mod regions;

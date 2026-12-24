@@ -35,6 +35,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             id,
         }),
         pe::ClientAction::Swing => Raised::PlayerSwing(PlayerSwing { player, seq: c.seq }),
+        pe::ClientAction::Attack(target) => super::damage::attack(player, c.seq, target),
         pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
             player,
             seq: c.seq,
@@ -75,18 +76,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::ContainerClose(_)
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
-        pe::ClientAction::DialogAnswer(a) => Raised::PlayerDialogAnswer(PlayerDialogAnswer {
-            player,
-            seq: c.seq,
-            plugin: a.plugin,
-            dialog: a.dialog,
-            button: a.button,
-            values: a
-                .values
-                .into_iter()
-                .map(|(key, v)| (key, dialog_value(v)))
-                .collect(),
-        }),
+        pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::Command(c2) => Raised::PlayerCommand(PlayerCommand {
             player,
             seq: c.seq,
@@ -99,6 +89,18 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             message,
         }),
     }
+}
+
+fn dialog(player: PlayerHandle, seq: u64, a: pe::DialogAnswer) -> Raised {
+    let values = a.values.into_iter();
+    Raised::PlayerDialogAnswer(PlayerDialogAnswer {
+        player,
+        seq,
+        plugin: a.plugin,
+        dialog: a.dialog,
+        button: a.button,
+        values: values.map(|(key, v)| (key, dialog_value(v))).collect(),
+    })
 }
 
 fn dialog_value(v: pe::DialogValue) -> DialogValue {

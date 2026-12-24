@@ -193,7 +193,7 @@ async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
         Seen::GameMode(mode) => Some(*mode),
         _ => None,
     });
-    assert_eq!(modes.last(), Some(3), "{got:?}");
+    assert_eq!(modes.collect::<Vec<_>>().last(), Some(&3), "{got:?}");
     assert_eq!(cameras(&got).len(), 1, "{got:?}");
     ann.command("spectate").await.unwrap();
     seen(&mut ann, 600).await;

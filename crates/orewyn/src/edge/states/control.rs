@@ -11,9 +11,6 @@ use crate::protocol::marker;
 mod teleport;
 
 use super::kick;
-use crate::edge::context::EdgeContext;
-use crate::edge::error::EdgeError;
-use crate::edge::io::Io;
 use crate::edge::states::board::Board;
 use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
@@ -22,6 +19,7 @@ use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
 use crate::edge::states::{block_view, display, effects, particles, sounds, world};
+use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -47,9 +45,9 @@ pub(crate) struct Control {
     /// The inventory and the container screen.
     pub screens: Screens,
     /// The other players the client knows.
-    others: Others,
+    pub(super) others: Others,
     /// The entity ID of the player itself.
-    entity_id: i32,
+    pub(super) entity_id: i32,
     /// The operator level the client was told.
     operator_level: u8,
 }
@@ -136,10 +134,13 @@ impl Control {
                 self.tell_operator_level(io).await
             }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
-            PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
+            PlayerCommand::Others(changes) => {
+                self.others.apply(io, ctx, changes, self.entity_id).await
+            }
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
+            PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,

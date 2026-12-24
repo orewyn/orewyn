@@ -4,10 +4,10 @@
 //! a hit is exactly what a new search would give as long as no block that the
 //! search read has changed: [`PathCache::invalidate`] drops those entries.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
-use orewyn_shared::world::BlockPos;
+use orewyn_shared::world::{BlockPos, ChunkPos};
 
 use super::{Path, PathRequest};
 
@@ -96,6 +96,24 @@ impl PathCache {
                 !(inside(pos.x, min.x, max.x)
                     && inside(pos.y, min.y, max.y)
                     && inside(pos.z, min.z, max.z))
+            })
+        });
+        let entries = &self.entries;
+        self.order.retain(|k| entries.contains_key(k));
+    }
+
+    /// Drops every entry whose search read one of these chunk columns.
+    pub(super) fn invalidate_chunks(&mut self, chunks: &BTreeSet<ChunkPos>) {
+        if self.entries.is_empty() || chunks.is_empty() {
+            return;
+        }
+        self.entries.retain(|_, e| {
+            e.read.is_none_or(|(min, max)| {
+                let low = ChunkPos::of_block(min.x, min.z);
+                let high = ChunkPos::of_block(max.x, max.z);
+                !chunks
+                    .iter()
+                    .any(|c| (low.x..=high.x).contains(&c.x) && (low.z..=high.z).contains(&c.z))
             })
         });
         let entries = &self.entries;

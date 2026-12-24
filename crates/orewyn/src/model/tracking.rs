@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use super::combat::Hurt;
 use super::waypoint::WaypointChange;
 
 use crate::model::client::GameMode;
@@ -148,6 +149,13 @@ pub enum Tracked {
         block: [i32; 3],
         /// 0 to 9, or `None` when it stopped.
         stage: Option<u8>,
+    },
+    /// An entity in view was hurt.
+    Hurt {
+        /// The entity.
+        id: u64,
+        /// How.
+        hurt: Hurt,
     },
     /// The entity left view.
     Despawn(u64),

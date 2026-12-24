@@ -13,9 +13,7 @@ use crate::protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
 use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use super::{gestures, waypoint};
-use crate::edge::context::EdgeContext;
-use crate::edge::error::EdgeError;
-use crate::edge::io::Io;
+use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// What this client knows about the others.
 #[derive(Debug, Default)]
@@ -50,6 +48,7 @@ impl Others {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         changes: Vec<Tracked>,
+        own: i32,
     ) -> Result<(), EdgeError> {
         for change in changes {
             match change {
@@ -95,6 +94,7 @@ impl Others {
                         gestures::swing(io, id, hand).await?;
                     }
                 }
+                Tracked::Hurt { id, hurt } => self.hurt(io, ctx, id, &hurt, own).await?,
                 Tracked::Cracks { id, block, stage } => {
                     let client = match stage {
                         Some(_) => self.shown.get(&id).map(|&(client, _)| client),

@@ -69,6 +69,13 @@ pub enum ClientAction {
     RequestStatistics,
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     Swing,
+    /// `orewyn:player/attack`: a melee hit on another player, by its stable kernel ID.
+    Attack {
+        /// Who is hit.
+        target: u64,
+    },
+    /// The client stopped using an item, such as lowering a shield. Not an event.
+    ReleaseItem,
     /// `orewyn:player/dig`.
     Dig(Dig),
     /// `orewyn:player/use-on-block`.
@@ -157,6 +164,7 @@ impl ClientAction {
             Self::Move(_) => Some("orewyn:player/move"),
             Self::Pong(_) => Some("orewyn:player/pong"),
             Self::Swing => Some("orewyn:player/swing"),
+            Self::Attack { .. } => Some("orewyn:player/attack"),
             Self::Dig(_) => Some("orewyn:player/dig"),
             Self::UseOnBlock(_) => Some("orewyn:player/use-on-block"),
             Self::UseItem(_) => Some("orewyn:player/use-item"),
@@ -182,6 +190,7 @@ impl ClientAction {
             | Self::Drop { .. }
             | Self::Spectate(_)
             | Self::TeleportToEntity(_)
+            | Self::ReleaseItem
             | Self::PickBlock { .. } => None,
         }
     }
