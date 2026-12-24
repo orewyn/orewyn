@@ -47,6 +47,9 @@ behaviour is not built:
 | Spawn egg | Its mob appears in front | Stays |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
+| Splash and lingering potions | Flies out and bursts as a thrown one; a bottle o' enchanting is still thrown out | Always flies |
+| Wind charge | Flies straight out and bursts as a thrown one | Always flies |
+| Firework rocket | Flies straight the way the dispenser faces and bursts when its time is over | Always flies |
 
 The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
 the item report of the vanilla data. Blocks are changed by the block providers

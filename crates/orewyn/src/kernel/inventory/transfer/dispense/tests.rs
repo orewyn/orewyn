@@ -9,13 +9,14 @@ use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
 /// water, lava and powder snow; fish buckets are thrown out. `shears` cuts a full hive only.
-const BUILT: [&str; 15] = [
+const BUILT: [&str; 18] = [
     "armor_stand",
     "bone_meal",
     "default",
     "default_projectile",
     "empty_bucket",
     "filled_bucket",
+    "firework_rocket",
     "flint_and_steel",
     "glass_bottle",
     "glowstone",
@@ -24,12 +25,14 @@ const BUILT: [&str; 15] = [
     "shears",
     "shulker_box",
     "spawn_egg",
+    "thrown_potion",
     "tnt",
+    "wind_charge",
 ];
 
 /// Those whose items are thrown out until they are built
 /// (<https://github.com/orewyn/orewyn/issues/680>). `dropper` is the dropper's own.
-const PENDING: [&str; 12] = [
+const PENDING: [&str; 9] = [
     "boat",
     "brush",
     "carved_pumpkin",
@@ -37,10 +40,7 @@ const PENDING: [&str; 12] = [
     "dropper",
     "equipment",
     "fire_charge",
-    "firework_rocket",
     "minecart",
-    "thrown_potion",
-    "wind_charge",
     "wither_skeleton_skull",
 ];
 
@@ -70,13 +70,15 @@ fn each_item_of_a_built_behaviour_has_it() {
             .as_str()
             .and_then(|b| b.strip_prefix("minecraft:"))
             .unwrap_or("default");
-        // Fish buckets are still thrown out.
+        // Fish buckets are still thrown out, and so is the bottle o' enchanting, which has
+        // vanilla's behaviour of a potion but no projectile yet.
         let poured = [
             "minecraft:water_bucket",
             "minecraft:lava_bucket",
             "minecraft:powder_snow_bucket",
         ];
         let expected = (BUILT.contains(&vanilla) && vanilla != "default")
+            && item != "minecraft:experience_bottle"
             && (vanilla != "filled_bucket" || poured.contains(&item.as_str()));
         let found = behaviour::of(&item).map(|b| format!("{b:?}").to_lowercase());
         let expected = expected.then(|| vanilla.replace('_', ""));
