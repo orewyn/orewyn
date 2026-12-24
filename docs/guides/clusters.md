@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, but it sends all of them to one game instance. To spread players over several instances today, put [Velocity](velocity.md) in front of standalone instances.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy and an operator can [move them](#move-players) between game instances, but proxy plugins cannot route them yet, the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -56,13 +56,24 @@ The names must be the names in the certificates, and the role of each certificat
 
 ## What players see
 
-Every player goes to the first game instance of `cluster.games` by name. While it is not linked, the proxy closes new connections, and a lost link disconnects its players.
+A new player goes to the first linked game instance of `cluster.games` by name. While none is linked, the proxy closes new connections. A lost link disconnects its players.
 
 | Set on the proxy | Set on the game instance |
 |---|---|
 | `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against |
 
 The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance do not see each other.
+
+## Move players
+
+An operator of level 2 moves players to another game instance, by its name in `cluster.games`:
+
+```text
+/instance game-2
+/instance game-2 Alex
+```
+
+The console of a game instance takes the second form too. The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. Cookies are not asked for again, and each instance keeps its own player data, so a player has another inventory on each.
 
 ## The link
 

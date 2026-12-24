@@ -31,6 +31,8 @@ pub enum Pressing {
     Living,
     /// Arrows only.
     Arrows,
+    /// Minecarts only.
+    Minecarts,
 }
 
 /// The world as a live block sees it (vanilla's `Level`). Changes apply before the call
@@ -119,6 +121,10 @@ pub trait LiveBlocks: Send + Sync {
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool;
     /// Whether entities that touch a block of the state matter to it.
     fn touches(&self, state: u32) -> bool;
+    /// Whether the block of the state conducts redstone power (`isRedstoneConductor`).
+    fn conducts(&self, _state: u32) -> bool {
+        false
+    }
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// A player is about to break the block at `pos` (`playerWillDestroy`), with shears or

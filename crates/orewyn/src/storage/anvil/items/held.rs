@@ -1,10 +1,12 @@
 //! What an item keeps of a block entity, in vanilla's components: `container` for the items
 //! and `custom_name` for the name.
 
-use crate::model::item::ItemTable;
+use std::sync::Arc;
+
+use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
-use super::{decode, read_slots, write_stack};
+use super::{decode, int, read_slots, write_stack};
 
 pub(super) const CONTAINER: &str = "minecraft:container";
 pub(super) const CUSTOM_NAME: &str = "minecraft:custom_name";
@@ -152,4 +154,31 @@ pub(super) fn enchanted(components: &[u8]) -> bool {
         .get("minecraft:enchantments")
         .and_then(Nbt::as_compound);
     levels.is_some_and(|l| l.iter().next().is_some())
+}
+
+/// `ItemStack.enchant` for each of `levels`, keeping the higher level.
+pub(super) fn enchant(
+    table: &ItemTable,
+    stack: &ItemStack,
+    levels: &[(String, i32)],
+) -> Option<ItemStack> {
+    let mut enchanted = stack.clone();
+    let mut component = "minecraft:enchantments";
+    if &*stack.kind.name == "minecraft:book" {
+        enchanted.kind = Arc::clone(table.get("minecraft:enchanted_book")?);
+        component = "minecraft:stored_enchantments";
+    }
+    let mut components = decode(&stack.components);
+    let old = components.get(component).and_then(Nbt::as_compound);
+    let mut map = old.cloned().unwrap_or_default();
+    for (id, level) in levels {
+        let level = int(map.get(id)).unwrap_or(0).max(i64::from(*level));
+        map.insert(
+            id.as_str(),
+            Nbt::Int(i32::try_from(level).unwrap_or(255).min(255)),
+        );
+    }
+    components.insert(component, Nbt::Compound(map));
+    enchanted.components = encoded(&components).into();
+    Some(enchanted)
 }

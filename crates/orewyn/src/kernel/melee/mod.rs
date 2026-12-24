@@ -16,6 +16,7 @@ mod attack;
 mod hurt;
 mod land;
 mod reach;
+mod strength;
 
 pub(crate) use hurt::Projectile;
 

@@ -46,17 +46,19 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             level: 3,
             progress: 0.5,
             total: 34,
+            enchantment_seed: -7,
         },
     };
     world.write_player(uuid, &data, 1).unwrap();
     let path = world.player_dat(uuid);
     let mut raw = read_gzip_nbt(&path).unwrap();
-    raw.insert("XpSeed", Nbt::Int(30));
+    raw.insert("Score", Nbt::Int(30));
     write_gzip_nbt(&path, &raw).unwrap();
     world.write_player(uuid, &data, 1).unwrap();
     assert_eq!(world.read_player(uuid, &table).unwrap(), Some(data));
     let raw = read_gzip_nbt(&path).unwrap();
-    assert_eq!(raw.get("XpSeed"), Some(&Nbt::Int(30)));
+    assert_eq!(raw.get("Score"), Some(&Nbt::Int(30)));
+    assert_eq!(raw.get("XpSeed"), Some(&Nbt::Int(-7)));
     assert_eq!(raw.get("XpLevel"), Some(&Nbt::Int(3)));
     assert_eq!(raw.get("XpP"), Some(&Nbt::Float(0.5)));
     assert_eq!(raw.get("XpTotal"), Some(&Nbt::Int(34)));

@@ -144,9 +144,10 @@ impl Family for Diode {
     }
 }
 
-/// A rail runs the way the player faces.
+/// A rail runs the way the player faces; `vanilla:redstone` then joins it to the rails around.
 ///
-/// `ponytail:` no corners and slopes from the rails around. Upgrade path: rail shapes, 0.4.1.
+/// `ponytail:` with redstone off, rails keep that straight shape. Upgrade path: move the shape
+/// solver of `vanilla::redstone` to `orewyn-shared` and call it here too.
 pub(crate) struct Rail;
 
 impl Family for Rail {

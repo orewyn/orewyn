@@ -3,11 +3,14 @@
 use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
+use crate::protocol::generated::play::serverbound::{
+    AcceptTeleportation, ConfigurationAcknowledged, KeepAlive, PlayerLoaded,
+};
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{Nbt, TextComponent};
 
 use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::configuration::Configured;
 use crate::tools::testclient::error::ClientError;
 
 /// What the client saw when it joined the world.
@@ -99,6 +102,23 @@ impl TestClient {
                 }
                 _ => {}
             }
+        }
+    }
+
+    /// Follows `start_configuration`, which [`Seen::Reconfigure`] reports:
+    /// acknowledges it, runs configuration and joins again.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a timeout, a closed connection, a bad packet or a disconnect.
+    pub async fn reconfigure(&mut self) -> Result<Joined, ClientError> {
+        self.send_packet(&ConfigurationAcknowledged).await?;
+        self.state = crate::protocol::State::Configuration;
+        let mut seen = Configured::default();
+        self.read_configuration(None, &mut seen).await?;
+        match seen.disconnected {
+            Some(reason) => Err(ClientError::Unexpected(reason)),
+            None => self.join().await,
         }
     }
 

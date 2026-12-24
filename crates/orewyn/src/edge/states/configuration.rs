@@ -22,13 +22,13 @@ use crate::edge::states::client_info;
 /// The brand the client shows in its debug screen.
 const BRAND: &str = "orewyn";
 
-/// Sends what configuration sends and returns the connection, with what the
-/// client said about itself. [`finish`] ends the state.
+/// Sends what configuration sends and returns the connection; what the
+/// client says about itself goes into `info`. [`finish`] ends the state.
 pub(crate) async fn begin(
     mut io: Io<marker::Configuration>,
     ctx: &EdgeContext,
-) -> Result<(Io<marker::Configuration>, ClientInfo), EdgeError> {
-    let mut info = ClientInfo::default();
+    info: &mut ClientInfo,
+) -> Result<Io<marker::Configuration>, EdgeError> {
     let mut brand = Vec::new();
     write_str(&mut brand, BRAND);
     io.send(&CustomPayload {
@@ -50,7 +50,7 @@ pub(crate) async fn begin(
     .await?;
     let packs = loop {
         if let Serverbound::SelectKnownPacks(p) =
-            next(&mut io, ctx, &mut info, "select_known_packs").await?
+            next(&mut io, ctx, info, "select_known_packs").await?
         {
             break p.packs;
         }
@@ -62,7 +62,7 @@ pub(crate) async fn begin(
         return Err(disconnect(&mut io, &reason).await);
     }
     io.send_framed(&ctx.sync.packets).await?;
-    Ok((io, info))
+    Ok(io)
 }
 
 /// Ends configuration and returns the connection in the play state.

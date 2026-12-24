@@ -111,6 +111,11 @@ impl TestClient {
                     self.operator_level = Some(level);
                 }
             }
+            // The client forgets the whole level when it goes back to configuration.
+            Clientbound::StartConfiguration(_) => {
+                self.view.chunks.clear();
+                self.placed = crate::tools::testclient::placed::Placed::default();
+            }
             Clientbound::Respawn(r) => {
                 self.view.chunks.clear();
                 self.view.enter(r.spawn.dimension_type.0);
