@@ -1,7 +1,7 @@
 //! The sidebar and the teams of `host:display`
 //! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::Text;
 use crate::protocol::generated::play::clientbound::{
@@ -121,6 +121,10 @@ impl Board {
         color: &str,
         members: &[String],
     ) -> Result<(), EdgeError> {
+        // A vanilla client that is told twice that a name left disconnects.
+        let mut seen = BTreeSet::new();
+        let mut members = members.to_vec();
+        members.retain(|m| seen.insert(m.clone()));
         let parameters = TeamParameters {
             display_name: component(&Text::plain(team))?,
             prefix: component(prefix)?,
@@ -130,10 +134,10 @@ impl Board {
             color: team_color(color),
             options: 0,
         };
-        let changes = match self.teams.insert(team.to_owned(), members.to_vec()) {
+        let changes = match self.teams.insert(team.to_owned(), members.clone()) {
             None => vec![TeamChange::Add {
                 parameters,
-                players: players(members)?,
+                players: players(&members)?,
             }],
             Some(old) => {
                 let left: Vec<_> = old

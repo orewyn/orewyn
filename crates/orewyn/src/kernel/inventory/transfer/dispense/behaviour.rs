@@ -8,6 +8,7 @@ pub(super) enum Behaviour {
     BoneMeal,
     DefaultProjectile,
     EmptyBucket,
+    Equipment,
     FilledBucket,
     FireworkRocket,
     FlintAndSteel,
@@ -38,6 +39,7 @@ impl Behaviour {
         matches!(
             self,
             Self::EmptyBucket
+                | Self::Equipment
                 | Self::FilledBucket
                 | Self::GlassBottle
                 | Self::Glowstone
@@ -69,8 +71,38 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         // ponytail: shears cut a full hive only. Upgrade path: shearing of mobs (#680).
         "shears" => Behaviour::Shears,
         "tnt" => Behaviour::Tnt,
+        name if wearable(name) => Behaviour::Equipment,
         name if name.ends_with("shulker_box") => Behaviour::ShulkerBox,
         name if name.ends_with("_spawn_egg") => Behaviour::SpawnEgg,
         _ => return None,
     })
+}
+
+/// Whether vanilla's behaviour of the item, without `minecraft:`, is `equipment`.
+fn wearable(item: &str) -> bool {
+    const NAMED: [&str; 10] = [
+        "creeper_head",
+        "dragon_head",
+        "elytra",
+        "piglin_head",
+        "player_head",
+        "saddle",
+        "shield",
+        "skeleton_skull",
+        "wolf_armor",
+        "zombie_head",
+    ];
+    const ENDS: [&str; 7] = [
+        "_boots",
+        "_chestplate",
+        "_harness",
+        "_helmet",
+        "_horse_armor",
+        "_leggings",
+        "_nautilus_armor",
+    ];
+    // The carpets of the colours, which llamas wear, and not those of moss.
+    NAMED.contains(&item)
+        || ENDS.iter().any(|end| item.ends_with(end))
+        || item.ends_with("_carpet") && !item.ends_with("moss_carpet")
 }

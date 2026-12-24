@@ -25,7 +25,9 @@ impl State {
             return;
         };
         let living = &mut self.fighter(blow.target).living;
+        let before = living.health;
         let outcome = living.apply(&data, &hit);
+        let lost = before - living.health;
         let died = living.is_dead();
         // Before the shield can be disabled, which lowers it.
         self.wear_gear(&data, blow, &hit);
@@ -35,6 +37,7 @@ impl State {
         if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts && outcome.success) {
             self.exhaust(attacker, combat::ATTACK_EXHAUSTION);
         }
+        self.count_damage(blow, &hit, &outcome, lost);
         self.send_vitals(blow.target);
         self.show_hurt(blow, kind.unwrap_or_default());
         self.react_to(blow, &hit, &outcome);

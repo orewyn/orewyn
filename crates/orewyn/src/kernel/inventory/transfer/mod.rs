@@ -125,6 +125,18 @@ pub(crate) trait Store {
         false
     }
 
+    /// Puts one of `stack` on a player or an armour stand in the block at `pos`, into its
+    /// free slot. Returns whether one took it.
+    fn equip(&mut self, pos: Pos, stack: &ItemStack) -> bool {
+        dispense::dress_stand(self, pos, stack)
+    }
+
+    /// Shows that an armour stand got `worn` into a slot of its equipment.
+    fn dressed(&mut self, _stand: [u8; 16], _slot: usize, _worn: &[u8]) {}
+
+    /// Lets those near `at` hear an item being put on a player, or else on a stand.
+    fn equip_sound(&mut self, _at: [f64; 3], _name: &str, _player: bool) {}
+
     /// Lets those near `at` hear a vanilla sound of a block.
     fn sound(&mut self, _at: [f64; 3], _name: &str, _volume: f32, _pitch: f32) {}
 
