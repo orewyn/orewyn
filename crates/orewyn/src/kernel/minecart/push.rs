@@ -154,6 +154,13 @@ impl Carts {
         cut
     }
 
+    /// Adds `push` to the speed of cart `id`. Returns where the cart is.
+    pub(crate) fn shove(&mut self, id: u64, push: [f64; 3]) -> Option<[f64; 3]> {
+        let cart = self.all.get_mut(&id)?;
+        cart.velocity = std::array::from_fn(|a| cart.velocity[a] + push[a]);
+        Some(cart.position)
+    }
+
     /// Pushes the carts that the box of a player at `position` reaches.
     pub(crate) fn push_by(&mut self, position: [f64; 3], player: Aabb) {
         for cart in self.all.values_mut() {

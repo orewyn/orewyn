@@ -22,7 +22,7 @@ const IMMUNE: f32 = 3_600_000.0;
 impl State {
     /// A wind burst at `center`: it pushes as an explosion of `radius` does, times
     /// `multiplier`, hurts nobody, and sets off the blocks that a gust can: doors, gates,
-    /// trapdoors, buttons, levers, bells and candles. `owner` is who caused it.
+    /// trapdoors, buttons, levers, bells and candles. Minecarts fly too. `owner` is who caused it.
     pub(crate) fn wind_burst(
         &mut self,
         world: &str,
@@ -69,6 +69,7 @@ impl State {
             self.send_command(player, PlayerCommand::Combat(push));
         }
         self.blow_loose(world, blast, multiplier);
+        self.blow_carts(world, blast, multiplier);
         self.blow_blocks(world, blast);
         let sound = "entity.wind_charge.wind_burst";
         self.sound_near(world, center, sound, SoundCategory::Block, (1.0, 1.0));
