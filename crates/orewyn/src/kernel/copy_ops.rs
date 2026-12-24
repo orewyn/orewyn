@@ -29,6 +29,7 @@ impl State {
         self.chunks.remove(id);
         self.parts
             .set_circuits(id, std::collections::BTreeSet::new());
+        self.parts.keep(id, std::iter::empty());
         self.worlds.drop_chunks(id);
         self.worlds.drop_generator(id);
         self.blocks.changed.remove(id);

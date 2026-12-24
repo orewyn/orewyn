@@ -127,6 +127,8 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// What the console command that runs now has said.
     pub console_answer: Option<String>,
+    /// The commands that wait for who a name belongs to.
+    pub lookups: crate::kernel::commands::Lookups,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
     /// The day cycle of each world.
@@ -189,6 +191,7 @@ impl State {
         self.tick_clocks();
         self.tick_borders();
         self.poll_locate();
+        self.tick_tickets();
         let changed = self.tick_chunks();
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
