@@ -21,6 +21,7 @@ pub mod item;
 mod link;
 mod login;
 mod management;
+mod marks;
 mod menu;
 pub mod metrics;
 mod npc;
@@ -57,6 +58,7 @@ pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
 };
+pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{PlayerStore, SavedItems, SavedPlayer};
@@ -70,4 +72,4 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
-pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};
+pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet};

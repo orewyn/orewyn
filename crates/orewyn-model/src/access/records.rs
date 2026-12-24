@@ -5,7 +5,8 @@ use std::net::IpAddr;
 
 use uuid::Uuid;
 
-use super::files::{Ban, IpBan, Operator, Player};
+use super::bans::{Ban, IpBan};
+use super::files::{Operator, Player};
 use super::{Access, Lists};
 use crate::management::{BanRecord, IpBanRecord, ListCall, ManagedPlayer, OperatorRecord};
 
