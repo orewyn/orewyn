@@ -23,6 +23,8 @@ pub(crate) struct Watched {
     last: Option<Whereabouts>,
     /// Where the player left the overworld for the nether.
     left_overworld: Option<Whereabouts>,
+    /// The function rewards that the next tick raises.
+    functions: Vec<String>,
 }
 
 fn item(stack: &ItemStack) -> DeedItem {
@@ -42,6 +44,7 @@ impl State {
                 inside: [None; 2],
                 last: None,
                 left_overworld: None,
+                functions: Vec::new(),
             };
             self.advancements.insert(player, watched);
         }

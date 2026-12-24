@@ -75,8 +75,9 @@ impl Source {
         &'a self,
         added: impl IntoIterator<Item = (&'a Id, &'a Value)>,
     ) -> Result<Catalogue, Error> {
-        let mut depths: BTreeMap<&Id, usize> = self.files.keys().map(|id| (id, 0)).collect();
-        let mut waiting: Vec<_> = added.into_iter().collect();
+        // Vanilla's are placed like the added ones, so that the depth limit counts them.
+        let mut depths: BTreeMap<&Id, usize> = BTreeMap::new();
+        let mut waiting: Vec<_> = self.files.iter().chain(added).collect();
         let mut kept = Vec::new();
         loop {
             let before = waiting.len();
@@ -101,8 +102,7 @@ impl Source {
         for (id, _) in waiting {
             tracing::warn!(%id, "advancement left out: its parent is not there");
         }
-        let files = self.files.iter().chain(kept);
-        let files = files.map(|(id, v)| (id.clone(), v.clone()));
+        let files = kept.into_iter().map(|(id, v)| (id.clone(), v.clone()));
         Catalogue::from_json(files, &self.tags)
     }
 

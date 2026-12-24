@@ -35,7 +35,6 @@ pub use driver::serve;
 pub use error::EdgeError;
 pub use join::{CodeOfConduct, ResourcePack};
 pub(crate) use shared::Shared;
-pub(crate) use states::encodable_text;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
 pub use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME};

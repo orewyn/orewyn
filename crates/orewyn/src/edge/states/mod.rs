@@ -5,7 +5,6 @@
 
 mod abilities;
 mod advancements;
-pub(crate) use advancements::encodable_text;
 pub(crate) mod block_view;
 pub(crate) mod board;
 mod board_commands;

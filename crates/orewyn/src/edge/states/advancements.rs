@@ -53,11 +53,6 @@ fn text(value: &Value) -> Result<TextComponent, EdgeError> {
     TextComponent::from_nbt(nbt(value)?).map_err(|e| setup(&e))
 }
 
-/// Whether a client can be sent `value` as a text component.
-pub(crate) fn encodable_text(value: &Value) -> bool {
-    text(value).is_ok()
-}
-
 fn id(text: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(text).map_err(|e| setup(&e))
 }

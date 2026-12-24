@@ -2,6 +2,7 @@
 //! its file ([ADR i0252](../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
 
 mod book;
+mod checks;
 mod facts;
 mod screen;
 #[cfg(test)]
@@ -49,6 +50,9 @@ struct Player {
 }
 
 impl Player {
+    /// Only [`PlayerAdvancements::screen`] does this, once a tick after the plugins have run:
+    /// after a reload forgot a plugin's advancements, they have added them again by then.
+    ///
     /// Moves the progress to the catalogue that there is now. What the old one had and the
     /// new one does not is kept, as in the player's file.
     fn sync(&mut self) {
@@ -148,7 +152,6 @@ fn earned(catalogue: &Catalogue, advancement: AdvIdx) -> Option<Earned> {
 
 impl PlayerAdvancements for Player {
     fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned> {
-        self.sync();
         let catalogue = &self.catalogue;
         let mut completed = Vec::new();
         for event in facts::events(&self.shared.biomes, doer, deed) {

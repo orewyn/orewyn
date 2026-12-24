@@ -8,6 +8,7 @@ use crate::common;
 use common::plugins;
 use common::reload;
 use common::worlds::join;
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 use std::time::Duration;
 
@@ -67,6 +68,16 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     let told = heard(&mut ann, 1000).await;
     assert!(told.says("vanilla's"), "{told:?}");
     assert!(told.says("the icon is not an item"), "{told:?}");
+    assert!(told.says("test:title: `title` is not"), "{told:?}");
+    assert!(told.says("test:air: the icon"), "{told:?}");
+
+    // Placed by Ann's own action, which the kernel takes while a tick's events run.
+    running.instance.command("give Ann cobblestone");
+    heard(&mut ann, 500).await;
+    ann.select_slot(0).await.unwrap();
+    ann.use_item_on([2, 62, 0], BlockFace::Up, 1).await.unwrap();
+    let told = heard(&mut ann, 1000).await;
+    assert!(told.says("reward: test:press"), "{told:?}");
 
     running.instance.command("give Ann stick");
     let told = heard(&mut ann, 2000).await;

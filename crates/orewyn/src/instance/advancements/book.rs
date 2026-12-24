@@ -7,8 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde_json::Value;
 
-#[cfg(feature = "java")]
-use crate::edge::encodable_text;
+use super::checks;
 use crate::model::item::ItemData;
 use crate::vanilla::progress::catalogue::Source;
 use crate::vanilla::progress::{Catalogue, Error, Id};
@@ -17,12 +16,6 @@ use crate::vanilla::progress::{Catalogue, Error, Id};
 const MAX_JSON: usize = 64 * 1024;
 /// The most advancements that one plugin keeps.
 const MAX_ADDED: usize = 1024;
-
-/// A build without the Java edge has no client to send text to.
-#[cfg(not(feature = "java"))]
-const fn encodable_text(_: &Value) -> bool {
-    true
-}
 
 pub(super) struct Book {
     source: Source,
@@ -85,13 +78,16 @@ impl Book {
         if json.len() > MAX_JSON {
             return Err(format!("the JSON is over {MAX_JSON} bytes"));
         }
+        if !checks::short(id) {
+            return Err("the name is too long".to_owned());
+        }
         let id = Id::parse(id).map_err(|e| e.to_string())?;
         if id.as_str().starts_with("minecraft:") || self.source.has(&id) {
             return Err(format!("{id}: the namespace `minecraft` is vanilla's"));
         }
         let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
         self.source.check(&id, &value).map_err(|e| e.to_string())?;
-        self.check_display(&id, &value)?;
+        checks::shown(&value, &self.items).map_err(|why| format!("{id}: {why}"))?;
         let mut state = self.state();
         let kept = state.added.values().filter(|by| by.contains_key(plugin));
         let had = state.added.get(&id).and_then(|by| by.get(plugin));
@@ -104,23 +100,6 @@ impl Book {
         let by = state.added.entry(id).or_default();
         by.insert(plugin.to_owned(), value);
         self.version.fetch_add(1, Ordering::Release);
-        Ok(())
-    }
-
-    /// What a client cannot be shown is refused, so that it is not disconnected by it.
-    fn check_display(&self, id: &Id, value: &Value) -> Result<(), String> {
-        let Some(display) = value.get("display") else {
-            return Ok(());
-        };
-        let icon = display.pointer("/icon/id").and_then(Value::as_str);
-        if icon.and_then(|i| self.items.table.get(i)).is_none() {
-            return Err(format!("{id}: the icon is not an item"));
-        }
-        for key in ["title", "description"] {
-            if !display.get(key).is_some_and(encodable_text) {
-                return Err(format!("{id}: `{key}` is not a text component"));
-            }
-        }
         Ok(())
     }
 

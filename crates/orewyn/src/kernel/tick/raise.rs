@@ -22,6 +22,7 @@ impl State {
                 reply: None,
             }));
         }
+        first.extend(self.reward_events());
         for mut w in std::mem::take(&mut self.pending_events) {
             // A player that left has its region from the raise; one that
             // entered gets the region that this tick's map gave it.

@@ -30,7 +30,7 @@ impl State {
         let recipes = earned.recipes.iter().map(String::as_str);
         self.award_recipes(player, recipes);
         if let Some(function) = earned.function {
-            self.reward_function(player, &function);
+            self.reward_function(player, function);
         }
     }
 
@@ -61,22 +61,34 @@ impl State {
         self.show_window(player);
     }
 
-    /// Raises `orewyn:advancement/reward`, which the next tick delivers. The payload is
+    /// Keeps the function for the `orewyn:advancement/reward` of the next tick. A reward is
+    /// paid while the events of a tick run, so it cannot be raised from here.
+    fn reward_function(&mut self, player: EntityId, function: String) {
+        if let Some(watched) = self.advancements.get_mut(&player) {
+            watched.functions.push(function);
+        }
+    }
+
+    /// The function rewards that wait, each with where its player is now. The payload is
     /// the player's handle and then the function.
-    fn reward_function(&mut self, player: EntityId, function: &str) {
-        let handle = self.handles.ensure(player);
-        let slot = handle.slot.to_le_bytes();
-        let generation = handle.generation.to_le_bytes();
-        let payload = [&slot[..], &generation, function.as_bytes()].concat();
-        let world = self.members.get(&player).cloned().unwrap_or_default();
-        let region = self.parts.region_of(player).map(|(_, k)| *k);
-        self.deferred.push(New {
-            event: REWARD.to_owned(),
-            world,
-            region,
-            body: Body::Custom(payload),
-            reply: None,
-        });
+    pub(crate) fn reward_events(&mut self) -> Vec<New> {
+        let mut events = Vec::new();
+        for (&player, watched) in &mut self.advancements {
+            for function in std::mem::take(&mut watched.functions) {
+                let handle = self.handles.ensure(player);
+                let slot = handle.slot.to_le_bytes();
+                let generation = handle.generation.to_le_bytes();
+                let payload = [&slot[..], &generation, function.as_bytes()].concat();
+                events.push(New {
+                    event: REWARD.to_owned(),
+                    world: self.members.get(&player).cloned().unwrap_or_default(),
+                    region: self.parts.region_of(player).map(|(_, k)| *k),
+                    body: Body::Custom(payload),
+                    reply: None,
+                });
+            }
+        }
+        events
     }
 
     fn announce(&mut self, player: EntityId, made: &Announcement) {

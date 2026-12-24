@@ -16,3 +16,6 @@ request = ["host:advancements/write", "host:loot/write", "host:players/message"]
 [plugin.events."orewyn:advancement/reward"]
 
 [plugin.events."orewyn:world/player-entered"]
+
+# With a plugin on it, the use is applied while the events of the tick run.
+[plugin.events."orewyn:player/use-on-block"]

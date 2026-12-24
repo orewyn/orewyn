@@ -6,7 +6,7 @@ extern crate alloc;
 use alloc::format;
 use alloc::string::String;
 
-use orewyn::events::{AdvancementLoad, AdvancementReward, LootLoad, Reaction};
+use orewyn::events::{AdvancementLoad, AdvancementReward, LootLoad, PlayerUseOnBlock, Reaction};
 use orewyn::prelude::*;
 
 const PRIZE: &str = r#"{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:diamond"}]}]}"#;
@@ -37,6 +37,12 @@ impl Advancements {
 
     #[orewyn::react("orewyn:advancement/load")]
     fn load(&mut self, ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) {
+        // Placing a block is a deed of a client's own action, not of a tick's look.
+        let press = r#"{"criteria":{"press":{"trigger":"minecraft:placed_block"}},
+            "rewards":{"function":"test:press"}}"#;
+        if let Err(e) = ctx.add_advancement("test:press", press) {
+            ctx.warn(e.message());
+        }
         // The parent of the second is nowhere, so it is left out.
         let added = [
             ("test:stick", advancement(None, "minecraft:stick")),
@@ -52,6 +58,9 @@ impl Advancements {
         }
     }
 
+    #[orewyn::react("orewyn:player/use-on-block")]
+    fn used(&mut self, _ctx: &mut Ctx, _event: &Reaction<'_, PlayerUseOnBlock>) {}
+
     #[orewyn::react("orewyn:advancement/reward")]
     fn reward(&mut self, ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) {
         let line = format!("reward: {}", event.event.function);
@@ -64,6 +73,11 @@ impl Advancements {
         let wrong = [
             ("minecraft:mine", advancement(None, "minecraft:stick")),
             ("test:bad", advancement(None, "minecraft:no_such_item")),
+            ("test:air", advancement(None, "minecraft:air")),
+            (
+                "test:title",
+                advancement(None, "minecraft:stick").replace(r#""A stick""#, "{}"),
+            ),
         ];
         for (id, json) in wrong {
             if let Err(e) = ctx.add_advancement(id, &json) {
