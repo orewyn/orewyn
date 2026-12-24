@@ -2,12 +2,12 @@
 //! applies to its copy of the chunks.
 
 use orewyn_protocol::generated::play::Clientbound;
-use orewyn_protocol::generated::play::serverbound::SetCreativeModeSlot;
+use orewyn_protocol::generated::play::serverbound::{PickItemFromBlock, SetCreativeModeSlot};
 use orewyn_protocol::generated::types::{UntrustedComponentPatch, UntrustedItemStack};
-use orewyn_protocol::{Patch, VarInt};
+use orewyn_protocol::{Patch, Position, VarInt};
 use orewyn_world::ChunkPos;
 
-use crate::chunks::View;
+use crate::chunks::{View, block_entities};
 use crate::client::TestClient;
 use crate::error::ClientError;
 
@@ -34,6 +34,23 @@ impl TestClient {
         })
         .await
     }
+
+    /// Presses the pick key on a block. `include_data` asks for its block entity data too,
+    /// which only a creative client does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the position is out of range or the write fails.
+    pub async fn pick_block(
+        &mut self,
+        at: [i32; 3],
+        include_data: bool,
+    ) -> Result<(), ClientError> {
+        let [x, y, z] = at;
+        let pos = Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))?;
+        self.send_packet(&PickItemFromBlock { pos, include_data })
+            .await
+    }
 }
 
 impl View {
@@ -44,6 +61,7 @@ impl View {
                 let at = [u.pos.x(), u.pos.y(), u.pos.z()];
                 self.set(at, u.block_state.0.cast_unsigned());
             }
+            Clientbound::BlockEntityData(p) => block_entities::apply(&mut self.chunks, p),
             Clientbound::SectionBlocksUpdate(u) => {
                 // x in bits 42 to 63, z in bits 20 to 41, y in bits 0 to 19, each signed.
                 let p = u.section_pos;

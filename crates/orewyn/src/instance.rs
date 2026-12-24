@@ -20,7 +20,7 @@ use start::{bind_game, longest_call, random_uuid};
 use orewyn_host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
 use crate::world_providers::{self, WorldProviders};
-use crate::{admin, favicon, vanilla};
+use crate::{admin, vanilla};
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -92,7 +92,7 @@ impl Instance {
         recording: Option<orewyn_kernel::replay::RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
-        let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
+        let greeting = crate::greeting::load(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(crate::commands::access(config)?);
         let notices = access.notices().clone();
@@ -143,7 +143,7 @@ impl Instance {
         let ctx = Arc::new(EdgeContext::new(
             crate::settings::edge_settings(
                 config,
-                favicon,
+                greeting,
                 worlds,
                 Some(chunked.blocks),
                 access,

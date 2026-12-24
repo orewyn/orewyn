@@ -51,12 +51,47 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The bytes are no NBT compound, or name no type in `id`.
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String>;
 
+    /// The loot that a block entity has still to be filled with: the loot table, the loot
+    /// seed, and the block entity without the two. `None` if it names no table.
+    fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)>;
+
+    /// One stack that a loot table gave; `components` is a JSON object in the form of
+    /// vanilla's codecs. `None` for an item that the table does not have.
+    fn loot_stack(
+        &self,
+        table: &ItemTable,
+        item: &str,
+        count: i32,
+        components: &str,
+    ) -> Option<ItemStack>;
+
+    /// The data tag that a command writes, such as `{Lock:"key"}`, in the stored form.
+    ///
+    /// # Errors
+    ///
+    /// The text is not one NBT compound, or is over the limits of NBT from the network.
+    fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String>;
+
+    /// The block entity of a type that holds the data of a command and nothing else.
+    fn with_data(&self, block_entity: &str, data: &[u8]) -> Vec<u8>;
+
+    /// Whether a block entity holds all that the data of a command's filter names.
+    fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool;
+
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 
     /// The components of the item that keeps what a broken block entity held: its items and
     /// its custom name. Empty if there is neither.
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8>;
+
+    /// The components of the item that the pick key gives: the properties of the state that
+    /// the item keeps, what the block entity `nbt` (empty for none) always gives its item, and
+    /// with `data` everything else it holds. Empty if there is nothing.
+    fn picked(&self, table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data: bool) -> Vec<u8>;
+
+    /// Whether an item with these components has an enchantment.
+    fn enchanted(&self, components: &[u8]) -> bool;
 
     /// The block entity `old` of a block just placed, with what the item's components keep;
     /// `None` if they keep nothing. Only slots below `size` are filled.

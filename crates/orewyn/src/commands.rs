@@ -38,6 +38,20 @@ fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
         .collect()
 }
 
+/// The block entity type of each block that has one, empty without the vanilla data.
+fn block_entities(config: &Config) -> BTreeMap<String, String> {
+    let dir = config.data_dir.join(orewyn_edge::VERSION_NAME);
+    let report = std::fs::read_to_string(dir.join("reports/block_entities.json"));
+    let report = report
+        .ok()
+        .and_then(|text| serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&text).ok());
+    let kind = |(block, entry): (String, serde_json::Value)| {
+        let id = entry.get("compound")?.get("id")?.get("string")?;
+        Some((block, id.as_str()?.to_owned()))
+    };
+    report.into_iter().flatten().filter_map(kind).collect()
+}
+
 /// The clock of each saved world: worlds of one save share the overworld's, and the End has
 /// its own.
 fn clocks(config: &Config) -> BTreeMap<String, ClockSlot> {
@@ -121,6 +135,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         rules: rules(config),
         borders: borders(config),
         block_tags: Arc::new(block_tags(config)),
+        block_entities: Arc::new(block_entities(config)),
         seeds: BTreeMap::new(),
         offline_id: (config.mode == Mode::Offline).then_some(offline),
     }

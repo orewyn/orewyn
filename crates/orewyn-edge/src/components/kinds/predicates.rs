@@ -3,12 +3,11 @@
 use orewyn_protocol::generated::types::{
     BlockPredicate, ComponentPredicate, PropertyMatcher, PropertyRange,
 };
-use orewyn_protocol::{BoundedString, Either, Nbt, NbtCompound, PrefixedVec, VarInt};
+use orewyn_protocol::{BoundedString, Either, Nbt, NbtCompound, PrefixedVec, VarInt, snbt};
 
 use crate::components::form::{Field, Opt, Record, Std, Stored, record, stored_record};
 use crate::components::refs::Set;
 use crate::components::registries::Registries;
-use crate::components::snbt;
 use crate::components::table;
 
 record!(PropertyRange {
@@ -98,7 +97,7 @@ impl Record for BlockPredicate {
         };
         // Vanilla writes it as text and also reads a compound.
         let nbt = match from.get("nbt") {
-            Some(Nbt::String(text)) => Some(snbt::parse(text)?),
+            Some(Nbt::String(text)) => Some(snbt::parse(text).ok()?),
             Some(other) => Some(NbtCompound::load(other, regs)?),
             None => None,
         };
