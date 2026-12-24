@@ -163,9 +163,14 @@ fn family(body: &PlacedBody) -> (&'static str, Family) {
     match body {
         PlacedBody::Stand(_) => (STAND, Family::ArmorStand(Box::default())),
         PlacedBody::Frame(f) => {
+            // The stack of a frame that generation hung. Bytes that do not read leave it empty.
+            let item = (!f.item.is_empty())
+                .then(|| NbtCompound::decode_stored(&mut f.item.as_slice()).ok())
+                .flatten();
             let frame = ItemFrame {
                 block_pos: Some(f.block),
                 facing: i8::try_from(f.facing).ok(),
+                item,
                 ..ItemFrame::default()
             };
             let id = if f.glowing { GLOW_FRAME } else { FRAME };

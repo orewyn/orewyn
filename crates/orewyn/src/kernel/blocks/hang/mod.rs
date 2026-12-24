@@ -11,7 +11,7 @@ mod stand;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::{PlacedBody, SavedPlaced};
+use orewyn_shared::world::{PlacedBody, SavedPlaced, hanging_middle, hanging_rotation};
 
 use crate::model::item::PaintingKind;
 use crate::model::statistics::StatType;
@@ -131,7 +131,7 @@ impl State {
                 variant: kind.name.to_string(),
             };
             let size = [kind.width, kind.height];
-            let at = geometry::middle(block, face, size);
+            let at = hanging_middle(block, face, size);
             let cells = geometry::cells(block, face, size);
             hanging(body, cells, at, face, "painting", random)
         }))
@@ -188,7 +188,7 @@ fn hanging(
     let entity = SavedPlaced {
         uuid: uuid(random),
         position,
-        rotation: geometry::facing(face),
+        rotation: hanging_rotation(face),
         body,
         nbt: Vec::new(),
     };

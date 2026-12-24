@@ -7,11 +7,12 @@ use std::rc::Rc;
 use orewyn_shared::world::{Compound, Tag};
 
 use self::sections::{Builder, Part, Parts, Section};
-use super::geom::{Pos, Rotation};
+use super::geom::{Direction, Pos, Rotation};
 use super::piece::{Site, StructurePiece};
 use super::pool::Library;
 use super::turn::Mirror;
 use crate::vanilla::worldgen::data::DataError;
+use crate::vanilla::worldgen::features::StructureEntity;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::template_piece::{TemplatePiece, TemplateType};
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
@@ -79,9 +80,16 @@ impl TemplateType for EndCity {
         data.insert("OW".to_owned(), Tag::Byte(i8::from(self.overwrite)));
     }
 
-    // ponytail: the shulkers of `Sentry` markers and the item frame with the elytra are
-    // entities, which generation does not make yet. They go here once it does.
-    fn marker(&self, ctx: &mut Ctx<'_>, site: &Site, _: &TemplatePiece, name: &str, at: Pos) {
+    // ponytail: the shulkers of `Sentry` markers are a mob, which orewyn does not have yet.
+    // They go here with it (issue 224).
+    fn marker(&self, ctx: &mut Ctx<'_>, site: &Site, piece: &TemplatePiece, name: &str, at: Pos) {
+        if name.starts_with("Elytra") && site.chunk_box.contains(at) {
+            ctx.region.add_entity(StructureEntity::ItemFrame {
+                block: at,
+                facing: piece.rotation.turn(Direction::South) as u8,
+                item: "minecraft:elytra",
+            });
+        }
         let [x, y, z] = [at[0], at[1] - 1, at[2]];
         if name.starts_with("Chest")
             && site.chunk_box.contains([x, y, z])
