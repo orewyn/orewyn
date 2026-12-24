@@ -128,6 +128,8 @@ pub struct Source {
     pub disable_blocking_seconds: f32,
     /// A piercing arrow, which no shield blocks.
     pub piercing: bool,
+    /// The weapon is in `#knocks_back_players_even_with_zero_damage`, such as a snowball.
+    pub zero_knocks_back: bool,
 }
 
 impl Source {
@@ -142,6 +144,7 @@ impl Source {
             armor_effectiveness: 0.0,
             disable_blocking_seconds: 0.0,
             piercing: false,
+            zero_knocks_back: false,
         }
     }
 

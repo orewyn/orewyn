@@ -113,7 +113,7 @@ async fn locate_poi_answers_as_vanilla_does() {
     // The suggested command teleports when the player sends it.
     let said = run(&mut ann, "tp @s 4 ~ 6").await;
     assert!(
-        format!("{said:?}").contains("Teleported Ann to 4 "),
+        format!("{said:?}").contains("Teleported Ann to 4.000000, "),
         "{said:?}"
     );
 

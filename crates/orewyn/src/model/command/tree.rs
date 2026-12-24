@@ -1,7 +1,6 @@
-//! The tree of the commands that a sender may run, and completions.
+//! The tree of the commands that a sender may run.
 
-use super::matching::fits;
-use super::{ArgKind, CommandSpec, Part, words};
+use super::{ArgKind, CommandSpec, Part};
 
 /// What a node of the tree is.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -26,20 +25,35 @@ pub struct Node {
     pub executable: bool,
     /// What may follow.
     pub children: Vec<Node>,
+    /// Where the line goes on from here, instead of children.
+    pub redirect: Option<Redirect>,
+}
+
+/// A node of the tree whose children follow another node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Redirect {
+    /// Any command.
+    Root,
+    /// The next step of `execute`.
+    Execute,
 }
 
 impl Node {
-    fn new(kind: NodeKind) -> Self {
+    pub(super) fn new(kind: NodeKind) -> Self {
         Self {
             kind,
             executable: false,
             children: Vec::new(),
+            redirect: None,
         }
     }
 
-    fn add(&mut self, parts: &[Part]) {
+    /// Adds the nodes of a syntax; its last node goes on at `redirect` and may end the line
+    /// when `executable`.
+    pub(super) fn add(&mut self, parts: &[Part], redirect: Option<Redirect>, executable: bool) {
         let Some((first, rest)) = parts.split_first() else {
-            self.executable = true;
+            self.executable |= executable;
+            self.redirect = redirect;
             return;
         };
         let kind = match first {
@@ -55,7 +69,7 @@ impl Node {
             self.children.len() - 1
         });
         if let Some(child) = self.children.get_mut(at) {
-            child.add(rest);
+            child.add(rest, redirect, executable);
         }
     }
 }
@@ -66,118 +80,18 @@ pub fn tree(specs: &[CommandSpec]) -> Vec<Node> {
     let mut out = Vec::new();
     for spec in specs {
         for name in std::iter::once(&spec.name).chain(&spec.aliases) {
+            if spec.name == "execute" {
+                out.push(super::execute::tree(name));
+                continue;
+            }
             let mut node = Node::new(NodeKind::Literal(name.clone()));
             for syntax in &spec.syntaxes {
-                node.add(syntax);
+                node.add(syntax, None, true);
             }
             out.push(node);
         }
     }
     out
-}
-
-/// Completions of the last word of a line.
-#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct Suggestions {
-    /// The character at which the replaced word starts.
-    pub start: usize,
-    /// How many characters it replaces.
-    pub length: usize,
-    /// The words, sorted and without repeats.
-    pub items: Vec<String>,
-}
-
-fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
-    let with = |extra: &[&str]| {
-        players
-            .iter()
-            .cloned()
-            .chain(extra.iter().map(|s| (*s).to_owned()))
-            .collect()
-    };
-    match kind {
-        ArgKind::Bool => vec!["true".into(), "false".into()],
-        ArgKind::Choice(c) => c.clone(),
-        ArgKind::Player => with(&["@p", "@s"]),
-        ArgKind::Players => with(&["@a", "@p", "@s"]),
-        ArgKind::Position | ArgKind::BlockPos => vec!["~".into()],
-        ArgKind::Word
-        | ArgKind::Text
-        | ArgKind::Int { .. }
-        | ArgKind::Block
-        | ArgKind::BlockPredicate
-        | ArgKind::Structure
-        | ArgKind::Biome
-        | ArgKind::Poi => Vec::new(),
-    }
-}
-
-/// The nodes that follow the typed words.
-fn follow<'a>(nodes: Vec<&'a Node>, typed: &[(usize, &str)]) -> Vec<&'a Node> {
-    let mut at = nodes;
-    let mut skip = 0;
-    for (i, (_, word)) in typed.iter().enumerate() {
-        if skip > 0 {
-            skip -= 1;
-            continue;
-        }
-        let next: Vec<&Node> = at
-            .iter()
-            .filter(|n| match &n.kind {
-                NodeKind::Literal(l) => l == word,
-                NodeKind::Arg { kind, .. } => fits(kind, word),
-            })
-            .copied()
-            .collect();
-        // A position is three words and one node.
-        let position = next.iter().any(|n| {
-            matches!(
-                &n.kind,
-                NodeKind::Arg {
-                    kind: ArgKind::Position | ArgKind::BlockPos,
-                    ..
-                }
-            )
-        });
-        if position {
-            if i + 2 >= typed.len() {
-                return Vec::new();
-            }
-            skip = 2;
-        }
-        at = next.iter().flat_map(|n| &n.children).collect();
-    }
-    at
-}
-
-/// Completes the last word of `line`, which may start with `/`. `players` are
-/// the names of the players online.
-#[must_use]
-pub fn suggest(specs: &[CommandSpec], players: &[String], line: &str) -> Suggestions {
-    let body = line.strip_prefix('/').unwrap_or(line);
-    let mut typed = words(body);
-    let partial = if body.ends_with(' ') || body.is_empty() {
-        ""
-    } else {
-        typed.pop().map_or("", |(_, w)| w)
-    };
-    let roots = tree(specs);
-    let items: Vec<String> = follow(roots.iter().collect(), &typed)
-        .into_iter()
-        .flat_map(|n| match &n.kind {
-            NodeKind::Literal(l) => vec![l.clone()],
-            NodeKind::Arg { kind, .. } => choices(kind, players),
-        })
-        .filter(|s| s.to_lowercase().starts_with(&partial.to_lowercase()))
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let length = partial.chars().count();
-    Suggestions {
-        start: line.chars().count() - length,
-        length,
-        items,
-    }
 }
 
 #[cfg(test)]
@@ -196,20 +110,6 @@ mod tests {
                 .filter_map(|s| parse_syntax(s).ok())
                 .collect(),
         }]
-    }
-
-    #[test]
-    fn the_last_word_is_completed() {
-        let players = ["Ann".to_owned()];
-        let get = |line| suggest(&specs(), &players, line);
-        assert_eq!(get("/ar").items, ["arena"]);
-        assert_eq!(get("/arena join ").items, ["blue", "red"]);
-        let who = get("/arena kick a");
-        assert_eq!(
-            (who.start, who.length, who.items),
-            (12, 1, vec!["Ann".to_owned()])
-        );
-        assert_eq!(get("/arena nope ").items, Vec::<String>::new());
     }
 
     #[test]

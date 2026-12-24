@@ -66,7 +66,7 @@ Test a command by running it: `.at(step, "alice", Action::Command("warp arena".i
 
 ## Patterns
 
-The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `&str` or `String`; `int`, `int(1..5)` give `i32` or `i64`; `bool` gives `bool`; `player` gives `PlayerHandle`; `players` gives `&[PlayerHandle]` or `Vec<PlayerHandle>`; `position` gives `[f64; 3]`. One parameter for each argument, in order, after `ctx` and `cmd`. Methods with one name are forms of one command; literal words beat arguments.
+The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `&str` or `String`; `int`, `int(1..5)` give `i32` or `i64`; `bool` gives `bool`; `player` gives `PlayerHandle`; `players` gives `&[PlayerHandle]` or `Vec<PlayerHandle>` (both take a name or a selector such as `@a[distance=..5]`, which needs level 2); `position` gives `[f64; 3]`. One parameter for each argument, in order, after `ctx` and `cmd`. Methods with one name are forms of one command; literal words beat arguments.
 
 ## Options
 
@@ -76,7 +76,7 @@ The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `
 
 ## Limits
 
-A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. The console cannot run a plugin command. Completions are choices and player names; a plugin cannot compute them.
+A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. The console cannot run a plugin command, and neither can `/execute`. Completions are choices and player names; a plugin cannot compute them.
 
 ## Does not cover
 

@@ -1,67 +1,13 @@
-//! Who a command acts on, `teleport` and `gamemode`.
+//! `teleport` and `gamemode`.
 
 use crate::model::GameMode;
-use crate::model::command::Invocation;
+use crate::model::command::{ArgKind, Invocation};
 use uuid::Uuid;
 
 use super::Source;
-use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
-
-impl State {
-    /// The players that a name or a selector means; the sender is told when
-    /// there is none.
-    pub(super) fn targets(&mut self, by: Source, word: &str) -> Vec<EntityId> {
-        let found: Vec<EntityId> = match word {
-            "@a" => self.players.values().copied().collect(),
-            // The nearest player of the sender is the sender.
-            "@s" | "@p" => by.player.into_iter().collect(),
-            name => self
-                .players
-                .values()
-                .copied()
-                .filter(|p| self.player_name(*p).eq_ignore_ascii_case(name))
-                .collect(),
-        };
-        if found.is_empty() {
-            self.reply(by, "No player was found");
-        }
-        found
-    }
-
-    /// The world of the sender; the default world for standard input.
-    pub(super) fn world_of_source(&self, by: Source) -> String {
-        by.player
-            .and_then(|p| self.members.get(&p).cloned())
-            .unwrap_or_else(|| self.worlds.default_world().to_owned())
-    }
-}
-
-/// `x y z`, where `~` counts from `base`.
-pub(super) fn coordinates(text: &str, base: [f64; 3]) -> Option<[f64; 3]> {
-    let mut words = text.split(' ');
-    let mut out = [0.0; 3];
-    for (value, base) in out.iter_mut().zip(base) {
-        let word = words.next()?;
-        *value = match word.strip_prefix('~') {
-            Some("") => base,
-            Some(offset) => base + offset.parse::<f64>().ok()?,
-            None => word.parse().ok()?,
-        };
-    }
-    Some(out)
-}
-
-impl State {
-    /// Where the sender is; the origin for standard input.
-    pub(super) fn position_of(&self, by: Source) -> Position {
-        by.player
-            .and_then(|p| self.parts.positions.get(&p).copied())
-            .unwrap_or(Position::at((0.0, 0.0, 0.0)))
-    }
-}
 
 impl State {
     /// Puts a player at a position of a world, which may be the one it is in.
@@ -83,55 +29,108 @@ impl State {
     }
 }
 
-pub(super) fn teleport(st: &mut State, by: Source, i: &Invocation) {
-    let who = match i.args.get("targets") {
-        Some(word) => st.targets(by, word),
-        None => match by.player {
-            Some(p) => vec![p],
-            None => return st.reply(by, "Name the players to move"),
-        },
-    };
-    let destination = i.arg("destination");
-    let (world, position, look, label) = if destination.is_empty() {
-        let here = st.position_of(by);
-        let Some(to) = coordinates(i.arg("location"), here.block()) else {
-            return st.reply(by, "Not a position");
-        };
-        let label = format!("{} {} {}", to[0], to[1], to[2]);
-        (None, to, None, label)
-    } else {
-        let Some(&target) = st.targets(by, destination).first() else {
+/// The furthest from the origin that vanilla teleports to.
+const WORLD_LIMIT: f64 = 30_000_000.0;
+
+/// Where a teleport goes.
+struct To {
+    /// The world; `None` keeps each entity's own.
+    world: Option<String>,
+    position: [f64; 3],
+    /// `None` keeps each entity's own.
+    look: Option<[f32; 2]>,
+    /// The words of the answer.
+    label: String,
+}
+
+impl State {
+    fn teleport_to(&mut self, by: &Source, i: &Invocation) -> Option<To> {
+        let destination = i.arg("destination");
+        if destination.is_empty() {
+            let Some(position) = self.vec3(by, i.arg("location"), false) else {
+                self.reply(by, "Not a position");
+                return None;
+            };
+            if position
+                .iter()
+                .any(|v| !v.is_finite() || v.abs() > WORLD_LIMIT)
+            {
+                self.reply(by, "Invalid position for teleport");
+                return None;
+            }
+            let typed = i.args.get("rotation");
+            let look = typed.and_then(|r| Self::rotation(by, r));
+            let [x, y, z] = position;
+            let label = format!("{x:.6}, {y:.6}, {z:.6}");
+            let world = Some(by.world.clone());
+            return Some(To {
+                world,
+                position,
+                look,
+                label,
+            });
+        }
+        let target = *self.some_of(by, &ArgKind::Entity, destination).first()?;
+        let (world, position, rotation) = self.place_of(target)?;
+        Some(To {
+            world: Some(world),
+            position,
+            look: Some(rotation),
+            label: self.entity_name(target),
+        })
+    }
+
+    /// Puts one entity, a player or not, where a teleport goes.
+    fn teleport_one(&mut self, entity: EntityId, to: &To) {
+        let Some((world, _, rotation)) = self.place_of(entity) else {
             return;
         };
-        let Some(p) = st.parts.positions.get(&target).copied() else {
-            return;
-        };
-        let world = st.members.get(&target).cloned();
-        let label = st.player_name(target);
-        (world, p.block(), Some([p.yaw, p.pitch]), label)
-    };
-    for player in who {
-        let old = st.parts.positions.get(&player).copied();
-        let look = look.unwrap_or_else(|| old.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]));
-        let world = world
-            .clone()
-            .or_else(|| st.members.get(&player).cloned())
-            .unwrap_or_default();
-        st.move_to(player, &world, position, look);
-        let name = st.player_name(player);
-        st.success(by, &format!("Teleported {name} to {label}"));
+        let world = to.world.clone().unwrap_or(world);
+        let look = to.look.unwrap_or(rotation);
+        // As in vanilla it gets off what it rides; riders follow only within a world.
+        self.entities.part(entity, &world);
+        if let Some(e) = self.entities.all.get_mut(&entity) {
+            (e.world, e.position, e.rotation) = (world, to.position, look);
+            e.velocity = [0.0; 3];
+        } else {
+            self.move_to(entity, &world, to.position, look);
+        }
     }
 }
 
-pub(super) fn gamemode(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn teleport(st: &mut State, by: &Source, i: &Invocation) {
+    let who = match i.args.get("targets") {
+        Some(word) => st.some_of(by, &ArgKind::Entities, word),
+        None => match by.executor {
+            Some(e) => vec![e],
+            None => return st.reply(by, "Name the players to move"),
+        },
+    };
+    if who.is_empty() {
+        return;
+    }
+    let Some(to) = st.teleport_to(by, i) else {
+        return;
+    };
+    for &entity in &who {
+        st.teleport_one(entity, &to);
+    }
+    let subject = match who.as_slice() {
+        [one] => st.entity_name(*one),
+        many => format!("{} entities", many.len()),
+    };
+    st.success(by, &format!("Teleported {subject} to {}", to.label));
+}
+
+pub(super) fn gamemode(st: &mut State, by: &Source, i: &Invocation) {
     let Some(mode) = GameMode::parse(i.arg("mode")) else {
         return;
     };
     let who = match i.args.get("targets") {
         Some(word) => st.targets(by, word),
-        None => match by.player {
+        None => match by.executor.filter(|e| st.players.values().any(|p| p == e)) {
             Some(p) => vec![p],
-            None => return st.reply(by, "Name the players"),
+            None => return st.reply(by, "A player is required to run this command here"),
         },
     };
     for player in who {
@@ -143,10 +142,10 @@ pub(super) fn gamemode(st: &mut State, by: Source, i: &Invocation) {
 
 /// `spectate [<target> [<player>]]`, with vanilla's words. The target is a player or the
 /// UUID of an entity; without one the view goes back.
-pub(super) fn spectate(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn spectate(st: &mut State, by: &Source, i: &Invocation) {
     let player = match i.args.get("player") {
         Some(word) => st.targets(by, word).first().copied(),
-        None => by.player,
+        None => by.executor.filter(|e| st.players.values().any(|p| p == e)),
     };
     let Some(player) = player else {
         return st.reply(by, "Name the player");
@@ -157,11 +156,12 @@ pub(super) fn spectate(st: &mut State, by: Source, i: &Invocation) {
     } else if let Ok(uuid) = Uuid::parse_str(word) {
         Some(uuid)
     } else {
-        let Some(&found) = st.targets(by, word).first() else {
+        let Some(&found) = st.some_of(by, &ArgKind::Entity, word).first() else {
             return;
         };
-        let uuid = st.players.iter().find(|(_, e)| **e == found);
-        uuid.map(|(uuid, _)| *uuid)
+        let player = st.players.iter().find(|(_, e)| **e == found);
+        let other = st.entities.all.get(&found).map(|e| e.uuid);
+        player.map(|(uuid, _)| *uuid).or(other)
     };
     let own = st.players.iter().find(|(_, e)| **e == player);
     if target.is_some() && own.map(|(uuid, _)| *uuid) == target {

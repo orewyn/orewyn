@@ -14,7 +14,7 @@ const REACH: i32 = 256;
 
 impl State {
     /// A search of the blocks of the sender's world.
-    pub(super) fn poi_search(&self, by: Source, name: &str, from: Pos) -> Result<Search, String> {
+    pub(super) fn poi_search(&self, by: &Source, name: &str, from: Pos) -> Result<Search, String> {
         let wanted = poi_types(name).ok_or_else(|| {
             let (kind, id) = name
                 .strip_prefix('#')
@@ -23,7 +23,7 @@ impl State {
         })?;
         let survey = self
             .chunks
-            .get(&self.world_of_source(by))
+            .get(&by.world)
             .and_then(|chunks| chunks.survey(from, REACH, wanted))
             .ok_or("This world has no blocks to search")?;
         Ok(Box::new(move || Ok(nearest(&survey.finish()?, from))))

@@ -58,6 +58,15 @@ impl State {
                 });
             }
         }
+        for (world, id, event) in self.tracking.statuses.drain(..) {
+            let watchers = trackers
+                .get(&world)
+                .into_iter()
+                .flat_map(|t| t.watchers(id));
+            for &client in watchers {
+                out.first(client).push(Tracked::Status { id: id.0, event });
+            }
+        }
         for (world, scene) in scenes {
             let tracker = trackers.entry(world.clone()).or_default();
             let report = self.run_tracker(&world, tracker, &scene);
