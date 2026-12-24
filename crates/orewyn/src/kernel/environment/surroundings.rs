@@ -188,7 +188,6 @@ impl State {
         Some(at)
     }
 
-    /// What is around a player now; `None` without a position or a world of blocks.
     /// Whether a player's eyes are under water.
     pub(crate) fn eyes_in_water(&self, player: EntityId) -> bool {
         self.surroundings(player).is_some_and(|s| s.eyes_in_water)
@@ -199,6 +198,12 @@ impl State {
         self.in_blocks(player).is_some_and(|s| s.water)
     }
 
+    /// Whether a player is in water or in rain: vanilla's `isInWaterOrRain`.
+    pub(crate) fn in_water_or_rain(&self, player: EntityId) -> bool {
+        self.surroundings(player).is_some_and(|s| s.water || s.rain)
+    }
+
+    /// What is around a player now; `None` without a position or a world of blocks.
     pub(super) fn surroundings(&self, player: EntityId) -> Option<Surroundings> {
         let mut at = self.in_blocks(player)?;
         let p = self.parts.positions.get(&player)?;

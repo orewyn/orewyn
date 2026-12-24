@@ -10,6 +10,14 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
+    /// The names of the players online that `viewer` is told, sorted.
+    pub(crate) fn online_names(&self, viewer: Option<EntityId>) -> Vec<String> {
+        let players = self.named_players(viewer);
+        let mut names: Vec<String> = players.map(|p| self.player_name(p)).collect();
+        names.sort();
+        names
+    }
+
     pub(crate) fn player_id(&self, player: EntityId) -> Option<Uuid> {
         let row = self.store.get(player, PROFILE)?;
         Uuid::from_slice(row.get(..16)?).ok()

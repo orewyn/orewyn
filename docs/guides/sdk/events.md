@@ -285,6 +285,33 @@ fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
 
+### Breaking and placing blocks
+
+| Event | SDK type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
+| `orewyn:player/place-block` | `PlayerPlaceBlock` | `player`, `against`, `updates`, `item` | `cancel` |
+
+`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. Blocks drop no experience yet, so `set_experience` is all there is, and it goes straight to the player.
+
+Buckets, fire, carts and other uses of an item raise neither event; cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
+
+```rust
+use orewyn::prelude::*;
+
+fn diamonds_for_ore(ev: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+    match ev.drops.iter().find(|d| d.item == "minecraft:coal") {
+        Some(coal) => Decisions::new()
+            .remove_drop(coal.clone())
+            .add_drop(BlockDrop::new("minecraft:diamond", coal.count)),
+        None => Decisions::new(),
+    }
+}
+# let _ = diamonds_for_ore;
+```
+
+The manifest lists the kinds that the plugin uses, such as `decide = { drops = ["add", "remove"] }` or `sets = ["cancel"]` under `[plugin.events."orewyn:player/break-block"]`. While a plugin also watches `dig` or `use-on-block`, the block changes one tick later than in vanilla.
+
 ### What a player changes
 
 | Event | SDK type | Fields | Cancel |

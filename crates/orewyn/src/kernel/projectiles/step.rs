@@ -148,6 +148,9 @@ impl State {
     /// What the block that a shot hit does, and counts for who shot it.
     pub(super) fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
         self.shatter_pot(world, struck.block);
+        if shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling) {
+            self.channel_block(world, struck);
+        }
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning) {
             self.light_campfire(world, struck.block);
         }
@@ -178,7 +181,7 @@ impl State {
     }
 
     /// The box of a player that a thing can hit.
-    pub(super) fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
+    pub(crate) fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
         let there = self.members.get(&player).is_some_and(|w| w == world);
         let mode = self.worlds.client_of(player).map(|c| c.mode);
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);

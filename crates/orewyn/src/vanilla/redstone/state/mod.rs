@@ -27,6 +27,7 @@ pub(crate) enum Kind {
     Repeater,
     Comparator,
     Lever,
+    LightningRod,
     Button {
         ticks: u32,
         wooden: bool,

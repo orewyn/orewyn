@@ -44,6 +44,8 @@ behaviour is not built:
 | Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces | Stays |
+| Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
+| Saddle, carpets and what else only mobs wear | Thrown out: mobs take nothing yet | Thrown out |
 | Spawn egg | Its mob appears in front | Stays |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
@@ -52,7 +54,9 @@ behaviour is not built:
 | Firework rocket | Flies straight the way the dispenser faces and bursts when its time is over | Always flies |
 
 The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
-the item report of the vanilla data. Blocks are changed by the block providers
+the item report of the vanilla data. A stand keeps a slot shut that its `DisabledSlots` names. The
+recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
+Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and no effect of a tipped or spectral
 arrow yet, and a stand or a mob takes no name or data from its item. A mob that the spawn cycle

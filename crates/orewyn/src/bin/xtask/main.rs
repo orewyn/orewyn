@@ -94,6 +94,7 @@ tasks:
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
   food-record [options]      starve, feed and heal a vanilla player and write the recordings
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
+  lightning-record [options] strike lightning in the vanilla server and write the recordings
   projectile-record [options]  throw the projectile cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
@@ -137,6 +138,7 @@ fn main() -> Result<()> {
         "ray-record" => behaviour::rays(rest),
         "ai-record" => behaviour::ai(rest),
         "falling-record" => behaviour::falling(rest),
+        "lightning-record" => behaviour::lightning(rest),
         "projectile-record" => behaviour::projectile(rest),
         "combat-record" => behaviour::combat(rest),
         "food-record" => behaviour::food(rest),

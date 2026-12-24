@@ -155,6 +155,11 @@ impl LiveBlocks for RedstoneLive {
             .indirect_shape_updates(&mut self.host(level), block_pos(pos), state);
     }
 
+    fn lightning(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine
+            .strike_rod(&mut self.host(level), block_pos(pos));
+    }
+
     fn tick(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine.tick(&mut self.host(level), block_pos(pos));
     }

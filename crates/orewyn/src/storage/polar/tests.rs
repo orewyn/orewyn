@@ -48,11 +48,15 @@ impl WorldUpgrader for Rename {
 }
 
 fn polar() -> Polar {
-    let biomes = BiomeRegistry::new(vec!["minecraft:plains".into(), "minecraft:desert".into()]);
-    Polar::new(blocks(), biomes, 5000, Arc::new(Rename))
+    polar_at(5000)
 }
 
-fn overworld() -> DimensionType {
+pub(super) fn polar_at(data_version: i32) -> Polar {
+    let biomes = BiomeRegistry::new(vec!["minecraft:plains".into(), "minecraft:desert".into()]);
+    Polar::new(blocks(), biomes, data_version, Arc::new(Rename))
+}
+
+pub(super) fn overworld() -> DimensionType {
     DimensionType {
         id: DimensionType::OVERWORLD.into(),
         extent: Dimension::OVERWORLD,

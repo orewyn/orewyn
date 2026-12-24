@@ -4,12 +4,14 @@
 //! `Chunk::opaque` and is written back unchanged.
 
 mod container;
+mod equipment;
 mod extras;
 mod falling;
 mod light;
 mod minecart;
 mod noise_biomes;
 mod placed;
+pub(super) use equipment::dress_stand;
 mod plugin_data;
 mod points;
 mod registries;
