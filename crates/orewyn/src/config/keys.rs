@@ -20,6 +20,7 @@ pub const KEYS: &[&[Key]] = &[
     crate::config::management::KEYS,
     crate::config::http::KEYS,
     crate::config::query::KEYS,
+    crate::config::log::KEYS,
 ];
 
 const GENERAL: &[Key] = &[

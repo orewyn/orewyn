@@ -24,6 +24,8 @@ pub struct PlayerSettings {
     pub store: Option<Arc<dyn PlayerStore>>,
     /// The maps that a cartography table scales and locks; `None` where none are kept.
     pub maps: Option<Arc<dyn crate::model::item::Maps>>,
+    /// The advancements, if the data has any.
+    pub advancements: Option<Arc<dyn crate::model::Advancements>>,
     /// The items and recipes of the data.
     pub items: Arc<crate::model::item::ItemData>,
     /// The damage types and enchantment values of the data; without them nobody is hurt.
@@ -39,6 +41,7 @@ impl Default for PlayerSettings {
             physics: BTreeMap::new(),
             store: None,
             maps: None,
+            advancements: None,
             items: Arc::default(),
             combat: None,
         }

@@ -18,6 +18,6 @@ Status: accepted
 ## Consequences
 
 - There is no event for eating, healing or a change of food. Protection against starvation is by cancelling the damage.
+- Food gives and removes its effects through `Food::consume` ([ADR i0199](i0199-status-effects-are-synced-by-difference.md)).
 - Not built: cake, potions, the effects of a suspicious stew and the teleport of a chorus fruit; others see no eating animation; no burp. Health is still not saved ([#578](https://github.com/orewyn/orewyn/issues/578)).
-- Food gives and removes no effects yet: nothing ticks them, so a golden apple's Fire Resistance would never end. [#199](https://github.com/orewyn/orewyn/issues/199) switches the finish of a meal to `Food::consume`.
 - The six questions of the [security standards](../design/security.md): no new packet read, host import, listener or queue. The one new config key, `difficulty`, takes four words and refuses any other. The food keys of player data are clamped to vanilla's ranges. `/difficulty` needs operator level 2.

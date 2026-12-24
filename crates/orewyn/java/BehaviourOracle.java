@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LeverBlock;
@@ -225,6 +226,17 @@ public final class BehaviourOracle {
                 level.addFreshEntity(cart);
                 carts.add(cart);
             }
+            case "shoot" -> {
+                String kind = action.has("kind") ? action.get("kind").getAsString() : "arrow";
+                JsonArray p = action.getAsJsonArray("from");
+                JsonArray m = action.getAsJsonArray("motion");
+                Entity shot = BuiltInRegistries.ENTITY_TYPE
+                        .getValue(Identifier.withDefaultNamespace(kind))
+                        .create(level, EntitySpawnReason.COMMAND);
+                shot.setPos(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble());
+                shot.setDeltaMovement(m.get(0).getAsDouble(), m.get(1).getAsDouble(), m.get(2).getAsDouble());
+                level.addFreshEntity(shot);
+            }
             case "leave" -> level.getEntitiesOfClass(Entity.class, new AABB(at)).forEach(Entity::discard);
             default -> throw new IllegalArgumentException(action.toString());
         }
@@ -389,6 +401,12 @@ public final class BehaviourOracle {
                     place(at, state);
                     if (block.has("items")) {
                         fill(at, block.getAsJsonArray("items"));
+                    }
+                    if (block.has("disabled")) {
+                        CrafterBlockEntity crafter = (CrafterBlockEntity) level.getBlockEntity(at);
+                        for (JsonElement slot : block.getAsJsonArray("disabled")) {
+                            crafter.setSlotState(slot.getAsInt(), false);
+                        }
                     }
                     at = at.relative(step);
                 }

@@ -37,6 +37,8 @@ pub struct ContainerData {
     pub recipes_used: BTreeMap<String, u32>,
     /// The places of a campfire; all zero for other containers.
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
+    /// The disabled slots of a crafter, one bit for each; zero for other containers.
+    pub disabled: u16,
 }
 
 /// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].

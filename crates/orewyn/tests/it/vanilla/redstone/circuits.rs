@@ -9,10 +9,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use orewyn::vanilla::redstone::{Host, Moving, offset, signal::Wires};
+use orewyn::vanilla::redstone::{Moving, offset};
 use orewyn_shared::world::BlockPos;
 use serde_json::Value;
 
+use super::rig::Rig;
 use common::{Facts, World, registry};
 
 fn pos(v: &Value) -> BlockPos {
@@ -21,66 +22,6 @@ fn pos(v: &Value) -> BlockPos {
         x: n(0),
         y: n(1),
         z: n(2),
-    }
-}
-
-/// A host that a case runs on: the in-memory one here, or the kernel's in `kernel.rs`.
-pub trait Rig {
-    fn parse(&self, text: &str) -> u32;
-    fn observe(&mut self, kind: &str, at: BlockPos) -> Value;
-    fn place(&mut self, at: BlockPos, state: u32);
-    fn set(&mut self, at: BlockPos, state: u32);
-    fn use_block(&mut self, at: BlockPos);
-    fn entities(&mut self, at: BlockPos, count: u32);
-    fn cart(&mut self, at: BlockPos);
-    fn step(&mut self);
-    /// Puts stacks, each as slot, item and count, into the container at `at`.
-    fn fill(&mut self, _at: BlockPos, _items: &Value) {
-        panic!("this host holds no items");
-    }
-}
-
-impl Rig for World {
-    fn parse(&self, text: &str) -> u32 {
-        World::parse(self, text)
-    }
-
-    fn observe(&mut self, kind: &str, at: BlockPos) -> Value {
-        match kind {
-            "state" => self.describe(self.state(at)).into(),
-            "output" => self.comparator_at(at).into(),
-            "signal" => self
-                .engine
-                .best_neighbor_signal(self, at, Wires::Signal)
-                .into(),
-            "quasi" => self.engine.has_quasi_signal(self, at).into(),
-            "moving" => moving(self.moving(at), |state| self.describe(state)),
-            other => panic!("unknown watch {other}"),
-        }
-    }
-
-    fn place(&mut self, at: BlockPos, state: u32) {
-        World::place(self, at, state);
-    }
-
-    fn set(&mut self, at: BlockPos, state: u32) {
-        World::set(self, at, state);
-    }
-
-    fn use_block(&mut self, at: BlockPos) {
-        World::use_block(self, at);
-    }
-
-    fn entities(&mut self, at: BlockPos, count: u32) {
-        World::entities(self, at, count);
-    }
-
-    fn cart(&mut self, at: BlockPos) {
-        World::cart(self, at);
-    }
-
-    fn step(&mut self) {
-        World::step(self);
     }
 }
 
@@ -113,6 +54,12 @@ fn act(w: &mut impl Rig, action: &Value) {
         }
         "leave" => w.entities(at, 0),
         "cart" => w.cart(at),
+        "shoot" => {
+            let three =
+                |key: &str| [0, 1, 2].map(|i| action[key][i].as_f64().expect("three numbers"));
+            let arrow = action["kind"].as_str().is_none_or(|k| k == "arrow");
+            w.shoot(arrow, three("from"), three("motion"));
+        }
         other => panic!("unknown action {other}"),
     }
 }
@@ -142,6 +89,9 @@ pub fn run(
             w.place(at, state);
             if let Some(items) = block.get("items") {
                 w.fill(at, items);
+            }
+            if let Some(slots) = block.get("disabled") {
+                w.disable(at, slots);
             }
             at = offset(at, step);
         }

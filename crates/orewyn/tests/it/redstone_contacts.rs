@@ -3,6 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+use crate::bows::shoot;
 use crate::common;
 use crate::sounds::{heard, sound, start_three};
 
@@ -195,5 +196,37 @@ async fn a_comparator_reads_both_halves_of_a_large_chest() {
         &ann.client,
         &[([2, 63, 4], state_of("redstone_lamp[lit=true]"))],
     );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_arrow_hits_a_target_and_holds_a_wooden_button_down() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    commands(
+        &instance,
+        &[
+            "setblock 3 63 0 target",
+            "setblock 4 63 0 redstone_lamp",
+            "setblock 0 63 3 oak_button[face=floor]",
+            "setblock 0 63 4 redstone_lamp",
+            "give Ann bow 1",
+        ],
+    );
+    becomes(&mut ann, [0, 63, 4], "redstone_lamp").await;
+
+    // East and a little down, to the middle of the target's side.
+    shoot(&mut ann, (-90.0, 22.0), 1100).await;
+    becomes(&mut ann, [4, 63, 0], "redstone_lamp[lit=true]").await;
+    becomes(&mut ann, [4, 63, 0], "redstone_lamp").await;
+
+    // South, into the button on the floor.
+    shoot(&mut ann, (0.0, 27.5), 1100).await;
+    let down = "oak_button[face=floor,powered=true]";
+    becomes(&mut ann, [0, 63, 3], down).await;
+    // Longer than a press without an arrow lasts.
+    seen(&mut ann, 2500).await;
+    assert_blocks(&ann, &[([0, 63, 3], state_of(down))]);
     instance.shutdown().await;
 }

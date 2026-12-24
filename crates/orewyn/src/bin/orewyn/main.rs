@@ -9,16 +9,17 @@ mod console;
 mod proxy;
 mod signals;
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
-use orewyn::config::{Cluster, Config};
+use orewyn::config::{Cluster, Config, LogLevel, LogSettings};
 
 mod convert_cli;
+mod offline_cli;
 
 use alloc_stats::alloc_stats;
-use orewyn::instance::{CrashReporter, Instance, redact::Redacted};
-use tracing_subscriber::EnvFilter;
+use orewyn::instance::{CrashReporter, Instance};
 
 const DEFAULT_CONFIG: &str = "orewyn.toml";
 
@@ -28,39 +29,49 @@ async fn main() -> anyhow::Result<()> {
     if words.next().is_some_and(|w| w == "certs") {
         return cluster_certs::run(words);
     }
-    tracing_subscriber::fmt()
-        // Secrets and player addresses never reach the log.
-        .with_writer(Redacted(console::Output))
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
-        .init();
     if std::env::args().nth(1).as_deref() == Some("convert") {
+        start_log(&LogSettings::default(), &BTreeMap::new());
         return convert_cli::run(std::env::args().skip(2));
     }
     let args = parse_args()?;
-    let mut config = load_config(args.config.clone())?;
+    let (mut config, created, path) = load_config(args.config.clone())?;
+    // The tools that run beside an instance leave its log files alone.
+    if args.upgrade.is_some() || args.check_plugins || args.replay.is_some() {
+        config.log.dir = None;
+    }
+    start_log(&config.log, &config.plugins.log_levels);
+    if created {
+        tracing::info!(path = %path.display(), "created a config file with the defaults");
+    }
     if let Some(world) = &args.upgrade {
         return upgrade(&config, world);
     }
     if args.check_plugins {
-        return check_plugins(&config);
+        return offline_cli::check_plugins(&config);
     }
     if let Some(file) = &args.replay {
-        return replay(&config, file, args.full);
+        return offline_cli::replay(&config, file, args.full);
     }
     if let Some(path) = &args.record {
         config.replay.record = true;
         config.replay.path.clone_from(path);
     }
+    run(&config, &args)
+        .await
+        // The files say why the instance stopped, too.
+        .inspect_err(|e| tracing::error!("{e:#}"))
+}
+
+/// Runs the instance, or the proxy, until it is told to stop.
+async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
     let signals = signals::Signals::catch()?;
     if matches!(config.cluster, Cluster::Proxy { .. }) {
-        return proxy::run(&config, signals).await;
+        return proxy::run(config, signals).await;
     }
     orewyn::instance::metrics::set_alloc_stats(alloc_stats);
-    let crashes = CrashReporter::new(&config);
+    let crashes = CrashReporter::new(config);
     crashes.install();
-    let instance = Instance::start(&config).await?;
+    let instance = Instance::start(config).await?;
     crashes.watch(&instance);
     let metrics_stop = tokio_util::sync::CancellationToken::new();
     let metrics = args
@@ -182,65 +193,16 @@ fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Runs a recording again with no network and says whether every tick matched.
-/// Exits with status 1 when a tick differs and 2 when this is not the recorded run.
-#[allow(
-    clippy::print_stdout,
-    reason = "the result is the output of this command"
-)]
-fn replay(config: &Config, file: &std::path::Path, full: bool) -> anyhow::Result<()> {
-    let bytes = std::fs::read(file).with_context(|| format!("reading {}", file.display()))?;
-    let recorded = orewyn::kernel::replay::read(&bytes)?;
-    match orewyn::instance::replay::run(config, &recorded, Vec::new(), full) {
-        Ok(outcome) => match outcome.divergence {
-            None => {
-                println!(
-                    "replayed {} ticks: every output digest matches",
-                    outcome.ticks
-                );
-                Ok(())
-            }
-            Some(d) => {
-                println!("{d}");
-                std::process::exit(1)
-            }
-        },
-        Err(e @ orewyn::instance::replay::ReplayRunError::Differs(_)) => {
-            println!("{e}");
-            std::process::exit(2)
-        }
-        Err(e) => Err(e.into()),
-    }
-}
-
-/// Prints the conflict report and exits with status 0 when there are no
-/// errors. Binds no port.
-#[allow(
-    clippy::print_stdout,
-    reason = "the report is the output of this command"
-)]
-fn check_plugins(config: &Config) -> anyhow::Result<()> {
-    let report = Instance::check_plugins(config, Vec::new())?;
-    if report.errors.is_empty() && report.warnings.is_empty() {
-        println!("the plugins start without conflicts");
-    } else {
-        print!("{report}");
-    }
-    if report.errors.is_empty() {
-        Ok(())
-    } else {
-        std::process::exit(1)
-    }
+/// Secrets never reach the log, and player addresses only on request.
+fn start_log(settings: &LogSettings, plugins: &BTreeMap<String, LogLevel>) {
+    orewyn::instance::logging::init(settings, plugins, console::Output);
 }
 
 /// Reads the named file, or `orewyn.toml`. A missing file is created with
-/// the defaults.
-fn load_config(path: Option<PathBuf>) -> anyhow::Result<Config> {
+/// the defaults, which the flag says.
+fn load_config(path: Option<PathBuf>) -> anyhow::Result<(Config, bool, PathBuf)> {
     let path = path.unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG));
     let (config, created) =
         Config::load_or_create(&path).with_context(|| format!("loading {}", path.display()))?;
-    if created {
-        tracing::info!(path = %path.display(), "created a config file with the defaults");
-    }
-    Ok(config)
+    Ok((config, created, path))
 }

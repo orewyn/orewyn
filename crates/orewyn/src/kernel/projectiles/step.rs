@@ -5,12 +5,14 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 
-use super::{Hit, Shot, Thrown};
+use super::{Hit, Shot, Struck, Thrown};
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
+use crate::model::statistics::StatType;
 use crate::model::tickets::TicketKind;
 
 /// The width and height of a player, standing and sneaking.
@@ -20,7 +22,7 @@ const SNEAKING: f64 = 1.5;
 /// How far below the world a thing is gone.
 const VOID: f64 = 64.0;
 
-pub(super) struct Blocks<'a>(pub(super) &'a WorldChunks);
+pub(crate) struct Blocks<'a>(pub(crate) &'a WorldChunks);
 
 impl BlockReader for Blocks<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
@@ -109,7 +111,10 @@ impl State {
         if let Some(hit) = hit {
             let target = match hit {
                 Hit::Entity(index) => targets.get(index).copied(),
-                Hit::Block => None,
+                Hit::Block(struck) => {
+                    self.hit_block(&world, struck, &shot);
+                    None
+                }
             };
             match (shot.arrow.is_some(), target) {
                 (false, _) => return self.hit(id, &shot, before, target),
@@ -122,6 +127,18 @@ impl State {
             return;
         }
         self.keep_shot(id, shot);
+    }
+
+    /// What the block that a shot hit does, and counts for who shot it.
+    fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let target = Editor::new(chunks, changed).struck(struck, shot.flight.is_arrow());
+        if let Some(owner) = shot.owner.filter(|_| target) {
+            self.count(owner, StatType::Custom, "minecraft:target_hit", 1);
+        }
     }
 
     /// Writes what a shot became into its entity.

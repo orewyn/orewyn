@@ -1,7 +1,7 @@
 //! What effects do: per tick, at once, and on attributes.
 
-use super::effect::{Effect, Effects, INFINITE};
 use super::living::Living;
+use crate::model::{Effect, EffectInstance, Effects, INFINITE};
 
 /// An attribute that an effect changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +60,26 @@ impl Effects {
             factor *= 1.0 + multiply * level;
         }
         added * factor
+    }
+}
+
+/// Counts one tick down. Returns whether the effect goes on.
+fn tick_down(effect: &mut EffectInstance) -> bool {
+    count_down(effect);
+    if effect.duration == 0
+        && let Some(hidden) = effect.hidden.take()
+    {
+        *effect = *hidden;
+    }
+    effect.duration == INFINITE || effect.duration > 0
+}
+
+fn count_down(effect: &mut EffectInstance) {
+    if let Some(hidden) = &mut effect.hidden {
+        count_down(hidden);
+    }
+    if effect.duration > 0 {
+        effect.duration -= 1;
     }
 }
 
@@ -131,7 +151,7 @@ impl Living {
     }
 
     /// Adds an effect. Absorption fills its hit points each time.
-    pub fn add_effect(&mut self, new: super::effect::EffectInstance) -> bool {
+    pub fn add_effect(&mut self, new: EffectInstance) -> bool {
         let (effect, amplifier) = (new.effect, new.amplifier);
         let changed = self.effects.add(new);
         if effect == Effect::Absorption {
@@ -168,7 +188,7 @@ impl Living {
             // `act` may have changed the list (death clears it).
             match self.effects.0.get_mut(index) {
                 Some(e) if e.effect == effect => {
-                    if !spent && e.tick_down() {
+                    if !spent && tick_down(e) {
                         index += 1;
                     } else {
                         self.effects.0.remove(index);

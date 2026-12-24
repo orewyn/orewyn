@@ -173,6 +173,7 @@ impl Redstone {
             Kind::Bell => self.bell_neighbor_changed(h, pos, state),
             Kind::CopperBulb => self.bulb_check(h, pos, state),
             Kind::Dispenser => self.dispenser_check(h, pos, state),
+            Kind::Crafter => self.crafter_check(h, pos, state),
             _ => {}
         }
     }
@@ -192,7 +193,7 @@ impl Redstone {
             Kind::Target => self.target_tick(h, pos, state),
             Kind::Observer => self.observer_tick(h, pos, state),
             Kind::DetectorRail => self.detector_tick(h, pos, state),
-            Kind::Dispenser => h.dispense(pos),
+            Kind::Dispenser | Kind::Crafter => h.dispense(pos),
             _ => {}
         }
     }

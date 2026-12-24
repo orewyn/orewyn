@@ -66,6 +66,7 @@ fn run(dir: &std::path::Path, n: usize) {
         "host:bus/send",
     ];
     let settings = PluginSettings {
+        log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
         approve_all: false,
         dir: dir.to_path_buf(),
