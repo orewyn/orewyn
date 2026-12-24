@@ -10,6 +10,7 @@
 mod bands;
 mod batching;
 mod chain;
+mod circuit_regions;
 mod columns;
 mod combat;
 mod common;

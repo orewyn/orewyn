@@ -105,14 +105,14 @@ impl State {
         self.pick_up(&active);
     }
 
-    /// Whether a region runs where the entity is.
+    /// Whether a player keeps the place of the entity active.
     fn simulates(&self, e: &Entity) -> bool {
         let [x, _, z] = block_of(e.position);
         let loaded = self
             .chunks
             .get(&e.world)
             .is_none_or(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-        loaded && self.parts.region_at(&e.world, x, z).is_some()
+        loaded && self.parts.in_footprint(&e.world, x, z)
     }
 
     fn step_loose(&mut self, id: EntityId) {

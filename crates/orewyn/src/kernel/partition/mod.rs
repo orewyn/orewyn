@@ -17,14 +17,18 @@ pub(crate) use position::Position;
 use crate::kernel::region::{Change, Settings, WorldMap, corners, footprint};
 use crate::kernel::store::EntityId;
 
-/// The region map of each world, the positions that feed it, and the
-/// partition that follows from both.
+/// The region map of each world, the positions and circuits that feed it, and the
+/// partition that follows from them.
 #[derive(Debug, Default)]
 pub(crate) struct Partitions {
     maps: BTreeMap<String, WorldMap>,
     /// Where each player is, as the client last said.
     pub(crate) positions: BTreeMap<EntityId, Position>,
     region: BTreeMap<EntityId, (String, RegionKey)>,
+    /// The sections that hold a loaded circuit block, by world.
+    circuits: BTreeMap<String, BTreeSet<Section>>,
+    /// The sections in the footprint of a player, by world, as of the last update.
+    footprints: BTreeMap<String, BTreeSet<Section>>,
     /// Whether the map must be brought up to date this tick.
     dirty: bool,
     /// Set when the partition changed and the directory has not heard of it.
@@ -60,6 +64,20 @@ impl Partitions {
         self.dirty |= before.map(around) != Some(around(position));
     }
 
+    /// Sets the sections that hold a loaded circuit block in a world.
+    pub(crate) fn set_circuits(&mut self, world: &str, sections: BTreeSet<Section>) {
+        let before = self.circuits.get(world);
+        if before.map_or(sections.is_empty(), |b| *b == sections) {
+            return;
+        }
+        self.dirty = true;
+        if sections.is_empty() {
+            self.circuits.remove(world);
+        } else {
+            self.circuits.insert(world.to_owned(), sections);
+        }
+    }
+
     /// The region of an entity, when it has a position.
     pub(crate) fn region_of(&self, entity: EntityId) -> Option<&(String, RegionKey)> {
         self.region.get(&entity)
@@ -70,6 +88,15 @@ impl Partitions {
         self.maps
             .get(world)?
             .region_of(Section::of_block(f64::from(x), f64::from(z)))
+    }
+
+    /// Whether a player keeps the section of a column of blocks active. A region also holds the
+    /// sections of the circuits that reach out of the footprints, where no entity runs.
+    pub(crate) fn in_footprint(&self, world: &str, x: i32, z: i32) -> bool {
+        let section = Section::of_block(f64::from(x), f64::from(z));
+        self.footprints
+            .get(world)
+            .is_some_and(|s| s.contains(&section))
     }
 
     /// The sections that the players of `members` keep active, by world.
@@ -106,7 +133,13 @@ impl Partitions {
         let Some(settings) = self.settings else {
             return Vec::new();
         };
-        let mut active = self.active(members);
+        self.footprints = self.active(members);
+        let mut active = self.footprints.clone();
+        for (world, sections) in &mut active {
+            if let Some(circuits) = self.circuits.get(world) {
+                follow(sections, circuits, settings.buffer);
+            }
+        }
         for world in self.maps.keys() {
             active.entry(world.clone()).or_default();
         }
@@ -154,5 +187,36 @@ impl Partitions {
             self.published_stale = true;
         }
         self.dirty = true;
+    }
+}
+
+/// Adds the circuit sections that chain to `active`, each within `buffer` of the one before, so
+/// that a circuit that a player's footprint touches is in that player's region. A circuit that
+/// no footprint reaches opens no region: none of its blocks ticks.
+fn follow(active: &mut BTreeSet<Section>, circuits: &BTreeSet<Section>, buffer: u32) {
+    let mut rest = circuits.clone();
+    let mut front: Vec<Section> = active.iter().copied().collect();
+    while let Some(at) = front.pop() {
+        rest.retain(|s| {
+            let near = s.distance(at) <= buffer;
+            if near {
+                active.insert(*s);
+                front.push(*s);
+            }
+            !near
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_circuits_that_chain_to_a_footprint_are_followed() {
+        let at = |x| Section { x, z: 0 };
+        let mut active = BTreeSet::from([at(0)]);
+        follow(&mut active, &BTreeSet::from([at(1), at(2), at(5)]), 1);
+        assert_eq!(active, BTreeSet::from([at(0), at(1), at(2)]));
     }
 }
