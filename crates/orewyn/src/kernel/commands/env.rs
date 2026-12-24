@@ -31,6 +31,10 @@ pub struct CommandEnv {
     /// The block entity type of each block that has one, for the data of `setblock`
     /// and `fill`.
     pub block_entities: Arc<BTreeMap<String, String>>,
+    /// Whether operators hear what the console's commands did.
+    pub broadcast_console: bool,
+    /// Whether operators hear what RCON's commands did.
+    pub broadcast_rcon: bool,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online
