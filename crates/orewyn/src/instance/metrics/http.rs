@@ -6,14 +6,16 @@ use std::time::Duration;
 use crate::kernel::KernelStats;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use super::{AllocStats, prometheus};
+use crate::instance::places::Places;
 
 /// Most scrapes at once.
 const MAX_CONNECTIONS: usize = 16;
+/// Most scrapes at once from one address, so that it cannot keep the monitoring out.
+const MAX_CONNECTIONS_PER_ADDRESS: usize = 4;
 /// Largest request.
 const MAX_REQUEST: usize = 8 * 1024;
 /// Time for a whole request and answer.
@@ -27,23 +29,23 @@ pub(crate) async fn serve(
     stop: CancellationToken,
     tasks: TaskTracker,
 ) {
-    let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let places = Places::new(MAX_CONNECTIONS, MAX_CONNECTIONS_PER_ADDRESS);
     loop {
         let accepted = tokio::select! {
             a = listener.accept() => a,
             () = stop.cancelled() => return,
         };
-        let Ok((stream, _)) = accepted else {
+        let Ok((stream, peer)) = accepted else {
             tokio::time::sleep(Duration::from_millis(100)).await;
             continue;
         };
-        let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
+        let Some(place) = places.take(peer.ip()) else {
             continue;
         };
         let stats = Arc::clone(&stats);
         tasks.spawn(async move {
             let _ = tokio::time::timeout(TIMEOUT, answer(stream, &stats, alloc)).await;
-            drop(slot);
+            drop(place);
         });
     }
 }
