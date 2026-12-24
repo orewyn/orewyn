@@ -78,6 +78,9 @@ pub struct ItemKind {
     /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
     #[serde(default)]
     pub dye: Option<u8>,
+    /// The `provides_trim_material` component: the trim that it gives at a smithing table.
+    #[serde(default)]
+    pub trim_material: Option<String>,
     /// The `food` component.
     #[serde(default)]
     pub food: Option<Food>,
@@ -101,6 +104,7 @@ impl ItemKind {
             fuel: 0,
             compost: 0,
             dye: None,
+            trim_material: None,
             food: None,
             remainder: None,
         }

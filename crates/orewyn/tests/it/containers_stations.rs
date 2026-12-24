@@ -158,6 +158,43 @@ async fn a_cartography_table_scales_and_locks_a_saved_map() {
 }
 
 #[tokio::test]
+async fn a_smithing_table_trims_armour_once() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let items = [
+        "smithing_table",
+        "bolt_armor_trim_smithing_template 2",
+        "iron_boots",
+        "diamond 2",
+    ];
+    let mut ann = ann_with(&instance, &items).await;
+    place_and_open(&mut ann).await;
+    let window = ann.window();
+    // Three inputs, the result and 27 main slots are before the hotbar.
+    for from in [32, 33, 34] {
+        ann.click(window, from, 0, ContainerInput::QuickMove).await;
+    }
+    ann.wait(400).await;
+    assert_eq!(ann.screen().at(3), some("iron_boots", 1));
+    let trimmed = ann.screen().components.iter().find(|c| c.0 == 3);
+    assert!(
+        trimmed.is_some_and(|c| c.1.contains("Trim")),
+        "{:?}",
+        ann.screen()
+    );
+    ann.click(window, 3, 0, ContainerInput::Pickup).await;
+    ann.wait(400).await;
+    let screen = ann.screen();
+    assert_eq!(screen.at(0), some("bolt_armor_trim_smithing_template", 1));
+    assert_eq!((screen.at(1), screen.at(2)), (None, some("diamond", 1)));
+    // The same trim again makes nothing.
+    ann.click(window, 1, 0, ContainerInput::Pickup).await;
+    ann.wait(400).await;
+    assert_eq!(ann.screen().at(1), some("iron_boots", 1));
+    assert_eq!(ann.screen().at(3), None);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn leather_armour_is_dyed_in_the_inventory_grid() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_with(&instance, &["leather_chestplate", "red_dye"]).await;
