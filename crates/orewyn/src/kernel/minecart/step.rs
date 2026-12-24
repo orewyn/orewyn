@@ -122,10 +122,7 @@ impl Editor<'_> {
         let at = cart.position;
         let before = cart.saved_bits();
         let activated = cart.tick(self.chunks, physics);
-        let exploded = self.step_tnt_cart(id, &mut cart, activated);
-        if !exploded {
-            self.scorch(id, &mut cart);
-        }
+        let exploded = self.after_move(id, &mut cart, activated);
         let mut to = chunk_at(cart.position);
         // ponytail: a cart waits at the edge of what is loaded, where vanilla's goes on
         // into a chunk that does not tick. Upgrade path: hold carts of chunks that are not full.

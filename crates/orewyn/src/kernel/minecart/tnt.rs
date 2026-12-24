@@ -85,10 +85,12 @@ impl Cart {
 }
 
 impl Editor<'_> {
-    /// What one tick does to the TNT cart `number` after it moved; `activated` over a powered
-    /// activator rail. Returns whether it is gone. Other carts pass through unchanged.
-    pub(super) fn step_tnt_cart(&mut self, number: u64, cart: &mut Cart, activated: bool) -> bool {
+    /// What one tick does to the cart `number` after it moved: fire and lava hurt it, and a TNT
+    /// cart burns its fuse; `activated` over a powered activator rail. Returns whether it
+    /// exploded.
+    pub(super) fn after_move(&mut self, number: u64, cart: &mut Cart, activated: bool) -> bool {
         if cart.fuse().is_none() {
+            self.scorch(number, cart);
             return false;
         }
         if let Some(fall) = cart.impact.landed.take().filter(|&f| f >= HARD_FALL)
@@ -99,6 +101,7 @@ impl Editor<'_> {
         if activated && cart.fuse() == Some(-1) {
             self.light(number, cart);
         }
+        self.scorch(number, cart);
         match cart.fuse() {
             Some(left @ 1..) => cart.set_fuse(left - 1),
             Some(0) if self.detonate(cart, cart.level_speed_square()) => return true,
