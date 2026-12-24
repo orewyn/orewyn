@@ -96,6 +96,17 @@ mod calls {
             Ok(write::answer_console(console, &text.to_wire())?)
         }
 
+        /// Completes what a player types, for [`crate::events::PlayerCommandSuggest`].
+        /// `#[orewyn::suggests]` calls this with what its method returns.
+        ///
+        /// # Errors
+        ///
+        /// When the plugin has no grant.
+        pub fn suggest<W: AsRef<str>>(&mut self, ticket: u32, words: &[W]) -> Result<(), Error> {
+            let words: alloc::vec::Vec<&str> = words.iter().map(AsRef::as_ref).collect();
+            Ok(write::suggest(ticket, &words.join("\n"))?)
+        }
+
         /// Text above the hotbar.
         ///
         /// # Errors

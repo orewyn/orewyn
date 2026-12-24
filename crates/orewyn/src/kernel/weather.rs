@@ -25,6 +25,8 @@ pub(crate) struct WorldWeather {
     saved: BTreeMap<String, Weather>,
     /// The levels of each world that has a sky.
     levels: BTreeMap<String, WeatherLevels>,
+    /// The bolts of lightning and the skeleton traps.
+    pub(crate) lightning: crate::kernel::lightning::Lightning,
     /// The world whose weather each player was last told. Taking a player out
     /// tells it again, as after its client built the level anew.
     pub(crate) shown: BTreeMap<EntityId, String>,

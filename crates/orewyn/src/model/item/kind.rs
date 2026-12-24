@@ -31,6 +31,9 @@ pub struct ItemKind {
     /// Whether a right click puts it on: the `swappable` field of the `equippable` component.
     #[serde(default)]
     pub swappable: bool,
+    /// The sound of putting it on, without `minecraft:`.
+    #[serde(default)]
+    pub equip_sound: Option<String>,
     /// Who wears it can glide: the `glider` component.
     #[serde(default)]
     pub glider: bool,
@@ -83,6 +86,7 @@ impl ItemKind {
             max_damage: 0,
             equip: None,
             swappable: false,
+            equip_sound: None,
             glider: false,
             tool: None,
             fuel: 0,
@@ -93,6 +97,18 @@ impl ItemKind {
             trim_material: None,
             food: None,
             remainder: None,
+        }
+    }
+}
+
+impl From<Equip> for crate::model::EquipmentSlot {
+    fn from(at: Equip) -> Self {
+        match at {
+            Equip::Head => Self::Head,
+            Equip::Chest => Self::Chest,
+            Equip::Legs => Self::Legs,
+            Equip::Feet => Self::Feet,
+            Equip::OffHand => Self::OffHand,
         }
     }
 }

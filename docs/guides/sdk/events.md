@@ -282,7 +282,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -297,6 +297,33 @@ fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
+
+### Breaking and placing blocks
+
+| Event | SDK type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
+| `orewyn:player/place-block` | `PlayerPlaceBlock` | `player`, `against`, `updates`, `item` | `cancel` |
+
+`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. Blocks drop no experience yet, so `set_experience` is all there is, and it goes straight to the player.
+
+Buckets, fire, carts and other uses of an item raise neither event; cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
+
+```rust
+use orewyn::prelude::*;
+
+fn diamonds_for_ore(ev: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+    match ev.drops.iter().find(|d| d.item == "minecraft:coal") {
+        Some(coal) => Decisions::new()
+            .remove_drop(coal.clone())
+            .add_drop(BlockDrop::new("minecraft:diamond", coal.count)),
+        None => Decisions::new(),
+    }
+}
+# let _ = diamonds_for_ore;
+```
+
+The manifest lists the kinds that the plugin uses, such as `decide = { drops = ["add", "remove"] }` or `sets = ["cancel"]` under `[plugin.events."orewyn:player/break-block"]`. While a plugin also watches `dig` or `use-on-block`, the block changes one tick later than in vanilla.
 
 ### What a player changes
 
@@ -498,8 +525,38 @@ The instance does the rest for each command:
 | `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
 | `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
 | `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
+| `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
+| `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
+| `<x:item>` (an item ID, without components) | `&str` or `String`, with its namespace |
+| `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
+| `<x:world>` (a world ID) | `&str` or `String` |
+| `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
+| `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
 
-A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
+A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found", and other wrong values with vanilla's words; the method is not called. An `Entity` is what the entity was when the command ran: UUID, type, position and, for a player, its handle.
+
+**Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::command("back [spot:position]")]
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+        text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
+    }
+```
+
+**Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::suggests("home <name:word>", "name")]
+    fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        // A real plugin lists the homes of `at.player`.
+        Vec::from([String::from("base")])
+    }
+```
+
+`at.line` is the line so far, so the words can depend on the arguments before.
 
 **The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
 

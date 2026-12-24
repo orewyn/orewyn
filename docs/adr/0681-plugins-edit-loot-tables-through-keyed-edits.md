@@ -14,7 +14,7 @@ Plugins must add and change loot tables ([milestone 0.5.0](../milestones/0.5.0.m
 - A reload drops the edits of the plugins it changes and raises the event again. A trap keeps them.
 - `vanilla` returns no plugin's edit, so doing an edit again gives the same result.
 - A table from a plugin is untrusted. It is parsed as strictly as vanilla's data; the JSON of one edit is at most 64 KiB and a plugin keeps at most 1024 edits; one roll makes at most 4096 pool rolls, and a stack is split from at most 4096 items.
-- The tables are read before the first tick when a plugin asks for `host:loot/write`, else on the first use.
+- The tables are read before the first tick when a plugin asks for `host:loot/write`, else on the first use. Changed by [ADR i0891](i0891-loot-tables-are-read-before-the-first-tick.md): they are always read before the first tick.
 
 ## Consequences
 

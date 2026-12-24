@@ -47,6 +47,7 @@ impl Redstone {
             | Kind::TripwireHook
             | Kind::Observer
             | Kind::DetectorRail
+            | Kind::LightningRod
                 if i.powered =>
             {
                 15
@@ -83,7 +84,7 @@ impl Redstone {
             | Kind::WeightedPlate { .. }
             | Kind::TrappedChest
             | Kind::DetectorRail => dir == Direction::Up,
-            Kind::TripwireHook => dir == i.facing,
+            Kind::TripwireHook | Kind::LightningRod => dir == i.facing,
             _ => false,
         };
         if through {

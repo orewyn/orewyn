@@ -18,6 +18,8 @@ mod outcome;
 /// What the kernel keeps about the actions of clients.
 #[derive(Debug, Default)]
 pub(crate) struct Actions {
+    /// The completions that plugins are asked for.
+    pub(crate) completions: crate::kernel::commands::Completions,
     /// Actions that raise their events in this tick.
     pending: Vec<(EntityId, u64, ClientAction)>,
     /// The sequence number of the last action.
@@ -99,7 +101,7 @@ impl State {
             if self.gated(player, &a.action) {
                 continue;
             }
-            if self.item_action(player, &a.action) {
+            if self.item_action(player, &a.action) || self.test_action(player, &a.action) {
                 continue;
             }
             if self.spectator_action(player, &mut last, &a.action) {
@@ -161,7 +163,7 @@ impl State {
     }
 
     /// Queues an action that a plugin watches, to be decided in this tick.
-    fn queue_watched(
+    pub(crate) fn queue_watched(
         &mut self,
         player: EntityId,
         action: ClientAction,

@@ -5,12 +5,13 @@ use alloc::vec::Vec;
 
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
 use super::change::{
     PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
 };
 use super::chat::PlayerChat;
-use super::command::PlayerCommand;
+use super::command::{PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
@@ -80,6 +81,8 @@ pub enum Raised {
     PlayerChat(PlayerChat),
     /// A command.
     PlayerCommand(PlayerCommand),
+    /// `orewyn:player/command-suggest`.
+    PlayerCommandSuggest(PlayerCommandSuggest),
     /// `orewyn:player/portal`.
     PlayerPortal(PlayerPortal),
     /// `orewyn:player/sleep`.
@@ -96,6 +99,10 @@ pub enum Raised {
     PlayerConsumeItem(PlayerConsumeItem),
     /// `orewyn:player/damage-item`.
     PlayerDamageItem(PlayerDamageItem),
+    /// `orewyn:player/break-block`.
+    PlayerBreakBlock(PlayerBreakBlock),
+    /// `orewyn:player/place-block`.
+    PlayerPlaceBlock(PlayerPlaceBlock),
     /// `orewyn:player/toggle-sneak`.
     PlayerToggleSneak(PlayerToggleSneak),
     /// `orewyn:player/toggle-sprint`.

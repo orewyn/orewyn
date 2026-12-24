@@ -5,6 +5,7 @@
 //! An item that the data does not have is left out, with a warning.
 
 use super::block_data;
+use super::convert::dress_stand;
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use crate::model::item::{
@@ -32,6 +33,7 @@ mod potion;
 mod slots;
 mod stack;
 mod stored;
+mod testing;
 mod washing;
 
 use cooking::{read_campfire, read_used, write_cooking};
@@ -62,6 +64,15 @@ fn decode(nbt: &[u8]) -> NbtCompound {
 impl ContainerFormat for VanillaContainers {
     fn read_stack(&self, table: &ItemTable, mut nbt: &[u8]) -> Option<ItemStack> {
         read_stack(table, &NbtCompound::decode_stored(&mut nbt).ok()?)
+    }
+
+    fn dress_stand(
+        &self,
+        nbt: &[u8],
+        slot: usize,
+        stack: &ItemStack,
+    ) -> Option<(Vec<u8>, Vec<u8>)> {
+        dress_stand(nbt, slot, &write_stack(stack))
     }
 
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {

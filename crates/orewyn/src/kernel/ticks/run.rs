@@ -51,6 +51,7 @@ impl State {
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
+        let mut stormy = Vec::new();
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
@@ -88,6 +89,12 @@ impl State {
                 random.as_ref().unwrap_or(&active),
                 speed.unsigned_abs(),
             );
+            if reactor.editor.chunks.thunders() {
+                stormy.push((world.clone(), random.unwrap_or(active)));
+            }
+        }
+        for (world, ticking) in stormy {
+            self.strike_lightning(&world, &ticking);
         }
         let pushes: Vec<_> = self
             .blocks
@@ -212,7 +219,7 @@ impl Reactor<'_> {
                 };
                 let top = [x, top, z];
                 let reactions: Vec<_> = chunks
-                    .weather_behaviours()
+                    .block_providers()
                     .map(|b| b.weather_tick(chunks, top, &mut source))
                     .collect();
                 for reaction in reactions {

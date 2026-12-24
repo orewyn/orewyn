@@ -10,6 +10,7 @@ use crate::model::item::ItemStack;
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{PlayerCommand, SavedPlayer};
 
+mod damage;
 mod mining;
 pub(crate) mod movement;
 mod screens;

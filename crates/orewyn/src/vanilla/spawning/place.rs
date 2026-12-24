@@ -74,8 +74,23 @@ impl Place<'_> {
 
     /// The brightness with the sky dimmed by the time of day.
     pub(super) fn raw_light(&self) -> u8 {
+        self.dimmed_light(self.view.sky_darken())
+    }
+
+    /// The brightness as monsters weigh it: a thunderstorm dims the sky as far as night
+    /// does, for `Monster.isDarkEnoughToSpawn` alone.
+    pub(super) fn monster_light(&self) -> u8 {
+        const THUNDER_DARKEN: u8 = 10;
+        if self.view.thundering() {
+            self.dimmed_light(THUNDER_DARKEN)
+        } else {
+            self.raw_light()
+        }
+    }
+
+    fn dimmed_light(&self, darken: u8) -> u8 {
         let (sky, block) = self.light();
-        sky.saturating_sub(self.view.sky_darken()).max(block)
+        sky.saturating_sub(darken).max(block)
     }
 
     pub(super) fn raw_light_at_noon(&self) -> u8 {

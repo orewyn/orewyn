@@ -6,8 +6,9 @@ use std::io::Write as _;
 use std::path::Path;
 
 use crate::common;
+use crate::statistics::Screen;
 
-use common::building::{joined, start, world};
+use common::building::{joined, registry_id, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use flate2::Compression;
@@ -64,7 +65,10 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
     ann.wait(300).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(TABLE).await;
-    assert_eq!(ann.opened.expect("a screen").1, 14);
+    assert_eq!(
+        ann.opened.expect("a screen").1,
+        registry_id("menu", "enchantment")
+    );
     let window = ann.window();
     // The item, the lapis lazuli and 27 main slots are before the hotbar.
     ann.click(window, 30, 0, ContainerInput::QuickMove).await;
@@ -83,6 +87,9 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
     // The next seed gives other offers, and an enchanted item gets none.
     assert_eq!(data(&ann)[0..3], [0, 0, 0]);
     assert_ne!(data(&ann)[3], 42);
+
+    let screen = Screen::ask(&mut ann.client).await;
+    assert_eq!(screen.custom("enchant_item"), Some(1));
 
     // Closing gives both back.
     ann.close().await;

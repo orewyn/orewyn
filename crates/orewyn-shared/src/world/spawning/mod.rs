@@ -54,6 +54,11 @@ pub trait SpawnView: BlockView {
     /// The highest block height of the world.
     fn max_y(&self) -> i32;
 
+    /// Whether a thunderstorm darkens the sky for monsters.
+    fn thundering(&self) -> bool {
+        false
+    }
+
     /// The structure starts that reach `chunk`, as far as they are known.
     fn structures_at(&self, _chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
         Vec::new()

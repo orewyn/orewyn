@@ -1,11 +1,15 @@
 //! The test plugin of plugin commands (milestone 0.2.4): one command for each
 //! kind of argument, and the same name at two levels.
 
+use orewyn::cmd::{Duration, Entity, Profile};
 use orewyn::prelude::*;
 
 /// Answers `warp`, `hello` and `kit`.
 #[orewyn::plugin(id = "test:commands")]
-pub(crate) struct Commands;
+pub(crate) struct Commands {
+    /// The bases that `base add` has named.
+    bases: Vec<String>,
+}
 
 #[orewyn::handlers(id = "test:commands")]
 impl Commands {
@@ -53,6 +57,57 @@ impl Commands {
     ) -> Result<(), &'static str> {
         cmd.reply(ctx, format!("give {} {count} {loud}", who.len()));
         Err("nothing to give")
+    }
+
+    #[orewyn::command("base add <name:word>")]
+    fn add_base(&mut self, _ctx: &mut Ctx, _cmd: &Command, name: &str) -> String {
+        self.bases.push(name.to_owned());
+        format!("added {name}")
+    }
+
+    #[orewyn::command("base go <place:word>")]
+    fn base(&mut self, _ctx: &mut Ctx, _cmd: &Command, place: &str) -> String {
+        format!("base {place}")
+    }
+
+    #[orewyn::suggests("base go <place:word>", "place")]
+    fn bases(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        self.bases.clone()
+    }
+
+    #[orewyn::command("measure <length:decimal(0..10)> <time:duration>")]
+    fn measure(&mut self, _ctx: &mut Ctx, _cmd: &Command, length: f64, time: Duration) -> String {
+        format!("measured {length} for {}ms", time.as_millis())
+    }
+
+    #[orewyn::command("name <item:item> <block:block> <world:world>")]
+    fn name_them(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        item: &str,
+        block: &str,
+        world: &str,
+    ) -> String {
+        format!("named {item} {block} {world}")
+    }
+
+    #[orewyn::command("who <all:entities> <one:offline_player>")]
+    fn who(&mut self, _ctx: &mut Ctx, _cmd: &Command, all: &[Entity], one: Profile) -> String {
+        let kinds: Vec<&str> = all.iter().map(|e| e.kind.as_str()).collect();
+        let online = one.player.is_some();
+        format!("who {kinds:?} {} {online}", one.name)
+    }
+
+    #[orewyn::command("maybe [count:int] [word:word]")]
+    fn maybe(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        count: Option<i32>,
+        word: Option<&str>,
+    ) -> String {
+        format!("maybe {count:?} {word:?}")
     }
 
     #[orewyn::command("kit at <spot:position> <note:text>")]

@@ -29,9 +29,12 @@ Counted:
 
 - Blocks mined, and items crafted (also taken from a furnace), used, broken, picked up and dropped.
 - Time played, time since rest, sleeping in a bed, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
-- Opening or using containers, furnaces, stations and campfires.
+- Deaths, the time since the last one, and who killed whom between players.
+- Damage, in tenths of a health point: dealt by a swing or a spear stab (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
+- Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
+- Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 
-Not counted, because orewyn does not have what they count yet: everything about health, damage, deaths and kills, falls, riding, fishing, breeding, trading, enchanting, and the use of blocks such as note blocks, cauldrons, cakes, bells and flower pots. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
+Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 

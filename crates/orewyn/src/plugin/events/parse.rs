@@ -142,7 +142,7 @@ fn build_field(event: &str, name: &str, f: RawField) -> Result<FieldDef, String>
             FieldType::Bytes,
             FieldType::Player,
         ],
-        MergeRule::SetOps => &[FieldType::Entries, FieldType::Player],
+        MergeRule::SetOps => &[FieldType::Entries, FieldType::Player, FieldType::String],
         MergeRule::Pipeline => &[FieldType::Text],
     };
     if !want.contains(&f.ty) {

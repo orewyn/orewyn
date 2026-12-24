@@ -66,7 +66,7 @@ async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
 }
 
 /// A flat world of one biome whose first free blocks are at y = -60.
-async fn flat(biome: &str) -> Instance {
+pub(crate) async fn flat(biome: &str) -> Instance {
     logs::capture();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!(
