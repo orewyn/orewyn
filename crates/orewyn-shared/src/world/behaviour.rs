@@ -206,6 +206,11 @@ pub trait BlockBehaviour: Send + Sync {
         None
     }
 
+    /// A sound of a block that the kernel plays, by vanilla's name for it.
+    fn named_sound(&self, _key: &str, _volume: f32, _pitch: f32) -> Option<Sound> {
+        None
+    }
+
     /// The place sound of a state.
     fn place_sound(&self, _state: u32) -> Option<Sound> {
         None

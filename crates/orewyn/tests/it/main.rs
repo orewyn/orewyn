@@ -59,6 +59,7 @@ mod crash;
 mod day_cycle;
 mod death;
 mod dispensers;
+mod displays;
 mod drops;
 mod edge;
 mod enchanted_bows;

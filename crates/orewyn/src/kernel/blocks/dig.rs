@@ -176,6 +176,7 @@ impl State {
         self.may_use_game_master(player, &[], Some(pos))?;
         let creative = self.game_mode(player) == crate::model::GameMode::Creative;
         if let Some(world) = self.members.get(&player).cloned() {
+            self.crack_pot(player, &world, pos);
             self.empty_container(&world, pos, creative);
         }
         let held = self.inventories.players.get(&player).and_then(|i| i.held());
