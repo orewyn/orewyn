@@ -8,7 +8,7 @@ use orewyn_shared::world::behaviour::{BlockView, Fall, Landing, Pos};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::{Faller, Struck, block_of, chunk_at};
+use super::{Faller, block_of, chunk_at};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 
@@ -98,6 +98,7 @@ impl Editor<'_> {
         }
         let left = self.left_behind(state, self.chunks.air());
         let dry = self.chunks.dried(state);
+        let column = self.column_of(pos, state);
         self.chunks.falls.add(Faller {
             state: dry,
             position: [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5],
@@ -105,6 +106,7 @@ impl Editor<'_> {
             fuse: None,
             owner: None,
             time: 0,
+            column,
             distance: 0.0,
             slowed: None,
             nbt: Vec::new(),
@@ -153,7 +155,7 @@ impl Editor<'_> {
             || (faller.time > OUTSIDE_LIFE && !self.chunks.inside_height(fall.pos[1]));
         // Back first: the blocks of a landing may start more blocks to fall.
         if fall.on_ground {
-            self.weigh(&fall, faller.position);
+            self.weigh(&fall, &faller);
         }
         self.chunks.falls.all.insert(id, faller.damped());
         if let Some(to) = self.chunks.falls.moved(id, chunk) {
@@ -172,23 +174,6 @@ impl Editor<'_> {
                     self.set(pos, state, true);
                 }
             }
-        }
-    }
-}
-
-impl Editor<'_> {
-    /// Notes an anvil that landed: it hurts 2 for each block after the first, at most 40.
-    fn weigh(&mut self, fall: &Fall, position: [f64; 3]) {
-        let name = self
-            .chunks
-            .registry()
-            .and_then(|r| r.block_name(fall.state));
-        let anvil = name.is_some_and(|n| n.ends_with("anvil"));
-        #[expect(clippy::cast_possible_truncation, reason = "at most 40")]
-        let damage = ((fall.distance - 1.0).ceil() * 2.0).clamp(0.0, 40.0) as f32;
-        if anvil && damage > 0.0 {
-            let at = Aabb::of_entity(position, SIZE, SIZE);
-            self.chunks.falls.struck.push(Struck { at, damage });
         }
     }
 }
