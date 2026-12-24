@@ -1,0 +1,37 @@
+{
+"ticks": 20,
+"blocks": [
+ {"at": [-1, 100, 959], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 960], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 961], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 962], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 963], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 964], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 965], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 966], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 967], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 960], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [1, 101, 960], "state": "minecraft:waxed_copper_bulb"},
+ {"at": [2, 101, 960], "state": "minecraft:comparator[facing=west]"},
+ {"at": [3, 101, 960], "state": "minecraft:redstone_wire"},
+ {"at": [1, 101, 964], "state": "minecraft:copper_bulb"}
+],
+"actions": [
+ {"tick": 0, "do": "use", "at": [0, 101, 960]},
+ {"tick": 4, "do": "use", "at": [0, 101, 960]},
+ {"tick": 8, "do": "use", "at": [0, 101, 960]},
+ {"tick": 12, "do": "use", "at": [0, 101, 960]},
+ {"tick": 2, "do": "set", "at": [0, 101, 964], "state": "minecraft:redstone_block"},
+ {"tick": 6, "do": "break", "at": [0, 101, 964]},
+ {"tick": 10, "do": "set", "at": [0, 101, 964], "state": "minecraft:redstone_block"},
+ {"tick": 14, "do": "set", "at": [5, 101, 964], "state": "minecraft:redstone_block"},
+ {"tick": 15, "do": "set", "at": [6, 101, 964], "state": "minecraft:waxed_exposed_copper_bulb"}
+],
+"watch": [
+ {"state": [1, 101, 960]},
+ {"output": [2, 101, 960]},
+ {"state": [3, 101, 960]},
+ {"state": [1, 101, 964]},
+ {"state": [6, 101, 964]}
+]
+}

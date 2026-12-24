@@ -7,6 +7,7 @@ Purpose: developer tasks, run with `cargo xtask <task>`.
 - `extract-data`: download the vanilla server jar, run the data generator, and copy what orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
 - `path-record --accept-eula`: ask the mobs of the vanilla server for the paths of `crates/orewyn/tests/path` ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla)).
 - `ai-record --accept-eula`: play the goal and brain cases of `crates/orewyn-shared/tests/ai` on vanilla's classes ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla-1)).
+- `food-record --accept-eula`: play the hunger, eating and healing cases of `crates/orewyn/tests/vanilla/food` on a vanilla player on each difficulty ([combat rules](../../../../../docs/adr/0220-pure-combat-rules.md)).
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
 - `docs [--check]`: generate `docs/reference/`.
 

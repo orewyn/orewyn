@@ -15,6 +15,7 @@ use orewyn_shared::world::Preset;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
 
+mod difficulty;
 mod preset;
 
 /// The `version` int of `level.dat`, the version of the level storage format.

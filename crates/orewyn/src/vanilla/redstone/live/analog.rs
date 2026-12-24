@@ -34,6 +34,10 @@ impl Analog {
             "beehive" | "bee_nest" => number("honey_level"),
             "respawn_anchor" => number("charges").saturating_mul(15) / 4,
             n if n.ends_with("_candle_cake") || n == "candle_cake" => 14,
+            n if n.ends_with("copper_bulb") => {
+                let lit = info.pairs().any(|(k, v)| k == "lit" && v == "true");
+                u8::from(lit) * 15
+            }
             _ => return Self::default(),
         };
         Self(Some(signal))

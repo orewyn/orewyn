@@ -57,7 +57,7 @@ impl Cue {
             Effect::Level {
                 event: END_PORTAL, ..
             } => return true,
-            Effect::Sound(s) | Effect::PlayerSound(s) => {
+            Effect::Sound(s) | Effect::Record(s) | Effect::PlayerSound(s) => {
                 (self.at, SOUND_RANGE * f64::from(s.volume.max(1.0)))
             }
             Effect::Level { .. } | Effect::Block { .. } => (self.pos.map(f64::from), EVENT_RANGE),
@@ -117,7 +117,7 @@ impl State {
         let [x, y, z] = cue.pos.map(|v| i64::from(v).cast_unsigned());
         let mut random = TickRandom::new(&[self.tick, x, y, z, nth]);
         match &mut cue.effect {
-            Effect::Sound(s) => *s = s.rolled(&mut random),
+            Effect::Sound(s) | Effect::Record(s) => *s = s.rolled(&mut random),
             Effect::PlayerSound(s) => {
                 *s = s.rolled(&mut random);
                 if let Some(&at) = cue.except.and_then(|e| here.get(&e)) {
@@ -131,15 +131,30 @@ impl State {
     /// A container's lid opens or closes, with `viewers` players who have it open now: the block
     /// events of each of its blocks and one sound between them.
     pub(crate) fn move_lid(&mut self, world: &str, at: &[Pos], viewers: usize, open: bool) {
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
         // Only the first and the last viewer move and sound the lid; the count follows each.
         let edge = viewers == usize::from(open);
         let param = u8::try_from(viewers).unwrap_or(u8::MAX);
+        // Each half of a double chest counts the players of every screen that shows it.
+        let counts: Vec<u32> = at
+            .iter()
+            .map(|&pos| u32::try_from(self.openers(world, pos)).unwrap_or(u32::MAX))
+            .collect();
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut sound = None;
-        for &pos in at {
+        for (&pos, &count) in at.iter().zip(&counts) {
+            if count == 0 {
+                chunks.live.openers.remove(&pos);
+            } else {
+                chunks.live.openers.insert(pos, count);
+            }
+            // A trapped chest tells its neighbours of each player.
+            if let Some(state) = chunks.state(pos) {
+                let mut editor = super::write::Editor::new(&mut *chunks, &mut *changed);
+                editor.live(state, |live, level| live.openers_changed(level, pos));
+            }
             let lid = chunks
                 .state(pos)
                 .and_then(|s| chunks.behaviour(s)?.lid(s, open));
@@ -168,5 +183,12 @@ impl State {
             }
             changed.cues.push(cue);
         }
+    }
+}
+
+impl crate::kernel::chunks::WorldChunks {
+    /// Whether the block at `pos` was opened as a container with a lid.
+    pub(crate) fn counts_openers(&self, pos: Pos) -> bool {
+        self.live.openers.contains_key(&pos)
     }
 }

@@ -3,6 +3,7 @@
 mod inputs;
 mod observer;
 mod receivers;
+mod signals;
 mod support;
 mod target;
 mod torch;

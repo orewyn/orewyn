@@ -2,7 +2,7 @@
 
 use crate::model::GameMode;
 
-use crate::kernel::combat::{Cause, Difficulty, PendingHit, Source, Stance};
+use crate::kernel::combat::{Cause, PendingHit, Source, Stance};
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, DamageCall, Datum};
@@ -46,6 +46,8 @@ pub(super) struct Blow {
     /// A critical hit, of the magic kind when true.
     pub critical: Option<bool>,
     pub stops_sprint: bool,
+    /// The swing that costs the attacker food; its sweep blows do not cost again.
+    pub exhausts: bool,
     /// The blows that follow when this one counts.
     pub sweep: Vec<Blow>,
 }
@@ -60,6 +62,7 @@ impl Blow {
             push: None,
             critical: None,
             stops_sprint: false,
+            exhausts: false,
             sweep: Vec::new(),
         }
     }
@@ -133,6 +136,8 @@ impl State {
             .unwrap_or_default();
         let equipment = self.equipment_of(blow.target);
         let tick = self.tick;
+        let world = self.members.get(&blow.target)?.clone();
+        let difficulty = self.difficulty_of(&world);
         let fighter = self.fighter(blow.target);
         fighter.living.equipment = equipment;
         fighter.living.traits.invulnerable =
@@ -144,10 +149,9 @@ impl State {
                 .raised
                 .map(|(since, _)| u32::try_from(tick - since).unwrap_or(u32::MAX)),
         };
-        // ponytail: every world is on normal; #198 adds the world setting.
         fighter
             .living
-            .prepare(&data, blow.source, blow.amount, &stance, Difficulty::Normal)
+            .prepare(&data, blow.source, blow.amount, &stance, difficulty)
     }
 
     /// The events of the blows that the last tick held back.

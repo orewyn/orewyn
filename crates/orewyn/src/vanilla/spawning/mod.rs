@@ -1,0 +1,119 @@
+//! `vanilla:spawning`: the natural spawn cycle of 26.4.1, as `NaturalSpawner` and
+//! `SpawnPlacements` run it: categories, caps, spawn costs, the lists of each biome, the
+//! rules for light and block, and despawning
+//! ([ADR i0207](../../../../../docs/adr/i0207-the-spawn-cycle.md)).
+//!
+//! `ponytail:` the spawn overrides of structures are not read (issue 683), the animals of
+//! generation do not appear (issue 682), no mob gets the random looks or gear of
+//! `finalizeSpawn` (the mob milestones), and the world is at normal difficulty with no
+//! thunder, as the kernel is.
+
+mod biomes;
+mod category;
+mod cycle;
+mod data;
+mod error;
+mod kinds;
+mod light;
+mod pick;
+mod place;
+mod rules;
+mod tally;
+#[cfg(test)]
+mod tests;
+
+use std::path::Path;
+use std::sync::Arc;
+
+use orewyn_shared::world::physics::Physics;
+use orewyn_shared::world::spawning::{Cycle, Fate, NewMob, SpawnView, Spawning, Watched};
+use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
+
+pub use category::Category;
+pub use error::SpawnDataError;
+
+use crate::vanilla::worldgen::math::java::d2i;
+use data::Data;
+
+/// The spawn cycle of vanilla.
+pub struct VanillaSpawning {
+    data: Data,
+    blocks: Arc<BlockRegistry>,
+    physics: Arc<dyn Physics>,
+}
+
+impl VanillaSpawning {
+    /// Reads `reports/spawn.json`, the biomes, dimension types and tags of the vanilla data
+    /// of one version, in `dir`. `physics` answers for the shapes of blocks.
+    ///
+    /// # Errors
+    ///
+    /// A file is missing, or does not hold what `cargo xtask extract-data` writes.
+    pub fn load(
+        dir: &Path,
+        blocks: Arc<BlockRegistry>,
+        biomes: &BiomeRegistry,
+        physics: Arc<dyn Physics>,
+    ) -> Result<Self, SpawnDataError> {
+        Ok(Self {
+            data: Data::load(dir, &blocks, biomes)?,
+            blocks,
+            physics,
+        })
+    }
+
+    /// The category of a type that spawns by itself, by its name without `minecraft:`.
+    #[must_use]
+    pub fn category(&self, kind: &str) -> Option<Category> {
+        self.data.kind(kind).map(|k| k.category)
+    }
+
+    /// The share of the cap that `chunks` spawnable chunks allow a category.
+    #[must_use]
+    pub fn cap(category: Category, chunks: usize) -> usize {
+        category.max() * chunks / cycle::CHUNKS_OF_ONE_PLAYER
+    }
+}
+
+impl Spawning for VanillaSpawning {
+    fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob> {
+        cycle::run(self, view, cycle)
+    }
+
+    fn idle_step(&self, view: &dyn SpawnView, kind: &str, position: [f64; 3]) -> u32 {
+        // `Monster.updateNoActionTime`: a monster in the light idles three times as fast.
+        let monster = self.category(kind) == Some(Category::Monster)
+            && !matches!(
+                kind,
+                "slime" | "magma_cube" | "ghast" | "phantom" | "shulker"
+            );
+        let pos = position.map(|c| d2i(c.floor()));
+        let (sky, block) = view.light(pos).unwrap_or((15, 0));
+        let raw = sky.saturating_sub(view.sky_darken()).max(block);
+        let ambient = self.data.light.dimension(view).ambient;
+        if monster && light::magic_light(raw, ambient) > 0.5 {
+            3
+        } else {
+            1
+        }
+    }
+
+    fn fate(&self, kind: &str, mob: &Watched) -> Fate {
+        let Some(kind) = self.data.kind(kind) else {
+            return Fate::Stays;
+        };
+        let removable = kind.traits.removable(mob.age);
+        let distance = f64::from(kind.category.despawn_distance());
+        let near = f64::from(category::NO_DESPAWN_DISTANCE);
+        let at_once = mob.distance_sq > distance * distance;
+        let by_chance =
+            mob.idle > 600 && mob.roll.is_multiple_of(800) && mob.distance_sq > near * near;
+        if removable && (at_once || by_chance) {
+            Fate::Gone
+        } else if mob.distance_sq < near * near {
+            Fate::Near
+        } else {
+            Fate::Stays
+        }
+    }
+}

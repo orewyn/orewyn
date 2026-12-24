@@ -50,6 +50,25 @@ fn button_box(i: &Info) -> TouchBox {
 }
 
 impl Redstone {
+    /// A player uses the block (`useWithoutItem`). `facing` is where the player looks. False if
+    /// nothing happened.
+    pub fn use_block<H: Host>(&self, h: &mut H, pos: BlockPos, facing: Direction) -> bool {
+        let state = h.state(pos);
+        match self.table.info(state).kind {
+            Kind::Wire => self.toggle_wire(h, pos, state),
+            Kind::Repeater => self.cycle_repeater(h, pos, state),
+            Kind::Comparator => self.toggle_comparator(h, pos, state),
+            Kind::Lever => self.pull_lever(h, pos, state),
+            Kind::Button { .. } => self.press_button(h, pos, state),
+            Kind::Door { by_hand } | Kind::Trapdoor { by_hand } if by_hand => {
+                self.toggle_open(h, pos, state)
+            }
+            Kind::Gate => self.toggle_gate(h, pos, state, facing),
+            Kind::NoteBlock => self.tune(h, pos, state),
+            _ => false,
+        }
+    }
+
     /// The notifications of a lever or button: around itself and around its support.
     pub(crate) fn notify_attached<H: Host>(h: &mut H, pos: BlockPos, i: &Info) {
         h.update_neighbors(pos, i.block);

@@ -47,6 +47,15 @@ pub(crate) fn live(config: &Config) -> crate::model::LiveSettings {
 /// The rules of players that the config sets.
 pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings {
     crate::kernel::PlayerSettings {
+        difficulties: config
+            .worlds
+            .worlds
+            .iter()
+            .filter_map(|w| {
+                let difficulty = crate::model::Difficulty::parse(w.difficulty.as_deref()?)?;
+                Some((w.id.clone(), difficulty))
+            })
+            .collect(),
         game_modes: config
             .worlds
             .worlds
