@@ -132,7 +132,7 @@ A ticket keeps chunks loaded and ticking with no player near them. `/forceload` 
 | Forced | 2 | 1 | The chunk itself |
 | Portal | 3 | 2 | 1 |
 
-Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet, as there are no projectiles.
+Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet ([#640](https://github.com/orewyn/orewyn/issues/640)).
 
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 
