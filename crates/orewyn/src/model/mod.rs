@@ -59,6 +59,7 @@ pub mod statistics;
 mod status;
 mod status_effect;
 mod tab;
+mod testing;
 mod text;
 pub mod tickets;
 pub mod time;
@@ -128,6 +129,10 @@ pub use status_effect::{
     Operation,
 };
 pub use tab::{TabEntry, TabListing};
+pub use testing::{
+    TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
+    TestRotation,
+};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
@@ -135,5 +140,5 @@ pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
 pub use weather::WeatherShown;
-pub use world::{PlayerCommand, WorldInfo};
-pub use world_set::WorldSet;
+pub use world::PlayerCommand;
+pub use world_set::{WorldInfo, WorldSet};
