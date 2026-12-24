@@ -38,11 +38,23 @@ impl Default for Rule {
     }
 }
 
+impl Rule {
+    fn sight(&self, viewer: Uuid) -> Sight {
+        *self.viewers.get(&viewer).unwrap_or(&self.everyone)
+    }
+}
+
 /// The rules of each plugin. A viewer sees the least that any of them allows.
 #[derive(Debug, Default)]
 struct Rules(BTreeMap<String, BTreeMap<Subject, Rule>>);
 
 impl Rules {
+    /// What `viewer` sees of `subject`, by the rules as they stand.
+    fn sight(&self, viewer: Uuid, subject: &Subject) -> Sight {
+        let rules = self.0.values().filter_map(|s| s.get(subject));
+        rules.map(|r| r.sight(viewer)).max().unwrap_or(Sight::Shown)
+    }
+
     /// Sets what `viewer`, or everyone, sees of `subject`; `false` when the plugin has no
     /// room for another subject.
     fn set(&mut self, plugin: &str, viewer: Option<Uuid>, subject: &Subject, sight: Sight) -> bool {
@@ -144,7 +156,7 @@ impl State {
                     continue;
                 };
                 for viewer in players.iter().filter(|p| p.entity != entity) {
-                    let sight = *rule.viewers.get(&viewer.uuid).unwrap_or(&rule.everyone);
+                    let sight = rule.sight(viewer.uuid);
                     if sight != Sight::Shown {
                         let worst = unseen.entry((viewer.entity, entity)).or_insert(sight);
                         *worst = sight.max(*worst);
@@ -176,6 +188,23 @@ impl State {
         }
     }
 
+    /// The players that `/list` and the command suggestions of `viewer` name: all but those
+    /// unlisted for it. The console, `None`, is told of everyone. It reads the rules and not
+    /// the last tracking pass, so that one who just joined is not named.
+    pub(crate) fn named_players(&self, viewer: Option<EntityId>) -> impl Iterator<Item = EntityId> {
+        let mut players = self.players.iter();
+        let viewer = players.find(|(_, e)| Some(**e) == viewer);
+        let viewer = viewer.map(|(uuid, _)| *uuid);
+        let rules = &self.tracking.hidden.rules;
+        let named = move |target: Uuid| {
+            viewer.is_none_or(|v| {
+                v == target || rules.sight(v, &Subject::Player(target)) != Sight::Unlisted
+            })
+        };
+        let all = self.players.iter();
+        all.filter(move |(uuid, _)| named(**uuid)).map(|(_, e)| *e)
+    }
+
     /// Whether `listener` sees the player or NPC that a sound follows.
     pub(crate) fn sees_entity(&self, listener: EntityId, source: EntityId) -> bool {
         !self.tracking.hidden.hides(listener, source)
@@ -193,42 +222,4 @@ impl State {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sight(rules: &Rules, viewer: Uuid, subject: &Subject) -> Option<Sight> {
-        let of = rules.0.values().filter_map(|s| s.get(subject));
-        of.map(|r| *r.viewers.get(&viewer).unwrap_or(&r.everyone))
-            .max()
-    }
-
-    #[test]
-    fn a_viewer_differs_from_everyone_until_everyone_is_set_again() {
-        let (ann, bob) = (Uuid::from_u128(1), Uuid::from_u128(2));
-        let who = Subject::Player(Uuid::from_u128(3));
-        let mut rules = Rules::default();
-        rules.set("a", None, &who, Sight::Hidden);
-        rules.set("a", Some(ann), &who, Sight::Shown);
-        assert_eq!(sight(&rules, ann, &who), Some(Sight::Shown));
-        assert_eq!(sight(&rules, bob, &who), Some(Sight::Hidden));
-        rules.set("b", Some(ann), &who, Sight::Unlisted);
-        assert_eq!(sight(&rules, ann, &who), Some(Sight::Unlisted));
-        rules.set("b", Some(ann), &who, Sight::Shown);
-        rules.set("a", None, &who, Sight::Shown);
-        assert_eq!(sight(&rules, bob, &who), None);
-    }
-
-    #[test]
-    fn a_plugin_hides_a_bounded_number() {
-        let mut rules = Rules::default();
-        let entity = |number| Subject::Entity {
-            world: String::new(),
-            number,
-        };
-        for n in 0..u32::try_from(MAX_SUBJECTS).unwrap_or(0) {
-            assert!(rules.set("a", None, &entity(n), Sight::Hidden));
-        }
-        assert!(!rules.set("a", None, &entity(u32::MAX), Sight::Hidden));
-        assert!(rules.set("a", None, &entity(0), Sight::Unlisted));
-    }
-}
+mod tests;
