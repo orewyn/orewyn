@@ -12,8 +12,8 @@ Issue [#525](https://github.com/orewyn/orewyn/issues/525) asks that a plugin att
 - These values have no versions and no migration hooks, unlike components: a plugin that changes their shape reads the old one and writes the new one. A component row is memory of a running plugin; these are saved data of a chunk or an item.
 - A chunk and its blocks keep their values in the chunk model, saved in Anvil and Slime under the chunk key `orewyn:data`. Vanilla ignores the key and drops it when it saves the chunk; its own data is untouched. Polar has no place for them and the converter reports the loss.
 - A block loses its values when it becomes another block, whoever changed it, a piston included. A change of its state keeps them. A placed block takes no values from its item.
-- `host:data/read` and `host:data/write` reach loaded chunks. A write applies after the calls of the tick. A plugin changes its own keys, and another plugin's key only when its owner shared it; it never removes or shares it.
-- A chunk or a block holds at most 32 KiB, a chunk with its blocks 1 MiB, and a plugin writes at most 4096 values and 4 MiB in a tick.
+- `host:data/read` and `host:data/write` reach loaded chunks. A write applies after the calls of the tick, where ownership is checked again. A plugin changes its own keys, and another plugin's key only when its owner shared it; it never removes or shares it.
+- A chunk or a block holds at most 32 KiB, a chunk with its blocks 1 MiB, a value nests at most 64 lists and groups, and a plugin writes at most 4096 values and 4 MiB in a tick.
 - An item keeps its values in `minecraft:custom_data` under `orewyn:data`, so they travel with it and take part in stacking. The SDK writes them; the host adds no call. They are not protected between plugins: a plugin that may write inventories may replace any item.
 
 ## Consequences

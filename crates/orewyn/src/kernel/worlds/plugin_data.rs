@@ -1,9 +1,11 @@
 //! `host:data`: what plugins store on chunks and blocks
 //! ([ADR i0800](../../../../docs/adr/i0800-data-that-plugins-store.md)).
 
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data::{self, MAX_CHUNK};
-use orewyn_shared::world::tag::{Tag, binary};
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos};
 
 use super::{Op, Sender, Worlds, lock_err};
@@ -19,10 +21,20 @@ pub struct DataWrite {
     pub world: String,
     /// The chunk or the block.
     pub owner: DataOwner,
+    /// The plugin that asks.
+    pub plugin: String,
     /// The key.
     pub key: String,
-    /// The stored entry; `None` removes the key.
-    pub value: Option<Tag>,
+    /// The entry as asked; empty removes the key.
+    pub entry: Vec<u8>,
+}
+
+/// The writes of this tick as they will leave things: what each written chunk holds, and
+/// what each plugin has used of its limits.
+#[derive(Debug, Default)]
+pub(super) struct Waiting {
+    chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
+    used: BTreeMap<String, (usize, usize)>,
 }
 
 /// What holds values: a chunk, or one of its blocks.
@@ -96,61 +108,43 @@ impl Worlds {
         entry: &[u8],
     ) -> Result<(), String> {
         let world = self.known(world)?;
-        let (mut now, others) = {
+        let chunk = {
             let chunks = self.chunks.read().map_err(|_| lock_err())?;
             let chunk = chunks.get(&world).and_then(|w| w.get(&owner.chunk));
-            let chunk = chunk.ok_or("the chunk is not loaded")?;
-            owner.check(chunk)?;
-            let others: usize = chunk
-                .data
-                .iter()
-                .filter(|(block, _)| **block != owner.block)
-                .map(|(_, bytes)| bytes.len())
-                .sum();
-            let now = chunk.data.get(&owner.block).cloned().unwrap_or_default();
-            (now, others)
+            Arc::clone(chunk.ok_or("the chunk is not loaded")?)
         };
+        owner.check(&chunk)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let (mut writes, mut bytes) = (0, entry.len());
-        // The writes of this tick that wait, so that they count and their sharing holds.
-        // ponytail: a walk over the queue for each write; index it by owner when it shows.
-        for (who, op) in &q.ops {
-            let Op::Data(waiting) = op else {
-                continue;
-            };
-            if who.0 == by.plugin {
-                writes += 1;
-                bytes += waiting.value.as_ref().map_or(0, size);
-            }
-            if waiting.world == world && waiting.owner == owner {
-                now = plugin_data::with(&now, &waiting.key, waiting.value.clone())?;
-            }
-        }
-        if writes >= MAX_WRITES || bytes > MAX_BYTES {
+        let waiting = &mut q.data;
+        let (writes, bytes) = waiting.used.get(by.plugin).copied().unwrap_or_default();
+        if writes >= MAX_WRITES || bytes + entry.len() > MAX_BYTES {
             return Err(format!(
                 "a plugin writes at most {MAX_WRITES} values and {MAX_BYTES} bytes in one tick"
             ));
         }
-        let value = plugin_data::checked(&now, by.plugin, key, entry)?;
-        if others + plugin_data::with(&now, key, value.clone())?.len() > MAX_CHUNK {
+        let owners = waiting
+            .chunks
+            .entry((world.clone(), owner.chunk))
+            .or_insert_with(|| chunk.data.clone());
+        let now = owners.get(&owner.block).map_or(&[][..], Vec::as_slice);
+        let value = plugin_data::checked(now, by.plugin, key, entry)?;
+        let next = plugin_data::with(now, key, value)?;
+        // ponytail: adds up the blocks of the chunk for each write; keep the sum when it shows.
+        let others = owners.values().map(Vec::len).sum::<usize>() - now.len();
+        if others + next.len() > MAX_CHUNK {
             return Err(format!("a chunk holds at most {MAX_CHUNK} bytes"));
         }
-        let key = key.to_owned();
+        owners.insert(owner.block, next);
+        let used = (writes + 1, bytes + entry.len());
+        waiting.used.insert(by.plugin.to_owned(), used);
         let write = DataWrite {
             world,
             owner,
-            key,
-            value,
+            plugin: by.plugin.to_owned(),
+            key: key.to_owned(),
+            entry: entry.to_vec(),
         };
         Self::push_locked(&mut q, by, Op::Data(write));
         Ok(())
-    }
-}
-
-/// The bytes that a waiting value takes.
-fn size(value: &Tag) -> usize {
-    match value {
-        Tag::Compound(c) => binary::write(c).len(),
-        _ => 0,
     }
 }

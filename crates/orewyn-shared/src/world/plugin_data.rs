@@ -1,7 +1,7 @@
 //! The rules of the values that plugins store: whose key it is, who may change it and how much
 //! an owner holds ([ADR i0800](../../../../docs/adr/i0800-data-that-plugins-store.md)).
 
-use crate::world::prelude::{String, ToOwned, Vec};
+use crate::world::prelude::{Box, String, ToOwned, Vec};
 use crate::world::tag::{Compound, Tag, binary};
 use alloc::format;
 
@@ -9,6 +9,9 @@ use alloc::format;
 pub const MAX_OWNER: usize = 32 << 10;
 /// The most bytes that a chunk holds, its blocks included.
 pub const MAX_CHUNK: usize = 1 << 20;
+/// The most lists and groups inside one another in a value. Storage wraps a value in a few
+/// more, and a chunk that is nested too deep cannot be read back.
+pub const MAX_DEPTH: usize = 64;
 /// The most bytes of a key.
 const MAX_KEY: usize = 256;
 
@@ -30,6 +33,15 @@ fn entry(value: Tag, shared: bool) -> Tag {
 
 fn is_shared(entry: &Tag) -> bool {
     matches!(entry, Tag::Compound(e) if e.get("s") == Some(&Tag::Byte(1)))
+}
+
+fn fits(value: &Tag, left: usize) -> bool {
+    let mut inside: Box<dyn Iterator<Item = &Tag>> = match value {
+        Tag::List(items) => Box::new(items.iter()),
+        Tag::Compound(fields) => Box::new(fields.values()),
+        _ => return true,
+    };
+    left > 0 && inside.all(|v| fits(v, left - 1))
 }
 
 /// What `plugin` stores when it asks to set `key` of an owner that holds `current` to
@@ -56,6 +68,9 @@ pub fn checked(
         let asked = decode(asked)?;
         let value = asked.get("v").cloned();
         let value = value.ok_or("an entry holds its value in `v`")?;
+        if !fits(&value, MAX_DEPTH) {
+            return Err(format!("a value nests at most {MAX_DEPTH} deep"));
+        }
         Some((value, asked.get("s") == Some(&Tag::Byte(1))))
     };
     if owner == plugin {
@@ -124,6 +139,19 @@ mod tests {
         let changed = set(&kept, "a:two", "a:one/x", &asked(2, false));
         assert_eq!(changed, set(&[], "a:one", "a:one/x", &asked(2, true)));
         assert!(set(&kept, "a:two", "a:one/x", &[]).is_err());
+    }
+
+    #[test]
+    fn a_value_that_storage_could_not_read_back_is_refused() {
+        let mut deep = Tag::Byte(0);
+        for _ in 0..=MAX_DEPTH {
+            deep = Tag::List(Vec::from([deep]));
+        }
+        let bytes = match entry(deep, false) {
+            Tag::Compound(c) => binary::write(&c),
+            _ => Vec::new(),
+        };
+        assert!(checked(&[], "a:one", "a:one/x", &bytes).is_err());
     }
 
     #[test]

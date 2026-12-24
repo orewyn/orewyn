@@ -244,7 +244,7 @@ let key = Item::new("tripwire_hook").with_data("acme:kit/door", 7);
 assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 ```
 
-`chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write`, a loaded chunk and apply at the end of the tick. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a chunk or a block, 1 MiB for a chunk with its blocks.
+`chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write`, a loaded chunk and apply at the end of the tick. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a chunk or a block, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
 

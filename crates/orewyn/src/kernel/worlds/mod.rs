@@ -56,6 +56,7 @@ struct Queue {
     npcs: std::collections::BTreeSet<NpcKey>,
     /// The entities that each plugin has or asked for, with their types.
     entities: BTreeMap<EntityKey, String>,
+    data: plugin_data::Waiting,
     /// The sound calls of this tick: by plugin copy and player.
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
