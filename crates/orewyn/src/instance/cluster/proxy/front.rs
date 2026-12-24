@@ -110,6 +110,9 @@ impl GameEdge {
                     spawn: w.spawn,
                 })
                 .collect(),
+            // ponytail: the view does not say which worlds are hardcore, so a proxied
+            // client has no hardcore hearts. Upgrade path: add it to the view.
+            hardcore: std::collections::BTreeSet::new(),
         };
         let parts = Parts {
             link: self.link.clone(),

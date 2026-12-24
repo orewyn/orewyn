@@ -76,6 +76,7 @@ mod game_rules;
 mod gate;
 mod gestures;
 mod growth;
+mod hardcore;
 mod harness;
 mod hoppers;
 mod host;

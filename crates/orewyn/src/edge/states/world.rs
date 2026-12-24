@@ -70,7 +70,9 @@ pub(crate) async fn join(
         .collect::<Result<Vec<_>, _>>()?;
     io.send(&Login {
         player_id: entity_id,
-        hardcore: false,
+        // ponytail: the hearts follow the world of the join; a world change does not
+        // resend them. Vanilla's flag is one for the whole server.
+        hardcore: ctx.settings.worlds.hardcore.contains(&first.id),
         levels: PrefixedVec::new(names).map_err(|_| setup(&"levels"))?,
         max_players: VarInt(
             i32::try_from(ctx.settings.access.live().max_players()).unwrap_or(i32::MAX),

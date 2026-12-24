@@ -50,6 +50,7 @@ fn worlds(n: usize) -> WorldSet {
         })
         .collect();
     WorldSet {
+        hardcore: BTreeSet::new(),
         default: "bench:w000".to_owned(),
         max: 256,
         worlds,
