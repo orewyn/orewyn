@@ -118,7 +118,11 @@ impl State {
                 near.map(|(e, _)| *e).collect()
             };
             for player in listeners {
-                if cue.except != Some(player) {
+                // Nobody hears, or sees break, what a player that they do not see does.
+                let unseen = cue
+                    .except
+                    .is_some_and(|actor| !self.sees_entity(player, actor));
+                if cue.except != Some(player) && !unseen {
                     let effect = WorldEffect {
                         pos: cue.pos,
                         at: cue.at,

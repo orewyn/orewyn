@@ -4,14 +4,15 @@ use std::path::Path;
 
 use crate::model::item::{Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes};
 use anyhow::Context as _;
+use serde_json::Value;
 
 use super::book::Groups;
 use super::edits::Changes;
 use super::recipes::Reader;
 use super::{Tags, json};
 
-/// The folders of recipes that are not read, with the milestone that builds each.
-const LATER_FOLDERS: [(&str, &str); 1] = [("brewing", "0.5.0")];
+/// The folder of the recipes of the brewing stand, the one folder of recipes.
+const BREWING: &str = "brewing";
 
 /// What a reader has read so far.
 #[derive(Default)]
@@ -44,10 +45,9 @@ pub(super) fn recipes(
         .map(|e| Ok(e?.path()))
         .collect::<anyhow::Result<Vec<_>>>()?;
     for folder in files.iter().filter(|f| f.is_dir()) {
-        let name = folder.file_name().and_then(|n| n.to_str());
         anyhow::ensure!(
-            LATER_FOLDERS.iter().any(|(later, _)| name == Some(later)),
-            "{}: a folder of recipes that is neither read nor listed",
+            folder.file_name().is_some_and(|n| n == BREWING),
+            "{}: a folder of recipes that is not read",
             folder.display()
         );
     }
@@ -60,11 +60,19 @@ pub(super) fn recipes(
         format,
     };
     let mut built = Built::default();
-    for file in files {
+    let brewing = dir.join(BREWING);
+    let mut mixes = std::fs::read_dir(&brewing)
+        .with_context(|| format!("reading {}", brewing.display()))?
+        .map(|e| Ok(e?.path()))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    mixes.sort();
+    for file in files.into_iter().chain(mixes) {
         let name = file
-            .file_stem()
-            .and_then(|n| n.to_str())
-            .unwrap_or_default();
+            .strip_prefix(&dir)
+            .unwrap_or(&file)
+            .with_extension("")
+            .to_string_lossy()
+            .into_owned();
         let id = format!("minecraft:{name}");
         if changes.removed.contains(&id) || changes.added.contains_key(&id) {
             continue;
@@ -75,6 +83,9 @@ pub(super) fn recipes(
             .add(&mut built, &id, &recipe, false)
             .with_context(what)?;
     }
+    let inputs = tags.expand(&Value::from("#minecraft:brewing_potion_inputs"))?;
+    let inputs = inputs.iter().filter_map(|n| Some(items.get(n)?.id));
+    built.recipes.brewing.accept_inputs(inputs);
     for (id, recipe) in &changes.added {
         reader
             .add(&mut built, id, recipe, true)

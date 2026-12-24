@@ -86,8 +86,14 @@ impl State {
             return;
         };
         let world = entity.world.clone();
+        if shot.rocket.is_some() {
+            return self.step_rocket(id, &world, shot);
+        }
         if shot.returns() {
             return self.step_return(id, &world, shot);
+        }
+        if shot.kind == Thrown::WindCharge && self.wind_charge_lost(id, &world, &shot) {
+            return;
         }
         if shot.flight.stuck {
             return self.step_stuck(id, &world, shot);
@@ -123,6 +129,9 @@ impl State {
                 }
             };
             match (shot.arrow.is_some(), target) {
+                (false, _) if shot.kind == Thrown::WindCharge => {
+                    return self.wind_charge_hit(id, &shot, hit, target);
+                }
                 (false, _) => return self.hit(id, &shot, before, target),
                 (true, Some(target)) => return self.arrow_hit(id, shot, target),
                 (true, None) => self.arrow_stuck(&world, &mut shot),
@@ -137,7 +146,7 @@ impl State {
     }
 
     /// What the block that a shot hit does, and counts for who shot it.
-    fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
+    pub(super) fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
         self.shatter_pot(world, struck.block);
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning) {
             self.light_campfire(world, struck.block);
@@ -180,7 +189,7 @@ impl State {
     }
 
     /// Whether the thrower is still in the way that the thing is about to fly.
-    fn near_owner(&self, world: &str, shot: &Shot) -> bool {
+    pub(super) fn near_owner(&self, world: &str, shot: &Shot) -> bool {
         let owner = shot.owner.and_then(|o| self.player_box(world, o));
         let way = shot
             .flight
@@ -191,7 +200,7 @@ impl State {
     }
 
     /// The players and mobs that a thing can hit, with their boxes.
-    fn in_the_way(&self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
+    pub(super) fn in_the_way(&self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
         let players = self.players.values().filter_map(|&p| {
             let own = shot.owner == Some(p) && !shot.left_owner;
             if own || shot.has_passed(p) {

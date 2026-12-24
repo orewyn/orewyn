@@ -35,18 +35,20 @@ impl State {
     }
 
     /// What follows a block entity that was written: the viewers of the chunk and of an open
-    /// screen see it, and a furnace or campfire goes on with the new contents.
+    /// screen see it, and a furnace, brewing stand or campfire goes on with the new contents.
     pub(crate) fn block_entity_written(&mut self, world: &str, pos: Pos) {
         self.blocks
             .entities
             .entry(world.to_owned())
             .or_default()
             .insert(pos);
-        // A furnace that ran goes on with the new contents, not the old.
-        if matches!(self.container_at(world, pos), Some((Kind::Furnace(_), _))) {
+        // A furnace or brewing stand that ran goes on with the new contents, not the old.
+        if let Some((kind @ (Kind::Furnace(_) | Kind::Brewing), _)) = self.container_at(world, pos)
+        {
             self.inventories.furnaces.forget(world, pos);
+            self.inventories.stands.forget(world, pos);
             let data = self.read_container(world, pos);
-            self.wake_furnace(world, pos, &data);
+            self.put_contents(world, pos, kind, &data);
         }
         // So does a campfire.
         if matches!(self.container_at(world, pos), Some((Kind::Campfire, _))) {

@@ -149,7 +149,7 @@ impl Board<'_> {
             if left.is_none() {
                 return;
             }
-            fill(&mut slots, &order, &mut left);
+            fill(&mut slots, &order, &mut left, self.recipes);
             if left.is_some() {
                 self.charted.truncate(new_maps);
                 return;
