@@ -6,7 +6,9 @@
 
 use super::block_data;
 use orewyn_model::item::{ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable};
-use orewyn_protocol::{Encode, Nbt, NbtCompound, NbtList};
+use orewyn_protocol::{Encode, Nbt, NbtCompound};
+
+pub(crate) use slots::{read_slots, write_slots};
 
 const DAMAGE: &str = "minecraft:damage";
 
@@ -72,36 +74,11 @@ pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
     c
 }
 
-/// The stacks of a list whose entries have a `Slot`.
-pub(crate) fn read_slots(table: &ItemTable, list: Option<&Nbt>) -> Vec<(u8, ItemStack)> {
-    let Some(Nbt::List(list)) = list else {
-        return Vec::new();
-    };
-    list.items()
-        .iter()
-        .filter_map(Nbt::as_compound)
-        .filter_map(|c| {
-            let slot = u8::try_from(int(c.get("Slot"))?).ok()?;
-            Some((slot, read_stack(table, c)?))
-        })
-        .collect()
-}
-
-/// The list of stacks with their slots.
-pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) -> Nbt {
-    let entries = items
-        .map(|(slot, stack)| {
-            let c = write_stack(stack).with("Slot", Nbt::Byte(slot.cast_signed()));
-            Nbt::Compound(c)
-        })
-        .collect();
-    // All entries are compounds, so the list is never mixed.
-    Nbt::List(NbtList::new(entries).unwrap_or_default())
-}
-
+mod components;
 mod cooking;
 mod held;
 mod loot;
+mod slots;
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -146,17 +123,8 @@ impl ContainerFormat for VanillaContainers {
         Ok(out)
     }
 
-    fn check_components(&self, components: &[u8]) -> Result<(), String> {
-        if components.is_empty() {
-            return Ok(());
-        }
-        let mut input = components;
-        NbtCompound::decode_stored(&mut input).map_err(|e| format!("an item's components: {e}"))?;
-        if input.is_empty() {
-            Ok(())
-        } else {
-            Err("bytes follow an item's components".to_owned())
-        }
+    fn check_components(&self, bytes: &[u8]) -> Result<(), String> {
+        components::check(bytes)
     }
 
     fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String> {
