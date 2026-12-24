@@ -17,6 +17,7 @@ impl Redstone {
                 | Kind::Button { wooden: true, .. }
                 | Kind::Tripwire
                 | Kind::DetectorRail
+                | Kind::BigDripleaf
         )
     }
 
@@ -51,8 +52,8 @@ impl Redstone {
         }
     }
 
-    /// `entityInside`: an entity touches the plate, button, tripwire or detector rail at
-    /// `pos`.
+    /// `entityInside`: an entity touches the plate, button, tripwire, detector rail or big
+    /// dripleaf at `pos`.
     pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         match self.table.info(state).kind {
@@ -60,6 +61,7 @@ impl Redstone {
             Kind::Button { .. } => self.button_entered(h, pos, state),
             Kind::Tripwire => self.tripwire_entered(h, pos, state),
             Kind::DetectorRail => self.detector_entered(h, pos, state),
+            Kind::BigDripleaf => self.dripleaf_entered(h, pos, state),
             _ => {}
         }
     }

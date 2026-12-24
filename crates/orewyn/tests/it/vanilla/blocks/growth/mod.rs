@@ -115,7 +115,14 @@ impl Flat {
             .flat_map(|seed| {
                 let r = self.random_tick(pos, seed);
                 let changes = r.changes.into_iter().flat_map(|c| c.blocks);
-                r.blocks.into_iter().chain(changes).collect::<Vec<_>>()
+                // A block that decays leaves air.
+                let air = state("air");
+                let decays = r.decays.into_iter().map(move |p| (p, air));
+                r.blocks
+                    .into_iter()
+                    .chain(changes)
+                    .chain(decays)
+                    .collect::<Vec<_>>()
             })
             .filter_map(|(p, s)| (p == to).then_some(s))
             .collect()

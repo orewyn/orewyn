@@ -129,6 +129,11 @@ impl BlendingData {
         }
     }
 
+    /// The heights as `blending_data` saves them, `f32::MAX` where none is computed.
+    pub(super) fn saved_heights(&self) -> &[f32] {
+        &self.heights
+    }
+
     pub(super) fn height(&self, x: i32, z: i32) -> Option<f32> {
         let height = self.heights[Self::column(x, z)?];
         (height < f32::MAX).then_some(height)

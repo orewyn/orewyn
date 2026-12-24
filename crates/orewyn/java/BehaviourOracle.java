@@ -223,6 +223,13 @@ public final class BehaviourOracle {
                     level.addFreshEntity(stand);
                 }
             }
+            case "land" -> {
+                // Falling, so that its first tick puts it on the ground.
+                Entity stand = EntityTypes.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
+                stand.setPos(at.getX() + 0.5, at.getY() + 0.9375, at.getZ() + 0.5);
+                stand.setDeltaMovement(0, -0.1, 0);
+                level.addFreshEntity(stand);
+            }
             case "cart" -> {
                 Entity cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
                 cart.setPos(at.getX() + 0.5, at.getY() + 0.0625, at.getZ() + 0.5);

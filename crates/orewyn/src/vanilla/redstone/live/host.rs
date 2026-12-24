@@ -155,6 +155,7 @@ impl Host for LevelHost<'_> {
             Entities::Living => Pressing::Living,
             Entities::Arrows => Pressing::Arrows,
             Entities::Minecarts => Pressing::Minecarts,
+            Entities::Standing => Pressing::Standing,
         };
         self.level.entities_on(side_of(pos), area, kind)
     }

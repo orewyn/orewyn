@@ -50,6 +50,8 @@ pub(super) struct Rest {
     attributes: Vec<Effect>,
     /// The chance that a point of wear of anything but armour is left out.
     spared: Option<(Linear, Linear)>,
+    /// The same for armour.
+    spared_armor: Option<(Linear, Linear)>,
     /// The durability that each experience point repairs.
     repair: Option<f32>,
     binds: bool,
@@ -79,10 +81,13 @@ impl EnchantmentValues {
         effects.map(|e| e.on(on.level, slot)).collect()
     }
 
-    /// The chance that one enchantment spares a tool a point of wear.
+    /// The chance that one enchantment spares an item a point of wear; `armor` says that
+    /// the item is a piece of armour.
     #[must_use]
-    pub fn spare_chance(&self, on: Enchantment) -> f32 {
-        let spared = self.rest(on).and_then(|r| r.spared);
+    pub fn spare_chance(&self, on: Enchantment, armor: bool) -> f32 {
+        let spared = self
+            .rest(on)
+            .and_then(|r| if armor { r.spared_armor } else { r.spared });
         spared.map_or(0.0, |(part, of)| {
             let of = of.at(on.level);
             if of > 0.0 {
@@ -163,15 +168,17 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
     for effect in attributes.into_iter().flatten() {
         rest.attributes.extend(attribute(path, effect)?);
     }
-    // The last entry is the one for everything but armour.
+    // The first entry is the one for armour, the last the one for everything else.
     let wear = effects["minecraft:item_damage"].as_array();
-    if let Some(wear) = wear.and_then(|w| w.last()) {
-        let chance = &wear["effect"]["chance"];
-        rest.spared = Some((
+    let spared = |entry: &Value| -> Result<_, DataError> {
+        let chance = &entry["effect"]["chance"];
+        Ok((
             super::parse::linear(path, &chance["numerator"])?,
             super::parse::linear(path, &chance["denominator"])?,
-        ));
-    }
+        ))
+    };
+    rest.spared_armor = wear.and_then(|w| w.first()).map(spared).transpose()?;
+    rest.spared = wear.and_then(|w| w.last()).map(spared).transpose()?;
     let repair = &effects["minecraft:repair_with_xp"][0];
     if !repair.is_null() {
         rest.repair = Some(number(path, &repair["effect"]["factor"])?);

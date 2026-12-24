@@ -232,6 +232,8 @@ public final class BehaviourReport {
         return out.append(named("block.bell.use", SoundEvents.BELL_BLOCK))
             .append(named("block.copper_bulb.turn_on", SoundEvents.COPPER_BULB_TURN_ON))
             .append(named("block.copper_bulb.turn_off", SoundEvents.COPPER_BULB_TURN_OFF))
+            .append(named("block.big_dripleaf.tilt_down", SoundEvents.BIG_DRIPLEAF_TILT_DOWN))
+            .append(named("block.big_dripleaf.tilt_up", SoundEvents.BIG_DRIPLEAF_TILT_UP))
             .append(displaySounds())
             .append(",\"id.note_block\":").append(BuiltInRegistries.BLOCK.getId(Blocks.NOTE_BLOCK))
             .append(",\"id.bell\":").append(BuiltInRegistries.BLOCK.getId(Blocks.BELL))

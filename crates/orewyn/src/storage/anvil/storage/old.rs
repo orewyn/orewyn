@@ -23,9 +23,7 @@ impl Open {
     }
 
     /// The chunk at `pos` if it holds `blending_data` once it is upgraded, as every chunk
-    /// that an older version generated does, and is generated whole.
-    // ponytail: vanilla also blends with chunks that stopped at `noise_biomes` or later,
-    // whose terrain it keeps; orewyn generates those again. Upgrade path: keep it too.
+    /// that an older version generated does, and has terrain, with or without features.
     pub(super) fn old_chunk(
         &mut self,
         upgrade: Option<&Upgrade>,
@@ -38,10 +36,15 @@ impl Open {
         let Some(chunk) = source.load(pos)? else {
             return Ok(None);
         };
-        if chunk.status < Status::Features {
+        if chunk.status < Status::Carvers {
             return Ok(None);
         }
         let (min_section, max_section) = sections(&data, chunk.dimension)?;
+        // Generation replaces what storage does not model of a half-made chunk, so the
+        // save puts the blending data back.
+        if chunk.status < Status::Features {
+            self.blending.keep_data(pos, data.clone());
+        }
         Ok(Some(OldChunk {
             chunk,
             min_section,

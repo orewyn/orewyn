@@ -11,6 +11,7 @@ mod decorated;
 mod entities;
 mod find;
 mod generate;
+mod half_made;
 mod locate;
 mod memo;
 mod order;
