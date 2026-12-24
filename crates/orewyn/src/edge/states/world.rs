@@ -13,7 +13,7 @@ use crate::protocol::generated::types::{
 use crate::protocol::{Identifier, Position, PrefixedVec, RestBytes, VarInt, marker};
 
 mod text;
-pub(crate) use text::{component, translatable};
+pub(crate) use text::{component, node, translatable};
 
 use super::dimension::dimension_type;
 use crate::edge::context::{Auth, EdgeContext};

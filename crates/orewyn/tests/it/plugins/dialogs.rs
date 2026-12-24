@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+mod types;
+
 use crate::common;
 
 use std::time::Duration;
@@ -22,9 +24,13 @@ async fn next(client: &mut TestClient) -> Seen {
         .unwrap()
 }
 
+fn input(key: &str, kind: &str) -> (String, String) {
+    (key.to_owned(), format!("minecraft:{kind}"))
+}
+
 fn form() -> Seen {
-    let input = |key: &str, kind: &str| (key.to_owned(), format!("minecraft:{kind}"));
     Seen::Dialog(ShownDialog {
+        kind: "multi_action".into(),
         title: "Join".into(),
         body: vec!["Pick a team.".into()],
         inputs: vec![
@@ -34,6 +40,8 @@ fn form() -> Seen {
             input("size", "number_range"),
         ],
         buttons: vec!["Play".into(), "Leave".into()],
+        actions: vec!["answer".into(), "answer".into()],
+        ..ShownDialog::default()
     })
 }
 
@@ -42,10 +50,13 @@ async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
     for scope in SCOPES {
         let instance = plugins::start(&only("test:form", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
-        assert_eq!(
-            next(&mut ann).await,
-            Seen::Message("a dialog needs a button".into())
-        );
+        for refusal in [
+            "a dialog needs a button",
+            "a button that runs a command needs the permission `host:dialogs/commands`",
+            "a button that runs a command needs the permission `host:dialogs/commands`",
+        ] {
+            assert_eq!(next(&mut ann).await, Seen::Message(refusal.into()));
+        }
         assert_eq!(next(&mut ann).await, form());
 
         // Longer than the input takes: dropped, and the dialog stays.
@@ -71,7 +82,9 @@ async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
 async fn a_plugin_closes_its_dialog_and_a_click_on_it_is_dropped() {
     let instance = plugins::start(&only("test:form", SCOPES[0]), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    next(&mut ann).await;
+    for _ in 0..3 {
+        next(&mut ann).await;
+    }
     assert_eq!(next(&mut ann).await, form());
     ann.click_dialog(1, &[("size", "4")]).await.unwrap();
     assert_eq!(

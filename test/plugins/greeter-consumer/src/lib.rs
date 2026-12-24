@@ -54,6 +54,7 @@ impl Guest for Consumer {
                 text: line(first),
                 color: None,
                 style: 0,
+                extra: None,
             }]),
             ..PingDecision::default()
         });

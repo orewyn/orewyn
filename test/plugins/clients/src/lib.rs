@@ -27,7 +27,9 @@ mod npc;
 mod packs;
 mod portals;
 mod rest;
+mod richevents;
 mod richtext;
+mod screens;
 mod sounds;
 mod tab;
 mod travel;
@@ -54,7 +56,9 @@ use npc::Guide;
 use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
+use richevents::RichEvents;
 use richtext::RichText;
+use screens::Screens;
 use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
@@ -287,6 +291,7 @@ orewyn::export!(
     Settings,
     Display,
     RichText,
+    RichEvents,
     Bossbar,
     Board,
     Scores,
@@ -340,6 +345,7 @@ orewyn::export!(
     SeeBlocks,
     ChangeDrops,
     NoDrops,
+    Screens,
     Packs,
     Hits
 );

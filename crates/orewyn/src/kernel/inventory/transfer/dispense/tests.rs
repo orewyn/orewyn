@@ -70,10 +70,7 @@ fn each_item_of_a_built_behaviour_has_it() {
             .as_str()
             .and_then(|b| b.strip_prefix("minecraft:"))
             .unwrap_or("default");
-        // The bottle o' enchanting is still thrown out: it has vanilla's behaviour of a
-        // potion but no projectile yet.
-        let expected = (BUILT.contains(&vanilla) && vanilla != "default")
-            && item != "minecraft:experience_bottle";
+        let expected = BUILT.contains(&vanilla) && vanilla != "default";
         let found = behaviour::of(&item).map(|b| format!("{b:?}").to_lowercase());
         let expected = expected.then(|| vanilla.replace('_', ""));
         assert_eq!(found, expected, "{item}");

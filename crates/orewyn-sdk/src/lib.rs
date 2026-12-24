@@ -28,12 +28,13 @@
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`profiles`] | The profiles and skins of players, online or not |
+//! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`] | Advancements |
 //! | [`loot`] | Loot tables |
 //! | [`recipe`] | Recipes |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
-//! | [`dialogs`] | Forms with text, inputs and buttons |
+//! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
 //! | [`resource_packs`] | Resource packs offered in play |
 //! | [`items`] | Item stacks with names, lore, heads and model data |
 //! | [`inventory`] | What players carry and what containers hold |
@@ -101,6 +102,7 @@ pub mod messages;
 pub mod mobs;
 mod npcs;
 pub mod paths;
+pub mod placeholders;
 #[cfg(orewyn_worlds)]
 pub mod players;
 pub mod plugin;
@@ -179,7 +181,7 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::data::Data;
     pub use crate::data::DataValue;
-    pub use crate::dialogs::{Dialog, DialogInput};
+    pub use crate::dialogs::{AfterAction, Dialog, DialogButton, DialogInput};
     pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team, Weather};
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;

@@ -56,8 +56,7 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "bone_meal" => Behaviour::BoneMeal,
         "arrow" | "tipped_arrow" | "spectral_arrow" | "snowball" | "ice_ball" | "egg"
         | "blue_egg" | "brown_egg" => Behaviour::DefaultProjectile,
-        // ponytail: a bottle o' enchanting is thrown out until it can fly (#680).
-        "splash_potion" | "lingering_potion" => Behaviour::ThrownPotion,
+        "splash_potion" | "lingering_potion" | "experience_bottle" => Behaviour::ThrownPotion,
         "wind_charge" => Behaviour::WindCharge,
         "firework_rocket" => Behaviour::FireworkRocket,
         "bucket" => Behaviour::EmptyBucket,

@@ -4,7 +4,9 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::{host_data, host_plugin_data, host_queued, host_storage, host_worlds};
+use crate::plugin::host::{
+    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_worlds,
+};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -75,7 +77,6 @@ pub fn call(
         ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
         (c, f, a) if changes_worlds(c) => host_worlds::call(worlds, &by, contract, f, a),
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
-        ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
             host_queued::query(worlds, &by, contract, f, args)
         }
@@ -140,7 +141,24 @@ pub fn call(
         ("host:settings/read", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
-        (_, f, _) => Err(bad(f)),
+        _ => stored(worlds, &by, contract, function, args),
+    }
+}
+
+/// The contracts of what plugins store: values on chunks and blocks, and placeholders.
+fn stored(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match contract {
+        "host:data/read" | "host:data/write" => host_plugin_data::call(worlds, by, function, args),
+        "host:placeholders/read" | "host:placeholders/write" => {
+            host_placeholders::call(worlds, by, function, args)
+        }
+        _ => Err(bad(function)),
     }
 }
 
@@ -166,7 +184,8 @@ fn shown(
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
         "host:resource-packs/write" => host_packs::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
-            host_dialogs::screen(worlds, by, contract, function, first, rest)
+            let commands = caller.dialog_commands;
+            host_dialogs::screen(worlds, by, commands, contract, function, first, rest)
         }
         "host:npcs/write" => host_npcs::call(worlds, by, function, first, rest),
         _ => host_entities::call(worlds, caller, function, first, rest),

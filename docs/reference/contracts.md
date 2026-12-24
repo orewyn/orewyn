@@ -92,9 +92,9 @@ Version 0.1.0; implemented by the host.
 
 ## `host:dialogs/write`
 
-Version 0.1.0; implemented by the host.
+Version 0.2.0; implemented by the host.
 
-- `show(player: Handle, dialog: u32, title: Vec<u8>, body: Vec<u8>, inputs: Vec<u8>, buttons: Vec<u8>) -> ()`
+- `show(player: Handle, dialog: u32, definition: Vec<u8>) -> ()`
 - `close(player: Handle, dialog: u32) -> ()`
 
 ## `host:display/write`
@@ -265,6 +265,19 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `find(target: Handle, queries: Vec<u8>) -> u64`
+
+## `host:placeholders/read`
+
+Version 0.1.0; implemented by the host.
+
+- `get(player: Handle, keys: String) -> String`
+
+## `host:placeholders/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set(player: Handle, name: String, value: String) -> ()`
+- `clear(player: Handle, name: String) -> ()`
 
 ## `host:players/change`
 

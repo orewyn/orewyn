@@ -49,6 +49,8 @@ const HOST_CONTRACTS: [(&str, &str); 41] = [
     ("host:instance/read", "host:instance/read"),
     ("host:data/read", "host:data/read"),
     ("host:data/write", "host:data/write"),
+    ("host:placeholders/read", "host:placeholders/read"),
+    ("host:placeholders/write", "host:placeholders/write"),
 ];
 
 /// The interfaces that the component imports, without versions.
