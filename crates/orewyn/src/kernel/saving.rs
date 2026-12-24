@@ -41,8 +41,12 @@ impl State {
         };
         // Who leaves while dead comes back respawned, as the client's button would have it.
         let (mut dimension, mut position) = (world.clone(), p.block());
+        let mut mode = client.mode;
         if self.deaths.is_dead(entity) {
             (dimension, position) = self.saved_respawn(entity, world, position);
+            if self.is_hardcore(world) {
+                mode = GameMode::Spectator;
+            }
         } else if let Some(beside) = self.bedside(entity) {
             position = beside;
         }
@@ -51,7 +55,7 @@ impl State {
             dimension,
             position,
             rotation: [p.yaw, p.pitch],
-            mode: client.mode,
+            mode,
             flying: client.abilities.flying,
             items: self.saved_items(entity),
             recipes: self.saved_book(entity),
@@ -170,6 +174,8 @@ impl State {
         // A spectator is the mode a client starts in.
         if saved.mode != GameMode::Spectator {
             self.apply_client(entity, ClientOp::GameMode(saved.mode));
+        } else if self.is_hardcore(&saved.dimension) {
+            self.deaths.put_out(entity);
         }
         if saved.flying
             && let Some(mut abilities) = self.worlds.client_of(entity).map(|c| c.abilities)

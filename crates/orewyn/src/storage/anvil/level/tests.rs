@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::Difficulty;
 
 #[test]
 fn a_new_world_keeps_its_seed_and_spawn() {
@@ -39,4 +40,24 @@ fn an_update_leaves_the_other_keys_alone() {
     );
     assert_eq!(d.get("LevelName"), Some(&Nbt::String("w".into())));
     assert_eq!(world.read_level_info().unwrap().seed, Some(2));
+}
+
+#[test]
+fn hardcore_is_read_also_from_an_old_level_and_written_with_hard() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = WorldFolder::new(dir.path());
+    assert!(!world.read_hardcore().unwrap());
+    // As a vanilla world from before the level split has it.
+    let old = NbtCompound::new().with("hardcore", Nbt::Byte(1));
+    let level = NbtCompound::new().with("Data", Nbt::Compound(old));
+    write_gzip_nbt(&world.level_dat(), &level).unwrap();
+    assert!(world.read_hardcore().unwrap());
+    std::fs::remove_file(world.level_dat()).unwrap();
+    world
+        .write_level_info("w", 1, (0, 64, 0), 5141, &Preset::Normal)
+        .unwrap();
+    assert!(!world.read_hardcore().unwrap());
+    world.write_hardcore().unwrap();
+    assert!(world.read_hardcore().unwrap());
+    assert_eq!(world.read_difficulty().unwrap(), Some(Difficulty::Hard));
 }

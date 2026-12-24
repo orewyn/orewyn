@@ -1,0 +1,21 @@
+{
+  "blocks": [
+    {"at": [2, 0, 0], "state": "minecraft:water"},
+    {"at": [1, 0, 0], "state": "minecraft:glass"},
+    {"at": [3, 0, 0], "state": "minecraft:glass"},
+    {"at": [2, 0, 1], "state": "minecraft:glass"},
+    {"at": [2, 0, -1], "state": "minecraft:glass"},
+    {"at": [-3, 0, 1], "state": "minecraft:stone"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:brain_coral_block", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:brain_coral", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:tube_coral_fan", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:horn_coral_fan", "against": [-3, 0, 1], "face": "north", "yaw": 0, "pitch": 10},
+    {"do": "use", "item": "minecraft:fire_coral", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "step", "ticks": 130},
+    {"do": "use", "item": "minecraft:dead_bubble_coral", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [0, -1, 0]},
+    {"do": "break", "at": [-3, 0, 1]}
+  ]
+}

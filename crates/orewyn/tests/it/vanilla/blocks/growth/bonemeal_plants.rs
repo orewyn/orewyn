@@ -43,14 +43,16 @@ fn glow_lichen_spreads_to_a_face_beside_it() {
 }
 
 #[test]
-fn petals_grow_to_four_and_then_keep_the_bone_meal() {
+fn petals_grow_to_four_and_then_drop_one() {
     let (_, blocks) = used(&Flat::new(
         "grass_block",
         &[(AT, "pink_petals[flower_amount=3]")],
     ));
     assert!(at(&blocks, AT).contains(&state("pink_petals[flower_amount=4]")));
     let full = Flat::new("grass_block", &[(AT, "pink_petals[flower_amount=4]")]);
-    assert!(!used(&full).0);
+    // A full block takes the bone meal and drops a petal, and does not change.
+    let (taken, blocks) = used(&full);
+    assert!(taken && blocks.is_empty());
 }
 
 #[test]

@@ -99,6 +99,17 @@ pregenerate cancel
 - A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
 - A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.
 
+## Hardcore worlds
+
+```toml
+[worlds."orewyn:world"]
+storage  = "vanilla:anvil"
+path     = "worlds/world"
+hardcore = true
+```
+
+The difficulty of a hardcore world is `hard` and stays so. A player who dies in it respawns as a spectator, also after a restart, until an operator changes the game mode. An Anvil world that vanilla saved as hardcore is hardcore without the key, and the key writes the flag into `level.dat` unless the world is read-only. Worlds that share a `path` are hardcore together. The client shows hardcore hearts when the default world is hardcore; through a proxy it shows normal ones.
+
 ## Read-only worlds
 
 ```toml
