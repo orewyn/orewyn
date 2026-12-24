@@ -49,7 +49,7 @@ CarpetBlock plain
 CarrotBlock CropBlock
 CartographyTableBlock plain
 CarvedPumpkinBlock plain
-CauldronBlock plain 0.5.2 its own shapes and uses
+CauldronBlock plain
 CaveVinesBlock GrowingPlantBlock
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
@@ -130,8 +130,8 @@ KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
 LanternBlock LanternBlock
-LavaCauldronBlock plain 0.5.2 its own shapes and uses
-LayeredCauldronBlock plain 0.5.2 its own shapes and uses
+LavaCauldronBlock plain
+LayeredCauldronBlock plain
 LeafLitterBlock plain 0.5.2 its own shapes and uses
 LeavesBlock LeavesBlock
 LecternBlock plain 0.5.2 opening

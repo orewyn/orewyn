@@ -55,6 +55,8 @@ Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and t
 
 Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
+A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR i0711](../adr/i0711-blocks-edit-items-by-name.md)).
+
 ## Sounds and block effects
 
 Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.

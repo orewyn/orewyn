@@ -51,6 +51,8 @@ pub struct Data {
     pub(crate) humid_biomes: BTreeSet<String>,
     /// By biome ID, whether it is one of them; set by `VanillaBlocks::with_biomes`.
     pub(crate) humid: Vec<bool>,
+    /// The items that a water cauldron takes the dye off.
+    pub(crate) washable: BTreeSet<String>,
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
@@ -125,6 +127,7 @@ impl Data {
             .map_err(|reason| LoadError::File { path, reason })?;
         let blocks = Tags::load(vanilla_dir, "block");
         Ok(Self {
+            washable: washable(vanilla_dir),
             light,
             families: ByState::new(&states),
             holds: Holds::new(&states, &blocks),
@@ -192,6 +195,13 @@ impl Data {
             replaceable: s.has(state, flag::REPLACEABLE),
         }
     }
+}
+
+/// The items of the tag `cauldron_can_remove_dye`.
+fn washable(vanilla_dir: &Path) -> BTreeSet<String> {
+    let tags = Tags::load(vanilla_dir, "item");
+    let members = tags.members("minecraft:cauldron_can_remove_dye");
+    members.into_iter().map(str::to_owned).collect()
 }
 
 fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {

@@ -10,7 +10,7 @@ The host reloads a plugin between two ticks when its package changes. A trap res
 
 ## Steps
 
-1. Put state in a component when you can: the host keeps it and no hook is needed.
+1. Put state in a component when you can: the host keeps it and no hook is needed. Pending work belongs in a timer (`ctx.after`, `ctx.every`, see `orewyn-extension`): the host keeps it across a reload and a trap, so never save it, but keep the new code able to read the old timer names.
 2. For memory state, write `#[orewyn::save]` and `#[orewyn::restore]`, and set `features = ["scoped-plugin"]` on `orewyn` in `Cargo.toml` (the hooks exist only in that world).
 3. If you change a component's layout, raise its `version` and name the old versions in `migrates-from`.
 4. Test with `.reload_at(step)`.

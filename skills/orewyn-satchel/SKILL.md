@@ -71,7 +71,7 @@ assert_eq!(frame.dots().len(), 32);
 
 ## Cooldowns
 
-`orewyn::satchel::cooldowns::Cooldowns` and `orewyn::satchel::cooldowns::RateLimit` count in ticks: pass `ctx.tick()` as `now`, and `seconds(n)` for a duration. `try_use` fails with the ticks left and changes nothing. Call `prune` now and then; save `iter()` in `#[orewyn::save]` if cooldowns must survive a reload (`orewyn-reload`).
+`orewyn::satchel::cooldowns::Cooldowns` and `orewyn::satchel::cooldowns::RateLimit` count in ticks: pass `ctx.tick()` as `now`, and `seconds(n)` for a duration. `try_use` fails with the ticks left and changes nothing. Call `prune` now and then; save `iter()` in `#[orewyn::save]` if cooldowns must survive a reload (`orewyn-reload`). A cooldown only answers when asked; to run code later or on a repeat, use a timer (`ctx.after`, `ctx.every`, see `orewyn-extension`).
 
 ```rust,fn
 use orewyn::satchel::cooldowns::{Cooldowns, seconds};

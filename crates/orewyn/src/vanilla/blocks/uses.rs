@@ -13,6 +13,9 @@ impl VanillaBlocks {
         if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
             return eye;
         }
+        if let done @ Used::Done { .. } = families::cauldron::use_block(&w, used) {
+            return done;
+        }
         let state = w.get(used.pos);
         match family(&w, state).clicked(&w, state, used.yaw) {
             None => families::fire::ignite::use_block(&w, used),

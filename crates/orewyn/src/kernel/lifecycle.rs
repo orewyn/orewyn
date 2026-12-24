@@ -117,6 +117,7 @@ impl State {
             }
             w != id
         });
+        self.worlds.drop_timers(|(_, w)| w == id);
         self.worlds.remove_world(id);
         self.npcs.unload(id);
         self.drop_entities(id);

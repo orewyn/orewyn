@@ -6,7 +6,9 @@
 use std::collections::BTreeSet;
 
 use crate::vanilla::blocks::world::{Flat, Rules};
-use orewyn_shared::world::behaviour::{BlockBehaviour, BlockUse, Held, ItemUse, Pos, Side, Used};
+use orewyn_shared::world::behaviour::{
+    BlockBehaviour, BlockUse, Held, ItemFacts, ItemUse, Pos, Side, Used,
+};
 use orewyn_shared::world::ticks::{Cause, Reaction, TickRandom};
 
 const AT: Pos = [0, 64, 0];
@@ -172,6 +174,7 @@ fn an_empty_hand_puts_a_candle_out() {
         eyes: [0.5, 66.0, 0.5],
         yaw: 0.0,
         pitch: 45.0,
+        facts: ItemFacts::default(),
     };
     let random = &mut TickRandom::new(&[0]);
     let out = set(rules.blocks.use_block(&world, &used, random));

@@ -1,0 +1,12 @@
+# The plugin of the idle timer test (ADR i0506): it has no query, so a timer and the join
+# are all that call it.
+[[plugin]]
+id = "test:timers-idle"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:schedule/timers"]
+
+[plugin.events."orewyn:world/player-entered"]
