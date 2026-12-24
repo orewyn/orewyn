@@ -13,3 +13,12 @@ pub struct CommandsFile {
     /// The level of a named permission, in place of the plugin's default.
     pub permissions: BTreeMap<String, u8>,
 }
+
+/// The keys `broadcast-console-to-ops` and `broadcast-rcon-to-ops`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BroadcastToOps {
+    /// Operators hear what the console's commands did.
+    pub console: bool,
+    /// Operators hear what RCON's commands did.
+    pub rcon: bool,
+}

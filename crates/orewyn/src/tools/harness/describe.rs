@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::tools::testclient::Dropped;
 use crate::tools::testclient::{Seen, ShownItem};
 use orewyn_shared::world::BlockRegistry;
 
@@ -81,6 +82,11 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::BlockEvent((x, y, z), action, param, _) => {
             ("block-event", format!("{action} {param} at {x},{y},{z}"))
         }
+        Seen::Particles(name, (x, y, z), _, count) => (
+            "particles",
+            // A count of 0 is one particle with a velocity.
+            format!("{} {name} at {x:.1},{y:.1},{z:.1}", (*count).max(1)),
+        ),
         Seen::PlayedSound {
             name,
             category,
@@ -119,7 +125,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::PlayedSound { .. }
         | Seen::EntitySound { .. }
         | Seen::SoundStopped { .. }
-        | Seen::BlockEvent(..)) => effect(&s),
+        | Seen::BlockEvent(..)
+        | Seen::Particles(..)) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
@@ -146,11 +153,6 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::TeamJoined(..)
         | Seen::TeamLeft(..)
         | Seen::TeamRemoved(_)) => board(s),
-        Seen::Particles(name, (x, y, z), _, count) => (
-            "particles",
-            // A count of 0 is one particle with a velocity.
-            format!("{} {name} at {x:.1},{y:.1},{z:.1}", count.max(1)),
-        ),
         Seen::Title {
             title, subtitle, ..
         } => ("title", format!("{title} / {subtitle}")),
@@ -175,6 +177,12 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
                 position.0, position.1, position.2, rotation.0, rotation.1
             ),
         ),
+        // Without entity IDs, which differ between scopes.
+        Seen::Dropped(Dropped::Item(_, stack)) => (
+            "item-entity",
+            format!("{} of item {}", stack.count, stack.item),
+        ),
+        Seen::Dropped(Dropped::Taken(_, _, amount)) => ("collected", amount.to_string()),
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),

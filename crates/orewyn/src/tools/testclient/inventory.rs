@@ -4,7 +4,9 @@ use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{
     ContainerButtonClick, ContainerClick, ContainerClose,
 };
-use crate::protocol::generated::types::{ContainerInput, DataComponent, ItemStack};
+use crate::protocol::generated::types::{
+    ContainerInput, DataComponent, EntityDataValue, ItemStack,
+};
 use crate::protocol::{PrefixedVec, VarInt};
 
 use crate::tools::testclient::client::TestClient;
@@ -91,6 +93,15 @@ impl Screen {
     }
 }
 
+/// What happens to what lies on the ground.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Dropped {
+    /// An item appears or changes: its entity ID and its stack.
+    Item(i32, Stack),
+    /// A pickup: the entity that goes, the player's entity ID and how many.
+    Taken(i32, i32, i32),
+}
+
 /// What an inventory packet shows.
 pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
@@ -112,6 +123,16 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::ContainerSetData(d) => Seen::ScreenData(d.id, d.value),
         Clientbound::SetHeldSlot(s) => Seen::HeldSlot(s.slot.0),
+        Clientbound::SetEntityData(d) => {
+            let held = d.values.items().iter().find_map(|(_, v)| match v {
+                EntityDataValue::ItemStack { value } => stack(value),
+                _ => None,
+            })?;
+            Seen::Dropped(Dropped::Item(d.id.0, held))
+        }
+        Clientbound::TakeItemEntity(t) => {
+            Seen::Dropped(Dropped::Taken(t.item.0, t.collector.0, t.amount.0))
+        }
         Clientbound::SetExperience(e) => Seen::Experience {
             progress: e.progress,
             level: e.level.0,
