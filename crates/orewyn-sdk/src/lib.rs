@@ -195,16 +195,16 @@ pub mod prelude {
         LightningStrike, LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat,
         PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick,
         PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-        PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
+        PlayerDamage, PlayerDamageItem, PlayerDeath, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
         PlayerEffectChange, PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity,
         PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMessageClick,
         PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
-        PlayerResourcePack, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
-        PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
-        PlayerToggleSprint, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake,
-        PortalKind, Reaction, RecipeLoad, SampleEntry, StatisticChange, StatusPing, StatusView,
-        Step, TargetEntity, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
-        WorldSetting,
+        PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
+        PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide,
+        PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock,
+        PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry, StatisticChange, StatusPing,
+        StatusView, Step, TargetEntity, TeleportCause, Value, WakeReason, WorldEvent,
+        WorldEventKind, WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

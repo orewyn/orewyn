@@ -15,6 +15,7 @@ mod effect_call;
 pub mod ingest;
 pub mod inspector;
 mod item_call;
+mod life_call;
 mod lightning_call;
 pub mod merge;
 mod portal_call;
