@@ -101,7 +101,7 @@ impl Place<'_> {
             return false;
         }
         let limit = super::light::sample(dimension.light_test, random);
-        u32::from(self.raw_light()) <= limit
+        u32::from(self.monster_light()) <= limit
     }
 
     fn cold_monster(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {

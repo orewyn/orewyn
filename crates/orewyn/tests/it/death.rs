@@ -6,6 +6,7 @@
 use std::time::Duration;
 
 use crate::common;
+use crate::statistics::Screen;
 use common::building::{item, joined, start, world};
 use common::inventory::Player;
 use common::worlds::seen;
@@ -133,6 +134,17 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
     f.ann.attack(bob_seen).await.unwrap();
     let got = f.bob.fought_for(Duration::from_millis(600)).await.unwrap();
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
+
+    // Read last: asking takes what else has arrived. The death screen asks for none.
+    let ann = Screen::ask(&mut f.ann).await;
+    assert_eq!(ann.custom("player_kills"), Some(1));
+    assert_eq!(ann.of("killed", "minecraft:entity_type", "player"), Some(1));
+    let bob = Screen::ask(&mut f.bob).await;
+    assert_eq!(bob.custom("deaths"), Some(1));
+    assert_eq!(
+        bob.of("killed_by", "minecraft:entity_type", "player"),
+        Some(1)
+    );
     f.instance.shutdown().await;
 }
 

@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use crate::common;
+use crate::statistics::Screen;
 use common::beds::{HEAD, SLEEPING, bed, poses, said, stand, teleported};
 use common::building::{joined, start, world};
 use common::worlds::seen;
@@ -27,6 +28,8 @@ async fn a_player_sleeps_through_the_night_and_wakes_in_the_morning() {
     let got = seen(&mut ann, 6_000).await;
     let at = teleported(&got).unwrap_or_else(|| panic!("Ann did not get up: {got:?}"));
     assert!((at.1 - 63.0).abs() < 0.01, "{at:?}");
+    let screen = Screen::ask(&mut ann).await;
+    assert_eq!(screen.custom("sleep_in_bed"), Some(1));
     let day = ann.time().unwrap().1;
     assert!((24_000..24_200).contains(&day), "{day}");
     instance.shutdown().await;

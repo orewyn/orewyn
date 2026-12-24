@@ -1,13 +1,12 @@
-//! When and where lightning strikes.
-
-use crate::vanilla::worldgen::random::RandomSource;
+//! When and where lightning strikes, as vanilla's `ServerLevel.tickThunder`.
 
 use super::WeatherLevels;
-use crate::vanilla::rules::BlockPos;
+use crate::world::behaviour::Pos;
+use crate::world::ticks::TickRandom;
 
 /// Whether a chunk gets a strike this tick: rain, thunder and one chance in 100,000.
-pub fn is_lightning_tick(levels: &WeatherLevels, random: &mut impl RandomSource) -> bool {
-    levels.is_raining() && levels.is_thundering() && random.next_int_bounded(100_000) == 0
+pub fn is_lightning_tick(levels: &WeatherLevels, random: &mut TickRandom) -> bool {
+    levels.is_raining() && levels.is_thundering() && random.next_below(100_000) == 0
 }
 
 /// Where a strike lands, given the facts about the picked column.
@@ -19,25 +18,25 @@ pub fn is_lightning_tick(levels: &WeatherLevels, random: &mut impl RandomSource)
 /// world, grown by 3. `min_y` is the lowest block of the dimension.
 ///
 /// The strike still needs rain at the returned block to happen.
+#[must_use]
 pub fn lightning_target(
-    surface: BlockPos,
-    rod: Option<BlockPos>,
-    exposed: &[BlockPos],
+    surface: Pos,
+    rod: Option<Pos>,
+    exposed: &[Pos],
     min_y: i32,
-    random: &mut impl RandomSource,
-) -> BlockPos {
-    if let Some(rod) = rod {
-        return BlockPos::new(rod.x, rod.y + 1, rod.z);
+    random: &mut TickRandom,
+) -> Pos {
+    if let Some([x, y, z]) = rod {
+        return [x, y + 1, z];
     }
-    if !exposed.is_empty() {
-        let bound = i32::try_from(exposed.len()).unwrap_or(i32::MAX);
-        let pick = usize::try_from(random.next_int_bounded(bound)).ok();
-        if let Some(target) = pick.and_then(|i| exposed.get(i)) {
-            return *target;
-        }
+    let bound = u32::try_from(exposed.len()).unwrap_or(u32::MAX);
+    let pick = usize::try_from(random.next_below(bound)).ok();
+    if let Some(target) = pick.and_then(|i| exposed.get(i)) {
+        return *target;
     }
-    if surface.y == min_y - 1 {
-        return BlockPos::new(surface.x, surface.y + 2, surface.z);
+    let [x, y, z] = surface;
+    if y == min_y - 1 {
+        return [x, y + 2, z];
     }
     surface
 }
@@ -50,7 +49,9 @@ pub fn skeleton_trap(
     spawn_mobs: bool,
     difficulty: f32,
     on_rod: bool,
-    random: &mut impl RandomSource,
+    random: &mut TickRandom,
 ) -> bool {
-    spawn_mobs && random.next_double() < f64::from(difficulty) * 0.01 && !on_rod
+    // A number from 0 to 1 in millionths.
+    let roll = f64::from(random.next_below(1_000_000)) / 1e6;
+    spawn_mobs && roll < f64::from(difficulty) * 0.01 && !on_rod
 }

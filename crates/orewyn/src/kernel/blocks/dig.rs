@@ -5,10 +5,8 @@
 //! path: the effects of 0.5.0.
 
 use crate::model::{Dig, DigStage};
-use orewyn_shared::world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
+use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 
-use super::effects::Cue;
-use super::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -43,7 +41,7 @@ impl State {
         if creative {
             // The client of a creative player only starts.
             return match dig.stage {
-                DigStage::Start => self.break_block(player, dig.block, false),
+                DigStage::Start => self.break_in_creative(player, dig.block),
                 _ => Ok(()),
             };
         }
@@ -94,7 +92,7 @@ impl State {
     }
 
     /// The mining speed of the held item against a block, and whether it is the right tool.
-    fn mining(&self, player: EntityId, pos: Pos) -> (f32, bool) {
+    pub(super) fn mining(&self, player: EntityId, pos: Pos) -> (f32, bool) {
         let world = self.members.get(&player);
         let block = world.and_then(|w| {
             let chunks = self.chunks.get(w)?;
@@ -124,39 +122,7 @@ impl State {
         speed as f32
     }
 
-    /// Breaks a block in survival mode, which costs the tool durability.
-    fn break_with_tool(
-        &mut self,
-        player: EntityId,
-        pos: Pos,
-        traits: Traits,
-    ) -> Result<(), String> {
-        // Vanilla decides the drops with the tool as it was before the block wore it.
-        let harvests = !traits.needs_tool || self.mining(player, pos).1;
-        let block = self.block_name_at(player, pos);
-        self.break_block(player, pos, harvests)?;
-        self.count_mining(player, block.as_deref(), harvests);
-        if harvests {
-            self.exhaust(player, 0.005);
-        }
-        if traits.hardness == 0.0 {
-            return Ok(());
-        }
-        let inventory = self.inventory(player);
-        let held = inventory.held();
-        let cost = held
-            .and_then(|h| h.kind.tool.as_ref())
-            .map_or(0, |t| t.damage_per_block);
-        if cost == 0 || held.is_none_or(|h| h.kind.max_damage == 0) {
-            return Ok(());
-        }
-        let selected = inventory.selected;
-        self.wear_held(player, selected, cost);
-        self.show_window(player);
-        Ok(())
-    }
-
-    fn breakable(&self, player: EntityId, pos: Pos) -> Result<Traits, String> {
+    pub(super) fn breakable(&self, player: EntityId, pos: Pos) -> Result<Traits, String> {
         let chunks = self
             .members
             .get(&player)
@@ -169,60 +135,5 @@ impl State {
         chunks
             .traits(state)
             .ok_or_else(|| "no behaviour is loaded for this block".to_owned())
-    }
-
-    /// Breaks a block for a player. `harvests` is whether it drops loot: never in creative.
-    fn break_block(&mut self, player: EntityId, pos: Pos, harvests: bool) -> Result<(), String> {
-        self.may_use_game_master(player, &[], Some(pos))?;
-        let creative = self.game_mode(player) == crate::model::GameMode::Creative;
-        if let Some(world) = self.members.get(&player).cloned() {
-            self.crack_pot(player, &world, pos);
-            self.empty_container(&world, pos, creative);
-        }
-        let held = self.inventories.players.get(&player).and_then(|i| i.held());
-        let sheared = held.is_some_and(|h| h.kind.name == "minecraft:shears");
-        let world = self.members.get(&player).ok_or("the player is nowhere")?;
-        let chunks = self
-            .chunks
-            .get_mut(world)
-            .ok_or("this world has no blocks")?;
-        let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor::new(chunks, changed);
-        let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
-        let air = editor.chunks.air();
-        let left = editor.left_behind(state, air);
-        editor.live(state, |live, level| {
-            live.will_destroy(level, pos, sheared, !creative);
-        });
-        let before = editor.changed.cues.len();
-        let broken_before = editor.changed.broken.len();
-        editor.set(pos, left, true);
-        // The other half of a door or a bed breaks with it; the digger's client has both.
-        let block = |s: u32| editor.chunks.registry().and_then(|r| r.block_name(s));
-        let broken = block(state);
-        for cue in editor.changed.cues.iter_mut().skip(before) {
-            if let Effect::Level { event: BREAK, data } = cue.effect
-                && u32::try_from(data).ok().and_then(block) == broken
-            {
-                cue.except = Some(player);
-            }
-        }
-        // Without a harvest the other half drops nothing either.
-        if !harvests {
-            let others = editor.changed.broken.split_off(broken_before);
-            let others = others.into_iter().filter(|(_, s)| block(*s) != broken);
-            let others: Vec<_> = others.collect();
-            editor.changed.broken.extend(others);
-        }
-        // The digger's client has broken the block itself.
-        if let Some(effect) = Effect::broken(state) {
-            let cue = Cue::new(pos, effect).except(Some(player));
-            editor.changed.cues.push(cue);
-        }
-        if harvests {
-            let world = world.clone();
-            self.drop_block(&world, pos, state, Some(player), None);
-        }
-        Ok(())
     }
 }

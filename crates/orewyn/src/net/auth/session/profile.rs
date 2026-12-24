@@ -1,6 +1,6 @@
 //! The profile the session service returns.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// A verified player.
@@ -15,7 +15,7 @@ pub struct Profile {
 }
 
 /// One profile property.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProfileProperty {
     /// The name, such as `textures`.
     pub name: String,
