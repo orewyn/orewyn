@@ -209,6 +209,7 @@ mod signal_blocks;
 mod sounds;
 mod sounds_items;
 mod spawning;
+mod spawning_structures;
 mod spectator;
 mod speleothems;
 mod stale_data;

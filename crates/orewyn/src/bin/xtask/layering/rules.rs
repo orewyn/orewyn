@@ -147,7 +147,7 @@ pub(super) const MODULES: [ModuleRule; 35] = [
     ("vanilla::progress", &["extraction"]),
     ("vanilla::redstone", &[]),
     ("vanilla::rules", &["vanilla::worldgen"]),
-    ("vanilla::spawning", &["vanilla::worldgen"]),
+    ("vanilla::spawning", &["vanilla::worldgen", "wire"]),
     ("vanilla::worldgen", &["extraction"]),
     ("wire", &[]),
 ];
