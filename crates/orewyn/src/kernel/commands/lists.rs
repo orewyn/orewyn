@@ -4,6 +4,7 @@ use crate::model::command::Invocation;
 use uuid::Uuid;
 
 use super::Source;
+use super::lookup::Away;
 use crate::kernel::players::PROFILE;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -31,7 +32,7 @@ impl State {
         Uuid::from_slice(row.get(..16)?).ok()
     }
 
-    /// The ID of a player who is not online, if it can be known.
+    /// The ID of a player who is not online, if the name alone gives it.
     pub(crate) fn offline_player(&self, name: &str) -> Option<Uuid> {
         let valid = !name.is_empty() && name.len() <= 16 && !name.starts_with('@');
         self.commands
@@ -45,13 +46,12 @@ impl State {
         if let Some(&p) = self.online_named(by, word).first() {
             return Some((self.player_id(p)?, self.player_name(p), Some(p)));
         }
-        let found = self
-            .offline_player(word)
-            .map(|id| (id, word.to_owned(), None));
-        if found.is_none() {
-            self.reply(by, "That player is not online");
+        match self.away(word) {
+            Away::Known(id, name) => return Some((id, name, None)),
+            Away::Asked => {}
+            Away::Refused(why) => self.reply(by, &why),
         }
-        found
+        None
     }
 
     /// Tells plugins and the client that a player's level changed.

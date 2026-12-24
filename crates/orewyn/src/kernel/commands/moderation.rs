@@ -7,6 +7,7 @@ use crate::model::access::BanBy;
 use crate::model::command::Invocation;
 
 use super::Source;
+use super::lookup::Away;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -48,9 +49,10 @@ pub(super) fn ban(st: &mut State, by: Source, i: &Invocation) {
         .filter_map(|p| Some((st.player_id(p)?, st.player_name(p), Some(p))))
         .collect();
     if banned.is_empty() {
-        match st.offline_player(word) {
-            Some(id) => banned.push((id, word.to_owned(), None)),
-            None => return st.reply(by, "That player is not online"),
+        match st.away(word) {
+            Away::Known(id, name) => banned.push((id, name, None)),
+            Away::Asked => return,
+            Away::Refused(why) => return st.reply(by, &why),
         }
     }
     for (id, name, player) in banned {

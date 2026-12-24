@@ -97,9 +97,16 @@ pub(super) fn now() -> String {
     format(seconds())
 }
 
+/// The time `seconds_from_now`, in the format of the files.
+#[must_use]
+pub fn file_time_in(seconds_from_now: i64) -> String {
+    format(seconds().saturating_add(seconds_from_now))
+}
+
 /// Whether an `expires` value lies in the past. `forever` and a value that
 /// is no date never pass.
-pub(super) fn passed(expires: &str) -> bool {
+#[must_use]
+pub fn file_time_passed(expires: &str) -> bool {
     parse(expires).is_some_and(|at| at < seconds())
 }
 
@@ -111,8 +118,8 @@ mod tests {
     fn dates_are_vanillas_and_zones_count() {
         assert_eq!(format(1_735_689_600), "2025-01-01 00:00:00 +0000");
         assert_eq!(parse("2025-01-01 01:00:00 +0100"), Some(1_735_689_600));
-        assert!(passed("2000-02-29 12:00:00 +0000"));
-        assert!(!passed("forever"));
+        assert!(file_time_passed("2000-02-29 12:00:00 +0000"));
+        assert!(!file_time_passed("forever"));
     }
 
     #[test]
