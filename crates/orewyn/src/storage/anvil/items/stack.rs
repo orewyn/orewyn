@@ -42,27 +42,3 @@ pub(crate) fn read_stack(table: &ItemTable, c: &NbtCompound) -> Option<ItemStack
     }
     Some(stack)
 }
-
-/// The compound of one stack.
-pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
-    let mut c = NbtCompound::new()
-        .with("id", Nbt::String(stack.kind.name.clone()))
-        .with("count", Nbt::Int(stack.count.into()));
-    let mut input = &*stack.components;
-    let mut components = if input.is_empty() {
-        NbtCompound::new()
-    } else {
-        NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-            tracing::error!(item = stack.kind.name, "bad item components: {e}");
-            NbtCompound::new()
-        })
-    };
-    if stack.damage > 0 {
-        let damage = i32::try_from(stack.damage).unwrap_or(i32::MAX);
-        components.insert(DAMAGE, Nbt::Int(damage));
-    }
-    if components.iter().next().is_some() {
-        c.insert("components", Nbt::Compound(components));
-    }
-    c
-}

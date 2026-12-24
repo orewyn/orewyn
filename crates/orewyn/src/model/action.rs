@@ -62,12 +62,13 @@ pub enum ClientAction {
     Respawn,
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     Swing,
-    /// `orewyn:player/attack`: a melee hit on another player, by its stable kernel ID.
+    /// `orewyn:player/attack`: a melee hit on a player or an entity, by its stable kernel ID.
     Attack {
         /// Who is hit.
         target: u64,
     },
-    /// A player used an entity, by its stable kernel ID. Not an event.
+    /// `orewyn:player/interact-entity`: a player used a player or an entity, by its stable
+    /// kernel ID.
     UseEntity {
         /// What is used.
         target: u64,

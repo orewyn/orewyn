@@ -63,7 +63,8 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         pe::ClientAction::SwapHands => {
             Raised::PlayerSwapHands(PlayerSwapHands { player, seq: c.seq })
         }
-        pe::ClientAction::Attack(target) => super::damage::attack(player, c.seq, target),
+        pe::ClientAction::Attack(target) => super::hit::attack(player, c.seq, target),
+        pe::ClientAction::InteractEntity(used) => super::hit::interact(player, c.seq, used),
         pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
             player,
             seq: c.seq,

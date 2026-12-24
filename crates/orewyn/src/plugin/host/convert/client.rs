@@ -1,20 +1,22 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
+mod answers;
 mod command;
 mod screen;
+mod target;
 
+use answers::{dialog_answer, menu_closed, message_click};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
+use target::target_to_wit;
 
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{
-    ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand, MenuId, MessageClick,
-};
+use crate::model::{ClientAction, Dig, DigStage, Face, Hand};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -114,7 +116,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
-        // Not events, the attack (`client_to_wit` names its target) and the release.
+        // Not events, what names a target (`client_to_wit` does) and the release.
         ClientAction::Confirmed(_)
         | ClientAction::RequestStatistics
         | ClientAction::Respawn
@@ -139,21 +141,6 @@ fn action(action: &ClientAction) -> pe::ClientAction {
     }
 }
 
-fn menu_closed(m: &MenuId) -> pe::ClientAction {
-    pe::ClientAction::MenuClosed(pe::MenuClosed {
-        plugin: m.plugin.clone(),
-        menu: m.number,
-    })
-}
-
-fn message_click(c: &MessageClick) -> pe::ClientAction {
-    pe::ClientAction::MessageClick(pe::MessageClick {
-        plugin: c.plugin.clone(),
-        id: c.id,
-        data: c.data.clone(),
-    })
-}
-
 fn dig(dig: &Dig) -> pe::ClientAction {
     pe::ClientAction::Dig(pe::Dig {
         stage: match dig.stage {
@@ -164,24 +151,6 @@ fn dig(dig: &Dig) -> pe::ClientAction {
         block: block(dig.block),
         face: face(dig.face),
     })
-}
-
-fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
-    let value = |v: &DialogValue| match v {
-        DialogValue::Text(t) => pe::DialogValue::Text(t.clone()),
-        DialogValue::Flag(b) => pe::DialogValue::Flag(*b),
-        DialogValue::Number(n) => pe::DialogValue::Number(*n),
-    };
-    pe::DialogAnswer {
-        plugin: a.dialog.plugin.clone(),
-        dialog: a.dialog.number,
-        button: a.button,
-        values: a
-            .values
-            .iter()
-            .map(|(k, v)| (k.clone(), value(v)))
-            .collect(),
-    }
 }
 
 pub(super) fn block_to_wit(change: &BlockChange) -> pe::BlockChange {
@@ -238,10 +207,18 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
         seq: c.seq,
         action: match &c.action {
             ClientAction::Command(line) => command(line, c.command.as_ref()),
-            // The kernel raises an attack only at a player that it can name.
-            ClientAction::Attack { .. } => c.target.map_or(pe::ClientAction::Swing, |t| {
-                pe::ClientAction::Attack(handle_to_wit(t))
+            // What the kernel cannot name, such as an entity that just went, is only a swing.
+            ClientAction::Attack { .. } => c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {
+                pe::ClientAction::Attack(target_to_wit(t))
             }),
+            ClientAction::UseEntity { hand: used, .. } => {
+                c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {
+                    pe::ClientAction::InteractEntity(pe::EntityUse {
+                        target: target_to_wit(t),
+                        hand: hand(*used),
+                    })
+                })
+            }
             other => action(other),
         },
     }

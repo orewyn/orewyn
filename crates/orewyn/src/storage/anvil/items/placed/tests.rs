@@ -69,7 +69,7 @@ fn a_picked_block_entity_comes_back_when_placed() {
 fn a_pot_takes_its_stack_and_a_hive_its_honey() {
     let table = ItemTable::new([ItemKind::plain("minecraft:stick", 1, 64)]);
     let stick = ItemStack::new(table.get("stick").unwrap(), 1).unwrap();
-    let kept = Nbt::Compound(super::super::write_stack(&stick));
+    let kept = Nbt::Compound(stick.to_nbt());
     let pot = NbtCompound::new()
         .with("id", Nbt::String("minecraft:decorated_pot".into()))
         .with("item", kept.clone());
