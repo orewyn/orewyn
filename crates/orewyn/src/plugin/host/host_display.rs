@@ -1,21 +1,20 @@
 //! The host contract `host:display`: styled messages, the action bar,
-//! titles, boss bars, the sidebar, teams, particles, sounds and the tab list ([ADR 0118](../../../docs/adr/0118-host-display.md)).
+//! titles, boss bars, the scoreboard, particles, sounds and the tab list ([ADR 0118](../../../docs/adr/0118-host-display.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_hidden;
 
+mod board;
 mod environment;
 mod fakes;
 mod particles;
 mod sound;
 mod tab;
-mod team;
 mod unaddressed;
 
 use particles::{batch, particle};
-use team::{team, team_name};
 pub(crate) use unaddressed::unaddressed;
 
 fn failed(e: impl Into<String>) -> ContractError {
@@ -68,9 +67,6 @@ fn boss_bar(
     })
 }
 
-/// The most lines the sidebar shows.
-const SIDEBAR_LINES: usize = 15;
-
 /// Reads lines: each a four-byte length and a text of at most `max` bytes.
 fn texts(mut bytes: &[u8], max: usize) -> Result<Vec<Text>, ContractError> {
     let mut out = Vec::new();
@@ -87,17 +83,6 @@ fn texts(mut bytes: &[u8], max: usize) -> Result<Vec<Text>, ContractError> {
         }
         out.push(text(line)?);
         bytes = rest;
-    }
-    Ok(out)
-}
-
-fn sidebar_lines(bytes: &[u8]) -> Result<Vec<Text>, ContractError> {
-    let out = texts(bytes, usize::MAX)?;
-    if out.len() > SIDEBAR_LINES {
-        return Err(failed(format!(
-            "the sidebar shows at most {SIDEBAR_LINES} lines, not {}",
-            out.len()
-        )));
     }
     Ok(out)
 }
@@ -124,6 +109,9 @@ pub(crate) fn call(
     }
     if let Some(done) = environment::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
+    }
+    if let Some(command) = board::command(by, function, rest) {
+        return show(worlds, by, player, command?);
     }
     let command = match (function, rest) {
         ("message", [Value::Bytes(t)]) => PlayerCommand::Message(text(t)?),
@@ -154,22 +142,6 @@ pub(crate) fn call(
             ],
         ) => boss_bar(by, *bar, text(name)?, *progress, color, *notches)?,
         ("remove-boss-bar", [Value::U32(bar)]) => PlayerCommand::RemoveBossBar(bar_id(by, *bar)),
-        ("sidebar", [Value::Bytes(title), Value::Bytes(l)]) => PlayerCommand::Sidebar {
-            title: text(title)?,
-            lines: sidebar_lines(l)?,
-        },
-        ("clear-sidebar", []) => PlayerCommand::ClearSidebar,
-        (
-            "team",
-            [
-                Value::Str(name),
-                Value::Bytes(prefix),
-                Value::Bytes(suffix),
-                Value::Str(color),
-                Value::Str(members),
-            ],
-        ) => team(by, name, [prefix, suffix], color, members)?,
-        ("remove-team", [Value::Str(name)]) => PlayerCommand::RemoveTeam(team_name(by, name)?),
         ("particle", [Value::Str(name), Value::Str(at), Value::U32(count)]) => {
             particle(name, at, *count)?
         }
@@ -180,6 +152,15 @@ pub(crate) fn call(
             )));
         }
     };
+    show(worlds, by, player, command)
+}
+
+fn show(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    player: Handle,
+    command: PlayerCommand,
+) -> Result<Value, ContractError> {
     worlds
         .client_op(by, player, ClientOp::Show(command))
         .map(|()| Value::Unit)

@@ -8,6 +8,7 @@ use crate::model::SampleEntry;
 use crate::plugin::contracts::Handle;
 use uuid::Uuid;
 
+use super::build_events::build_to_wit;
 use super::changes::change_to_wit;
 use super::client::{
     block_to_wit, client_to_wit, console_to_wit, damage_to_wit, lightning_to_wit, portal_to_wit,
@@ -90,6 +91,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
         Body::Rest(call) => rest_to_wit(call),
         Body::Change(call) => change_to_wit(call),
         Body::Item(call) => item_to_wit(call),
+        Body::Build(call) => build_to_wit(call),
         Body::Damage(d) => wit::Body::Damage(damage_to_wit(d)),
         Body::Custom(p) => wit::Body::Custom(p.clone()),
         // A world event reaches plugins as a `world-event`, not as a body.

@@ -10,6 +10,8 @@ use crate::plugin::DecisionKind;
 use crate::plugin::contracts::Handle;
 
 pub use super::apply_call::{ApplyRequest, Verdict};
+pub(crate) use super::build_call::drop_element;
+pub use super::build_call::{BuildAct, BuildCall};
 pub use super::change_call::{Change, ChangeCall, ModeCause, Teleport, TeleportCause};
 pub use super::command_call::{
     CommandCall, CommandEntity, CommandProfile, CommandValue, ConsoleCommand,
@@ -175,6 +177,8 @@ pub enum Body {
     Rest(RestCall),
     /// A player's item is about to be dropped, picked up, consumed or damaged.
     Item(ItemCall),
+    /// A player about to break or place a block.
+    Build(BuildCall),
     /// A player about to be hurt.
     Damage(DamageCall),
     /// The payload of an event that a plugin defines.

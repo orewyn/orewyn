@@ -1,6 +1,15 @@
 //! The dimming of the sky light over the day and by the weather.
 
+use orewyn_shared::world::DimensionType;
+use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::weather::WeatherLevels;
+
+use super::world::WorldChunks;
+
+/// The `sun_angle` track of the `day` timeline: a turn from noon to noon, eased by this
+/// cubic Bézier curve.
+const SUN_EASE: [f32; 4] = [0.362, 0.241, 0.638, 0.759];
+const NOON: u64 = 6_000;
 
 /// The sky light level that rain and thunder pull towards, and how hard: vanilla's weather
 /// layers of the environment attribute `sky_light_level`.
@@ -40,6 +49,47 @@ pub(super) fn darkening(day_time: u64, weather: WeatherLevels) -> u8 {
     )]
     let darken = (15.0 - level) as u8;
     darken
+}
+
+/// The angle of the sun in degrees, 0 at noon.
+pub(super) fn sun_angle(day_time: u64) -> f32 {
+    let since = (day_time % 24_000 + 24_000 - NOON) % 24_000;
+    let along = u16::try_from(since).map_or(0.0, f32::from) / 24_000.0;
+    let [x1, y1, x2, y2] = SUN_EASE;
+    let at = |a: f32, b: f32, t: f32| {
+        let rest = 1.0 - t;
+        3.0 * rest * rest * t * a + 3.0 * rest * t * t * b + t * t * t
+    };
+    let (mut low, mut high) = (0.0_f32, 1.0_f32);
+    for _ in 0..24 {
+        let mid = f32::midpoint(low, high);
+        if at(x1, x2, mid) < along {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    360.0 * at(y1, y2, low)
+}
+
+impl WorldChunks {
+    /// Sets the time of day that light is read at.
+    pub(crate) fn set_day_time(&mut self, day_time: u64) {
+        self.live.day_time = day_time;
+        // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
+        // does not know its dimension type here. Upgrade path: the timeline of the type.
+        if self.settings.dimension.sky_light {
+            self.sky_darken = darkening(day_time, self.weather);
+        }
+    }
+
+    /// Whether the dimension has the `day` timeline.
+    pub(super) fn has_day(&self) -> bool {
+        // ponytail: vanilla's dimensions without it, by name. Upgrade path: the timelines of
+        // the dimension type.
+        let kind = self.dimension_type();
+        kind != DimensionType::THE_NETHER && kind != DimensionType::THE_END
+    }
 }
 
 /// The `eyeblossom_open` track of the same timeline: from dusk until just before sunrise.

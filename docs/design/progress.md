@@ -25,9 +25,12 @@ Counted:
 
 - Blocks mined, and items crafted (also taken from a furnace), used, broken, picked up and dropped.
 - Time played, time since rest, sleeping in a bed, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
-- Opening or using containers, furnaces, stations and campfires.
+- Deaths, the time since the last one, and who killed whom between players.
+- Damage, in tenths of a health point: dealt by a swing or a spear stab (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
+- Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
+- Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 
-Not counted, because orewyn does not have what they count yet: everything about health, damage, deaths and kills, falls, riding, fishing, breeding, trading, enchanting, and the use of blocks such as note blocks, cauldrons, cakes, bells and flower pots. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed. Plugins cannot read the counters.
+Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed. Plugins cannot read the counters.
 
 ## Triggers
 
@@ -42,7 +45,7 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `tick`, `location` | Once a second for each player. A location's biome and dimension are known; structures and `stepping_on` are not yet |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
-| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Waxing, glow ink, jukeboxes and lodestones, which the vanilla advancements use, are not built |
+| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Waxing, glow ink and lodestones, which the vanilla advancements use, are not built |
 | `enter_block` | The block at the feet or the head, when it is new there |
 | `changed_dimension`, `nether_travel` | The player's dimension type changing. Where it left the overworld is not kept over a restart |
 | `filled_bucket` | A use that turns the held item into a bucket. Vanilla's advancements want a mob in the bucket, which waits for mobs |
@@ -68,7 +71,7 @@ As vanilla: an advancement with a display is shown when it or a descendant is do
 
 ## Player files
 
-The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements.
+The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
 
 ## Performance
 

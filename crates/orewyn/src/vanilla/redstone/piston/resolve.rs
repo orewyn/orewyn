@@ -175,7 +175,10 @@ impl<H: Host> Resolver<'_, H> {
             if let Some(hit) = self.out.push.iter().position(|&p| p == at) {
                 return self.collide(added, hit);
             }
-            if self.h.state(at) == self.engine.air && self.h.loaded(at) {
+            // The head of a piston that pulls is gone before anything moves.
+            let head = self.kind(self.h.state(at)) == Kind::PistonHead
+                && at == offset(self.piston, self.push.opposite());
+            if head || self.h.state(at) == self.engine.air && self.h.loaded(at) {
                 return true;
             }
             if !self.pushable(at, true, self.push) || at == self.piston {

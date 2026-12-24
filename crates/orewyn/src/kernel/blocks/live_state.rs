@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{Pos, TorchToggles};
 
+use super::held_back::HeldBack;
 use super::pistons::PistonState;
 use super::toucher::Toucher;
 use crate::kernel::inventory::transfer::{Hoppers, Playing};
@@ -26,6 +27,8 @@ pub(crate) struct LiveState {
     pub(crate) hoppers: Hoppers,
     /// The jukeboxes that play.
     pub(crate) jukeboxes: BTreeMap<Pos, Playing>,
+    /// The daylight detectors, which read the sky every 20 ticks.
+    pub(crate) detectors: BTreeSet<Pos>,
     /// The beacons and conduits, with what they were at their last look.
     pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.
@@ -38,4 +41,5 @@ pub(crate) struct LiveState {
     pub(crate) test_run: Option<crate::kernel::testing::TestRun>,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
+    pub(crate) held: HeldBack,
 }

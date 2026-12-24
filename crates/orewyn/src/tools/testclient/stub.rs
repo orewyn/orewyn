@@ -1,5 +1,5 @@
 //! A local stand-in for the Minecraft services: the discovery document, the
-//! session check and the profile lookup by name, over plain HTTP.
+//! session check and the profile lookups by name and by ID, over plain HTTP.
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -103,7 +103,12 @@ async fn answer(mut stream: TcpStream, addr: SocketAddr, state: State) {
         "/verify" => verify(query, &state.joins),
         _ => path
             .strip_prefix("/profile/")
-            .map_or_else(not_found, |name| profile(name, &state.profiles)),
+            .map(|name| profile(name, &state.profiles))
+            .or_else(|| {
+                let id = path.strip_prefix("/session-profile/")?;
+                Some(textures(id, &state.profiles))
+            })
+            .unwrap_or_else(not_found),
     };
     let response = format!(
         "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -120,6 +125,9 @@ fn discovery(addr: SocketAddr) -> String {
         "discovery": {
             "session": { "endpoints": {
                 "verify": { "uri": format!("http://{addr}/verify") },
+                "getProfileById": {
+                    "uri": format!("http://{addr}/session-profile/{{profileId}}"),
+                },
             } },
             "profiles": { "endpoints": {
                 "getByName": { "uri": format!("http://{addr}/profile/{{name}}") },
@@ -155,6 +163,22 @@ fn verify(query: &str, joins: &Joins) -> (&'static str, String) {
         ),
         None => ("204 No Content", String::new()),
     }
+}
+
+/// The profile of an ID, with the skin that every registered player has.
+fn textures(id: &str, profiles: &Profiles) -> (&'static str, String) {
+    let profiles = profiles.lock().unwrap_or_else(PoisonError::into_inner);
+    profiles
+        .values()
+        .find(|(_, known)| known.simple().to_string() == id)
+        .map_or_else(not_found, |(name, _)| {
+            let body = serde_json::json!({
+                "id": id,
+                "name": name,
+                "properties": [{ "name": "textures", "value": "e30=", "signature": "c2ln" }],
+            });
+            ("200 OK", body.to_string())
+        })
 }
 
 fn not_found() -> (&'static str, String) {

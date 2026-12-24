@@ -142,6 +142,38 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 read = ["host:player/profile"]
 
 [[plugin]]
+id = "test:scores"
+version = "0.0.11"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[[plugin]]
+id = "test:team-move"
+version = "0.0.11"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+[[plugin]]
 id = "test:particles"
 version = "0.0.11"
 kind = "extension"
@@ -306,6 +338,24 @@ sets = ["cancel"]
 sets = ["cancel"]
 
 [plugin.events."orewyn:block/explode"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/burn"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/ignite"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/fade"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/form"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/decay"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/piston"]
 sets = ["cancel"]
 
 [plugin.events."orewyn:player/held-slot"]
@@ -740,3 +790,77 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 
 [plugin.events."orewyn:player/chat"]
 react = true
+
+[[plugin]]
+id = "test:build-stop"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:player/break-block"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/place-block"]
+sets = ["cancel"]
+
+[[plugin]]
+id = "test:build-see"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+# It watches the dig and the use too, so that the break and the placement wait a tick.
+
+[plugin.events."orewyn:player/dig"]
+react = true
+
+[plugin.events."orewyn:player/use-on-block"]
+react = true
+
+[plugin.events."orewyn:player/break-block"]
+react = true
+
+[plugin.events."orewyn:player/place-block"]
+react = true
+
+[[plugin]]
+id = "test:build-change"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:player/break-block"]
+decide = { drops = ["add", "remove"], experience = ["set"] }
+
+[[plugin]]
+id = "test:build-none"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:player/break-block"]
+decide = { drops = ["remove"] }

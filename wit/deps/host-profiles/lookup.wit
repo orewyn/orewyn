@@ -1,0 +1,17 @@
+package host:profiles@0.1.0;
+
+/// Looks up the profile of a player, online or not: UUID, name and signed skin. Needs the
+/// permission `host:profiles/read`.
+///
+/// orewyn:contract host
+interface lookup {
+  /// Asks who has `name`, 1 to 16 ASCII letters, digits or `_`. A lookup does not wait: it
+  /// returns a ticket, and the answer arrives in a later tick as a bus message from
+  /// `host:profiles` whose sequence number is the ticket, in the form of
+  /// `orewyn_world::profiles`. A plugin has at most 8 lookups open. A decide handler cannot
+  /// call it.
+  by-name: func(name: string) -> result<u64, string>;
+
+  /// As `by-name`, for a UUID written with or without hyphens.
+  by-uuid: func(uuid: string) -> result<u64, string>;
+}

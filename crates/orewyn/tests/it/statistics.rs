@@ -17,6 +17,9 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::{Seen, TestClient};
 
+mod blocks;
+mod damage;
+
 const MINED: [i32; 3] = [2, 63, 0];
 const TABLE: [i32; 3] = [1, 63, 2];
 
@@ -33,10 +36,10 @@ fn id(registry: &str, name: &str) -> i32 {
 }
 
 /// What the screen shows, by the IDs of the type and the key.
-struct Screen(BTreeMap<(i32, i32), i32>);
+pub(crate) struct Screen(BTreeMap<(i32, i32), i32>);
 
 impl Screen {
-    async fn ask(client: &mut TestClient) -> Self {
+    pub(crate) async fn ask(client: &mut TestClient) -> Self {
         client.request_statistics().await.unwrap();
         for _ in 0..50 {
             for event in seen(client, 100).await {
@@ -49,16 +52,16 @@ impl Screen {
         panic!("no statistics arrived");
     }
 
-    fn of(&self, kind: &str, registry: &str, key: &str) -> Option<i32> {
+    pub(crate) fn of(&self, kind: &str, registry: &str, key: &str) -> Option<i32> {
         let kind = id("minecraft:stat_type", kind);
         self.0.get(&(kind, id(registry, key))).copied()
     }
 
-    fn custom(&self, key: &str) -> Option<i32> {
+    pub(crate) fn custom(&self, key: &str) -> Option<i32> {
         self.of("custom", "minecraft:custom_stat", key)
     }
 
-    fn item(&self, kind: &str, key: &str) -> Option<i32> {
+    pub(crate) fn item(&self, kind: &str, key: &str) -> Option<i32> {
         self.of(kind, "minecraft:item", key)
     }
 }

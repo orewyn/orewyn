@@ -86,6 +86,7 @@ impl State {
         } else {
             0.0
         };
+        self.count_fall(player, counted);
         let damage = self.fall_damage_of(player, counted, landing.softer);
         if damage > 0.0 {
             self.harm(player, landing.kind, damage);
