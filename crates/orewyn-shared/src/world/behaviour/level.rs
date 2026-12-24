@@ -122,6 +122,8 @@ pub trait BlockLevel: BlockView {
     fn container_signal(&self, pos: Pos) -> Option<u8>;
     /// The number of players who have the container at `pos` open.
     fn openers(&self, pos: Pos) -> u32;
+    /// Whether the jukebox at `pos` plays a song.
+    fn playing(&self, pos: Pos) -> bool;
     /// The number of entities of a kind that touch `area` of the block at `pos`.
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32;
     /// The output that the comparator at `pos` stores; 0 for a new one.

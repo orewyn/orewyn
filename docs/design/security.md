@@ -84,11 +84,15 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
 - **review**: anyone who reaches the port learns the names of the players online, so it is off and on loopback by default.
 
+### RCON
+
+- **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR i0668](../adr/i0668-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
+
 ### The management protocol
 
 The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
 
-- **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address for five minutes.
+- **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address (an IPv6 `/64` counts as one) for five minutes.
 - **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR i0480](../adr/i0480-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
@@ -137,6 +141,14 @@ Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i05
 
 - **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
 - **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
+
+### Fake blocks
+
+Plugins show a player blocks that are not there through `host:display/write` ([ADR i0518](../adr/i0518-plugins-show-fake-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a player is shown a fake at 32768 positions at most, over all plugins; a sign line is at most 1024 bytes. The kernel forgets the fakes when the player leaves or changes the world, or the plugin stops.
+- **review**: a block state that does not exist is refused, since it would end the client's connection. Only a plugin with `host:display/write` can call it. It adds no listener, key or log line.
+- **review**: nothing of the world, and no other player, sees a fake.
 
 ### Hidden players and entities
 

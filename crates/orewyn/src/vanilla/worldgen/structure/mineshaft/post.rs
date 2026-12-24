@@ -2,11 +2,14 @@
 
 use super::Kind;
 use super::piece::Piece;
+use crate::vanilla::worldgen::features::ChestCart;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::random::RandomSource;
 use crate::vanilla::worldgen::structure::coded::{BoxSpec, Brush};
 use crate::vanilla::worldgen::structure::geom::BBox;
 use crate::vanilla::worldgen::structure::piece::Site;
+
+const LOOT: &str = "minecraft:chests/abandoned_mineshaft";
 
 impl Piece {
     /// The blocks of the piece that lie in the chunk.
@@ -164,9 +167,7 @@ fn spawner(brush: &mut Brush<'_, '_, '_>, z: i32, holder: bool) -> bool {
     true
 }
 
-/// The rail that a chest minecart stands on.
-// ponytail: the minecart is not spawned, since a generated chunk holds no entities yet; its
-// seed is drawn so that everything after matches. Upgrade path: entities in `ChunkData`.
+/// A chest minecart on a rail, where the corridor has room for one.
 fn chest_cart(brush: &mut Brush<'_, '_, '_>, at: [i32; 3]) {
     let (frame, site) = (brush.frame, brush.site);
     let below = [at[0], at[1] - 1, at[2]];
@@ -183,7 +184,12 @@ fn chest_cart(brush: &mut Brush<'_, '_, '_>, at: [i32; 3]) {
     };
     let rail = brush.state("minecraft:rail", &[("shape", shape)]);
     brush.set(rail, at);
-    brush.ctx.random.next_long();
+    let seed = brush.ctx.random.next_long();
+    brush.ctx.region.add_chest_cart(ChestCart {
+        at: frame.world(at),
+        loot_table: LOOT,
+        seed,
+    });
 }
 
 fn rail_line(brush: &mut Brush<'_, '_, '_>, length: i32) {

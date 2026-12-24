@@ -16,11 +16,16 @@ use crate::protocol::{VarInt, marker};
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::Chunk;
 
-use crate::edge::chunk_wire::chunk_payload;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::block_view;
+use crate::edge::states::fakes::{self, Fakes};
+
+mod frame;
+mod overlay;
+
+use frame::chunk_frame;
 
 /// Chunks per tick that a client is asked to take until it says otherwise, as in vanilla.
 const START_RATE: f32 = 9.0;
@@ -37,6 +42,8 @@ pub(crate) struct ChunkOut {
     unacked: bool,
     rate: f32,
     quota: f32,
+    /// What this client shows that the world does not have.
+    pub fakes: Fakes,
 }
 
 impl Default for ChunkOut {
@@ -47,23 +54,9 @@ impl Default for ChunkOut {
             unacked: false,
             rate: START_RATE,
             quota: 0.0,
+            fakes: Fakes::default(),
         }
     }
-}
-
-/// The framed packet of a chunk, shared with every client that the chunk goes to.
-fn chunk_frame(ctx: &EdgeContext, chunk: &Arc<Chunk>) -> Result<Arc<[u8]>, EdgeError> {
-    ctx.frames
-        .frame(chunk, || {
-            let payload =
-                chunk_payload(chunk, ctx.settings.blocks.as_deref()).map_err(|e| e.to_string())?;
-            let threshold = ctx
-                .settings
-                .compression
-                .map(|t| usize::try_from(t).unwrap_or(usize::MAX));
-            Ok(crate::net::frame::encode(&payload, threshold))
-        })
-        .map_err(EdgeError::Setup)
 }
 
 fn pos(x: i32, z: i32) -> i64 {
@@ -93,6 +86,16 @@ impl ChunkOut {
             PlayerCommand::ChunkChanged(c) => {
                 let reg = ctx.settings.blocks.as_deref();
                 self.changed(io, &c, reg).await
+            }
+            PlayerCommand::FakeBlocks(f) => self.fake(io, ctx.settings.blocks.as_deref(), *f).await,
+            PlayerCommand::Blocks(blocks) => {
+                self.fakes.predicted(&blocks);
+                block_view::blocks(io, &self.fakes.unhidden(&blocks)).await
+            }
+            PlayerCommand::BlockAck(sequence) => {
+                block_view::ack(io, sequence).await?;
+                let signs = self.fakes.take_resign();
+                fakes::show(io, ctx.settings.blocks.as_deref(), &signs).await
             }
             _ => Ok(()),
         }
@@ -172,6 +175,9 @@ impl ChunkOut {
                 *c = Arc::clone(&change.chunk);
                 Ok(())
             }
+            None if self.fakes.touches(change.chunk.pos) => {
+                block_view::changes(io, &self.fakes.filter(change), reg).await
+            }
             None => block_view::changes(io, change, reg).await,
         }
     }
@@ -201,6 +207,7 @@ impl ChunkOut {
         let n = (self.quota.floor() as usize).min(self.outbox.len());
         io.queue(&ChunkBatchStart);
         let batch: Vec<_> = self.outbox.drain(..n).collect();
+        let mut shown = Vec::new();
         for chunk in batch {
             // A chunk packet leaves out the open sky, and a client keeps the light it holds
             // for a layer that is left out: a chunk that is sent again starts from nothing.
@@ -210,7 +217,9 @@ impl ChunkOut {
                 });
             }
             io.queue_frame(&chunk_frame(ctx, &chunk)?);
+            shown.extend(self.fakes.in_chunk(chunk.pos));
         }
+        fakes::show(io, ctx.settings.blocks.as_deref(), &shown).await?;
         io.queue(&ChunkBatchFinished {
             batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
         });

@@ -9,6 +9,11 @@ pub const OVERWORLD: &[Group] = &[
         "minecraft:stronghold",
         "minecraft:mineshaft",
     ]),
+    // Few mineshaft chunks hold a chest minecart, so they are picked on their own.
+    Group {
+        carts: true,
+        ..Group::boxed(&["minecraft:mineshaft"])
+    },
     // The cobblestone foundation of a mansion lies under its pieces.
     Group {
         below: 8,

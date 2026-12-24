@@ -64,6 +64,7 @@ impl State {
                 } => self.apply_links(&plugin, player, links),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
+                Op::Fake(request) => self.apply_fake(request),
                 Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),

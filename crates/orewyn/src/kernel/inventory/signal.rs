@@ -56,6 +56,12 @@ impl WorldChunks {
         let Some(format) = &data.format else {
             return Some(0);
         };
+        if kind == Kind::Jukebox {
+            let nbt = self.block_entity(pos).unwrap_or_default();
+            let items = format.read(&data.table, nbt).items;
+            let song = items.first().and_then(|(_, s)| s.kind.song);
+            return Some(song.map_or(0, |song| song.output));
+        }
         if kind == Kind::Bookshelf {
             let nbt = self.block_entity(pos);
             return Some(nbt.map_or(0, |nbt| format.last_slot(nbt)));

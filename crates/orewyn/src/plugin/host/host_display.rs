@@ -6,6 +6,7 @@ use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_hidden;
 
+mod fakes;
 mod particles;
 mod sound;
 mod tab;
@@ -65,20 +66,28 @@ fn boss_bar(
 /// The most lines the sidebar shows.
 const SIDEBAR_LINES: usize = 15;
 
-/// Reads the sidebar's lines: each a four-byte length and a text.
-fn lines(mut bytes: &[u8]) -> Result<Vec<Text>, ContractError> {
+/// Reads lines: each a four-byte length and a text of at most `max` bytes.
+fn texts(mut bytes: &[u8], max: usize) -> Result<Vec<Text>, ContractError> {
     let mut out = Vec::new();
     while !bytes.is_empty() {
         let (len, rest) = bytes
             .split_first_chunk::<4>()
-            .ok_or_else(|| failed("a sidebar line's length is cut short"))?;
+            .ok_or_else(|| failed("a line's length is cut short"))?;
         let len = usize::try_from(u32::from_le_bytes(*len)).unwrap_or(usize::MAX);
         let (line, rest) = rest
             .split_at_checked(len)
-            .ok_or_else(|| failed("a sidebar line is cut short"))?;
+            .ok_or_else(|| failed("a line is cut short"))?;
+        if line.len() > max {
+            return Err(failed(format!("a line is at most {max} bytes")));
+        }
         out.push(text(line)?);
         bytes = rest;
     }
+    Ok(out)
+}
+
+fn sidebar_lines(bytes: &[u8]) -> Result<Vec<Text>, ContractError> {
+    let out = texts(bytes, usize::MAX)?;
     if out.len() > SIDEBAR_LINES {
         return Err(failed(format!(
             "the sidebar shows at most {SIDEBAR_LINES} lines, not {}",
@@ -159,8 +168,7 @@ pub(crate) fn unaddressed(
     }
 }
 
-/// Answers one call of `host:display/write`; the player handle is the first
-/// argument of every function.
+/// Answers one call of `host:display/write`, whose first argument is the player.
 pub(crate) fn call(
     worlds: &Worlds,
     by: &Sender<'_>,
@@ -175,6 +183,9 @@ pub(crate) fn call(
         return done.map(|()| Value::Unit);
     }
     if let Some(done) = tab::call(worlds, by, function, player, rest) {
+        return done.map(|()| Value::Unit);
+    }
+    if let Some(done) = fakes::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }
     let command = match (function, rest) {
@@ -208,7 +219,7 @@ pub(crate) fn call(
         ("remove-boss-bar", [Value::U32(bar)]) => PlayerCommand::RemoveBossBar(bar_id(by, *bar)),
         ("sidebar", [Value::Bytes(title), Value::Bytes(l)]) => PlayerCommand::Sidebar {
             title: text(title)?,
-            lines: lines(l)?,
+            lines: sidebar_lines(l)?,
         },
         ("clear-sidebar", []) => PlayerCommand::ClearSidebar,
         (

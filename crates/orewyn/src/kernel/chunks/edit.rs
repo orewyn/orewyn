@@ -20,6 +20,17 @@ const MAPS: [HeightmapKind; 4] = [
     HeightmapKind::MotionBlockingNoLeaves,
 ];
 
+/// Whether the block entity stays when one block turns into the other, as vanilla's
+/// `shouldChangedStateKeepBlockEntity`: a copper chest or golem statue that weathers, or is
+/// waxed or scraped, keeps what it holds.
+fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
+    ["copper_chest", "copper_golem_statue"].iter().any(|kind| {
+        [old, new]
+            .iter()
+            .all(|n| n.is_some_and(|n| n.ends_with(kind)))
+    })
+}
+
 impl BlockView for WorldChunks {
     fn state(&self, [x, y, z]: Pos) -> Option<u32> {
         let chunk = self
@@ -157,7 +168,8 @@ impl WorldChunks {
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;
         let at = BlockPos { x, y, z };
-        if !same_block {
+        let names = (registry.block_name(old), registry.block_name(state));
+        if !same_block && !keeps_block_entity(names) {
             chunk.data.remove(&Some(at));
             chunk.block_entities.remove(&at);
             if let Some(entity) = self.live.takes_up(at, registry.block_name(state)) {

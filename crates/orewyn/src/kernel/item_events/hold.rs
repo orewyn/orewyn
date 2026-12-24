@@ -33,18 +33,35 @@ impl State {
     }
 
     /// Holds back the pickup of an item entity, unless one waits already.
-    pub(crate) fn hold_pickup(&mut self, player: EntityId, entity: EntityId, stack: &ItemStack) {
+    pub(crate) fn hold_pickup(
+        &mut self,
+        player: EntityId,
+        entity: EntityId,
+        item: &str,
+        count: u8,
+    ) {
         if !self.inventories.asked.picking.insert(entity) {
             return;
         }
         let intent = Intent::Pickup(entity);
-        self.hold_item(
-            player,
-            &stack.kind.name,
-            stack.count,
-            ItemActKind::Pickup,
-            intent,
-        );
+        self.hold_item(player, item, count, ItemActKind::Pickup, intent);
+    }
+
+    /// Holds back the durability that a thrown trident is about to lose. It flies unworn until
+    /// the plugins allow it.
+    pub(crate) fn hold_thrown_damage(
+        &mut self,
+        player: EntityId,
+        entity: EntityId,
+        stack: &ItemStack,
+        cost: u32,
+    ) {
+        let act = ItemActKind::Damage {
+            damage: cost,
+            breaks: false,
+        };
+        let intent = Intent::ThrownDamage { entity, cost };
+        self.hold_item(player, &stack.kind.name, 1, act, intent);
     }
 
     /// Holds back the durability that a stack in a slot of the inventory is about to lose.

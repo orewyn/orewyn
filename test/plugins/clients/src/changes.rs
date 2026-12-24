@@ -56,10 +56,7 @@ impl SeeChanges {
     #[orewyn::react("orewyn:player/teleport")]
     fn teleport(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerTeleport>) {
         let [x, y, z] = r.event.position;
-        let text = format!(
-            "teleport {:?} {x} {y} {z} {}",
-            r.event.cause, r.event.world
-        );
+        let text = format!("teleport {:?} {x} {y} {z} {}", r.event.cause, r.event.world);
         let _ = ctx.tell(r.event.player, &text);
     }
 

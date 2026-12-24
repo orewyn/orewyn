@@ -1,32 +1,8 @@
-//! Java's modified UTF-8, as NBT strings use it.
+//! Reading Java's modified UTF-8, as NBT strings use it. The writer is shared with plugins:
+//! `orewyn_shared::world::tag::binary::write_string`.
 
-use crate::wire::codec::{Decode, Encode, take};
+use crate::wire::codec::{Decode, take};
 use crate::wire::error::{DecodeError, DecodeErrorKind, DecodeResult};
-
-/// Writes Java's modified UTF-8 with a u16 length.
-pub(super) fn write_mutf8(out: &mut Vec<u8>, s: &str) {
-    let mut bytes = Vec::with_capacity(s.len());
-    for unit in s.encode_utf16() {
-        match unit {
-            0x0001..=0x007f => bytes.push(u8::try_from(unit).unwrap_or(0)),
-            0x0000 | 0x0080..=0x07ff => {
-                bytes.push(0xc0 | u8::try_from(unit >> 6).unwrap_or(0));
-                bytes.push(0x80 | u8::try_from(unit & 0x3f).unwrap_or(0));
-            }
-            _ => {
-                bytes.push(0xe0 | u8::try_from(unit >> 12).unwrap_or(0));
-                bytes.push(0x80 | u8::try_from((unit >> 6) & 0x3f).unwrap_or(0));
-                bytes.push(0x80 | u8::try_from(unit & 0x3f).unwrap_or(0));
-            }
-        }
-    }
-    // ponytail: strings over 65535 encoded bytes are cut, as they cannot be
-    // sent; vanilla throws instead. Upgrade to a bounded NBT string type if a
-    // caller ever needs to know.
-    bytes.truncate(usize::from(u16::MAX));
-    u16::try_from(bytes.len()).unwrap_or(u16::MAX).encode(out);
-    out.extend_from_slice(&bytes);
-}
 
 /// Reads Java's modified UTF-8 with a u16 length. Only the canonical form
 /// is accepted, so every string re-encodes to the same bytes.
@@ -69,4 +45,23 @@ pub(super) fn read_mutf8(input: &mut &[u8]) -> DecodeResult<String> {
         units.push(unit);
     }
     String::from_utf16(&units).map_err(|_| bad())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orewyn_shared::world::tag::binary::write_string;
+
+    /// A cut inside a character makes a client disconnect (#657).
+    #[test]
+    fn a_string_too_long_to_send_is_cut_between_characters() {
+        for (pad, c) in [("", "😀"), ("a", "😀"), ("", "é"), ("aaa", "€")] {
+            let long = format!("{pad}{}", c.repeat(40_000));
+            let mut out = Vec::new();
+            write_string(&long, &mut out);
+            let read = read_mutf8(&mut out.as_slice()).unwrap();
+            assert!(long.starts_with(&read));
+            assert!(out.len() - 2 > usize::from(u16::MAX) - 6);
+        }
+    }
 }

@@ -373,7 +373,7 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
-# A player is about to pick up an item entity. A cancel leaves it on the ground.
+# A player is about to pick up an item entity, an arrow or a trident. A cancel leaves it where it is.
 [event."orewyn:player/pickup-item"]
 world = true
 

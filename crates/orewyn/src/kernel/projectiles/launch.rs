@@ -163,7 +163,7 @@ impl State {
     }
 
     /// Puts a projectile into the air from a player's eyes, the way the player looks.
-    pub(super) fn launch(&mut self, player: EntityId, launch: Launch) -> Option<()> {
+    pub(super) fn launch(&mut self, player: EntityId, launch: Launch) -> Option<EntityId> {
         let world = self.members.get(&player)?.clone();
         let at = self.parts.positions.get(&player)?.block();
         let eyes = self.eyes_of(player);
@@ -217,7 +217,7 @@ impl State {
         let (volume, pitch, category) = launch.sound;
         let sound = (volume, pitch(&mut random));
         self.sound_near(&world, at, launch.kind.throw_sound(), category, sound);
-        Some(())
+        Some(id)
     }
 }
 

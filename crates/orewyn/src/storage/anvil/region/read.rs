@@ -1,19 +1,19 @@
 //! Reading chunks.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use std::io::{Read, Seek, SeekFrom};
 
 use crate::wire::NbtCompound;
 
-use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, index};
+use super::{EXTERNAL, REGION_CHUNKS, RegionFile, SECTOR_BYTES, index, parse_name};
 use crate::storage::anvil::compression::{Compression, MAX_DECOMPRESSED};
 use crate::storage::anvil::error::AnvilError;
 
 /// Reads a chunk's `.mcc` file. A file larger than a chunk may decompress to
 /// is refused before it is read, so a world cannot make the instance read a
 /// file of any size into memory.
-fn read_external(path: &std::path::Path, what: &str) -> Result<Vec<u8>, AnvilError> {
+fn read_external(path: &Path, what: &str) -> Result<Vec<u8>, AnvilError> {
     let limit = u64::try_from(MAX_DECOMPRESSED).unwrap_or(u64::MAX);
     let file = std::fs::File::open(path).map_err(|e| AnvilError::io(path, e))?;
     let len = file.metadata().map_err(|e| AnvilError::io(path, e))?.len();
@@ -29,6 +29,26 @@ fn read_external(path: &std::path::Path, what: &str) -> Result<Vec<u8>, AnvilErr
         .read_to_end(&mut data)
         .map_err(|e| AnvilError::io(path, e))?;
     Ok(data)
+}
+
+/// The `.mcc` file of the chunk `(x, z)` of the region file at `path`.
+fn external_file(path: &Path, (rx, rz): (i32, i32), x: i32, z: i32) -> PathBuf {
+    let name = format!(
+        "c.{}.{}.mcc",
+        rx * REGION_CHUNKS + x,
+        rz * REGION_CHUNKS + z
+    );
+    path.with_file_name(name)
+}
+
+/// The `.mcc` files that the region file at `path` may have. None for another file.
+pub(in crate::storage::anvil) fn external_files(path: &Path) -> impl Iterator<Item = PathBuf> {
+    let region = parse_name(path).ok();
+    region.into_iter().flat_map(move |region| {
+        (0..REGION_CHUNKS)
+            .flat_map(|z| (0..REGION_CHUNKS).map(move |x| (x, z)))
+            .map(move |(x, z)| external_file(path, region, x, z))
+    })
 }
 
 impl RegionFile {
@@ -110,13 +130,7 @@ impl RegionFile {
     }
 
     pub(super) fn external_path(&self, x: i32, z: i32) -> PathBuf {
-        let (rx, rz) = self.region;
-        let name = format!(
-            "c.{}.{}.mcc",
-            rx * REGION_CHUNKS + x,
-            rz * REGION_CHUNKS + z
-        );
-        self.path.with_file_name(name)
+        external_file(&self.path, self.region, x, z)
     }
 
     fn read_at(&mut self, at: usize, buf: &mut [u8]) -> Result<(), AnvilError> {

@@ -190,7 +190,6 @@ impl State {
         let handle = self.handles.ensure(player);
         if moved {
             self.raise(LEFT, handle, &from, &to);
-            self.overtake_changes(player);
             self.enter_world(player, &to);
         }
         // The new client and the new body start over; what plugins set stays.

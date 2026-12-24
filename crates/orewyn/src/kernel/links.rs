@@ -48,6 +48,9 @@ impl State {
         player: Option<EntityId>,
         links: Option<Links>,
     ) {
+        if !self.plugin_runs(plugin) {
+            return;
+        }
         match player {
             Some(player) if self.clients.contains_key(&player) => {
                 self.change_links(vec![player], |all| {

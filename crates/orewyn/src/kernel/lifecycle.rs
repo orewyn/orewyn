@@ -180,10 +180,11 @@ impl State {
     pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
         self.members.insert(entity, world.to_owned());
         self.play.floating.remove(&entity);
-        // The client of a new world starts its attributes over.
+        self.fakes.forget(entity);
         if let Some(inventory) = self.inventories.players.get_mut(&entity) {
             inventory.attributes.clear();
         }
+        self.overtake_changes(entity);
         self.worlds.place(entity, world);
         self.set_world_component(entity, world);
         // The client of another world starts without effects and attributes.
@@ -222,7 +223,6 @@ impl State {
         self.forget_fall(entity);
         // The respawn of the new world gives the client its own view.
         self.cameras.remove(&entity);
-        self.overtake_changes(entity);
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

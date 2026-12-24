@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::storage::anvil::error::AnvilError;
+use crate::storage::anvil::region::external_files;
 
 /// The folder of the backups inside a world.
 const FOLDER: &str = "upgrade-backup";
@@ -32,6 +33,7 @@ impl Backup {
     }
 
     /// Copies `file`, which is inside the world, unless it has a copy or does not exist.
+    /// A region file takes the `.mcc` files of its oversized chunks with it.
     ///
     /// # Errors
     ///
@@ -46,6 +48,10 @@ impl Backup {
         let to = self.path(relative);
         if to.exists() || !file.exists() {
             return Ok(());
+        }
+        // The region file goes last: its copy says that the backup is whole.
+        for external in external_files(file).filter(|f| f.exists()) {
+            self.keep(&external)?;
         }
         copy_file(file, &to)
     }
