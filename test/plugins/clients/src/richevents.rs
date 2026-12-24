@@ -34,7 +34,8 @@ impl RichEvents {
                 .run_command("/msg")
                 .then(Text::plain("{message}"))
         };
-        Decisions::new().set_format(format)
+        // A format alone reaches nobody (orewyn/orewyn#972).
+        Decisions::new().set_format(format).add_recipient(ev.player)
     }
 
     #[orewyn::react("orewyn:player/chat")]

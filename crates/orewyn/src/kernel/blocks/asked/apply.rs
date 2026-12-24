@@ -70,6 +70,16 @@ impl State {
             return Err("the block changed before the event was decided".to_owned());
         }
         match waiting.intent {
+            Intent::Use(using) => {
+                let slot = 36 + usize::from(using.hotbar);
+                let held = self.inventory(player).own.get(slot);
+                // Another use of this tick may have worn it.
+                let worn = |s: &ItemStack| (s.kind.id, Arc::clone(&s.components));
+                if held.and_then(Option::as_ref).map(worn) != Some(worn(&using.held)) {
+                    return Err("the item is gone".to_owned());
+                }
+                self.finish_use(player, *using)
+            }
             Intent::Place(placing) => {
                 let slot = 36 + usize::from(placing.hotbar);
                 let held = self.inventory(player).own.get(slot);

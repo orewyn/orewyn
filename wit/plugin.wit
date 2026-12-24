@@ -3,7 +3,7 @@ package orewyn:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.4.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -166,6 +166,8 @@ interface types {
     place-block(place-request),
     /// What a player changed, or is about to: the events of `player-change`.
     change(change-request),
+    use-bucket(use-request),
+    ignite(use-request),
     /// The payload of an event that a plugin defines.
     custom(list<u8>),
   }
