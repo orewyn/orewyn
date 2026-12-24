@@ -101,7 +101,6 @@ fn main() {
         Duration::from_millis(50),
         PipelineSettings {
             services: std::sync::Arc::default(),
-            max_players: 20,
             events: &orewyn::config::EventSettings::default(),
             regions: orewyn::config::RegionSettings {
                 workers: 1,

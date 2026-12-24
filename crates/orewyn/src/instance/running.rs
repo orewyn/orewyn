@@ -107,7 +107,9 @@ impl Instance {
         let (link, events) =
             crate::model::edge_channel(4096, 256, TICK + longest_call(config) + STATUS_SLACK);
         // Before the worlds load, as vanilla.
-        let management = listeners.serve_management(link.clone(), access.notices().clone());
+        let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
+        let notices = access.notices().clone();
+        let management = listeners.serve_management(link.clone(), notices, front_instance);
         let start = load::Start {
             config,
             natives,

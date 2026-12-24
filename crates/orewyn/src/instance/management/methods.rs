@@ -4,7 +4,7 @@
 use std::pin::Pin;
 use std::time::Duration;
 
-use crate::model::{EdgeLink, ManagementCall, ManagementReply};
+use crate::model::{EdgeLink, ManagementCall, ManagementReply, SettingName};
 use crate::net::jsonrpc::{Call, RpcError};
 use serde_json::Value;
 
@@ -13,9 +13,9 @@ use super::lists::{self, Verb};
 use super::params;
 use super::schema::{
     INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, SYSTEM_MESSAGE, Schema,
-    USER_BAN, discover,
+    TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
 };
-use super::server;
+use super::{rules, server, settings};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
@@ -63,6 +63,20 @@ const IP_BANS: Schema = Schema::Array(&IP_BAN);
 const INCOMING_IP_BANS: Schema = Schema::Array(&INCOMING_IP_BAN);
 const KICKS: Schema = Schema::Array(&KICK_PLAYER);
 const ADDRESSES: Schema = Schema::Array(&Schema::String);
+const RULES: Schema = Schema::Array(&TYPED_RULE);
+
+/// The handlers of a setting: read and set.
+macro_rules! get {
+    ($name:ident) => {
+        |links, _| Box::pin(settings::get(links, SettingName::$name))
+    };
+}
+
+macro_rules! set {
+    ($name:ident) => {
+        |links, param| Box::pin(settings::set(links, SettingName::$name, param))
+    };
+}
 
 /// The handler of one verb on one list.
 macro_rules! list {
@@ -90,6 +104,32 @@ methods! {
     "serversettings/status_heartbeat_interval/set" "Set the interval in seconds between server status heartbeats"
         Some(("seconds", Schema::Int)) => "seconds" Schema::Int,
         |links, param| Box::pin(async move { server::set_heartbeat(links, param.as_ref()) });
+    "serversettings/motd" "Get the server's message of the day displayed to players"
+        None => "message" Schema::String, get!(Motd);
+    "serversettings/motd/set" "Set the server's message of the day displayed to players"
+        Some(("message", Schema::String)) => "message" Schema::String, set!(Motd);
+    "serversettings/max_players" "Get the maximum number of players allowed to connect to the server"
+        None => "max" Schema::Int, get!(MaxPlayers);
+    "serversettings/max_players/set" "Set the maximum number of players allowed to connect to the server"
+        Some(("max", Schema::Int)) => "max" Schema::Int, set!(MaxPlayers);
+    "serversettings/use_allowlist" "Get whether the allowlist is enabled on the server"
+        None => "used" Schema::Bool, get!(UseAllowlist);
+    "serversettings/use_allowlist/set" "Enable or disable the allowlist on the server (controls whether only allowlisted players can join)"
+        Some(("use", Schema::Bool)) => "used" Schema::Bool, set!(UseAllowlist);
+    "serversettings/accept_transfers" "Get whether the server accepts player transfers from other servers"
+        None => "accepted" Schema::Bool, get!(AcceptTransfers);
+    "serversettings/accept_transfers/set" "Enable or disable accepting player transfers from other servers"
+        Some(("accept", Schema::Bool)) => "accepted" Schema::Bool, set!(AcceptTransfers);
+    "serversettings/view_distance" "Get the server's view distance in chunks"
+        None => "distance" Schema::Int, get!(ViewDistance);
+    "serversettings/view_distance/set" "Set the server's view distance in chunks"
+        Some(("distance", Schema::Int)) => "distance" Schema::Int, set!(ViewDistance);
+    "gamerules" "Get the available game rule keys and their current values"
+        None => "gamerules" RULES,
+        |links, _| Box::pin(rules::list(links));
+    "gamerules/update" "Update game rule value"
+        Some(("gamerule", UNTYPED_RULE)) => "gamerule" TYPED_RULE,
+        |links, param| Box::pin(rules::update(links, param));
     "players" "Get all connected players"
         None => "players" PLAYERS,
         |links, _| Box::pin(lists::players(&links.kernel));
@@ -138,6 +178,18 @@ methods! {
         None => "banlist" IP_BANS, list!(ip_bans, Clear);
 }
 
+/// Settings of the server list and the view, which a game instance has none of.
+const FRONT_ONLY: [&str; 3] = ["motd", "accept_transfers", "view_distance"];
+
+/// The methods that work on this instance.
+fn served(front: bool) -> impl Iterator<Item = &'static Method> {
+    METHODS.iter().filter(move |m| {
+        let setting = m.name.strip_prefix("minecraft:serversettings/");
+        let setting = setting.map(|s| s.trim_end_matches("/set"));
+        front || !setting.is_some_and(|s| FRONT_ONLY.contains(&s))
+    })
+}
+
 pub(super) async fn ask(
     kernel: &EdgeLink,
     call: ManagementCall,
@@ -152,10 +204,9 @@ pub(super) async fn ask(
 pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
     if call.method == DISCOVER {
         params::read(None, call.params)?;
-        return Ok(discover(METHODS));
+        return Ok(discover(served(links.front)));
     }
-    let method = METHODS
-        .iter()
+    let method = served(links.front)
         .find(|m| m.name == call.method)
         .ok_or_else(|| RpcError::method_not_found(&call.written))?;
     // As vanilla before its server exists: only the discovery, and the status.
@@ -168,4 +219,20 @@ pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
     }
     let param = params::read(method.param, call.params)?;
     (method.handler)(links, param).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_game_instance_serves_no_setting_of_the_server_list_or_the_view() {
+        let game: Vec<&str> = served(false).map(|m| m.name).collect();
+        for setting in FRONT_ONLY {
+            let name = format!("minecraft:serversettings/{setting}");
+            assert!(!game.iter().any(|m| m.starts_with(&name)), "{name}");
+        }
+        assert!(game.contains(&"minecraft:serversettings/max_players/set"));
+        assert_eq!(served(true).count(), game.len() + 2 * FRONT_ONLY.len());
+    }
 }

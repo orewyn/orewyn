@@ -129,6 +129,7 @@ pub(crate) fn chunked(
         }
         out.worlds.insert(w.id.clone(), world);
     }
+    crate::instance::spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes)?;
     // Temporary worlds can also name a generator plugin that a configured world names.
     let mut p = p.clone();
     for (id, g) in &out.generators {
@@ -168,7 +169,8 @@ fn one_world(
     replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
     let config = sh.config;
-    let providers = Providers {
+    let mut providers = Providers {
+        spawning: None,
         generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
             .storage
@@ -181,8 +183,7 @@ fn one_world(
             .map(|id| pick(&p.lightings, &w.id, "lighting", id))
             .transpose()?,
         blocks: p.blocks.clone(),
-        // The named physics, and vanilla's for a world that trusts its clients: blocks fall
-        // there too.
+        // The named physics, or vanilla's for a world that trusts its clients.
         physics: match w.physics.as_deref() {
             Some(id) => Some(pick(&p.physics, &w.id, "physics", id)?),
             None => p
@@ -192,7 +193,6 @@ fn one_world(
         },
     };
     // A replay reads the worlds and writes nothing to them.
-    let mut providers = providers;
     if replay.is_some() {
         providers.storage = providers
             .storage

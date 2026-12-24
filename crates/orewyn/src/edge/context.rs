@@ -19,12 +19,8 @@ use crate::model::RegistrySync;
 /// The edge's settings, mapped from the config by the instance.
 #[derive(Debug, Clone)]
 pub struct EdgeSettings {
-    /// The server list message.
-    pub motd: String,
     /// The server list icon as PNG bytes, 64 x 64.
     pub favicon: Option<Vec<u8>>,
-    /// The player count shown as the maximum.
-    pub max_players: u32,
     /// How long the edge waits for each packet before play.
     pub handshake_timeout: Duration,
     /// How long a client has in total to reach play after it connects.
@@ -35,8 +31,6 @@ pub struct EdgeSettings {
     pub max_packets_per_second: u32,
     /// Compress packets of at least this many bytes; `None` for no compression.
     pub compression: Option<u32>,
-    /// Accept clients that arrive by a transfer.
-    pub allow_transfers: bool,
     /// The links of the pause menu, as label and URL.
     pub server_links: Vec<(String, String)>,
     /// What a player accepts before play, if anything.
@@ -51,8 +45,9 @@ pub struct EdgeSettings {
     pub keep_alive_interval: Duration,
     /// How long a client has to answer a keep-alive.
     pub keep_alive_timeout: Duration,
-    /// The chunks around a player that the client sees.
-    pub view_distance: u32,
+    /// The view distance of the game instance, on a proxy; else the live
+    /// setting of `access` holds.
+    pub view_distance: Option<u32>,
     /// The chunks around a player that the client simulates.
     pub simulation_distance: u32,
     /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
@@ -150,6 +145,13 @@ impl EdgeContext {
             roster: crate::edge::roster::Roster::default(),
             shutdown,
         })
+    }
+
+    /// The chunks around a player that the client sees.
+    #[must_use]
+    pub fn view_distance(&self) -> u32 {
+        let of_game = self.settings.view_distance;
+        of_game.unwrap_or_else(|| self.settings.access.live().view_distance())
     }
 
     /// Makes this edge one of a proxy's: it counts its players, numbers them

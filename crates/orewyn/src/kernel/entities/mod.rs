@@ -14,6 +14,7 @@ mod living;
 mod op;
 mod plugins;
 mod sizes;
+mod spawning;
 mod walkers;
 
 use std::collections::BTreeMap;
@@ -62,6 +63,23 @@ pub(crate) struct Entity {
     pub shot: Option<Box<crate::kernel::projectiles::Shot>>,
     /// What physics keeps of a mob that walks.
     pub living: Option<Box<Mover>>,
+    /// What the spawn cycle keeps of a mob that it spawned.
+    pub natural: Option<Natural>,
+}
+
+/// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those
+/// that plugins and operators spawn stay.
+///
+/// `ponytail:` not saved with its chunk, so it goes when the chunk unloads. Upgrade path:
+/// entity files in the chunk storage, which `storage::anvil::entity` reads and writes.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Natural {
+    pub width: f64,
+    pub height: f64,
+    /// Ticks since it spawned, while its place was simulated.
+    pub age: u32,
+    /// Ticks since a player was last near.
+    pub idle: u32,
 }
 
 impl Entity {
@@ -97,6 +115,7 @@ impl Entity {
                 .info()
                 .and_then(|k| walker(k.name, position))
                 .map(Box::new),
+            natural: None,
         }
     }
 }

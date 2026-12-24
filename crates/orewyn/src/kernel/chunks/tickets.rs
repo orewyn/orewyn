@@ -74,6 +74,26 @@ impl WorldChunks {
         }
     }
 
+    /// The chunks around a player that it holds tickets for.
+    #[must_use]
+    pub fn view_distance(&self) -> u32 {
+        self.settings.view_distance
+    }
+
+    /// Moves the tickets of every viewer to a new view distance.
+    pub(crate) fn set_view_distance(&mut self, view_distance: u32) {
+        self.settings.view_distance = view_distance;
+        self.view_changed = true;
+        let before = Arc::clone(&self.shape);
+        self.shape = Arc::new(Shape::new(&self.pipeline, view_distance));
+        let after = Arc::clone(&self.shape);
+        // The new tickets first: a chunk that both views hold never looks unwanted.
+        for viewer in self.viewers.clone() {
+            self.add_shape(viewer, &after);
+            self.remove_shape(viewer, &before);
+        }
+    }
+
     fn add_viewer(&mut self, viewer: ChunkPos) {
         let shape = Arc::clone(&self.shape);
         self.add_shape(viewer, &shape);
