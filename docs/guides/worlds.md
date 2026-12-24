@@ -29,7 +29,7 @@ spawn = [0.5, 100.0, 0.5]
   | `biome` | The biome of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. |
   | `lighting` | A plugin ID that provides `orewyn:lighting/api`. Empty: full sky light, no block light. |
-  | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. Empty: the instance trusts the positions that clients send. |
+  | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |

@@ -196,6 +196,7 @@ impl State {
         self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_living();
         self.tick_drops();
         self.count_time();
         self.tick_contacts();
