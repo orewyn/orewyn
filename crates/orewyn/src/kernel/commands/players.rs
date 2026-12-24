@@ -47,7 +47,7 @@ impl State {
     fn teleport_to(&mut self, by: &Source, i: &Invocation) -> Option<To> {
         let destination = i.arg("destination");
         if destination.is_empty() {
-            let Some(position) = self.vec3(by, i.arg("location"), false) else {
+            let Some(position) = self.vec3(by, i.arg("location"), true) else {
                 self.reply(by, "Not a position");
                 return None;
             };
