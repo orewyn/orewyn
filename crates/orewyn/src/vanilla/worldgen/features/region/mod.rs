@@ -17,7 +17,7 @@ mod random;
 mod shared;
 
 pub use changes::ChunkChanges;
-pub use entities::StructureEntity;
+pub use entities::{StructureEntity, TemplateMob};
 pub use packed::PackedChunk;
 pub use random::LEVEL_RANDOM;
 pub use shared::Shared;

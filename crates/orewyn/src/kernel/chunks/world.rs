@@ -54,7 +54,7 @@ pub struct WorldChunks {
     pub(super) leaving: BTreeSet<(u64, ChunkPos)>,
     /// Entries that reached `full` since the last report.
     pub(super) ready: BTreeSet<ChunkPos>,
-    /// Generated chunks that are `full` and have no animals yet.
+    /// Generated chunks that are `full` and have no animals or structure mobs yet.
     pub(crate) newborn: BTreeSet<ChunkPos>,
     /// The structures that the spawn cycle has read.
     pub(super) structures: super::structures::Structures,
@@ -147,6 +147,11 @@ impl WorldChunks {
         world.find_random_states();
         world.find_circuit_states();
         world
+    }
+
+    /// Whether the generator's new chunks come with animals.
+    pub(crate) fn has_animals(&self) -> bool {
+        self.pipeline.animals
     }
 
     /// The chunk at `pos` if it is at `full`.

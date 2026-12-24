@@ -2,9 +2,10 @@
 //! ([ADR i0193](../../../../../../../../docs/adr/i0193-one-list-of-structure-entities.md)).
 
 use super::{ChunkData, Region};
+use crate::vanilla::worldgen::math::java;
 
 /// An entity that a structure placed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum StructureEntity {
     /// A chest minecart, with the loot table that fills it when it is first opened.
     ChestCart {
@@ -24,14 +25,28 @@ pub enum StructureEntity {
         /// The name of the item in it.
         item: &'static str,
     },
+    /// A mob that a structure template holds.
+    Mob(TemplateMob),
+}
+
+/// A mob of a template, where it stands in the world.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateMob {
+    /// Its entity type, with the namespace.
+    pub kind: std::sync::Arc<str>,
+    /// The position of its feet.
+    pub position: [f64; 3],
+    /// The direction it faces, in degrees.
+    pub yaw: f32,
 }
 
 impl StructureEntity {
     /// The block that it is in.
-    const fn block(&self) -> [i32; 3] {
+    fn block(&self) -> [i32; 3] {
         match self {
             Self::ChestCart { at, .. } => *at,
             Self::ItemFrame { block, .. } => *block,
+            Self::Mob(mob) => mob.position.map(|c| java::d2i(c.floor())),
         }
     }
 }

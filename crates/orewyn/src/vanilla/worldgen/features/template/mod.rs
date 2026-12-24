@@ -3,6 +3,7 @@
 mod edges;
 mod entity;
 mod markers;
+mod mobs;
 mod place;
 mod processor;
 mod settings;
@@ -21,6 +22,7 @@ pub(super) use settings::{PlaceRandom, Placement};
 use super::blockset::parse_state;
 use super::library::Library;
 use super::provider::bad;
+use super::region::TemplateMob;
 use super::registry::{State, flag};
 use crate::vanilla::worldgen::data::DataError;
 
@@ -39,6 +41,8 @@ pub(super) struct Template {
     /// The variants of the blocks; most templates have one. Each is in vanilla's order: full
     /// blocks, other blocks, block entities; each by y, x, z.
     palettes: Vec<Vec<Block>>,
+    /// The mobs it holds, at positions relative to its low corner.
+    mobs: Vec<TemplateMob>,
 }
 
 fn triple(v: &Value) -> Result<[i32; 3], DataError> {
@@ -99,6 +103,7 @@ impl Template {
                 return Ok(Self {
                     size: [0; 3],
                     palettes: Vec::new(),
+                    mobs: Vec::new(),
                 });
             }
             read => read?,
@@ -110,6 +115,7 @@ impl Template {
         Ok(Self {
             size: triple(&json["size"])?,
             palettes,
+            mobs: mobs::read(&json)?,
         })
     }
 
