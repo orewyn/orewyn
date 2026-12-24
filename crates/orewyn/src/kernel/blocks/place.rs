@@ -45,7 +45,7 @@ impl State {
             .get(36 + usize::from(hotbar))
             .and_then(Clone::clone);
         let sneaking = self.body(player).stance.sneaking;
-        self.inside_border(player, [used.block])?;
+        within_block(used.cursor).and_then(|()| self.inside_border(player, [used.block]))?;
         let opens = self.game_mode(player) != crate::model::GameMode::Spectator
             && !(sneaking && held.is_some());
         if opens
@@ -225,4 +225,12 @@ impl crate::kernel::partition::Partitions {
                 && overlaps(p.z - HALF_WIDTH, p.z + HALF_WIDTH, z)
         })
     }
+}
+
+/// As vanilla: a client cannot point outside the block that it clicked. NaN is outside too.
+fn within_block(cursor: [f32; 3]) -> Result<(), String> {
+    let within = cursor.iter().all(|c| (c - 0.5).abs() < 1.000_000_1);
+    within
+        .then_some(())
+        .ok_or_else(|| "the click is outside the block".to_owned())
 }

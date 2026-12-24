@@ -221,3 +221,28 @@ async fn a_crossbow_shoots_the_rocket_of_the_off_hand() {
     assert!(health(&got).is_some_and(|h| h < 20.0), "{got:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_click_outside_the_block_lights_no_rocket() {
+    let (instance, mut ann, mut bob) = pair("firework_rocket 4", 3.0).await;
+    ann.use_item_on_at([0, 62, 0], BlockFace::Up, 1000.0, 1)
+        .await
+        .unwrap();
+    let got = bob.others_for(Duration::from_millis(400)).await.unwrap();
+    assert!(spawned(&got).is_empty(), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_wind_charge_thrown_at_the_sky_does_not_fly_for_ever() {
+    let (instance, mut ann, mut bob) = pair("wind_charge 16", 3.0).await;
+    throw(&mut ann, (0.0, -90.0), 1).await;
+    // It passes 30 blocks over the top of the world, at 1.5 blocks a tick.
+    let got = bob.others_for(Duration::from_secs(13)).await.unwrap();
+    let ids = spawned(&got);
+    let gone = got
+        .iter()
+        .any(|o| matches!(o, Other::Removed(gone) if ids.iter().any(|id| gone.contains(id))));
+    assert!(ids.len() == 1 && gone, "{ids:?}");
+    instance.shutdown().await;
+}

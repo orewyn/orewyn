@@ -14,6 +14,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, GameMode, PlayerCommand, SoundCategory};
 
+/// The ticks after a burst in which a landing does not end its hold on the fall.
+const GRACE: u64 = 40;
 /// The blast resistance of what stops a gust.
 const IMMUNE: f32 = 3_600_000.0;
 
@@ -59,8 +61,8 @@ impl State {
         for (player, push) in pushed {
             // A fall counts only below the burst that threw the player.
             if let Some(at) = self.parts.positions.get(&player) {
-                let y = at.block()[1];
-                self.exposure(player).blown_from = Some(y);
+                let (y, until) = (at.block()[1], self.tick + GRACE);
+                self.exposure(player).blown_from = Some((y, until));
             }
             let push = CombatCommand::Impulse(push);
             self.send_command(player, PlayerCommand::Combat(push));
@@ -104,7 +106,7 @@ impl State {
                     editor,
                     world,
                     actor: None,
-                    watched: watched.clone(),
+                    watched,
                     deferred: &mut self.blocks.deferred,
                 }
                 .react(reaction);

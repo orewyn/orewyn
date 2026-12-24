@@ -65,8 +65,9 @@ pub struct Exposure {
     pub frozen: i32,
     /// Blocks fallen since the player last stood or floated.
     pub fallen: f64,
-    /// The height of the wind burst that threw the player: a fall counts only below it.
-    pub blown_from: Option<f64>,
+    /// The height of the wind burst that threw the player, below which alone a fall counts,
+    /// and the tick until which a landing does not end that.
+    pub blown_from: Option<(f64, u64)>,
 }
 
 impl Default for Exposure {

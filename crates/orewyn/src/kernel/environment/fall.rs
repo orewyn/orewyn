@@ -23,8 +23,12 @@ impl State {
         let floats = living.has(Effect::SlowFalling) || living.has(Effect::Levitation);
         let held = floats || soft || self.may_fly(player) || self.holds_a_fall(player, to);
         let drop = from[1] - to[1];
+        let tick = self.tick;
         let exposure = self.exposure(player);
+        // After its grace time a burst ends where a fall does.
+        let spent = exposure.blown_from.is_some_and(|(_, until)| tick > until);
         if held {
+            exposure.blown_from = exposure.blown_from.filter(|_| !spent);
             exposure.fallen = 0.0;
             return;
         }
@@ -44,9 +48,10 @@ impl State {
             return;
         }
         let mut fallen = std::mem::take(&mut exposure.fallen);
-        if let Some(burst) = exposure.blown_from.take() {
+        if let Some((burst, _)) = exposure.blown_from {
             fallen = fallen.min((burst - to[1]).max(0.0));
         }
+        exposure.blown_from = exposure.blown_from.filter(|_| !spent);
         let (shorter, softer) = self.landing(player, to);
         let damage = self.fall_damage_of(player, fallen * shorter, softer);
         if damage > 0.0 {

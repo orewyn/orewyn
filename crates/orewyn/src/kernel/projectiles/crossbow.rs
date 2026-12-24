@@ -6,6 +6,8 @@
 //! ponytail: only plain arrows and rockets; and the sounds while the string is drawn are not
 //! played.
 
+use std::sync::Arc;
+
 use super::bow::{Draw, FLAGS};
 use super::enchanted::turns;
 use super::launch::{Launch, narrow, unit};
@@ -118,12 +120,11 @@ impl State {
         let endless = self.game_mode(player) == GameMode::Creative;
         let rocket = self.held_rocket(player, draw.hotbar);
         let taken = match &rocket {
-            Some(_) if endless => true,
+            _ if endless => true,
             Some((hand, _)) => {
                 self.inventory(player).use_one_of(*hand, draw.hotbar);
                 true
             }
-            None if endless => true,
             None => {
                 let slot = self.inventory(player).arrow_slot();
                 slot.is_some_and(|at| self.inventory(player).take_one(at).is_some())
@@ -177,7 +178,7 @@ impl State {
     ) -> Option<()> {
         let kind = self.inventories.data.table.get(ROCKET)?;
         let mut stack = ItemStack::new(kind, 1)?;
-        stack.components = loaded.components.clone();
+        stack.components = Arc::clone(&loaded.components);
         let (rocket, metadata) = self.angled_rocket(&stack);
         let launch = Launch {
             kind: Thrown::Rocket,

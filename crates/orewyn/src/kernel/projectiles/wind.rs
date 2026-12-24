@@ -1,5 +1,6 @@
 //! A wind charge that meets something: it bursts, as vanilla's `WindCharge`.
 
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::step::Blocks;
@@ -8,6 +9,8 @@ use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// How far above the top of the world a charge bursts by itself.
+const ABOVE_WORLD: i32 = 30;
 /// The reach of the burst and how much harder than an explosion it pushes.
 const RADIUS: f32 = 1.2;
 const PUSH: f64 = 1.22_f32 as f64;
@@ -38,6 +41,26 @@ fn normal(
 }
 
 impl State {
+    /// Ends a charge that left the world, as vanilla does: it bursts far above the world,
+    /// and is gone where no chunk is loaded. Returns whether it did.
+    pub(super) fn wind_charge_lost(&mut self, id: EntityId, world: &str, shot: &Shot) -> bool {
+        let Some(chunks) = self.chunks.get(world) else {
+            return false;
+        };
+        let at = shot.flight.position;
+        #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
+        let [x, y, z] = at.map(|v| v.floor() as i32);
+        let high = y > 0 && !chunks.inside_height(y.saturating_sub(ABOVE_WORLD));
+        if !high && chunks.full(ChunkPos::of_block(x, z)).is_some() {
+            return false;
+        }
+        self.remove_entity(id);
+        if high {
+            self.wind_burst(world, at, RADIUS, PUSH, shot.owner);
+        }
+        true
+    }
+
     /// Bursts where the charge met `target`, or the block of `hit`.
     pub(super) fn wind_charge_hit(
         &mut self,

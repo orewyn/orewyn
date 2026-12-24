@@ -90,6 +90,9 @@ impl State {
         if shot.returns() {
             return self.step_return(id, &world, shot);
         }
+        if shot.kind == Thrown::WindCharge && self.wind_charge_lost(id, &world, &shot) {
+            return;
+        }
         if shot.flight.stuck {
             return self.step_stuck(id, &world, shot);
         }
