@@ -100,6 +100,17 @@ pub enum Other {
         /// The velocity.
         velocity: (f64, f64, f64),
     },
+    /// Something exploded.
+    Exploded {
+        /// Where.
+        center: (f64, f64, f64),
+        /// Its strength.
+        radius: f32,
+        /// How many blocks it took.
+        blocks: i32,
+    },
+    /// The client's own entity was pushed: what is added to its velocity.
+    Pushed((f64, f64, f64)),
     /// Who rides an entity now.
     Passengers {
         /// The entity that is ridden.
@@ -176,6 +187,12 @@ fn other(packet: &Clientbound) -> Option<Other> {
             id: m.id.0,
             velocity: m.movement.to_xyz(),
         },
+        Clientbound::Explode(e) => Other::Exploded {
+            center: (e.center.x, e.center.y, e.center.z),
+            radius: e.radius,
+            blocks: e.block_count,
+        },
+        Clientbound::AddEntityMotion(m) => Other::Pushed(m.impulse.to_xyz()),
         Clientbound::SetPassengers(p) => Other::Passengers {
             vehicle: p.vehicle.0,
             riders: p.passengers.iter().map(|v| v.0).collect(),

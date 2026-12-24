@@ -34,6 +34,7 @@ IDs are `namespace:name`, lowercase; a name nests with `/`.
 | `scoped` | a plugin that is safe at world and region scope |
 | `contract` | a plugin that provides a contract and one that calls it |
 | `foundation` | one plugin that is a foundation and an extension, with a caller for its tests |
+| `mob` | a mob of your own that walks, chooses and despawns (see orewyn-mob) |
 
 ```sh
 cargo orewyn new my-plugin --template extension

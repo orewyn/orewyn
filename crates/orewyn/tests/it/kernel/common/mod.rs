@@ -195,19 +195,16 @@ pub fn parts_full(
     (parts, link)
 }
 
-/// The next command that is not one that a join sends, such as the command tree.
+/// The next command that changes the player's world. A join and a move send others too,
+/// and each feature adds some.
 pub async fn world_change(
     rx: &mut tokio::sync::mpsc::Receiver<orewyn::model::PlayerCommand>,
 ) -> Option<orewyn::model::PlayerCommand> {
     loop {
         match rx.recv().await {
-            Some(
-                orewyn::model::PlayerCommand::CommandTree(_)
-                | orewyn::model::PlayerCommand::OperatorLevel(_)
-                | orewyn::model::PlayerCommand::Time { .. }
-                | orewyn::model::PlayerCommand::Border(_),
-            ) => {}
-            other => return other,
+            Some(command @ orewyn::model::PlayerCommand::Respawn(_)) => return Some(command),
+            Some(_) => {}
+            None => return None,
         }
     }
 }

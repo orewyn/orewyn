@@ -95,12 +95,17 @@ impl Vanilla {
             if tick > 0 {
                 for action in list(case, "actions") {
                     if action["tick"].as_u64() == Some(tick as u64 - 1) {
+                        let at = position(&action["at"]);
+                        if action["do"] == "explode" {
+                            explode(&mut sim, at, action);
+                            continue;
+                        }
                         let state = match action["do"].as_str().unwrap() {
                             "break" => 0,
                             "set" => self.parse(&action["state"]),
                             other => panic!("unknown action {other}"),
                         };
-                        sim.set(position(&action["at"]), state);
+                        sim.set(at, state);
                     }
                 }
                 sim.tick();
@@ -140,4 +145,16 @@ fn every_case_falls_as_in_vanilla() {
         })
         .collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// TNT that stands on the block at `at` explodes, as the oracle does it.
+#[allow(clippy::cast_possible_truncation, reason = "a radius")]
+fn explode(sim: &mut Sim, [x, y, z]: [i32; 3], action: &Value) {
+    let center = [
+        f64::from(x) + 0.5,
+        f64::from(y) + 0.06125,
+        f64::from(z) + 0.5,
+    ];
+    let radius = action["radius"].as_f64().unwrap() as f32;
+    sim.explode(center, radius, action["seed"].as_i64().unwrap());
 }

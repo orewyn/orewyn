@@ -104,6 +104,7 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 | `orewyn:block/flow` | `BlockFlow` | `from`, `to`, `state` | yes |
 | `orewyn:block/spread` | `BlockSpread` | `from`, `to`, `state` | yes |
 | `orewyn:block/grow` | `BlockGrow` | `from`, `to`, `state` | yes |
+| `orewyn:block/explode` | `BlockExplode` | `from` (the explosion's center), `to`, `state` (air) | yes |
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 

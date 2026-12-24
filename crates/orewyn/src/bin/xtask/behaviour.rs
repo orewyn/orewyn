@@ -22,7 +22,7 @@ use crate::{flag_value, workspace_root};
 const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n\
                           gamemode=creative\n";
 
-/// Records the circuits, the block cases and the minecart rides.
+/// Records the circuits, the block cases, the minecart rides and arrows on blocks.
 pub fn run(args: &[String]) -> Result<()> {
     record(
         args,
@@ -32,6 +32,7 @@ pub fn run(args: &[String]) -> Result<()> {
             "crates/orewyn/tests/vanilla/blocks",
             "crates/orewyn/tests/vanilla/minecart",
             "crates/orewyn/tests/vanilla/transfer",
+            "crates/orewyn/tests/vanilla/arrows",
         ],
     )
 }
@@ -127,7 +128,9 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
         command
             .arg(only.join("cases.json"))
             .arg(only.join("recording.json"));
-    } else if let [only] = tests.as_slice() {
+    } else if let [only] = tests.as_slice()
+        && oracle != "BehaviourOracle"
+    {
         command.arg(only.join("cases")).arg(only.join("recordings"));
     } else {
         command.args(&tests);

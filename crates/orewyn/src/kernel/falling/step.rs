@@ -13,19 +13,19 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 
 /// The width and height of a falling block.
-const SIZE: f64 = 0.98;
+pub(super) const SIZE: f64 = 0.98;
 /// Vanilla's gravity and air drag.
-const GRAVITY: f64 = 0.04;
-const DRAG: f64 = 0.98;
+pub(super) const GRAVITY: f64 = 0.04;
+pub(super) const DRAG: f64 = 0.98;
 /// The least motion that the physics did not allow, which counts as a collision.
-const BLOCKED: f64 = 1.0e-5;
+pub(super) const BLOCKED: f64 = 1.0e-5;
 /// Ticks after which a block that left the world goes, and after which any block goes.
 const OUTSIDE_LIFE: u32 = 100;
 const LIFE: u32 = 600;
 /// Keeps the random source of a landing apart from those of the ticks.
 const SALT: u64 = 0xFA11;
 
-struct Blocks<'a>(&'a WorldChunks);
+pub(super) struct Blocks<'a>(pub(super) &'a WorldChunks);
 
 impl BlockReader for Blocks<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
@@ -46,20 +46,26 @@ impl Faller {
     /// Gravity and the move of one tick. Returns what the provider needs for the landing.
     fn fly(&mut self, chunks: &WorldChunks, physics: &dyn Physics) -> Fall {
         self.time = self.time.saturating_add(1);
-        self.velocity -= GRAVITY;
-        let mut motion = self.velocity;
+        self.velocity[1] -= GRAVITY;
+        let [x, mut motion, z] = self.velocity;
         if let Some(kept) = self.slowed.take() {
             motion *= kept;
-            self.velocity = 0.0;
+            self.velocity[1] = 0.0;
         }
         let [_, from_y, _] = block_of(self.position);
         let body = Aabb::of_entity(self.position, SIZE, SIZE);
-        let way = [0.0, motion, 0.0];
-        let [_, moved, _] = physics.collide(&Blocks(chunks), body, way, 0.0, false);
-        self.position[1] += moved;
+        let way = [x, motion, z];
+        let done = physics.collide(&Blocks(chunks), body, way, 0.0, false);
+        self.position = std::array::from_fn(|a| self.position[a] + done[a]);
+        let moved = done[1];
+        for a in [0, 2] {
+            if (done[a] - way[a]).abs() > BLOCKED {
+                self.velocity[a] = 0.0;
+            }
+        }
         let blocked = (moved - motion).abs() > BLOCKED;
         if blocked {
-            self.velocity = 0.0;
+            self.velocity[1] = 0.0;
         }
         self.slowed = slowed(chunks, self.position);
         let pos = block_of(self.position);
@@ -95,7 +101,9 @@ impl Editor<'_> {
         self.chunks.falls.add(Faller {
             state: dry,
             position: [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5],
-            velocity: 0.0,
+            velocity: [0.0; 3],
+            fuse: None,
+            owner: None,
             time: 0,
             distance: 0.0,
             slowed: None,
@@ -125,6 +133,10 @@ impl Editor<'_> {
             self.chunks.falls.all.insert(id, faller);
             return;
         }
+        if faller.fuse.is_some() {
+            self.step_tnt(id, faller, physics);
+            return;
+        }
         let fall = faller.fly(self.chunks, physics);
         self.chunks.touch(chunk);
         let [x, y, z] = fall.pos.map(|v| i64::from(v).cast_unsigned());
@@ -144,6 +156,9 @@ impl Editor<'_> {
             self.weigh(&fall, faller.position);
         }
         self.chunks.falls.all.insert(id, faller.damped());
+        if let Some(to) = self.chunks.falls.moved(id, chunk) {
+            self.chunks.touch(to);
+        }
         match landing {
             Landing::Fly if !gone => {}
             Landing::Fly | Landing::Break => self.chunks.falls.remove(id),
@@ -176,7 +191,7 @@ impl Editor<'_> {
 
 impl Faller {
     fn damped(mut self) -> Self {
-        self.velocity *= DRAG;
+        self.velocity = self.velocity.map(|v| v * DRAG);
         self
     }
 }

@@ -16,11 +16,12 @@ use crate::kernel::tick::State;
 mod attack;
 mod enchanted;
 mod hurt;
+
 mod land;
 mod reach;
 mod strength;
 
-pub(crate) use hurt::Projectile;
+pub(crate) use hurt::{Blow, Projectile};
 
 const PLAYER_HEALTH: f32 = 20.0;
 
@@ -73,9 +74,9 @@ impl Default for Fighter {
 pub(crate) struct Melee {
     pub(crate) fighters: BTreeMap<EntityId, Fighter>,
     /// Hits that a plugin watches: they are decided in the next tick.
-    asked: Vec<hurt::Blow>,
+    asked: Vec<Blow>,
     /// Hits that were asked about, by number.
-    waiting: BTreeMap<u64, hurt::Blow>,
+    waiting: BTreeMap<u64, Blow>,
     numbered: u64,
     /// The cooldown at the packet of each attack that a plugin watches, by action number.
     swings: BTreeMap<u64, Option<u64>>,

@@ -6,7 +6,7 @@ sources = ["docs/guides/sdk/scopes.md", "crates/orewyn-sdk/src/hooks.rs", "crate
 [fingerprint]
 "crates/orewyn-sdk/src/hooks.rs" = "646e679144d4971b"
 "crates/orewyn-sdk/src/scope.rs" = "8fe904163fc0b82d"
-"docs/guides/sdk/scopes.md" = "b9877fbe6c6798b2"
+"docs/guides/sdk/scopes.md" = "dffca11ae9b3291f"
 "skills/orewyn-scopes/examples/welcome/Cargo.toml" = "055023b3096c033b"
 "skills/orewyn-scopes/examples/welcome/README.md" = "78d04b2f8874376a"
 "skills/orewyn-scopes/examples/welcome/clippy.toml" = "ed22a16db49a56e0"
