@@ -210,7 +210,7 @@ impl State {
         self.shut_lost_lids();
         self.tick_blocks();
         self.tick_dispensers();
-        self.tick_furnaces();
+        self.tick_block_entities();
         self.tick_spawning();
         self.tick_living();
         self.tick_drops();

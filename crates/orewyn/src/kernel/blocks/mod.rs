@@ -34,6 +34,7 @@ pub(crate) mod pistons;
 mod place;
 mod reach;
 pub(crate) mod react;
+mod takes_up;
 pub(crate) mod toucher;
 mod updates;
 mod use_item;

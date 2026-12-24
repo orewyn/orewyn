@@ -210,6 +210,11 @@ impl State {
             .filter(|o| o.kind == Kind::Smithing)
             .map(|_| data.recipes.smithing_sets());
         let crafter = open.as_ref().and_then(|o| self.crafter_screen(o));
+        let beacon = open.as_ref().filter(|o| o.kind == Kind::Beacon).map(|o| {
+            self.read_container(&o.world, o.used)
+                .beacon
+                .unwrap_or_default()
+        });
         let slots = board.slots.into_iter().take(layout.visible);
         let window = Window {
             id: open.as_ref().map_or(0, |o| o.window),
@@ -222,6 +227,7 @@ impl State {
             crafter,
             enchanting,
             smithing,
+            beacon,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
         self.publish_inventory(player);
