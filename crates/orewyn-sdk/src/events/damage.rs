@@ -1,5 +1,4 @@
-//! `orewyn:player/attack` and `orewyn:player/damage`: a melee swing at a player, and a
-//! player that is about to be hurt
+//! `orewyn:player/damage`: a player that is about to be hurt
 //! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
 
 use alloc::string::String;
@@ -8,17 +7,6 @@ use super::decisions::{Cancellable, FieldDef, Kind, Modifier, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Value};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
-
-/// `orewyn:player/attack`: a player swings at another. A cancel leaves the target alone.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlayerAttack {
-    /// The attacker.
-    pub player: PlayerHandle,
-    /// Orders this against other client events.
-    pub seq: u64,
-    /// Who is hit.
-    pub target: PlayerHandle,
-}
 
 /// `orewyn:player/damage`: a player is about to be hurt. The amounts are the inputs of the
 /// reduction stages, in the order they run. A cancel keeps the player unhurt.
@@ -46,13 +34,6 @@ pub struct PlayerDamage {
     pub absorption: f32,
 }
 
-/// The fields of `orewyn:player/attack`.
-const ATTACK_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
-
 const NUMBER: &[Kind] = &[Kind::Override, Kind::Set, Kind::Modify];
 
 const fn number(field: &'static str) -> FieldDef {
@@ -78,21 +59,6 @@ pub const DAMAGE_FIELDS: &[FieldDef] = &[
     number("protection"),
     number("absorption"),
 ];
-
-impl Event for PlayerAttack {
-    const NAME: &'static str = "orewyn:player/attack";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerAttack(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerAttack {
-    const FIELDS: &'static [FieldDef] = ATTACK_FIELDS;
-}
 
 impl Event for PlayerDamage {
     const NAME: &'static str = "orewyn:player/damage";
@@ -177,15 +143,6 @@ impl Decisions<PlayerDamage> {
     decide_fn!(
         /// Sets the resistance level.
         set_resistance, DAMAGE_FIELDS, "resistance", value Set(u32) => |v| Value::Int(i64::from(v)));
-}
-
-/// The typed event of a swing at a player.
-pub(super) fn attack(player: PlayerHandle, seq: u64, target: pe::PlayerHandle) -> Raised {
-    Raised::PlayerAttack(PlayerAttack {
-        player,
-        seq,
-        target: PlayerHandle::from_wit(target),
-    })
 }
 
 /// The typed event of a hit that is about to land.
