@@ -37,6 +37,12 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             ender: vec![(1, stick)],
             selected: 4,
         },
+        respawn: Some(RespawnPoint {
+            dimension: "minecraft:overworld".to_owned(),
+            pos: [1, 64, -2],
+            yaw: 90.0,
+            forced: false,
+        }),
         waypoint: WaypointIcon {
             style: "minecraft:bowtie".to_owned(),
             color: Some(0x12_34_56),

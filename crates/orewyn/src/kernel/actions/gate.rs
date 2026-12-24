@@ -22,13 +22,14 @@ fn while_dead(action: &ClientAction) -> bool {
 
 impl State {
     /// Whether the action is over before anything else looks at it: the respawn button, what
-    /// a dead player may not do, and a move that does not count.
+    /// a dead player may not do, and a move that does not count, as none does in bed.
     pub(super) fn gated(&mut self, player: EntityId, action: &ClientAction) -> bool {
         if *action == ClientAction::Respawn {
             self.respawn(player);
             return true;
         }
         self.deaths.is_dead(player) && !while_dead(action)
-            || matches!(action, ClientAction::Move(_)) && self.ignores_moves(player)
+            || matches!(action, ClientAction::Move(_))
+                && (self.ignores_moves(player) || self.rest.is_asleep(player))
     }
 }

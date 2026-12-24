@@ -1,0 +1,128 @@
+//! Who sleeps, who wakes, and the night that is skipped when enough do.
+
+use std::collections::BTreeMap;
+
+use orewyn_shared::world::behaviour::BlockView as _;
+use orewyn_shared::world::sleep::Sleepers;
+
+use crate::model::GameMode;
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// Vanilla's ticks of a day.
+const DAY: u64 = 24_000;
+/// How dim the sky must be to stay in bed.
+const DARK: u8 = 4;
+
+impl State {
+    pub(super) fn tick_sleep(&mut self) {
+        let ended: Vec<EntityId> = self
+            .rest
+            .asleep
+            .iter()
+            .filter(|&(&p, a)| {
+                let gone = self.members.get(&p) != Some(&a.world) || self.deaths.is_dead(p);
+                let moved = self.parts.positions.get(&p).is_some_and(|at| {
+                    let [x, _, z] = a.bed.map(f64::from);
+                    let [px, _, pz] = at.block();
+                    (px - x - 0.5).abs() > 1.0 || (pz - z - 0.5).abs() > 1.0
+                });
+                let light = self
+                    .chunks
+                    .get(&a.world)
+                    .is_some_and(|c| c.sky_darken() < DARK);
+                gone || moved || light || !self.is_bed(&a.world, a.bed)
+            })
+            .map(|(&p, _)| p)
+            .collect();
+        for player in ended {
+            self.leave_bed(player);
+        }
+        let asleep: Vec<EntityId> = self.rest.asleep.keys().copied().collect();
+        for player in asleep {
+            // Against the last tick: healing in bed does not make up for a hit.
+            let health = self.fighter(player).living.health;
+            let before = self.rest.asleep.get_mut(&player).map(|a| {
+                let before = a.health;
+                a.health = health;
+                before
+            });
+            if before.is_some_and(|b| health < b) {
+                self.leave_bed(player);
+            }
+        }
+        self.count_sleepers();
+    }
+
+    fn count_sleepers(&mut self) {
+        if self.rest.asleep.is_empty() && self.rest.told.is_empty() {
+            return;
+        }
+        let players: Vec<(EntityId, String)> =
+            self.members.iter().map(|(&p, w)| (p, w.clone())).collect();
+        let mut worlds: BTreeMap<String, Sleepers> = BTreeMap::new();
+        for (player, world) in &players {
+            let spectator = self.game_mode(*player) == GameMode::Spectator;
+            let slept = self
+                .rest
+                .asleep
+                .get(player)
+                .map(|a| u32::try_from(self.tick.saturating_sub(a.since)).unwrap_or(u32::MAX));
+            worlds
+                .entry(world.clone())
+                .or_default()
+                .count(spectator, slept);
+        }
+        for (world, count) in worlds {
+            let rules = self.rules_of(&world);
+            let before = self.rest.told.get(&world).copied().unwrap_or_default();
+            if count.sleeping == 0 {
+                self.rest.told.remove(&world);
+            } else {
+                self.rest.told.insert(world.clone(), count);
+            }
+            let needed = count.needed(rules.int(PERCENTAGE));
+            if count.announces(before, &rules) {
+                let (key, args): (_, &[u32]) = if count.sleeping >= needed {
+                    ("sleep.skipping_night", &[])
+                } else {
+                    ("sleep.players_sleeping", &[count.sleeping, needed])
+                };
+                for (player, _) in players.iter().filter(|(_, w)| *w == world) {
+                    self.tell_line(*player, key, args, true);
+                }
+            }
+            // Weather is not wired into worlds yet, so it never rains here.
+            if let Some(skip) = count.night_skip(&rules, false) {
+                self.skip_night(&world, skip.wake_time);
+            }
+        }
+    }
+
+    fn skip_night(&mut self, world: &str, wake_time: bool) {
+        if wake_time {
+            let day = self.time_of(world).day;
+            let morning = (day / DAY).saturating_add(1).saturating_mul(DAY);
+            self.set_day_time(world, morning);
+            self.worlds.set_day_time(world, morning);
+            if let Some(chunks) = self.chunks.get_mut(world) {
+                chunks.set_day_time(morning);
+            }
+        }
+        let sleepers: Vec<EntityId> = self
+            .rest
+            .asleep
+            .iter()
+            .filter(|(_, a)| a.world == world)
+            .map(|(&p, _)| p)
+            .collect();
+        for player in sleepers {
+            self.leave_bed(player);
+        }
+        self.rest.told.remove(world);
+    }
+}
+
+const PERCENTAGE: orewyn_shared::world::game_rules::IntRule =
+    orewyn_shared::world::game_rules::PLAYERS_SLEEPING_PERCENTAGE;

@@ -167,7 +167,7 @@ impl State {
     }
 
     /// The name of the item in a hotbar slot.
-    fn hotbar_item(&mut self, player: EntityId, hotbar: u8) -> Option<String> {
+    pub(crate) fn hotbar_item(&mut self, player: EntityId, hotbar: u8) -> Option<String> {
         let held = self.inventory(player).hotbar(hotbar)?;
         Some(held.kind.name.clone())
     }

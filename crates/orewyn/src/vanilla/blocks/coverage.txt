@@ -182,7 +182,7 @@ RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock
 RedstoneWireBlock plain
 RepeaterBlock DiodeBlock
-RespawnAnchorBlock plain 0.5.2 its own shapes and uses
+RespawnAnchorBlock plain 0.5.2 its sounds
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock

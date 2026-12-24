@@ -93,7 +93,7 @@ pub use management::{
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
-pub use player_data::{PlayerStore, SavedFood, SavedItems, SavedPlayer};
+pub use player_data::{PlayerStore, RespawnPoint, SavedFood, SavedItems, SavedPlayer};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};

@@ -10,6 +10,7 @@
 mod advancements;
 mod anvil_light;
 mod anvil_world;
+mod beds;
 mod bench;
 mod block_cases;
 mod block_drops;
@@ -177,6 +178,7 @@ mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
 mod resource_pack;
+mod respawn_points;
 mod save_failures;
 mod selectors;
 mod shutdown;
