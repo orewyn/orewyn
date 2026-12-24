@@ -5,7 +5,8 @@ use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;
 
 use orewyn_shared::world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, Chunk, HeightmapKind, PaletteKind,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, CartKind, Chunk, Compound, HeightmapKind,
+    PaletteKind, SavedCart, Tag,
 };
 
 use super::EncodeBlockEntity;
@@ -93,6 +94,30 @@ pub(super) fn block_entities(chunk: &mut Chunk, data: &ChunkData, encode: Encode
             (pos, BlockEntity { pos, nbt })
         })
         .collect();
+}
+
+/// Writes the chest minecarts that structures placed into `chunk`, each where vanilla spawns
+/// it: at the middle of the block of its rail.
+pub(super) fn chest_carts(chunk: &mut Chunk, data: &ChunkData, encode: EncodeBlockEntity) {
+    let carts: Vec<SavedCart> = data
+        .chest_carts()
+        .iter()
+        .map(|cart| {
+            let loot = Compound::from([
+                ("LootTable".into(), Tag::String(cart.loot_table.into())),
+                ("LootTableSeed".into(), Tag::Long(cart.seed)),
+            ]);
+            SavedCart {
+                kind: CartKind::Chest,
+                position: cart.at.map(|v| f64::from(v) + 0.5),
+                motion: [0.0; 3],
+                rotation: [0.0; 2],
+                flipped: false,
+                nbt: encode(&loot),
+            }
+        })
+        .collect();
+    chunk.minecarts = (!carts.is_empty()).then_some(carts);
 }
 
 /// Writes the blocks and the block biomes of `buffer` into `chunk`. Air leaves the block

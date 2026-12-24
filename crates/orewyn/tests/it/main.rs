@@ -112,6 +112,7 @@ mod melee_weapons;
 mod minecarts;
 mod minecarts_damage;
 mod minecarts_tnt;
+mod mineshaft_carts;
 mod mobs;
 mod model;
 mod movement;
