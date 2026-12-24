@@ -71,9 +71,18 @@ interface types {
     z: f64,
   }
 
+  /// A chunk, by its chunk coordinates.
+  record chunk-info {
+    x: s32,
+    z: s32,
+  }
+
   /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`,
   /// or `orewyn:world/entity-spawned` or `orewyn:world/entity-removed`, which
   /// carry `entity` and no valid `player`.
+  /// `orewyn:world/loaded` and `orewyn:world/unloaded` carry a world name only;
+  /// `orewyn:world/chunk-loaded`, `chunk-unloaded` and `chunk-generated` carry
+  /// `chunk` too. None of them has a valid `player`.
   /// `other-world` is the world the player came from (entered) or goes to (left),
   /// or empty at join and at disconnect. After a disconnect the player
   /// handle is stale.
@@ -83,6 +92,7 @@ interface types {
     world-name: string,
     other-world: string,
     entity: option<entity-info>,
+    chunk: option<chunk-info>,
   }
 
   /// A message from another copy of the same plugin.
@@ -305,7 +315,7 @@ world world-plugin {
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;
   import host:display/write@0.1.0;
-  import host:dialogs/write@0.1.0;
+  import host:dialogs/write@0.2.0;
   import host:resource-packs/write@0.1.0;
   import host:menus/write@0.2.0;
   import host:inventory/read@0.1.0;

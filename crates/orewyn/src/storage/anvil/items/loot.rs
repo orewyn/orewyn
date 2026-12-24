@@ -5,7 +5,7 @@ use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Encode, Nbt, NbtCompound};
 use serde_json::Value;
 
-use super::{int, read_stack, write_stack};
+use super::{int, read_stack};
 use crate::storage::json::{from_json, to_json};
 
 /// The loot table and seed of a block entity, and the block entity without them.
@@ -21,7 +21,7 @@ pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
 
 /// The changed components of a stack, as JSON.
 pub(super) fn components_json(stack: &ItemStack) -> String {
-    let c = write_stack(stack);
+    let c = stack.to_nbt();
     let components = c.get("components").map(to_json);
     components.map_or_else(|| "{}".to_owned(), |v| v.to_string())
 }

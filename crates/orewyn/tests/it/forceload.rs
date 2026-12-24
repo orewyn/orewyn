@@ -14,7 +14,7 @@ use common::logs;
 use common::portals::{arrives, build_frame, light, save, start as start_portals};
 
 /// Runs a console line until the answer has `answer` in it.
-async fn answers(instance: &Instance, line: &str, answer: &str) {
+pub(crate) async fn answers(instance: &Instance, line: &str, answer: &str) {
     let from = logs::lines().len();
     for attempt in 0..300 {
         // A line that changes something runs once; the others wait for the world to get there.
@@ -31,7 +31,7 @@ async fn answers(instance: &Instance, line: &str, answer: &str) {
 
 /// Water and farmland far from every player: the water flows by a scheduled tick, the farmland
 /// high above it dries to dirt by a random one.
-async fn ticks_at(instance: &Instance, x: i32) {
+pub(crate) async fn ticks_at(instance: &Instance, x: i32) {
     let changed = "Changed the block";
     answers(instance, &format!("setblock {x} 70 1000 water"), changed).await;
     answers(

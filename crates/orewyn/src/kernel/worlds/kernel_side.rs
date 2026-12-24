@@ -5,11 +5,27 @@ use super::{Op, Sent, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
 impl Worlds {
+    /// Gives the facts of blocks and items that `host:registry` answers with.
+    pub fn set_facts(&self, facts: std::sync::Arc<dyn orewyn_shared::world::facts::Facts>) {
+        if let Ok(mut held) = self.facts.write() {
+            *held = Some(facts);
+        }
+    }
+
+    /// The facts of blocks and items, when this instance has them.
+    #[must_use]
+    pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
+        self.facts.read().ok().and_then(|f| f.clone())
+    }
+
     /// The changes and bus messages asked for since the last call.
     pub(crate) fn take(&self) -> (Vec<Op>, Vec<Sent>) {
         let Ok(mut q) = self.queue.lock() else {
             return (Vec::new(), Vec::new());
         };
+        if let Ok(mut tickets) = self.tickets.lock() {
+            tickets.forget_asked();
+        }
         q.this_tick.clear();
         q.sounds.clear();
         q.data = plugin_data::Waiting::default();

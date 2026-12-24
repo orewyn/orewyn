@@ -2,26 +2,38 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::CustomClickAction;
-use crate::protocol::{
-    IdOr, Identifier, LengthPrefixed, Nbt, NbtCompound, OptionalNbt, TextComponent,
-};
+use crate::protocol::{IdOr, Identifier, LengthPrefixed, Nbt, NbtCompound, OptionalNbt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
-use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::seen::Seen;
 
+mod describe;
+
 /// A dialog as the client holds it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShownDialog {
+    /// The vanilla type, such as `multi_action`.
+    pub kind: String,
     /// The title, as markup.
     pub title: String,
-    /// The paragraphs, as markup.
+    /// The label of a button that leads here, if it is not the title.
+    pub external_title: String,
+    /// The settings that are not vanilla's defaults: `no-escape`, `no-pause`
+    /// and `after=` with the action.
+    pub settings: String,
+    /// The paragraphs, as markup; an item is its ID, count and description.
     pub body: Vec<String>,
     /// The key and the vanilla type of each input, such as `minecraft:text`.
     pub inputs: Vec<(String, String)>,
-    /// The label of each button, as markup.
+    /// The label of each button, as markup, in the order that an answer counts
+    /// them.
     pub buttons: Vec<String>,
+    /// What each button does: `answer`, `nothing` or the vanilla action with
+    /// its value.
+    pub actions: Vec<String>,
+    /// The entries of a list, then what the buttons show.
+    pub dialogs: Vec<ShownDialog>,
 }
 
 fn entries<'a>(dialog: &'a Nbt, name: &str) -> impl Iterator<Item = &'a NbtCompound> {
@@ -32,12 +44,6 @@ fn entries<'a>(dialog: &'a Nbt, name: &str) -> impl Iterator<Item = &'a NbtCompo
     list.iter().filter_map(Nbt::as_compound)
 }
 
-fn text(nbt: Option<&Nbt>) -> String {
-    nbt.and_then(|n| TextComponent::from_nbt(n.clone()).ok())
-        .map(|t| markup(&t))
-        .unwrap_or_default()
-}
-
 fn string(entry: &NbtCompound, name: &str) -> String {
     entry
         .get(name)
@@ -46,19 +52,25 @@ fn string(entry: &NbtCompound, name: &str) -> String {
         .to_owned()
 }
 
-fn shown(dialog: &Nbt) -> ShownDialog {
-    ShownDialog {
-        title: text(dialog.as_compound().and_then(|d| d.get("title"))),
-        body: entries(dialog, "body")
-            .map(|b| text(b.get("contents")))
-            .collect(),
-        inputs: entries(dialog, "inputs")
-            .map(|i| (string(i, "key"), string(i, "type")))
-            .collect(),
-        buttons: entries(dialog, "actions")
-            .map(|a| text(a.get("label")))
-            .collect(),
-    }
+/// The buttons, in the order that an answer counts them.
+fn buttons(dialog: &Nbt) -> Vec<&NbtCompound> {
+    let one = |name| {
+        let found = dialog.as_compound().and_then(|d| d.get(name));
+        found.and_then(Nbt::as_compound)
+    };
+    entries(dialog, "actions")
+        .chain(
+            ["action", "yes", "no", "exit_action"]
+                .into_iter()
+                .filter_map(one),
+        )
+        .collect()
+}
+
+/// What a `show_dialog` button shows.
+fn target(button: &NbtCompound) -> Option<&Nbt> {
+    let action = button.get("action")?.as_compound()?;
+    action.get("dialog")
 }
 
 /// What a dialog packet shows. Keeps an inline dialog for the click.
@@ -67,7 +79,7 @@ pub(crate) fn seen(open: &mut Option<Nbt>, packet: &Clientbound) -> Option<Seen>
         Clientbound::ShowDialog(s) => match &s.dialog {
             IdOr::Inline(dialog) => {
                 *open = Some(dialog.clone());
-                Seen::Dialog(shown(dialog))
+                Seen::Dialog(describe::shown(dialog))
             }
             IdOr::Id(id) => {
                 *open = None;
@@ -111,25 +123,27 @@ fn value(input: &NbtCompound, typed: Option<&str>) -> Nbt {
 }
 
 impl TestClient {
+    fn button(&self, button: usize) -> Result<&NbtCompound, ClientError> {
+        let dialog = self.dialog.as_ref().ok_or_else(missing)?;
+        buttons(dialog).get(button).copied().ok_or_else(missing)
+    }
+
     /// The click that a vanilla client sends for a button (0 first) of the dialog
     /// it was shown, with `typed` in the inputs of those keys: a checkbox takes
     /// `true` or `false`. The other inputs keep their initial values.
     ///
     /// # Errors
     ///
-    /// Fails when no inline dialog was shown or it has no such button.
+    /// Fails when no inline dialog was shown, it has no such button or the
+    /// button answers nothing.
     pub fn dialog_click(
         &self,
         button: usize,
         typed: &[(&str, &str)],
     ) -> Result<CustomClickAction, ClientError> {
-        let missing = || ClientError::Unexpected("no dialog with that button".into());
         let dialog = self.dialog.as_ref().ok_or_else(missing)?;
-        let action = entries(dialog, "actions")
-            .nth(button)
-            .and_then(|a| a.get("action"))
-            .and_then(Nbt::as_compound)
-            .ok_or_else(missing)?;
+        let action = self.button(button)?.get("action");
+        let action = action.and_then(Nbt::as_compound).ok_or_else(missing)?;
         let mut payload = action
             .get("additions")
             .and_then(Nbt::as_compound)
@@ -146,7 +160,8 @@ impl TestClient {
         })
     }
 
-    /// Presses a button of the dialog, as [`Self::dialog_click`] describes it.
+    /// Presses a button of the dialog, as [`Self::dialog_click`] describes it. A
+    /// button that shows another dialog opens it here, as the client does.
     ///
     /// # Errors
     ///
@@ -156,7 +171,27 @@ impl TestClient {
         button: usize,
         typed: &[(&str, &str)],
     ) -> Result<(), ClientError> {
+        if let Some(next) = target(self.button(button)?) {
+            self.dialog = Some(next.clone());
+            return Ok(());
+        }
         let click = self.dialog_click(button, typed)?;
         self.send_packet(&click).await
     }
+
+    /// Opens an entry (0 first) of a dialog list, which sends nothing.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the dialog that is shown has no such entry.
+    pub fn open_listed_dialog(&mut self, entry: usize) -> Result<(), ClientError> {
+        let dialog = self.dialog.as_ref().ok_or_else(missing)?;
+        let next = entries(dialog, "dialogs").nth(entry).ok_or_else(missing)?;
+        self.dialog = Some(Nbt::Compound(next.clone()));
+        Ok(())
+    }
+}
+
+fn missing() -> ClientError {
+    ClientError::Unexpected("no dialog with that button".into())
 }

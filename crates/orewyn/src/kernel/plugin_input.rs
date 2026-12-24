@@ -28,7 +28,7 @@ pub struct ColumnInput {
 /// A world event for a plugin, as the plugin reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorldEvent {
-    /// `orewyn:world/player-entered` or `orewyn:world/player-left`.
+    /// The ID of an `orewyn:world/` event.
     pub event: &'static str,
     /// The player's handle. It is stale after a disconnect.
     pub player: Handle,
@@ -41,6 +41,8 @@ pub struct WorldEvent {
     pub other: String,
     /// The entity of an entity event.
     pub entity: Option<EventEntity>,
+    /// The chunk of a chunk event, as `[x, z]`.
+    pub chunk: Option<[i32; 2]>,
 }
 
 /// The entity of an entity event.
