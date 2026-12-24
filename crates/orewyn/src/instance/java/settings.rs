@@ -15,7 +15,7 @@ pub(super) fn edge_settings(
     blocks: Option<Arc<orewyn_shared::world::BlockRegistry>>,
     access: Arc<crate::model::access::Access>,
     spawns: crate::model::Spawns,
-    player_type: i32,
+    ids: crate::instance::vanilla::EdgeIds,
 ) -> EdgeSettings {
     EdgeSettings {
         motd: config.motd.clone(),
@@ -46,7 +46,8 @@ pub(super) fn edge_settings(
         blocks,
         access,
         spawns,
-        player_type,
+        player_type: ids.player_type,
+        statistics: Arc::new(ids.statistics),
     }
 }
 

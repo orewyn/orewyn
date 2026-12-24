@@ -38,6 +38,7 @@ pub mod rules;
 mod screen;
 mod sound;
 mod spawns;
+pub mod statistics;
 mod status;
 mod text;
 pub mod time;

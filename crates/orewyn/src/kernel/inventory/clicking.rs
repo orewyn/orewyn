@@ -1,9 +1,10 @@
 //! One click on the open screen: the board it changes and what is written back.
 
 use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
+use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag, Make, Slot};
+use super::click::{Board, Drag, Grid, Make, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
@@ -63,6 +64,7 @@ impl State {
             thrown: Vec::new(),
             made: None,
             taken: None,
+            crafted: 0,
             dragged: Vec::new(),
         };
         board.click(click, &mut inventory.drag);
@@ -77,6 +79,7 @@ impl State {
             self.inventory(player).cursor = cursor;
             return self.show_window(player);
         }
+        self.count_crafted(player, board.taken.as_ref(), board.crafted);
         let Board {
             slots,
             cursor,
@@ -86,15 +89,7 @@ impl State {
             ..
         } = board;
         self.inventory(player).cursor = cursor;
-        if let (Some(made), Some(grid)) = (taken, &layout.grid)
-            && let Make::Craft(_) = grid.make
-        {
-            let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
-            let items: Vec<i32> = inputs
-                .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
-                .collect();
-            self.award_crafted(player, made.kind.id, &items);
-        }
+        self.award_taken(player, taken.as_ref(), layout.grid.as_ref(), &before);
         self.apply_slots(
             player,
             open.as_ref(),
@@ -103,6 +98,25 @@ impl State {
             &slots,
             (spill, thrown),
         );
+    }
+
+    /// Unlocks the recipe of what a click took from a crafting grid.
+    fn award_taken(
+        &mut self,
+        player: EntityId,
+        taken: Option<&ItemStack>,
+        grid: Option<&Grid>,
+        before: &[Slot],
+    ) {
+        if let (Some(made), Some(grid)) = (taken, grid)
+            && let Make::Craft(_) = grid.make
+        {
+            let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
+            let items: Vec<i32> = inputs
+                .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
+                .collect();
+            self.award_crafted(player, made.kind.id, &items);
+        }
     }
 
     /// Writes back the slots that differ, gives back what has no slot and what is thrown,
@@ -127,13 +141,7 @@ impl State {
         let blocks = self.write_back(player, open, changed);
         self.give_back(player, spill, thrown);
         self.show_window(player);
-        for pos in blocks {
-            if let Some(open) = open {
-                // Plugins that react to the click read what it left.
-                self.publish_container(&open.world, pos);
-                self.show_viewers(&open.world, pos, Some(player));
-            }
-        }
+        self.after_click(player, open, blocks);
     }
 
     /// `None` if the click counts now. A craft or a drag may wait for the plugins
@@ -151,6 +159,17 @@ impl State {
         }
     }
 
+    /// Shows the containers that a click changed to their other viewers.
+    fn after_click(&mut self, player: EntityId, open: Option<&Open>, blocks: Vec<Pos>) {
+        for pos in blocks {
+            if let Some(open) = open {
+                // Plugins that react to the click read what it left.
+                self.publish_container(&open.world, pos);
+                self.show_viewers(&open.world, pos, Some(player));
+            }
+        }
+    }
+
     /// What a click left without a slot goes to the inventory, and what it threw, into the
     /// world.
     fn give_back(&mut self, player: EntityId, spill: Vec<ItemStack>, thrown: Vec<ItemStack>) {
@@ -158,6 +177,7 @@ impl State {
             self.store_or_drop(player, stack);
         }
         for stack in thrown {
+            self.count_drop(player, &stack);
             self.throw_item(player, stack);
         }
     }

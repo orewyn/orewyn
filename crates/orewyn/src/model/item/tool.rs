@@ -1,4 +1,4 @@
-//! The `tool` component of an item.
+//! What a tool does to blocks.
 
 use serde::{Deserialize, Serialize};
 

@@ -65,6 +65,7 @@ impl Screen {
                 thrown: Vec::new(),
                 made: None,
                 taken: None,
+                crafted: 0,
                 dragged: Vec::new(),
             },
             drag: Drag::default(),

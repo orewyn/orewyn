@@ -14,6 +14,8 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
+    /// The statistics screen's numbers: the ID of the type, of the key and the value.
+    Statistics(Vec<(i32, i32, i32)>),
     /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),

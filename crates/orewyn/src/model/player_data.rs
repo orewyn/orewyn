@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::model::client::GameMode;
 use crate::model::experience::Experience;
 use crate::model::item::{ItemStack, RecipeBook};
+use crate::model::statistics::Statistics;
 use crate::model::waypoint::WaypointIcon;
 
 /// A player as it was when it left.
@@ -31,6 +32,9 @@ pub struct SavedPlayer {
     /// The recipe book of the player.
     #[serde(default)]
     pub recipes: RecipeBook,
+    /// What the player has done, counted.
+    #[serde(default)]
+    pub statistics: Statistics,
     /// How the player's waypoint is drawn.
     #[serde(default)]
     pub waypoint: WaypointIcon,
@@ -60,6 +64,10 @@ pub trait PlayerStore: Send + Sync {
     ///
     /// The data exists but cannot be read.
     fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String>;
+
+    /// The counters of a player that [`PlayerStore::load`] does not give, so that
+    /// a player without player data keeps them. Empty when there are none.
+    fn statistics(&self, uuid: Uuid) -> Statistics;
 
     /// Keeps a player.
     ///

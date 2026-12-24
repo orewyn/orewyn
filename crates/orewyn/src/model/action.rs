@@ -66,6 +66,8 @@ pub enum ClientAction {
     Move(Movement),
     /// `orewyn:player/pong`: the answer to a ping.
     Pong(i32),
+    /// The client opened the statistics screen. Not an event.
+    RequestStatistics,
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     Swing,
     /// `orewyn:player/dig`.
@@ -182,6 +184,7 @@ impl ClientAction {
             Self::Chat(_) => Some("orewyn:player/chat"),
             Self::Command(_) => Some("orewyn:player/command"),
             Self::Confirmed(_)
+            | Self::RequestStatistics
             | Self::Suggest { .. }
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)

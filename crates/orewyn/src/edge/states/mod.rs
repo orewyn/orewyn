@@ -37,6 +37,7 @@ pub(crate) mod particles;
 pub(crate) mod play;
 mod recipe_book;
 mod sounds;
+mod statistics;
 pub(crate) mod status;
 mod time;
 mod travel;

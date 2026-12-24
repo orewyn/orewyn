@@ -101,15 +101,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             button: c.button,
             mode: click_mode(c.mode),
         }),
-        // A click in the recipe book is a click that fills the first input slot.
-        ClientAction::PlaceRecipe(p) => pe::ClientAction::ContainerClick(pe::ContainerClick {
-            window: p.window,
-            block: p.block.map(block),
-            slot: p.slot,
-            button: 0,
-            mode: click_mode(ClickMode::Pickup),
-        }),
         ClientAction::ContainerOpen(_)
+        | ClientAction::PlaceRecipe(_)
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
@@ -121,6 +114,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Command(line) => command(line, None),
         // Not events: the kernel never raises them.
         ClientAction::Confirmed(_)
+        | ClientAction::RequestStatistics
         | ClientAction::Suggest { .. }
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)
@@ -155,6 +149,14 @@ fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
 fn screen(action: &ClientAction) -> pe::ClientAction {
     match action {
         ClientAction::ContainerOpen(at) => pe::ClientAction::ContainerOpen(block(*at)),
+        // A click in the recipe book is a click that fills the first input slot.
+        ClientAction::PlaceRecipe(p) => pe::ClientAction::ContainerClick(pe::ContainerClick {
+            window: p.window,
+            block: p.block.map(block),
+            slot: p.slot,
+            button: 0,
+            mode: click_mode(ClickMode::Pickup),
+        }),
         ClientAction::ContainerCraft(c) => pe::ClientAction::ContainerCraft(pe::ContainerCraft {
             window: c.click.window,
             block: c.click.block.map(block),
