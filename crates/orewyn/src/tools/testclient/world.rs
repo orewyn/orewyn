@@ -5,6 +5,7 @@ use std::time::Duration;
 use crate::net::NetError;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
+use crate::protocol::generated::types::SoundSource;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -99,8 +100,9 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
-    /// A sound: its ID in the sound registry, the place, the volume and the pitch.
-    Sound(i32, (f64, f64, f64), f32, f32),
+    /// A sound: its ID in the sound registry, the place, the volume, the pitch and the
+    /// category.
+    Sound(i32, (f64, f64, f64), f32, f32, SoundSource),
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that

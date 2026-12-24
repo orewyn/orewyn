@@ -75,7 +75,7 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::LevelEvent(event, (x, y, z), data, _) => {
             ("level-event", format!("{event} {data} at {x},{y},{z}"))
         }
-        Seen::Sound(id, (x, y, z), volume, pitch) => (
+        Seen::Sound(id, (x, y, z), volume, pitch, _) => (
             "sound",
             format!("{id} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
         ),

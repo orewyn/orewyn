@@ -69,7 +69,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 return None;
             };
             let at = |v: i32| f64::from(v) / 8.0;
-            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch)
+            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch, s.source)
         }
         Clientbound::BlockEvent(e) => {
             Seen::BlockEvent((e.pos.x(), e.pos.y(), e.pos.z()), e.b0, e.b1, e.block.0)
