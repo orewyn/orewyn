@@ -1,7 +1,7 @@
 //! What the classes of the server say about each mob type beyond its data: its spawn rule,
 //! how many appear together, and whether it goes when players are far.
 
-use super::category::Category;
+use super::Category;
 
 /// The extra rule of `SpawnPlacements` for a type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

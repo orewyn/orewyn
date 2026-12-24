@@ -1,4 +1,4 @@
-//! What enchantments do to a bow and a crossbow and to what they shoot.
+//! What enchantments do to a bow, a crossbow and a trident and to what they send off.
 
 use std::path::Path;
 
@@ -23,6 +23,8 @@ pub(super) struct Ranged {
     piercing: Option<Linear>,
     /// What it adds to the seconds of loading.
     charge: Option<Linear>,
+    loyalty: Option<Linear>,
+    riptide: bool,
 }
 
 /// What the enchantments of a weapon make of one shot.
@@ -44,6 +46,10 @@ pub struct Shooting {
     pub piercing: u8,
     /// Ticks until a crossbow is loaded.
     pub load_ticks: u64,
+    /// How fast a thrown trident comes back; 0 for one that does not.
+    pub loyalty: u8,
+    /// The level of Riptide, which carries the thrower along; 0 without it.
+    pub riptide: u8,
 }
 
 impl Default for Shooting {
@@ -63,6 +69,8 @@ impl Default for Shooting {
             spread: 0.0,
             piercing: 0,
             load_ticks: (LOAD_SECONDS * 20.0) as u64,
+            loyalty: 0,
+            riptide: 0,
         }
     }
 }
@@ -87,6 +95,10 @@ impl EnchantmentValues {
             let mut all = on.iter().filter_map(|e| self.0.get(e.kind as usize));
             all.any(|e| has(&e.ranged))
         };
+        let riptide = on.iter().find(|e| {
+            let entry = self.0.get(e.kind as usize);
+            entry.is_some_and(|entry| entry.ranged.riptide)
+        });
         let ticks = ((LOAD_SECONDS + sum(|r| r.charge)) * 20.0).floor();
         Shooting {
             damage: sum(|r| r.damage),
@@ -97,6 +109,8 @@ impl EnchantmentValues {
             spread: sum(|r| r.spread),
             piercing: sum(|r| r.piercing).clamp(0.0, 127.0) as u8,
             load_ticks: ticks.max(0.0) as u64,
+            loyalty: sum(|r| r.loyalty).clamp(0.0, 127.0) as u8,
+            riptide: riptide.map_or(0, |e| e.level),
         }
     }
 }
@@ -137,5 +151,7 @@ pub(super) fn parse(path: &Path, effects: &Value) -> Result<Ranged, DataError> {
         spread: first("minecraft:projectile_spread")?,
         piercing: first("minecraft:projectile_piercing")?,
         charge: value(&effects["minecraft:crossbow_charge_time"])?,
+        loyalty: first("minecraft:trident_return_acceleration")?,
+        riptide: !effects["minecraft:trident_spin_attack_strength"].is_null(),
     })
 }

@@ -2,9 +2,81 @@
 
 use crate::world::prelude::*;
 
+/// What a minecart is, with what its kind keeps beside its items.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum CartKind {
+    /// The plain minecart, which only rides.
+    #[default]
+    Plain,
+    /// Holds 27 slots.
+    Chest,
+    /// Holds 5 slots and fills them as a hopper does, while it is enabled.
+    Hopper {
+        /// No powered activator rail has stopped it.
+        enabled: bool,
+    },
+    /// Drives itself while it has fuel.
+    Furnace {
+        /// The ticks that the fuel lasts.
+        fuel: i16,
+        /// Where it drives. As in vanilla it takes up the fall of the cart as y, which no
+        /// save keeps.
+        push: [f64; 3],
+    },
+}
+
+impl CartKind {
+    /// The entity type of the kind, which is also the item that places it.
+    #[must_use]
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Plain => "minecraft:minecart",
+            Self::Chest => "minecraft:chest_minecart",
+            Self::Hopper { .. } => "minecraft:hopper_minecart",
+            Self::Furnace { .. } => "minecraft:furnace_minecart",
+        }
+    }
+
+    /// A new cart of the type `id`, if the running world has its kind.
+    #[must_use]
+    pub fn of(id: &str) -> Option<Self> {
+        let new = [
+            Self::Plain,
+            Self::Chest,
+            Self::Hopper { enabled: true },
+            Self::Furnace {
+                fuel: 0,
+                push: [0.0; 3],
+            },
+        ];
+        new.into_iter().find(|kind| kind.id() == id)
+    }
+
+    /// The fields by their bits, so that a chunk stays `Eq`.
+    #[must_use]
+    pub fn bits(self) -> (&'static str, bool, i16, [u64; 3]) {
+        let (enabled, fuel, push) = match self {
+            Self::Plain | Self::Chest => (false, 0, [0.0; 3]),
+            Self::Hopper { enabled } => (enabled, 0, [0.0; 3]),
+            Self::Furnace { fuel, push } => (false, fuel, push),
+        };
+        (self.id(), enabled, fuel, push.map(f64::to_bits))
+    }
+}
+
+impl PartialEq for CartKind {
+    fn eq(&self, other: &Self) -> bool {
+        self.bits() == other.bits()
+    }
+}
+
+impl Eq for CartKind {}
+
 /// A minecart that was in a chunk when the chunk was saved.
 #[derive(Debug, Clone, Default)]
 pub struct SavedCart {
+    /// What it is.
+    pub kind: CartKind,
     /// The middle of its lower face.
     pub position: [f64; 3],
     /// Blocks per tick.
@@ -22,7 +94,7 @@ pub struct SavedCart {
 impl PartialEq for SavedCart {
     fn eq(&self, other: &Self) -> bool {
         let bits = |v: [f64; 3]| v.map(f64::to_bits);
-        (self.flipped, &self.nbt) == (other.flipped, &other.nbt)
+        (self.flipped, self.kind, &self.nbt) == (other.flipped, other.kind, &other.nbt)
             && self.rotation.map(f32::to_bits) == other.rotation.map(f32::to_bits)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)

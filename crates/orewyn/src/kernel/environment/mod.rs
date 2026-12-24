@@ -15,6 +15,7 @@ use crate::kernel::tick::State;
 
 mod fall;
 mod footing;
+mod gas;
 mod surroundings;
 
 impl State {
@@ -24,6 +25,7 @@ impl State {
         for player in players {
             self.expose(player);
             self.tick_footing(player);
+            self.breathe_gas(player);
         }
         self.drop_on_players();
     }

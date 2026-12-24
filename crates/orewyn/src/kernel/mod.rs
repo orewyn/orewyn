@@ -10,6 +10,7 @@
 
 mod actions;
 mod advancements;
+mod after_moves;
 pub mod blocks;
 mod border;
 mod chat;
@@ -69,6 +70,7 @@ mod save_health;
 mod saving;
 mod sensors;
 pub mod sim;
+mod sim_carts;
 mod slot;
 mod spectate;
 mod statistics;

@@ -1,15 +1,18 @@
 //! The minecarts in the entity list of a chunk, which travels under [`ENTITIES_KEY`].
 
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
-use orewyn_shared::world::SavedCart;
+use orewyn_shared::world::{CartKind, SavedCart};
 
 use super::bad;
 use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::entity::Entity;
 use crate::storage::anvil::error::AnvilError;
 
-const ID: &str = "minecraft:minecart";
 const FLIPPED: &str = "FlippedRotation";
+const ENABLED: &str = "Enabled";
+const FUEL: &str = "Fuel";
+const PUSH_X: &str = "PushX";
+const PUSH_Z: &str = "PushZ";
 
 /// Takes the minecarts out of the entity list. A cart with riders stays where it is, so that
 /// nothing of them is lost.
@@ -35,10 +38,29 @@ pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedCart>> {
 
 fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
     let entity = Entity::decode(nbt);
-    if entity.id.as_deref() != Some(ID) || !entity.passengers.is_empty() {
+    let kind = CartKind::of(entity.id.as_deref()?)?;
+    if !entity.passengers.is_empty() {
         return None;
     }
+    let number = |key| match entity.extra.get(key) {
+        Some(Nbt::Double(v)) => *v,
+        _ => 0.0,
+    };
+    let kind = match kind {
+        CartKind::Hopper { .. } => CartKind::Hopper {
+            enabled: !matches!(entity.extra.get(ENABLED), Some(Nbt::Byte(0))),
+        },
+        CartKind::Furnace { .. } => CartKind::Furnace {
+            fuel: match entity.extra.get(FUEL) {
+                Some(Nbt::Short(v)) => *v,
+                _ => 0,
+            },
+            push: [number(PUSH_X), 0.0, number(PUSH_Z)],
+        },
+        other => other,
+    };
     Some(SavedCart {
+        kind,
         position: entity.base.pos?,
         motion: entity.base.motion.unwrap_or_default(),
         rotation: entity.base.rotation.unwrap_or_default(),
@@ -77,12 +99,23 @@ fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
             .map_err(|e| bad(what, format!("a minecart: {e}")))?;
         Entity::decode(&nbt)
     };
-    entity.id = Some(ID.to_owned());
+    entity.id = Some(cart.kind.id().to_owned());
     entity.base.pos = Some(cart.position);
     entity.base.motion = Some(cart.motion);
     entity.base.rotation = Some(cart.rotation);
     entity
         .extra
         .insert(FLIPPED, Nbt::Byte(i8::from(cart.flipped)));
+    match cart.kind {
+        CartKind::Hopper { enabled } => {
+            entity.extra.insert(ENABLED, Nbt::Byte(i8::from(enabled)));
+        }
+        CartKind::Furnace { fuel, push } => {
+            entity.extra.insert(FUEL, Nbt::Short(fuel));
+            entity.extra.insert(PUSH_X, Nbt::Double(push[0]));
+            entity.extra.insert(PUSH_Z, Nbt::Double(push[2]));
+        }
+        CartKind::Plain | CartKind::Chest => {}
+    }
     Ok(entity.encode())
 }

@@ -5,6 +5,7 @@ use crate::model::{SampleEntry, Span, StatusRequest, StatusView, Style, Text};
 
 mod client;
 mod events;
+mod rest;
 
 use crate::plugin::host::bindings::host::types::handles;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;

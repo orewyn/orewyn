@@ -57,6 +57,8 @@ impl Enchanted {
             burning: shooting.burns,
             piercing: shooting.piercing,
             passed: Vec::new(),
+            loyalty: shooting.loyalty,
+            returning: false,
         }
     }
 

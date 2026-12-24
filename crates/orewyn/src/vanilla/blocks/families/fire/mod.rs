@@ -72,6 +72,14 @@ pub(crate) fn state_at(w: &World<'_>, pos: Pos) -> Option<State> {
     Some(state)
 }
 
+/// The fire of an explosion at `pos`, which vanilla only leaves on top of a solid block.
+pub(crate) fn for_explosion(w: &World<'_>, pos: Pos) -> Option<State> {
+    let there = w.view.state(pos)?;
+    let below = w.get(Side::Down.from(pos));
+    let stands = w.flag(there, flag::AIR) && w.sturdy(below, Side::Up);
+    stands.then(|| state_at(w, pos)).flatten()
+}
+
 /// [`state_at`] with an age, for fire that keeps burning.
 fn aged(w: &World<'_>, pos: Pos, age: u32) -> Option<State> {
     let state = state_at(w, pos)?;
