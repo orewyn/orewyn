@@ -2,7 +2,7 @@
 
 use crate::model::{CombatCommand, Hurt, PlayerCommand};
 
-use crate::kernel::combat::{self, ATTACK_DEFAULT, Living, Outcome, PendingHit, knockback};
+use crate::kernel::combat::{self, ATTACK_DEFAULT, Outcome, PendingHit, knockback};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::tick::State;
@@ -25,7 +25,7 @@ impl State {
         };
         let living = &mut self.fighter(blow.target).living;
         let outcome = living.apply(&data, &hit);
-        let health = after_death(living);
+        let (health, died) = (living.health.max(0.0), living.is_dead());
         let kind = data.damage_type(blow.source.kind);
         let kind = kind.map(|t| format!("minecraft:{}", t.name));
         self.send_command(
@@ -38,6 +38,9 @@ impl State {
             for next in &blow.sweep {
                 self.strike(next.clone());
             }
+        }
+        if died {
+            self.die(blow.target, blow.source.kind, blow.attacker);
         }
     }
 
@@ -136,13 +139,4 @@ impl State {
             );
         }
     }
-}
-
-/// ponytail: nobody dies yet: a player who would is healed in full. #200 adds death,
-/// drops and respawn here.
-fn after_death(living: &mut Living) -> f32 {
-    if living.is_dead() {
-        living.health = living.max_health();
-    }
-    living.health
 }
