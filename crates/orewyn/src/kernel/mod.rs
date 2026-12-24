@@ -22,6 +22,7 @@ mod copies;
 mod copy_ops;
 mod death;
 mod drops;
+mod effects;
 mod entities;
 pub mod entity_tracking;
 mod environment;

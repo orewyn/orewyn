@@ -170,6 +170,7 @@ mod sounds_items;
 mod spectator;
 mod statistics;
 mod status;
+mod status_effects;
 mod storage;
 #[path = "upgrade_world/support.rs"]
 mod support;

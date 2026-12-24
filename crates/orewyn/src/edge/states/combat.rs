@@ -72,6 +72,7 @@ impl Control {
     ) -> Result<(), EdgeError> {
         let id = VarInt(self.entity_id);
         match command {
+            CombatCommand::Effects(command) => self.effects(io, ctx, command).await,
             CombatCommand::Health(health) => {
                 let (food, saturation) = (VarInt(FULL_FOOD.0), FULL_FOOD.1);
                 io.send(&SetHealth {

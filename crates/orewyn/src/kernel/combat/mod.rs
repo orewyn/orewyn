@@ -14,7 +14,6 @@ mod attack;
 mod damage;
 mod data;
 mod death;
-mod effect;
 mod effect_tick;
 mod enchant;
 mod experience;
@@ -29,6 +28,7 @@ mod shield;
 mod source;
 mod stages;
 
+pub use crate::model::{Effect, EffectInstance, Effects, INFINITE};
 pub use crate::model::{Experience, points_for_next_level};
 pub use attack::{
     ATTACK_EXHAUSTION, Aabb, AttackState, Swing, in_sweep_range, sweep_damage, swing,
@@ -36,7 +36,6 @@ pub use attack::{
 pub use damage::{Outcome, PendingHit, Stance};
 pub use data::{CombatData, DataError};
 pub use death::death_message;
-pub use effect::{Effect, EffectInstance, Effects, INFINITE};
 pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues};
 pub use experience::{death_experience, orb_values};

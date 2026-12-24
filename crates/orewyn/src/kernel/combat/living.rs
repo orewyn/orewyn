@@ -1,8 +1,8 @@
 //! The state combat needs of a living entity, and fall damage.
 
-use super::effect::{Effect, Effects};
 use super::effect_tick::Attribute;
 use super::enchant::Enchantment;
+use crate::model::{Effect, Effects};
 
 /// What the entity type and game mode say.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

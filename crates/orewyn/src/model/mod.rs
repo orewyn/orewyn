@@ -44,6 +44,7 @@ mod sound;
 mod spawns;
 pub mod statistics;
 mod status;
+mod status_effect;
 mod text;
 pub mod tickets;
 pub mod time;
@@ -90,8 +91,11 @@ pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
+pub use status_effect::{
+    AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
+};
 pub use text::{Span, Style, Suggestion, Text};
-pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
+pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,

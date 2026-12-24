@@ -23,6 +23,8 @@ pub struct DeathMessage {
 /// What a fight does to a client's own entity.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum CombatCommand {
+    /// What changed about its status effects.
+    Effects(crate::model::EffectCommand),
     /// Its health, on each change.
     Health(f32),
     /// The air it has left, in ticks: the bubbles.

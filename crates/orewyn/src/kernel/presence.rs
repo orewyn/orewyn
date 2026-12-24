@@ -168,7 +168,7 @@ impl State {
         self.note(|| Input::Joined {
             profile: profile.clone(),
             connection: connection.clone(),
-            saved: saved.clone(),
+            saved: saved.clone().map(Box::new),
         });
         self.remember_name(&profile);
         // The edge ends the old connection first; this is a late leave.

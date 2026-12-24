@@ -5,13 +5,15 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, SavedItems, WaypointIcon};
+use crate::model::{EffectInstance, Experience, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::storage::anvil::book::{read_book, write_book};
+use crate::storage::anvil::effects::{read_effects, write_effects};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
+use crate::storage::anvil::icon::{read_icon, write_icon};
 use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::storage::anvil::level::write_gzip_nbt;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
@@ -37,6 +39,10 @@ pub struct PlayerData {
     pub recipes: RecipeBook,
     /// How the player's waypoint is drawn.
     pub waypoint: WaypointIcon,
+    /// The active status effects.
+    pub effects: Vec<EffectInstance>,
+    /// The yellow hearts.
+    pub absorption: f32,
 }
 
 fn floats<const N: usize>(
@@ -70,6 +76,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         .is_some_and(|a| a.get("flying") == Some(&Nbt::Byte(1)));
     #[allow(clippy::cast_possible_truncation, reason = "read from an f32")]
     let rotation = [yaw as f32, pitch as f32];
+    let (effects, absorption) = read_effects(root);
     Some(PlayerData {
         dimension: root.get("Dimension")?.as_str()?.to_owned(),
         position,
@@ -80,37 +87,9 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         experience: read_experience(root),
         recipes: read_book(root),
         waypoint: read_icon(root),
+        effects,
+        absorption,
     })
-}
-
-/// Vanilla's `locator_bar_icon`, which it writes only when it was changed.
-const ICON: &str = "locator_bar_icon";
-
-fn read_icon(root: &NbtCompound) -> WaypointIcon {
-    let Some(icon) = root.get(ICON).and_then(Nbt::as_compound) else {
-        return WaypointIcon::default();
-    };
-    let style = icon.get("style").and_then(Nbt::as_str);
-    WaypointIcon {
-        style: style.unwrap_or(DEFAULT_WAYPOINT_STYLE).to_owned(),
-        color: match icon.get("color") {
-            Some(Nbt::Int(c)) => Some(c.cast_unsigned() & 0x00ff_ffff),
-            _ => None,
-        },
-    }
-}
-
-fn write_icon(root: &mut NbtCompound, icon: &WaypointIcon) {
-    if *icon == WaypointIcon::default() {
-        root.remove(ICON);
-        return;
-    }
-    let mut out = NbtCompound::new();
-    out.insert("style", Nbt::String(icon.style.clone()));
-    if let Some(color) = icon.color {
-        out.insert("color", Nbt::Int(color.cast_signed()));
-    }
-    root.insert(ICON, Nbt::Compound(out));
 }
 
 /// The equipment that vanilla keeps beside the inventory, with its slot in the player's window.
@@ -242,6 +221,7 @@ impl WorldFolder {
         write_experience(&mut root, data.experience);
         write_book(&mut root, &data.recipes);
         write_icon(&mut root, &data.waypoint);
+        write_effects(&mut root, &data.effects, data.absorption);
         write_gzip_nbt(&path, &root)
     }
 }

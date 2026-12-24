@@ -27,6 +27,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
+| `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
@@ -52,6 +53,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+
+## Status effects
+
+`effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. Players only: mobs have no effects yet. `Hunger` and `saturation` change nothing until players have food ([#198](https://github.com/orewyn/orewyn/issues/198)).
 
 ## Selectors
 
