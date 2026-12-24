@@ -14,7 +14,7 @@ use common::building::{joined, start, world};
 use common::worlds::seen;
 
 /// A player on a stone floor whose top is at y = 63.
-async fn standing(mode: &str) -> (Instance, TestClient) {
+pub async fn standing(mode: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
     // Healing would hide what the surroundings take; `hunger` covers it.
     instance.command("gamerule natural_health_regeneration false");
@@ -22,12 +22,12 @@ async fn standing(mode: &str) -> (Instance, TestClient) {
     (instance, ann)
 }
 
-async fn watch(client: &mut TestClient, ms: u64) -> Vec<Fought> {
+pub async fn watch(client: &mut TestClient, ms: u64) -> Vec<Fought> {
     client.fought_for(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// Watches until the health changed `count` times.
-async fn hurt(client: &mut TestClient, count: usize) -> Vec<f32> {
+pub async fn hurt(client: &mut TestClient, count: usize) -> Vec<f32> {
     let mut health = Vec::new();
     for _ in 0..300 {
         health.extend(watch(client, 100).await.iter().filter_map(|f| match f {
@@ -42,7 +42,7 @@ async fn hurt(client: &mut TestClient, count: usize) -> Vec<f32> {
     health
 }
 
-async fn stand_at(client: &mut TestClient, y: f64, on_ground: bool) {
+pub async fn stand_at(client: &mut TestClient, y: f64, on_ground: bool) {
     let flags = MoveFlags {
         on_ground,
         horizontal_collision: false,
@@ -70,7 +70,7 @@ async fn teleported(instance: &Instance, client: &mut TestClient, y: f64) {
 }
 
 /// What a player loses to a block that is set where it stands.
-async fn in_block(command: &str, hits: usize) -> Vec<f32> {
+pub async fn in_block(command: &str, hits: usize) -> Vec<f32> {
     let (instance, mut ann) = standing("survival").await;
     instance.command(command);
     let health = hurt(&mut ann, hits).await;

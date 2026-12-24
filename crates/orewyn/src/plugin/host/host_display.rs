@@ -148,10 +148,13 @@ pub(crate) fn unaddressed(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    if function == "tab-header-all" {
-        tab::header_all(worlds, by, args)
-    } else {
-        crate::plugin::host::host_links::call(worlds, by, function, args)
+    match (function, args) {
+        ("tab-header-all", _) => tab::header_all(worlds, by, args),
+        ("answer-console", [Value::U32(console), Value::Bytes(bytes)]) => worlds
+            .console_answer(by, *console, text(bytes)?.to_plain())
+            .map(|()| Value::Unit)
+            .map_err(failed),
+        _ => crate::plugin::host::host_links::call(worlds, by, function, args),
     }
 }
 

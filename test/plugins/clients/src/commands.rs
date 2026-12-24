@@ -16,12 +16,12 @@ impl Commands {
     }
 
     /// Says whether you may warp.
-    #[orewyn::command("hello")]
-    fn hello(&mut self, ctx: &mut Ctx, cmd: &Command) -> String {
+    #[orewyn::command("hello", needs_player)]
+    fn hello(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
         let may = ctx
-            .has_permission(cmd.sender, "test:warp")
+            .has_permission(cmd.player()?, "test:warp")
             .unwrap_or_default();
-        format!("hello {may}")
+        Ok(format!("hello {may}"))
     }
 
     /// Says the day of the lobby.

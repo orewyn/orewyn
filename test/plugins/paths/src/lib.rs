@@ -38,7 +38,7 @@ impl Paths {
     #[orewyn::command("walk")]
     fn walk(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         self.wanted = 0;
-        self.ask(ctx, cmd.sender, 1)
+        self.ask(ctx, cmd.player()?, 1)
     }
 
     #[orewyn::command("wall")]
@@ -50,7 +50,7 @@ impl Paths {
             .collect();
         ctx.set_blocks(world, &wall, false)?;
         self.wanted = 0;
-        self.ask(ctx, cmd.sender, 1)
+        self.ask(ctx, cmd.player()?, 1)
     }
 
     #[orewyn::command("many <count:int>")]
@@ -60,7 +60,7 @@ impl Paths {
             self.wanted = usize::try_from(count).unwrap_or(0);
             self.got = 0;
         }
-        self.ask(ctx, cmd.sender, count)
+        self.ask(ctx, cmd.player()?, count)
     }
 
     #[orewyn::pathed]

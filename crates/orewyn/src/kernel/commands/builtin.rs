@@ -4,8 +4,8 @@ use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
     Run, blocks, dialog, difficulty, effect, execute, fill, forceload, gamerule, info, items,
-    lists, locate, moderation, players, recipes, switch, talk, transfer, waypoint, world,
-    worldborder,
+    lists, locate, moderation, players, pregenerate, recipes, switch, talk, transfer, waypoint,
+    world, worldborder,
 };
 
 /// One built-in command.
@@ -133,6 +133,15 @@ builtins! {
         "remove all",
         "query",
         "query <x:word> <z:word>"
+    ];
+    "pregenerate" [] 4 pregenerate::pregenerate, "Generates a part of the world ahead of its players", [
+        "start <radius:int(1..1000000)>",
+        "start <radius:int(1..1000000)> <x:word> <z:word>",
+        "start border",
+        "pause",
+        "resume",
+        "cancel",
+        "status"
     ];
     "locate" [] 2 locate::locate, "Finds the nearest structure, biome or point of interest", [
         "structure <structure:structure>",
