@@ -68,6 +68,7 @@ mod login_places;
 mod loot_chests;
 mod management;
 mod management_access;
+mod management_lists;
 mod model;
 mod movement;
 mod movement_physics;
