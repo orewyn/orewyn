@@ -10,19 +10,30 @@ use super::world::WorldChunks;
 use crate::model::tickets::{Ticket, TicketKind};
 
 /// The tickets of one world.
+// ponytail: their chunks queue by the distance to the ticket, so they load before most of a
+// joining player's view. Upgrade path: queue them by the distance to the nearest viewer.
 #[derive(Debug, Default)]
+#[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
 pub(crate) struct Kept {
     /// The ticks left of each ticket; 0 for a kind with no timeout.
     all: BTreeMap<(ChunkPos, u8), (TicketKind, u64)>,
     /// Whether the save was asked for its tickets.
     pub(crate) read: bool,
-    /// Whether a ticket came or went since the last save.
+    /// Whether the save lacks a change.
     pub(crate) unsaved: bool,
+    /// Whether a change waits for its first write. A write that failed waits for the next
+    /// change, the next periodic save or the shutdown, not for the next tick.
+    pub(crate) fresh: bool,
     /// Whether a ticket came or went since the regions last heard.
     pub(crate) moved: bool,
 }
 
 impl Kept {
+    fn changed(&mut self) {
+        self.unsaved = true;
+        self.fresh = true;
+    }
+
     /// Every ticket, as it is saved.
     pub(crate) fn tickets(&self) -> Vec<Ticket> {
         let ticket = |(&(chunk, _), &(kind, ticks_left))| Ticket {
@@ -85,7 +96,7 @@ impl WorldChunks {
             ticks_left,
         } = ticket;
         let new = self.kept.all.insert(key(chunk, kind), (kind, ticks_left));
-        self.kept.unsaved = true;
+        self.kept.changed();
         if new.is_none() {
             self.kept.moved = true;
             let shape = Shape::new(&self.pipeline, kind.loaded_radius().into());
@@ -98,11 +109,19 @@ impl WorldChunks {
         if self.kept.all.remove(&key(chunk, kind)).is_none() {
             return false;
         }
-        self.kept.unsaved = true;
+        self.kept.changed();
         self.kept.moved = true;
         let shape = Shape::new(&self.pipeline, kind.loaded_radius().into());
         self.remove_shape(chunk, &shape);
         true
+    }
+
+    /// Counts the chunks of every ticket again, after the chunks were dropped.
+    pub(super) fn recount_tickets(&mut self) {
+        for ticket in self.kept.tickets() {
+            let shape = Shape::new(&self.pipeline, ticket.kind.loaded_radius().into());
+            self.add_shape(ticket.chunk, &shape);
+        }
     }
 
     /// Counts one tick off the tickets that time out, and lets go of those that have none left.

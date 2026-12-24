@@ -130,7 +130,12 @@ fn borders(config: &Config) -> BTreeMap<String, BorderSlot> {
 
 /// The chunk tickets of each saved world.
 fn tickets(config: &Config) -> BTreeMap<String, Arc<dyn SavedTickets>> {
-    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
+    // Only an Anvil save is a folder that can hold the file.
+    let saved = config
+        .worlds
+        .worlds
+        .iter()
+        .filter(|w| w.storage.as_deref() == Some("vanilla:anvil"));
     saved
         .map(|world| {
             let saved: Arc<dyn SavedTickets> = Arc::new(AnvilTickets {

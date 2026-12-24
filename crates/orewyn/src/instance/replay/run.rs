@@ -153,6 +153,8 @@ fn start(
                 rules: std::collections::BTreeMap::new(),
                 // ponytail: nor the borders, which the header would record too.
                 borders: std::collections::BTreeMap::new(),
+                // ponytail: nor the chunk tickets: a replay of a save with forced chunks
+                // does not tick them. Upgrade path: the header records them too.
                 tickets: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
                 ..crate::instance::commands::env(

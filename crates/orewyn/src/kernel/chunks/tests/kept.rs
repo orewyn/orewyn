@@ -59,3 +59,25 @@ fn a_portal_ticket_goes_after_300_ticks_and_its_chunks_leave() {
     run(&mut w, &pool, &[], 40);
     assert!(w.is_empty(), "{} chunks are left", w.len());
 }
+
+#[test]
+fn a_reset_world_keeps_its_tickets_and_counts_them_once() {
+    let (generator, mem) = (
+        Arc::new(Test { calls: 0.into() }),
+        Arc::new(Memory::default()),
+    );
+    let mut w = world(providers(&generator, &mem), settings());
+    let pool = Pool::single();
+    let at = ChunkPos { x: 20, z: 20 };
+    w.keep(ticket(TicketKind::Forced));
+    run(&mut w, &pool, &[at], 40);
+    w.reset();
+    run(&mut w, &pool, &[at], 40);
+    assert!(w.full(ChunkPos { x: 22, z: 20 }).is_some());
+    w.release(at, TicketKind::Forced);
+    run(&mut w, &pool, &[at], 40);
+    // What is left is what a world with the viewer alone holds.
+    let mut alone = world(providers(&generator, &mem), settings());
+    run(&mut alone, &pool, &[at], 40);
+    assert_eq!(w.len(), alone.len());
+}

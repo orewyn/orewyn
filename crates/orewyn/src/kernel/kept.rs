@@ -28,10 +28,10 @@ impl State {
                 for ticket in tickets.unwrap_or_default() {
                     chunks.keep(ticket);
                 }
-                chunks.kept.unsaved = false;
+                (chunks.kept.unsaved, chunks.kept.fresh) = (false, false);
             }
             chunks.expire_tickets();
-            save |= chunks.kept.unsaved;
+            save |= std::mem::take(&mut chunks.kept.fresh);
             if std::mem::take(&mut chunks.kept.moved) {
                 let (mut block, mut random) = (BTreeSet::new(), BTreeSet::new());
                 chunks.kept.ticking(&mut block, &mut random);
@@ -70,7 +70,7 @@ impl State {
                 continue;
             };
             match saved.write(&kept.tickets()) {
-                Ok(()) => kept.unsaved = false,
+                Ok(()) => (kept.unsaved, kept.fresh) = (false, false),
                 Err(e) => {
                     tracing::warn!("the chunk tickets of `{world}` were not saved: {e}");
                     kept.unsaved = true;
