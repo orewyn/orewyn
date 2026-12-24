@@ -1,0 +1,19 @@
+# The test plugin of a proxy: it routes each new player by their name.
+[[plugin]]
+id = "test:route"
+version = "0.0.2"
+kind = "extension"
+roles = ["proxy"]
+
+[plugin.events."orewyn:player/login"]
+decide = { cancel = ["cancel"], reason = ["set"], instance = ["set"] }
+
+# A game plugin, which a proxy does not load.
+[[plugin]]
+id = "test:route-game"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.events."orewyn:player/login"]
+decide = { cancel = ["cancel"], reason = ["set"], instance = ["set"] }

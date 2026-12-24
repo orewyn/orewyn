@@ -41,6 +41,7 @@ impl State {
                 kind: "thrown",
                 amount: 0.0,
                 knocks_back: shot.kind == Thrown::Snowball,
+                shove: None,
             };
             self.projectile_hit(target, &thrown);
         }

@@ -8,7 +8,7 @@ Proxy instances hold all client connections and all protocol code. Game instance
 - A cluster with one game instance can operate without a proxy. The edge then runs in the game instance.
 - A proxy can route players to external instances. It uses the Java protocol for them.
 - Game instances hand over players at shard borders (sharding only).
-- Each plugin declares its roles: game, proxy, or both.
+- Each plugin declares its roles: game, proxy, or both. An instance loads the plugins of its role, and a proxy raises the login event only ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)).
 
 ## Core
 

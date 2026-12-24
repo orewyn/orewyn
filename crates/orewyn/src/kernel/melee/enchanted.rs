@@ -72,7 +72,7 @@ impl State {
 
     /// Sets a player alight for `seconds`, shortened by fire protection. A longer fire
     /// stays.
-    fn ignite(&mut self, player: EntityId, seconds: f32) {
+    pub(crate) fn ignite(&mut self, player: EntityId, seconds: f32) {
         if seconds <= 0.0 {
             return;
         }

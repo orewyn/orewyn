@@ -226,7 +226,7 @@ impl Config {
             reload: crate::config::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,
             templates: templates::settings(f.templates)?,
-            plugins: plugins::settings(f.plugins)?,
+            plugins: plugins::settings(f.plugins, f.mode)?,
             events: crate::config::events::settings(f.events)?,
             database: crate::config::database::settings(f.database, |name| {
                 std::env::var(name).ok()

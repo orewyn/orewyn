@@ -26,6 +26,8 @@ pub(crate) struct Projectile {
     pub amount: f32,
     /// It knocks back also when it does no damage.
     pub knocks_back: bool,
+    /// A push along the ground on top of the knockback.
+    pub shove: Option<[f64; 2]>,
 }
 
 /// Extra knockback along a yaw.
@@ -43,6 +45,8 @@ pub(crate) struct Blow {
     pub amount: f32,
     pub attacker: Option<EntityId>,
     pub push: Option<Push>,
+    /// A velocity along the ground that is added after the knockback.
+    pub shove: Option<[f64; 2]>,
     /// A critical hit, of the magic kind when true.
     pub critical: Option<bool>,
     pub stops_sprint: bool,
@@ -60,6 +64,7 @@ impl Blow {
             amount,
             attacker: None,
             push: None,
+            shove: None,
             critical: None,
             stops_sprint: false,
             exhausts: false,
@@ -93,6 +98,7 @@ impl State {
         };
         let mut blow = Blow::new(target, source, hit.amount);
         blow.attacker = hit.attacker;
+        blow.shove = hit.shove;
         let hurts = self.prepare_blow(&blow).is_some();
         self.strike(blow);
         hurts
