@@ -195,6 +195,10 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             ),
         ),
         Seen::Disconnected(r) => ("disconnected", r),
+        Seen::ServerLinks(links) => {
+            let links = links.iter().map(|(label, url)| format!("{label} {url}"));
+            ("server-links", links.collect::<Vec<_>>().join(", "))
+        }
         // Only a proxy moves a player, and a scenario runs one instance.
         Seen::Reconfigure => ("reconfigure", String::new()),
         // `heard` leaves these out of the observations.

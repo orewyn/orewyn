@@ -6,13 +6,12 @@ use std::collections::{BTreeMap, BTreeSet};
 mod add;
 mod despawn;
 
+use crate::kernel::tick::State;
+use crate::model::GameMode;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::{SPAWN_MOBS, SPAWN_MONSTERS};
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::spawning::{Category, Counted, Cycle, NewMob, SpawnRule};
-
-use crate::kernel::tick::State;
-use crate::model::GameMode;
 
 /// Keeps the random numbers of spawning apart from others of the same tick.
 const SALT: u64 = 0x4D4F_4253;

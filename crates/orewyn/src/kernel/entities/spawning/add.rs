@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::{NATURAL_NUMBERS, SALT};
 use crate::kernel::entities::{Entity, Natural, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
 
@@ -36,10 +37,8 @@ impl State {
         seed: u64,
         mob: &NewMob,
         by: Option<(String, Category)>,
-    ) {
-        let Some(kind) = EntityKind::by_name(&mob.kind) else {
-            return;
-        };
+    ) -> Option<EntityId> {
+        let kind = EntityKind::by_name(&mob.kind)?;
         // The entity ID is new in every world, so the UUID is too.
         let id = self.store.spawn();
         let mut random = TickRandom::new(&[seed, self.tick, SALT, id.0]);
@@ -58,7 +57,7 @@ impl State {
             && !self.worlds.adopt_entity(key, &mob.kind)
         {
             self.store.despawn(id);
-            return;
+            return None;
         }
         let mut entity = Entity::new(world.to_owned(), uuid, kind, mob.position);
         if let Some(key) = &owner {
@@ -75,5 +74,6 @@ impl State {
         });
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
+        Some(id)
     }
 }

@@ -1,10 +1,13 @@
 //! What the dispense behaviours of vanilla do to the block in front of a dispenser.
 
-use orewyn_shared::world::behaviour::{Dispensed, ItemUse, Pos, Side, Used};
+use orewyn_shared::world::behaviour::{Dispensed, Effect, Held, ItemUse, Pos, Side, Used, Vary};
+use orewyn_shared::world::ticks::Reaction;
 
 use super::families;
 use super::families::fluid;
 use super::level::World;
+use super::{look, wax};
+use crate::vanilla::worldgen::features::flag;
 
 /// What a player would click for the same effect.
 fn click<'a>(dispensed: &Dispensed<'a>, pos: Pos, side: Side) -> ItemUse<'a> {
@@ -31,6 +34,67 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
             let used = click(dispensed, dispensed.from, dispensed.facing);
             families::fire::ignite::use_item(w, &used)
         }
+        "minecraft:honeycomb" => wax::dispense(w, dispensed.facing.from(dispensed.from)),
+        "minecraft:glowstone" => charge(w, dispensed.facing.from(dispensed.from)),
+        item if item.ends_with("shulker_box") => shulker(w, dispensed),
         item => fluid::dispense(w, item, dispensed.facing.from(dispensed.from)),
+    }
+}
+
+/// Glowstone charges the respawn anchor in front.
+fn charge(w: &World<'_>, front: Pos) -> Used {
+    let state = w.get(front);
+    let charges = w.prop(state, "charges").parse::<u8>();
+    let (true, Ok(charges @ 0..4)) = (w.name(state) == "minecraft:respawn_anchor", charges) else {
+        return Used::Refused;
+    };
+    let sound = w
+        .data
+        .sounds
+        .named("block.respawn_anchor.charge", 1.0, (1.0, Vary::No));
+    let next = w.with(state, "charges", &(charges + 1).to_string());
+    Used::Done {
+        reaction: Reaction {
+            blocks: vec![(front, next)],
+            effects: sound
+                .into_iter()
+                .map(|s| (front, Effect::Sound(s)))
+                .collect(),
+            ..Reaction::default()
+        },
+        held: Held::UseOne,
+    }
+}
+
+/// A shulker box is placed in front: it opens up from the floor, or the way the dispenser
+/// faces where there is air below.
+fn shulker(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
+    let front = dispensed.facing.from(dispensed.from);
+    let there = w.get(front);
+    let Some(state) = w.data.states.default_state(dispensed.item) else {
+        return Used::NotMine;
+    };
+    if !w.flag(there, flag::REPLACEABLE) {
+        return Used::Refused;
+    }
+    let below = w.name(w.get(Side::Down.from(front)));
+    let facing = if below.ends_with("air") {
+        dispensed.facing
+    } else {
+        Side::Up
+    };
+    Used::Done {
+        reaction: Reaction {
+            blocks: vec![(front, w.with(state, "facing", look::name(facing)))],
+            effects: w
+                .data
+                .sounds
+                .place(state)
+                .map(|s| (front, Effect::Sound(s)))
+                .into_iter()
+                .collect(),
+            ..Reaction::default()
+        },
+        held: Held::UseOne,
     }
 }

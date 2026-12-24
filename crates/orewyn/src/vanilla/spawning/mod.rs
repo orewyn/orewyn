@@ -109,6 +109,14 @@ impl Spawning for VanillaSpawning {
         }
     }
 
+    fn size(&self, kind: &str) -> Option<(f64, f64)> {
+        self.data.kind(kind).map(|k| (k.width, k.height))
+    }
+
+    fn monster(&self, kind: &str) -> bool {
+        self.category(kind) == Some(Category::Monster)
+    }
+
     fn fate(&self, kind: &str, mob: &Watched) -> Fate {
         let Some(kind) = self.data.kind(kind) else {
             return Fate::Stays;

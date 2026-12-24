@@ -89,26 +89,29 @@ pub(crate) fn settings(f: &JoinFile) -> Result<JoinSettings, ConfigError> {
 }
 
 fn links(links: &BTreeMap<String, String>) -> Result<Vec<(String, String)>, ConfigError> {
-    let refused = |why: String| value("join.server-links", why);
+    let links: Vec<(String, String)> = links.clone().into_iter().collect();
+    check_links(&links).map_err(|why| value("join.server-links", why))?;
+    Ok(links)
+}
+
+/// Whether the client takes these links of the pause menu, as label and URL.
+pub(crate) fn check_links(links: &[(String, String)]) -> Result<(), String> {
     if links.len() > MAX_LINKS {
-        return Err(refused(format!("at most {MAX_LINKS} links")));
+        return Err(format!("at most {MAX_LINKS} links"));
     }
-    links
-        .iter()
-        .map(|(label, url)| {
-            if label.is_empty() || label.chars().count() > MAX_LABEL {
-                return Err(refused(format!(
-                    "a label has 1 to {MAX_LABEL} characters: {label:?}"
-                )));
-            }
-            if !is_web_url(url) {
-                return Err(refused(format!(
-                    "{label:?} needs an http or https URL of at most {MAX_URL} bytes"
-                )));
-            }
-            Ok((label.clone(), url.clone()))
-        })
-        .collect()
+    for (label, url) in links {
+        if label.is_empty() || label.chars().count() > MAX_LABEL {
+            return Err(format!(
+                "a label has 1 to {MAX_LABEL} characters: {label:?}"
+            ));
+        }
+        if !is_web_url(url) {
+            return Err(format!(
+                "{label:?} needs an http or https URL of at most {MAX_URL} bytes"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Whether the client accepts `url`: a web address with a host, and none of

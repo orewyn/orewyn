@@ -11,23 +11,10 @@ use common::building::{HOTBAR, acked, item, joined, place, start, world};
 use common::inventory::{Player, some};
 use common::plugins;
 use common::templates::{ANVIL, Format, SLIME};
-use common::worlds::{join, seen};
+use common::worlds::{entity_kind as kind, join, seen};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDataValue};
 use orewyn::tools::testclient::{ShownEntity, TestClient};
-
-/// The ID of an entity type in the registry of the data generator.
-fn kind(name: &str) -> i32 {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/registries.json"
-    );
-    let report: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let entries = &report["minecraft:entity_type"]["entries"];
-    let id = &entries[format!("minecraft:{name}")]["protocol_id"];
-    i32::try_from(id.as_i64().unwrap()).unwrap()
-}
 
 /// Uses one `name` of the creative hotbar on a face of the block at `at`.
 async fn put(client: &mut TestClient, name: &str, at: [i32; 3], face: BlockFace, sequence: i32) {
