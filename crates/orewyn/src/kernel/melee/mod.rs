@@ -125,7 +125,7 @@ impl State {
     }
 
     /// A changed item in the main hand resets the cooldown and lowers its shield.
-    fn sync_held(&mut self, player: EntityId) {
+    pub(crate) fn sync_held(&mut self, player: EntityId) {
         let held = self.item_in(player, EquipmentSlot::MainHand);
         let held = held.unwrap_or_default();
         let tick = self.tick;

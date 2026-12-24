@@ -51,7 +51,11 @@ impl State {
             // A trident that its throw would break stays in the hand.
             held.damage + 1 < held.kind.max_damage
         };
-        if armed && mode != GameMode::Spectator {
+        // A Riptide trident is only drawn where it can carry its thrower.
+        let dry = held.kind.name == "minecraft:trident"
+            && self.shooting(&held).riptide > 0
+            && !self.body_in_water(player);
+        if armed && !dry && mode != GameMode::Spectator {
             let draw = Draw {
                 since: self.tick,
                 hand,

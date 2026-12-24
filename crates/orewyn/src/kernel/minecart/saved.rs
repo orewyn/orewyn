@@ -21,6 +21,7 @@ impl Carts {
             }
             let [yaw, pitch] = saved.rotation;
             self.add(Cart {
+                kind: saved.kind,
                 velocity: saved.motion,
                 yaw,
                 pitch,
@@ -66,6 +67,7 @@ impl Carts {
         chunk.minecarts = Some(
             saved
                 .map(|c| SavedCart {
+                    kind: c.kind,
                     position: c.position,
                     motion: c.velocity,
                     rotation: [c.yaw, c.pitch],

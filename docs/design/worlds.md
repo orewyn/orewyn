@@ -57,6 +57,8 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 
 A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR i0711](../adr/i0711-blocks-edit-items-by-name.md)). A click can also feed the player and drop items from the block, which a cake and a full composter do ([ADR i0712](../adr/i0712-a-click-can-feed-and-drop-items.md)).
 
+A geyser of potent sulfur waits by scheduled block ticks, and the kernel looks for its gas around the players who stand in water ([ADR i0713](../adr/i0713-geysers-wait-by-block-ticks.md)). The client lifts its own player, so the instance sends it only the state and the block event.
+
 ### Redstone ore
 
 Redstone ore and deepslate redstone ore light when a player hits them at the start of a survival dig, clicks them, or walks on them without sneaking, and a random tick puts them out. The touch is a live hook of `vanilla:redstone`, so with that plugin off they stay dark; the random tick is `vanilla:blocks` ([ADR i0684](../adr/i0684-redstone-ore-lights-through-the-live-hooks.md)).

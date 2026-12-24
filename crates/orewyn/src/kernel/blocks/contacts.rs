@@ -13,9 +13,10 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::drops::size_of;
-use crate::kernel::minecart::{HEIGHT, WIDTH};
+use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::tick::State;
 use crate::model::GameMode;
+use crate::model::item::ItemData;
 
 /// Half the width of a player.
 const PLAYER: f64 = 0.3;
@@ -31,6 +32,7 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher
         max: [x + half, y + height, z + half],
         living,
         minecart: false,
+        signal: None,
         arrow: false,
     }
 }
@@ -43,11 +45,12 @@ fn floor(v: f64) -> i32 {
     v.floor() as i32
 }
 
-/// The box of a minecart with the middle of its lower face at `at`.
-pub(crate) fn cart_toucher(at: [f64; 3]) -> Toucher {
+/// The box of a minecart, with the signal of its slots.
+fn cart_toucher(cart: &Cart, items: Option<&ItemData>) -> Toucher {
     Toucher {
         minecart: true,
-        ..toucher(at, WIDTH / 2.0, HEIGHT, false)
+        signal: cart.signal(items),
+        ..toucher(cart.position, WIDTH / 2.0, HEIGHT, false)
     }
 }
 
@@ -77,8 +80,9 @@ impl Editor<'_> {
         }
         self.chunks.live.touching.retain(|_, list| !list.is_empty());
         let carts = self.chunks.carts.iter();
+        let items = self.chunks.live.items.as_deref();
         let moved: Vec<Toucher> = carts
-            .map(|(_, c)| cart_toucher(c.position))
+            .map(|(_, c)| cart_toucher(c, items))
             .chain(arrows)
             .collect();
         for t in moved {
@@ -135,7 +139,7 @@ impl State {
                 .extend(chunks.carts.iter().filter_map(|(_, c)| {
                     let [x, _, z] = c.position.map(floor);
                     self.parts.region_at(world, x, z)?;
-                    Some(cart_toucher(c.position))
+                    Some(cart_toucher(c, Some(&self.inventories.data)))
                 }));
             let simulated = chunks.falls.iter().filter(|(_, f)| {
                 let [x, _, z] = f.position.map(floor);

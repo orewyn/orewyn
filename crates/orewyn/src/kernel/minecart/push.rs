@@ -1,13 +1,14 @@
 //! Carts that are pushed: by other carts and by players (`AbstractMinecart.push`).
 
 use super::{Cart, Carts, HEIGHT, WIDTH, chunk_at};
+use orewyn_shared::world::CartKind;
 use orewyn_shared::world::physics::Aabb;
 
 /// How far around itself a cart looks for what it meets.
 const AROUND: f64 = 0.200_000_002_980_232_24;
 
 impl Cart {
-    fn body(&self) -> Aabb {
+    pub(super) fn body(&self) -> Aabb {
         Aabb::of_entity(self.position, WIDTH, HEIGHT)
     }
 
@@ -39,6 +40,10 @@ impl Cart {
     }
 }
 
+fn furnace(cart: &Cart) -> bool {
+    matches!(cart.kind, CartKind::Furnace { .. })
+}
+
 /// `pushOtherMinecart`: two carts in line share their speed and part.
 fn collide(first: &mut Cart, second: &mut Cart, x: f64, z: f64) {
     let (dx, dz) = (
@@ -56,6 +61,21 @@ fn collide(first: &mut Cart, second: &mut Cart, x: f64, z: f64) {
         f64::midpoint(own[0], other[0]),
         f64::midpoint(own[2], other[2]),
     ];
+    let (first_burns, second_burns) = (furnace(first), furnace(second));
+    // A furnace cart passes its motion on and keeps nearly all of it.
+    if first_burns != second_burns {
+        let (taker, giver, sign) = if second_burns {
+            (first, second, -1.0)
+        } else {
+            (second, first, 1.0)
+        };
+        let theirs = giver.velocity;
+        let mine = taker.velocity;
+        taker.velocity = [mine[0] * 0.2, mine[1], mine[2] * 0.2];
+        taker.add_motion(theirs[0] + sign * x, theirs[2] + sign * z);
+        giver.velocity = [theirs[0] * 0.95, theirs[1], theirs[2] * 0.95];
+        return;
+    }
     first.velocity = [own[0] * 0.2, own[1], own[2] * 0.2];
     first.add_motion(mean[0] - x, mean[1] - z);
     second.velocity = [other[0] * 0.2, other[1], other[2] * 0.2];
@@ -89,6 +109,49 @@ impl Carts {
             self.all.insert(other, a);
             self.all.insert(id, b);
         }
+    }
+
+    /// Cuts `moved` short where another cart is in the way: carts are solid to a cart that
+    /// moves (`AbstractMinecart.canCollideWith`). The cart that moves is not in the store.
+    // ponytail: the carts after the blocks, where vanilla clips each axis against both at
+    // once, and players and mobs are not in the way. Upgrade path: entity boxes in
+    // `vanilla:physics`.
+    pub(super) fn stop_at(&self, mut body: Aabb, moved: [f64; 3]) -> [f64; 3] {
+        /// How far boxes may overlap and still only touch (`Shapes.EPSILON`).
+        const EPSILON: f64 = 1.0e-7;
+        let order = if moved[0].abs() < moved[2].abs() {
+            [1, 2, 0]
+        } else {
+            [1, 0, 2]
+        };
+        let mut cut = moved;
+        let near: Vec<Aabb> = self
+            .around(chunk_at(body.min))
+            .filter_map(|id| self.all.get(&id).map(Cart::body))
+            .collect();
+        for axis in order {
+            for other in &near {
+                let beside = (0..3).filter(|&a| a != axis).any(|a| {
+                    body.max[a] - EPSILON <= other.min[a] || body.min[a] + EPSILON >= other.max[a]
+                });
+                if beside {
+                    continue;
+                }
+                let gap = if cut[axis] > 0.0 {
+                    other.min[axis] - body.max[axis]
+                } else {
+                    other.max[axis] - body.min[axis]
+                };
+                if cut[axis] > 0.0 && gap >= -EPSILON {
+                    cut[axis] = cut[axis].min(gap);
+                } else if cut[axis] < 0.0 && gap <= EPSILON {
+                    cut[axis] = cut[axis].max(gap);
+                }
+            }
+            body.min[axis] += cut[axis];
+            body.max[axis] += cut[axis];
+        }
+        cut
     }
 
     /// Pushes the carts that the box of a player at `position` reaches.

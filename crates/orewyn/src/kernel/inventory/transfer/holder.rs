@@ -3,7 +3,7 @@
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
-use super::Store;
+use super::{Place, Store};
 use crate::kernel::inventory::container::Kind;
 use crate::model::item::{ContainerData, ItemStack};
 
@@ -14,8 +14,8 @@ const OUTPUT: usize = 2;
 
 pub(super) struct Holder {
     pub kind: Kind,
-    /// Each block of the container, with what it held and the number of its slots.
-    halves: Vec<(Pos, ContainerData, usize)>,
+    /// Each part of the container, with what it held and the number of its slots.
+    halves: Vec<(Place, ContainerData, usize)>,
     pub slots: Vec<Option<ItemStack>>,
     /// The disabled slots of a crafter.
     disabled: u16,
@@ -23,8 +23,21 @@ pub(super) struct Holder {
 
 impl Holder {
     pub(super) fn at<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<Self> {
-        let (kind, at) = store.container(pos)?;
-        let size = usize::from(kind.entity()?.1);
+        Self::at_except(store, pos, None)
+    }
+
+    /// The container at `pos`, which is not the cart `skip`.
+    pub(super) fn at_except<S: Store + ?Sized>(
+        store: &mut S,
+        pos: Pos,
+        skip: Option<u64>,
+    ) -> Option<Self> {
+        let (kind, at) = store.container(pos, skip)?;
+        Some(Self::new(store, kind, &at))
+    }
+
+    fn new<S: Store + ?Sized>(store: &mut S, kind: Kind, at: &[Place]) -> Self {
+        let size = kind.entity().map_or(0, |e| usize::from(e.1));
         let halves: Vec<_> = at.iter().map(|&p| (p, store.read(p), size)).collect();
         let mut slots = vec![None; size * halves.len()];
         for (half, (_, data, _)) in halves.iter().enumerate() {
@@ -35,12 +48,26 @@ impl Holder {
             }
         }
         let disabled = halves.first().map_or(0, |h| h.1.disabled);
-        Some(Self {
+        Self {
             kind,
             halves,
             slots,
             disabled,
-        })
+        }
+    }
+
+    /// The container of a cart that holds items.
+    pub(super) fn of_cart<S: Store + ?Sized>(store: &mut S, cart: u64) -> Option<Self> {
+        let kind = store.chunks()?.carts.get(cart)?.holds()?;
+        Some(Self::new(store, kind, &[Place::Cart(cart)]))
+    }
+
+    /// The number of the minecart that it is, if it is one.
+    pub(super) fn cart(&self) -> Option<u64> {
+        match self.halves.first() {
+            Some((Place::Cart(cart), ..)) => Some(*cart),
+            _ => None,
+        }
     }
 
     pub(super) fn is_empty(&self) -> bool {
@@ -140,10 +167,10 @@ impl Holder {
         stack.with_count(1)
     }
 
-    /// Keeps the blocks whose slots changed.
+    /// Keeps the parts whose slots changed.
     pub(super) fn save<S: Store + ?Sized>(&mut self, store: &mut S) {
         let mut first = 0;
-        for (pos, data, size) in &mut self.halves {
+        for (at, data, size) in &mut self.halves {
             let items: Vec<(u8, ItemStack)> = self.slots[first..first + *size]
                 .iter()
                 .enumerate()
@@ -152,7 +179,7 @@ impl Holder {
             first += *size;
             if items != data.items {
                 data.items = items;
-                store.write(*pos, self.kind, data);
+                store.write(*at, self.kind, data);
             }
         }
     }

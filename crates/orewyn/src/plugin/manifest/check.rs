@@ -3,7 +3,9 @@
 use crate::plugin::error::ManifestError;
 use crate::plugin::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
-use crate::plugin::manifest::{ENGINE_CONTRACTS, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
+use crate::plugin::manifest::{
+    DatabaseRequest, ENGINE_CONTRACTS, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest,
+};
 use crate::plugin::permissions::WRITE_PREFIX;
 
 /// The largest row of a component, in bytes.
@@ -16,13 +18,15 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         reason,
     };
     scaling(m, &plugin)?;
-    if m.database != crate::plugin::manifest::DatabaseRequest::default()
+    if m.database != DatabaseRequest::default()
         && !m.permissions.request.contains("host:database/use")
     {
-        return Err(ManifestError::Invalid {
-            plugin: m.id.to_string(),
-            reason: "[database] needs the permission `host:database/use`".to_owned(),
-        });
+        let needs = "[database] needs the permission `host:database/use`";
+        return Err(invalid(needs.to_owned()));
+    }
+    if !m.spawns.is_empty() && !m.permissions.request.contains("host:entities/write") {
+        let needs = "[spawns] needs the permission `host:entities/write`";
+        return Err(invalid(needs.to_owned()));
     }
     if m.permissions.network {
         return Err(ManifestError::Unsupported {

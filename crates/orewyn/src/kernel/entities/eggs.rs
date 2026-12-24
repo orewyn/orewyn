@@ -36,8 +36,9 @@ impl State {
             yaw,
             width,
             height,
+            rule: None,
         };
-        let id = self.add_natural(world, seed, &mob);
+        let id = self.add_natural(world, seed, &mob, None);
         if size.is_none()
             && let Some(entity) = id.and_then(|id| self.entities.all.get_mut(&id))
         {

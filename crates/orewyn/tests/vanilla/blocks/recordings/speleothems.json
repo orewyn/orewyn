@@ -1,0 +1,20 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[-2,2,0,"minecraft:pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"]],
+ [[-2,1,0,"minecraft:pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"],[-2,2,0,"minecraft:pointed_dripstone[thickness=frustum,vertical_direction=down,waterlogged=false]"]],
+ [[-2,0,0,"minecraft:pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"],[-2,1,0,"minecraft:pointed_dripstone[thickness=frustum,vertical_direction=down,waterlogged=false]"],[-2,2,0,"minecraft:pointed_dripstone[thickness=base,vertical_direction=down,waterlogged=false]"]],
+ [],
+ [[0,2,0,"minecraft:pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"]],
+ [[0,0,0,"minecraft:pointed_dripstone[thickness=tip,vertical_direction=up,waterlogged=false]"]],
+ [[0,0,0,"minecraft:pointed_dripstone[thickness=frustum,vertical_direction=up,waterlogged=false]"],[0,1,0,"minecraft:pointed_dripstone[thickness=tip_merge,vertical_direction=up,waterlogged=false]"],[0,2,0,"minecraft:pointed_dripstone[thickness=tip_merge,vertical_direction=down,waterlogged=false]"]],
+ [],
+ [[-2,3,0,"minecraft:air"]],
+ [],
+ [[-2,0,0,"minecraft:air"],[-2,1,0,"minecraft:air"],[-2,2,0,"minecraft:air"]],
+ [[0,-1,0,"minecraft:air"]],
+ [[0,0,0,"minecraft:air"],[0,1,0,"minecraft:air"],[0,2,0,"minecraft:pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"]],
+ []
+]
+}

@@ -14,6 +14,7 @@ pub mod inspector;
 pub mod merge;
 mod portal_call;
 pub mod resolve;
+mod rest_call;
 pub mod state;
 pub mod wire;
 

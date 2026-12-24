@@ -55,6 +55,7 @@ impl State {
         }
         first.extend(self.block_events());
         first.extend(self.portal_events());
+        first.extend(self.rest_events());
         first.extend(self.damage_events());
         first.extend(self.action_events());
         first.extend(self.console_events());

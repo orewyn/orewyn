@@ -6,16 +6,12 @@ use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::Allowed;
+use super::cart::FIRST_WINDOW;
 use super::click::Drag;
 use super::container::Kind;
 use super::layout::Open;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// The number of the first container window; plugin menus use the numbers below.
-const FIRST_WINDOW: i32 = 101;
-/// The farthest that a player stays from the middle of an open container.
-const REACH: f64 = 8.0;
 
 impl State {
     /// Opens the screen of the block at `pos`, if it has one, after the plugins that watch
@@ -57,6 +53,7 @@ impl State {
             used: pos,
             kind,
             at,
+            cart: None,
             choice: None,
         });
         self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);
@@ -75,6 +72,9 @@ impl State {
 
     /// Moves the lid of a screen that one player no longer has open.
     fn shut(&mut self, open: &Open) {
+        if open.cart.is_some() {
+            return;
+        }
         let viewers = self.viewers(&open.world, &open.at);
         self.move_lid(&open.world, &open.at, viewers, false);
     }
@@ -87,45 +87,10 @@ impl State {
             .count()
     }
 
-    /// Closes the screens of the players who can no longer use a lid that they opened, as
-    /// vanilla does each tick: the block is gone or they are too far from it.
-    pub(crate) fn shut_lost_lids(&mut self) {
-        let lost: Vec<EntityId> = self
-            .inventories
-            .players
-            .iter()
-            .filter(|(player, inventory)| {
-                inventory.open.as_ref().is_some_and(|open| {
-                    let lid = self.chunks.get(&open.world);
-                    let counted = lid.is_some_and(|c| c.counts_openers(open.used));
-                    counted && !self.still_valid(**player, open)
-                })
-            })
-            .map(|(player, _)| *player)
-            .collect();
-        for player in lost {
-            self.close_screen(player, true);
-        }
-    }
-
     /// The block of the open container window `window`.
     pub(crate) fn open_block(&self, player: EntityId, window: i32) -> Option<Pos> {
         let open = self.inventories.players.get(&player)?.open.as_ref()?;
-        (open.window == window).then_some(open.used)
-    }
-
-    /// Whether the open screen still shows what is there and the player still stands by it.
-    pub(super) fn still_valid(&self, player: EntityId, open: &Open) -> bool {
-        let same = self.members.get(&player) == Some(&open.world)
-            && self
-                .container_at(&open.world, open.used)
-                .is_some_and(|(kind, at)| kind == open.kind && at == open.at);
-        let near = self.parts.positions.get(&player).is_some_and(|p| {
-            let [x, y, z] = open.used.map(|v| f64::from(v) + 0.5);
-            let (dx, dy, dz) = (p.x - x, p.y + 1.62 - y, p.z - z);
-            dx * dx + dy * dy + dz * dz <= REACH * REACH
-        });
-        same && near
+        (open.window == window && open.cart.is_none()).then_some(open.used)
     }
 
     /// Empties the cursor and the crafting grids into the inventory and closes the container
@@ -150,11 +115,14 @@ impl State {
         inventory.table.fill(None);
         if let Some(open) = &open {
             self.shut(open);
-            let closed = OpenedContainer {
-                window: open.window,
-                block: open.used,
-            };
-            self.raise_screen(player, ClientAction::ContainerClose(closed));
+            // ponytail: plugins hear of the screens of blocks only, as they see no carts.
+            if open.cart.is_none() {
+                let closed = OpenedContainer {
+                    window: open.window,
+                    block: open.used,
+                };
+                self.raise_screen(player, ClientAction::ContainerClose(closed));
+            }
         }
         let had = !left.is_empty();
         for stack in left {
