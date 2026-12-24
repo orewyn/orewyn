@@ -5,6 +5,7 @@
 
 mod console;
 mod events;
+mod login;
 
 pub use events::{LoginEvent, StatusEvent};
 
@@ -17,18 +18,12 @@ use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
-use crate::model::login::{LoginDecision, LoginRequest};
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::status::{StatusDecision, StatusRequest};
-use crate::model::text::Text;
 use crate::model::world::PlayerCommand;
 
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
-
-/// How much longer than a status ping a login waits for its answer. A login
-/// that gets no answer is refused, so a slow tick must not be enough.
-const LOGIN_SLACK: Duration = Duration::from_secs(2);
 
 /// Queued client actions for each place in the presence queue. A client sends
 /// about one a tick, so the queue holds a few ticks of a full instance.
@@ -54,12 +49,17 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
-    /// A command line from standard input or a remote console.
+    /// An accepted login ended before play.
+    LoginAbandoned {
+        /// Who.
+        uuid: Uuid,
+    },
+    /// A command line from standard input or RCON.
     Console {
         /// The line, with or without its `/`.
         line: String,
-        /// Where the kernel sends what the command says; `None` for standard
-        /// input, which reads the log.
+        /// Where the kernel sends what the command says, for RCON; `None` for
+        /// standard input, which reads the log.
         answer: Option<oneshot::Sender<String>>,
     },
     /// A call of a management client.
@@ -93,9 +93,6 @@ pub enum EdgeEvent {
     /// An HTTP request for a plugin.
     Http(Box<crate::model::http::HttpCall>),
 }
-
-/// The least time a login waits for the kernel.
-const LOGIN_WAIT: Duration = Duration::from_secs(5);
 
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
@@ -214,31 +211,6 @@ impl EdgeLink {
         match tokio::time::timeout(self.status_wait, answer).await {
             Ok(Ok(decision)) => decision,
             Ok(Err(_)) | Err(_) => StatusDecision::default(),
-        }
-    }
-}
-
-impl EdgeLink {
-    /// Raises the login event and waits for the answer. A full queue, a
-    /// kernel that is gone or a wait that ends refuses the login: a login
-    /// that no plugin could check does not go through.
-    pub async fn login(&self, request: LoginRequest) -> LoginDecision {
-        let busy = || LoginDecision::Refuse(Text::plain("The server is busy. Try again."));
-        let (reply, answer) = oneshot::channel();
-        match self.login.try_send(LoginEvent { request, reply }) {
-            Ok(()) => {}
-            Err(TrySendError::Full(_)) => {
-                tracing::warn!("the login queue is full; refusing a login");
-                return busy();
-            }
-            Err(TrySendError::Disconnected(_)) => return busy(),
-        }
-        // A login waits longer than a status ping: it fails closed, so a tick that is late must
-        // not refuse the player.
-        let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);
-        match tokio::time::timeout(wait, answer).await {
-            Ok(Ok(decision)) => decision,
-            Ok(Err(_)) | Err(_) => busy(),
         }
     }
 }

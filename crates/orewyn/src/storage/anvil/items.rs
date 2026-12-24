@@ -5,7 +5,9 @@
 //! An item that the data does not have is left out, with a warning.
 
 use super::block_data;
-use crate::model::item::{ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable};
+use crate::model::item::{
+    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, PlacedBlock,
+};
 use crate::protocol::{Encode, Nbt, NbtCompound, NbtList};
 
 const DAMAGE: &str = "minecraft:damage";
@@ -102,6 +104,7 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
 mod cooking;
 mod held;
 mod loot;
+mod placed;
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -200,6 +203,10 @@ impl ContainerFormat for VanillaContainers {
         loot::stack(table, item, count, components)
     }
 
+    fn components_json(&self, stack: &ItemStack) -> String {
+        loot::components_json(stack)
+    }
+
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
         held::to_item(table, nbt)
     }
@@ -216,41 +223,16 @@ impl ContainerFormat for VanillaContainers {
         &self,
         table: &ItemTable,
         old: &[u8],
-        block_entity: &str,
-        size: u8,
+        block: &PlacedBlock<'_>,
         components: &[u8],
     ) -> Option<Vec<u8>> {
-        held::from_item(table, old, block_entity, size, components)
+        placed::from_item(table, old, block, components)
+    }
+
+    fn kept_state(&self, components: &[u8]) -> Vec<(String, String)> {
+        placed::kept_state(components)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::model::item::ItemKind;
-
-    #[test]
-    fn a_block_entity_round_trips_and_keeps_unknown_keys() {
-        let table = ItemTable::new([ItemKind::plain("minecraft:stick", 1, 64)]);
-        let mut stick = ItemStack::new(table.get("stick").unwrap(), 7).unwrap();
-        stick.damage = 3;
-        let mut kept = NbtCompound::new();
-        kept.insert("minecraft:custom_name", Nbt::String("Wand".into()));
-        let mut bytes = Vec::new();
-        kept.encode(&mut bytes);
-        stick.components = bytes.into();
-        let mut old = Vec::new();
-        NbtCompound::new()
-            .with("Lock", Nbt::String("key".into()))
-            .encode(&mut old);
-        let data = ContainerData {
-            items: vec![(4, stick)],
-            furnace: FurnaceTimes::default(),
-            ..ContainerData::default()
-        };
-        let format = VanillaContainers;
-        let nbt = format.write(&old, "minecraft:chest", &data);
-        assert_eq!(format.read(&table, &nbt), data);
-        assert_eq!(decode(&nbt).get("Lock"), Some(&Nbt::String("key".into())));
-    }
-}
+mod tests;

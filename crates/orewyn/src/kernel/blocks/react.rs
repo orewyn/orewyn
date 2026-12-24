@@ -2,7 +2,7 @@
 //! at once when nobody watches its event; otherwise it waits one tick to be decided
 //! ([ADR 0510](../../../../docs/adr/0510-block-events-and-fluid-ticks.md)).
 
-use orewyn_shared::world::behaviour::{BlockView, Effect};
+use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction};
 
 use super::effects::Cue;
@@ -52,8 +52,7 @@ pub(crate) struct Reactor<'a> {
 impl Reactor<'_> {
     pub(crate) fn react(&mut self, reaction: Reaction) {
         for (pos, effect) in reaction.effects {
-            let except = self.actor.filter(|_| matches!(effect, Effect::Sound(_)));
-            let cue = Cue::new(pos, effect).except(except);
+            let cue = Cue::new(pos, effect).by(self.actor);
             self.editor.changed.cues.push(cue);
         }
         for (pos, state) in reaction.blocks {

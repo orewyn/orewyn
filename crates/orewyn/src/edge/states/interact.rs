@@ -17,7 +17,8 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
         },
         Serverbound::PlayerAction(p) => match p.action {
             PlayerActionKind::SwapItemWithOffhand => ClientAction::SwapHands,
-            PlayerActionKind::DropItem | PlayerActionKind::DropAllItems => ClientAction::Drop,
+            PlayerActionKind::DropItem => ClientAction::Drop { all: false },
+            PlayerActionKind::DropAllItems => ClientAction::Drop { all: true },
             PlayerActionKind::ReleaseUseItem => ClientAction::ReleaseItem,
             kind => ClientAction::Dig(Dig {
                 stage: stage(kind)?,

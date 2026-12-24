@@ -60,7 +60,7 @@ impl Change {
         let old = editor.chunks.state(pos).unwrap_or(air);
         let destroyed = self.mode == Mode::Destroy && old != air;
         if destroyed {
-            // Nothing drops: there are no items on the ground yet.
+            editor.changed.broken.push((pos, old));
             let left = editor.left_behind(old, air);
             editor.set(pos, left, true);
         }
@@ -177,6 +177,8 @@ impl State {
 }
 
 pub(super) fn set_block(st: &mut State, by: Source, i: &Invocation) {
-    let (Ok(said) | Err(said)) = st.try_set_block(by, i);
-    st.reply(by, &said);
+    match st.try_set_block(by, i) {
+        Ok(said) => st.success(by, &said),
+        Err(why) => st.reply(by, &why),
+    }
 }

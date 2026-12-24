@@ -94,7 +94,10 @@ impl State {
             Reply::Login(tx) => {
                 let d = refusal(&core, work).map_or(LoginDecision::Allow, LoginDecision::Refuse);
                 self.tee(|| format!("login {d:?}"));
-                let _ = tx.send(d);
+                // An accepted login that nobody waits for would keep its place.
+                if let (Err(LoginDecision::Allow), Body::Login(l)) = (tx.send(d), &core.body) {
+                    self.places.unanswered.push(l.profile.uuid);
+                }
             }
         }
     }

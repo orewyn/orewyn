@@ -117,7 +117,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerClosed(_)
         | ClientAction::ContainerButton { .. }
         | ClientAction::SwapHands
-        | ClientAction::Drop
+        | ClientAction::Drop { .. }
         | ClientAction::PickBlock { .. }
         // `client_to_wit` names the target of an attack; a release raises no event.
         | ClientAction::Attack { .. }

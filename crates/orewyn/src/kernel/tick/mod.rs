@@ -6,7 +6,7 @@ mod phases;
 pub mod pool;
 mod raise;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::model::{EdgeEvents, PlayerCommand};
@@ -108,8 +108,8 @@ pub(crate) struct State {
     pub next_event: u64,
     /// Events that passed the generation limit, for the next tick.
     pub deferred: Vec<New>,
-    /// Players whose login passed and who have not joined yet.
-    pub reserved: BTreeSet<Uuid>,
+    /// The places of logins that have not reached play.
+    pub places: crate::kernel::places::Places,
     pub rank: BTreeMap<PluginId, u32>,
     pub bands: BTreeMap<PluginId, Band>,
     pub max_child_depth: u32,
@@ -129,6 +129,8 @@ pub(crate) struct State {
     pub rules: crate::kernel::rules::WorldRules,
     /// The world border of each world.
     pub borders: crate::kernel::border::Borders,
+    /// Failing saves and the free space.
+    pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::kernel::replay::Tap>,
 }
@@ -189,6 +191,7 @@ impl State {
         self.tick_portals();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_drops();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
@@ -196,6 +199,7 @@ impl State {
         self.track_entities();
         self.autosave_players();
         self.periodic_saves();
+        self.watch_saves();
         self.close_tap();
         self.mark_tick();
         self.publish_gauges();

@@ -1,7 +1,8 @@
 //! The packets of what another player holds, wears, swings and mines
-//! ([ADR 0711](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
+//! ([ADR i0188](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
 
 use crate::model::{EquipmentSlot, Equipped, Hand};
+use crate::protocol::generated::play::clientbound::TakeItemEntity;
 use crate::protocol::generated::play::clientbound::{
     BlockDestruction, SetEquipment, SwingAnimation,
 };
@@ -83,6 +84,21 @@ pub(super) async fn cracks(
         id: VarInt(entity),
         pos,
         progress: stage.unwrap_or(NO_CRACKS),
+    })
+    .await
+}
+
+/// An item or an orb flies to the player who takes it.
+pub(super) async fn collect(
+    io: &mut Io<marker::Play>,
+    item: i32,
+    collector: i32,
+    amount: u32,
+) -> Result<(), EdgeError> {
+    io.send(&TakeItemEntity {
+        item: VarInt(item),
+        collector: VarInt(collector),
+        amount: VarInt(i32::try_from(amount).unwrap_or(i32::MAX)),
     })
     .await
 }

@@ -76,13 +76,14 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
     inputs.sort_by_key(|i| match i {
         Input::Joined { .. }
         | Input::Left { .. }
+        | Input::LoginAbandoned { .. }
         | Input::Client { .. }
         | Input::Database(_)
         | Input::Located(_)
         | Input::Rendered(_)
         | Input::Http(_)
         | Input::Management(_) => 0,
-        Input::Acted(_) | Input::Console(_) => 1,
+        Input::Acted(_) | Input::Console(_) | Input::Rcon(_) => 1,
         Input::Login(_) => 2,
         Input::Status(_) => 3,
     });
@@ -103,7 +104,8 @@ fn play(ticks: &[Vec<Input>]) -> Vec<TickRecord> {
     let mut out = Vec::new();
     for inputs in ticks {
         for i in inputs {
-            if let fed @ Fed::Commands(_) = link.feed(i.clone()) {
+            // A dropped login answer would read as an edge that stopped waiting.
+            if let fed @ (Fed::Commands(_) | Fed::Login(_)) = link.feed(i.clone()) {
                 held.push(fed);
             }
         }

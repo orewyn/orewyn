@@ -17,12 +17,11 @@ impl State {
         }
         match &core.body {
             Body::Login(l) => {
-                let online = self.players.len() + self.reserved.len();
                 let max = usize::try_from(self.cfg.max_players).unwrap_or(usize::MAX);
-                if online >= max {
+                if self.taken_places() >= max {
                     return Applied::Refused("the server is full".to_owned());
                 }
-                self.reserved.insert(l.profile.uuid);
+                self.places.hold(l.profile.uuid);
                 Applied::Ok(Vec::new())
             }
             Body::Client(e) => match self.apply_action(e) {

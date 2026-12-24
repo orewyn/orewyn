@@ -70,8 +70,19 @@ impl Others {
                 Tracked::Stance { uuid, stance } => {
                     // The client's own player is never among the shown ones.
                     if let Some(member) = ctx.roster.get(uuid) {
-                        io.send(&data(member.entity_id, &stance.metadata())?)
+                        io.send(&data(ctx, member.entity_id, &stance.metadata())?)
                             .await?;
+                    }
+                }
+                Tracked::Collect {
+                    item,
+                    collector,
+                    amount,
+                } => {
+                    if let (Some(&(item, _)), Some(taker)) =
+                        (self.shown.get(&item), ctx.roster.get(collector))
+                    {
+                        gestures::collect(io, item, taker.entity_id, amount).await?;
                     }
                 }
                 Tracked::Equipment { id, slots } => {
@@ -143,7 +154,7 @@ impl Others {
                 let id = added.id;
                 add(io, added).await?;
                 if !metadata.is_empty() {
-                    io.send(&data(id, &metadata)?).await?;
+                    io.send(&data(ctx, id, &metadata)?).await?;
                 }
                 id
             }

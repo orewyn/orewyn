@@ -1,0 +1,89 @@
+//! Broken blocks drop what vanilla's loot tables give (milestone 0.5.0).
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::building::{dig, item, joined, start, world};
+use common::worlds::seen;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::{Dropped, Seen, TestClient};
+
+/// The block on the floor that the tests break.
+const AT: [i32; 3] = [2, 63, 0];
+
+/// The items that came to lie in the world.
+fn dropped(got: &[Seen]) -> Vec<i32> {
+    got.iter()
+        .filter_map(|s| match s {
+            Seen::Dropped(Dropped::Item(_, stack)) => Some(stack.item),
+            _ => None,
+        })
+        .collect()
+}
+
+async fn with(mode: &str, held: Option<&str>) -> (Instance, TestClient) {
+    let instance = start(&world(mode, 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    if let Some(held) = held {
+        instance.command(&format!("give Ann {held}"));
+    }
+    seen(&mut ann, 300).await;
+    (instance, ann)
+}
+
+/// Digs the block at [`AT`], long enough for stone by hand, and returns what dropped.
+async fn mine(ann: &mut TestClient) -> Vec<i32> {
+    dig(ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
+    let mut got = seen(ann, 8_000).await;
+    dig(ann, PlayerActionKind::StopDestroyBlock, AT, 2).await;
+    got.extend(seen(ann, 600).await);
+    dropped(&got)
+}
+
+#[tokio::test]
+async fn stone_drops_cobblestone_only_for_a_pickaxe() {
+    for (held, want) in [
+        (Some("netherite_pickaxe"), vec![item("cobblestone")]),
+        (None, Vec::new()),
+    ] {
+        let (instance, mut ann) = with("survival", held).await;
+        instance.command("setblock 2 63 0 stone");
+        seen(&mut ann, 300).await;
+        assert_eq!(mine(&mut ann).await, want, "{held:?}");
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn a_torch_drops_when_the_block_under_it_goes() {
+    let (instance, mut ann) = with("survival", None).await;
+    instance.command("setblock 2 63 0 dirt");
+    instance.command("setblock 2 64 0 torch");
+    seen(&mut ann, 300).await;
+    let mut got = mine(&mut ann).await;
+    got.sort_unstable();
+    let mut want = [item("dirt"), item("torch")];
+    want.sort_unstable();
+    assert_eq!(got, want);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn nothing_drops_in_creative_or_with_the_rule_off() {
+    let (instance, mut ann) = with("creative", None).await;
+    instance.command("setblock 2 63 0 dirt");
+    seen(&mut ann, 300).await;
+    dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
+    assert_eq!(dropped(&seen(&mut ann, 600).await), Vec::<i32>::new());
+    instance.shutdown().await;
+
+    let (instance, mut ann) = with("survival", None).await;
+    instance.command("gamerule block_drops false");
+    instance.command("setblock 2 63 0 dirt");
+    seen(&mut ann, 300).await;
+    assert_eq!(mine(&mut ann).await, Vec::<i32>::new());
+    instance.shutdown().await;
+}

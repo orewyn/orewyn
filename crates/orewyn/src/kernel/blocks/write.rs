@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
 use super::effects::Cue;
 use super::neighbors::{NeighbourQueue, Update};
@@ -16,6 +16,8 @@ pub(crate) struct Changed {
     pub blocks: BTreeMap<Pos, u32>,
     /// What players hear and see of them.
     pub cues: Vec<Cue>,
+    /// Blocks that broke and have not dropped their loot: where, and the state they had.
+    pub broken: Vec<(Pos, u32)>,
 }
 
 /// Writes blocks of one world.
@@ -134,6 +136,7 @@ impl Editor<'_> {
                     .filter(|n| *n != state);
                 if next == Some(self.chunks.air()) {
                     self.broke(pos, state);
+                    self.changed.broken.push((pos, state));
                 }
                 (pos, next.map(|n| self.left_behind(state, n)))
             }
@@ -150,9 +153,7 @@ impl Editor<'_> {
             provider.change_effect(old, next)
         });
         if let Some(effect) = effect {
-            // The client of who did it has played its own sounds, but not the rest.
-            let except = except.filter(|_| matches!(effect, Effect::Sound(_)));
-            self.changed.cues.push(Cue::new(pos, effect).except(except));
+            self.changed.cues.push(Cue::new(pos, effect).by(except));
         }
     }
 

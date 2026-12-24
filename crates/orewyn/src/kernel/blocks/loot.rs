@@ -1,0 +1,87 @@
+//! What a broken block drops: its loot table, with the tool of who broke it.
+
+use crate::model::item::ItemStack;
+use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::game_rules::BLOCK_DROPS;
+use orewyn_shared::world::loot::{BlockLoot, LootStack};
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// Drops the loot of every block that broke in this tick without a player: it lost what
+    /// held it up, or a command destroyed it.
+    pub(super) fn drop_broken(&mut self) {
+        let mut broken = Vec::new();
+        for (world, changed) in &mut self.blocks.changed {
+            let blocks = std::mem::take(&mut changed.broken);
+            broken.extend(blocks.into_iter().map(|b| (world.clone(), b)));
+        }
+        for (world, (pos, state)) in broken {
+            self.drop_block(&world, pos, state, None);
+        }
+    }
+
+    /// Drops what the block of `state`, which was at `pos`, gives to `breaker`.
+    pub(super) fn drop_block(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        state: u32,
+        breaker: Option<EntityId>,
+    ) {
+        let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
+        if !rules.bool(BLOCK_DROPS) {
+            return;
+        }
+        let data = &self.inventories.data;
+        let (Some(format), Some(book), Some(chunks)) = (
+            data.format.as_ref(),
+            self.worlds.loot_book(),
+            self.chunks.get(world),
+        ) else {
+            return;
+        };
+        let Some(registry) = chunks.registry() else {
+            return;
+        };
+        let (Some(block), Some(info)) = (registry.block_name(state), registry.state(state)) else {
+            return;
+        };
+        // A shulker box drops itself with its contents (`State::empty_container`).
+        if block.ends_with("shulker_box") {
+            return;
+        }
+        let properties: Vec<(&str, &str)> =
+            info.properties.iter().map(|(k, v)| (&**k, &**v)).collect();
+        let held = breaker
+            .and_then(|p| self.inventories.players.get(&p))
+            .and_then(|i| i.held())
+            .map(|h| LootStack {
+                item: h.kind.name.clone(),
+                count: h.count.into(),
+                components: format.components_json(h),
+            });
+        // ponytail: the block entity is not in the context, so a named chest drops a plain
+        // one. Upgrade path: pass its components to the roll.
+        let loot = BlockLoot {
+            world,
+            world_seed: chunks.seed(),
+            block,
+            properties: &properties,
+            tool: held.as_ref(),
+            by_player: breaker.is_some(),
+        };
+        let stacks = match book.block_drops(loot) {
+            Ok(stacks) => stacks,
+            Err(why) => return tracing::warn!(%block, "a block drops nothing: {why}"),
+        };
+        let stacks: Vec<ItemStack> = stacks
+            .iter()
+            .filter_map(|s| format.loot_stack(&data.table, &s.item, s.count, &s.components))
+            .collect();
+        for stack in stacks {
+            self.drop_from_block(world, pos, stack);
+        }
+    }
+}
