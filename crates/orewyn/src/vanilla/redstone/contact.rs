@@ -1,4 +1,5 @@
-//! What happens before a player breaks a block (`playerWillDestroy`).
+//! What players and entities do to a block: before a player breaks it (`playerWillDestroy`),
+//! and when an entity reaches into it (`entityInside`).
 
 use orewyn_shared::world::BlockPos;
 
@@ -18,6 +19,17 @@ impl Redstone {
         }
         if !drops && info.kind == Kind::PistonHead {
             self.remove_base(h, pos, &info);
+        }
+    }
+
+    /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.
+    pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        match self.table.info(state).kind {
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
+            Kind::Button { .. } => self.button_entered(h, pos, state),
+            Kind::Tripwire => self.tripwire_entered(h, pos, state),
+            _ => {}
         }
     }
 }

@@ -70,13 +70,13 @@ pub trait BlockLevel: BlockView {
     fn notify(&mut self, pos: Pos, block: u32);
     /// Queues a shape update of `pos` from its neighbour on `side`.
     fn shape_update(&mut self, pos: Pos, side: Side);
-    /// Schedules a tick of the block at `pos`, `delay` ticks from now; a second one for it is
-    /// ignored.
-    fn schedule_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority);
+    /// Schedules a tick at `pos`, `delay` ticks from now, for the block with index `block` in
+    /// the block registry; a second one for it is ignored.
+    fn schedule_tick(&mut self, pos: Pos, block: u32, delay: u32, priority: TickPriority);
     /// Whether a tick for the block at `pos` is due in this tick and has not run yet.
     fn will_tick(&self, pos: Pos) -> bool;
-    /// Whether a tick for the block at `pos` waits.
-    fn has_tick(&self, pos: Pos) -> bool;
+    /// Whether a tick for the block `block` at `pos` waits.
+    fn has_tick(&self, pos: Pos, block: u32) -> bool;
     /// The game time in ticks.
     fn game_time(&self) -> u64;
     /// The recent redstone torch toggles of this world.

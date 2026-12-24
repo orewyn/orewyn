@@ -102,17 +102,19 @@ impl Host for LevelHost<'_> {
         self.level.shape_update(side_of(pos), side(dir));
     }
 
-    fn schedule_tick(&mut self, pos: BlockPos, _: BlockId, delay: u32, priority: TickPriority) {
-        // The engine schedules the block that is at the position.
-        self.level.schedule_tick(side_of(pos), delay, priority);
+    fn schedule_tick(&mut self, pos: BlockPos, block: BlockId, delay: u32, priority: TickPriority) {
+        // The block at the position may not be the one yet: a piston's block that arrives
+        // asks while the moving block is still there.
+        self.level
+            .schedule_tick(side_of(pos), block.0, delay, priority);
     }
 
     fn will_tick_this_tick(&self, pos: BlockPos, _: BlockId) -> bool {
         self.level.will_tick(side_of(pos))
     }
 
-    fn has_scheduled_tick(&self, pos: BlockPos, _: BlockId) -> bool {
-        self.level.has_tick(side_of(pos))
+    fn has_scheduled_tick(&self, pos: BlockPos, block: BlockId) -> bool {
+        self.level.has_tick(side_of(pos), block.0)
     }
 
     fn game_time(&self) -> u64 {

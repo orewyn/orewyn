@@ -135,16 +135,19 @@ impl BlockLevel for Editor<'_> {
         self.queue_all([Update::Shape { pos, side }]);
     }
 
-    fn schedule_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority) {
-        self.chunks.schedule_tick(pos, delay, priority);
+    fn schedule_tick(&mut self, pos: Pos, block: u32, delay: u32, priority: TickPriority) {
+        if let Some(name) = self.chunks.block_name_at_index(block) {
+            self.chunks.schedule_tick_of(pos, name, delay, priority);
+        }
     }
 
     fn will_tick(&self, pos: Pos) -> bool {
         self.chunks.live.due.contains(&pos)
     }
 
-    fn has_tick(&self, pos: Pos) -> bool {
-        self.chunks.has_tick(pos)
+    fn has_tick(&self, pos: Pos, block: u32) -> bool {
+        let name = self.chunks.block_name_at_index(block);
+        name.is_some_and(|name| self.chunks.has_tick_of(pos, &name))
     }
 
     fn game_time(&self) -> u64 {

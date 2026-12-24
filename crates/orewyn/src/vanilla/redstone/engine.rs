@@ -240,15 +240,4 @@ impl Redstone {
             Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire
         )
     }
-
-    /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.
-    pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        let state = h.state(pos);
-        match self.table.info(state).kind {
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
-            Kind::Button { .. } => self.button_entered(h, pos, state),
-            Kind::Tripwire => self.tripwire_entered(h, pos, state),
-            _ => {}
-        }
-    }
 }

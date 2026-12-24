@@ -8,6 +8,7 @@ use orewyn::vanilla::redstone::{
 };
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
+use std::rc::Rc;
 
 use super::World;
 
@@ -122,10 +123,11 @@ impl Host for World {
     }
 
     fn shaped(&mut self, pos: BlockPos, state: u32) -> u32 {
+        let engine = Rc::clone(&self.engine);
         Direction::SHAPE_ORDER
             .into_iter()
             .fold(state, |state, dir| {
-                self.engine.update_shape(self, pos, state, dir)
+                engine.update_shape(self, pos, state, dir)
             })
     }
 

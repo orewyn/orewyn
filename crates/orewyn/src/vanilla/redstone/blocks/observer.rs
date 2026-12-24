@@ -19,7 +19,7 @@ impl Redstone {
     pub(crate) fn observer_tick<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         let next = self.table.with_bool(state, Prop::Powered, !i.powered);
-        h.set_state(pos, next, Flags::Shapes);
+        h.set_state(pos, next, Flags::SHAPES);
         if !i.powered {
             h.schedule_tick(pos, i.block, PULSE, TickPriority::Normal);
         }
@@ -32,7 +32,7 @@ impl Redstone {
         if i.powered && !h.has_scheduled_tick(pos, i.block) {
             let off = self.table.with_bool(state, Prop::Powered, false);
             // ponytail: vanilla sends no shape updates here. Upgrade path: a flag for that.
-            h.set_state(pos, off, Flags::Shapes);
+            h.set_state(pos, off, Flags::SHAPES);
             Self::notify_behind(h, pos, &i);
         }
     }
