@@ -42,7 +42,10 @@ const VANILLA: [&str; 3] = [
 async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_loot");
-    let extra = format!("keep-alive-interval-ms = 100\n{}", reload::FAST);
+    let extra = format!(
+        "keep-alive-interval-ms = 100\ngamemode = \"spectator\"\n{}",
+        reload::FAST
+    );
     let mut running = reload::start(dir, &extra).await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
     assert_tells(&seen(&mut ann, 1000).await, CHANGED);

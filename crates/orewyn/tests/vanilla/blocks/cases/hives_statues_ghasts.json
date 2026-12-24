@@ -1,0 +1,24 @@
+{
+  "blocks": [
+    {"at": [-3, 0, 0], "state": "minecraft:beehive[honey_level=5]"},
+    {"at": [-2, 0, 0], "state": "minecraft:bee_nest[honey_level=5]"},
+    {"at": [-1, 0, 0], "state": "minecraft:beehive[honey_level=2]"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:shears", "against": [-3, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_bottle", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:shears", "against": [-1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:beehive", "against": [0, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:copper_golem_statue", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stick", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:waxed_oxidized_copper_golem_statue", "against": [2, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [2, 0, 0]},
+    {"do": "use", "item": "minecraft:dried_ghast", "against": [3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "random", "at": [3, 0, 0], "times": 3}
+  ]
+}

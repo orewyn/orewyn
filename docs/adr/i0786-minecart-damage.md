@@ -17,7 +17,9 @@ decides all of these in one place (`VehicleEntity.hurtServer`).
   and the end of the tick removes it.
 - A cart does not burn on after it has left the fire, and a burning arrow does not set a cart
   without TNT alight. Any lava block that the cart reaches into counts, whatever its level.
-- Wind bursts do not push carts yet.
+- A wind burst (a wind charge or the Wind Burst enchantment) pushes carts and does not harm
+  them, so they neither wobble nor break nor light, as in vanilla's `ServerExplosion` with a
+  calculator that damages no entity. It therefore does not go through `Harm`.
 
 ## Consequences
 

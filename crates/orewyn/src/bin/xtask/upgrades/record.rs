@@ -8,15 +8,22 @@ use serde_json::json;
 
 use super::fixture::{self, Era};
 use super::session::{self, RADIUS};
-use super::{Release, upgrade, world};
+use super::{Release, blend, upgrade, world};
 use crate::files::copy_dir;
 use crate::reference::server::Server;
 
 /// The fixed seed of every upgrade reference.
 const SEED: i64 = 12_345;
 
-/// Records `input`, `forced` and `expected` of `old` into `out`, working in `scratch`.
-pub fn one(old: &Release, current: &Release, scratch: &Path, out: &Path) -> Result<()> {
+/// Records `input`, `forced`, `expected` and `blended` of `old` into `out`, working in
+/// `scratch`.
+pub fn one(
+    old: &Release,
+    current: &Release,
+    scratch: &Path,
+    out: &Path,
+    pack: &blend::Pack,
+) -> Result<()> {
     for dir in [scratch, out] {
         if dir.exists() {
             fs::remove_dir_all(dir)?;
@@ -30,6 +37,8 @@ pub fn one(old: &Release, current: &Release, scratch: &Path, out: &Path) -> Resu
     eprintln!("{}: upgrading with {}", old.version, current.version);
     upgrade::run(current, &input, &scratch.join("new"), out, SEED)?;
     let expected = out.join("expected");
+    eprintln!("{}: generating around the upgraded world", old.version);
+    blend::run(current, &expected, &scratch.join("blend"), out, pack, SEED)?;
     let before = world::chunks(&world::overworld(&input))?;
     let after = world::chunks(&world::overworld(&expected))?;
     let manifest = json!({
@@ -42,6 +51,8 @@ pub fn one(old: &Release, current: &Release, scratch: &Path, out: &Path) -> Resu
         "input_data_versions": world::data_versions(&before),
         "expected_data_versions": world::data_versions(&after),
         "input_chunks": before.len(),
+        "blend_chunk_min": [-blend::RADIUS, -blend::RADIUS],
+        "blend_chunk_max": [blend::RADIUS - 1, blend::RADIUS - 1],
         "expected_chunks": after.len(),
         "old_server_problems": problems,
     });

@@ -71,6 +71,7 @@ pub struct Config {
     pub user_cache_file: PathBuf,
     pub white_list: bool,
     pub sessions: crate::config::sessions::SessionRules,
+    pub play: crate::config::play::PlayRules,
     /// Whose commands outside the game the operators hear of.
     pub broadcast_to_ops: BroadcastToOps,
     pub commands: crate::config::commands::CommandsFile,
@@ -139,6 +140,7 @@ impl Config {
         crate::config::network::check(&f)?;
         let join = crate::config::join::settings(&f.join)?;
         let sessions = crate::config::sessions::settings(&f)?;
+        let play = crate::config::play::settings(&f)?;
         Ok(Self {
             cluster: crate::config::cluster::settings(&f)?,
             bind: SocketAddr::new(ip, f.port),
@@ -178,6 +180,7 @@ impl Config {
             user_cache_file: PathBuf::from(f.user_cache_file),
             white_list: f.white_list,
             sessions,
+            play,
             broadcast_to_ops: BroadcastToOps {
                 console: f.broadcast_console_to_ops,
                 rcon: f.broadcast_rcon_to_ops,

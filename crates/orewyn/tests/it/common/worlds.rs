@@ -14,6 +14,7 @@ use orewyn::tools::testclient::{Joined, LoginOutcome, Seen, TestClient};
 
 /// Two persistent worlds; players join the lobby.
 pub const TWO_WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+    gamemode = \"spectator\"\n\
     [worlds]\ndefault = \"orewyn:lobby\"\n\
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\n\
     [worlds.\"orewyn:arena\"]\nspawn = [0.5, 100.0, 0.5]\n";

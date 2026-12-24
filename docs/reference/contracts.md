@@ -65,6 +65,20 @@ Version 0.1.0; implemented by the host.
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
+## `host:data/read`
+
+Version 0.1.0; implemented by the host.
+
+- `chunk(target: Handle, x: i32, z: i32) -> Vec<u8>`
+- `block(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
+
+## `host:data/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set-chunk(target: Handle, x: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
+- `set-block(target: Handle, x: i32, y: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
+
 ## `host:database/query`
 
 Version 0.1.0; implemented by the host.

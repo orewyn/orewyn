@@ -37,9 +37,24 @@ pub struct RandomState {
     algorithm: Algorithm,
     random: WorldFactory,
     noises: Mutex<BTreeMap<String, Arc<NoiseStack>>>,
+    /// Whether density functions compile with their blend functions.
+    blends: bool,
 }
 
 impl RandomState {
+    /// The state of a world with old chunks, whose density functions blend with them.
+    #[must_use]
+    pub fn blending(mut self) -> Self {
+        self.blends = true;
+        self
+    }
+
+    /// Whether [`Self::blending`] was asked for.
+    #[must_use]
+    pub fn blends(&self) -> bool {
+        self.blends
+    }
+
     /// The state for `seed`, with the Xoroshiro generator that the overworld uses.
     #[must_use]
     pub fn new(data: WorldgenData, seed: i64, anchors: Anchors) -> Self {
@@ -62,6 +77,7 @@ impl RandomState {
             algorithm,
             random,
             noises: Mutex::new(BTreeMap::new()),
+            blends: false,
         }
     }
 

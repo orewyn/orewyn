@@ -52,13 +52,13 @@ impl BlockReader for Alone {
 }
 
 /// The blocks of one world, as the surroundings are read from them.
-pub(super) struct Cells<'a> {
+pub(crate) struct Cells<'a> {
     pub chunks: &'a WorldChunks,
     pub registry: &'a BlockRegistry,
 }
 
 impl Cells<'_> {
-    pub(super) fn name(&self, pos: Pos) -> Option<(u32, &str)> {
+    pub(crate) fn name(&self, pos: Pos) -> Option<(u32, &str)> {
         let state = self.chunks.state(pos)?;
         Some((state, self.registry.block_name(state)?))
     }
@@ -141,7 +141,7 @@ fn full_cube(physics: &dyn Physics, alone: &Alone) -> bool {
 
 impl State {
     /// The blocks of the world of a player.
-    pub(super) fn cells_of(&self, player: EntityId) -> Option<Cells<'_>> {
+    pub(crate) fn cells_of(&self, player: EntityId) -> Option<Cells<'_>> {
         let chunks = self.chunks.get(self.members.get(&player)?)?;
         let registry = chunks.registry()?;
         Some(Cells { chunks, registry })

@@ -30,6 +30,7 @@ mod interaction;
 pub mod item;
 mod link;
 mod live;
+mod live_world;
 mod login;
 mod management;
 mod marks;

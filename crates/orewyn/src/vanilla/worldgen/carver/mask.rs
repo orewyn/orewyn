@@ -54,6 +54,18 @@ impl CarvingMask {
         self.bits[i / 64] >> (i % 64) & 1 == 1
     }
 
+    /// Drops every block of the mask that `keep` refuses (`CarvingMask.applyFilter`).
+    pub fn retain(&mut self, keep: impl Fn(i32, i32, i32) -> bool) {
+        for (x, z) in (0..16).flat_map(|x| (0..16).map(move |z| (x, z))) {
+            for y in self.min_y..=self.max_y {
+                if self.is_carved(x, y, z) && !keep(x, y, z) {
+                    let i = self.index(x, y, z);
+                    self.bits[i / 64] &= !(1 << (i % 64));
+                }
+            }
+        }
+    }
+
     /// How many blocks are carved.
     #[must_use]
     pub fn count(&self) -> usize {

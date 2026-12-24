@@ -1,0 +1,16 @@
+{
+  "blocks": [
+    {"at": [1, 0, 0], "state": "minecraft:hay_block"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:campfire", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:campfire", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:soul_campfire", "against": [0, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "break", "at": [1, 0, 0]},
+    {"do": "step", "ticks": 2},
+    {"do": "use", "item": "minecraft:iron_shovel", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:flint_and_steel", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:water_bucket", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:hay_block", "against": [0, 0, 0], "face": "north", "yaw": 0, "pitch": 10}
+  ]
+}

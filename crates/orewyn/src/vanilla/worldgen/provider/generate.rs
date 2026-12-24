@@ -1,6 +1,10 @@
 //! [`VanillaGenerator`] as `orewyn:world-gen/api`.
 
-use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
+use std::sync::Arc;
+
+use orewyn_shared::world::provider::{
+    Found, NeighbourRef, Sought, WorldCtx, WorldGenerator, WorldStorage,
+};
 use orewyn_shared::world::{Chunk, Preset, Status, StatusPlan};
 
 use super::{LOCAL, VanillaGenerator, spawn};
@@ -10,6 +14,10 @@ impl WorldGenerator for VanillaGenerator {
     fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
         self.check_preset(&world.preset)?;
         Ok(vec![self.stem.dimension_type.to_owned()])
+    }
+
+    fn use_storage(&self, world: &WorldCtx, storage: Arc<dyn WorldStorage>) {
+        self.blend(world, storage);
     }
 
     fn plan(&self, _: &WorldCtx) -> StatusPlan {
@@ -85,6 +93,7 @@ impl WorldGenerator for VanillaGenerator {
             preset,
             world.seed,
             world.structures,
+            None,
         );
         LOCAL.with(|local| local.borrow_mut().remove(&key));
         match found {
