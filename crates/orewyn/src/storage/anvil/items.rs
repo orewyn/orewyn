@@ -27,6 +27,7 @@ mod crafter;
 mod crossbow;
 mod display;
 mod held;
+mod lectern;
 mod loot;
 mod placed;
 mod potion;
@@ -121,6 +122,7 @@ impl ContainerFormat for VanillaContainers {
             disabled: read_disabled(c.get(DISABLED)),
             beacon: beacon::read(&c),
             song_ticks: display::read_song_ticks(&c),
+            lectern: lectern::read(&c),
         }
     }
 
@@ -137,6 +139,7 @@ impl ContainerFormat for VanillaContainers {
         brewing::write(&mut c, block_entity, data);
         write_disabled(&mut c, block_entity, data.disabled);
         display::write_song_ticks(&mut c, block_entity, data.song_ticks);
+        lectern::write(&mut c, block_entity, data.lectern);
         let mut out = Vec::new();
         c.encode(&mut out);
         out

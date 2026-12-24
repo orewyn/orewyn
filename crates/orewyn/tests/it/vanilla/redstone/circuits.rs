@@ -68,6 +68,9 @@ pub fn run(
             if let Some(items) = block.get("items") {
                 w.fill(at, items);
             }
+            if let Some(pages) = block.get("pages") {
+                w.book(at, pages.as_u64().unwrap());
+            }
             if let Some(slots) = block.get("disabled") {
                 w.disable(at, slots);
             }

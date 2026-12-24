@@ -41,6 +41,14 @@ pub trait Rig {
     fn fill(&mut self, _at: BlockPos, _items: &Value) {
         panic!("this host holds no items");
     }
+    /// Puts a book of `pages` pages on the lectern at `at`.
+    fn book(&mut self, _at: BlockPos, _pages: u64) {
+        panic!("this host holds no items");
+    }
+    /// Opens the book of the lectern at `at` on `page`, as a button of its screen does.
+    fn turn(&mut self, _at: BlockPos, _page: u64) {
+        panic!("this host holds no items");
+    }
     /// Disables these slots of the crafter at `at`.
     fn disable(&mut self, _at: BlockPos, _slots: &Value) {
         panic!("this host holds no items");

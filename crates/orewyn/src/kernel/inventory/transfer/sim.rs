@@ -74,6 +74,8 @@ impl Store for Simulated<'_> {
             .set_block_entity(pos, format.write(&old, entity, data));
         if kind == Kind::Bookshelf {
             Editor::new(self.chunks, self.changed).show_books(pos, data);
+        } else if kind == Kind::Lectern {
+            Editor::new(self.chunks, self.changed).show_lectern(pos, data);
         }
         Editor::new(self.chunks, self.changed).tell_comparators(pos);
         if kind == Kind::Jukebox {
@@ -93,6 +95,16 @@ pub(crate) fn fill(
     if let Some((kind, _)) = store.container(pos, None) {
         store.write_block(pos, kind, data);
     }
+}
+
+/// Writes the book of the lectern at `pos`, which no hopper reaches.
+pub(crate) fn write_lectern(
+    chunks: &mut WorldChunks,
+    changed: &mut Changed,
+    pos: Pos,
+    data: &ContainerData,
+) {
+    Simulated { chunks, changed }.write_block(pos, Kind::Lectern, data);
 }
 
 /// Disables slots of the crafter at `pos`, as the set-up of a recorded case does.

@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, playing jukeboxes, lecterns, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: item frames. A powered TNT is
 primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
@@ -211,6 +211,15 @@ ticks, in a dimension with sky light and in loaded chunks that a player keeps ac
 ([ADR i0935](../adr/i0935-the-kernel-clocks-daylight-detectors.md)). The case is in
 `crates/orewyn/tests/vanilla/daylight/`.
 
+## Lecterns
+
+A lectern holds one written book or book and quill, and every player who opens it sees the same
+page. Turning the page gives a signal of 15 for 2 ticks, also into the block below, and
+comparators read how far the book is read: 1 on the first page to 15 on the last. Only a player
+who may build takes the book, and a broken lectern drops it. No hopper moves it. The case is in
+`crates/orewyn/tests/vanilla/lectern/`. Selectors and scores on the pages of a written book are
+not resolved.
+
 ## Big dripleaves
 
 A leaf that an entity stands on turns unstable, then partial after 10 ticks and full after 10 more, when it has no collision. It comes back up 100 ticks later. A projectile tilts it all the way at once, and a redstone signal levels it and holds it level. A tick that already waits stays as it is, so a hit on an unstable leaf brings it back up with that tick. The entities that count are on the ground: players, mobs, items, experience orbs and minecarts. `"vanilla:redstone" = false` leaves every leaf level. The cases are in `crates/orewyn/tests/vanilla/dripleaf/`.
@@ -248,7 +257,7 @@ The cases in `tests/vanilla/arrows` also shoot arrows and throw snowballs (`shoo
 
 ## What is verified
 
-53 circuits and 2 arrow cases match the vanilla server on every tick
+53 circuits, 2 arrow cases and a lectern case match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,

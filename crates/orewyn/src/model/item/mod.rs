@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+mod block_data;
 mod book;
 mod brewing;
 mod container;
@@ -18,14 +19,15 @@ mod station;
 mod tool;
 mod window;
 
+pub use block_data::{BeaconData, LecternData};
 pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,
 };
 pub use brewing::{Brewing, BrewingRecipe, PotionIngredient};
 pub use container::{
-    BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
-    LoadedProjectile, PlacedBlock, PotionContents,
+    BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile,
+    PlacedBlock, PotionContents,
 };
 pub use food::Food;
 pub use kind::{Equip, ItemKind, Song};

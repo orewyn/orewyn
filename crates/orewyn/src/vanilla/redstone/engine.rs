@@ -125,40 +125,6 @@ impl Redstone {
         }
     }
 
-    /// `affectNeighborsAfterRemoval`: the block of `old` is gone from `pos`. The host calls it
-    /// only when the block changed. `moved` is true for a piston.
-    pub fn removed<H: Host>(&self, h: &mut H, pos: BlockPos, old: u32, moved: bool) {
-        let i = self.table.info(old);
-        if i.kind == Kind::PistonHead {
-            // The head takes its base with it, however it goes.
-            self.head_removed(h, pos, &i);
-            return;
-        }
-        if moved {
-            return;
-        }
-        match i.kind {
-            Kind::Wire => self.wire_removed(h, pos, old),
-            Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
-            Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
-            Kind::Lever | Kind::Button { .. } if i.powered => Self::notify_attached(h, pos, &i),
-            Kind::LightningRod if i.powered => Self::notify_rod(h, pos, &i),
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
-                Self::notify_plate(h, pos, i.block);
-            }
-            Kind::Tripwire => {
-                let cut = self.table.with_bool(old, Prop::Powered, true);
-                self.update_line(h, pos, cut);
-            }
-            Kind::TripwireHook => self.hook_removed(h, pos, old),
-            // A powered observer always waits for the tick that turns it off.
-            Kind::Observer if i.powered => Self::notify_behind(h, pos, &i),
-            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => Self::rail_removed(h, pos, &i),
-            Kind::Shelf => self.shelf_unchain(h, pos, &i),
-            _ => {}
-        }
-    }
-
     /// `neighborChanged`: a neighbour of `pos` changed; `source` is the block that changed.
     pub fn neighbor_changed<H: Host>(&self, h: &mut H, pos: BlockPos, source: BlockId) {
         let state = h.state(pos);
@@ -197,6 +163,7 @@ impl Redstone {
             Kind::Comparator => self.refresh_comparator(h, pos, state),
             Kind::Button { .. } => self.button_tick(h, pos, state),
             Kind::LightningRod => self.rod_tick(h, pos, state),
+            Kind::Lectern => self.lectern_tick(h, pos, state),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_tick(h, pos, state),
             Kind::Lamp => self.lamp_tick(h, pos, state),
             Kind::Tripwire => self.tripwire_tick(h, pos),

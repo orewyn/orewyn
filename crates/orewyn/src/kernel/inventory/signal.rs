@@ -4,7 +4,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
-use crate::model::item::ItemStack;
+use crate::model::item::{ContainerData, ItemStack, LecternData};
 use orewyn_shared::world::behaviour::DETECTOR;
 
 /// The signal of `size` slots that hold `stacks`: 0 for none, else 1 to 15 by how full they
@@ -29,6 +29,18 @@ pub(crate) fn fill_signal<'a>(stacks: impl Iterator<Item = &'a ItemStack>, size:
     )]
     let level = level.clamp(0.0, 14.0) as u8;
     level + 1
+}
+
+/// The signal of a lectern: 0 without a book, else 1 to 15 by how far it is read
+/// (`LecternBlockEntity.getRedstoneSignal`). A book of one page or none counts as read.
+fn book_signal(data: &ContainerData) -> u8 {
+    if data.items.is_empty() {
+        return 0;
+    }
+    let LecternData { page, pages } = data.lectern;
+    let turns = u32::from(pages.saturating_sub(1));
+    let read = (u32::from(page) * 14).checked_div(turns).unwrap_or(14);
+    u8::try_from(read.min(14)).unwrap_or(14) + 1
 }
 
 impl WorldChunks {
@@ -61,6 +73,10 @@ impl WorldChunks {
             let items = format.read(&data.table, nbt).items;
             let song = items.first().and_then(|(_, s)| s.kind.song);
             return Some(song.map_or(0, |song| song.output));
+        }
+        if kind == Kind::Lectern {
+            let nbt = self.block_entity(pos);
+            return Some(nbt.map_or(0, |nbt| book_signal(&format.read(&data.table, nbt))));
         }
         if kind == Kind::Bookshelf {
             let nbt = self.block_entity(pos);

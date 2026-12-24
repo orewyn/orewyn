@@ -44,6 +44,7 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "trapped_chest" => Kind::TrappedChest,
         "jukebox" => Kind::Jukebox,
         "daylight_detector" => Kind::DaylightDetector,
+        "lectern" => Kind::Lectern,
         "big_dripleaf" => Kind::BigDripleaf,
         "air" | "cave_air" | "void_air" => Kind::Air,
         _ if n.ends_with("lightning_rod") => Kind::LightningRod,

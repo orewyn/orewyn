@@ -12,6 +12,7 @@ const BOOKSHELF: &str = "minecraft:chiseled_bookshelf";
 const LAST: &str = "last_interacted_slot";
 const JUKEBOX: &str = "minecraft:jukebox";
 const RECORD: &str = "RecordItem";
+const LECTERN: &str = "minecraft:lectern";
 const PLAYED: &str = "ticks_since_song_started";
 
 /// The key of the one stack of a block that holds one.
@@ -19,6 +20,7 @@ fn single(block_entity: &str) -> Option<&'static str> {
     match block_entity {
         POT => Some("item"),
         JUKEBOX => Some(RECORD),
+        LECTERN => Some("Book"),
         _ => None,
     }
 }

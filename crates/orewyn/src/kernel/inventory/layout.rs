@@ -163,10 +163,16 @@ pub(crate) fn of(open: Option<&Open>) -> Layout {
     slots.extend((9..45).map(|i| (SlotRef::Own(i), Rule::Any)));
     let visible = slots.len();
     slots.push((SlotRef::Own(45), Rule::Any));
+    // A lectern's menu has only its book: the client numbers no slot of the player's.
+    let numbered = if open.kind == Kind::Lectern {
+        1
+    } else {
+        visible
+    };
     Layout {
         hotbar: std::array::from_fn(|i| visible - 9 + i),
         off_hand: visible,
-        visible,
+        visible: numbered,
         slots,
         grid: grid(open),
     }

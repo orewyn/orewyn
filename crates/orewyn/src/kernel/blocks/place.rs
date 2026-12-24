@@ -138,7 +138,7 @@ impl State {
         Ok(())
     }
 
-    /// A click that the block answers: a campfire, a jukebox, a screen or its own behaviour.
+    /// A click that the block answers: a campfire, a jukebox, a lectern, a screen or its own behaviour.
     fn use_block(
         &mut self,
         player: EntityId,
@@ -160,7 +160,10 @@ impl State {
             || self.use_campfire(player, used.block, hotbar)
         {
             self.block_deed(player, BlockDeed::ItemUsedOn, used.block, held);
-        } else if let Some(deed) = self.use_jukebox(player, used.block, hotbar) {
+        } else if let Some(deed) = self
+            .use_jukebox(player, used.block, hotbar)
+            .or_else(|| self.use_lectern(player, used.block, hotbar))
+        {
             self.block_deed(player, deed, used.block, held);
         } else if self.open_container(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);

@@ -141,6 +141,22 @@ impl Rig for Kernel<'_> {
         self.sim.disable(array(at), mask);
     }
 
+    fn book(&mut self, at: BlockPos, pages: u64) {
+        let pages = vec![r#""page""#; usize::try_from(pages).unwrap()].join(",");
+        let components = format!("{{\"minecraft:writable_book_content\":{{pages:[{pages}]}}}}");
+        let kind = self.vanilla.items.get("minecraft:writable_book").unwrap();
+        let mut book = ItemStack::new(kind, 1).unwrap();
+        book.components = VanillaContainers
+            .data_from_text(&components)
+            .unwrap()
+            .into();
+        self.sim.put_book(array(at), book);
+    }
+
+    fn turn(&mut self, at: BlockPos, page: u64) {
+        self.sim.turn_page(array(at), u16::try_from(page).unwrap());
+    }
+
     fn fill(&mut self, at: BlockPos, items: &Value) {
         let data = contents(self.vanilla, items);
         self.sim.fill(array(at), &data);
@@ -217,4 +233,9 @@ fn items_move_between_containers_as_in_vanilla() {
 #[test]
 fn daylight_detectors_read_the_sky_as_in_vanilla() {
     matches_vanilla(&root().with_file_name("daylight"));
+}
+
+#[test]
+fn lecterns_signal_their_pages_as_in_vanilla() {
+    matches_vanilla(&root().with_file_name("lectern"));
 }

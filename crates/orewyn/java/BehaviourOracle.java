@@ -12,6 +12,7 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
@@ -210,6 +214,25 @@ public final class BehaviourOracle {
         }
     }
 
+    /** Puts a book of so many pages on the lectern at {@code at}. */
+    private void book(BlockPos at, int pages) {
+        ItemStack book = new ItemStack(Items.WRITABLE_BOOK);
+        book.set(DataComponents.WRITABLE_BOOK_CONTENT,
+                new WritableBookContent(Collections.nCopies(pages, Filterable.passThrough("page"))));
+        ((LecternBlockEntity) level.getBlockEntity(at)).setBook(book);
+    }
+
+    /** What a button of the lectern's screen does, whose method is not public. */
+    private void turn(BlockPos at, int page) {
+        try {
+            var setPage = LecternBlockEntity.class.getDeclaredMethod("setPage", int.class);
+            setPage.setAccessible(true);
+            setPage.invoke(level.getBlockEntity(at), page);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void act(JsonObject action) {
         if (action.get("do").getAsString().equals("time")) {
             server.getCommands().performPrefixedCommand(
@@ -222,6 +245,7 @@ public final class BehaviourOracle {
             case "set" -> level.setBlock(at, parse(action.get("state").getAsString()), 3);
             case "place" -> place(at, parse(action.get("state").getAsString()));
             case "break" -> level.removeBlock(at, false);
+            case "turn" -> turn(at, action.get("page").getAsInt());
             case "use" -> {
                 if (state.getBlock() instanceof LeverBlock lever) {
                     lever.pull(state, level, at, null);
@@ -474,6 +498,9 @@ public final class BehaviourOracle {
                     place(at, state);
                     if (block.has("items")) {
                         fill((Container) level.getBlockEntity(at), block.getAsJsonArray("items"));
+                    }
+                    if (block.has("pages")) {
+                        book(at, block.get("pages").getAsInt());
                     }
                     if (block.has("disabled")) {
                         CrafterBlockEntity crafter = (CrafterBlockEntity) level.getBlockEntity(at);

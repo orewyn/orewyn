@@ -76,13 +76,11 @@ pub(crate) enum Kind {
     Jukebox,
     BigDripleaf,
     DaylightDetector,
+    Lectern,
 }
 
 impl Kind {
     /// `isSignalSource`, of the blocks that the engine knows.
-    ///
-    /// `ponytail:` lecterns are not known.
-    /// Upgrade path: add them with their signal.
     pub(crate) fn is_signal_source(self) -> bool {
         !matches!(
             self,
@@ -215,6 +213,7 @@ impl Info {
             | Kind::WeightedPlate { .. }
             | Kind::TripwireHook
             | Kind::TrappedChest
+            | Kind::Lectern
             | Kind::Target
             | Kind::DetectorRail => dir.is_some(),
             _ => false,

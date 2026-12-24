@@ -179,6 +179,12 @@ impl State {
     /// enchanting table.
     pub(crate) fn container_button(&mut self, player: EntityId, window: i32, button: i32) {
         let open = self.inventory(player).open.clone();
+        if let Some(open) = open
+            .as_ref()
+            .filter(|o| o.window == window && o.kind == Kind::Lectern)
+        {
+            return self.lectern_button(player, open, button);
+        }
         if let Some(open) = open.filter(|o| o.window == window && o.kind == Kind::Enchanting) {
             if self.still_valid(player, &open) {
                 self.enchant(player, &open, button);

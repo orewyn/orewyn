@@ -78,6 +78,8 @@ pub struct Window {
     pub enchanting: Option<EnchantingScreen>,
     /// The levels and powers of a beacon.
     pub beacon: Option<crate::model::item::BeaconData>,
+    /// The page that a lectern screen shows.
+    pub page: Option<u16>,
     /// The items that the three places of a smithing table take, which the client needs to
     /// let a player put them there.
     pub smithing: Option<[Ingredient; 3]>,

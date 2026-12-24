@@ -32,6 +32,8 @@ mod hand;
 mod held;
 mod kind;
 mod layout;
+mod lectern;
+pub(crate) use lectern::pulse;
 mod loot;
 mod outside;
 mod payment;

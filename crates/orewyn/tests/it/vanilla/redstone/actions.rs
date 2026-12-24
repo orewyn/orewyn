@@ -19,6 +19,7 @@ pub fn act(w: &mut impl Rig, action: &Value) {
         "set" => w.set(at, w.parse(action["state"].as_str().unwrap())),
         "place" => w.place(at, w.parse(action["state"].as_str().unwrap())),
         "break" => w.set(at, 0),
+        "turn" => w.turn(at, action["page"].as_u64().unwrap()),
         "use" => w.use_block(at),
         "enter" => {
             let count = action["count"].as_u64().unwrap_or(1);

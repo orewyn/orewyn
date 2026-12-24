@@ -38,7 +38,9 @@ impl State {
         allowed: &Allowed<'_>,
     ) {
         let open = self.inventory(player).open.clone();
-        if click.window != open.as_ref().map_or(0, |o| o.window) {
+        // Only its buttons take the book of a lectern.
+        let lectern = open.as_ref().is_some_and(|o| o.kind == Kind::Lectern);
+        if lectern || click.window != open.as_ref().map_or(0, |o| o.window) {
             return self.show_window(player);
         }
         if let Some(open) = &open

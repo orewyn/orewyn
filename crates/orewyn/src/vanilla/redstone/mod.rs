@@ -14,6 +14,7 @@ mod host;
 mod live;
 mod piston;
 mod rail;
+mod removal;
 pub mod signal;
 mod state;
 mod wire;

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
-use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable};
+use super::{BeaconData, CAMPFIRE_SLOTS, ItemStack, ItemTable, LecternData};
 
 /// The timers of a furnace, in ticks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -62,17 +62,8 @@ pub struct ContainerData {
     pub beacon: Option<BeaconData>,
     /// The ticks that a jukebox has played its disc; `None` while it is silent.
     pub song_ticks: Option<u32>,
-}
-
-/// The powers of a beacon and the levels of its pyramid.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct BeaconData {
-    /// The complete layers of the pyramid, 0 to 4.
-    pub levels: u8,
-    /// The first power.
-    pub primary: Option<crate::model::Effect>,
-    /// The second power, of a full pyramid.
-    pub secondary: Option<crate::model::Effect>,
+    /// Where the book of a lectern is open; zero for other blocks.
+    pub lectern: LecternData,
 }
 
 /// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].

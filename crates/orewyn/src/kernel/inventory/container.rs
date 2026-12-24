@@ -118,6 +118,9 @@ impl State {
         if kind == Kind::Bookshelf {
             let changed = self.blocks.changed.entry(world.to_owned()).or_default();
             Editor::new(chunks, changed).show_books(pos, data);
+        } else if kind == Kind::Lectern {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            Editor::new(chunks, changed).show_lectern(pos, data);
         }
         let chunk = orewyn_shared::world::ChunkPos::of_block(pos[0], pos[2]);
         self.blocks.stored.insert((world.to_owned(), chunk));

@@ -2,14 +2,14 @@
 
 mod beacon;
 mod crafter;
+mod data;
 mod enchanting;
 mod timers;
 
 use crate::model::Experience;
-use crate::model::item::{Cut, Ingredient, Stonecutter, Window};
+use crate::model::item::{Cut, Ingredient, Window};
 use crate::protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetExperience, SetHeldSlot,
-    UpdateRecipes,
+    ContainerClose, ContainerSetContent, OpenScreen, SetExperience, SetHeldSlot, UpdateRecipes,
 };
 use crate::protocol::generated::types::{
     ComponentPatch, ItemStack as Wire, ItemStackTemplate, RecipePropertySet, SlotDisplay,
@@ -96,8 +96,10 @@ impl Screens {
             self.own.clone_from(&items);
             return self.contents(io, 0, items, cursor).await;
         };
-        let lower = items.len().saturating_sub(PLAYER_SLOTS);
-        self.lower = items.iter().skip(lower).cloned().collect();
+        // A lectern's menu shows none of the player's slots.
+        if let Some(lower) = items.len().checked_sub(PLAYER_SLOTS) {
+            self.lower = items.iter().skip(lower).cloned().collect();
+        }
         if self.open != Some(window.id) {
             // The client filters this list by what it puts in a stonecutter.
             if let Some(cutter) = &window.stonecutter {
@@ -126,27 +128,7 @@ impl Screens {
         if !same || window.timers.is_none() {
             self.contents(io, window.id, items, cursor).await?;
         }
-        if let Some(times) = window.timers {
-            timers::send(io, window.id, times).await?;
-        }
-        if let Some(Stonecutter { selected, .. }) = &window.stonecutter {
-            let value = selected.and_then(|s| i16::try_from(s).ok());
-            io.send(&ContainerSetData {
-                container_id: VarInt(window.id),
-                id: 0,
-                value: value.unwrap_or(-1),
-            })
-            .await?;
-        }
-        if let Some(screen) = &window.crafter {
-            crafter::send(io, window.id, screen).await?;
-        }
-        if let Some(beacon) = window.beacon {
-            beacon::send(io, window.id, beacon).await?;
-        }
-        if let Some(screen) = window.enchanting {
-            enchanting::send(io, window.id, screen).await?;
-        }
+        data::send(io, &window).await?;
         self.shown = Some(window);
         Ok(())
     }

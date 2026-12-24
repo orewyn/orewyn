@@ -4,13 +4,13 @@
 mod analog;
 mod host;
 mod noise;
+mod queries;
 mod shape;
 mod sides;
 
 use orewyn_shared::world::behaviour::{BlockLevel, Click, LiveBlocks, Pistons, Pos, Side, Signals};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
-use crate::vanilla::redstone::signal::Wires;
 use crate::vanilla::redstone::{BlockId, Direction, Redstone, offset};
 use analog::Analog;
 use host::{LevelHost, block_pos, side_of};
@@ -60,18 +60,6 @@ impl RedstoneLive {
     pub fn with_signals(mut self, signals: Option<Signals>) -> Self {
         self.signals = signals;
         self
-    }
-
-    /// The strongest signal that a neighbour gives `pos` (`getBestNeighborSignal`).
-    pub fn best_neighbor_signal(&self, level: &mut dyn BlockLevel, pos: Pos) -> u8 {
-        self.engine
-            .best_neighbor_signal(&self.host(level), block_pos(pos), Wires::Signal)
-    }
-
-    /// Whether `pos` is quasi-powered: it or the block above it has a signal.
-    pub fn has_quasi_signal(&self, level: &mut dyn BlockLevel, pos: Pos) -> bool {
-        self.engine
-            .has_quasi_signal(&self.host(level), block_pos(pos))
     }
 
     fn host<'a>(&'a self, level: &'a mut dyn BlockLevel) -> LevelHost<'a> {
@@ -158,6 +146,10 @@ impl LiveBlocks for RedstoneLive {
     fn lightning(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine
             .strike_rod(&mut self.host(level), block_pos(pos));
+    }
+
+    fn page_turned(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.turn_page(&mut self.host(level), block_pos(pos));
     }
 
     fn tick(&self, level: &mut dyn BlockLevel, pos: Pos) {

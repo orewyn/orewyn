@@ -211,6 +211,8 @@ impl State {
                 .beacon
                 .unwrap_or_default()
         });
+        let page = open.as_ref().filter(|o| o.kind == Kind::Lectern);
+        let page = page.map(|o| self.read_container(&o.world, o.used).lectern.page);
         let slots = board.slots.into_iter().take(layout.visible);
         let window = Window {
             id: open.as_ref().map_or(0, |o| o.window),
@@ -224,6 +226,7 @@ impl State {
             enchanting,
             smithing,
             beacon,
+            page,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
         self.publish_inventory(player);

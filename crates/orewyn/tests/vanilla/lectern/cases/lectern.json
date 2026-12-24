@@ -1,0 +1,41 @@
+{
+"ticks": 50,
+"blocks": [
+ {"at": [-2, 99, 939], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 99, 940], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 99, 941], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 99, 942], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 99, 943], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 99, 944], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 99, 945], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 939], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 940], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 941], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 942], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 943], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 944], "state": "minecraft:stone", "count": 8},
+ {"at": [-2, 100, 945], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 100, 942], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 942], "state": "minecraft:lectern[facing=north,has_book=true]", "pages": 5},
+ {"at": [1, 101, 942], "state": "minecraft:comparator[facing=west,mode=compare]"},
+ {"at": [2, 101, 942], "state": "minecraft:redstone_wire", "count": 2},
+ {"at": [-1, 101, 942], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 4, "do": "turn", "at": [0, 101, 942], "page": 2},
+ {"tick": 12, "do": "turn", "at": [0, 101, 942], "page": 4},
+ {"tick": 20, "do": "turn", "at": [0, 101, 942], "page": 99},
+ {"tick": 24, "do": "turn", "at": [0, 101, 942], "page": 1},
+ {"tick": 25, "do": "turn", "at": [0, 101, 942], "page": 3},
+ {"tick": 36, "do": "turn", "at": [0, 101, 942], "page": 0},
+ {"tick": 37, "do": "break", "at": [0, 101, 942]}
+],
+"watch": [
+ {"state": [0, 101, 942]},
+ {"state": [0, 100, 942]},
+ {"state": [-1, 101, 942]},
+ {"output": [1, 101, 942]},
+ {"state": [1, 101, 942]},
+ {"state": [2, 101, 942]}
+]
+}

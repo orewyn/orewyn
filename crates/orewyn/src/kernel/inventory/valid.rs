@@ -1,5 +1,6 @@
 //! Whether an open screen still counts.
 
+use super::container::Kind;
 use super::layout::Open;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -19,8 +20,10 @@ impl State {
                 inventory.open.as_ref().is_some_and(|open| {
                     // The screen of a cart closes once it is gone, too.
                     let lid = self.chunks.get(&open.world);
-                    let counted =
-                        open.cart.is_some() || lid.is_some_and(|c| c.counts_openers(open.used));
+                    // A lectern that is broken or has lost its book closes too.
+                    let counted = open.cart.is_some()
+                        || open.kind == Kind::Lectern
+                        || lid.is_some_and(|c| c.counts_openers(open.used));
                     counted && !self.still_valid(**player, open)
                 })
             })
@@ -45,6 +48,8 @@ impl State {
             let (dx, dy, dz) = (p.x - x, p.y + 1.62 - y, p.z - z);
             dx * dx + dy * dy + dz * dz <= REACH * REACH
         });
-        same && near
+        let booked = open.kind != Kind::Lectern
+            || !self.read_container(&open.world, open.used).items.is_empty();
+        same && near && booked
     }
 }

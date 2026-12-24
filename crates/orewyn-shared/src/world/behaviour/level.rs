@@ -164,6 +164,8 @@ pub trait LiveBlocks: Send + Sync {
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, click: Click) -> bool;
     /// Lightning struck the block at `pos` (`onLightningStrike`).
     fn lightning(&self, _level: &mut dyn BlockLevel, _pos: Pos) {}
+    /// A player turned a page of the book on the lectern at `pos` (`signalPageChange`).
+    fn page_turned(&self, _level: &mut dyn BlockLevel, _pos: Pos) {}
     /// A gust of wind reaches the block (`onExplosionHit` of a block that it triggers).
     fn blown(&self, _level: &mut dyn BlockLevel, _pos: Pos) {}
     /// A player hits the block, as at the start of breaking it (`attack`).
