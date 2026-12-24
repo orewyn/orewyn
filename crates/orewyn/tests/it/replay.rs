@@ -211,3 +211,17 @@ async fn a_value_that_no_input_holds_is_found_at_its_first_tick() {
     assert!(d.recorded_outputs.is_some() && d.replayed_outputs.is_some());
     let _ = std::fs::remove_file(path);
 }
+
+#[tokio::test]
+async fn a_replay_gives_plugins_the_tick_time_that_was_recorded() {
+    let dir = common::packages::package_of("orewyn_test_instance");
+    let path = recording_path("tick-time");
+    let extra = replay_table(&path);
+    let file = record(&dir, &extra, Vec::new()).await;
+    assert!(file.ticks.iter().any(|t| t.tick_micros > 0));
+    let config = plugins::config(&dir, &extra);
+    // The status answers hold the tick time, so a measured one would differ.
+    let outcome = run(&config, &file, Vec::new(), false).unwrap();
+    assert_eq!(outcome.divergence, None);
+    let _ = std::fs::remove_file(path);
+}

@@ -46,6 +46,7 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         state.run_tick();
         let took = started.elapsed();
         state.stats.add_busy(took);
+        state.tick_times.add(took);
         if took > interval {
             tracing::warn!(?took, "a tick took longer than {interval:?}");
         }

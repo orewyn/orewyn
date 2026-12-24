@@ -197,7 +197,8 @@ async fn a_plugin_that_is_off_in_the_config_does_not_run() {
 
 /// What the test plugin of `host:instance` reads on an instance with `online-mode` as given.
 async fn motd_of(online: bool) -> String {
-    let dir = common::packages::package_of("orewyn_test_instance");
+    let dir =
+        common::packages::package_of("orewyn_test_instance").toggle("test:instance/slow", false);
     let mut text = plugins::config_text(&dir, "");
     if online {
         text = text.replace("online-mode = false", "online-mode = true");
@@ -213,4 +214,29 @@ async fn motd_of(online: bool) -> String {
 async fn a_plugin_reads_whether_the_instance_is_in_offline_mode() {
     assert!(motd_of(false).await.contains("offline mode: true"));
     assert!(motd_of(true).await.contains("offline mode: false"));
+}
+
+#[tokio::test]
+async fn a_plugin_reads_the_tick_time_and_facts_about_the_instance() {
+    let dir = common::packages::package_of("orewyn_test_instance");
+    let instance = plugins::start(&dir, "max-players = 7").await;
+    let mut micros = 0;
+    // The average rises from zero while the slow plugin's ticks come in.
+    for _ in 0..50 {
+        let motd = status(&instance).await["description"].to_string();
+        let fields: Vec<&str> = motd.split(';').collect();
+        assert_eq!(fields[1], env!("CARGO_PKG_VERSION"), "{motd}");
+        assert_eq!(fields[2], VERSION_NAME, "{motd}");
+        assert_eq!(fields[3], "7", "{motd}");
+        assert_eq!(fields[6], "test:instance,test:instance/slow", "{motd}");
+        let rate: f64 = fields[5].parse().unwrap();
+        assert!(rate > 0.0 && rate <= 20.0, "{motd}");
+        micros = fields[4].parse::<u64>().unwrap();
+        if micros >= 300 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(micros >= 300, "the slow ticks do not show: {micros} us");
+    instance.shutdown().await;
 }

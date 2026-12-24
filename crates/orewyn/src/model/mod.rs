@@ -25,6 +25,7 @@ mod entity;
 mod experience;
 mod hash;
 mod http;
+mod instance_facts;
 mod interaction;
 pub mod item;
 mod link;
@@ -88,6 +89,7 @@ pub use entity::{
 pub use experience::{Experience, points_for_next_level};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
+pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
