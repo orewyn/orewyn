@@ -19,7 +19,8 @@ pub(crate) fn load_data(
         let mut on = manifests.iter().filter(|m| enabled.contains(&m.id));
         on.any(|m| m.permissions.request.contains(permission))
     };
-    if let Some(loot) = pipeline.loot.as_ref().filter(|_| wants("host:loot/write"))
+    let loots = wants("host:loot/write") || wants("host:advancements/write");
+    if let Some(loot) = pipeline.loot.as_ref().filter(|_| loots)
         && let Err(why) = loot.load()
     {
         tracing::error!("the loot tables were not read: {why}");

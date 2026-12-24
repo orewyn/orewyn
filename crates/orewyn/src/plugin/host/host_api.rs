@@ -5,9 +5,9 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::{host_data, host_storage};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
-use crate::plugin::host::host_queries::{paths, sensors};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host::host_contracts::{
@@ -73,13 +73,13 @@ pub fn call(
         ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::plugin::host::host_worlds::call(worlds, &by, contract, f, args)
         }
-        ("host:storage/write", f, args) => {
-            crate::plugin::host::host_storage::call(worlds, &by, f, args)
-        }
+        ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:paths/query", f, args) => paths(worlds, &by, f, args),
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
-        ("host:loot/tables" | "host:recipes/edit", f, args) => data(worlds, &by, contract, f, args),
+        ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
+            host_data::call(worlds, &by, contract, f, args)
+        }
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
@@ -115,8 +115,8 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
-        ("host:display/write", f, args) if f.contains("server-links") => {
-            crate::plugin::host::host_links::call(worlds, &by, f, args)
+        ("host:display/write", f, args) if f == "answer-console" || f.contains("server-links") => {
+            crate::plugin::host::host_display::unaddressed(worlds, &by, f, args)
         }
         (
             "host:dialogs/write"
@@ -126,8 +126,8 @@ pub fn call(
             | "host:entities/read"
             | "host:entities/write",
             f,
-            args,
-        ) => shown(worlds, caller, &by, contract, f, args),
+            [Value::Handle(h), rest @ ..],
+        ) => shown(worlds, caller, &by, contract, f, *h, rest),
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
@@ -139,23 +139,17 @@ pub fn call(
 }
 
 /// The contracts about what players see: the first argument is the player or
-/// the world, but for an answer to the console.
+/// the world.
 fn shown(
     worlds: &Worlds,
     caller: &Caller,
     by: &Sender<'_>,
     contract: &str,
     function: &str,
-    args: &[Value],
+    first: Handle,
+    rest: &[Value],
 ) -> Result<Value, ContractError> {
     use crate::plugin::host::{host_dialogs, host_display, host_entities, host_npcs};
-    let (first, rest) = match args {
-        [Value::U32(console), Value::Bytes(text)] if function == "answer-console" => {
-            return host_display::answer_console(worlds, by, *console, text);
-        }
-        [Value::Handle(first), rest @ ..] => (*first, rest),
-        _ => return Err(bad(function)),
-    };
     match contract {
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
@@ -214,15 +208,30 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
     }
 }
 
-fn data(
+/// Answers `host:sensors/query`.
+fn sensors(
     worlds: &Worlds,
     by: &Sender<'_>,
-    contract: &str,
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    match contract {
-        "host:loot/tables" => crate::plugin::host::host_loot::call(worlds, by, function, args),
-        _ => crate::plugin::host::host_recipes::call(worlds, by, function, args),
-    }
+    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
+    Ok(Value::U64(ticket))
+}
+
+/// Answers `host:paths/query`.
+fn paths(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("find", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
+    Ok(Value::U64(ticket))
 }

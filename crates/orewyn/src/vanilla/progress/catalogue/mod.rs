@@ -5,11 +5,13 @@ mod display;
 mod index;
 mod layout;
 mod parse;
+mod source;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 pub use display::{Display, Frame, Rewards};
+pub use source::Source;
 
 use crate::vanilla::progress::predicate::Pred;
 use crate::vanilla::progress::{Id, Trigger};

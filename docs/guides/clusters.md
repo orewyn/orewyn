@@ -93,6 +93,16 @@ decide = { instance = ["set"] }
 
 A name that is not a linked game instance refuses the login. A player who [moves](#move-players) later is not checked by the proxy again. On a proxy, `online` of the login is the number of its connections and `max` is no limit.
 
+## A load balancer
+
+Behind a TCP load balancer, such as one in front of two proxies, every player has the balancer's address: the limits for each address count them as one, and `ban-ip` bans everyone. Turn the PROXY protocol on in the balancer (HAProxy: `send-proxy-v2` on the server line), and name the balancer on each proxy, or on a standalone instance:
+
+```toml
+proxy-protocol-trusted = ["10.0.0.5", "10.1.0.0/16"]
+```
+
+Each connection to the game port must then come from a listed address and start with a header of version 1 or 2. The player's address is the one in the header, for limits, bans and the login event. Every other connection is closed, so a player can no longer connect to the instance directly. List only addresses that nobody else can send from: whoever is listed chooses the address that a player has. The instance logs a refused connection at `debug`.
+
 ## Move players
 
 An operator of level 2 moves players to another game instance, by its name in `cluster.games`:

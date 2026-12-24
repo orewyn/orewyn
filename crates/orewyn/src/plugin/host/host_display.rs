@@ -22,17 +22,21 @@ fn ticks(n: u32) -> i32 {
     i32::try_from(n).unwrap_or(i32::MAX)
 }
 
-/// An answer to a command of standard input or RCON.
-pub(super) fn answer_console(
+/// The calls that name no player or world first: the links of the pause menu, and an
+/// answer to a command of standard input or RCON.
+pub(super) fn unaddressed(
     worlds: &Worlds,
     by: &Sender<'_>,
-    console: u32,
-    bytes: &[u8],
+    function: &str,
+    args: &[Value],
 ) -> Result<Value, ContractError> {
-    worlds
-        .console_answer(by, console, text(bytes)?.to_plain())
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    match (function, args) {
+        ("answer-console", [Value::U32(console), Value::Bytes(bytes)]) => worlds
+            .console_answer(by, *console, text(bytes)?.to_plain())
+            .map(|()| Value::Unit)
+            .map_err(failed),
+        _ => crate::plugin::host::host_links::call(worlds, by, function, args),
+    }
 }
 
 const COLORS: [&str; 7] = ["pink", "blue", "red", "green", "yellow", "purple", "white"];
