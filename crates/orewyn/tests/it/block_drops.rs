@@ -93,7 +93,6 @@ async fn nothing_drops_in_creative_or_with_the_rule_off() {
 
 #[tokio::test]
 async fn setblock_and_fill_destroy_spill_a_container() {
-    let (instance, mut ann) = with("survival", None).await;
     let cases: [(&str, &[&str]); 2] = [
         ("chest", &["chest", "diamond"]),
         // It drops once, as an item that keeps its contents.
@@ -104,6 +103,9 @@ async fn setblock_and_fill_destroy_spill_a_container() {
         "fill 2 63 0 2 63 0 air destroy",
     ] {
         for (block, names) in cases {
+            // A floor of its own: a drop merges into an equal one that still lies there,
+            // and the client sees that stack again.
+            let (instance, mut ann) = with("survival", None).await;
             instance.command(&format!(
                 r#"setblock 2 63 0 {block}{{Items:[{{Slot:0b,id:"minecraft:diamond",count:3}}]}}"#
             ));
@@ -114,9 +116,9 @@ async fn setblock_and_fill_destroy_spill_a_container() {
             let mut want: Vec<i32> = names.iter().map(|n| item(n)).collect();
             want.sort_unstable();
             assert_eq!(got, want, "{command} on {block}");
+            instance.shutdown().await;
         }
     }
-    instance.shutdown().await;
 }
 
 #[tokio::test]

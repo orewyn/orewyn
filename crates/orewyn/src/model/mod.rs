@@ -23,6 +23,7 @@ mod directory;
 mod earned;
 mod effect;
 mod entity;
+mod environment;
 mod experience;
 mod fake;
 mod hash;
@@ -69,6 +70,7 @@ mod travel;
 mod waypoint;
 mod weather;
 mod world;
+mod world_info;
 mod world_set;
 
 pub use action::{Acted, ClientAction, CreativeItem};
@@ -93,6 +95,7 @@ pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
 };
+pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
 pub use fake::{Fake, FakeBlocks, FakeSign, SignSide};
 pub use hash::{StableHasher, hash_bytes};
@@ -142,4 +145,5 @@ pub use waypoint::{
 };
 pub use weather::WeatherShown;
 pub use world::PlayerCommand;
-pub use world_set::{WorldInfo, WorldSet};
+pub use world_info::WorldInfo;
+pub use world_set::WorldSet;

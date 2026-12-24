@@ -24,6 +24,7 @@ mod dimension;
 pub(crate) mod display;
 mod effects;
 mod entity;
+pub(crate) mod environment;
 mod explosion;
 pub(crate) mod fakes;
 mod gestures;

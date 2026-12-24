@@ -5,13 +5,19 @@ use orewyn_shared::world::{
     hanging_rotation,
 };
 
-use super::EncodeBlockEntity;
+use super::{EncodeBlockEntity, ReadPlacedEntity};
 use crate::vanilla::worldgen::features::{ChunkData, StructureEntity};
 
 /// Writes the entities that structures placed into `chunk`: each chest minecart where vanilla
-/// spawns it, at the middle of the block of its rail, and each item frame hung in its block.
-pub(super) fn write(chunk: &mut Chunk, data: &ChunkData, encode: EncodeBlockEntity) {
-    let (mut carts, mut frames) = (Vec::new(), Vec::new());
+/// spawns it, at the middle of the block of its rail, each item frame hung in its block, and
+/// each armour stand of a template. Without `read`, the stands are left out.
+pub(super) fn write(
+    chunk: &mut Chunk,
+    data: &ChunkData,
+    encode: EncodeBlockEntity,
+    read: Option<ReadPlacedEntity>,
+) {
+    let (mut carts, mut placed) = (Vec::new(), Vec::new());
     for entity in data.entities() {
         match *entity {
             StructureEntity::ChestCart {
@@ -23,13 +29,31 @@ pub(super) fn write(chunk: &mut Chunk, data: &ChunkData, encode: EncodeBlockEnti
                 block,
                 facing,
                 item,
-            } => frames.push(item_frame(block, facing, item, encode)),
+            } => placed.push(item_frame(block, facing, item, encode)),
+            StructureEntity::ArmorStand { block, ref nbt } => {
+                placed.extend(read.and_then(|read| armor_stand(block, nbt, encode, read)));
+            }
         }
     }
     chunk.minecarts = (!carts.is_empty()).then_some(carts);
-    if !frames.is_empty() {
-        chunk.placed.get_or_insert_default().extend(frames);
+    if !placed.is_empty() {
+        chunk.placed.get_or_insert_default().extend(placed);
     }
+}
+
+fn armor_stand(
+    block: [i32; 3],
+    nbt: &Compound,
+    encode: EncodeBlockEntity,
+    read: ReadPlacedEntity,
+) -> Option<SavedPlaced> {
+    let mut nbt = nbt.clone();
+    // No hung entity has the face 6, so a stand in the block of a frame differs from it.
+    let uuid = hung_uuid(block, 6);
+    let parts = uuid.as_chunks::<4>().0.iter();
+    let parts = parts.map(|part| i32::from_be_bytes(*part)).collect();
+    nbt.insert("UUID".into(), Tag::IntArray(parts));
+    read(&encode(&nbt))
 }
 
 fn chest_cart(at: [i32; 3], loot_table: &str, seed: i64, encode: EncodeBlockEntity) -> SavedCart {
