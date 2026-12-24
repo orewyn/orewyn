@@ -138,7 +138,7 @@ impl Decisions<PlayerBreakBlock> {
         set_experience, BREAK_FIELDS, "experience", value Set(u32) => |p| Value::Int(i64::from(p)));
 }
 
-fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
+pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
     u.into_iter()
         .map(|u| BlockUpdate {
             block: [u.block.x, u.block.y, u.block.z],

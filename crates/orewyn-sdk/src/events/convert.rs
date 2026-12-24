@@ -156,6 +156,8 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::BreakBlock(r) => super::build::break_block(r),
         t::Body::PlaceBlock(r) => super::build::place_block(r),
         t::Body::Change(r) => super::change::change(r),
+        t::Body::UseBucket(r) => super::use_item::use_bucket(r),
+        t::Body::Ignite(r) => super::use_item::ignite(r),
         t::Body::Custom(payload) => super::custom::custom(event, payload),
     }
 }

@@ -189,6 +189,8 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
 | `orewyn:player/break-block` | none | A player is about to break a block. Cancel it and the block stays; `drops` and `experience` change what it gives |
 | `orewyn:player/place-block` | none | A player is about to place a block. Cancel it and the block and the item stay as they were |
+| `orewyn:player/use-bucket` | none | A player is about to fill or empty a bucket. Cancel it and the blocks and the bucket stay as they were |
+| `orewyn:player/ignite` | none | A player is about to light a fire, a campfire, a candle or TNT. Cancel it and the blocks and the item stay as they were |
 | `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
 | `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
