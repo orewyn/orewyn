@@ -7,7 +7,7 @@ use orewyn_shared::world::behaviour::{
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::RedstoneLive;
-use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Support};
+use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Noise, Support};
 
 /// A level seen as the engine's host, for the length of one hook.
 pub(super) struct LevelHost<'a> {
@@ -152,6 +152,20 @@ impl Host for LevelHost<'_> {
     // ponytail: no item frames yet. Upgrade path: the item frame entities of milestone 0.3.
     fn frame_signal(&self, _pos: BlockPos, _facing: Direction) -> Option<u8> {
         None
+    }
+
+    fn noise(&mut self, pos: BlockPos, noise: Noise) {
+        if let Some(effect) = self.live.noise(noise) {
+            self.level.play(side_of(pos), effect);
+        }
+    }
+
+    fn instrument(&self, state: u32) -> u8 {
+        self.live.shape(state).instrument
+    }
+
+    fn openers(&self, pos: BlockPos) -> u32 {
+        self.level.openers(side_of(pos))
     }
 
     fn comparator_output(&self, pos: BlockPos) -> u8 {

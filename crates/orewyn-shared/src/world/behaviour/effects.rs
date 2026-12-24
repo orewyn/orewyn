@@ -66,6 +66,8 @@ pub enum Effect {
     },
     /// A sound of a block, in the `blocks` category.
     Sound(Sound),
+    /// A sound of a block in the `records` category, as a note block's.
+    Record(Sound),
     /// A sound that the player who acts makes: from where they stand, in the `players`
     /// category.
     PlayerSound(Sound),
@@ -101,6 +103,22 @@ pub const EYE: i32 = 1503;
 pub const END_PORTAL: i32 = 1038;
 /// Level event: the listener goes through a portal.
 pub const TRAVEL: i32 = 1032;
+
+/// The sounds of note blocks, bells and copper bulbs, and the block IDs of their block
+/// events.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Signals {
+    /// The sound of each instrument, by vanilla's ordinal of it.
+    pub notes: [Option<u32>; 27],
+    /// The sound of a bell.
+    pub bell: u32,
+    /// The sounds of a copper bulb that goes out and that lights.
+    pub bulb: [u32; 2],
+    /// The ID of `note_block` in the block registry.
+    pub note_block: u32,
+    /// The ID of `bell` in the block registry.
+    pub bell_block: u32,
+}
 
 /// What a container shows when its screen opens or closes.
 #[derive(Debug, Clone, Copy, PartialEq)]

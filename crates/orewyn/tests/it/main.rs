@@ -174,6 +174,7 @@ mod respawn_points;
 mod save_failures;
 mod selectors;
 mod shutdown;
+mod signal_blocks;
 mod sounds;
 mod sounds_items;
 mod spawning;
