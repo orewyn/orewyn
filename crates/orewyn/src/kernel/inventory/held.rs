@@ -62,8 +62,6 @@ impl State {
         };
         let slots = match self.container_at(&world, pos).and_then(|(k, _)| k.entity()) {
             Some((_, slots)) => slots,
-            // Those with slots that have no screen yet.
-            None if block_entity == "minecraft:brewing_stand" => 5,
             None => 0,
         };
         let block = PlacedBlock {

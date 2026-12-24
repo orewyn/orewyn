@@ -1,12 +1,19 @@
 //! The slots of one container as items move into and out of them, with the rules of each side
 //! (`WorldlyContainer`).
 
+use std::sync::Arc;
+
 use orewyn_shared::world::behaviour::{Pos, Side};
 
 use super::{Place, Store};
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::inventory::display::is_book;
-use crate::model::item::{ContainerData, ItemStack};
+use crate::model::item::{ContainerData, ItemData, ItemStack};
+
+/// The slots of a brewing stand.
+const BOTTLES: core::ops::Range<usize> = 0..3;
+const INGREDIENT: usize = 3;
+const BREW_FUEL: usize = 4;
 
 /// The slots of a furnace.
 const INPUT: usize = 0;
@@ -20,6 +27,7 @@ pub(super) struct Holder {
     pub slots: Vec<Option<ItemStack>>,
     /// The disabled slots of a crafter.
     disabled: u16,
+    items: Arc<ItemData>,
 }
 
 impl Holder {
@@ -54,6 +62,7 @@ impl Holder {
             halves,
             slots,
             disabled,
+            items: store.items(),
         }
     }
 
@@ -90,6 +99,9 @@ impl Holder {
             (Kind::Furnace(_), Side::Down) => Some(&[OUTPUT, FUEL]),
             (Kind::Furnace(_), Side::Up) => Some(&[INPUT]),
             (Kind::Furnace(_), _) => Some(&[FUEL]),
+            (Kind::Brewing, Side::Down) => Some(&[0, 1, 2, INGREDIENT]),
+            (Kind::Brewing, Side::Up) => Some(&[INGREDIENT]),
+            (Kind::Brewing, _) => Some(&[0, 1, 2, BREW_FUEL]),
             _ => None,
         };
         let all = if sided.is_none() { self.slots.len() } else { 0 };
@@ -102,6 +114,10 @@ impl Holder {
             (Kind::Furnace(_), Side::Down, Some(s)) if slot == FUEL => {
                 matches!(&*s.kind.name, "minecraft:bucket" | "minecraft:water_bucket")
             }
+            // Only the glass bottle that brewing left of an ingredient.
+            (Kind::Brewing, Side::Down, Some(s)) if slot == INGREDIENT => {
+                &*s.kind.name == "minecraft:glass_bottle"
+            }
             _ => true,
         }
     }
@@ -111,6 +127,13 @@ impl Holder {
             Kind::Crafter => self.spreads_to(slot, stack),
             Kind::Shulker => !stack.kind.name.ends_with("shulker_box"),
             Kind::Bookshelf => is_book(stack) && self.slots[slot].is_none(),
+            Kind::Brewing if BOTTLES.contains(&slot) => {
+                self.slots[slot].is_none() && self.items.recipes.brewing.takes_input(stack.kind.id)
+            }
+            Kind::Brewing if slot == INGREDIENT => {
+                self.items.recipes.brewing.takes_reagent(stack.kind.id)
+            }
+            Kind::Brewing => stack.kind.brewing_uses > 0,
             Kind::Furnace(_) if slot == OUTPUT => false,
             Kind::Furnace(_) if slot == FUEL => {
                 let bucket = |s: &ItemStack| &*s.kind.name == "minecraft:bucket";

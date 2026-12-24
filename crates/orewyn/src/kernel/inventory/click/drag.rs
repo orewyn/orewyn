@@ -44,7 +44,7 @@ impl Board<'_> {
                     let (Some(slot), Some(held)) = (self.slots.get(*i), &self.cursor) else {
                         return false;
                     };
-                    slot.limit(held) > 0
+                    slot.limit(held, self.recipes) > 0
                         && slot.rule != Rule::Result
                         && slot.stack.as_ref().is_none_or(|s| s.same_as(held))
                 });
@@ -80,7 +80,7 @@ impl Board<'_> {
         if kind == 2 {
             for &i in over {
                 if let Some(slot) = self.slots.get_mut(i) {
-                    slot.stack = held.with_count(slot.limit(&held));
+                    slot.stack = held.with_count(slot.limit(&held, self.recipes));
                 }
             }
             return;

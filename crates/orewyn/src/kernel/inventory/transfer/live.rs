@@ -54,11 +54,7 @@ impl Store for Running<'_> {
     }
 
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
-        if matches!(kind, Kind::Furnace(_)) {
-            self.state.wake_furnace(self.world, pos, data);
-        } else {
-            self.state.write_container(self.world, pos, kind, data);
-        }
+        self.state.put_contents(self.world, pos, kind, data);
         self.state.show_viewers(self.world, pos, None);
     }
 

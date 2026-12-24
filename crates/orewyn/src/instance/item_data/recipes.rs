@@ -5,9 +5,8 @@ use std::sync::Arc;
 
 use crate::model::item::{
     ContainerFormat, Cooking, CookingKind, Cut, Ingredient, ItemStack, ItemTable, Recipes, Shaped,
-    Shapeless, Smithing,
+    Shapeless,
 };
-use crate::storage::anvil::crafting::{Transform, Trim};
 use anyhow::Context as _;
 use serde_json::Value;
 
@@ -36,7 +35,10 @@ impl Reader<'_> {
     }
 
     pub(super) fn result(&self, recipe: &Value) -> anyhow::Result<(i32, u8)> {
-        let result = recipe.get("result").context("no result")?;
+        self.template(recipe.get("result").context("no result")?)
+    }
+
+    fn template(&self, result: &Value) -> anyhow::Result<(i32, u8)> {
         let name = result.get("id").and_then(Value::as_str);
         let item = self.items.get(name.context("a result has no ID")?);
         let count = result.get("count").and_then(Value::as_u64).unwrap_or(1);
@@ -45,9 +47,14 @@ impl Reader<'_> {
 
     /// The result as the stack that a player gets, with the components that it names.
     pub(super) fn stack(&self, recipe: &Value) -> anyhow::Result<ItemStack> {
-        let (id, count) = self.result(recipe)?;
+        self.item_stack(recipe.get("result").context("no result")?)
+    }
+
+    /// One stack in the form of a recipe's `result`.
+    pub(super) fn item_stack(&self, result: &Value) -> anyhow::Result<ItemStack> {
+        let (id, count) = self.template(result)?;
         let kind = self.items.by_id(id).context("an unknown result")?;
-        match recipe.get("result").and_then(|r| r.get("components")) {
+        match result.get("components") {
             Some(components) => self.format.loot_stack(
                 self.items,
                 &kind.name,
@@ -154,39 +161,6 @@ impl Reader<'_> {
         })
     }
 
-    fn smithing_inputs(&self, recipe: &Value) -> anyhow::Result<[Ingredient; 3]> {
-        let part = |key: &str| {
-            let value = recipe.get(key).with_context(|| format!("no {key}"))?;
-            self.ingredient(value)
-        };
-        Ok([part("template")?, part("base")?, part("addition")?])
-    }
-
-    fn smithing(&self, recipe: &Value) -> anyhow::Result<Smithing> {
-        let inputs = self.smithing_inputs(recipe)?;
-        let transform = Transform {
-            inputs: inputs.clone(),
-            result: self.stack(recipe)?,
-        };
-        Ok(Smithing {
-            inputs,
-            recipe: Arc::new(transform),
-        })
-    }
-
-    fn trim(&self, recipe: &Value) -> anyhow::Result<Smithing> {
-        let inputs = self.smithing_inputs(recipe)?;
-        let pattern = recipe.get("pattern").and_then(Value::as_str);
-        let trim = Trim {
-            inputs: inputs.clone(),
-            pattern: pattern.context("no pattern")?.to_owned(),
-        };
-        Ok(Smithing {
-            inputs,
-            recipe: Arc::new(trim),
-        })
-    }
-
     /// Adds one recipe; `added` for a plugin's, which is tried before vanilla's.
     pub(super) fn add(
         &self,
@@ -232,6 +206,7 @@ impl Reader<'_> {
                 out.smithing.push(self.trim(recipe)?);
                 return Ok(());
             }
+            "minecraft:brewing" => return self.brewing(out, recipe),
             "minecraft:smelting" => CookingKind::Smelting,
             "minecraft:blasting" => CookingKind::Blasting,
             "minecraft:smoking" => CookingKind::Smoking,
