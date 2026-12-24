@@ -183,6 +183,20 @@ impl Worlds {
         }
     }
 
+    /// Counts an entity that the spawn cycle made for a plugin, so that the plugin may
+    /// change it. Returns whether the number is free and the plugin has room for it.
+    pub(crate) fn adopt_entity(&self, key: &EntityKey, kind: &str) -> bool {
+        let Ok(mut q) = self.queue.lock() else {
+            return false;
+        };
+        let owned = q.entities.keys().filter(|k| k.plugin == key.plugin).count();
+        if owned >= MAX_PLUGIN_ENTITIES || q.entities.contains_key(key) {
+            return false;
+        }
+        q.entities.insert(key.clone(), kind.to_owned());
+        true
+    }
+
     /// Stops counting the entities that are gone.
     pub(crate) fn forget_entities(&self, gone: impl Fn(&EntityKey) -> bool) {
         if let Ok(mut q) = self.queue.lock() {

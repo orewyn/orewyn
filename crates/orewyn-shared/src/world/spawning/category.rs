@@ -1,8 +1,5 @@
 //! The mob categories and their numbers, as `MobCategory` has them.
 
-/// Blocks around a player within which no mob despawns.
-pub(super) const NO_DESPAWN_DISTANCE: u16 = 32;
-
 /// What a mob counts as.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {

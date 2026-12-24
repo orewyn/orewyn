@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A mob of your own: a worm that looks like a silverfish. It walks to the nearest player within 16 blocks, around walls and lava, wanders when there is none, and goes away when no player is within 128 blocks. It shows goals, sensors, paths and steering from `orewyn::mobs`.
+A mob of your own: a worm that looks like a silverfish. It walks to the nearest player within 16 blocks, around walls and lava, wanders when there is none, and goes away when no player is within 128 blocks. More worms come by themselves in the dark, by the spawn rules in `orewyn.toml`. It shows goals, sensors, paths and steering from `orewyn::mobs`.
 
 Declares: world scope.
 
