@@ -96,6 +96,8 @@ pub struct Config {
     pub whitelist_file: PathBuf,
     pub banned_players_file: PathBuf,
     pub banned_ips_file: PathBuf,
+    /// The players seen and looked up, for commands that name them.
+    pub user_cache_file: PathBuf,
     pub white_list: bool,
     /// Whose commands outside the game the operators hear of.
     pub broadcast_to_ops: BroadcastToOps,
@@ -157,13 +159,7 @@ impl Config {
             .bind
             .parse()
             .map_err(|_| value("bind", format!("{:?} is not an IP address", f.bind)))?;
-        let compression = match f.compression_threshold {
-            -1 => Compression::Off,
-            n => Compression::Threshold(
-                u32::try_from(n)
-                    .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))?,
-            ),
-        };
+        let compression = compression(f.compression_threshold)?;
         if f.commands.permissions.values().any(|l| *l > 4) {
             return Err(value("commands.permissions", "a level is 0 to 4"));
         }
@@ -207,6 +203,7 @@ impl Config {
             whitelist_file: PathBuf::from(f.whitelist_file),
             banned_players_file: PathBuf::from(f.banned_players_file),
             banned_ips_file: PathBuf::from(f.banned_ips_file),
+            user_cache_file: PathBuf::from(f.user_cache_file),
             white_list: f.white_list,
             broadcast_to_ops: BroadcastToOps {
                 console: f.broadcast_console_to_ops,
@@ -234,4 +231,13 @@ impl Config {
             source: None,
         })
     }
+}
+
+fn compression(threshold: i32) -> Result<Compression, ConfigError> {
+    if threshold == -1 {
+        return Ok(Compression::Off);
+    }
+    u32::try_from(threshold)
+        .map(Compression::Threshold)
+        .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))
 }

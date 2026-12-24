@@ -99,6 +99,7 @@ pub(crate) struct State {
     pub blocks: crate::kernel::blocks::Blocks,
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
+    pub deaths: crate::kernel::death::Deaths,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
@@ -127,6 +128,8 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// What the console command that runs now has said.
     pub console_answer: Option<String>,
+    /// The commands that wait for who a name belongs to.
+    pub lookups: crate::kernel::commands::Lookups,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
     /// The day cycle of each world.
@@ -189,6 +192,7 @@ impl State {
         self.tick_clocks();
         self.tick_borders();
         self.poll_locate();
+        self.tick_tickets();
         let autosave = self.begin_autosave();
         let changed = self.tick_chunks();
         for (world, report) in &changed {

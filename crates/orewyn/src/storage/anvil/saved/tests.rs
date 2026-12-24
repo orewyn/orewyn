@@ -5,6 +5,9 @@ use crate::vanilla::rules::game_rules::{
 use crate::vanilla::rules::weather::Weather;
 
 use super::*;
+use crate::model::tickets::{Ticket, TicketKind};
+use crate::wire::NbtList;
+use orewyn_shared::world::ChunkPos;
 
 /// What the vanilla codecs wrote for the same values (`WorldRulesOracle`).
 const VANILLA: &str = include_str!("../../../../tests/vanilla/rules/data/saved.tsv");
@@ -136,4 +139,54 @@ fn a_wrong_value_is_refused() {
     let path = dir.path().join("data/minecraft/weather.dat");
     write_gzip_nbt(&path, &NbtCompound::new()).unwrap();
     assert!(world.read_weather().is_err());
+}
+
+/// One entry as vanilla 26.4.1 wrote it after `forceload add` and a travel.
+fn vanilla_ticket(kind: &str, x: i32, z: i32, level: i32, left: Option<i64>) -> Nbt {
+    let mut entry = NbtCompound::new()
+        .with("type", Nbt::String(kind.to_owned()))
+        .with("chunk_pos", Nbt::IntArray(vec![x, z]))
+        .with("level", Nbt::Int(level));
+    if let Some(left) = left {
+        entry.insert("ticks_left", Nbt::Long(left));
+    }
+    Nbt::Compound(entry)
+}
+
+#[test]
+fn tickets_are_vanillas_entries_and_other_types_stay() {
+    let (dir, world) = folder();
+    let path = dir
+        .path()
+        .join("dimensions/minecraft/overworld/data/minecraft/chunk_tickets.dat");
+    assert_eq!(world.read_tickets(OVERWORLD).unwrap(), []);
+    let other = vanilla_ticket("minecraft:ender_pearl", 5, 5, 31, Some(40));
+    let forced = vanilla_ticket("minecraft:forced", 7, -6, 31, None);
+    let portal = vanilla_ticket("minecraft:portal", -1, 0, 30, Some(209));
+    let list = |entries: Vec<Nbt>| Nbt::List(NbtList::new(entries).unwrap());
+    let written = vec![other.clone(), forced.clone(), portal.clone()];
+    write_data(&path, 1, vec![("tickets", list(written))]).unwrap();
+
+    let tickets = world.read_tickets(OVERWORLD).unwrap();
+    assert_eq!(
+        tickets,
+        [
+            Ticket {
+                kind: TicketKind::Forced,
+                chunk: ChunkPos { x: 7, z: -6 },
+                ticks_left: 0
+            },
+            Ticket {
+                kind: TicketKind::Portal,
+                chunk: ChunkPos { x: -1, z: 0 },
+                ticks_left: 209
+            },
+        ]
+    );
+    world.write_tickets(OVERWORLD, &tickets, 1).unwrap();
+    let data = read_data(&path).unwrap().unwrap();
+    assert_eq!(
+        data.get("tickets"),
+        Some(&list(vec![other, forced, portal]))
+    );
 }

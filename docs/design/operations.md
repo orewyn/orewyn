@@ -49,6 +49,6 @@ The threat model, the rules and the check behind each rule are in [security.md](
 
 ## Proxy
 
-- The proxy holds the client view: the entity ID map, the loaded chunks, and the cache of encoded packets.
+- The proxy holds the client view: the entity ID map, the loaded chunks, and the cache of encoded packets. It is the edge of a standalone instance over the link ([ADR i0267](../adr/i0267-the-client-view-in-the-proxy.md)).
 - The benchmark measures the CPU and memory of the proxy, and the latency that the proxy hop adds.
 - Movement validation stays on the game instance. The proxy forwards movement with the sequence numbers and acknowledgements of the client.

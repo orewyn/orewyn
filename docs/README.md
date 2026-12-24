@@ -34,7 +34,7 @@ Design topics:
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate (run by hand)
 - [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk
-- [ai.md](design/ai.md): mob AI; pathfinding and its host service so far
+- [ai.md](design/ai.md): mob AI: pathfinding and its host service, goals and brains
 
 - [testing.md](design/testing.md): the testing diamond
 - [technology.md](design/technology.md): technology choices and licence

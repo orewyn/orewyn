@@ -1,6 +1,7 @@
 //! `cargo xtask behaviour-record`: run the circuit cases of `orewyn::vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
-//! `cargo xtask path-record` asks vanilla's mobs for paths, and
+//! `cargo xtask path-record` asks vanilla's mobs for paths, `cargo xtask ai-record`
+//! plays goal and brain cases on vanilla's classes, and
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
 //! `cargo xtask combat-record` records melee fights (ADR 0220).
@@ -41,6 +42,11 @@ pub fn path(args: &[String]) -> Result<()> {
     record(args, "PathOracle", &["crates/orewyn/tests/path"])
 }
 
+/// Records what vanilla's goal selector and brain do (ADR i0205).
+pub fn ai(args: &[String]) -> Result<()> {
+    record(args, "AiOracle", &["crates/orewyn-shared/tests/ai"])
+}
+
 /// Records melee fights of the combat rules (ADR 0220).
 pub fn combat(args: &[String]) -> Result<()> {
     record(
@@ -79,9 +85,9 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
         .or_else(|| std::env::var("JAVA").ok())
         .unwrap_or_else(|| "java".to_owned());
     let tests: Vec<_> = tests.iter().map(|t| root.join(t)).collect();
-    // The path oracle reads one file of cases and writes one recording.
-    let paths = oracle == "PathOracle";
-    if !paths {
+    // The path and AI oracles read one file of cases and write one recording.
+    let one_file = matches!(oracle, "PathOracle" | "AiOracle");
+    if !one_file {
         for t in &tests {
             fs::create_dir_all(t.join("recordings"))?;
         }
@@ -98,7 +104,7 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
         .arg(classpath(&cache, &version)?)
         .arg(root.join(format!("crates/orewyn/java/{oracle}.java")));
     if let [only] = tests.as_slice()
-        && paths
+        && one_file
     {
         command
             .arg(only.join("cases.json"))

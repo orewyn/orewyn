@@ -39,9 +39,17 @@ impl State {
         ) else {
             return;
         };
+        // Who leaves while dead comes back respawned, as the client's button would have it.
+        let (mut dimension, mut position) = (world.clone(), p.block());
+        if self.deaths.is_dead(entity) {
+            dimension = self.respawn_world(world);
+            if let Some(row) = self.worlds.row(&dimension) {
+                position = row.spawn.into();
+            }
+        }
         let saved = SavedPlayer {
-            dimension: world.clone(),
-            position: p.block(),
+            dimension,
+            position,
             rotation: [p.yaw, p.pitch],
             mode: client.mode,
             flying: client.abilities.flying,
@@ -82,6 +90,7 @@ impl State {
         self.flush_chunks();
         let mut failed = self.save_clocks();
         failed.extend(self.save_borders());
+        failed.extend(self.save_tickets());
         self.watch_saves();
         self.notify(Notice::Saved);
         failed

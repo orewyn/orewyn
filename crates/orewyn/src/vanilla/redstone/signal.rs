@@ -30,7 +30,7 @@ impl Redstone {
             Kind::Wire => self.wire_signal(h, pos, state, dir, wires),
             Kind::Torch if dir == Direction::Up => 0,
             Kind::WallTorch if dir == i.facing => 0,
-            Kind::Repeater | Kind::Comparator if dir != i.facing => 0,
+            Kind::Repeater | Kind::Comparator | Kind::Observer if dir != i.facing => 0,
             _ => Self::own_signal(h, pos, &i),
         }
     }
@@ -45,6 +45,7 @@ impl Redstone {
             | Kind::Button { .. }
             | Kind::Plate { .. }
             | Kind::TripwireHook
+            | Kind::Observer
                 if i.powered =>
             {
                 15
@@ -72,7 +73,7 @@ impl Redstone {
     ) -> u8 {
         let i = self.table.info(state);
         let through = match i.kind {
-            Kind::Wire | Kind::Repeater | Kind::Comparator => true,
+            Kind::Wire | Kind::Repeater | Kind::Comparator | Kind::Observer => true,
             Kind::Torch | Kind::WallTorch => dir == Direction::Down,
             Kind::Lever | Kind::Button { .. } => dir == i.attached(),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => dir == Direction::Up,
@@ -161,6 +162,11 @@ impl Redstone {
             | Kind::Tnt
             | Kind::Tripwire
             | Kind::Gate
+            | Kind::Piston { .. }
+            | Kind::PistonHead
+            | Kind::MovingPiston
+            | Kind::Slime
+            | Kind::Honey
             | Kind::Door { .. }
             | Kind::Trapdoor { .. } => 0,
             _ => self.strong(h, pos, state, dir, Wires::Signal),

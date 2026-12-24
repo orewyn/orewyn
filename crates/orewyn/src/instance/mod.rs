@@ -9,6 +9,7 @@ mod cluster;
 mod commands;
 pub mod convert;
 mod crash;
+mod directory;
 mod export;
 mod facts;
 mod first_party;

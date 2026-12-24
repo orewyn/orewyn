@@ -5,6 +5,7 @@
 //! the discovery URL, then asks that endpoint.
 
 mod body;
+mod lookup;
 mod profile;
 
 use std::time::Duration;
@@ -12,6 +13,8 @@ use std::time::Duration;
 use tokio::sync::Mutex;
 
 pub use profile::{Profile, ProfileProperty};
+
+const VERIFY: &str = "/discovery/session/endpoints/verify/uri";
 
 /// The discovery document of the production services.
 pub const DEFAULT_DISCOVERY_URL: &str = "https://discovery.minecraftservices.com/minecraft/client";
@@ -30,10 +33,12 @@ fn unavailable(e: impl std::fmt::Display) -> SessionError {
 }
 
 /// A client of the session service, shared by every login.
+#[derive(Debug)]
 pub struct SessionService {
     http: reqwest::Client,
     discovery_url: String,
-    verify_url: Mutex<Option<String>>,
+    /// The discovery document, once it is read.
+    discovery: Mutex<Option<serde_json::Value>>,
 }
 
 impl SessionService {
@@ -52,7 +57,7 @@ impl SessionService {
         Ok(Self {
             http,
             discovery_url: discovery_url.to_owned(),
-            verify_url: Mutex::new(None),
+            discovery: Mutex::new(None),
         })
     }
 
@@ -67,7 +72,7 @@ impl SessionService {
         name: &str,
         server_id: &str,
     ) -> Result<Option<Profile>, SessionError> {
-        let url = self.verify_url().await?;
+        let url = self.endpoint(VERIFY).await?;
         let response = self
             .http
             .get(&url)
@@ -77,8 +82,7 @@ impl SessionService {
             .map_err(unavailable)?;
         let status = response.status();
         if status.is_server_error() {
-            // The endpoint may have moved: read the discovery document again next time.
-            *self.verify_url.lock().await = None;
+            self.forget_endpoints().await;
             return Err(unavailable(format!("status {status}")));
         }
         if !status.is_success() {
@@ -93,11 +97,33 @@ impl SessionService {
             .map_err(unavailable)
     }
 
-    async fn verify_url(&self) -> Result<String, SessionError> {
-        let mut cached = self.verify_url.lock().await;
-        if let Some(url) = cached.as_ref() {
-            return Ok(url.clone());
+    /// The endpoint may have moved: the discovery document is read again
+    /// next time.
+    async fn forget_endpoints(&self) {
+        *self.discovery.lock().await = None;
+    }
+
+    /// The address at `pointer` in the discovery document.
+    async fn endpoint(&self, pointer: &str) -> Result<String, SessionError> {
+        let mut cached = self.discovery.lock().await;
+        let doc = match cached.take() {
+            Some(doc) => doc,
+            None => self.read_discovery().await?,
+        };
+        let url = cached
+            .insert(doc)
+            .pointer(pointer)
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| unavailable(format!("the discovery document has no {pointer}")))?;
+        if !body::keeps_tls(&self.discovery_url, url) {
+            return Err(unavailable(
+                "the discovery document names an endpoint that is not https",
+            ));
         }
+        Ok(url.to_owned())
+    }
+
+    async fn read_discovery(&self) -> Result<serde_json::Value, SessionError> {
         let response = self
             .http
             .get(&self.discovery_url)
@@ -105,19 +131,6 @@ impl SessionService {
             .await
             .and_then(reqwest::Response::error_for_status)
             .map_err(unavailable)?;
-        let doc: serde_json::Value =
-            serde_json::from_str(&body::text(response).await?).map_err(unavailable)?;
-        let url = doc
-            .pointer("/discovery/session/endpoints/verify/uri")
-            .and_then(serde_json::Value::as_str)
-            .ok_or_else(|| unavailable("the discovery document has no session verify endpoint"))?
-            .to_owned();
-        if !body::keeps_tls(&self.discovery_url, &url) {
-            return Err(unavailable(
-                "the discovery document names a session verify endpoint that is not https",
-            ));
-        }
-        *cached = Some(url.clone());
-        Ok(url)
+        serde_json::from_str(&body::text(response).await?).map_err(unavailable)
     }
 }

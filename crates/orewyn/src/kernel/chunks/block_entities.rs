@@ -19,6 +19,22 @@ impl WorldChunks {
         Some(&entity.nbt)
     }
 
+    /// Removes the block entity at a position, so the chunk is saved again.
+    pub(crate) fn remove_block_entity(&mut self, [x, y, z]: Pos) {
+        let Some(entry) = self.entries.get_mut(&ChunkPos::of_block(x, z)) else {
+            return;
+        };
+        let Some(chunk) = entry.chunk.as_mut() else {
+            return;
+        };
+        let pos = BlockPos { x, y, z };
+        if chunk.block_entities.contains_key(&pos) {
+            Arc::make_mut(chunk).block_entities.remove(&pos);
+            entry.version += 1;
+            entry.written = true;
+        }
+    }
+
     /// Sets the NBT of a block entity, so the chunk is saved again.
     pub(crate) fn set_block_entity(&mut self, [x, y, z]: Pos, nbt: Vec<u8>) {
         let Some(entry) = self.entries.get_mut(&ChunkPos::of_block(x, z)) else {

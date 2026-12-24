@@ -12,6 +12,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
 | Tracking | Deciding which entities each player sees and what to tell them when one changes. |
 | Watcher | A player as tracking sees it: a position and a view distance. |
+| Goal | One thing a mob may do, with a priority and the control flags it takes; a goal selector runs them. |
+| Brain | The memories, sensors, activities and behaviours with which a mob chooses what to do. |
+| Activity | A set of behaviours of a brain that may start while it is active, such as work or fight. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
 | Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn::net::link`). |
@@ -27,6 +30,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
 | Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
 | Block update | A neighbour changed: vanilla's `neighborChanged`. A block may react, as a redstone component does. |
+| Display entity | An entity that only shows a block, an item or a text, with its own size and rotation. It does not move by itself or collide. |
+| Interaction entity | An invisible box that a player can click. |
 | Falling block | A block in the air as an entity, such as sand without support. It becomes a block again where it lands. |
 | Shape update | A neighbour changed: vanilla's `updateShape`. A block may change its state or break, as a fence joins or a torch falls. |
 | Block behaviour | The rules of a block for placing it and for both updates, from a provider of `orewyn:block-behaviour/api`. |

@@ -166,6 +166,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         pending_joins: Vec::new(),
         actions: actions::Actions::default(),
         melee: crate::kernel::melee::Melee::default(),
+        deaths: crate::kernel::death::Deaths::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),
@@ -205,6 +206,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         plugin_commands: Vec::new(),
         console_answer: None,
         locating: None,
+        lookups: crate::kernel::commands::Lookups::default(),
         clocks: crate::kernel::clock::Clocks::default(),
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),

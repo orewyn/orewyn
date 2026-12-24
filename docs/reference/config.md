@@ -6,7 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
-| `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port` are used by `standalone` only. |
+| `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port`, where players connect, are used by `standalone` and `proxy`. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
 | `motd` | `"An orewyn server"` | Message of the day in the server list. |
@@ -30,6 +30,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `whitelist-file` | `"whitelist.json"` | The players that may join while the whitelist is on, in vanilla's `whitelist.json` format. |
 | `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
+| `user-cache-file` | `"usercache.json"` | The players seen or looked up in online mode, in vanilla's `usercache.json` format, so that `op`, `ban` and `whitelist add` can name them while they are away. It keeps the last 1000, each for a month. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
 | `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |

@@ -27,7 +27,7 @@ pub(crate) struct Partitions {
     region: BTreeMap<EntityId, (String, RegionKey)>,
     /// The sections that hold a loaded circuit block, by world.
     circuits: BTreeMap<String, BTreeSet<Section>>,
-    /// The sections in the footprint of a player, by world, as of the last update.
+    /// The sections in the footprint of a player or a ticket, by world, as of the last update.
     footprints: BTreeMap<String, BTreeSet<Section>>,
     /// Whether the map must be brought up to date this tick.
     dirty: bool,
@@ -35,6 +35,8 @@ pub(crate) struct Partitions {
     published_stale: bool,
     settings: Option<Settings>,
     simulation_distance: u32,
+    /// The sections that chunk tickets keep active with no player, by world.
+    kept: BTreeMap<String, BTreeSet<Section>>,
 }
 
 impl Partitions {
@@ -50,6 +52,20 @@ impl Partitions {
     /// Marks that a position, a presence or a world changed.
     pub(crate) fn touch(&mut self) {
         self.dirty = true;
+    }
+
+    /// Sets the sections that the tickets of a world keep active.
+    pub(crate) fn keep(&mut self, world: &str, sections: impl Iterator<Item = Section>) {
+        self.kept.insert(world.to_owned(), sections.collect());
+        self.dirty = true;
+    }
+
+    /// Forgets the tickets of the worlds that are gone.
+    pub(crate) fn retain_kept(&mut self, there: impl Fn(&str) -> bool) {
+        let before = self.kept.len();
+        self.kept
+            .retain(|w, sections| there(w) && !sections.is_empty());
+        self.dirty |= self.kept.len() != before;
     }
 
     /// Sets where an entity is. The region map only depends on the sections around a player, so
@@ -90,7 +106,7 @@ impl Partitions {
             .region_of(Section::of_block(f64::from(x), f64::from(z)))
     }
 
-    /// Whether a player keeps the section of a column of blocks active. A region also holds the
+    /// Whether a player or a ticket keeps the section of a column of blocks active. A region also holds the
     /// sections of the circuits that reach out of the footprints, where no entity runs.
     pub(crate) fn in_footprint(&self, world: &str, x: i32, z: i32) -> bool {
         let section = Section::of_block(f64::from(x), f64::from(z));
@@ -99,7 +115,7 @@ impl Partitions {
             .is_some_and(|s| s.contains(&section))
     }
 
-    /// The sections that the players of `members` keep active, by world.
+    /// The sections that the players of `members` and the tickets keep active, by world.
     fn active(&self, members: &BTreeMap<EntityId, String>) -> BTreeMap<String, BTreeSet<Section>> {
         let mut active: BTreeMap<String, BTreeSet<Section>> = BTreeMap::new();
         for (entity, world) in members {
@@ -109,6 +125,9 @@ impl Partitions {
                     .or_default()
                     .extend(footprint(p.block(), self.simulation_distance));
             }
+        }
+        for (world, sections) in &self.kept {
+            active.entry(world.clone()).or_default().extend(sections);
         }
         active
     }

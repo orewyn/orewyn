@@ -9,14 +9,16 @@ mod greeting;
 mod query;
 mod settings;
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 use anyhow::Context as _;
+use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::config::Config;
-use crate::edge::{Auth, EdgeContext};
+use crate::edge::{Auth, EdgeContext, EdgeSettings};
 use crate::instance::running::{Listening, Parts};
 use crate::net::{ConnectionConfig, Listener};
 
@@ -34,6 +36,35 @@ impl Java {
         })
     }
 
+    /// An edge over `parts.link`. `adjust` changes the settings that the config
+    /// does not decide: on a proxy they are those of the game instance.
+    pub(super) fn context(
+        &self,
+        config: &Config,
+        parts: Parts<'_>,
+        shutdown: &CancellationToken,
+        adjust: impl FnOnce(&mut EdgeSettings),
+    ) -> anyhow::Result<Arc<EdgeContext>> {
+        let mut edge = settings::edge_settings(
+            config,
+            self.greeting.clone(),
+            parts.worlds,
+            Some(parts.blocks),
+            parts.access,
+            parts.spawns,
+            crate::instance::vanilla::edge_ids(&config.data_dir)?,
+        );
+        adjust(&mut edge);
+        Ok(Arc::new(EdgeContext::new(
+            edge,
+            self.auth.clone(),
+            parts.link,
+            crate::instance::running::random_uuid()?,
+            parts.registries,
+            shutdown.clone(),
+        )?))
+    }
+
     /// Builds the edge and starts accepting players.
     pub(super) async fn open(
         self,
@@ -42,31 +73,10 @@ impl Java {
         shutdown: &CancellationToken,
         tasks: &TaskTracker,
     ) -> anyhow::Result<Listening> {
-        let edge = settings::edge_settings(
-            config,
-            self.greeting,
-            parts.worlds,
-            Some(parts.blocks),
-            parts.access,
-            parts.spawns,
-            crate::instance::vanilla::edge_ids(&config.data_dir)?,
-        );
-        let ctx = Arc::new(EdgeContext::new(
-            edge,
-            self.auth,
-            parts.link,
-            crate::instance::running::random_uuid()?,
-            parts.registries,
-            shutdown.clone(),
-        )?);
+        let ctx = self.context(config, parts, shutdown, |_| {})?;
         let game = query::Game::new(config, Arc::clone(&ctx));
-        let limits = settings::limits(config);
-        let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
-            .await
-            .with_context(|| format!("binding {}", config.bind))?;
-        let addr = listener.local_addr()?;
-        let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
-        tracing::info!(%addr, "listening");
+        let edge = move || Some(Arc::clone(&ctx));
+        let (addr, accept) = listen(config, edge, shutdown, tasks).await?;
         let game = game.listening(addr);
         Ok(Listening {
             addr,
@@ -76,4 +86,22 @@ impl Java {
             })),
         })
     }
+}
+
+/// Listens on the game port. `edge` gives the edge that serves a new connection;
+/// without one the connection is closed.
+pub(super) async fn listen(
+    config: &Config,
+    edge: impl Fn() -> Option<Arc<EdgeContext>> + Send + 'static,
+    shutdown: &CancellationToken,
+    tasks: &TaskTracker,
+) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
+    let limits = settings::limits(config);
+    let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
+        .await
+        .with_context(|| format!("binding {}", config.bind))?;
+    let addr = listener.local_addr()?;
+    let accept = tokio::spawn(accept::run(listener, edge, shutdown.clone(), tasks.clone()));
+    tracing::info!(%addr, "listening");
+    Ok((addr, accept))
 }

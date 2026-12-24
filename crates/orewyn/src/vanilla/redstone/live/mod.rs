@@ -4,7 +4,7 @@
 mod analog;
 mod host;
 
-use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pistons, Pos, Pushing, Side};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::signal::Wires;
@@ -20,6 +20,8 @@ pub struct Shape {
     /// Bit `6 * support + face`, with faces in the order of [`Direction::ALL`] and supports
     /// full, rigid, centre.
     pub sturdy: u32,
+    /// How a piston meets it.
+    pub pushing: Pushing,
 }
 
 /// `vanilla:redstone` in a running world.
@@ -28,6 +30,9 @@ pub struct RedstoneLive {
     engine: Redstone,
     shapes: Vec<Shape>,
     analog: Vec<Analog>,
+    pistons: Option<Pistons>,
+    /// The index of `sticky_piston` among the blocks of the registry.
+    sticky: Option<BlockId>,
 }
 
 impl RedstoneLive {
@@ -39,7 +44,21 @@ impl RedstoneLive {
             engine: Redstone::new(registry),
             shapes: (0..count).map(shape).collect(),
             analog: (0..count).map(|s| Analog::of(registry, s)).collect(),
+            pistons: None,
+            sticky: registry
+                .block_names()
+                .iter()
+                .position(|n| n == "minecraft:sticky_piston")
+                .and_then(|at| u32::try_from(at).ok())
+                .map(BlockId),
         }
+    }
+
+    /// Pistons sound and clients play their block events.
+    #[must_use]
+    pub fn with_pistons(mut self, pistons: Option<Pistons>) -> Self {
+        self.pistons = pistons;
+        self
     }
 
     /// The strongest signal that a neighbour gives `pos` (`getBestNeighborSignal`).
@@ -110,9 +129,9 @@ impl LiveBlocks for RedstoneLive {
             .placed(&mut self.host(level), block_pos(pos), old);
     }
 
-    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32) {
+    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32, moved: bool) {
         self.engine
-            .removed(&mut self.host(level), block_pos(pos), old, false);
+            .removed(&mut self.host(level), block_pos(pos), old, moved);
     }
 
     fn neighbour_changed(&self, level: &mut dyn BlockLevel, pos: Pos, block: u32) {
@@ -123,7 +142,7 @@ impl LiveBlocks for RedstoneLive {
     fn update_shape(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32, side: Side) -> u32 {
         let dir = host::direction(side);
         self.engine
-            .update_shape(&self.host(level), block_pos(pos), state, dir)
+            .update_shape(&mut self.host(level), block_pos(pos), state, dir)
     }
 
     fn indirect_shapes(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32) {
@@ -140,6 +159,25 @@ impl LiveBlocks for RedstoneLive {
             .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
     }
 
+    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> Option<u32> {
+        let block = self.block_at(level, pos);
+        let played =
+            self.engine
+                .block_event(&mut self.host(level), block_pos(pos), block, id, param);
+        let [plain, sticky] = self.pistons?.blocks;
+        let sent = if self.sticky == Some(block) {
+            sticky
+        } else {
+            plain
+        };
+        played.then_some(sent)
+    }
+
+    fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine
+            .tick_moving(&mut self.host(level), block_pos(pos));
+    }
+
     fn touches(&self, state: u32) -> bool {
         self.engine.touches(state)
     }
@@ -149,8 +187,10 @@ impl LiveBlocks for RedstoneLive {
             .entity_inside(&mut self.host(level), block_pos(pos));
     }
 
-    fn sheared(&self, level: &mut dyn BlockLevel, pos: Pos) {
-        self.engine.sheared(&mut self.host(level), block_pos(pos));
+    fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool) {
+        let host = &mut self.host(level);
+        self.engine
+            .will_destroy(host, block_pos(pos), shears, drops);
     }
 
     fn gives_output(&self, state: u32) -> bool {

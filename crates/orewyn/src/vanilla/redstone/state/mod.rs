@@ -32,9 +32,15 @@ pub(crate) enum Kind {
     Trapdoor { by_hand: bool },
     Gate,
     Tnt,
+    Piston { sticky: bool },
+    PistonHead,
+    MovingPiston,
+    Slime,
+    Honey,
     Tripwire,
     TripwireHook,
     Target,
+    Observer,
 }
 
 /// The side of a face-attached block.
@@ -81,6 +87,11 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    pub extended: bool,
+    /// A piston head or moving piston of a sticky piston.
+    pub sticky: bool,
+    /// A piston head with the short arm.
+    pub short: bool,
     /// Wire and tripwire connections, in the order of [`Direction::HORIZONTAL`].
     pub sides: [Side; 4],
 }
@@ -103,6 +114,8 @@ impl Info {
         match self.kind {
             Kind::Wire => true,
             Kind::Repeater => dir.is_some_and(|d| d.same_axis(self.facing)),
+            // Only its back gives a signal.
+            Kind::Observer => dir == Some(self.facing),
             Kind::RedstoneBlock
             | Kind::Torch
             | Kind::WallTorch

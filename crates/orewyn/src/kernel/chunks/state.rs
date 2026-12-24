@@ -78,7 +78,7 @@ impl WorldChunks {
     clippy::cast_possible_truncation,
     reason = "clamped to the range of a block position first"
 )]
-pub(super) fn chunk_of(x: f64, z: f64) -> ChunkPos {
+pub(crate) fn chunk_of(x: f64, z: f64) -> ChunkPos {
     let block = |v: f64| v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32;
     ChunkPos::of_block(block(x), block(z))
 }

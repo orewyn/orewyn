@@ -161,6 +161,27 @@ impl State {
         self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
     }
 
+    /// Throws a stack from where a player died, in any direction.
+    pub(crate) fn scatter_item(&mut self, player: EntityId, stack: ItemStack) {
+        let (Some(world), Some(at)) = (
+            self.members.get(&player).cloned(),
+            self.parts.positions.get(&player).copied(),
+        ) else {
+            return;
+        };
+        let mut random = self.drop_random();
+        let power = unit(&mut random) * 0.5;
+        let turn = unit(&mut random) * std::f64::consts::TAU;
+        let velocity = [-turn.sin() * power, 0.2, turn.cos() * power];
+        let [x, y, z] = at.block();
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: THROWN_DELAY,
+        };
+        self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
+    }
+
     /// Drops a stack from the block at `pos`, which is where containers spill what they held
     /// and where broken blocks drop their loot.
     pub(crate) fn drop_from_block(&mut self, world: &str, [x, y, z]: Pos, stack: ItemStack) {
