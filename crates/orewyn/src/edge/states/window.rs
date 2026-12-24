@@ -26,6 +26,13 @@ use crate::edge::states::world::component;
 /// The slots of the player's own inventory below every container.
 pub(crate) const PLAYER_SLOTS: usize = 36;
 
+/// The ID of a screen in the menu registry of the instance's data.
+pub(super) fn menu_id(codec: &ComponentCodec, name: &str) -> Result<VarInt, EdgeError> {
+    let id = codec.id("menu", name);
+    id.map(VarInt)
+        .ok_or_else(|| EdgeError::Setup(format!("no menu `{name}` in the data")))
+}
+
 /// What the client was told about its inventory.
 #[derive(Debug, Default)]
 pub(crate) struct Screens {
@@ -84,7 +91,7 @@ impl Screens {
         let cursor = wire(codec, window.cursor.as_ref());
         let preview = window.crafter.as_ref();
         let preview = preview.map(|c| wire(codec, c.result.as_ref()));
-        let Some(menu) = window.menu else {
+        let Some(menu) = window.menu.as_deref() else {
             self.lower = items.iter().skip(9).take(PLAYER_SLOTS).cloned().collect();
             self.own.clone_from(&items);
             return self.contents(io, 0, items, cursor).await;
@@ -102,7 +109,7 @@ impl Screens {
             }
             io.send(&OpenScreen {
                 container_id: VarInt(window.id),
-                menu: VarInt(menu),
+                menu: menu_id(codec, menu)?,
                 title: component(&window.title)?,
             })
             .await?;

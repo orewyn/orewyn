@@ -1,5 +1,7 @@
 //! The slots of a screen: read from where they are kept, written back and shown.
 
+use std::borrow::Cow;
+
 use crate::model::PlayerCommand;
 use crate::model::item::{ContainerData, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
@@ -190,6 +192,7 @@ impl State {
         };
         board.refresh();
         let (menu, title) = open.as_ref().map(menu).unzip();
+        let menu = menu.map(Cow::Borrowed);
         let timers = open.as_ref().and_then(|o| self.screen_timers(o));
         let stonecutter = open
             .as_ref()
