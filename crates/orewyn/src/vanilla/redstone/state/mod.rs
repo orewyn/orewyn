@@ -32,6 +32,11 @@ pub(crate) enum Kind {
     Trapdoor { by_hand: bool },
     Gate,
     Tnt,
+    Piston { sticky: bool },
+    PistonHead,
+    MovingPiston,
+    Slime,
+    Honey,
 }
 
 /// The side of a face-attached block.
@@ -74,6 +79,11 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    pub extended: bool,
+    /// A piston head or moving piston of a sticky piston.
+    pub sticky: bool,
+    /// A piston head with the short arm.
+    pub short: bool,
     /// Wire connections, in the order of [`Direction::HORIZONTAL`].
     pub sides: [Side; 4],
 }

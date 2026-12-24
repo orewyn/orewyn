@@ -80,10 +80,14 @@ impl State {
 impl Reactor<'_> {
     /// One tick of the blocks of the `active` chunks, in vanilla's order.
     pub(crate) fn step(&mut self, active: &BTreeSet<ChunkPos>, random_tick_speed: u32) {
+        self.editor.chunks.live.pistons.in_tick = true;
         self.scheduled(Queue::Blocks, active);
         self.scheduled(Queue::Fluids, active);
         self.random(active, random_tick_speed);
+        self.editor.run_block_events(active);
         self.editor.step_falls(active);
+        self.editor.tick_moving(active);
+        self.editor.chunks.live.pistons.in_tick = false;
     }
 
     fn scheduled(&mut self, queue: Queue, active: &BTreeSet<ChunkPos>) {

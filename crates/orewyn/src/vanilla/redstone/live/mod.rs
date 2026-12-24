@@ -4,7 +4,7 @@
 mod analog;
 mod host;
 
-use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Pushing, Side, Sound};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::signal::Wires;
@@ -20,6 +20,8 @@ pub struct Shape {
     /// Bit `6 * support + face`, with faces in the order of [`Direction::ALL`] and supports
     /// full, rigid, centre.
     pub sturdy: u32,
+    /// How a piston meets it.
+    pub pushing: Pushing,
 }
 
 /// `vanilla:redstone` in a running world.
@@ -28,6 +30,8 @@ pub struct RedstoneLive {
     engine: Redstone,
     shapes: Vec<Shape>,
     analog: Vec<Analog>,
+    /// The sounds of a piston that extends and one that contracts.
+    piston_sounds: Option<[Sound; 2]>,
 }
 
 impl RedstoneLive {
@@ -39,7 +43,15 @@ impl RedstoneLive {
             engine: Redstone::new(registry),
             shapes: (0..count).map(shape).collect(),
             analog: (0..count).map(|s| Analog::of(registry, s)).collect(),
+            piston_sounds: None,
         }
+    }
+
+    /// Pistons sound, extending and contracting.
+    #[must_use]
+    pub fn with_piston_sounds(mut self, sounds: Option<[Sound; 2]>) -> Self {
+        self.piston_sounds = sounds;
+        self
     }
 
     /// The strongest signal that a neighbour gives `pos` (`getBestNeighborSignal`).
@@ -110,9 +122,9 @@ impl LiveBlocks for RedstoneLive {
             .placed(&mut self.host(level), block_pos(pos), old);
     }
 
-    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32) {
+    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32, moved: bool) {
         self.engine
-            .removed(&mut self.host(level), block_pos(pos), old, false);
+            .removed(&mut self.host(level), block_pos(pos), old, moved);
     }
 
     fn neighbour_changed(&self, level: &mut dyn BlockLevel, pos: Pos, block: u32) {
@@ -138,6 +150,16 @@ impl LiveBlocks for RedstoneLive {
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool {
         self.engine
             .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
+    }
+
+    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> bool {
+        let block = self.block_at(level, pos);
+        self.engine
+            .block_event(&mut self.host(level), block_pos(pos), block, id, param)
+    }
+
+    fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.tick_moving(&mut self.host(level), block_pos(pos));
     }
 
     fn gives_output(&self, state: u32) -> bool {

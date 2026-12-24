@@ -25,7 +25,12 @@ pub(super) fn vanilla(
     }
     let live = RedstoneLive::new(blocks, |state| {
         let (conductor, sturdy) = vanilla.redstone_shape(state);
-        Shape { conductor, sturdy }
-    });
+        Shape {
+            conductor,
+            sturdy,
+            pushing: vanilla.pushing(state),
+        }
+    })
+    .with_piston_sounds(vanilla.piston_sounds());
     Ok(vanilla.with_live(Arc::new(live)))
 }

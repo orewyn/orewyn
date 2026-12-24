@@ -63,6 +63,8 @@ impl Table {
             Prop::Powered => i.powered,
             Prop::Lit => i.lit,
             Prop::Open => i.open,
+            Prop::Extended => i.extended,
+            Prop::Short => i.short,
             _ => i.locked,
         };
         self.with(id, u8::from(now), prop, u8::from(value))
@@ -83,6 +85,12 @@ impl Table {
             Direction::Down | Direction::Up => return id,
         };
         self.with(id, self.info(id).side(dir) as u8, prop, side as u8)
+    }
+
+    /// `id` with the type of a sticky or a plain piston.
+    pub(crate) fn with_sticky(&self, id: u32, sticky: bool) -> u32 {
+        let now = u8::from(self.info(id).sticky);
+        self.with(id, now, Prop::Type, u8::from(sticky))
     }
 
     /// `id` turned to face `dir`.
@@ -123,6 +131,9 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         open: false,
         locked: false,
         subtract: false,
+        extended: false,
+        sticky: false,
+        short: false,
         sides: [Side::None; 4],
     }
 }
@@ -146,6 +157,9 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "open" => i.open = on,
             "locked" => i.locked = on,
             "mode" => i.subtract = value == "subtract",
+            "extended" => i.extended = on,
+            "type" => i.sticky = value == "sticky",
+            "short" => i.short = on,
             side => {
                 let dir = Direction::HORIZONTAL.iter().position(|d| d.name() == side);
                 if let Some(slot) = dir.and_then(|d| i.sides.get_mut(d)) {
@@ -185,6 +199,12 @@ fn kind_of(name: &str) -> Kind {
         "lever" => Kind::Lever,
         "hopper" => Kind::Hopper,
         "tnt" => Kind::Tnt,
+        "piston" => Kind::Piston { sticky: false },
+        "sticky_piston" => Kind::Piston { sticky: true },
+        "piston_head" => Kind::PistonHead,
+        "moving_piston" => Kind::MovingPiston,
+        "slime_block" => Kind::Slime,
+        "honey_block" => Kind::Honey,
         "light_weighted_pressure_plate" => Kind::WeightedPlate { max: 15 },
         "heavy_weighted_pressure_plate" => Kind::WeightedPlate { max: 150 },
         _ if n.ends_with("_button") => Kind::Button {

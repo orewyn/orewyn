@@ -216,6 +216,7 @@ impl WorldChunks {
             e.reported = true;
             self.ready.insert(pos);
             self.open_ticks(pos);
+            self.open_moving(pos);
             self.open_falls(pos);
         }
     }

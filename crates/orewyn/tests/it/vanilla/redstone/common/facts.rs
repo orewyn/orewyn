@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use orewyn::vanilla::redstone::{PushReaction, Pushing};
 use serde_json::Value;
 
 /// The properties of a state, as vanilla answered them.
@@ -12,6 +13,7 @@ pub struct Fact {
     /// and supports full, rigid, centre.
     pub sturdy: u32,
     pub analog: Option<u8>,
+    pub pushing: Pushing,
 }
 
 /// Facts by state text, with the block name as the fallback.
@@ -36,6 +38,12 @@ impl Facts {
                     conductor: f["conductor"].as_bool().unwrap(),
                     sturdy: u32::try_from(f["sturdy"].as_u64().unwrap()).unwrap(),
                     analog,
+                    // The recordings of the block cases have none of these.
+                    pushing: Pushing {
+                        reaction: PushReaction::parse(f["push"].as_str().unwrap_or_default()),
+                        fixed: f["fixed"].as_bool().unwrap_or_default(),
+                        block_entity: f["entity"].as_bool().unwrap_or_default(),
+                    },
                 },
             );
         }

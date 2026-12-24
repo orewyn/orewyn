@@ -56,6 +56,18 @@ fn place(row: &Value) -> Option<Sound> {
 }
 
 impl Sounds {
+    /// The sounds of a piston that extends and one that contracts.
+    pub(crate) fn piston(&self) -> Option<[Sound; 2]> {
+        let play = |name: &str, spread: f32| {
+            let id = *self.used.get(name)?;
+            Some(sound(id, 0.5, (0.6, Vary::Up(spread))))
+        };
+        Some([
+            play("block.piston.extend", 0.25)?,
+            play("block.piston.contract", 0.15)?,
+        ])
+    }
+
     pub fn new(doc: &Value) -> Option<Self> {
         let toggles = doc["toggles"].as_object()?.iter();
         let used = doc["use"].as_object()?.iter();

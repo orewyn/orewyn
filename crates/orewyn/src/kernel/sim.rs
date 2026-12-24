@@ -6,7 +6,7 @@ use std::io;
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::behaviour::{BlockView as _, Pos};
+use orewyn_shared::world::behaviour::{BlockView as _, Moving, Pos};
 use orewyn_shared::world::provider::WorldCtx;
 
 use crate::kernel::blocks::react::{Reactor, Watched};
@@ -57,6 +57,12 @@ impl Sim {
     #[must_use]
     pub fn state(&self, pos: Pos) -> Option<u32> {
         self.chunks.state(pos)
+    }
+
+    /// The moving block at a position.
+    #[must_use]
+    pub fn moving(&self, pos: Pos) -> Option<Moving> {
+        self.chunks.moving(pos)
     }
 
     /// Sets a block as a player or a plugin does: its neighbours react.

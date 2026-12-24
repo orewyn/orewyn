@@ -155,6 +155,11 @@ impl Redstone {
             | Kind::Lamp
             | Kind::Tnt
             | Kind::Gate
+            | Kind::Piston { .. }
+            | Kind::PistonHead
+            | Kind::MovingPiston
+            | Kind::Slime
+            | Kind::Honey
             | Kind::Door { .. }
             | Kind::Trapdoor { .. } => 0,
             _ => self.strong(h, pos, state, dir, Wires::Signal),

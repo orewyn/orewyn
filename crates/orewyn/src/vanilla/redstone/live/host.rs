@@ -1,7 +1,9 @@
 //! The engine's [`Host`] over the level of the kernel.
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::behaviour::{BlockLevel, Pos, Pressing, Side, TorchToggles};
+use orewyn_shared::world::behaviour::{
+    BlockLevel, Effect, Moving, Pos, Pressing, Pushing, Side, TorchToggles,
+};
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::RedstoneLive;
@@ -68,8 +70,7 @@ impl Host for LevelHost<'_> {
     }
 
     fn set_state(&mut self, pos: BlockPos, state: u32, flags: Flags) {
-        self.level
-            .set(side_of(pos), state, flags == Flags::NeighborsAndShapes);
+        self.level.set(side_of(pos), state, flags);
     }
 
     fn destroy(&mut self, pos: BlockPos) {
@@ -150,6 +151,59 @@ impl Host for LevelHost<'_> {
             Entities::Arrows => Pressing::Arrows,
         };
         self.level.entities_on(side_of(pos), kind)
+    }
+
+    fn pushing(&self, state: u32) -> Pushing {
+        self.live.shape(state).pushing
+    }
+
+    // ponytail: pistons ignore the world border. Upgrade path: the border of the world in
+    // [`BlockLevel`].
+    fn within_border(&self, _pos: BlockPos) -> bool {
+        true
+    }
+
+    fn height(&self) -> (i32, i32) {
+        self.level.height()
+    }
+
+    fn shaped(&mut self, pos: BlockPos, state: u32) -> u32 {
+        self.level.shaped(side_of(pos), state)
+    }
+
+    fn drop_resources(&mut self, pos: BlockPos, state: u32) {
+        self.level.drop_resources(side_of(pos), state);
+    }
+
+    fn block_event(&mut self, pos: BlockPos, block: BlockId, id: u8, param: u8) {
+        self.level.block_event(side_of(pos), block.0, id, param);
+    }
+
+    fn in_tick(&self) -> bool {
+        self.level.in_tick()
+    }
+
+    fn moving(&self, pos: BlockPos) -> Option<Moving> {
+        self.level.moving(side_of(pos))
+    }
+
+    fn set_moving(&mut self, pos: BlockPos, moving: Moving) {
+        self.level.set_moving(side_of(pos), moving);
+    }
+
+    fn remove_moving(&mut self, pos: BlockPos) {
+        self.level.remove_moving(side_of(pos));
+    }
+
+    fn push_entities(&mut self, pos: BlockPos, moving: &Moving, progress: f32) {
+        self.level.push_entities(side_of(pos), moving, progress);
+    }
+
+    fn piston_sound(&mut self, pos: BlockPos, extends: bool) {
+        if let Some([extend, contract]) = self.live.piston_sounds {
+            let sound = if extends { extend } else { contract };
+            self.level.play(side_of(pos), Effect::Sound(sound));
+        }
     }
 
     // ponytail: no TNT entity yet, so TNT stays. Upgrade path: the explosions of milestone 0.3.

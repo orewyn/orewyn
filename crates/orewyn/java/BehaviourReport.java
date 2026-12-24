@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.SharedConstants;
@@ -54,7 +55,7 @@ import net.minecraft.world.level.block.state.properties.WoodType;
  * <p>Sound IDs are those of the sound event registry; a place sound of -1 is none.
  *
  * <p>Output: {@code {"states": [[hardness, requiresTool, ignitedByLava, placeSound, volume,
- * pitch], ...], "toggles": {...}, "use": {...},
+ * pitch, pushReaction, hasBlockEntity], ...], "toggles": {...}, "use": {...},
  * "flammable": {"minecraft:oak_planks": [igniteOdds, burnOdds], ...},
  * "items": {"minecraft:torch": ["minecraft:torch", "minecraft:wall_torch"], ...}}}. The first
  * block of an item is the one that it stands on; a second one is its wall form.
@@ -83,7 +84,9 @@ public final class BehaviourReport {
                 .orElse(BlockSoundSet.EMPTY);
             out.append(',').append(set.placeSound().map(h -> sound(h.value())).orElse(-1))
                 .append(',').append(set.volume())
-                .append(',').append(set.pitch()).append(']');
+                .append(',').append(set.pitch())
+                .append(",\"").append(s.getPistonPushReaction().name().toLowerCase(Locale.ROOT))
+                .append("\",").append(s.hasBlockEntity() ? 1 : 0).append(']');
         }
         out.append("],\"flammable\":{").append(flammable()).append("},\"toggles\":{")
             .append(toggles()).append("},\"use\":{")
@@ -95,6 +98,8 @@ public final class BehaviourReport {
             .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
             .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
+            .append(named("block.piston.extend", SoundEvents.PISTON_EXTEND))
+            .append(named("block.piston.contract", SoundEvents.PISTON_CONTRACT))
             .append("},\"items\":{");
         boolean first = true;
         for (Item item : BuiltInRegistries.ITEM) {

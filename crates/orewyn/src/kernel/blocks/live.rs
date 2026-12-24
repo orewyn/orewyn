@@ -5,13 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{
-    BlockLevel, BlockView, LiveBlocks, Pos, Pressing, Side, TorchToggles,
+    BlockLevel, BlockView, Effect, Flags, LiveBlocks, Moving, Pos, Pressing, Side, TorchToggles,
 };
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::ticks::TickPriority;
 
+use super::effects::Cue;
 use super::neighbors::{Update, neighbours};
-use super::write::{Editor, Updates};
+use super::pistons::Push;
+use super::pistons::PistonState;
+use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemData;
 
@@ -26,6 +29,8 @@ pub(crate) struct LiveState {
     pub(crate) standing: BTreeMap<Pos, u32>,
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
+    /// Block events and moving blocks.
+    pub(crate) pistons: PistonState,
 }
 
 impl Editor<'_> {
@@ -74,14 +79,9 @@ impl BlockView for Editor<'_> {
 }
 
 impl BlockLevel for Editor<'_> {
-    fn set(&mut self, pos: Pos, state: u32, neighbours: bool) {
+    fn set(&mut self, pos: Pos, state: u32, flags: Flags) {
         self.hear(pos, state, self.actor);
-        let updates = if neighbours {
-            Updates::All
-        } else {
-            Updates::Shapes
-        };
-        self.change(pos, state, updates);
+        self.change(pos, state, flags);
     }
 
     fn destroy(&mut self, pos: Pos) {
@@ -91,7 +91,7 @@ impl BlockLevel for Editor<'_> {
         self.broke(pos, state);
         self.changed.broken.push((pos, state));
         let air = self.left_behind(state, self.chunks.air());
-        self.change(pos, air, Updates::All);
+        self.change(pos, air, Flags::ALL);
     }
 
     fn update_neighbours(&mut self, pos: Pos, block: u32, except: Option<Side>) {
@@ -150,6 +150,50 @@ impl BlockLevel for Editor<'_> {
 
     fn set_comparator_output(&mut self, pos: Pos, output: u8) {
         self.chunks.set_comparator_output(pos, output);
+    }
+
+    fn shaped(&mut self, pos: Pos, state: u32) -> u32 {
+        self.shaped_or_air(pos, state)
+    }
+
+    fn height(&self) -> (i32, i32) {
+        self.chunks.layers()
+    }
+
+    fn block_event(&mut self, pos: Pos, block: u32, id: u8, param: u8) {
+        self.chunks.live.pistons.queue((pos, block, id, param));
+    }
+
+    fn in_tick(&self) -> bool {
+        self.chunks.live.pistons.in_tick
+    }
+
+    fn moving(&self, pos: Pos) -> Option<Moving> {
+        self.chunks.moving(pos)
+    }
+
+    fn set_moving(&mut self, pos: Pos, moving: Moving) {
+        self.chunks.set_moving(pos, moving);
+    }
+
+    fn remove_moving(&mut self, pos: Pos) {
+        self.chunks.remove_moving(pos);
+    }
+
+    fn push_entities(&mut self, pos: Pos, moving: &Moving, progress: f32) {
+        self.changed.pushes.push(Push {
+            pos,
+            moving: *moving,
+            progress,
+        });
+    }
+
+    fn drop_resources(&mut self, pos: Pos, state: u32) {
+        self.changed.broken.push((pos, state));
+    }
+
+    fn play(&mut self, pos: Pos, effect: Effect) {
+        self.changed.cues.push(Cue::new(pos, effect));
     }
 }
 

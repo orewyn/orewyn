@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::behaviour::{BlockView, LiveBlocks};
+use orewyn_shared::world::behaviour::{Pushing, Sound};
 
 use crate::vanilla::blocks::data::{Data, LoadError};
 use crate::vanilla::blocks::families::growth::Trees;
@@ -39,6 +40,22 @@ impl VanillaBlocks {
     pub fn with_live(mut self, live: Arc<dyn LiveBlocks>) -> Self {
         self.live = Some(live);
         self
+    }
+
+    /// How a piston meets `state`.
+    #[must_use]
+    pub fn pushing(&self, state: u32) -> Pushing {
+        self.data
+            .pushing
+            .get(state as usize)
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// The sounds of a piston that extends and one that contracts.
+    #[must_use]
+    pub fn piston_sounds(&self) -> Option<[Sound; 2]> {
+        self.data.sounds.piston()
     }
 
     /// Whether a state carries redstone power, and the faces that hold a block: bit
