@@ -17,6 +17,7 @@ use crate::tools::testclient::seen::Seen;
     clippy::cast_sign_loss,
     reason = "a game mode ID"
 )]
+#[allow(clippy::too_many_lines, reason = "one arm a packet")]
 pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::Ping(p) => Seen::Ping(p.id),
