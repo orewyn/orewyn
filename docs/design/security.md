@@ -12,7 +12,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
 | A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
 | A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
-| The session service and its network | Answers to the discovery and verify requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
+| The session service and its network | Answers to the discovery, verify and profile requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
 | A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
 | An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
 | A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick |
@@ -98,6 +98,17 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) answer the [si
 - **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic.
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged.
+
+### Names of players who are away
+
+In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for the ID of a name ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The [six questions](#before-you-merge-a-change):
+
+- **type**: a name is sent only if it is 1 to 16 ASCII letters, digits or `_`, so it cannot change the path of the request. An answer is read up to 256 KiB, and the user cache holds 1000 players.
+- **review**: only a sender of level 3 or more can run these commands. At most 8 lookups wait at once.
+- **review**: a request has `session-timeout-ms`, and none holds the tick.
+- **test**: the address comes from the discovery document, under the TLS rule of the session check. A service that does not answer changes no list.
+- **test**: a replay holds each answer and asks nobody.
+- **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
 
 ### Cookies and transfers
 

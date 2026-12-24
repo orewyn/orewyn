@@ -208,6 +208,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         plugin_commands: Vec::new(),
         console_answer: None,
         locating: None,
+        lookups: crate::kernel::commands::Lookups::default(),
         clocks: crate::kernel::clock::Clocks::default(),
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),
