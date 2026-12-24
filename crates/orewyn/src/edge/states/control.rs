@@ -5,15 +5,11 @@
 
 use crate::model::{Abilities, Acted, ClientAction, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;
-use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
-use crate::protocol::generated::play::clientbound::PlayerPosition;
+use crate::protocol::generated::play::clientbound::{LowDiskSpaceWarning, PlayerPosition};
 use crate::protocol::generated::types::{PositionMoveRotation, Vec3d};
 use crate::protocol::{VarInt, marker};
 
 use super::kick;
-use crate::edge::context::EdgeContext;
-use crate::edge::error::EdgeError;
-use crate::edge::io::Io;
 use crate::edge::states::board::Board;
 use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
@@ -21,6 +17,7 @@ use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::{self, Screens};
 use crate::edge::states::{block_view, display, effects, particles, sounds, world};
+use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
