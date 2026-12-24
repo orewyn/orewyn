@@ -29,6 +29,7 @@ mod packs;
 mod portals;
 mod rest;
 mod richtext;
+mod screens;
 mod sounds;
 mod tab;
 mod travel;
@@ -57,6 +58,7 @@ use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
 use richtext::RichText;
+use screens::Screens;
 use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
@@ -345,6 +347,7 @@ orewyn::export!(
     SeeBlocks,
     ChangeDrops,
     NoDrops,
+    Screens,
     Packs,
     Hits
 );

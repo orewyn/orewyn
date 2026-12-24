@@ -5,7 +5,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::launch::{SCATTER, narrow, unit};
-use super::{Arrow, Enchanted, Flight, Shot, Thrown};
+use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
@@ -32,7 +32,10 @@ struct Config {
 impl Config {
     const fn of(kind: Thrown) -> Self {
         let (ahead, raised, speed, uncertainty) = match kind {
-            Thrown::SplashPotion | Thrown::LingeringPotion => (0.7, 0.1, 1.375, 3.0),
+            // The data of a bottle o' enchanting is that of a potion.
+            Thrown::SplashPotion | Thrown::LingeringPotion | Thrown::ExperienceBottle => {
+                (0.7, 0.1, 1.375, 3.0)
+            }
             // Vanilla's wind charge ignores the power and the uncertainty of its data.
             Thrown::WindCharge => (1.0, 0.0, 1.0, 0.0),
             Thrown::Rocket => (0.500_009_999_999_747_4, 0.0, 0.5, 1.0),
@@ -61,6 +64,7 @@ fn shot_of(item: &str) -> Option<(Thrown, &str)> {
         "egg" | "blue_egg" | "brown_egg" => (Thrown::Egg, "egg"),
         "splash_potion" => (Thrown::SplashPotion, name),
         "lingering_potion" => (Thrown::LingeringPotion, name),
+        "experience_bottle" => (Thrown::ExperienceBottle, name),
         "wind_charge" => (Thrown::WindCharge, name),
         "firework_rocket" => (Thrown::Rocket, name),
         _ => return None,
@@ -139,13 +143,7 @@ impl State {
             crossbow: false,
             enchanted: Enchanted::default(),
         });
-        let flight = match kind {
-            Thrown::Arrow => Flight::arrow(start, velocity),
-            Thrown::SplashPotion | Thrown::LingeringPotion => Flight::potion(start, velocity),
-            Thrown::WindCharge => Flight::wind(start, velocity),
-            Thrown::Rocket => Flight::rocket(start, velocity, true),
-            _ => Flight::thrown(start, velocity),
-        };
+        let flight = kind.flight(start, velocity);
         entity.shot = Some(Box::new(Shot {
             kind,
             flight,
