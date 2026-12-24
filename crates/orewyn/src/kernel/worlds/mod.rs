@@ -24,6 +24,8 @@ pub struct WorldRow {
     pub handle: Handle,
     /// Whether it is a copy of a template.
     pub copy: bool,
+    /// Whether it is a saved world.
+    pub saved: bool,
 }
 
 #[derive(Debug, Default)]
@@ -42,6 +44,8 @@ struct Queue {
     op_seq: BTreeMap<(String, String, u64), u64>,
     /// Worlds that this tick creates, and whether each is a copy of a template.
     pending: BTreeMap<String, bool>,
+    /// The saved worlds that this tick makes.
+    saving: std::collections::BTreeSet<String>,
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
@@ -203,8 +207,9 @@ mod rays;
 mod sensors;
 mod timers;
 pub use copies::{Catalog, check_template_path};
-pub use op::{FakeChange, FakeRequest, Fetch, Op};
+pub use op::{FakeChange, FakeRequest, Fetch, Op, SavedOp};
 pub(crate) use rays::Target;
+pub use saved::NewWorld;
 pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
@@ -233,6 +238,7 @@ mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod hidden;
 mod requests;
+mod saved;
 mod storage;
 mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};

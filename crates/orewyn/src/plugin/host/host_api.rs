@@ -73,9 +73,7 @@ pub fn call(
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
         ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
-        ("host:worlds/manage" | "host:templates/write", f, a) => {
-            host_worlds::call(worlds, &by, contract, f, a)
-        }
+        (c, f, a) if changes_worlds(c) => host_worlds::call(worlds, &by, contract, f, a),
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
@@ -190,6 +188,12 @@ fn respond(
         .map_err(failed)
 }
 
+/// Whether [`host_worlds`] answers a contract.
+fn changes_worlds(contract: &str) -> bool {
+    contract.starts_with("host:saved-worlds/")
+        || matches!(contract, "host:worlds/manage" | "host:templates/write")
+}
+
 fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {
     if function == "world-of" {
         let id = worlds
@@ -208,6 +212,8 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
         "kind" => Ok(Value::Str(
             if row.persistent {
                 "persistent"
+            } else if row.saved {
+                "saved"
             } else {
                 "temporary"
             }

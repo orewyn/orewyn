@@ -47,6 +47,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:advancements/tree", "host:advancements/write"),
     (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
+    ("host:saved-worlds/manage", "host:saved-worlds/manage"),
+    ("host:saved-worlds/delete", "host:saved-worlds/delete"),
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),

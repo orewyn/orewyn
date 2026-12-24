@@ -331,6 +331,21 @@ Version 0.1.0; implemented by the host.
 - `offer(player: Handle, pack: u8, url: String, sha1: String, required: bool, prompt: Vec<u8>) -> ()`
 - `remove(player: Handle, pack: u8) -> ()`
 
+## `host:saved-worlds/delete`
+
+Version 0.1.0; implemented by the host.
+
+- `delete-world(world_name: String) -> ()`
+
+## `host:saved-worlds/manage`
+
+Version 0.1.0; implemented by the host.
+
+- `create(world_name: String, spawn: String, generator: String, seed: String) -> Handle`
+- `load(world_name: String) -> Handle`
+- `copy(source: String, target: String) -> ()`
+- `all() -> String`
+
 ## `host:schedule/timers`
 
 Version 0.1.0; implemented by the host.

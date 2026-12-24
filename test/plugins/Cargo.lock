@@ -418,6 +418,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-saved-worlds"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-saves"
 version = "0.0.2"
 dependencies = [

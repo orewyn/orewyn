@@ -111,6 +111,7 @@ pub mod recipe;
 pub mod registry;
 pub mod resource_packs;
 pub mod rt;
+pub mod saved_worlds;
 pub mod schedule;
 mod scope;
 pub mod sensors;
@@ -212,6 +213,7 @@ pub mod prelude {
     pub use crate::random::Random;
     pub use crate::registry::{BlockProperties, ItemProperties};
     pub use crate::resource_packs::ResourcePack;
+    pub use crate::saved_worlds::SavedWorldOptions;
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};

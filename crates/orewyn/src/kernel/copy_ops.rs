@@ -30,6 +30,12 @@ impl State {
         if self.worlds.row(id).is_none_or(|r| r.persistent) {
             return;
         }
+        let saved = self.worlds.row(id).is_some_and(|r| r.saved);
+        // A saved world stays loaded until its changes are written.
+        if saved && let Err(why) = self.flush_world(id) {
+            tracing::error!(world = id, "the world stays loaded: {why}");
+            return;
+        }
         let default = self.worlds.default_world().to_owned();
         for entity in self.worlds.players_in(id) {
             self.move_player(entity, &default);
@@ -60,6 +66,9 @@ impl State {
         self.drop_entities(id);
         self.worlds.forget_npcs(|k| k.world == id);
         self.unload_chunks(id);
+        if saved {
+            self.close_saved(id);
+        }
         self.store.touch_layout();
         tracing::info!(world = id, "world unloaded");
     }

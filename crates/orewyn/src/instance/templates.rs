@@ -1,8 +1,9 @@
 //! The templates of the config, and what temporary worlds are made from.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::kernel::{Settings, Template, TemplateWorlds};
+use crate::kernel::{SavedWorlds, Settings, Template, TemplateWorlds};
 use anyhow::Context as _;
 use orewyn_shared::world::DimensionType;
 
@@ -15,7 +16,11 @@ use crate::instance::world_providers::{Shared, WorldProviders};
 ///
 /// A template whose storage does not exist or cannot open read-only, whose folder cannot be
 /// read, or that is over `templates.max-chunks`.
-pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Result<TemplateWorlds> {
+pub(crate) fn open(
+    sh: &Shared<'_>,
+    providers: &WorldProviders,
+    replay: bool,
+) -> anyhow::Result<TemplateWorlds> {
     let t = &sh.config.templates;
     let dimension = read_dimension_type(&sh.config.data_dir, DimensionType::OVERWORLD)?;
     let mut out = TemplateWorlds {
@@ -33,6 +38,7 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
             blocks: Arc::clone(sh.blocks),
             biomes: sh.biomes.clone(),
         })),
+        saved: saved(sh, providers, &dimension, replay),
         ..TemplateWorlds::default()
     };
     for def in &t.templates {
@@ -57,6 +63,39 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
         out.templates.insert(def.id.clone(), Arc::new(template));
     }
     Ok(out)
+}
+
+/// The saved worlds of plugins, stored by the first-party Anvil storage.
+fn saved(
+    sh: &Shared<'_>,
+    providers: &WorldProviders,
+    dimension: &DimensionType,
+    replay: bool,
+) -> Option<SavedWorlds> {
+    let worlds = &sh.config.worlds;
+    let storage = providers
+        .storages
+        .get(crate::instance::first_party::ANVIL)?;
+    let storage = if replay {
+        crate::instance::replay::detached::worlds(Arc::clone(storage))
+    } else {
+        Arc::clone(storage)
+    };
+    let taken: Vec<PathBuf> = (worlds.worlds.iter().map(|w| &w.path))
+        .chain(sh.config.templates.templates.iter().map(|t| &t.path))
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+        .collect();
+    (worlds.max_saved > 0).then(|| {
+        SavedWorlds::open(
+            worlds.saved_folder.clone().into(),
+            worlds.max_saved,
+            storage,
+            dimension.clone(),
+            !replay,
+            &taken,
+        )
+    })
 }
 
 /// How the chunks of a world load, from the `[worlds]` table.

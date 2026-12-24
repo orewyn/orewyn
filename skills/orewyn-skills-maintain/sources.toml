@@ -5,10 +5,10 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 
 [fingerprint]
 "AGENTS.md" = "28046d69279ca3fc"
-"crates/orewyn-sdk/src/lib.rs" = "c3c5293c2be92dd1"
+"crates/orewyn-sdk/src/lib.rs" = "d24598bfa130e928"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "86d18799dc9bff06"
-"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "19551b1538548901"
-"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "1ac1cda146264b4a"
+"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "f025ee2d2276310d"
+"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "c7f4b7089316640d"
 "crates/orewyn/src/bin/cargo-orewyn/main.rs" = "d6d2c5205d83b3a6"
 "crates/orewyn/src/bin/cargo-orewyn/new.rs" = "089ec3d3590cb843"
 "crates/orewyn/src/bin/cargo-orewyn/package.rs" = "d37a4f96b8925035"

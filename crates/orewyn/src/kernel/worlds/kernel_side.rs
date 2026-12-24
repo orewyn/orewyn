@@ -30,6 +30,7 @@ impl Worlds {
         q.sounds.clear();
         q.data = plugin_data::Waiting::default();
         q.op_seq.clear();
+        q.saving.clear();
         // By sender, then in the order that sender asked, whatever thread ran first.
         let mut ops = std::mem::take(&mut q.ops);
         ops.sort_by(|a, b| a.0.cmp(&b.0));
@@ -51,9 +52,20 @@ impl Worlds {
                     players: 0,
                     handle,
                     copy,
+                    saved: false,
                 },
             );
         }
+    }
+
+    /// Marks a loaded world as a saved one, which storage is written for.
+    pub(crate) fn mark_saved(&self, id: &str) {
+        if let Ok(mut d) = self.dir.write()
+            && let Some(row) = d.worlds.get_mut(id)
+        {
+            row.saved = true;
+        }
+        self.set_written(id, true);
     }
 
     /// Forgets the chunks of a world that unloads or resets.

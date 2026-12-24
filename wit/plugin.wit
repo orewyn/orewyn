@@ -330,6 +330,8 @@ world world-plugin {
   import host:advancements/tree@0.1.0;
   import host:registry/read@0.1.0;
   import host:templates/write@0.1.0;
+  import host:saved-worlds/manage@0.1.0;
+  import host:saved-worlds/delete@0.1.0;
   import host:storage/write@0.1.0;
   import host:database/query@0.1.0;
   import host:structures/query@0.1.0;

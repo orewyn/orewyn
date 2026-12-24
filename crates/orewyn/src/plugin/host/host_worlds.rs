@@ -1,6 +1,7 @@
-//! The host contracts that change worlds: `host:worlds/manage` and `host:templates/write`.
+//! The host contracts that change worlds: `host:worlds/manage`, `host:templates/write` and
+//! `host:saved-worlds`.
 
-use crate::kernel::{CopyRequest, Sender, Worlds};
+use crate::kernel::{CopyRequest, NewWorld, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
@@ -80,6 +81,40 @@ pub(crate) fn call(
             "save-template",
             [Value::Handle(w), Value::Str(id), Value::Str(path)],
         ) => done(worlds.save_template(by, *w, id, path)),
+        (
+            "host:saved-worlds/manage",
+            "create",
+            [
+                Value::Str(id),
+                Value::Str(spawn),
+                Value::Str(generator),
+                Value::Str(seed),
+            ],
+        ) => {
+            let new = NewWorld {
+                id: id.clone(),
+                spawn: parse_spawn(spawn)?,
+                generator: given(generator),
+                seed: orewyn_shared::world::seed_from_text(seed),
+            };
+            worlds
+                .create_saved(by, new)
+                .map(Value::Handle)
+                .map_err(failed)
+        }
+        ("host:saved-worlds/manage", "load", [Value::Str(id)]) => {
+            worlds.load_saved(by, id).map(Value::Handle).map_err(failed)
+        }
+        ("host:saved-worlds/manage", "copy", [Value::Str(source), Value::Str(target)]) => {
+            done(worlds.copy_saved(by, source, target))
+        }
+        ("host:saved-worlds/manage", "all", []) => worlds
+            .saved_worlds()
+            .map(|ids| Value::Str(ids.join("\n")))
+            .map_err(failed),
+        ("host:saved-worlds/delete", "delete-world", [Value::Str(id)]) => {
+            done(worlds.delete_saved(by, id))
+        }
         (_, f, _) => Err(bad(f)),
     }
 }
