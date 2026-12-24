@@ -35,7 +35,8 @@ impl Queue {
 }
 
 impl State {
-    /// Runs the ticks of the chunks that are within the simulation distance of a player.
+    /// Runs the ticks of the chunks that are within the simulation distance of a player, or
+    /// that a ticket keeps ticking.
     pub(crate) fn tick_blocks(&mut self) {
         // Frozen by a test: the clock of blocks stands still (`Pace::freeze_block_ticks`).
         if !self.stats.pace().take_block_tick() {
@@ -61,6 +62,13 @@ impl State {
                     active.extend(side(at.z).map(|z| ChunkPos { x, z }));
                 }
             }
+            // Tickets make the two differ: their outer ring gets no random ticks.
+            let mut random = None;
+            if !chunks.kept.is_empty() {
+                let mut with_tickets = active.clone();
+                chunks.kept.ticking(&mut active, &mut with_tickets);
+                random = Some(with_tickets);
+            }
             if active.is_empty() {
                 continue;
             }
@@ -72,7 +80,11 @@ impl State {
                 watched,
                 deferred: &mut self.blocks.deferred,
             };
-            reactor.step(&active, speed.unsigned_abs());
+            reactor.step(
+                &active,
+                random.as_ref().unwrap_or(&active),
+                speed.unsigned_abs(),
+            );
         }
         let pushes: Vec<_> = self
             .blocks
@@ -87,12 +99,18 @@ impl State {
 }
 
 impl Reactor<'_> {
-    /// One tick of the blocks of the `active` chunks, in vanilla's order.
-    pub(crate) fn step(&mut self, active: &BTreeSet<ChunkPos>, random_tick_speed: u32) {
+    /// One tick of the blocks of the `active` chunks, in vanilla's order; random ticks only
+    /// in the `random` ones.
+    pub(crate) fn step(
+        &mut self,
+        active: &BTreeSet<ChunkPos>,
+        random: &BTreeSet<ChunkPos>,
+        random_tick_speed: u32,
+    ) {
         self.editor.chunks.live.pistons.in_tick = true;
         self.scheduled(Queue::Blocks, active);
         self.scheduled(Queue::Fluids, active);
-        self.random(active, random_tick_speed);
+        self.random(random, random_tick_speed);
         self.editor.run_block_events(active);
         self.editor.step_falls(active);
         self.editor.tick_moving(active);
