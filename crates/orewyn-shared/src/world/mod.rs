@@ -30,6 +30,7 @@ pub mod item_stacks;
 mod light;
 pub mod loot;
 mod minecart;
+pub mod mobs;
 pub mod palette;
 pub mod paths;
 pub mod physics;

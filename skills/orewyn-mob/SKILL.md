@@ -1,0 +1,60 @@
+---
+name: orewyn-mob
+description: Use when an orewyn plugin makes a mob of its own: an entity that walks, finds its way, sees players and chooses what to do with goals or a brain, through orewyn::mobs.
+---
+Preview: this API changes before 0.7.3.
+
+# Make a mob
+
+A mob is an entity that the plugin spawned and runs. It looks like a vanilla type that walks. Guide: [docs/guides/sdk/mobs.md](../../docs/guides/sdk/mobs.md).
+
+Start from the template: `cargo orewyn new my-mob --template mob`. Its `src/worm.rs` is the mob, `src/lib.rs` runs all of them.
+
+## Steps
+
+1. Ask for the permissions, and declare a query: a system runs only for a plugin that has one.
+
+```toml manifest
+[[plugin]]
+id = "acme:herd"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:entities/read",
+    "host:entities/write",
+    "host:paths/find",
+    "host:players/read",
+    "host:worlds/read",
+]
+
+[plugin.queries.players]
+read = ["host:player/profile"]
+```
+
+2. Spawn with `ctx.spawn_entity`, and keep your number for each mob.
+3. Every tick, read each mob with `ctx.entity` and send all drives in one `ctx.drive_mobs`.
+4. Every few ticks, ask `ctx.sense` and `ctx.find_paths` once for all mobs, spread over ticks by number.
+5. Follow a path with `orewyn::mobs::Walk`: `steer(position, width, speed)` gives the yaw and the `Drive`, `None` at the end.
+6. Choose with `orewyn::mobs::goals::GoalSelector` or `orewyn::mobs::brain::Brain`; seed `orewyn::mobs::TickRandom` for each mob.
+
+```rust,ignore
+// skills/orewyn-mob/examples/herd/src/lib.rs
+let step = pig
+    .walk
+    .as_mut()
+    .and_then(|w| w.steer(state.position, WIDTH, SPEED));
+```
+
+## Traps
+
+- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either.
+- A new entity is there from the next tick.
+- Do not teleport a mob to walk it: it would pass through walls.
+- Your mobs are outside vanilla's spawn cycle. Despawn them yourself: sense with `follow_range` 128 and remove a mob with no `players`.
+- Mobs kept in memory stand still after a reload unless you keep their numbers (`orewyn-reload`).
+
+## Does not cover
+
+Events, decisions and components: `orewyn-extension`. Tests: `orewyn-testing`.
