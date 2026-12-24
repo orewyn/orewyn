@@ -18,8 +18,9 @@ use super::command::{PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
-use super::damage::{PlayerAttack, PlayerDamage};
+use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
+use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -36,6 +37,7 @@ use super::recipe::RecipeLoad;
 use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
+use super::use_item::{PlayerIgnite, PlayerUseBucket};
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]
@@ -54,6 +56,8 @@ pub enum Raised {
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.
     PlayerAttack(PlayerAttack),
+    /// `orewyn:player/interact-entity`.
+    PlayerInteractEntity(PlayerInteractEntity),
     /// `orewyn:player/damage`.
     PlayerDamage(PlayerDamage),
     /// A step of digging a block.
@@ -128,6 +132,10 @@ pub enum Raised {
     PlayerTeleport(PlayerTeleport),
     /// `orewyn:player/game-mode`.
     PlayerGameMode(PlayerGameMode),
+    /// `orewyn:player/use-bucket`.
+    PlayerUseBucket(PlayerUseBucket),
+    /// `orewyn:player/ignite`.
+    PlayerIgnite(PlayerIgnite),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.

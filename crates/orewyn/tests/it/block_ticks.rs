@@ -38,6 +38,8 @@ fn ticking() -> Arc<Ticking> {
     })
 }
 
+impl orewyn_shared::world::behaviour::Grows for Ticking {}
+
 impl BlockBehaviour for Ticking {
     fn claims(&self, block: &str) -> bool {
         matches!(block, "minecraft:sponge" | "minecraft:netherrack")

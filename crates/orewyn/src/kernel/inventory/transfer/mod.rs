@@ -27,7 +27,7 @@ use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 pub(crate) use hopper::Hoppers;
 pub(crate) use jukebox::Playing;
-pub(crate) use sim::{contents, disable, fill, tick as tick_simulated};
+pub(crate) use sim::{contents, disable, fill, shelve, tick as tick_simulated};
 
 /// Keeps the random source of a dispensed item apart from those of ticks.
 const USE: u64 = 0xD15F;
@@ -178,8 +178,10 @@ pub(crate) trait Store {
     fn container(&mut self, pos: Pos, skip: Option<u64>) -> Option<(Kind, Vec<Place>)> {
         let chunks = self.chunks()?;
         let block = resolve(chunks.registry()?, |at| chunks.state(at), pos)
-            // A campfire has places but is no container.
-            .filter(|found| found.0 != Kind::Campfire && found.0.entity().is_some());
+            // A campfire has places and a lectern a book, but neither is a container.
+            .filter(|found| {
+                !matches!(found.0, Kind::Campfire | Kind::Lectern) && found.0.entity().is_some()
+            });
         if let Some((kind, at)) = block {
             return Some((kind, at.into_iter().map(Place::Block).collect()));
         }

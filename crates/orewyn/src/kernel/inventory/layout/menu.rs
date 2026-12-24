@@ -34,6 +34,7 @@ pub(crate) fn menu(open: &Open) -> (&'static str, Text) {
         Kind::Smithing => ("smithing", "Upgrade Gear"),
         Kind::Brewing => ("brewing_stand", "Brewing Stand"),
         Kind::Beacon => ("beacon", "Beacon"),
+        Kind::Lectern => ("lectern", "Lectern"),
         // No screen opens for a campfire.
         // Blocks without a screen never ask for one.
         Kind::Campfire

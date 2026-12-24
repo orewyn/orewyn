@@ -33,6 +33,7 @@ mod custom;
 mod damage;
 mod decisions;
 mod dialog;
+mod hit;
 mod interaction;
 mod item;
 mod lightning;
@@ -46,6 +47,7 @@ mod recipe;
 mod resource_pack;
 mod rest;
 mod status;
+mod use_item;
 mod world_events;
 
 #[cfg(test)]
@@ -72,9 +74,10 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
-pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
+pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
+pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
@@ -96,6 +99,7 @@ pub use resource_pack::{PackState, PlayerResourcePack};
 pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
+pub use use_item::{PlayerIgnite, PlayerUseBucket};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind};
 
 /// A decision on one field of one event.

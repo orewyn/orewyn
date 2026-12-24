@@ -5,7 +5,7 @@ use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 
-fn parse_spawn(text: &str) -> Result<Option<(f64, f64, f64)>, ContractError> {
+pub(crate) fn parse_spawn(text: &str) -> Result<Option<(f64, f64, f64)>, ContractError> {
     if text.trim().is_empty() {
         return Ok(None);
     }
@@ -70,6 +70,11 @@ pub(crate) fn call(
             let at = parse_spawn(position)?.ok_or_else(|| failed("a position is `x y z`"))?;
             done(worlds.move_player(by, *p, *w, Some(at)))
         }
+        (
+            "host:worlds/manage",
+            f @ ("keep-chunk" | "release-chunk"),
+            [Value::Handle(w), Value::S32(x), Value::S32(z)],
+        ) => done(worlds.chunk_ticket(by, *w, [*x, *z], f == "keep-chunk")),
         (
             "host:templates/write",
             "save-template",

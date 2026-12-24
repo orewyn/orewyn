@@ -85,19 +85,11 @@ pub fn call(
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
         }
-        ("host:progress/read" | "host:progress/write", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_progress::call(worlds, &by, contract, f, *p, rest)
+        (_, f, [Value::Handle(p), rest @ ..]) if of_a_player(contract) => {
+            player(worlds, &by, contract, f, *p, rest)
         }
-        (
-            "host:players/message" | "host:players/state" | "host:players/change",
-            f,
-            [Value::Handle(p), rest @ ..],
-        ) => crate::plugin::host::host_players::call(worlds, &by, contract, f, *p, rest),
         ("host:bus/send", f, args) => host_queued::bus(worlds, &by, f, args),
         ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
-        ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
-        }
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
         }
@@ -115,6 +107,9 @@ pub fn call(
         }
         ("host:blocks/write", "set-block-entities", [Value::Handle(w), Value::Bytes(b)]) => {
             crate::plugin::host::host_blocks::write_entities(worlds, &by, *w, b)
+        }
+        ("host:blocks/write", f, [Value::Handle(w), rest @ ..]) => {
+            crate::plugin::host::host_causes::call(worlds, &by, f, *w, rest)
         }
         ("host:blocks/write", "wake", []) => {
             worlds.wake_later(&by).map(|()| Value::Unit).map_err(failed)
@@ -144,6 +139,31 @@ pub fn call(
         }
         (_, f, _) => Err(bad(f)),
     }
+}
+
+/// Whether every function of the contract names a player first.
+fn of_a_player(contract: &str) -> bool {
+    ["host:players/", "host:progress/", "host:clients/"]
+        .iter()
+        .any(|family| contract.starts_with(family))
+}
+
+/// The contracts about one player, who is the first argument.
+fn player(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    player: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    use crate::plugin::host::{host_clients, host_players, host_progress};
+    let call = match contract {
+        "host:progress/read" | "host:progress/write" => host_progress::call,
+        "host:clients/read" | "host:clients/manage" => host_clients::call,
+        _ => host_players::call,
+    };
+    call(worlds, by, contract, function, player, rest)
 }
 
 /// Whether a call of `host:display/write` names no player first.

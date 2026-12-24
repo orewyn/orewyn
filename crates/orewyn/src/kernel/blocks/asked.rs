@@ -1,11 +1,12 @@
-//! What plugins decide about the blocks that players break and place: `orewyn:player/break-block`
-//! and `place-block`
+//! What plugins decide about the blocks that players break, place, pour and light:
+//! `orewyn:player/break-block`, `place-block`, `use-bucket` and `ignite`
 //! ([ADR i0511](../../../../../docs/adr/i0511-break-and-place-events-hold-the-act-back.md)).
 //! What no plugin watches happens at once. What one watches changes nothing until the event is
 //! applied, so a cancel has nothing to undo but what the client did on its own.
 
 mod apply;
 mod hold;
+mod using;
 
 use std::collections::BTreeMap;
 
@@ -15,6 +16,8 @@ use crate::model::item::ItemStack;
 
 use crate::kernel::events::wire::BuildAct;
 use crate::kernel::store::EntityId;
+
+pub(super) use using::{Source, USE_BUCKET, Using};
 
 pub(crate) const BREAK_BLOCK: &str = "orewyn:player/break-block";
 pub(crate) const PLACE_BLOCK: &str = "orewyn:player/place-block";
@@ -50,6 +53,7 @@ enum Intent {
         experience: u32,
     },
     Place(Placing),
+    Use(Box<Using>),
 }
 
 /// One thing that waits.

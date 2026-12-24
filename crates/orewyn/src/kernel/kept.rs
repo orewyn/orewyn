@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::ChunkPos;
 
 use crate::kernel::tick::State;
+use crate::kernel::worlds::Op;
 use crate::model::Section;
 use crate::model::tickets::{Ticket, TicketKind};
 
@@ -85,4 +86,50 @@ impl State {
 fn section(chunk: ChunkPos) -> Section {
     let block = |c: i32| f64::from(c) * 16.0;
     Section::of_block(block(chunk.x), block(chunk.z))
+}
+
+impl State {
+    /// Applies what a plugin asked about one chunk.
+    pub(crate) fn apply_chunk_ticket(&mut self, op: Op) {
+        let Op::ChunkTicket {
+            plugin,
+            world,
+            chunk,
+            keep,
+        } = op
+        else {
+            return;
+        };
+        if keep && !(self.plugin_runs(&plugin) && self.chunks.contains_key(&world)) {
+            return;
+        }
+        if !self
+            .worlds
+            .book_chunk_ticket(plugin, world.clone(), chunk, keep)
+        {
+            return;
+        }
+        let Some(chunks) = self.chunks.get_mut(&world) else {
+            return;
+        };
+        let kind = TicketKind::Plugin;
+        if keep {
+            chunks.keep(Ticket {
+                kind,
+                chunk,
+                ticks_left: 0,
+            });
+        } else {
+            chunks.release(chunk, kind);
+        }
+    }
+
+    /// Lets go of every chunk of a plugin that stops running.
+    pub(crate) fn drop_chunk_tickets_of(&mut self, plugin: &str) {
+        for (world, chunk) in self.worlds.drop_chunk_tickets(|p, _| p == plugin) {
+            if let Some(chunks) = self.chunks.get_mut(&world) {
+                chunks.release(chunk, TicketKind::Plugin);
+            }
+        }
+    }
 }

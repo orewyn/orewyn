@@ -21,6 +21,7 @@ pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::lightning_call::{LightningCall, LightningCause};
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};
+pub use super::target_call::{HitTarget, TargetEntity};
 
 /// The value of a field.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -148,8 +149,8 @@ pub struct ClientEvent {
     /// For `orewyn:player/command`: the declaration of a plugin that the line
     /// matched; `None` for a built-in command and for other events.
     pub command: Option<CommandCall>,
-    /// For `orewyn:player/attack`: who is hit.
-    pub target: Option<Handle>,
+    /// For `orewyn:player/attack` and `interact-entity`: what is hit or used.
+    pub target: Option<HitTarget>,
 }
 
 /// What an event is about.

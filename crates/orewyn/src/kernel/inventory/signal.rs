@@ -62,6 +62,13 @@ impl WorldChunks {
             let song = items.first().and_then(|(_, s)| s.kind.song);
             return Some(song.map_or(0, |song| song.output));
         }
+        if kind == Kind::Lectern {
+            let nbt = self.block_entity(pos).unwrap_or_default();
+            return Some(super::lectern::signal(
+                &format.read(&data.table, nbt),
+                &**format,
+            ));
+        }
         if kind == Kind::Bookshelf {
             let nbt = self.block_entity(pos);
             return Some(nbt.map_or(0, |nbt| format.last_slot(nbt)));

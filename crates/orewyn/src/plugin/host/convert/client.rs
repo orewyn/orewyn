@@ -3,10 +3,12 @@
 
 mod command;
 mod screen;
+mod target;
 
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
+use target::target_to_wit;
 
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
@@ -114,7 +116,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
-        // Not events, the attack (`client_to_wit` names its target) and the release.
+        // Not events, what names a target (`client_to_wit` does) and the release.
         ClientAction::Confirmed(_)
         | ClientAction::RequestStatistics
         | ClientAction::Respawn
@@ -223,10 +225,18 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
         seq: c.seq,
         action: match &c.action {
             ClientAction::Command(line) => command(line, c.command.as_ref()),
-            // The kernel raises an attack only at a player that it can name.
-            ClientAction::Attack { .. } => c.target.map_or(pe::ClientAction::Swing, |t| {
-                pe::ClientAction::Attack(handle_to_wit(t))
+            // What the kernel cannot name, such as an entity that just went, is only a swing.
+            ClientAction::Attack { .. } => c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {
+                pe::ClientAction::Attack(target_to_wit(t))
             }),
+            ClientAction::UseEntity { hand: used, .. } => {
+                c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {
+                    pe::ClientAction::InteractEntity(pe::EntityUse {
+                        target: target_to_wit(t),
+                        hand: hand(*used),
+                    })
+                })
+            }
             other => action(other),
         },
     }

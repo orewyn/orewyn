@@ -95,6 +95,16 @@ pub(crate) fn fill(
     }
 }
 
+/// Puts a book on a lectern, which is no container for `fill`.
+pub(crate) fn shelve(
+    chunks: &mut WorldChunks,
+    changed: &mut Changed,
+    pos: Pos,
+    data: &ContainerData,
+) {
+    Simulated { chunks, changed }.write_block(pos, Kind::Lectern, data);
+}
+
 /// Disables slots of the crafter at `pos`, as the set-up of a recorded case does.
 pub(crate) fn disable(chunks: &mut WorldChunks, changed: &mut Changed, pos: Pos, slots: u16) {
     let mut store = Simulated { chunks, changed };
