@@ -1,0 +1,47 @@
+//! A build without the Java protocol holds no player.
+
+#![allow(
+    clippy::unused_self,
+    clippy::unused_async,
+    clippy::unused_async_trait_impl,
+    clippy::unnecessary_wraps,
+    reason = "the signatures of `front`"
+)]
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+
+use tokio::task::JoinHandle;
+use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
+
+use crate::config::Config;
+use crate::instance::cluster::protocol::GameView;
+use crate::model::EdgeLink;
+
+pub(super) struct Front {
+    pub(super) players: CancellationToken,
+    pub(super) connections: TaskTracker,
+}
+
+impl Front {
+    pub(super) fn prepare(_: &Config) -> anyhow::Result<Self> {
+        anyhow::bail!("this build runs game instances only: set `mode = \"game\"`")
+    }
+
+    pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
+        anyhow::bail!("no Java protocol in this build")
+    }
+
+    pub(super) fn game(self: &Arc<Self>, _: EdgeLink, _: bool) -> GameEdge {
+        GameEdge
+    }
+}
+
+pub(super) struct GameEdge;
+
+impl GameEdge {
+    pub(super) fn view(&mut self, _: GameView) -> anyhow::Result<()> {
+        Ok(())
+    }
+}

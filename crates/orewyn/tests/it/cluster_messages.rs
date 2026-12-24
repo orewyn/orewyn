@@ -20,7 +20,10 @@ use crate::common;
 pub(crate) const WAIT: Duration = Duration::from_secs(30);
 
 /// A game instance and a proxy that has linked it.
-async fn cluster(dir: &std::path::Path) -> (Instance, Proxy, EdgeLink) {
+pub(crate) async fn cluster(
+    dir: &std::path::Path,
+    game_extra: &str,
+) -> (Instance, Proxy, EdgeLink) {
     certs::create_ca(dir).unwrap();
     for (instance, role) in [("proxy-1", Role::Proxy), ("game-1", Role::Game)] {
         let name: InstanceName = instance.parse().unwrap();
@@ -29,7 +32,7 @@ async fn cluster(dir: &std::path::Path) -> (Instance, Proxy, EdgeLink) {
     let certificates = dir.display();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let config = Config::from_toml(&format!(
-        "data-dir = {data:?}\nmode = \"game\"\n[cluster]\nname = \"game-1\"\n\
+        "data-dir = {data:?}\n{game_extra}mode = \"game\"\n[cluster]\nname = \"game-1\"\n\
          certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
          [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n"
     ))
@@ -40,12 +43,13 @@ async fn cluster(dir: &std::path::Path) -> (Instance, Proxy, EdgeLink) {
         .unwrap();
     let proxy = Proxy::start(
         &Config::from_toml(&format!(
-            "mode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
+            "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\nmode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
              [cluster.games]\ngame-1 = \"{}\"\n",
             game.local_addr(),
         ))
         .unwrap(),
     )
+    .await
     .unwrap();
     let mut linked = proxy.linked();
     tokio::time::timeout(WAIT, linked.wait_for(|games| !games.is_empty()))
@@ -118,7 +122,7 @@ fn says(command: &PlayerCommand, words: &str) -> bool {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_player_of_a_proxy_plays_on_a_game_instance() {
     let dir = tempfile::tempdir().unwrap();
-    let (game, proxy, edge) = cluster(dir.path()).await;
+    let (game, proxy, edge) = cluster(dir.path(), "").await;
     let status = edge
         .status(StatusRequest {
             connection: connection(),

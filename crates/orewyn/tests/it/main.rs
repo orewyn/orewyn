@@ -25,6 +25,7 @@ mod cluster_certs;
 mod cluster_identity;
 mod cluster_messages;
 mod cluster_modes;
+mod cluster_play;
 mod command_feedback;
 mod commands;
 mod commands_block_data;

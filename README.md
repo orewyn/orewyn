@@ -85,7 +85,7 @@ Offline mode (`online-mode = false`) skips the Mojang session check. Use it only
 ## Chat and commands
 
 Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
-To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md).
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md). orewyn's own proxy takes players to one game instance so far ([clusters](docs/guides/clusters.md)).
 
 ## Plugins
 

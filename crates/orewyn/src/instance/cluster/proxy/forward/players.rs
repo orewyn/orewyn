@@ -7,7 +7,10 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc, oneshot};
 use tokio::task::{AbortHandle, JoinSet};
 use uuid::Uuid;
 
+use self::share::{Loaded, Shared};
 use crate::model::{LoginDecision, PlayerCommand, StatusDecision};
+
+mod share;
 
 /// The bytes of commands that wait for one player's connection. A client that
 /// falls further behind is dropped, so it holds up no other player.
@@ -25,6 +28,8 @@ pub(super) struct Stay {
     pub(super) to_edge: mpsc::Sender<Queued>,
     pub(super) budget: Arc<Semaphore>,
     pub(super) task: AbortHandle,
+    /// What the client has loaded.
+    pub(super) loaded: Loaded,
 }
 
 /// What the writing and the reading half share.
@@ -37,6 +42,7 @@ pub(super) struct State {
     pub(super) statuses: BTreeMap<u64, oneshot::Sender<StatusDecision>>,
     /// The tasks that hand each player their commands.
     pub(super) handing: JoinSet<()>,
+    shared: Shared,
 }
 
 impl State {
@@ -63,10 +69,16 @@ pub(super) fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
 
 /// Queues one command for a player. `false` when their connection is too far
 /// behind: the stay is over and the game instance must be told.
-pub(super) fn queue(state: &mut State, session: u64, command: PlayerCommand, size: usize) -> bool {
-    let Some(stay) = state.stays.get(&session) else {
+pub(super) fn queue(
+    state: &mut State,
+    session: u64,
+    mut command: PlayerCommand,
+    size: usize,
+) -> bool {
+    let Some(stay) = state.stays.get_mut(&session) else {
         return true;
     };
+    state.shared.keep(&mut stay.loaded, &mut command);
     let cost = u32::try_from(size).unwrap_or(u32::MAX);
     let share = Arc::clone(&stay.budget).try_acquire_many_owned(cost);
     // A closed queue means that the connection is gone, and its leave follows.
