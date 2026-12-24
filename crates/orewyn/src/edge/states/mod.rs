@@ -25,6 +25,7 @@ pub(crate) mod display;
 mod effects;
 mod entity;
 mod explosion;
+pub(crate) mod fakes;
 mod gestures;
 pub(crate) mod handshake;
 mod idle;
