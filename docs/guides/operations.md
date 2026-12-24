@@ -37,7 +37,7 @@ enabled = true
 # port = 9225
 ```
 
-`curl http://127.0.0.1:9225/metrics` gives the [metrics](../reference/metrics.md) in the Prometheus text format. A Prometheus job needs only the target `127.0.0.1:9225`. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks.
+`curl http://127.0.0.1:9225/metrics` gives the [metrics](../reference/metrics.md) in the Prometheus text format. A Prometheus job needs only the target `127.0.0.1:9225`. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks. The endpoint answers at most 16 connections at once, at most 4 from one address (an IPv6 `/64` is one address), and closes the others.
 
 `--metrics-out <file>` writes the same source as one JSON line each second; the benchmark tool uses it. A build with `--features metrics` also counts packets, bytes and allocations.
 
