@@ -185,6 +185,9 @@ impl WorldChunks {
                     let new = job.center.status < Status::Light && chunk.status == Status::Full;
                     if new {
                         self.newborn.insert(job.pos);
+                        if self.providers.generator.is_some() {
+                            self.generated.insert(job.pos);
+                        }
                     }
                     e.chunk = Some(Arc::new(chunk));
                     e.version += 1;

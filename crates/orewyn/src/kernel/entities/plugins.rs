@@ -56,6 +56,7 @@ impl State {
                 number,
                 position: e.position,
             }),
+            chunk: None,
         });
     }
 

@@ -96,6 +96,28 @@ mod calls {
             Ok(manage::reset(world.to_wit())?)
         }
 
+        /// Keeps a chunk, by its chunk coordinates, loaded and ticking with no
+        /// player near it, from the end of the tick. The ticket is not saved, and
+        /// goes when the plugin is turned off or the world unloads. A plugin holds
+        /// at most 256. Needs `host:worlds/manage`.
+        ///
+        /// # Errors
+        ///
+        /// When the world is gone, or the plugin holds as many chunks as it may.
+        pub fn keep_chunk(&mut self, world: WorldHandle, [x, z]: [i32; 2]) -> Result<(), Error> {
+            Ok(manage::keep_chunk(world.to_wit(), x, z)?)
+        }
+
+        /// Lets go of a chunk that [`Ctx::keep_chunk`] holds, at the end of the tick.
+        /// Needs `host:worlds/manage`.
+        ///
+        /// # Errors
+        ///
+        /// When the world is gone.
+        pub fn release_chunk(&mut self, world: WorldHandle, [x, z]: [i32; 2]) -> Result<(), Error> {
+            Ok(manage::release_chunk(world.to_wit(), x, z)?)
+        }
+
         /// Saves a copy as a new template at the relative `path`, which holds nothing, at the
         /// end of the tick. It has the format of the copy's template: a folder for Anvil, a
         /// file for Polar. Needs `host:templates/write`.

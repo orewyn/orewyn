@@ -11,6 +11,7 @@ use super::Providers;
 use super::settings::Settings;
 use super::world::{Report, WorldChunks};
 use crate::kernel::tick::State;
+use crate::kernel::world_events;
 
 /// What changed in a tick, by world.
 pub(crate) type Reports = BTreeMap<String, Report>;
@@ -102,6 +103,7 @@ impl State {
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
                 self.worlds.publish_chunks(id, ready, &report.unloaded);
+                world_events::chunks(&self.slots, &mut self.pending_events, id, &report);
                 tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
                 reports.insert(id.clone(), report);
             }
