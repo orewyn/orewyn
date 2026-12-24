@@ -97,7 +97,11 @@ impl State {
             found,
             typed: at.typed.to_owned(),
         };
-        self.actions.completions.waiting.insert(player, waiting);
+        let players = &self.players;
+        let waiting_now = &mut self.actions.completions.waiting;
+        // A player who left takes no answer.
+        waiting_now.retain(|p, _| players.values().any(|here| here == p));
+        waiting_now.insert(player, waiting);
         let asked = CommandSuggest {
             ticket,
             line: line.strip_prefix('/').unwrap_or(line).to_owned(),
