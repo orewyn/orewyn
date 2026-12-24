@@ -229,8 +229,7 @@ async fn a_hoe_takes_the_roots_out_of_rooted_dirt() {
     let got = use_on(&mut ann, "iron_hoe").await;
     assert_blocks(&ann, &[(AT, state_of("dirt"))]);
     let roots = item("hanging_roots");
-    let dropped =
-        |s: &Seen| matches!(s, Seen::Dropped(Dropped::Item(_, stack)) if stack.item == roots);
+    let dropped = |s: &Seen| matches!(s, Seen::Dropped(Dropped::Item(_, i)) if i.item == roots);
     assert!(got.iter().any(dropped), "{got:?}");
     instance.shutdown().await;
 }
