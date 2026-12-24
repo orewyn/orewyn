@@ -308,6 +308,24 @@ sets = ["cancel"]
 [plugin.events."orewyn:block/explode"]
 sets = ["cancel"]
 
+[plugin.events."orewyn:block/burn"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/ignite"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/fade"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/form"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/decay"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:block/piston"]
+sets = ["cancel"]
+
 [plugin.events."orewyn:player/held-slot"]
 react = true
 

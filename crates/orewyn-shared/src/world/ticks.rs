@@ -123,6 +123,19 @@ pub enum Cause {
     Spread,
     /// A block grows, such as a crop or a tree: `orewyn:block/grow`.
     Grow,
+    /// Fire burns a block away or takes its place: `orewyn:block/burn`.
+    Burn,
+    /// A new fire appears in air: `orewyn:block/ignite`.
+    Ignite,
+    /// A block melts, dies or dries: `orewyn:block/fade`.
+    Fade,
+    /// Lava or concrete powder sets into a solid block: `orewyn:block/form`.
+    Form,
+    /// Leaves decay away from logs: `orewyn:block/decay`.
+    Decay,
+    /// A piston moves: `orewyn:block/piston`. The number and the parameter of the block event
+    /// that moves it.
+    Piston(u8, u8),
     /// An explosion takes a block: `orewyn:block/explode`. With a radius, the block's loot
     /// decays by it, as under vanilla's `*_explosion_drop_decay` rules.
     Explosion(Option<u8>),

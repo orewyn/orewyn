@@ -51,7 +51,10 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 pub use advancement::{AdvancementLoad, AdvancementReward};
-pub use block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+pub use block::{
+    BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
+    BlockPiston, BlockSpread,
+};
 pub use change::{
     GameModeCause, PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, TeleportCause,

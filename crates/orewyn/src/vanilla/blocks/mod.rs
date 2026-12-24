@@ -219,6 +219,11 @@ impl BlockBehaviour for VanillaBlocks {
         self.data.sounds.place(state)
     }
 
+    fn forms(&self, old: u32, new: u32) -> bool {
+        let w = self.world(&Nowhere);
+        self.known(old) && self.known(new) && families::forms(&w, old, new)
+    }
+
     fn change_effect(&self, old: u32, new: u32) -> Option<Effect> {
         let w = self.world(&Nowhere);
         (self.known(old) && self.known(new))

@@ -12,6 +12,7 @@ use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::effects::Cue;
+use super::held_back::HeldBack;
 use super::neighbors::{Update, neighbours};
 use super::pistons::PistonState;
 use super::pistons::Push;
@@ -46,6 +47,7 @@ pub(crate) struct LiveState {
     pub(crate) day_time: u64,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
+    pub(crate) held: HeldBack,
 }
 
 impl Editor<'_> {

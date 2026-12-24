@@ -56,8 +56,7 @@ impl<'a> Editor<'a> {
         }
     }
 
-    /// Sets a block. With `updates`, its neighbours react as in vanilla. Returns false where
-    /// the position is not in a loaded chunk.
+    /// Sets a block; with `updates` neighbours react. False where no chunk is loaded.
     pub(crate) fn set(&mut self, pos: Pos, state: u32, updates: bool) -> bool {
         let flags = if updates { Flags::ALL } else { Flags::QUIET };
         self.change(pos, state, flags)
@@ -154,10 +153,13 @@ impl<'a> Editor<'a> {
         }
         let placed = self.on_place(pos, state);
         // A block that the placed one turns into another tells its neighbours as itself.
-        let replaced = placed.iter().any(|(at, _)| *at == pos);
+        let mut replaced = false;
         for (at, next) in placed {
-            self.hear(at, next, None);
-            self.change(at, next, flags);
+            if !self.holds_back(at, next) {
+                replaced |= at == pos;
+                self.hear(at, next, None);
+                self.change(at, next, flags);
+            }
         }
         if replaced {
             return true;

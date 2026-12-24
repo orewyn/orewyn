@@ -49,6 +49,20 @@ block_events!(
     /// `orewyn:block/explode`: an explosion takes the block at `to`; `from` is the block of
     /// its center and `state` is air.
     BlockExplode => "orewyn:block/explode",
+    /// `orewyn:block/burn`: fire burns the block at `to` away, or takes its place.
+    BlockBurn => "orewyn:block/burn",
+    /// `orewyn:block/ignite`: a new fire appears in the air at `to`, from fire, lava or an
+    /// explosion.
+    BlockIgnite => "orewyn:block/ignite",
+    /// `orewyn:block/fade`: a block melts, dies or dries, such as ice, coral or farmland.
+    BlockFade => "orewyn:block/fade",
+    /// `orewyn:block/form`: lava or concrete powder sets into a solid block.
+    BlockForm => "orewyn:block/form",
+    /// `orewyn:block/decay`: leaves decay away from logs.
+    BlockDecay => "orewyn:block/decay",
+    /// `orewyn:block/piston`: the piston at `from` moves. `to` is the farthest block along its
+    /// facing that the move fills or takes a block from, and `state` is the piston's.
+    BlockPiston => "orewyn:block/piston",
 );
 
 /// The typed event of a block change, by the name of its event.
@@ -61,6 +75,12 @@ pub(super) fn block(event: &str, c: &pe::BlockChange) -> Option<Raised> {
         BlockSpread::NAME => Raised::BlockSpread(BlockSpread { from, to, state }),
         BlockGrow::NAME => Raised::BlockGrow(BlockGrow { from, to, state }),
         BlockExplode::NAME => Raised::BlockExplode(BlockExplode { from, to, state }),
+        BlockBurn::NAME => Raised::BlockBurn(BlockBurn { from, to, state }),
+        BlockIgnite::NAME => Raised::BlockIgnite(BlockIgnite { from, to, state }),
+        BlockFade::NAME => Raised::BlockFade(BlockFade { from, to, state }),
+        BlockForm::NAME => Raised::BlockForm(BlockForm { from, to, state }),
+        BlockDecay::NAME => Raised::BlockDecay(BlockDecay { from, to, state }),
+        BlockPiston::NAME => Raised::BlockPiston(BlockPiston { from, to, state }),
         _ => return None,
     })
 }

@@ -247,5 +247,6 @@ mod watchdog;
 mod wind_and_fireworks;
 mod witgen;
 mod world_border;
+mod world_changes;
 mod world_settings;
 mod world_settings_ticks;

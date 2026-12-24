@@ -45,7 +45,8 @@ mod wall;
 pub(crate) use plain::Plain;
 
 use crate::vanilla::blocks::family::Family;
-use crate::vanilla::worldgen::features::{State, StateRegistry};
+use crate::vanilla::blocks::level::World;
+use crate::vanilla::worldgen::features::{State, StateRegistry, flag};
 
 /// Java classes and their families. The first class that a block is of wins, so a more specific
 /// class stands before its base. A block of none of them is plain.
@@ -177,4 +178,12 @@ impl ByState {
         let row = *self.0.get(state as usize)?;
         TABLE.get(usize::from(row)).copied()
     }
+}
+
+/// Whether a neighbour update that turns `old` into `new` forms a block: lava that meets water
+/// or blue ice, and concrete powder that meets water.
+pub(crate) fn forms(w: &World<'_>, old: State, new: State) -> bool {
+    let lava = w.name(old) == "minecraft:lava" && !w.same_block(old, new);
+    let powder = w.name(old).strip_suffix("_powder");
+    (lava && !w.flag(new, flag::AIR)) || powder == Some(w.name(new))
 }

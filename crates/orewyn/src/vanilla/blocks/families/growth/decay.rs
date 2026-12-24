@@ -1,7 +1,7 @@
 //! Leaves decay away from logs, and ice and snow melt near light.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
-use orewyn_shared::world::ticks::Reaction;
+use orewyn_shared::world::ticks::{Cause, Reaction};
 
 use super::{Cx, Dice, Growth, set};
 use crate::vanilla::blocks::level::World;
@@ -33,7 +33,10 @@ impl Growth for Leaves {
 
     fn random(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
         // ponytail: vanilla drops the loot of the leaves. Upgrade path: list removed blocks of ticks.
-        set(vec![(cx.pos, cx.w.data.air)])
+        Reaction {
+            changes: vec![cx.change(Cause::Decay, vec![(cx.pos, cx.w.data.air)])],
+            ..Reaction::default()
+        }
     }
 
     fn wants_tick(&self, cx: Cx<'_>) -> Option<u32> {
@@ -53,7 +56,7 @@ impl Growth for Leaves {
 fn water(cx: Cx<'_>) -> Reaction {
     // ponytail: in the Nether vanilla's ice leaves air; a provider does not know its dimension.
     // Upgrade path: the environment attribute `water_evaporates` in `BlockView`.
-    set(vec![(cx.pos, cx.default_of("minecraft:water"))])
+    cx.fade(cx.default_of("minecraft:water"))
 }
 
 pub(crate) struct Ice;
@@ -74,7 +77,7 @@ pub(crate) struct Snow;
 impl Growth for Snow {
     fn random(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
         if cx.block_light(cx.pos) > 11 {
-            set(vec![(cx.pos, cx.w.data.air)])
+            cx.fade(cx.w.data.air)
         } else {
             Reaction::default()
         }

@@ -15,11 +15,17 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The events of the changes that blocks make by themselves.
-const EVENTS: [(Cause, &str); 4] = [
+const EVENTS: [(Cause, &str); 10] = [
     (Cause::Flow, "orewyn:block/flow"),
     (Cause::Spread, "orewyn:block/spread"),
     (Cause::Grow, "orewyn:block/grow"),
     (Cause::Explosion(None), "orewyn:block/explode"),
+    (Cause::Burn, "orewyn:block/burn"),
+    (Cause::Ignite, "orewyn:block/ignite"),
+    (Cause::Fade, "orewyn:block/fade"),
+    (Cause::Form, "orewyn:block/form"),
+    (Cause::Decay, "orewyn:block/decay"),
+    (Cause::Piston(0, 0), "orewyn:block/piston"),
 ];
 
 const fn index(cause: Cause) -> usize {
@@ -28,12 +34,18 @@ const fn index(cause: Cause) -> usize {
         Cause::Spread => 1,
         Cause::Grow => 2,
         Cause::Explosion(_) => 3,
+        Cause::Burn => 4,
+        Cause::Ignite => 5,
+        Cause::Fade => 6,
+        Cause::Form => 7,
+        Cause::Decay => 8,
+        Cause::Piston(..) => 9,
     }
 }
 
 /// Which causes have a plugin that watches their event.
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Watched([bool; 4]);
+pub(crate) struct Watched([bool; 10]);
 
 impl Watched {
     pub(crate) fn watches(self, cause: Cause) -> bool {
@@ -118,7 +130,7 @@ impl Reactor<'_> {
 impl Editor<'_> {
     /// Sets one block of a change. Fire that burns TNT primes it.
     fn apply(&mut self, cause: Cause, pos: Pos, state: u32) {
-        let burnt = cause == Cause::Spread
+        let burnt = cause == Cause::Burn
             && self.chunks.state(pos).is_some_and(|s| {
                 let provider = self.chunks.behaviour(s);
                 provider.is_some_and(|b| b.is_explosive(s))
@@ -154,6 +166,16 @@ impl State {
 
     /// The events of the changes that the last tick held back.
     pub(crate) fn block_events(&mut self) -> Vec<New> {
+        let watched = self.watched_changes();
+        for (world, chunks) in &mut self.chunks {
+            chunks.live.held.watched = watched;
+            let held = std::mem::take(&mut chunks.live.held.changes);
+            let deferred = held.into_iter().map(|change| Deferred {
+                world: world.clone(),
+                change,
+            });
+            self.blocks.deferred.extend(deferred);
+        }
         std::mem::take(&mut self.blocks.deferred)
             .into_iter()
             .filter_map(|d| {
@@ -177,11 +199,24 @@ impl State {
     ) -> Result<(), String> {
         let chunks = self.chunks.get_mut(world).ok_or("the world is gone")?;
         let &(to, _) = change.blocks.first().ok_or("an empty change")?;
-        if chunks.state(to) != Some(change.was) {
+        // A piston's event names how far it reaches; what must be unchanged is the piston.
+        let at = match change.cause {
+            Cause::Piston(..) => change.from,
+            _ => to,
+        };
+        if chunks.state(at) != Some(change.was) {
             return Err("the block changed before the event was decided".to_owned());
         }
         if matches!(change.cause, Cause::Explosion(_)) {
             self.blow_block(world, to, change.cause, change.owner);
+            return Ok(());
+        }
+        if let Cause::Piston(id, param) = change.cause {
+            let block = chunks.block_of(change.was);
+            chunks
+                .live
+                .pistons
+                .approve((change.from, block, id, param), to);
             return Ok(());
         }
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();

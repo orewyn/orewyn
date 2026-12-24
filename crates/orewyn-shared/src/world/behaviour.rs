@@ -69,9 +69,8 @@ pub trait BlockBehaviour: Send + Sync {
         Vec::new()
     }
 
-    /// Vanilla's `onPlace` and the scheduling that follows a neighbour change: called for a
-    /// block that was set, or told that a neighbour changed. A block that wants a scheduled
-    /// tick returns its delay and priority; a tick that already waits is not added twice.
+    /// Vanilla's `onPlace` and scheduling after a block was set or told of a neighbour change:
+    /// the delay and priority of the tick that it wants. A waiting tick is not added twice.
     fn tick_after_update(
         &self,
         _view: &dyn BlockView,
@@ -92,14 +91,12 @@ pub trait BlockBehaviour: Send + Sync {
         Reaction::default()
     }
 
-    /// The fluid of a state, as fluid ticks name it, such as `minecraft:flowing_water`.
-    /// A waterlogged block holds `minecraft:water`.
+    /// The fluid of a state as fluid ticks name it, such as `minecraft:flowing_water`.
     fn fluid_of(&self, _state: u32) -> Option<&'static str> {
         None
     }
 
-    /// Like [`Self::tick_after_update`], for the fluid at `pos`: called for every state that
-    /// [`Self::fluid_of`] names.
+    /// Like [`Self::tick_after_update`], for every state that [`Self::fluid_of`] names.
     fn fluid_tick_after_update(
         &self,
         _view: &dyn BlockView,
@@ -120,9 +117,8 @@ pub trait BlockBehaviour: Send + Sync {
         Reaction::default()
     }
 
-    /// A player clicks a block of this provider, such as a door or a cauldron: vanilla's
-    /// `useItemOn` and `useWithoutItem`. Asked after containers open and before
-    /// [`Self::use_item`] and [`Self::place`]; not when the player sneaks with an item in hand.
+    /// A player clicks a block, such as a door (`useItemOn`, `useWithoutItem`). Asked after
+    /// containers and before [`Self::use_item`]; not when the player sneaks with an item.
     fn use_block(
         &self,
         _view: &dyn BlockView,
@@ -143,8 +139,7 @@ pub trait BlockBehaviour: Send + Sync {
         Used::NotMine
     }
 
-    /// A dispenser uses `item` on the block in front of it, as vanilla's dispense behaviours
-    /// do, such as a bucket of water.
+    /// A dispenser uses `item` on the block in front of it, such as a bucket of water.
     fn dispense(
         &self,
         _view: &dyn BlockView,
@@ -223,6 +218,11 @@ pub trait BlockBehaviour: Send + Sync {
     /// The place sound of a state.
     fn place_sound(&self, _state: u32) -> Option<Sound> {
         None
+    }
+
+    /// Whether a neighbour update that turns `old` into `new` forms a block (`block/form`).
+    fn forms(&self, _old: u32, _new: u32) -> bool {
+        false
     }
 
     /// What players hear of a click, tick or redstone change, not of placing or breaking.
