@@ -11,13 +11,14 @@ use crate::common;
 use common::clients::only;
 use common::inventory::wear_elytra;
 use common::movement::{PATIENCE, teleport};
-use common::traces::{Blocks, Course, Trace, names};
+use common::traces::{Blocks, Course, Trace, mob_names, names};
 use common::walking::{turns, walk_as_vanilla};
 use common::worlds::{join, seen};
 use orewyn::instance::{Instance, WorldProviders};
+use orewyn::kernel::walker;
 use orewyn::tools::testclient::Seen;
 use orewyn::vanilla::physics::VanillaPhysics;
-use orewyn_shared::world::physics::{Build, Mover, Physics};
+use orewyn_shared::world::physics::{Build, Drive, Keys, Mover, Physics};
 
 fn physics() -> VanillaPhysics {
     let report = concat!(
@@ -58,6 +59,47 @@ fn differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// What the keys of a tick make a mob's AI ask: the inputs at the case's speed.
+fn drive(keys: Keys, trace: &Trace) -> Drive {
+    let speed = trace.speed;
+    let axis = |plus: bool, minus: bool| f32::from(u8::from(plus)) - f32::from(u8::from(minus));
+    Drive {
+        side: speed * axis(keys.left, keys.right),
+        ahead: speed * axis(keys.forward, keys.back),
+        speed,
+        jump: keys.jump,
+        floats: trace.floats,
+    }
+}
+
+/// The first tick of a mob's course that the physics gets wrong.
+fn mob_differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
+    let trace = Trace::read(name);
+    assert_eq!(trace.steering.len(), trace.moves.len(), "{name}");
+    let blocks = Blocks::of(&trace);
+    let mut body = walker(trace.mob.as_deref().unwrap(), trace.start).unwrap();
+    for (tick, (steering, vanilla)) in trace.steering.iter().zip(&trace.moves).enumerate() {
+        body.yaw = steering.rot[0];
+        physics.live(&blocks, &mut body, drive(steering.keys, &trace));
+        let got = (body.pos, body.on_ground, body.wall);
+        let want = (vanilla.pos, vanilla.ground, vanilla.wall);
+        if got != want {
+            return Some(format!("{name} tick {tick}: {got:?} is not {want:?}"));
+        }
+    }
+    None
+}
+
+#[test]
+fn every_recorded_mob_course_is_walked_as_vanilla_walks_it() {
+    let physics = physics();
+    let wrong: Vec<String> = mob_names()
+        .iter()
+        .filter_map(|name| mob_differs(&physics, name))
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Walks a course on an instance that only has its own checks, and gives the

@@ -16,6 +16,11 @@ pub(crate) fn str_at<'a>(c: &'a NbtCompound, key: &str) -> Option<&'a str> {
     c.get(key).and_then(Nbt::as_str)
 }
 
+/// Whether the `id` of `c` is `id`, with or without its namespace.
+pub(crate) fn is_id(c: &NbtCompound, id: &str) -> bool {
+    str_at(c, "id").is_some_and(|found| ensure_namespaced(found) == id)
+}
+
 /// The number as an integer, whatever its tag.
 #[expect(
     clippy::cast_possible_truncation,
