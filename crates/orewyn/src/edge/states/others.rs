@@ -104,28 +104,12 @@ impl Others {
                         gestures::collect(io, item, taker.entity_id, amount).await?;
                     }
                 }
-                Tracked::Equipment { id, slots } => {
-                    if let Some(&(id, _)) = self.shown.get(&id) {
-                        gestures::equip(io, ctx, id, &slots).await?;
-                    }
-                }
-                Tracked::Swing { id, hand } => {
-                    if let Some(&(id, _)) = self.shown.get(&id) {
-                        gestures::swing(io, id, hand).await?;
-                    }
-                }
-                Tracked::Status { id, event } => {
-                    if let Some(&(id, _)) = self.shown.get(&id) {
-                        gestures::status(io, id, event).await?;
-                    }
-                }
+                change @ (Tracked::Equipment { .. }
+                | Tracked::Swing { .. }
+                | Tracked::Turn { .. }
+                | Tracked::Status { .. }) => self.gesture(io, ctx, change).await?,
                 Tracked::Hurt { id, hurt } => {
                     self.hurt(io, ctx, id, &hurt, viewer.entity_id).await?;
-                }
-                Tracked::Turn { id, yaw, pitch } => {
-                    if let Some(&(id, _)) = self.shown.get(&id) {
-                        gestures::turn(io, id, yaw, pitch).await?;
-                    }
                 }
                 Tracked::Cracks { id, block, stage } => {
                     let client = match stage {
@@ -149,6 +133,39 @@ impl Others {
                     self.camera(io, ctx, player, target).await?;
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// What an entity that the client shows holds, wears or does; nothing for another.
+    async fn gesture(
+        &self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        change: Tracked,
+    ) -> Result<(), EdgeError> {
+        match change {
+            Tracked::Equipment { id, slots } => {
+                if let Some(id) = self.shown_id(id) {
+                    gestures::equip(io, ctx, id, &slots).await?;
+                }
+            }
+            Tracked::Swing { id, hand } => {
+                if let Some(id) = self.shown_id(id) {
+                    gestures::swing(io, id, hand).await?;
+                }
+            }
+            Tracked::Turn { id, yaw, pitch } => {
+                if let Some(id) = self.shown_id(id) {
+                    gestures::turn(io, id, yaw, pitch).await?;
+                }
+            }
+            Tracked::Status { id, event } => {
+                if let Some(id) = self.shown_id(id) {
+                    gestures::status(io, id, event).await?;
+                }
+            }
+            _ => {}
         }
         Ok(())
     }

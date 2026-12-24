@@ -15,7 +15,7 @@ use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
 };
-use super::npc::PlayerNpcClick;
+use super::npc;
 use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
 use super::resource_pack;
 use crate::cmd::{Arg, Entity, Profile};
@@ -105,14 +105,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
-        pe::ClientAction::NpcClick(n) => Raised::PlayerNpcClick(PlayerNpcClick {
-            player,
-            seq: c.seq,
-            plugin: n.plugin,
-            npc: n.npc,
-            hand: n.hand,
-            attack: n.attack,
-        }),
+        pe::ClientAction::NpcClick(n) => npc::raised(player, c.seq, n),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {

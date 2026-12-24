@@ -4,6 +4,7 @@ use alloc::string::String;
 
 use super::{Event, Hand, Raised};
 use crate::handles::PlayerHandle;
+use crate::world::orewyn::player::events as pe;
 
 /// `orewyn:player/npc-click`: a hit or a use of an NPC. React to it. A use comes
 /// once for each hand that the client tries, the main hand first.
@@ -21,6 +22,17 @@ pub struct PlayerNpcClick {
     pub hand: Hand,
     /// Whether it was a hit, not a use.
     pub attack: bool,
+}
+
+pub(super) fn raised(player: PlayerHandle, seq: u64, click: pe::NpcClick) -> Raised {
+    Raised::PlayerNpcClick(PlayerNpcClick {
+        player,
+        seq,
+        plugin: click.plugin,
+        npc: click.npc,
+        hand: click.hand,
+        attack: click.attack,
+    })
 }
 
 impl Event for PlayerNpcClick {

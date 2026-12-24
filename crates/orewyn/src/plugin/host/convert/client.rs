@@ -12,7 +12,9 @@ use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
+use crate::model::{
+    ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand, MenuClick, NpcClick,
+};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -86,20 +88,9 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             channel: payload.channel.clone(),
             data: payload.data.clone(),
         }),
-        ClientAction::MenuClick(m) => pe::ClientAction::MenuClick(pe::MenuClick {
-            plugin: m.menu.plugin.clone(),
-            menu: m.menu.number,
-            slot: m.slot,
-            button: m.button,
-            shift: m.shift,
-        }),
+        ClientAction::MenuClick(m) => menu_click(m),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
-        ClientAction::NpcClick(click) => pe::ClientAction::NpcClick(pe::NpcClick {
-            plugin: click.plugin.clone(),
-            npc: click.number,
-            hand: hand(click.hand),
-            attack: click.attack,
-        }),
+        ClientAction::NpcClick(click) => npc_click(click),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
@@ -143,6 +134,25 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ReleaseItem
         | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
+}
+
+fn menu_click(m: &MenuClick) -> pe::ClientAction {
+    pe::ClientAction::MenuClick(pe::MenuClick {
+        plugin: m.menu.plugin.clone(),
+        menu: m.menu.number,
+        slot: m.slot,
+        button: m.button,
+        shift: m.shift,
+    })
+}
+
+fn npc_click(click: &NpcClick) -> pe::ClientAction {
+    pe::ClientAction::NpcClick(pe::NpcClick {
+        plugin: click.plugin.clone(),
+        npc: click.number,
+        hand: hand(click.hand),
+        attack: click.attack,
+    })
 }
 
 fn dig(dig: &Dig) -> pe::ClientAction {
