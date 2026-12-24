@@ -24,6 +24,14 @@ pub(crate) fn world_set(config: &Config) -> crate::model::WorldSet {
     }
 }
 
+/// The dimension type of each world of the config.
+pub(crate) fn dimension_types(config: &Config) -> std::collections::BTreeMap<String, String> {
+    let worlds = config.worlds.worlds.iter();
+    worlds
+        .map(|w| (w.id.clone(), w.dimension.clone()))
+        .collect()
+}
+
 /// The rules of players that the config sets.
 pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings {
     crate::kernel::PlayerSettings {

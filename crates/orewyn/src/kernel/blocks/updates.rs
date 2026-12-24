@@ -1,9 +1,9 @@
 //! What one queued update does.
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Flags, Pos, Side};
 
 use super::neighbors::Update;
-use super::write::{Editor, Updates};
+use super::write::Editor;
 
 impl Editor<'_> {
     pub(super) fn update(&mut self, update: Update) {
@@ -18,7 +18,7 @@ impl Editor<'_> {
                 });
                 for (at, next) in next {
                     self.hear(at, next, None);
-                    self.change(at, next, Updates::All);
+                    self.change(at, next, Flags::ALL);
                 }
                 self.chunks.tick_after_update(pos);
                 if let Some(state) = self.chunks.state(pos) {
@@ -56,9 +56,9 @@ impl Editor<'_> {
         // As vanilla's `updateOrDestroy`: a block that only changes its shape tells no
         // neighbour.
         let updates = if live.is_some() && next != air {
-            Updates::Shapes
+            Flags::SHAPES
         } else {
-            Updates::All
+            Flags::ALL
         };
         let next = self.left_behind(state, next);
         self.change(pos, next, updates);

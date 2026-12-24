@@ -44,6 +44,16 @@ impl Family for Observer {
     }
 }
 
+/// A piston faces the player, up and down included.
+pub(crate) struct Piston;
+
+impl Family for Piston {
+    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
+        let [first, ..] = look::nearest(cx.yaw, cx.pitch);
+        turned(cx, first.opposite())
+    }
+}
+
 pub(crate) struct Anvil;
 
 impl Family for Anvil {

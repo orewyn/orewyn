@@ -192,7 +192,7 @@ impl Redstone {
         rail.connections = shape.connections(pos).to_vec();
         rail.state = self.table.with_shape(rail.state, shape);
         if first || h.state(pos) != rail.state {
-            h.set_state(pos, rail.state, Flags::NeighborsAndShapes);
+            h.set_state(pos, rail.state, Flags::ALL);
             self.turn_towards(h, &rail);
         }
         rail.state
@@ -234,6 +234,6 @@ impl Redstone {
         let shape = curve.or(straight).unwrap_or_default();
         let shape = self.climbing(h, rail.pos, shape);
         let state = self.table.with_shape(rail.state, shape);
-        h.set_state(rail.pos, state, Flags::NeighborsAndShapes);
+        h.set_state(rail.pos, state, Flags::ALL);
     }
 }

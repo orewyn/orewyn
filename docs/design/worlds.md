@@ -79,7 +79,9 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 
 Plugins play and stop sounds of their own through `host:display` ([ADR i0439](../adr/i0439-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
 
-Not built: note blocks, pistons and dispensers, steps and hits, and the smoke of water that boils away.
+A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
+
+Not built: note blocks and dispensers, steps and hits, and the smoke of water that boils away.
 
 ## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 
@@ -121,6 +123,17 @@ A template is a named, read-only world, declared by the admin in config and open
 - Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a temporary world also loads the chunks that it needs, and waits for the generator where a chunk is not finished ([ADR 0693](../adr/0693-writes-to-unloaded-chunks-of-temporary-worlds.md)).
 - The edge builds the packet of a shared chunk once for all its viewers ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
+## Chunk tickets ([ADR i0415](../adr/i0415-chunk-tickets.md))
+
+A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, and a player who comes out of a portal leaves one for 300 ticks.
+
+| Ticket | Loaded around its chunk | Scheduled ticks | Random ticks |
+|---|---|---|---|
+| Forced | 2 | 1 | The chunk itself |
+| Portal | 3 | 2 | 1 |
+
+Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet, as there are no projectiles.
+
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 
 Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's [points of interest](#entity-and-point-of-interest-files-adr-0221). Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.
@@ -129,7 +142,18 @@ Not as vanilla: a player that joins inside a portal has no cooldown, an End arri
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 
-Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Entities other than falling blocks are not loaded into the running world yet.
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Of the entities, only falling blocks and the placed ones are loaded into the running world yet.
+
+Armour stands, item frames, glow item frames and paintings are chunk data in `Chunk::placed`, as block entities are ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
+
+A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`. Not yet as in vanilla:
+
+- Support is judged by whole cubes, not by collision shapes.
+- An armour stand does not fall, and does not rest on slabs.
+- A hanging entity is not popped off when its support goes, and none of the four can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
+- The `entity_data` and `custom_name` components of the item are not applied.
+- Plugins do not see these entities.
+- Leash knots come with leashing ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)).
 
 A point of interest is a block that is looked up by type, with a number of tickets to claim ([ADR i0228](../adr/i0228-one-index-of-points-of-interest.md)). The kernel has one index of them. For the chunks in memory, `WorldChunks::points_within` finds the points of some types in a square around a block, by whether their tickets are free or taken, and `claim_point` and `release_point` change a claim at once. A search of the whole world, as for a portal or `locate poi`, also reads the `poi/` files of the other chunks. The points follow the blocks: a point whose block goes loses its claims. Claims are saved as vanilla's `free_tickets`. Plugins cannot query the index yet.
 

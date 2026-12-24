@@ -36,6 +36,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
+| `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
@@ -77,6 +78,10 @@ Where orewyn differs:
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
 
+## Force loading
+
+`forceload add` keeps the chunk of a block column loaded and ticking with nobody near it, or all chunks of the area between two columns, at most 256 in one command. `~` counts from where you are. The chunks stay forced over a restart, and vanilla finds them in a shared save. [What ticks around them](../design/worlds.md#chunk-tickets-adr-i0415). As vanilla, but the coordinates are not completed or checked as you type.
+
 ## Time
 
 Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
@@ -117,6 +122,8 @@ disabled = ["seed"]
 ## Operators, bans and the whitelist
 
 The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops.
+
+At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
 `op`, `ban` and `whitelist add` also take the name of a player who is away. In offline mode the name gives the ID, and any name works. In online mode the ID comes from the user cache, `usercache.json`, which holds the players seen or looked up in the last month, and else from Mojang's profile service ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The answer comes when the service has answered, and the instance goes on meanwhile. It can also be:
 

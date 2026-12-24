@@ -1,21 +1,30 @@
-//! The packets of combat: health, knockback, and what a hurt looks like
-//! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
+//! The packets of combat: health, knockback, what a hurt looks like and the death screen
+//! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md),
+//! [ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
 
-use crate::model::{ClientAction, CombatCommand, Hurt};
+use crate::model::{ClientAction, CombatCommand, DeathMessage, Hurt, MetadataValue, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
-    Animate, DamageEvent, HurtAnimation, SetEntityMotion, SetHealth,
+    Animate, DamageEvent, GameEvent, HurtAnimation, PlayerCombatKill, SetEntityMotion, SetHealth,
+    SystemChat,
 };
-use crate::protocol::{LpVec3, VarInt, marker};
+use crate::protocol::{LpVec3, Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
 use super::control::Control;
+use super::entity::data;
 use super::others::Others;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::world::component;
 
 /// ponytail: food does not drain yet; #198 sends the real values.
 const FULL_FOOD: (i32, f32) = (20, 5.0);
+/// Game event: whether the client respawns without its death screen.
+const IMMEDIATE_RESPAWN: u8 = 11;
+/// Where the entity data keeps the air and the ticks of cold.
+const AIR: u8 = 1;
+const FROZEN: u8 = 7;
 const CRITICAL: u8 = 1;
 const MAGIC_CRITICAL: u8 = 2;
 
@@ -72,6 +81,8 @@ impl Control {
                 })
                 .await
             }
+            CombatCommand::Air(air) => entry(io, ctx, self.entity_id, AIR, air).await,
+            CombatCommand::Frozen(frozen) => entry(io, ctx, self.entity_id, FROZEN, frozen).await,
             CombatCommand::Velocity([x, y, z]) => {
                 let movement = LpVec3::from_xyz(x, y, z);
                 io.send(&SetEntityMotion { id, movement }).await
@@ -81,8 +92,40 @@ impl Control {
                 damaged(io, ctx, self.entity_id, &hurt, cause).await?;
                 io.send(&HurtAnimation { id, yaw }).await
             }
+            CombatCommand::Died { message, immediate } => {
+                let param = if immediate { 1.0 } else { 0.0 };
+                let event = IMMEDIATE_RESPAWN;
+                io.send(&GameEvent { event, param }).await?;
+                io.send(&PlayerCombatKill {
+                    player_id: id,
+                    message: match message {
+                        Some(message) => translated(&message)?,
+                        None => component(&Text::default())?,
+                    },
+                })
+                .await
+            }
+            CombatCommand::Announce(message) => {
+                io.send(&SystemChat {
+                    content: translated(&message)?,
+                    overlay: false,
+                })
+                .await
+            }
         }
     }
+}
+
+/// One number of the client's own entity data.
+async fn entry(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    entity: i32,
+    index: u8,
+    value: i32,
+) -> Result<(), EdgeError> {
+    io.send(&data(ctx, entity, &[(index, MetadataValue::Int(value))])?)
+        .await
 }
 
 /// The flash and sound of a hurt entity, and the particles of a critical hit.
@@ -114,4 +157,16 @@ async fn damaged(
         action: if magic { MAGIC_CRITICAL } else { CRITICAL },
     })
     .await
+}
+
+/// A component that the client translates, with each name as a plain argument.
+fn translated(message: &DeathMessage) -> Result<TextComponent, EdgeError> {
+    let setup = |e: &dyn std::fmt::Display| EdgeError::Setup(e.to_string());
+    let name =
+        |n: &String| Nbt::Compound(NbtCompound::default().with("text", Nbt::String(n.clone())));
+    let args = NbtList::new(message.args.iter().map(name).collect()).map_err(|e| setup(&e))?;
+    let component = NbtCompound::default()
+        .with("translate", Nbt::String(message.key.clone()))
+        .with("with", Nbt::List(args));
+    TextComponent::from_nbt(Nbt::Compound(component)).map_err(|e| setup(&e))
 }

@@ -1,5 +1,5 @@
 //! The parity redstone engine of `vanilla:redstone`: signal strength queries, dust, torches,
-//! repeaters, comparators, inputs and receivers, with vanilla's update order and tick timing.
+//! repeaters, comparators, inputs, receivers and pistons, with vanilla's update order and tick timing.
 //!
 //! The engine owns no world. A [`Host`] gives it block states, the scheduled tick queue and the
 //! neighbour updates, and calls the hooks of [`Redstone`] as vanilla calls the hooks of a block.
@@ -12,6 +12,7 @@ mod dir;
 mod engine;
 mod host;
 mod live;
+mod piston;
 mod rail;
 pub mod signal;
 mod state;
@@ -19,8 +20,9 @@ mod wire;
 
 pub use dir::{Direction, offset};
 pub use engine::Redstone;
-pub use host::{Entities, Flags, Host, Support};
+pub use host::{Entities, Host, Support};
 pub use live::{RedstoneLive, Shape};
-pub use orewyn_shared::world::behaviour::TorchToggles;
+pub use orewyn_shared::world::behaviour::{Flags, Moving, PushReaction, Pushing, TorchToggles};
 pub use orewyn_shared::world::ticks::TickPriority;
 pub use state::BlockId;
+pub(crate) use state::Kind;

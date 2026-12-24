@@ -7,6 +7,7 @@
 //! it is sent only on a link whose version has it, and [`VERSION`] goes up.
 
 mod identity;
+mod view;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -22,9 +23,19 @@ use crate::net::link::Version;
 
 pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
+pub(crate) use view::ViewSource;
+pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(1);
+pub const VERSION: Version = Version(2);
+
+/// The first version with [`PlayerCommand::SystemMessage`].
+const SYSTEM_MESSAGES: Version = Version(2);
+
+/// Whether a proxy on a link of `version` can read `command`.
+pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
+    version >= SYSTEM_MESSAGES || !matches!(command, PlayerCommand::SystemMessage { .. })
+}
 
 /// The deepest nesting that a message is read to.
 const MAX_DEPTH: usize = 64;
@@ -123,6 +134,8 @@ pub enum ToProxy {
     },
     /// The cookies to ask a client for at login.
     Cookies(Vec<String>),
+    /// The worlds and distances: first on a link, and again when they change.
+    World(GameView),
 }
 
 /// Bytes that are no message of this version.

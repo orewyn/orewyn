@@ -2,12 +2,14 @@
 //! WebSocket ([ADR 0697](../../../../docs/adr/0697-the-management-protocol.md)).
 
 mod connection;
+mod control;
 mod handshake;
 mod lists;
 mod methods;
 mod notifications;
 mod params;
 mod schema;
+mod server;
 mod tls;
 
 use std::ffi::OsString;
@@ -30,6 +32,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::Guard;
+pub(crate) use control::Control;
 use handshake::{Refusal, Rules};
 
 /// Wins over `management.secret` and `management.secret-file`.
@@ -49,6 +52,7 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) struct Links {
     pub(crate) kernel: EdgeLink,
     pub(crate) notices: Notices,
+    pub(crate) control: Arc<Control>,
 }
 
 /// What the listener needs, read before it starts.
@@ -56,6 +60,8 @@ pub(crate) struct Management {
     rules: Rules,
     tls: Option<TlsAcceptor>,
     guard: Guard,
+    /// Seconds between two status heartbeats at the start.
+    pub(crate) heartbeat: i32,
 }
 
 /// The secret: the environment, the config or the file, in that order.
@@ -97,6 +103,7 @@ impl Management {
             },
             tls: config.tls.as_ref().map(tls::acceptor).transpose()?,
             guard: Guard::default(),
+            heartbeat: config.status_heartbeat_interval,
         })
     }
 
@@ -184,6 +191,9 @@ pub(crate) async fn serve(
     tasks: TaskTracker,
 ) {
     let management = Arc::new(management);
+    let (control, notices) = (Arc::clone(&links.control), links.notices.clone());
+    let until = stop.clone();
+    tasks.spawn(async move { control.run(notices, until).await });
     let clients = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let handshakes = Arc::new(Semaphore::new(MAX_HANDSHAKES));
     loop {

@@ -6,6 +6,7 @@
 //! chunk border costs nothing here ([ADR 0160](../../../../docs/adr/0160-ticks-cost-what-changed.md)).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use orewyn_shared::world::{ChunkPos, Status};
 
@@ -35,7 +36,8 @@ impl Wants {
     }
 
     /// Viewers are distinct chunks within view distance of this one: at most 65 by 65 plus the
-    /// rings of the plan, so the count cannot reach the limit of the type.
+    /// rings of the plan. A kind of ticket adds at most one for each chunk within its far
+    /// smaller radius. So the count cannot reach the limit of the type.
     fn change(&mut self, status: Status, up: bool) {
         if let Some(n) = self.0.get_mut(usize::from(status as u8)) {
             *n = if up {
@@ -73,7 +75,18 @@ impl WorldChunks {
     }
 
     fn add_viewer(&mut self, viewer: ChunkPos) {
-        for (offset, status) in &self.shape.0 {
+        let shape = Arc::clone(&self.shape);
+        self.add_shape(viewer, &shape);
+    }
+
+    fn remove_viewer(&mut self, viewer: ChunkPos) {
+        let shape = Arc::clone(&self.shape);
+        self.remove_shape(viewer, &shape);
+    }
+
+    /// Counts the chunks of `shape` around `viewer` as wanted.
+    pub(super) fn add_shape(&mut self, viewer: ChunkPos, shape: &Shape) {
+        for (offset, status) in &shape.0 {
             let pos = at(viewer, *offset);
             let e = self.entries.entry(pos).or_insert_with(|| {
                 self.unloaded.push(pos);
@@ -85,10 +98,11 @@ impl WorldChunks {
         }
     }
 
-    fn remove_viewer(&mut self, viewer: ChunkPos) {
+    /// Takes back what [`Self::add_shape`] counted.
+    pub(super) fn remove_shape(&mut self, viewer: ChunkPos, shape: &Shape) {
         // Wanted until the last tick, so it stays `unload-delay` ticks from there.
         let due = self.tick.saturating_add(self.settings.unload_delay);
-        for (offset, status) in &self.shape.0 {
+        for (offset, status) in &shape.0 {
             let pos = at(viewer, *offset);
             let Some(e) = self.entries.get_mut(&pos) else {
                 continue;

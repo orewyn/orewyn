@@ -11,6 +11,7 @@ use crate::kernel::blocks::uses_item;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod gate;
 mod outcome;
 
 /// What the kernel keeps about the actions of clients.
@@ -88,7 +89,7 @@ impl State {
                 self.suggest(player, *id, line);
                 continue;
             }
-            if matches!(a.action, ClientAction::Move(_)) && self.ignores_moves(player) {
+            if self.gated(player, &a.action) {
                 continue;
             }
             if self.item_action(player, &a.action) {
@@ -211,6 +212,7 @@ impl State {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
+            self.fell(player, old.block(), new.block(), m.on_ground);
             self.count_move(
                 player,
                 &Step {

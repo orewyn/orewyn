@@ -66,6 +66,7 @@ async fn answer(kernel: &EdgeLink, call: ManagementCall) -> Result<Value, RpcErr
         ManagementReply::Operators(list) => json!(list),
         ManagementReply::Bans(list) => json!(list),
         ManagementReply::IpBans(list) => json!(list),
+        ManagementReply::Done(_) => return Err(wrong_reply()),
     };
     Ok(list)
 }

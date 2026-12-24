@@ -15,6 +15,10 @@ pub(super) async fn send_commands(
     sender: LinkSender,
 ) -> u64 {
     while let Some(command) = commands.recv().await {
+        if !protocol::has_command(sender.version(), &command) {
+            tracing::warn!("the proxy is too old for a system message, which was left out");
+            continue;
+        }
         for message in command_messages(session, command) {
             if send(&sender, &message).await.is_err() {
                 return session;

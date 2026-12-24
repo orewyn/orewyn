@@ -83,7 +83,7 @@ impl Redstone {
             return;
         }
         let new = self.table.with_bool(state, Prop::Powered, power);
-        h.set_state(pos, new, Flags::NeighborsAndShapes);
+        h.set_state(pos, new, Flags::ALL);
         h.update_neighbors(offset(pos, Direction::Down), i.block);
         if i.shape.ascends().is_some() {
             h.update_neighbors(offset(pos, Direction::Up), i.block);

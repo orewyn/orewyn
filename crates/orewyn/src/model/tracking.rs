@@ -18,7 +18,7 @@ use crate::model::item::ItemStack;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "four independent bits of the client's state"
+    reason = "independent bits of the client's state"
 )]
 pub struct Stance {
     /// Holds the sneak key.
@@ -29,13 +29,17 @@ pub struct Stance {
     pub swimming: bool,
     /// Glides with an elytra.
     pub gliding: bool,
+    /// Shows flames.
+    #[serde(default)]
+    pub burning: bool,
 }
 
 impl Stance {
     /// The entity data that shows the stance: the shared flags and the pose.
     #[must_use]
     pub fn metadata(self) -> Vec<Metadata> {
-        let flags = i8::from(self.sneaking) << 1
+        let flags = i8::from(self.burning)
+            | i8::from(self.sneaking) << 1
             | i8::from(self.sprinting) << 3
             | i8::from(self.swimming) << 4
             | if self.gliding { i8::MIN } else { 0 };
@@ -150,6 +154,8 @@ pub enum Tracked {
         /// 0 to 9, or `None` when it stopped.
         stage: Option<u8>,
     },
+    /// An entity died: it falls over.
+    Died(u64),
     /// An entity in view was hurt.
     Hurt {
         /// The entity.

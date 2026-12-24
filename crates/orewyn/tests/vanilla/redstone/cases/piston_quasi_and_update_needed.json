@@ -1,0 +1,52 @@
+{
+"ticks": 26,
+"blocks": [
+ {"at": [-1, 100, 880], "state": "minecraft:stone", "count": 8},
+ {"at": [1, 101, 880], "state": "minecraft:piston[facing=east]"},
+ {"at": [2, 101, 880], "state": "minecraft:stone"},
+ {"at": [-1, 100, 886], "state": "minecraft:stone", "count": 8},
+ {"at": [1, 101, 886], "state": "minecraft:sticky_piston[facing=east]"},
+ {"at": [2, 101, 886], "state": "minecraft:stone"},
+ {"at": [-1, 100, 892], "state": "minecraft:stone", "count": 8},
+ {"at": [1, 101, 892], "state": "minecraft:piston[facing=east]"},
+ {"at": [2, 101, 892], "state": "minecraft:stone"},
+ {"at": [1, 103, 892], "state": "minecraft:redstone_block"}
+],
+"actions": [
+ {"tick": 0, "do": "set", "at": [1, 103, 880], "state": "minecraft:redstone_block"},
+ {"tick": 0, "do": "set", "at": [0, 102, 886], "state": "minecraft:redstone_block"},
+ {"tick": 5, "do": "set", "at": [0, 101, 880], "state": "minecraft:stone"},
+ {"tick": 5, "do": "set", "at": [1, 101, 887], "state": "minecraft:stone"},
+ {"tick": 8, "do": "set", "at": [1, 101, 893], "state": "minecraft:stone"},
+ {"tick": 10, "do": "break", "at": [1, 103, 880]},
+ {"tick": 10, "do": "break", "at": [0, 102, 886]},
+ {"tick": 14, "do": "break", "at": [1, 103, 892]},
+ {"tick": 15, "do": "break", "at": [0, 101, 880]},
+ {"tick": 15, "do": "break", "at": [1, 101, 887]},
+ {"tick": 20, "do": "set", "at": [0, 101, 892], "state": "minecraft:stone"}
+],
+"watch": [
+ {"state": [1, 101, 880]},
+ {"moving": [1, 101, 880]},
+ {"state": [2, 101, 880]},
+ {"moving": [2, 101, 880]},
+ {"state": [3, 101, 880]},
+ {"moving": [3, 101, 880]},
+ {"signal": [1, 101, 880]},
+ {"signal": [1, 102, 880]},
+ {"state": [1, 101, 886]},
+ {"moving": [1, 101, 886]},
+ {"state": [2, 101, 886]},
+ {"moving": [2, 101, 886]},
+ {"state": [3, 101, 886]},
+ {"moving": [3, 101, 886]},
+ {"signal": [1, 101, 886]},
+ {"signal": [1, 102, 886]},
+ {"state": [1, 101, 892]},
+ {"moving": [1, 101, 892]},
+ {"state": [2, 101, 892]},
+ {"moving": [2, 101, 892]},
+ {"state": [3, 101, 892]},
+ {"moving": [3, 101, 892]}
+]
+}

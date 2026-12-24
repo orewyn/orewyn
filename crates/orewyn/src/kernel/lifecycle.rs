@@ -169,6 +169,7 @@ impl State {
         }
         self.worlds.forget(entity);
         self.portals.forget(entity);
+        self.deaths.forget(entity);
         self.parts.touch();
     }
 
@@ -189,6 +190,10 @@ impl State {
 
     /// Moves a player between worlds: `left`, then `entered`, then the client's respawn.
     pub(crate) fn move_player(&mut self, entity: EntityId, to: &str) {
+        // A dead player cannot be taken along: the new world would end its death screen.
+        if self.deaths.is_dead(entity) {
+            self.respawn(entity);
+        }
         let Some(from) = self.members.get(&entity).cloned() else {
             return;
         };
@@ -200,6 +205,7 @@ impl State {
         }
         self.close_screen(entity, true);
         self.portals.forget(entity);
+        self.forget_fall(entity);
         // The respawn of the new world gives the client its own view.
         self.cameras.remove(&entity);
         let player = self.handles.ensure(entity);

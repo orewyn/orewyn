@@ -87,7 +87,7 @@ pub fn one_world() -> WorldSet {
     }
 }
 
-fn pipeline(
+pub fn pipeline(
     reload: orewyn::config::ReloadSettings,
     events: &orewyn::config::EventSettings,
 ) -> PipelineSettings<'_> {

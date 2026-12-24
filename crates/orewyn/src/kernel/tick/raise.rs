@@ -60,6 +60,7 @@ impl State {
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
             self.note(|| crate::model::Input::Login(l.request.clone()));
+            self.notify(crate::model::Notice::LoginAttempt);
             let info = LoginInfo {
                 profile: l.request.profile,
                 connection: l.request.connection,

@@ -109,6 +109,10 @@ fn decode(nbt: &[u8]) -> NbtCompound {
 }
 
 impl ContainerFormat for VanillaContainers {
+    fn read_stack(&self, table: &ItemTable, mut nbt: &[u8]) -> Option<ItemStack> {
+        read_stack(table, &NbtCompound::decode_stored(&mut nbt).ok()?)
+    }
+
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {
         let mut input = nbt;
         let mut c = NbtCompound::decode_stored(&mut input)

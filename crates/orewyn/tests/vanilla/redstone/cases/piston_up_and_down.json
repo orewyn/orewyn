@@ -1,0 +1,43 @@
+{
+"ticks": 20,
+"blocks": [
+ {"at": [1, 101, 1192], "state": "minecraft:sticky_piston[facing=up]"},
+ {"at": [1, 102, 1192], "state": "minecraft:stone"},
+ {"at": [5, 106, 1192], "state": "minecraft:sticky_piston[facing=down]"},
+ {"at": [5, 105, 1192], "state": "minecraft:slime_block"},
+ {"at": [6, 105, 1192], "state": "minecraft:stone"},
+ {"at": [10, 101, 1192], "state": "minecraft:piston[facing=down]"},
+ {"at": [10, 100, 1192], "state": "minecraft:stone"},
+ {"at": [10, 99, 1192], "state": "minecraft:obsidian"}
+],
+"actions": [
+ {"tick": 0, "do": "set", "at": [0, 101, 1192], "state": "minecraft:redstone_block"},
+ {"tick": 0, "do": "set", "at": [4, 106, 1192], "state": "minecraft:redstone_block"},
+ {"tick": 0, "do": "set", "at": [9, 101, 1192], "state": "minecraft:redstone_block"},
+ {"tick": 8, "do": "break", "at": [0, 101, 1192]},
+ {"tick": 8, "do": "break", "at": [4, 106, 1192]},
+ {"tick": 8, "do": "break", "at": [9, 101, 1192]}
+],
+"watch": [
+ {"state": [1, 101, 1192]},
+ {"moving": [1, 101, 1192]},
+ {"state": [1, 102, 1192]},
+ {"moving": [1, 102, 1192]},
+ {"state": [1, 103, 1192]},
+ {"moving": [1, 103, 1192]},
+ {"state": [5, 106, 1192]},
+ {"moving": [5, 106, 1192]},
+ {"state": [5, 105, 1192]},
+ {"moving": [5, 105, 1192]},
+ {"state": [5, 104, 1192]},
+ {"moving": [5, 104, 1192]},
+ {"state": [6, 105, 1192]},
+ {"moving": [6, 105, 1192]},
+ {"state": [6, 104, 1192]},
+ {"moving": [6, 104, 1192]},
+ {"state": [10, 101, 1192]},
+ {"moving": [10, 101, 1192]},
+ {"state": [10, 100, 1192]},
+ {"moving": [10, 100, 1192]}
+]
+}

@@ -21,6 +21,7 @@ impl WorldChunks {
         self.light_changes.clear();
         self.relight.clear();
         self.held = super::held::Held::default();
+        self.recount_tickets();
     }
 
     /// Every chunk at `full`, by position.

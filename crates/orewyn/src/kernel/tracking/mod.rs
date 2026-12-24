@@ -10,6 +10,7 @@ mod body;
 mod camera;
 mod deliver;
 mod loose_scene;
+mod placed;
 mod scene;
 mod source;
 mod tab_list;
@@ -49,6 +50,8 @@ pub(crate) struct Tracking {
     falls: BTreeMap<(String, u64), EntityId>,
     /// The entity ID of each minecart, by world and number.
     carts: BTreeMap<(String, u64), EntityId>,
+    /// The entity ID of each placed entity, by world and UUID.
+    placed: BTreeMap<(String, [u8; 16]), EntityId>,
     /// The entity ID and look of each NPC. A new look is a new entity.
     npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
     /// What others see the players' bodies do.
@@ -94,6 +97,7 @@ impl State {
         // The viewers are those of the last tick: who sees a miner that has only now come
         // into view hears of its cracks a tick later.
         self.show_cracks(&players, &mut outbox);
+        self.tracking.bodies.deaths = self.deaths.take_fallen();
         self.deliver(scenes, &mut outbox);
         self.show_cameras(&mut outbox);
         self.show_waypoints(&players, &mut outbox);

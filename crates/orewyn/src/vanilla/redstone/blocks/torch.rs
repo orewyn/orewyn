@@ -42,7 +42,7 @@ impl Redstone {
         h.torch_toggles().expire(now);
         if i.lit && powered {
             let unlit = self.table.with_bool(state, Prop::Lit, false);
-            h.set_state(pos, unlit, Flags::NeighborsAndShapes);
+            h.set_state(pos, unlit, Flags::ALL);
             let toggles = h.torch_toggles();
             toggles.record(pos, now);
             if toggles.too_frequent(pos) {
@@ -51,7 +51,7 @@ impl Redstone {
             }
         } else if !i.lit && !powered && !h.torch_toggles().too_frequent(pos) {
             let lit = self.table.with_bool(state, Prop::Lit, true);
-            h.set_state(pos, lit, Flags::NeighborsAndShapes);
+            h.set_state(pos, lit, Flags::ALL);
         }
     }
 }

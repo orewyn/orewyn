@@ -44,6 +44,7 @@ mod spawns;
 pub mod statistics;
 mod status;
 mod text;
+pub mod tickets;
 pub mod time;
 mod tracking;
 mod travel;
@@ -54,7 +55,7 @@ mod world_set;
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
-pub use combat::{CombatCommand, Hurt};
+pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
@@ -72,7 +73,7 @@ pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_ch
 pub use login::{LoginDecision, LoginRequest};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
-    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
+    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, SystemMessage,
 };
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};

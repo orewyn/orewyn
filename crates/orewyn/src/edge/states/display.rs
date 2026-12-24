@@ -1,10 +1,11 @@
-//! What `host:display` shows a client: the action bar, titles and boss bars
+//! What `host:display` shows a client: the action bar, titles and boss bars,
+//! and the system messages of the management protocol
 //! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
-use crate::model::PlayerCommand;
+use crate::model::{Message, PlayerCommand};
 use crate::protocol::generated::play::clientbound::BossEvent;
 use crate::protocol::generated::play::clientbound::{
-    ClearTitles, SetActionBarText, SetSubtitleText, SetTitleText, SetTitlesAnimation,
+    ClearTitles, SetActionBarText, SetSubtitleText, SetTitleText, SetTitlesAnimation, SystemChat,
 };
 use crate::protocol::generated::types::{
     BossBarColor, BossBarFlags, BossBarOverlay, BossEventOperation,
@@ -14,7 +15,7 @@ use std::collections::BTreeSet;
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::world::component;
+use crate::edge::states::world::{component, translatable};
 
 /// Sends a display command; other commands are not for this module.
 /// `bars` holds the boss bars the client shows.
@@ -24,6 +25,9 @@ pub(crate) async fn show(
     command: &PlayerCommand,
 ) -> Result<(), EdgeError> {
     match command {
+        PlayerCommand::SystemMessage { message, overlay } => {
+            system_chat(io, message, *overlay).await
+        }
         PlayerCommand::ActionBar(t) => {
             io.send(&SetActionBarText {
                 text: component(t)?,
@@ -121,4 +125,16 @@ fn overlay(notches: u8) -> BossBarOverlay {
         20 => BossBarOverlay::Notched20,
         _ => BossBarOverlay::Progress,
     }
+}
+
+async fn system_chat(
+    io: &mut Io<marker::Play>,
+    message: &Message,
+    overlay: bool,
+) -> Result<(), EdgeError> {
+    io.send(&SystemChat {
+        content: translatable(message)?,
+        overlay,
+    })
+    .await
 }

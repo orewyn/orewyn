@@ -3,10 +3,13 @@
 //! [`LiveBlocks`] from [`super::BlockBehaviour::live`]; the kernel is the [`BlockLevel`] that
 //! its hooks act on.
 
-use crate::world::behaviour::{BlockView, Pos, Side};
+use crate::world::behaviour::{BlockView, Effect, Pos, Side};
 use crate::world::ticks::TickPriority;
 
+mod piston;
 mod toggles;
+
+pub use piston::{Flags, Moving, Pistons, PushReaction, Pushing};
 
 pub use toggles::TorchToggles;
 
@@ -35,9 +38,31 @@ pub enum Pressing {
 /// The world as a live block sees it (vanilla's `Level`). Changes apply before the call
 /// returns; the updates they cause run depth first, in the order they were made.
 pub trait BlockLevel: BlockView {
-    /// Sets a block. With `neighbours` its neighbours are told (vanilla flags 3), without
-    /// only the shapes of the blocks around it update (flags 2).
-    fn set(&mut self, pos: Pos, state: u32, neighbours: bool);
+    /// Sets a block with vanilla's `setBlock` flags.
+    fn set(&mut self, pos: Pos, state: u32, flags: Flags);
+    /// Vanilla's `updateFromNeighbourShapes`: `state` as it would be at `pos`.
+    fn shaped(&mut self, pos: Pos, state: u32) -> u32;
+    /// `state` without the water that it holds.
+    fn dried(&self, state: u32) -> u32;
+    /// Whether vanilla's build limits hold `pos`.
+    fn height(&self) -> (i32, i32);
+    /// Queues a block event (`blockEvent`), which runs after the scheduled ticks of the tick
+    /// and reaches the clients when [`LiveBlocks::block_event`] says so.
+    fn block_event(&mut self, pos: Pos, block: u32, id: u8, param: u8);
+    /// Whether the tick of the level runs (`isHandlingTick`).
+    fn in_tick(&self) -> bool;
+    /// The moving block at `pos`, if there is one.
+    fn moving(&self, pos: Pos) -> Option<Moving>;
+    /// Sets or replaces the moving block at `pos`.
+    fn set_moving(&mut self, pos: Pos, moving: Moving);
+    /// Removes the moving block at `pos`.
+    fn remove_moving(&mut self, pos: Pos);
+    /// Pushes the entities that the moving block at `pos` meets on its way to `progress`.
+    fn push_entities(&mut self, pos: Pos, moving: &Moving, progress: f32);
+    /// Plays an effect of the block at `pos` to those near it.
+    fn play(&mut self, pos: Pos, effect: Effect);
+    /// Drops the items of `state` at `pos`, without removing the block.
+    fn drop_resources(&mut self, pos: Pos, state: u32);
     /// Breaks the block, which leaves air and tells the neighbours.
     fn destroy(&mut self, pos: Pos);
     /// Tells the neighbours of `pos` but `except` that the block of index `block` changed
@@ -47,13 +72,13 @@ pub trait BlockLevel: BlockView {
     fn notify(&mut self, pos: Pos, block: u32);
     /// Queues a shape update of `pos` from its neighbour on `side`.
     fn shape_update(&mut self, pos: Pos, side: Side);
-    /// Schedules a tick of the block at `pos`, `delay` ticks from now; a second one for it is
-    /// ignored.
-    fn schedule_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority);
+    /// Schedules a tick at `pos`, `delay` ticks from now, for the block with index `block` in
+    /// the block registry; a second one for it is ignored.
+    fn schedule_tick(&mut self, pos: Pos, block: u32, delay: u32, priority: TickPriority);
     /// Whether a tick for the block at `pos` is due in this tick and has not run yet.
     fn will_tick(&self, pos: Pos) -> bool;
-    /// Whether a tick for the block at `pos` waits.
-    fn has_tick(&self, pos: Pos) -> bool;
+    /// Whether a tick for the block `block` at `pos` waits.
+    fn has_tick(&self, pos: Pos, block: u32) -> bool;
     /// The game time in ticks.
     fn game_time(&self) -> u64;
     /// The recent redstone torch toggles of this world.
@@ -79,7 +104,8 @@ pub trait LiveBlocks: Send + Sync {
     /// After the block at `pos` was set in place of `old` (`onPlace`).
     fn placed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32);
     /// The block of `old` is gone from `pos` (`affectNeighborsAfterRemoval`).
-    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32);
+    /// `moved` is true where a piston took it.
+    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32, moved: bool);
     /// A neighbour changed; `block` is the index of the block that changed.
     fn neighbour_changed(&self, level: &mut dyn BlockLevel, pos: Pos, block: u32);
     /// The state of the block at `pos` after its neighbour on `side` changed. Air breaks it.
@@ -98,10 +124,16 @@ pub trait LiveBlocks: Send + Sync {
     }
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
-    /// Shears are about to break the block at `pos`.
-    fn sheared(&self, level: &mut dyn BlockLevel, pos: Pos);
+    /// A player is about to break the block at `pos` (`playerWillDestroy`), with shears or
+    /// not, and with drops or, in creative mode, without.
+    fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool);
     /// Whether a block of the state gives comparators a signal by itself.
     fn gives_output(&self, state: u32) -> bool;
+    /// A queued block event of the block at `pos`. If the clients are to play it too, the
+    /// ID of its block in the block registry.
+    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> Option<u32>;
+    /// The tick of the moving block at `pos`.
+    fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// The signal that comparators read at `pos` may have changed
     /// (`updateNeighbourForOutputSignal`).
     fn output_changed(&self, level: &mut dyn BlockLevel, pos: Pos);

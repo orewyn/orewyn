@@ -207,6 +207,8 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         // the air. Upgrade path: the entity contract of 0.3.0.
         falling: None,
         minecarts: None,
+        // ponytail: nor the placed entities. Upgrade path: the same contract.
+        placed: None,
         // ponytail: nor the claims of points of interest. Upgrade path: the POI contract for
         // plugins.
         claims: BTreeMap::new(),

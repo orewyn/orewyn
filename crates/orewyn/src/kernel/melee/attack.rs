@@ -21,6 +21,7 @@ impl State {
         };
         let mode = self.mode_of(attacker);
         attacker != target
+            && !self.deaths.is_dead(attacker)
             && mode != GameMode::Spectator
             && self.members.get(&target) == Some(&world)
             && self

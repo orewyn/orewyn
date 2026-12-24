@@ -44,6 +44,13 @@ pub(crate) enum Kind {
     },
     Gate,
     Tnt,
+    Piston {
+        sticky: bool,
+    },
+    PistonHead,
+    MovingPiston,
+    Slime,
+    Honey,
     Tripwire,
     TripwireHook,
     Target,
@@ -122,6 +129,11 @@ pub(crate) struct Info {
     pub subtract: bool,
     /// The `shape` of a rail.
     pub shape: RailShape,
+    pub extended: bool,
+    /// A piston head or moving piston of a sticky piston.
+    pub sticky: bool,
+    /// A piston head with the short arm.
+    pub short: bool,
     /// Wire and tripwire connections, in the order of [`Direction::HORIZONTAL`].
     pub sides: [Side; 4],
 }

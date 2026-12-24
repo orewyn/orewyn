@@ -5,17 +5,24 @@ use std::time::Duration;
 
 use crate::edge::EdgeContext;
 use crate::net::Listener;
+use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-pub(super) async fn run(listener: Listener, ctx: Arc<EdgeContext>, tasks: TaskTracker) {
+pub(super) async fn run(
+    listener: Listener,
+    edge: impl Fn() -> Option<Arc<EdgeContext>>,
+    shutdown: CancellationToken,
+    tasks: TaskTracker,
+) {
     loop {
         let accepted = tokio::select! {
             a = listener.accept() => a,
-            () = ctx.shutdown.cancelled() => return,
+            () = shutdown.cancelled() => return,
         };
         match accepted {
             Ok((conn, permit, admission)) => {
-                let ctx = Arc::clone(&ctx);
+                // A proxy with no linked game instance has no edge to serve with.
+                let Some(ctx) = edge() else { continue };
                 tasks.spawn(async move {
                     crate::edge::serve(conn, admission, ctx).await;
                     drop(permit);

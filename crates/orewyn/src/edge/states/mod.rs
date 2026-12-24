@@ -43,6 +43,7 @@ mod statistics;
 pub(crate) mod status;
 mod time;
 mod travel;
+mod values;
 mod wait;
 mod waypoint;
 mod window;

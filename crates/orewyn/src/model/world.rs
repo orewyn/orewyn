@@ -62,6 +62,14 @@ pub enum PlayerCommand {
     /// Show another world: the respawn sequence
     /// ([ADR 0035](../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
+    /// Bring a dead player back at a spawn point
+    /// ([ADR i0200](../../docs/adr/i0200-death-and-respawn.md)).
+    Revive {
+        /// Where.
+        world: WorldInfo,
+        /// Another world than the one it died in: the client starts over.
+        new_level: bool,
+    },
     /// The kernel tick with this number is over. Sent only when a test harness asks
     /// ([ADR 0134](../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
     TickEnd(u64),
@@ -90,7 +98,7 @@ pub enum PlayerCommand {
     /// End the connection with this reason.
     Kick(Text),
     /// End the connection with a reason that the client may translate.
-    Disconnect(crate::model::management::Message),
+    Disconnect(crate::model::Message),
     /// Move the player within its world: a setback. The edge drops the
     /// client's moves until the client confirms the teleport.
     Teleport {
@@ -216,5 +224,12 @@ pub enum PlayerCommand {
         spread: [f32; 3],
         /// How many.
         count: u32,
+    },
+    /// A message of the instance's operator that the client may translate.
+    SystemMessage {
+        /// What the player reads.
+        message: crate::model::Message,
+        /// Above the hotbar rather than in the chat.
+        overlay: bool,
     },
 }

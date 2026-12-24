@@ -91,7 +91,7 @@ impl Redstone {
         let pressed = h.entity_count(pos, DETECTOR, Entities::Minecarts) > 0;
         if pressed != i.powered {
             let new = self.table.with_bool(state, Prop::Powered, pressed);
-            h.set_state(pos, new, Flags::NeighborsAndShapes);
+            h.set_state(pos, new, Flags::ALL);
             for at in i.shape.connections(pos) {
                 let block = self.block_of(h.state(at));
                 h.neighbor_changed(at, block);

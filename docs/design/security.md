@@ -87,11 +87,13 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
+- **review** ([ADR i0405](../adr/i0405-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 
 ### The link between a proxy and a game instance
 
-The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed player identity in them ([ADR i0266](../adr/i0266-signed-player-identity.md)) answer the [six questions](#before-you-merge-a-change):
+The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed player identity in them ([ADR i0266](../adr/i0266-signed-player-identity.md)) answer the [six questions](#before-you-merge-a-change). The game port of a proxy is the edge of a standalone instance, with its limits ([ADR i0267](../adr/i0267-the-client-view-in-the-proxy.md)).
 
+- **test** (`crates/orewyn/tests/it/cluster_play.rs`): the whitelist of a game instance holds for players of a proxy, as its bans do.
 - **test** (`crates/orewyn/tests/it/cluster_identity.rs`): a game instance believes a player's identity only as a token that the proxy of the link signed for it, and believes each once: a replayed (also on another link), expired or altered one, or one for another instance, is refused, and only a player whose login was accepted can join. The signature does not protect against whoever holds a proxy's key.
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.

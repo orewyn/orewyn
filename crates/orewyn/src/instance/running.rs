@@ -1,13 +1,14 @@
 //! Starting and stopping an instance.
 
 mod front;
+mod load;
 mod operators;
 #[cfg(feature = "java")]
 pub(crate) use front::random_uuid;
 pub(crate) use front::{Listening, Parts, QueryServer};
 pub use operators::Completer;
 
-use crate::instance::{cluster, commands, player_store, replay, settings};
+use crate::instance::{cluster, commands, replay};
 use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -20,10 +21,10 @@ use tokio_util::task::TaskTracker;
 
 use front::{Front, longest_call};
 
-use crate::plugin::host::{Host, LoadReport, NativeFoundation, PipelineSettings};
+use crate::plugin::host::{Host, LoadReport, NativeFoundation};
 
-use crate::instance::world_providers::{self, WorldProviders};
-use crate::instance::{admin, facts, vanilla};
+use crate::instance::admin;
+use crate::instance::world_providers::WorldProviders;
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -97,60 +98,37 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         cluster::refuse_proxy(config)?;
         let front = Front::prepare(config)?;
-        let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
-        let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
-        let admin = admin::listen(config).await?;
+        let mut listeners = admin::listen(config).await?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let (link, events) =
             crate::model::edge_channel(4096, 256, TICK + longest_call(config) + STATUS_SLACK);
-        let items = Arc::new(vanilla::items(&config.data_dir)?);
-        let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
-        let recording = replay::record::with_seeds(recording, &chunked.seeds);
-        let worlds = settings::with_spawns(settings::world_set(config), &chunked);
-        let mut commands = commands::env(config, Arc::clone(&access));
-        commands.directory = super::directory::of(config)?;
-        commands.seeds = chunked.seeds;
-        commands.dialogs = commands::dialogs(&registries);
-        let spawns = commands.spawns.clone();
-        let services = settings::services(config, &link)?;
-        let players = player_store::settings(config, chunked.physics, &items)?;
-        let facts = facts::facts(&config.data_dir, &players.items);
-        let host = Host::start(
-            &config.plugins,
-            config.plugin_limits,
-            &worlds,
+        // Before the worlds load, as vanilla.
+        let management = listeners.serve_management(link.clone(), access.notices().clone());
+        let start = load::Start {
+            config,
             natives,
-            events,
-            TICK,
-            PipelineSettings {
-                max_players: config.max_players,
-                events: &config.events,
-                regions: config.regions,
-                reload: config.reload,
-                config_path: config.source.clone(),
-                recording,
-                chunk_worlds: chunked.worlds,
-                templates: chunked.templates,
-                generators: chunked.generators.into_values().collect(),
-                commands,
-                players,
-                loot: Some(vanilla::loot(&config.data_dir)),
-                path_report: vanilla::path_report(&config.data_dir),
-                facts: Some(facts),
-                services,
-            },
-        )?;
+            recording,
+            providers,
+            access: Arc::clone(&access),
+        };
+        let load::Loaded {
+            host,
+            worlds,
+            blocks,
+            spawns,
+            registries,
+        } = load::off_the_runtime(|| load::load(start, &link, events))?;
         log_disabled(&host);
         let console = link.clone();
         let tasks = TaskTracker::new();
         let parts = Parts {
             link,
             worlds,
-            blocks: chunked.blocks,
+            blocks,
             access,
             spawns,
             registries: &registries,
@@ -160,7 +138,8 @@ impl Instance {
             accept,
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
-        let admin = admin.serve(console.clone(), notices, host.stats(), query);
+        management.started();
+        let admin = listeners.serve(console.clone(), management, host.stats(), query);
         Ok(Self {
             addr,
             shutdown,
@@ -222,6 +201,8 @@ impl Instance {
             tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
         }
         self.host.shutdown();
+        // After the last save, which its clients are told of.
+        self.admin.shutdown_management().await;
     }
 }
 

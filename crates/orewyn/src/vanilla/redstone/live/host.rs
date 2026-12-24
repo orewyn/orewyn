@@ -1,7 +1,9 @@
 //! The engine's [`Host`] over the level of the kernel.
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::behaviour::{BlockLevel, Pos, Pressing, Side, TorchToggles, TouchBox};
+use orewyn_shared::world::behaviour::{
+    BlockLevel, Effect, Moving, Pos, Pressing, Pushing, Side, TorchToggles, TouchBox,
+};
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::RedstoneLive;
@@ -67,9 +69,16 @@ impl Host for LevelHost<'_> {
             .unwrap_or(self.live.engine.air)
     }
 
+    fn loaded(&self, pos: BlockPos) -> bool {
+        self.level.state(side_of(pos)).is_some()
+    }
+
+    fn dried(&self, state: u32) -> u32 {
+        self.level.dried(state)
+    }
+
     fn set_state(&mut self, pos: BlockPos, state: u32, flags: Flags) {
-        self.level
-            .set(side_of(pos), state, flags == Flags::NeighborsAndShapes);
+        self.level.set(side_of(pos), state, flags);
     }
 
     fn destroy(&mut self, pos: BlockPos) {
@@ -93,17 +102,19 @@ impl Host for LevelHost<'_> {
         self.level.shape_update(side_of(pos), side(dir));
     }
 
-    fn schedule_tick(&mut self, pos: BlockPos, _: BlockId, delay: u32, priority: TickPriority) {
-        // The engine schedules the block that is at the position.
-        self.level.schedule_tick(side_of(pos), delay, priority);
+    fn schedule_tick(&mut self, pos: BlockPos, block: BlockId, delay: u32, priority: TickPriority) {
+        // The block at the position may not be the one yet: a piston's block that arrives
+        // asks while the moving block is still there.
+        self.level
+            .schedule_tick(side_of(pos), block.0, delay, priority);
     }
 
     fn will_tick_this_tick(&self, pos: BlockPos, _: BlockId) -> bool {
         self.level.will_tick(side_of(pos))
     }
 
-    fn has_scheduled_tick(&self, pos: BlockPos, _: BlockId) -> bool {
-        self.level.has_tick(side_of(pos))
+    fn has_scheduled_tick(&self, pos: BlockPos, block: BlockId) -> bool {
+        self.level.has_tick(side_of(pos), block.0)
     }
 
     fn game_time(&self) -> u64 {
@@ -155,6 +166,60 @@ impl Host for LevelHost<'_> {
             Entities::Minecarts => Pressing::Minecarts,
         };
         self.level.entities_on(side_of(pos), area, kind)
+    }
+
+    fn pushing(&self, state: u32) -> Pushing {
+        self.live.shape(state).pushing
+    }
+
+    // ponytail: pistons ignore the world border. Upgrade path: the border of the world in
+    // [`BlockLevel`].
+    fn within_border(&self, _pos: BlockPos) -> bool {
+        true
+    }
+
+    fn height(&self) -> (i32, i32) {
+        self.level.height()
+    }
+
+    fn shaped(&mut self, pos: BlockPos, state: u32) -> u32 {
+        self.level.shaped(side_of(pos), state)
+    }
+
+    fn drop_resources(&mut self, pos: BlockPos, state: u32) {
+        self.level.drop_resources(side_of(pos), state);
+    }
+
+    fn block_event(&mut self, pos: BlockPos, block: BlockId, id: u8, param: u8) {
+        self.level.block_event(side_of(pos), block.0, id, param);
+    }
+
+    fn in_tick(&self) -> bool {
+        self.level.in_tick()
+    }
+
+    fn moving(&self, pos: BlockPos) -> Option<Moving> {
+        self.level.moving(side_of(pos))
+    }
+
+    fn set_moving(&mut self, pos: BlockPos, moving: Moving) {
+        self.level.set_moving(side_of(pos), moving);
+    }
+
+    fn remove_moving(&mut self, pos: BlockPos) {
+        self.level.remove_moving(side_of(pos));
+    }
+
+    fn push_entities(&mut self, pos: BlockPos, moving: &Moving, progress: f32) {
+        self.level.push_entities(side_of(pos), moving, progress);
+    }
+
+    fn piston_sound(&mut self, pos: BlockPos, extends: bool) {
+        if let Some(pistons) = self.live.pistons {
+            let [extend, contract] = pistons.sounds;
+            let sound = if extends { extend } else { contract };
+            self.level.play(side_of(pos), Effect::Sound(sound));
+        }
     }
 
     // ponytail: no TNT entity yet, so TNT stays. Upgrade path: the explosions of milestone 0.3.

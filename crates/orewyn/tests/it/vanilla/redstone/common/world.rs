@@ -9,6 +9,7 @@ use orewyn::vanilla::redstone::{
 };
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
+use super::pistons::Pistons;
 use super::store::Store;
 use super::updater::Updater;
 use super::{Fact, Facts};
@@ -56,6 +57,7 @@ pub struct World {
     pub(super) comparators: BTreeMap<BlockPos, u8>,
     pub(super) entities: BTreeMap<BlockPos, u32>,
     pub(super) carts: BTreeSet<BlockPos>,
+    pub(super) pistons: Pistons,
 }
 
 impl World {
@@ -78,6 +80,7 @@ impl World {
             comparators: BTreeMap::new(),
             entities: BTreeMap::new(),
             carts: BTreeSet::new(),
+            pistons: Pistons::default(),
         }
     }
 
@@ -145,8 +148,10 @@ impl World {
         let changed = engine.block_of(old) != engine.block_of(state);
         if changed {
             self.comparators.remove(&pos);
-            if flags == Flags::NeighborsAndShapes {
-                engine.removed(self, pos, old, false);
+            self.pistons.remove(pos);
+            let moved = flags.has(Flags::MOVED);
+            if moved || flags.has(Flags::NEIGHBORS) {
+                engine.removed(self, pos, old, moved);
             }
         }
         if engine.block_of(self.state_at(pos)) != engine.block_of(state) {
@@ -156,11 +161,14 @@ impl World {
         if self.state_at(pos) != state {
             return;
         }
-        if flags == Flags::NeighborsAndShapes {
+        if flags.has(Flags::NEIGHBORS) {
             self.add_multi(pos, engine.block_of(old), None);
             if self.facts[state as usize].analog.is_some() {
                 self.analog_update(pos, engine.block_of(state));
             }
+        }
+        if flags.has(Flags::KNOWN_SHAPE) {
+            return;
         }
         engine.indirect_shape_updates(self, pos, old);
         for dir in Direction::SHAPE_ORDER {
@@ -187,13 +195,13 @@ impl World {
     pub fn place(&mut self, pos: BlockPos, state: u32) {
         let engine = Rc::clone(&self.engine);
         let state = engine.placement_state(self, pos, state);
-        self.write(pos, state, Flags::NeighborsAndShapes);
+        self.write(pos, state, Flags::ALL);
         engine.placed_by(self, pos);
     }
 
     /// Sets a block with no placement step, as a command does.
     pub fn set(&mut self, pos: BlockPos, state: u32) {
-        self.write(pos, state, Flags::NeighborsAndShapes);
+        self.write(pos, state, Flags::ALL);
     }
 
     pub fn use_block(&mut self, pos: BlockPos) {
@@ -201,9 +209,11 @@ impl World {
         engine.use_block(self, pos, Direction::North);
     }
 
-    /// One game tick: the time, then the due ticks, then the entities.
+    /// One game tick: the time, then the due ticks, the block events, the entities and the
+    /// moving blocks.
     pub fn step(&mut self) {
         self.time += 1;
+        self.pistons.in_tick = true;
         let later = self
             .queue
             .split_off(&(self.time + 1, TickPriority::ExtremelyHigh, 0));
@@ -219,9 +229,12 @@ impl World {
                 engine.tick(self, pos);
             }
         }
+        self.run_block_events();
         let inside: BTreeSet<BlockPos> = self.entities.keys().chain(&self.carts).copied().collect();
         for pos in inside {
             engine.entity_inside(self, pos);
         }
+        self.tick_moving();
+        self.pistons.in_tick = false;
     }
 }
