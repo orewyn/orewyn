@@ -138,7 +138,7 @@ pub mod world;
 
 pub use ctx::{Ctx, Query};
 pub use error::Error;
-pub use orewyn_macros::{command, contract, handlers, plugin, provides};
+pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests};
 /// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
@@ -180,16 +180,16 @@ pub mod prelude {
         AdvancementLoad, AdvancementReward, BlockDrop, BlockExplode, BlockFace, BlockFlow,
         BlockGrow, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue,
         DigStage, EventEntity, GameModeCause, Hand, Kind, LootLoad, Modifier, PlayerAttack,
-        PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerConsumeItem, PlayerContainerClick,
-        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-        PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
-        PlayerGameMode, PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock,
-        PlayerPong, PlayerPortal, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
-        PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
-        PlayerToggleSprint, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction,
-        RecipeLoad, SampleEntry, StatusPing, StatusView, Step, TeleportCause, Value, WakeReason,
-        WorldEvent, WorldEventKind,
+        PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem,
+        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
+        PlayerContainerOpen, PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig,
+        PlayerDropItem, PlayerGameMode, PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin,
+        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem,
+        PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerRespawnPoint, PlayerSettings,
+        PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight,
+        PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseItem, PlayerUseOnBlock,
+        PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step,
+        TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

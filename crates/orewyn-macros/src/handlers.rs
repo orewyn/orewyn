@@ -7,9 +7,11 @@ use syn::{Error, ItemImpl, LitStr, Result, parse::Parser};
 
 use crate::manifest::{self, Manifest};
 
+mod arguments;
 mod collect;
 mod command;
 mod dispatch;
+mod suggests;
 use dispatch::{Role, impls};
 
 const PLAIN: [&str; 17] = [

@@ -9,6 +9,7 @@ pub(super) enum Behaviour {
     DefaultProjectile,
     EmptyBucket,
     FilledBucket,
+    FireworkRocket,
     FlintAndSteel,
     GlassBottle,
     Glowstone,
@@ -17,10 +18,20 @@ pub(super) enum Behaviour {
     Shears,
     ShulkerBox,
     SpawnEgg,
+    ThrownPotion,
     Tnt,
+    WindCharge,
 }
 
 impl Behaviour {
+    /// Whether it shoots a projectile, whose sound takes the place of the click.
+    pub(super) const fn shoots(self) -> bool {
+        matches!(
+            self,
+            Self::DefaultProjectile | Self::FireworkRocket | Self::ThrownPotion | Self::WindCharge
+        )
+    }
+
     /// Whether the item is thrown out where it cannot act: vanilla's list of the behaviour
     /// ends in `drop_item`.
     pub(super) const fn throws(self) -> bool {
@@ -43,6 +54,10 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "bone_meal" => Behaviour::BoneMeal,
         "arrow" | "tipped_arrow" | "spectral_arrow" | "snowball" | "ice_ball" | "egg"
         | "blue_egg" | "brown_egg" => Behaviour::DefaultProjectile,
+        // ponytail: a bottle o' enchanting is thrown out until it can fly (#680).
+        "splash_potion" | "lingering_potion" => Behaviour::ThrownPotion,
+        "wind_charge" => Behaviour::WindCharge,
+        "firework_rocket" => Behaviour::FireworkRocket,
         "bucket" => Behaviour::EmptyBucket,
         // ponytail: fish buckets are thrown out until they are built (#680).
         "water_bucket" | "lava_bucket" | "powder_snow_bucket" => Behaviour::FilledBucket,

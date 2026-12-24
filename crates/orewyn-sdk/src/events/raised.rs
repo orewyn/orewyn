@@ -11,7 +11,7 @@ use super::change::{
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
 };
 use super::chat::PlayerChat;
-use super::command::PlayerCommand;
+use super::command::{PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
@@ -80,6 +80,8 @@ pub enum Raised {
     PlayerChat(PlayerChat),
     /// A command.
     PlayerCommand(PlayerCommand),
+    /// `orewyn:player/command-suggest`.
+    PlayerCommandSuggest(PlayerCommandSuggest),
     /// `orewyn:player/portal`.
     PlayerPortal(PlayerPortal),
     /// `orewyn:player/sleep`.

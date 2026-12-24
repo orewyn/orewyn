@@ -49,6 +49,9 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
+            PlayerCommand::TestStatus { test, size } => {
+                crate::edge::states::testing::status(io, test.as_ref(), size).await
+            }
             _ => Ok(()),
         }
     }

@@ -1,7 +1,8 @@
 //! Completions of what a sender types.
 
 use super::fits::fits;
-use super::{ArgKind, CommandSpec, Node, NodeKind, Redirect, tree, words};
+use super::matching::typed;
+use super::{ArgKind, CommandSpec, Node, NodeKind, Part, Redirect, tree, words};
 
 /// Completions of the last word of a line.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -29,7 +30,12 @@ fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
         ArgKind::Players => with(&["@a", "@p", "@s"]),
         ArgKind::Entity | ArgKind::Entities => with(&["@a", "@e", "@n", "@p", "@r", "@s"]),
         ArgKind::Position | ArgKind::BlockPos | ArgKind::Rotation => vec!["~".into()],
+        ArgKind::OfflinePlayer => players.to_vec(),
         ArgKind::Word
+        | ArgKind::Decimal { .. }
+        | ArgKind::Duration
+        | ArgKind::Item
+        | ArgKind::World
         | ArgKind::Text
         | ArgKind::Int { .. }
         | ArgKind::Block
@@ -100,6 +106,49 @@ fn follow<'a>(roots: &'a [Node], typed: &[(usize, &str)]) -> Vec<&'a Node> {
     at
 }
 
+/// An argument that only the instance can complete.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Completing<'a> {
+    /// The command.
+    pub spec: &'a CommandSpec,
+    /// The index of the syntax in the spec.
+    pub syntax: usize,
+    /// The name of the argument.
+    pub argument: &'a str,
+    /// What is typed of it.
+    pub typed: &'a str,
+    /// Whether the plugin of the command completes it; a world is named otherwise.
+    pub asks: bool,
+}
+
+/// The argument that the last word of `line` is, if the client cannot complete it.
+#[must_use]
+pub fn completing<'a>(specs: &'a [CommandSpec], line: &'a str) -> Option<Completing<'a>> {
+    let body = line.strip_prefix('/').unwrap_or(line);
+    let (name, rest) = body.split_once(' ')?;
+    let (head, partial) = rest.split_at(rest.rfind(' ').map_or(0, |at| at + 1));
+    let spec = specs.iter().find(|s| s.is_called(name))?;
+    spec.syntaxes
+        .iter()
+        .enumerate()
+        .find_map(|(syntax, parts)| {
+            parts.iter().enumerate().find_map(|(at, part)| match part {
+                Part::Arg { name, kind, asks }
+                    if (*asks || *kind == ArgKind::World) && typed(parts, at, head.trim_end()) =>
+                {
+                    Some(Completing {
+                        spec,
+                        syntax,
+                        argument: name,
+                        typed: partial,
+                        asks: *asks,
+                    })
+                }
+                _ => None,
+            })
+        })
+}
+
 /// Completes the last word of `line`, which may start with `/`. `players` are
 /// the names of the players that the sender is told are online.
 #[must_use]
@@ -116,6 +165,8 @@ pub fn suggest(specs: &[CommandSpec], players: &[String], line: &str) -> Suggest
         .into_iter()
         .flat_map(|n| match &n.kind {
             NodeKind::Literal(l) => vec![l.clone()],
+            // The plugin of the command completes it.
+            NodeKind::Arg { asks: true, .. } => Vec::new(),
             NodeKind::Arg { kind, .. } => choices(kind, players),
         })
         .filter(|s| s.to_lowercase().starts_with(&partial.to_lowercase()))

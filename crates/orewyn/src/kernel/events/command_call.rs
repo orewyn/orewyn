@@ -24,9 +24,43 @@ pub enum CommandValue {
     Players(Vec<Handle>),
     /// A point, with `~` already counted from the sender.
     Position([f64; 3]),
+    /// A number with a fraction.
+    Decimal(f64),
+    /// A time, in ticks.
+    Duration(u32),
+    /// The entities that a name, a UUID or a selector means, at least one.
+    Entities(Vec<CommandEntity>),
+    /// One player who may be offline.
+    Profile(CommandProfile),
+    /// An optional argument that was left out.
+    Absent,
 }
 
-// A position is a finite number plus a finite number, never `NaN`.
+/// An entity that a command names, as it was when the command ran.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandEntity {
+    /// Its UUID.
+    pub uuid: String,
+    /// Its type, such as `minecraft:zombie`.
+    pub kind: String,
+    /// Where it stands.
+    pub position: [f64; 3],
+    /// Its handle, when it is a player.
+    pub player: Option<Handle>,
+}
+
+/// A player that a command names, online or not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommandProfile {
+    /// Their UUID.
+    pub uuid: String,
+    /// Their name.
+    pub name: String,
+    /// Their handle, when they are online.
+    pub player: Option<Handle>,
+}
+
+// Positions and decimals are finite, never `NaN`.
 impl Eq for CommandValue {}
 
 /// A command of a plugin that standard input or RCON ran.

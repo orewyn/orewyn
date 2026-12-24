@@ -226,6 +226,49 @@ interface events {
     players(list<player-handle>),
     /// A point, with `~` already counted from the sender.
     position(tuple<f64, f64, f64>),
+    /// A number with a fraction.
+    decimal(f64),
+    /// A time, in ticks.
+    duration(u32),
+    /// The entities that a name, a UUID or a selector means, at least one.
+    entities(list<command-entity>),
+    /// One player who may be offline.
+    profile(command-profile),
+    /// An optional argument that was left out.
+    absent,
+  }
+
+  /// An entity that a command names, as it was when the command ran.
+  record command-entity {
+    uuid: string,
+    /// Its type, such as `minecraft:zombie`.
+    kind: string,
+    position: tuple<f64, f64, f64>,
+    /// Its handle, when it is a player.
+    player: option<player-handle>,
+  }
+
+  /// A player that a command names, online or not.
+  record command-profile {
+    uuid: string,
+    name: string,
+    /// Their handle, when they are online.
+    player: option<player-handle>,
+  }
+
+  /// The body of `orewyn:player/command-suggest`: a player is typing an argument that the
+  /// plugin completes. `host:display/write` `suggest` answers it.
+  record command-suggest {
+    /// What `suggest` takes.
+    ticket: u32,
+    /// The line up to the cursor, without its `/`.
+    line: string,
+    /// The declaration of the command, as the plugin wrote it.
+    pattern: string,
+    /// The name of the argument.
+    argument: string,
+    /// What is typed of it so far.
+    typed: string,
   }
 
   /// A line that matched a command of a plugin.
@@ -337,6 +380,8 @@ interface events {
     chat(string),
     /// `orewyn:player/command`.
     command(command-event),
+    /// `orewyn:player/command-suggest`.
+    command-suggest(command-suggest),
     /// `orewyn:player/container-click`.
     container-click(container-click),
     /// `orewyn:player/container-open`: the block whose screen is about to open.
