@@ -75,7 +75,7 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::LevelEvent(event, (x, y, z), data, _) => {
             ("level-event", format!("{event} {data} at {x},{y},{z}"))
         }
-        Seen::Sound(id, (x, y, z), volume, pitch) => (
+        Seen::Sound(id, (x, y, z), volume, pitch, _) => (
             "sound",
             format!("{id} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
         ),
@@ -87,6 +87,9 @@ fn effect(seen: &Seen) -> (&'static str, String) {
             // A count of 0 is one particle with a velocity.
             format!("{} {name} at {x:.1},{y:.1},{z:.1}", (*count).max(1)),
         ),
+        Seen::Title {
+            title, subtitle, ..
+        } => ("title", format!("{title} / {subtitle}")),
         Seen::PlayedSound {
             name,
             category,
@@ -126,7 +129,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::EntitySound { .. }
         | Seen::SoundStopped { .. }
         | Seen::BlockEvent(..)
-        | Seen::Particles(..)) => effect(&s),
+        | Seen::Particles(..)
+        | Seen::Title { .. }) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
@@ -136,6 +140,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::HeldSlot(_)
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
+        Seen::LowDiskSpace => ("low-disk-space", String::new()),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
             name,
@@ -153,9 +158,6 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::TeamJoined(..)
         | Seen::TeamLeft(..)
         | Seen::TeamRemoved(_)) => board(s),
-        Seen::Title {
-            title, subtitle, ..
-        } => ("title", format!("{title} / {subtitle}")),
         Seen::Respawn {
             dimension,
             position,

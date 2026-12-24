@@ -50,6 +50,8 @@ pub struct ChunkChange {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// The disk is nearly full or a save failed: an operator is warned.
+    LowDiskSpace,
     /// The whole world border, on each change.
     Border(Box<orewyn_shared::world::border::Border>),
     /// A sound, a level event or a block event.

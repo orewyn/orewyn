@@ -3,14 +3,14 @@
 use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Cx, Dice, Growth, set};
+use super::{Cx, Dice, Growth, destroyed, set};
 
 /// The scheduled tick of a block that cannot stay where it is.
 pub(super) fn breaks(cx: Cx<'_>) -> Reaction {
     if cx.survives(cx.pos, cx.state) {
         Reaction::default()
     } else {
-        set(vec![(cx.pos, cx.w.data.air)])
+        destroyed(cx)
     }
 }
 

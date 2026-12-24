@@ -49,6 +49,7 @@ pub mod reload;
 pub mod replay;
 mod rules;
 mod runner;
+mod save_health;
 mod saving;
 pub mod sim;
 mod slot;
@@ -103,6 +104,7 @@ pub use plugin::{
 };
 pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
+pub use save_health::SaveStats;
 pub use slot::PluginSlot;
 pub use stats::{Gauges, KernelStats, PluginTime, TICK_BUCKETS_NS};
 pub use store::{ComponentArray, EntityId, Store, StoreError};

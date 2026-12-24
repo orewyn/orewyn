@@ -26,6 +26,14 @@ enabled = true
 
 `--metrics-out <file>` writes the same source as one JSON line each second; the benchmark tool uses it. A build with `--features metrics` also counts packets, bytes and allocations.
 
+## Failing saves and a full disk
+
+A save that fails is logged and tried again; the chunks stay in memory until they are saved. Operators of level 3 or higher get vanilla's low disk space warning when a save of chunks, player data, the time or the world border fails, and when a disk with a saved world has less than 64 MiB left. It comes at most once a minute. The log says which save failed and why.
+
+Watch `orewyn_save_failures_total` and `orewyn_disk_usable_bytes` in the [metrics](../reference/metrics.md), and alert well before 64 MiB.
+
+If something is still not saved after the last try of a stop, the log ends with a `not saved:` line that lists it, and the process exits with status 1. Free space or repair the permissions before you start the instance again: what was listed is lost.
+
 ## RCON
 
 ```toml

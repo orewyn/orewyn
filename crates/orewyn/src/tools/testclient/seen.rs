@@ -1,5 +1,7 @@
 //! What a client is shown.
 
+use crate::protocol::generated::types::SoundSource;
+
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Seen {
@@ -15,6 +17,8 @@ pub enum Seen {
     /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// The operator warning of a full disk or a failing save.
+    LowDiskSpace,
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
     /// The action bar, as markup.
@@ -86,8 +90,9 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
-    /// A sound: its ID in the sound registry, the place, the volume and the pitch.
-    Sound(i32, (f64, f64, f64), f32, f32),
+    /// A sound: its ID in the sound registry, the place, the volume, the pitch and the
+    /// category.
+    Sound(i32, (f64, f64, f64), f32, f32, SoundSource),
     /// A sound sent by name, at a place.
     PlayedSound {
         /// `namespace:path`.

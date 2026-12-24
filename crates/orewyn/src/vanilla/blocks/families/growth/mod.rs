@@ -4,7 +4,7 @@
 //! Each rule is the port of a `randomTick` (and the `tick` that goes with it) of the 26.4.1 class
 //! that the table names. The chances are vanilla's; the random numbers are not (ADR 0281).
 
-use orewyn_shared::world::behaviour::{Pos, Side};
+use orewyn_shared::world::behaviour::{Effect, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
 use crate::vanilla::blocks::level::World;
@@ -110,6 +110,14 @@ pub(crate) fn breaks_later(w: &World<'_>, state: State) -> bool {
     ]
     .iter()
     .any(|class| w.is(state, class))
+}
+
+/// The block at hand breaks by its tick: vanilla's `destroyBlock`, which players see and hear.
+pub(crate) fn destroyed(cx: Cx<'_>) -> Reaction {
+    let mut out = set(vec![(cx.pos, cx.w.data.air)]);
+    let effect = Effect::broken(cx.state).map(|e| (cx.pos, e));
+    out.effects.extend(effect);
+    out
 }
 
 /// Blocks that change with no event: ageing and decay.
