@@ -163,6 +163,7 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             spill: Vec::new(),
+            thrown: Vec::new(),
             made: None,
             taken: None,
             dragged: Vec::new(),

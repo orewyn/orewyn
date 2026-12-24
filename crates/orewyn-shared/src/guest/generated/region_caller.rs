@@ -3444,7 +3444,7 @@ pub mod host {
             }
             #[allow(unused_unsafe, clippy::all)]
             /// Puts the stacks of the entries where there is room, the hotbar first; their slots are
-            /// not read. What does not fit is deleted.
+            /// not read. What does not fit drops at the player's feet.
             #[allow(async_fn_in_trait)]
             pub fn give(
                 player: PlayerHandle,

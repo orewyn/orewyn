@@ -66,7 +66,7 @@ impl State {
             }
             InventoryOp::Give(stacks) => {
                 for stack in stacks {
-                    self.store_or_delete(player, stack);
+                    self.store_or_drop(player, stack);
                 }
             }
             InventoryOp::Take { item, count } => {

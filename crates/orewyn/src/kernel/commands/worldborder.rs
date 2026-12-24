@@ -170,7 +170,7 @@ pub(super) fn worldborder(st: &mut State, by: Source, i: &Invocation) {
     // `get`
     if i.syntax == 7 {
         let size = border.size();
-        return st.reply(
+        return st.answer(
             by,
             &format!("The world border is currently {size:.0} block(s) wide"),
         );
@@ -179,7 +179,7 @@ pub(super) fn worldborder(st: &mut State, by: Source, i: &Invocation) {
     match change(&mut border, i, at) {
         Ok(message) => {
             st.set_border(&world, border);
-            st.reply(by, &message);
+            st.success(by, &message);
         }
         Err(why) => st.reply(by, &why),
     }

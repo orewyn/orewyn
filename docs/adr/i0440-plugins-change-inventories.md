@@ -29,5 +29,5 @@ A kit, a shop or a reward needs a plugin to read and write what players carry an
 - Writing back, in the same handler, what was read cannot duplicate an item that a player moved.
 - The comparison is with what the slot holds at the call, not at an earlier read: a plugin that keeps contents over ticks and writes them later overwrites what is there.
 - A move between two places is two writes, each compared alone, so it is not atomic. `take` and `give` are the safe way to pay and reward. A `set` can silently leave a slot alone; a plugin that must know reads again in the next tick.
-- What `give` cannot fit is deleted, as for the `give` command, until instances have item entities.
+- What `give` cannot fit drops at the player's feet, as for the `give` command.
 - A plugin cannot read the cursor, so a shop counts what it takes by reading in a later tick.

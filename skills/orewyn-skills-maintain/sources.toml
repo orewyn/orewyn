@@ -4,7 +4,7 @@
 sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn/src/plugin/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**", "AGENTS.md"]
 
 [fingerprint]
-"AGENTS.md" = "dff7f4d67763041c"
+"AGENTS.md" = "a1937682c9fc4bd4"
 "crates/orewyn-sdk/src/lib.rs" = "26b3350e4d0ea9b3"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "86d18799dc9bff06"
 "crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "5c1bf95639a58f73"
@@ -45,7 +45,7 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 "docs/guides/sdk/satchel.md" = "95b763fdd02c6936"
 "docs/guides/sdk/scopes.md" = "042c875955ab99eb"
 "docs/guides/sdk/skills.md" = "1da0164afd46282d"
-"docs/guides/sdk/testing.md" = "cb7911f6e2d0aa10"
+"docs/guides/sdk/testing.md" = "4891f2aa4977e928"
 "templates/contract/Cargo.toml" = "537afefbbd604cdc"
 "templates/contract/README.md" = "c9bd3f8af9d3d1cb"
 "templates/contract/clippy.toml" = "ed22a16db49a56e0"

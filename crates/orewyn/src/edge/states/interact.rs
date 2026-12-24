@@ -13,7 +13,8 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
         Serverbound::Punch(_) => ClientAction::Swing,
         Serverbound::PlayerAction(p) => match p.action {
             PlayerActionKind::SwapItemWithOffhand => ClientAction::SwapHands,
-            PlayerActionKind::DropItem | PlayerActionKind::DropAllItems => ClientAction::Drop,
+            PlayerActionKind::DropItem => ClientAction::Drop { all: false },
+            PlayerActionKind::DropAllItems => ClientAction::Drop { all: true },
             kind => ClientAction::Dig(Dig {
                 stage: stage(kind)?,
                 block: block(p.pos),

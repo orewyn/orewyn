@@ -1,0 +1,5 @@
+{
+  "name": "orewyn-test-guard",
+  "version": "1.0.0",
+  "description": "Refuses test runs wider than the changed files in orewyn, also in project threads, which skip a repository's own hooks."
+}

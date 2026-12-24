@@ -97,8 +97,8 @@ mod calls {
             Ok(write::set(player.to_wit(), &bytes)?)
         }
 
-        /// Puts items where a player has room, the hotbar first. What does not fit is
-        /// deleted.
+        /// Puts items where a player has room, the hotbar first. What does not fit drops
+        /// at the player's feet.
         ///
         /// # Errors
         ///

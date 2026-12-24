@@ -7,6 +7,7 @@ use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
+pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 /// The contract that the linker answers with the queue of the plugin.
 pub(crate) const DATABASE: &str = "host:database/query";
@@ -201,27 +202,6 @@ fn respond(
         .http_respond(plugin, request, response)
         .map(|()| Value::Unit)
         .map_err(failed)
-}
-
-/// A region copy cannot reach a player of another region: the handle in
-/// any argument must belong to its own region.
-pub(crate) fn outside_region(
-    worlds: &Worlds,
-    caller: &Caller,
-    args: &[Value],
-) -> Result<(), ContractError> {
-    if caller.region == 0 {
-        return Ok(());
-    }
-    let own = (caller.world.clone().unwrap_or_default(), caller.region);
-    for a in args {
-        if let Value::Handle(h) = a
-            && worlds.region_of(*h).is_some_and(|r| r != own)
-        {
-            return Err(failed("outside-region"));
-        }
-    }
-    Ok(())
 }
 
 fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {

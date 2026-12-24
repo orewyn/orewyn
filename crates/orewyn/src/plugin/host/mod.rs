@@ -50,6 +50,7 @@ mod native;
 mod placement;
 mod plan;
 mod prepare;
+mod region_guard;
 mod reload;
 mod render;
 mod routed;

@@ -35,7 +35,7 @@ pub use client::{QueryAnswer, TestClient};
 pub use codec::check_frame;
 pub use configuration::{Configured, Hello};
 pub use error::ClientError;
-pub use inventory::{FIRST_CONTAINER, Screen, Stack};
+pub use inventory::{Dropped, FIRST_CONTAINER, Screen, Stack};
 pub use login::LoginOutcome;
 pub use markup::markup;
 pub use menu::ShownItem;

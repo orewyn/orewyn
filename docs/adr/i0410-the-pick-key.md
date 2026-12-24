@@ -1,4 +1,4 @@
-# 0714. The pick key takes vanilla's item from the server's classes
+# i0410. The pick key takes vanilla's item from the server's classes
 
 Status: accepted
 

@@ -47,7 +47,7 @@ interface write {
   set: func(player: player-handle, items: list<u8>) -> result<_, string>;
 
   /// Puts the stacks of the entries where there is room, the hotbar first; their slots are
-  /// not read. What does not fit is deleted.
+  /// not read. What does not fit drops at the player's feet.
   give: func(player: player-handle, items: list<u8>) -> result<_, string>;
 
   /// Takes up to `count` of an item from anywhere in the inventory and the cursor.

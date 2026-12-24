@@ -91,7 +91,7 @@ impl Rcon {
 
     /// Runs a line at operator level 4, as standard input does.
     async fn run(&self, line: String) -> String {
-        let said = self.console.console_asked(line);
+        let said = self.console.rcon(line);
         match tokio::time::timeout(COMMAND_TIMEOUT, said).await {
             Ok(Ok(said)) => said,
             Ok(Err(_)) | Err(_) => "The instance did not answer".to_owned(),

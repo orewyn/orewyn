@@ -35,7 +35,7 @@ Both are in `orewyn::kernel` and run in every tick, after the changes of the tic
 - `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
 - Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove).
 - The update of an entity is one value that every watcher gets; the edge builds its packets once.
-- The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR 0711](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
+- The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR i0188](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
 
 ## Determinism
 
@@ -63,7 +63,9 @@ Advancements and statistics are player data outside the store, in [`orewyn::vani
 
 An item stack is an item of the registry, a count, its damage and the other changed data components, kept as NBT that only storage and the edge read ([ADR 0245](../adr/0245-the-item-stack.md)). Inventories, the cursor, the ender chest and crafting grids belong to the kernel ([ADR 0246](../adr/0246-the-instance-owns-every-inventory.md)). Plugins read and change inventories and containers through `host:inventory`; their writes are compared with what they were shown ([ADR i0440](../adr/i0440-plugins-change-inventories.md)). A right click with armour or an elytra in a hand swaps it with what is worn, as the vanilla client does by itself; which items go on this way comes from the `equippable` component in the item data. A container's items live in its block entity ([ADR 0247](../adr/0247-items-in-the-vanilla-format.md)); burning furnaces and campfires with food are also held in memory. The edge converts the components between that NBT and the packets, and a shulker box keeps its contents as an item ([ADR 0581](../adr/0581-component-codec-on-the-packet-types.md)).
 
-A player's experience is beside the items: level, progress and total, kept in the player data under vanilla's keys `XpLevel`, `XpP` and `XpTotal`. A furnace counts the recipes that it did, and pays the player who takes from its output, without orbs ([ADR 0692](../adr/0692-furnaces-pay-experience-without-orbs.md)).
+A player's experience is beside the items: level, progress and total, kept in the player data under vanilla's keys `XpLevel`, `XpP` and `XpTotal`. A furnace counts the recipes that it did, and drops them as orbs at the player who takes from its output.
+
+A dropped item and an experience orb are entities with what they hold, their age and their pickup delay. The kernel moves them, merges item stacks that touch and lets players take what is in reach, with vanilla's delays and a lifetime of 5 minutes ([ADR i0188](../adr/i0188-loose-items-and-orbs.md)). They are not saved yet.
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
 

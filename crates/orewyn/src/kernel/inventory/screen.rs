@@ -125,7 +125,7 @@ impl State {
         }
         let had = !left.is_empty();
         for stack in left {
-            self.store_or_delete(player, stack);
+            self.store_or_drop(player, stack);
         }
         if let Some(open) = &open
             && tell
