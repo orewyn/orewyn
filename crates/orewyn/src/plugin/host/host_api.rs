@@ -4,8 +4,7 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::host_queued::rays;
-use crate::plugin::host::{host_data, host_storage};
+use crate::plugin::host::{host_data, host_queued, host_storage};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -74,9 +73,9 @@ pub fn call(
             crate::plugin::host::host_worlds::call(worlds, &by, contract, f, args)
         }
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
-        ("host:paths/query", f, args) => paths(worlds, &by, f, args),
-        ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
-        ("host:rays/query", f, args) => rays(worlds, &by, f, args),
+        ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
+            host_queued::query(worlds, &by, contract, f, args)
+        }
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
@@ -213,32 +212,4 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
-}
-
-/// Answers `host:sensors/query`.
-fn sensors(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
-}
-
-/// Answers `host:paths/query`.
-fn paths(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("find", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
 }
