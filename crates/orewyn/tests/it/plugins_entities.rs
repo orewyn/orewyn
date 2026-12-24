@@ -108,3 +108,32 @@ async fn a_removed_plugin_takes_its_entities_along() {
     assert!(seen.contains(&Other::Removed(vec![id])), "{seen:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn an_entity_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
+    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
+    let instance = plugins::start(&package(SCOPES[1]), &limit).await;
+    let (mut watcher, _) = join(&instance, "Bob").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    watcher
+        .others_for(Duration::from_millis(300))
+        .await
+        .unwrap();
+    ann.command("stand boom").await.unwrap();
+    let seen = watcher
+        .others_for(Duration::from_millis(600))
+        .await
+        .unwrap();
+    // The entity of before goes, so the plugin was turned off.
+    assert!(
+        seen.iter().any(|o| matches!(o, Other::Removed(_))),
+        "{seen:?}"
+    );
+    assert!(
+        !seen
+            .iter()
+            .any(|o| matches!(o, Other::Spawned { position, .. } if *position == (2.5, 64.0, 6.5))),
+        "{seen:?}"
+    );
+    instance.shutdown().await;
+}
