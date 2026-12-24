@@ -12,10 +12,10 @@ impl EdgeLink {
         self.presence_event(EdgeEvent::Console { line, answer: None });
     }
 
-    /// Like [`EdgeLink::console`], for a console that shows the answer. The
+    /// Gives the kernel a command line of RCON, which waits for the answer. The
     /// receiver ends with an error when the kernel did not take the line.
     #[must_use]
-    pub fn console_asked(&self, line: String) -> oneshot::Receiver<String> {
+    pub fn rcon(&self, line: String) -> oneshot::Receiver<String> {
         let (answer, said) = oneshot::channel();
         self.presence_event(EdgeEvent::Console {
             line,

@@ -50,8 +50,24 @@ fn reports(dir: &Path) -> Vec<String> {
     names
 }
 
+/// Set in the process that runs the test below alone.
+const ALONE: &str = "OREWYN_CRASH_TEST_ALONE";
+
+/// The crash reporter replaces the panic hook of the whole process. Under `cargo test` the
+/// other tests share that process and keep their own hook there, so this test runs its body
+/// in a process of its own.
 #[tokio::test]
 async fn a_panic_writes_a_redacted_report_with_the_replay() {
+    if std::env::var_os(ALONE).is_none() {
+        let name = "crash::a_panic_writes_a_redacted_report_with_the_replay";
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture"])
+            .env(ALONE, "1")
+            .status()
+            .unwrap();
+        assert!(status.success(), "the test failed in its own process");
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let out = dir.path().join("crash-reports");
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
@@ -97,7 +113,7 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     tokio::time::sleep(Duration::from_millis(200)).await;
-    // Back to the harness's hook, so that a failed assert prints as usual.
+    // Back to the default hook, so that a failed assert prints as usual.
     drop(std::panic::take_hook());
 
     let names = reports(&out);

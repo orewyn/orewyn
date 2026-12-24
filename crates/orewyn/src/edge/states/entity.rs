@@ -13,6 +13,7 @@ use crate::protocol::{
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::items::wire;
 
 /// The entity data index of the visible skin parts of a player.
 const SKIN_PARTS: u8 = 16;
@@ -27,14 +28,17 @@ pub(super) fn object_id(id: u64) -> i32 {
     OBJECT_IDS | (i32::from_le_bytes([low[0], low[1], low[2], low[3]]) & (OBJECT_IDS - 1))
 }
 
-fn value(value: MetadataValue) -> EntityDataValue {
-    match value {
+fn value(ctx: &EdgeContext, value: &MetadataValue) -> EntityDataValue {
+    match *value {
         MetadataValue::Byte(value) => EntityDataValue::Byte { value },
         MetadataValue::Int(value) => EntityDataValue::Int {
             value: VarInt(value),
         },
         MetadataValue::Float(value) => EntityDataValue::Float { value },
         MetadataValue::Bool(value) => EntityDataValue::Boolean { value },
+        MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
+            value: wire(&ctx.components, Some(stack)),
+        },
         MetadataValue::Pose(pose) => EntityDataValue::Pose {
             value: match pose {
                 ModelPose::Standing => Pose::Standing,
@@ -46,8 +50,12 @@ fn value(value: MetadataValue) -> EntityDataValue {
     }
 }
 
-pub(super) fn data(id: i32, entries: &[Metadata]) -> Result<SetEntityData, EdgeError> {
-    let values = entries.iter().map(|&(i, v)| (i, value(v))).collect();
+pub(super) fn data(
+    ctx: &EdgeContext,
+    id: i32,
+    entries: &[Metadata],
+) -> Result<SetEntityData, EdgeError> {
+    let values = entries.iter().map(|(i, v)| (*i, value(ctx, v))).collect();
     Ok(SetEntityData {
         id: VarInt(id),
         values: Terminated::new(values).ok_or_else(|| EdgeError::Setup("entity data".into()))?,
@@ -98,7 +106,7 @@ pub(super) async fn add_player(
     let id = what.id;
     add(io, what).await?;
     metadata.push((SKIN_PARTS, MetadataValue::Byte(skin_parts.cast_signed())));
-    io.send(&data(id, &metadata)?).await
+    io.send(&data(ctx, id, &metadata)?).await
 }
 
 fn push<P: Packet + Encode>(ctx: &EdgeContext, frames: &mut Vec<u8>, packet: &P) {
@@ -204,7 +212,7 @@ pub(super) fn update_frames(
         );
     }
     if !update.metadata.is_empty() {
-        let metadata = data(id, &update.metadata).map_err(|e| e.to_string())?;
+        let metadata = data(ctx, id, &update.metadata).map_err(|e| e.to_string())?;
         push(ctx, &mut frames, &metadata);
     }
     Ok(frames)

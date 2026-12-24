@@ -1,8 +1,7 @@
 //! The experience of players, and what furnaces owe for what they cooked.
 //!
-//! `ponytail:` vanilla drops experience as orbs, which players pick up; here it goes straight
-//! to the player who takes the output, and a broken furnace drops none. Upgrade path: orbs,
-//! with the item entities of 0.3.
+//! `ponytail:` a broken furnace drops no experience. Upgrade path: with the loot of issue 247,
+//! which calls [`State::award_experience`] at the block.
 
 use crate::model::item::{ContainerData, ItemStack};
 use crate::model::{Experience, PlayerCommand};
@@ -65,10 +64,7 @@ impl State {
                 points = points.saturating_add(reward(times, value, &mut random));
             }
         }
-        if points > 0 {
-            self.inventory(player).experience.give(points);
-            self.send_experience(player);
-        }
+        self.award_at_player(player, points);
     }
 }
 

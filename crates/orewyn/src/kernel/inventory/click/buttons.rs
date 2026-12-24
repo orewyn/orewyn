@@ -8,12 +8,26 @@ use super::{Board, Rule, split};
 const OFF_HAND_KEY: i8 = 40;
 
 impl Board<'_> {
-    /// A click outside the screen with items on the cursor. They go back to the inventory, as
-    /// there are no items on the ground yet.
+    /// A click outside the screen with items on the cursor, which throws them.
     pub(super) fn drop_cursor(&mut self, button: i8) {
         let count = if button == 0 { u8::MAX } else { 1 };
         if let Some(stack) = split(&mut self.cursor, count) {
-            self.spill.push(stack);
+            self.thrown.push(stack);
+        }
+    }
+
+    /// The drop key over a slot: one item, or the stack with the control key.
+    ///
+    /// `ponytail:` not over an output, where vanilla crafts and throws. Upgrade path: with the
+    /// stations that issue 249 adds.
+    pub(super) fn throw(&mut self, at: usize, button: i8) {
+        let count = if button == 0 { 1 } else { u8::MAX };
+        let empty_hand = self.cursor.is_none();
+        let Some(slot) = self.slots.get_mut(at) else {
+            return;
+        };
+        if empty_hand && !matches!(slot.rule, Rule::Output | Rule::Result) {
+            self.thrown.extend(split(&mut slot.stack, count));
         }
     }
 

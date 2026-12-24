@@ -1,5 +1,5 @@
 //! A client sees what another player holds and wears, its arm swings and the cracks in the block
-//! that it mines (ADR 0711).
+//! that it mines (ADR i0188).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
