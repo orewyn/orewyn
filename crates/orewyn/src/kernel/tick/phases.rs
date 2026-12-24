@@ -27,6 +27,7 @@ impl State {
         self.tick_melee();
         self.apply_actions();
         self.publish_stances();
+        self.publish_inventories();
         self.update_regions();
     }
 

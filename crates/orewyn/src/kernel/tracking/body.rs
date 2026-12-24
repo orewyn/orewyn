@@ -53,6 +53,11 @@ pub(super) struct Bodies {
 }
 
 impl Bodies {
+    /// What a player wears on its head.
+    pub(super) fn head(&self, id: EntityId) -> Option<&ItemStack> {
+        self.worn.get(&id)?[5].as_ref()
+    }
+
     /// The filled slots of a player, for a client that starts to see it.
     pub(super) fn filled(&self, id: EntityId) -> Vec<Equipped> {
         let worn = self.worn.get(&id);

@@ -117,3 +117,4 @@ pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, ExportRequest, MAX_STORED_CHUNKS, PluginFolder, Sender,
     Sent, WorldLimits, WorldRow, Worlds, check_template_path,
 };
+pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

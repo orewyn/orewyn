@@ -1,5 +1,5 @@
 //! What each client is told about others: once a tick, after the changes of the tick, the tab
-//! list and the entities in its view
+//! list, the entities in its view and the locator bar
 //! ([ADR 0200](../../../../docs/adr/0200-player-visibility-and-game-modes.md),
 //! [ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)).
 //!
@@ -11,6 +11,7 @@ mod deliver;
 mod scene;
 mod source;
 mod tab_list;
+mod waypoints;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -48,6 +49,7 @@ pub(crate) struct Tracking {
     npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
     /// What others see the players' bodies do.
     bodies: body::Bodies,
+    waypoints: waypoints::Waypoints,
 }
 
 impl State {
@@ -74,6 +76,7 @@ impl State {
         // into view hears of its cracks a tick later.
         self.show_cracks(&players, &mut outbox);
         self.deliver(scenes, &mut outbox);
+        self.show_waypoints(&players, &mut outbox);
         self.tracking.bodies.swings.clear();
         self.tracking.bodies.hurts.clear();
         for (entity, commands) in outbox.into_commands() {

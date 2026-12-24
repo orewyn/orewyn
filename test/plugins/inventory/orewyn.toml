@@ -1,0 +1,26 @@
+# `test:kit` reads and changes inventories and containers when a player says so. `test:editor`
+# reads them on every click and tick and writes back what it read. Both IDs share one
+# component, so both ask for all it imports.
+[[plugin]]
+id = "test:kit"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
+
+[plugin.events."orewyn:player/chat"]
+react = true
+
+[[plugin]]
+id = "test:editor"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
+
+[plugin.events."orewyn:player/container-click"]
+react = true

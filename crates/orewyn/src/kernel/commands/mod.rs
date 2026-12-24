@@ -19,6 +19,7 @@ mod moderation;
 mod players;
 mod talk;
 mod tree;
+mod waypoint;
 mod world;
 mod worldborder;
 
@@ -28,7 +29,9 @@ use crate::model::command::{self, CommandSpec, Invocation};
 use crate::plugin::Manifest;
 
 pub use env::CommandEnv;
+pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
+pub(crate) use moderation::REASON;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

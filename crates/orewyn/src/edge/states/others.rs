@@ -12,7 +12,7 @@ use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry
 use crate::protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
 use super::entity::{Added, add, add_player, data, object_id, update_frames};
-use super::gestures;
+use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// What this client knows about the others.
@@ -62,6 +62,7 @@ impl Others {
                 }
                 Tracked::Spawn(spawn) => self.spawn(io, ctx, *spawn).await?,
                 Tracked::Update(update) => self.update(io, ctx, &update).await?,
+                Tracked::Waypoint(change) => waypoint::send(io, *change).await?,
                 Tracked::Passengers { vehicle, riders } => {
                     self.seat(io, vehicle, &riders).await?;
                 }

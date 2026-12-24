@@ -233,7 +233,6 @@ fn worlds_for(
             bus_per_tick: limits.bus_messages_per_tick,
         },
     );
-    worlds.set_item_registry(Arc::clone(&pipeline.items));
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));
     }
