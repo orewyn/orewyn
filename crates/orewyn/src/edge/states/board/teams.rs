@@ -113,11 +113,6 @@ impl Board {
         let old = self.teams.insert(team.to_owned(), new);
         let added = old.is_none();
         let old = old.map(|t| t.members).unwrap_or_default();
-        let left: Vec<_> = old
-            .iter()
-            .filter(|m| !members.contains(m))
-            .cloned()
-            .collect();
         let joined: Vec<_> = members
             .iter()
             .filter(|m| !old.contains(m))
@@ -133,9 +128,10 @@ impl Board {
         } else {
             send(io, team, TeamChange::Change { parameters }).await?;
             // An outlined name is in the team of its outline, not in this one.
-            let here: Vec<_> = left
-                .into_iter()
-                .filter(|m| !self.glows.contains_key(m))
+            let here: Vec<_> = old
+                .iter()
+                .filter(|m| !members.contains(m) && !self.glows.contains_key(*m))
+                .cloned()
                 .collect();
             if !here.is_empty() {
                 let players = players(&here)?;
