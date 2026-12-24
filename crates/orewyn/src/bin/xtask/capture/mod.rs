@@ -94,3 +94,23 @@ pub fn run(args: &[String]) -> Result<()> {
     eprintln!("wrote {}", out.display());
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    /// Cargo only finds an example in a folder under `examples/` when the
+    /// manifest declares it, so `--example` fails for one that is not.
+    #[test]
+    fn every_test_client_example_is_declared() -> anyhow::Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let manifest = fs::read_to_string(root.join("Cargo.toml"))?;
+        for entry in fs::read_dir(root.join("examples/testclient"))? {
+            let name = entry?.file_name();
+            let path = format!("path = \"examples/testclient/{}\"", name.display());
+            anyhow::ensure!(manifest.contains(&path), "no [[example]] with {path}");
+        }
+        Ok(())
+    }
+}
