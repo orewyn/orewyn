@@ -30,7 +30,7 @@ impl<'a> LoginSlot<'a> {
 impl Drop for LoginSlot<'_> {
     fn drop(&mut self) {
         if let Some(player) = self.player.take() {
-            self.link.left(player);
+            self.link.login_abandoned(player);
         }
     }
 }
