@@ -1,7 +1,8 @@
 //! What a change can break, for `cargo xtask check --changed`: the crates to
-//! lint and test, and the slow steps to run. The rules only look at paths, so
+//! lint, the tests of the changed files and the slow steps to run. The rules
+//! only look at paths and file text, so
 //! the same change always gives the same selection. A path no rule knows
-//! selects every crate.
+//! lints every crate.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -10,35 +11,26 @@ use std::process::Command;
 use anyhow::{Result, ensure};
 
 use super::graph::{self, Graph, INPUT_DIRS};
+use super::narrow::{self, Checkout, Files, Tests};
 
 /// Folders whose files are compiled into the crates that read them, so the
 /// dependents of those crates change too.
 const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
 
-/// What a plugin author builds with: a change here can break the templates and
-/// the skill examples.
-const AUTHOR_SURFACE: [&str; 10] = [
-    "crates/orewyn/src/bin/cargo-orewyn/",
-    "crates/orewyn-sdk/",
-    "crates/orewyn-macros/",
-    "crates/orewyn/src/tools/harness/",
-    "crates/orewyn/src/tools/witgen/",
+/// The changed paths that the templates step covers.
+const TEMPLATES: [&str; 3] = [
     "templates/",
-    "wit/",
-    "crates/orewyn/src/bin/xtask/cargo_orewyn.rs",
+    "crates/orewyn/src/bin/cargo-orewyn/",
     "crates/orewyn/src/bin/xtask/templates.rs",
-    "crates/orewyn/src/bin/xtask/skills/",
 ];
 
-/// The other paths that the templates step covers.
-const TEMPLATE_PATHS: [&str; 1] = ["test/plugins/"];
-
 /// Paths that only the static checks read.
-const STATIC_ONLY: [&str; 7] = [
+const STATIC_ONLY: [&str; 8] = [
     ".claude/",
     ".githooks/",
     "docs/",
     "test/fuzz/",
+    "tools/test-guard-plugin/",
     ".gitignore",
     ".copier-answers.yml",
     "LICENSE",
@@ -57,7 +49,10 @@ pub(super) enum Step {
 pub(super) struct Selection {
     /// `None` is the whole workspace.
     crates: Option<BTreeSet<String>>,
-    docs: Option<BTreeSet<String>>,
+    /// The changed paths; `None` is every path.
+    changed: Option<Vec<String>>,
+    /// `None` is every test.
+    pub(super) tests: Option<Tests>,
     pub(super) steps: BTreeSet<Step>,
 }
 
@@ -66,23 +61,30 @@ impl Selection {
     pub(super) fn full() -> Self {
         Self {
             crates: None,
-            docs: None,
+            changed: None,
+            tests: None,
             steps: BTreeSet::from([Step::Plugins, Step::Templates, Step::SkillExamples]),
         }
     }
 
     pub(super) fn tests_anything(&self) -> bool {
-        self.packages().is_some() || !self.steps.is_empty()
+        let none = Tests::default();
+        self.tests.as_ref() != Some(&none) || !self.steps.is_empty()
+    }
+
+    /// Whether a changed path holds one of `parts`, so that a slow static
+    /// check of those paths must run.
+    pub(super) fn touches(&self, parts: &[&str]) -> bool {
+        self.changed.as_ref().is_none_or(|paths| {
+            paths
+                .iter()
+                .any(|path| parts.iter().any(|part| path.contains(part)))
+        })
     }
 
     /// The cargo package arguments, or `None` when no crate is selected.
     pub(super) fn packages(&self) -> Option<Vec<&str>> {
         arguments(self.crates.as_ref())
-    }
-
-    /// As [`Self::packages`], for the crates that have a library.
-    pub(super) fn doc_packages(&self) -> Option<Vec<&str>> {
-        arguments(self.docs.as_ref())
     }
 }
 
@@ -104,7 +106,7 @@ pub(super) fn since_main(root: &Path) -> Result<Selection> {
     let mut changed = git(root, &["diff", "--name-only", "--no-renames", base.trim()])?;
     changed.push_str(&git(root, &["ls-files", "--others", "--exclude-standard"])?);
     let changed: Vec<&str> = changed.lines().collect();
-    let selection = select(&changed, &graph::load(root)?);
+    let selection = select(&changed, &graph::load(root)?, &Checkout(root));
     report(changed.len(), &selection);
     Ok(selection)
 }
@@ -120,8 +122,9 @@ fn report(files: usize, selection: &Selection) {
         .crates
         .as_ref()
         .map_or_else(|| "all".to_owned(), |c| format!("{c:?}"));
+    let tests = selection.tests.as_ref().map_or(0, |t| t.filters.len());
     eprintln!(
-        "check: {files} changed files; crates {crates}; steps {:?}",
+        "check: {files} changed files; lint {crates}; {tests} test filters; steps {:?}",
         selection.steps
     );
 }
@@ -190,7 +193,7 @@ fn dependents(seeds: BTreeSet<String>, graph: &Graph) -> BTreeSet<String> {
     all
 }
 
-fn select(changed: &[&str], graph: &Graph) -> Selection {
+fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
     let mut hit = Hit::default();
     for path in changed {
         classify(path, graph, &mut hit);
@@ -200,31 +203,34 @@ fn select(changed: &[&str], graph: &Graph) -> Selection {
     if hit.unknown {
         crates = graph.keys().cloned().collect();
     }
-    let surface = hit.unknown || changed.iter().any(|p| starts_with_any(p, &AUTHOR_SURFACE));
-    let templates = surface || changed.iter().any(|p| starts_with_any(p, &TEMPLATE_PATHS));
-    let skill_examples = surface || changed.iter().any(|p| p.starts_with("skills/"));
-    // xtask names the folder to build it, not to load from it.
-    let reads_plugins = |c: &String| {
-        c != "xtask"
-            && graph
+    let tests = narrow::select(changed, graph, files);
+    let touched = |prefixes: &[&str]| changed.iter().any(|p| starts_with_any(p, prefixes));
+    // A selected test can load a test plugin, which must be built first.
+    let loads_plugins = tests.targets.iter().any(|t| t.starts_with("--test"))
+        && tests.packages.iter().any(|c| {
+            graph
                 .get(c)
                 .is_some_and(|m| m.reads.contains("test/plugins"))
-    };
-    let docs = crates
-        .iter()
-        .filter(|c| graph.get(*c).is_some_and(|m| m.lib))
-        .cloned()
-        .collect();
+        });
     let steps = [
-        (Step::Plugins, templates || crates.iter().any(reads_plugins)),
-        (Step::Templates, templates),
-        (Step::SkillExamples, skill_examples),
+        (Step::Plugins, loads_plugins || touched(&["test/plugins/"])),
+        (Step::Templates, touched(&TEMPLATES)),
+        (
+            Step::SkillExamples,
+            changed.iter().any(|p| is_skill_example(p)),
+        ),
     ];
     Selection {
         steps: steps.into_iter().filter(|s| s.1).map(|s| s.0).collect(),
-        docs: Some(docs),
+        changed: Some(changed.iter().map(|&p| p.to_owned()).collect()),
+        tests: Some(tests),
         crates: Some(crates),
     }
+}
+
+/// Whether `path` is part of a skill's example, not only its text.
+fn is_skill_example(path: &str) -> bool {
+    path.starts_with("skills/") && path.contains("/examples/")
 }
 
 fn starts_with_any(path: &str, prefixes: &[&str]) -> bool {
