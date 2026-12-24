@@ -17,6 +17,7 @@ mod flight;
 mod hit;
 mod launch;
 mod loyalty;
+mod pickup;
 mod potion;
 mod riptide;
 mod sound;

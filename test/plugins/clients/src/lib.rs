@@ -31,7 +31,7 @@ use commands::Commands;
 use dialog::Form;
 use events::{Moves, Payloads, Pings};
 use interaction::Hands;
-use items::{KeepItems, SeeItems};
+use items::{KeepItems, SeeItems, UnwornItems};
 use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
@@ -264,7 +264,7 @@ orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
-    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems, SeeItems
+    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems, SeeItems, UnwornItems
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

@@ -9,12 +9,10 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::bow::FLAGS;
 use super::launch::{narrow, unit};
 use super::{Shot, Thrown, step::Blocks};
-use crate::kernel::drops::Collected;
 use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
-use crate::model::{GameMode, MetadataValue, SoundCategory};
+use crate::model::{MetadataValue, SoundCategory};
 
 /// The metadata index of whether an arrow sticks in a block.
 const IN_GROUND: u8 = 10;
@@ -23,8 +21,6 @@ const LIFE: u32 = 1200;
 const SHAKES: u8 = 7;
 /// An arrow does its speed times this as damage.
 const BASE_DAMAGE: f64 = 2.0;
-/// How far the box of a player grows to pick something up: to the sides and up or down.
-const REACH: [f64; 3] = [1.0, 0.5, 1.0];
 /// Ticks in a block after which a trident has done its damage.
 const SPENT_AFTER: u32 = 4;
 /// The seconds that a burning arrow sets its victim alight for.
@@ -100,51 +96,6 @@ impl State {
         {
             e.describe(vec![(IN_GROUND, value), (FLAGS, MetadataValue::Byte(0))]);
         }
-    }
-
-    /// Gives a stuck arrow to the first player that touches it.
-    pub(super) fn pick_up_arrow(&mut self, id: EntityId, world: &str) {
-        let Some(shot) = self.entities.all.get(&id).and_then(|e| e.shot.as_ref()) else {
-            return;
-        };
-        let item = shot.arrow.as_ref().and_then(|a| a.item.clone());
-        // A trident goes back to nobody but its thrower.
-        let only = shot.owner.filter(|_| shot.kind == Thrown::Trident);
-        let body = shot.flight.body();
-        let taker = self.players.iter().find(|&(_, &player)| {
-            let reaches = self.player_box(world, player).is_some_and(|own| {
-                let grown = Aabb {
-                    min: [0, 1, 2].map(|a| own.min[a] - REACH[a]),
-                    max: [0, 1, 2].map(|a| own.max[a] + REACH[a]),
-                };
-                grown.intersects(&body)
-            });
-            let creative = || {
-                let mode = self.worlds.client_of(player).map(|c| c.mode);
-                mode == Some(GameMode::Creative)
-            };
-            reaches && only.is_none_or(|o| o == player) && (item.is_some() || creative())
-        });
-        let Some((&collector, &player)) = taker else {
-            return;
-        };
-        if let Some(item) = item
-            && self.game_mode(player) != GameMode::Creative
-        {
-            let name = item.kind.name.clone();
-            if self.store(player, item).is_some() {
-                return;
-            }
-            self.count(player, StatType::PickedUp, &name, 1);
-            self.show_window(player);
-        }
-        self.entities.drops.collected.push(Collected {
-            world: world.to_owned(),
-            entity: id,
-            collector,
-            amount: 1,
-        });
-        self.remove_entity(id);
     }
 
     /// The arrow met a player or a mob.
