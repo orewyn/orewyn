@@ -6,6 +6,7 @@
 use crate::model::command::Invocation;
 
 use super::Source;
+use crate::kernel::lightning::Cause;
 use crate::kernel::tick::State;
 
 pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
@@ -31,7 +32,7 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
     } else if !data.is_empty() {
         return st.reply(by, "Unable to summon entity: its data is not supported");
     } else if kind == "lightning_bolt" {
-        st.summon_lightning(&world, at, false);
+        st.lightning_strikes(&world, at, Cause::Command);
     } else if st.add_lasting(&world, kind, at, 0.0).is_none() {
         return st.reply(by, "Unable to summon entity");
     }

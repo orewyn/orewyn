@@ -8,7 +8,9 @@ pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
 
-use crate::kernel::events::wire::{BlockChange, ClientEvent, DamageCall, PortalKind, PortalTravel};
+use crate::kernel::events::wire::{
+    BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
+};
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
 
@@ -184,6 +186,18 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
         },
         block: block(travel.block),
         to: travel.to.clone(),
+    }
+}
+
+pub(super) fn lightning_to_wit(call: &LightningCall) -> pe::LightningStrike {
+    pe::LightningStrike {
+        position: block(call.position),
+        cause: match call.cause {
+            LightningCause::Weather => pe::LightningCause::Weather,
+            LightningCause::Channeling => pe::LightningCause::Channeling,
+            LightningCause::Command => pe::LightningCause::Command,
+            LightningCause::Trap => pe::LightningCause::Trap,
+        },
     }
 }
 
