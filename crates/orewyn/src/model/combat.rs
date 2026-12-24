@@ -23,6 +23,8 @@ pub struct DeathMessage {
 /// What a fight does to a client's own entity.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum CombatCommand {
+    /// What changed about its status effects.
+    Effects(crate::model::EffectCommand),
     /// Its health and hunger, on each change.
     Health {
         /// Hit points.
@@ -40,6 +42,19 @@ pub enum CombatCommand {
     Frozen(i32),
     /// Its velocity: knockback.
     Velocity([f64; 3]),
+    /// An explosion that it sees and hears.
+    Explosion {
+        /// Where.
+        center: [f64; 3],
+        /// Its strength.
+        radius: f32,
+        /// How many blocks it took.
+        blocks: u32,
+        /// The ID of its sound in the sound registry.
+        sound: u32,
+    },
+    /// An explosion pushed it: added to the velocity that it has.
+    Impulse([f64; 3]),
     /// It was hurt: the red flash, sound and tilt.
     Hurt {
         /// Who and how.

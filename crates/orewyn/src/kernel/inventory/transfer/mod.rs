@@ -69,6 +69,11 @@ pub(crate) trait Store {
         false
     }
 
+    /// Puts primed TNT into the block at `pos`. Returns whether it did.
+    fn prime(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
     /// Whether a player, a mob or an armour stand is in the block at `pos`.
     fn occupied(&mut self, _pos: Pos) -> bool {
         false

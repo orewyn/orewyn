@@ -30,6 +30,7 @@ pub(super) fn act<S: Store>(
         // item components of entities (issue 680).
         Behaviour::ArmorStand => stand(store, pos, facing),
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
+        Behaviour::Tnt => store.prime(front),
         // A shulker box is a full block, so nothing may stand where it goes.
         Behaviour::ShulkerBox if store.occupied(front) => false,
         Behaviour::ShulkerBox => {

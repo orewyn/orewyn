@@ -1,11 +1,11 @@
 //! A melee attack: cooldown, critical, sweep and knockback.
 
 use super::data::CombatData;
-use super::effect::Effect;
 use super::effect_tick::Attribute;
 use super::enchant::Enchantment;
 use super::items::WeaponStats;
 use super::living::{Living, narrow};
+use crate::model::Effect;
 
 /// The attacker at the moment of the swing.
 #[derive(Debug, Clone, Copy)]

@@ -63,6 +63,10 @@ impl Store for Running<'_> {
         self.state.spawn_from_egg(self.world, kind, at, yaw)
     }
 
+    fn prime(&mut self, pos: Pos) -> bool {
+        self.state.dispense_tnt(self.world, pos)
+    }
+
     fn occupied(&mut self, pos: Pos) -> bool {
         self.state.body_in(self.world, pos)
     }

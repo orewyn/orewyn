@@ -49,6 +49,8 @@ Memory state about many entities, looking at the whole instance (a count of visi
 
 `#[orewyn::merge_out]` and `#[orewyn::merge_in]` move state when regions merge; `#[orewyn::split_out]` and `#[orewyn::split_in]` when one splits (`orewyn::hooks`). `ctx.send_to_world(name, bytes)` and `ctx.send_to_region(key, bytes)` send to another copy; the receiver handles it with `#[orewyn::message]` at the next tick.
 
+A timer (`ctx.after`, `ctx.every`) needs no hooks. At region scope the region copies of a world share the timers and each is told when one is due: act only when what the name is about is in the copy (find the player in a query, else return). `ctx.cancel` cancels for the world. See [timers](../../docs/guides/sdk/scopes.md#timers).
+
 ## Many copies of one template
 
 A minigame plugin at world scope runs once in each copy of a template (select them with `worlds = ["acme:match-*"]`). Each plugin copy sees only its own world: its events, rows and blocks. Keep match state keyed by nothing but the world, so it dies with the world. `ctx.set_blocks` in one copy of the template never changes another. After `orewyn:world/reset`, reset the match state too: the reset restores blocks, not plugin memory.

@@ -16,6 +16,7 @@ mod http;
 mod join;
 mod keys;
 mod limits;
+mod log;
 mod management;
 mod network;
 mod plugin_values;
@@ -43,6 +44,7 @@ pub use http::HttpFile;
 pub use join::{ConductSettings, JoinFile, JoinSettings, PackFile, PackSettings};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
+pub use log::{LogFile, LogLevel, LogSettings};
 pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };

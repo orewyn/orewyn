@@ -34,6 +34,7 @@ IDs are `namespace:name`, lowercase; a name nests with `/`.
 | `scoped` | a plugin that is safe at world and region scope |
 | `contract` | a plugin that provides a contract and one that calls it |
 | `foundation` | one plugin that is a foundation and an extension, with a caller for its tests |
+| `mob` | a mob of your own that walks, chooses and despawns (see orewyn-mob) |
 
 ```sh
 cargo orewyn new my-plugin --template extension
@@ -63,7 +64,7 @@ sets = ["motd"]
 read = ["host:player/profile"]
 ```
 
-The manifest is the source of truth: the macros check the code against it. The other keys are `requires`, `optional`, `provides`, `scaling`, `components`, `dropped-components`, `band`, `limits` (a longer call or more memory, see [limits](../../docs/guides/sdk/limits.md); only for measured need, the admin must allow it), `cookies` (the client cookies read at login, see orewyn-extension) and `files` (default files for the plugin's folder, see orewyn-extension); the skills below say when to use each. Asking for a host contract permission (`host:worlds/read`, `host:worlds/manage`, `host:players/message`, `host:bus/send`, `host:clients/read`, `host:clients/manage`, `host:settings/read`, `host:display/write`, `host:menus/write`, `host:dialogs/write`, `host:inventory/read`, `host:inventory/write`, `host:blocks/read`, `host:blocks/write`, `host:loot/write`, `host:templates/write`, `host:storage/write`, `host:database/use`, `host:structures/read`, `host:images/render`, `host:paths/find`, `host:sensors/read`, `host:http/serve`, `host:instance/read`, `host:registry/read`) builds the crate against the world plugin world, and `cargo orewyn build` refuses a host import whose permission the manifest does not ask for.
+The manifest is the source of truth: the macros check the code against it. The other keys are `requires`, `optional`, `provides`, `scaling`, `components`, `dropped-components`, `band`, `limits` (a longer call or more memory, see [limits](../../docs/guides/sdk/limits.md); only for measured need, the admin must allow it), `cookies` (the client cookies read at login, see orewyn-extension) and `files` (default files for the plugin's folder, see orewyn-extension); the skills below say when to use each. Asking for a host contract permission (`host:worlds/read`, `host:worlds/manage`, `host:players/message`, `host:bus/send`, `host:schedule/timers`, `host:clients/read`, `host:clients/manage`, `host:settings/read`, `host:display/write`, `host:menus/write`, `host:dialogs/write`, `host:inventory/read`, `host:inventory/write`, `host:blocks/read`, `host:blocks/write`, `host:loot/write`, `host:templates/write`, `host:storage/write`, `host:database/use`, `host:structures/read`, `host:images/render`, `host:paths/find`, `host:sensors/read`, `host:http/serve`, `host:instance/read`, `host:registry/read`) builds the crate against the world plugin world, and `cargo orewyn build` refuses a host import whose permission the manifest does not ask for.
 
 ## 5. The smallest plugin
 

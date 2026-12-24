@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 use crate::model::{EquipmentSlot, Hand};
 use crate::plugin::contracts::Handle;
 
-use crate::kernel::combat::{Exposure, Living, Traits, fall_damage};
+use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
+use crate::kernel::effects::Shown;
 use crate::kernel::hunger::Hunger;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -15,11 +16,12 @@ use crate::kernel::tick::State;
 mod attack;
 mod enchanted;
 mod hurt;
+
 mod land;
 mod reach;
 mod strength;
 
-pub(crate) use hurt::Projectile;
+pub(crate) use hurt::{Blow, Projectile};
 
 const PLAYER_HEALTH: f32 = 20.0;
 
@@ -37,6 +39,8 @@ pub(crate) struct Fighter {
     disabled: u64,
     /// The highest point since the player last stood or floated.
     peak: Option<f64>,
+    /// What the clients know about the status effects.
+    shown: Shown,
     /// The square of the horizontal distance of the last move.
     speed_sq: f64,
     /// Fire, air, cold and the fall so far.
@@ -51,6 +55,7 @@ impl Default for Fighter {
             ..Traits::default()
         };
         Self {
+            shown: Shown::default(),
             living: Living::new(PLAYER_HEALTH, traits),
             reset: None,
             held: String::new(),
@@ -69,9 +74,9 @@ impl Default for Fighter {
 pub(crate) struct Melee {
     pub(crate) fighters: BTreeMap<EntityId, Fighter>,
     /// Hits that a plugin watches: they are decided in the next tick.
-    asked: Vec<hurt::Blow>,
+    asked: Vec<Blow>,
     /// Hits that were asked about, by number.
-    waiting: BTreeMap<u64, hurt::Blow>,
+    waiting: BTreeMap<u64, Blow>,
     numbered: u64,
     /// The cooldown at the packet of each attack that a plugin watches, by action number.
     swings: BTreeMap<u64, Option<u64>>,
@@ -96,6 +101,21 @@ impl State {
 
     pub(crate) fn fighter(&mut self, player: EntityId) -> &mut Fighter {
         self.melee.fighters.entry(player).or_default()
+    }
+
+    /// The state of a player as a living entity, to change its effects.
+    pub(crate) fn living(&mut self, player: EntityId) -> &mut Living {
+        &mut self.fighter(player).living
+    }
+
+    /// The same, to read; `None` before anything touched it.
+    pub(crate) fn living_of(&self, player: EntityId) -> Option<&Living> {
+        self.melee.fighters.get(&player).map(|f| &f.living)
+    }
+
+    pub(crate) fn living_and_shown(&mut self, player: EntityId) -> (&mut Living, &mut Shown) {
+        let fighter = self.fighter(player);
+        (&mut fighter.living, &mut fighter.shown)
     }
 
     /// The name of what a player holds or wears in a slot.
@@ -142,7 +162,8 @@ impl State {
     ) {
         let fighter = self.fighter(player);
         fighter.speed_sq = (to[0] - from[0]).powi(2) + (to[2] - from[2]).powi(2);
-        fighter.peak = (!ground).then(|| fighter.peak.unwrap_or(from[1]).max(to[1]));
+        let falls = !fighter.living.has(Effect::SlowFalling);
+        fighter.peak = (!ground && falls).then(|| fighter.peak.unwrap_or(from[1]).max(to[1]));
     }
 
     /// A swing of the arm restarts the cooldown, as in vanilla.

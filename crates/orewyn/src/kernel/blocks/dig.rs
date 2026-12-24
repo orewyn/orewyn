@@ -133,8 +133,8 @@ impl State {
         if cost == 0 || held.is_none_or(|h| h.kind.max_damage == 0) {
             return Ok(());
         }
-        let broke = inventory.wear(inventory.selected, cost);
-        self.count_broken(player, broke);
+        let selected = inventory.selected;
+        self.wear_held(player, selected, cost);
         self.show_window(player);
         Ok(())
     }
@@ -203,7 +203,7 @@ impl State {
         }
         if harvests {
             let world = world.clone();
-            self.drop_block(&world, pos, state, Some(player));
+            self.drop_block(&world, pos, state, Some(player), None);
         }
         Ok(())
     }

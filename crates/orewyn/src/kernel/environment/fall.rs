@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::Aabb;
 
-use crate::model::GameMode;
+use crate::model::{Effect, GameMode};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -19,7 +19,9 @@ impl State {
         let at = self.in_blocks(player);
         let soft = at.is_some_and(|at| at.water || at.powder_snow);
         let stance = self.body(player).stance;
-        let held = soft || self.may_fly(player) || self.holds_a_fall(player, to);
+        let living = self.living(player);
+        let floats = living.has(Effect::SlowFalling) || living.has(Effect::Levitation);
+        let held = floats || soft || self.may_fly(player) || self.holds_a_fall(player, to);
         let drop = from[1] - to[1];
         let exposure = self.exposure(player);
         if held {

@@ -83,6 +83,8 @@ pub(crate) struct State {
     pub moves: crate::kernel::movement::Moves,
     /// What each player has done, counted.
     pub statistics: BTreeMap<EntityId, crate::model::statistics::Statistics>,
+    /// The advancements of each player.
+    pub advancements: BTreeMap<EntityId, crate::kernel::advancements::Watched>,
     /// The pose of each player.
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
@@ -160,6 +162,7 @@ impl State {
         self.apply_waiting_reload();
         self.tick += 1;
         self.stats.set_tick(self.tick);
+        self.worlds.set_timer_tick(self.tick);
         self.prepare();
         let first = self.raise_all();
         let insp = Arc::clone(&self.inspector);
@@ -216,7 +219,9 @@ impl State {
         self.count_time();
         self.tick_contacts();
         self.tick_environment();
+        self.tick_status_effects();
         self.tick_hunger();
+        self.tick_advancements();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();

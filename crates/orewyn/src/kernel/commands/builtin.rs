@@ -3,8 +3,9 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, difficulty, execute, fill, forceload, gamerule, info, items, lists,
-    locate, moderation, players, recipes, switch, talk, transfer, waypoint, world, worldborder,
+    Run, blocks, dialog, difficulty, effect, execute, fill, forceload, gamerule, info, items,
+    lists, locate, moderation, players, recipes, switch, talk, transfer, waypoint, world,
+    worldborder,
 };
 
 /// One built-in command.
@@ -93,6 +94,15 @@ builtins! {
     "give" [] 2 items::give, "Gives items to players", [
         "<targets:players> <item:word>",
         "<targets:players> <item:word> <count:int(1..6400)>"
+    ];
+    "effect" [] 2 effect::effect, "Gives and takes status effects", [
+        "give <targets:players> <effect:word>",
+        "give <targets:players> <effect:word> <seconds:word>",
+        "give <targets:players> <effect:word> <seconds:word> <amplifier:int(0..255)>",
+        "give <targets:players> <effect:word> <seconds:word> <amplifier:int(0..255)> <hide-particles:bool>",
+        "clear",
+        "clear <targets:players>",
+        "clear <targets:players> <effect:word>"
     ];
     "clear" [] 2 items::clear, "Takes items from players", [
         "",

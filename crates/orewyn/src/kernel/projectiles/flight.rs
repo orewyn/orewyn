@@ -6,6 +6,8 @@
 
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
+use super::struck::{Hit, Struck};
+
 /// The numbers of one kind of flight.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Numbers {
@@ -65,15 +67,6 @@ pub struct Flight {
     numbers: Numbers,
 }
 
-/// What a flight met. The flight's position is where that left it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Hit {
-    /// A block.
-    Block,
-    /// The entity of this index among the targets.
-    Entity(usize),
-}
-
 impl Flight {
     /// A thing that was just thrown.
     #[must_use]
@@ -102,6 +95,12 @@ impl Flight {
             wet: false,
             numbers,
         }
+    }
+
+    /// Whether it sticks in blocks, as arrows and tridents do.
+    #[must_use]
+    pub const fn is_arrow(&self) -> bool {
+        self.numbers.arrow
     }
 
     /// The box of the thing where it is.
@@ -142,7 +141,7 @@ impl Flight {
         let mut hit = None;
         if let Some(point) = physics.clip(blocks, from, to) {
             to = point;
-            hit = Some(Hit::Block);
+            hit = Some(Hit::Block(Struck::at(from, point)));
         }
         // An entity before the block is hit instead.
         if let Some((t, index)) = self.entity_on_way(blocks, physics, from, to, targets) {
@@ -160,7 +159,7 @@ impl Flight {
     /// What an arrow does after its way: it sinks into a block, or slows and falls.
     fn after_move(&mut self, hit: Option<Hit>) {
         match hit {
-            Some(Hit::Block) => {
+            Some(Hit::Block(_)) => {
                 let sign = |v: f64| if v == 0.0 { 0.0 } else { v.signum() };
                 self.position = add(self.position, self.velocity.map(|v| -sign(v) * SUNK));
                 self.velocity = [0.0; 3];

@@ -1,0 +1,45 @@
+{
+"ticks": 50,
+"blocks": [
+ {"at": [-1, 100, 640], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 643], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 646], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 649], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 652], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 101, 640], "state": "minecraft:target"},
+ {"at": [1, 101, 640], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 640], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 643], "state": "minecraft:target"},
+ {"at": [1, 101, 643], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 643], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 646], "state": "minecraft:target"},
+ {"at": [1, 101, 646], "state": "minecraft:redstone_wire"},
+ {"at": [0, 101, 649], "state": "minecraft:target"},
+ {"at": [1, 101, 649], "state": "minecraft:redstone_wire"},
+ {"at": [0, 101, 652], "state": "minecraft:target"},
+ {"at": [1, 101, 652], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 1, "do": "shoot", "at": [0, 101, 640], "from": [0.5, 103.0, 640.5], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 1, "do": "shoot", "at": [0, 101, 643], "from": [0.8, 103.0, 643.5], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 5, "do": "shoot", "at": [0, 101, 643], "from": [0.5, 103.0, 643.5], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 30, "do": "shoot", "at": [0, 101, 643], "from": [0.5, 103.0, 643.5], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 1, "do": "shoot", "at": [0, 101, 646], "from": [-1.0, 101.6, 646.7], "motion": [1.5, 0.0, 0.0]},
+ {"tick": 1, "do": "shoot", "at": [0, 101, 649], "from": [0.99, 103.0, 649.01], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 1, "do": "shoot", "kind": "snowball", "at": [0, 101, 652], "from": [0.6, 103.0, 652.5], "motion": [0.0, -1.5, 0.0]}
+],
+"watch": [
+ {"state": [0, 101, 640]},
+ {"state": [1, 101, 640]},
+ {"state": [2, 101, 640]},
+ {"state": [0, 101, 643]},
+ {"state": [1, 101, 643]},
+ {"state": [2, 101, 643]},
+ {"state": [0, 101, 646]},
+ {"state": [1, 101, 646]},
+ {"state": [0, 101, 649]},
+ {"state": [1, 101, 649]},
+ {"state": [0, 101, 652]},
+ {"state": [1, 101, 652]}
+]
+}

@@ -14,6 +14,7 @@ pub(super) enum Behaviour {
     Honeycomb,
     ShulkerBox,
     SpawnEgg,
+    Tnt,
 }
 
 impl Behaviour {
@@ -40,6 +41,7 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "flint_and_steel" => Behaviour::FlintAndSteel,
         "glowstone" => Behaviour::Glowstone,
         "honeycomb" => Behaviour::Honeycomb,
+        "tnt" => Behaviour::Tnt,
         name if name.ends_with("shulker_box") => Behaviour::ShulkerBox,
         name if name.ends_with("_spawn_egg") => Behaviour::SpawnEgg,
         _ => return None,

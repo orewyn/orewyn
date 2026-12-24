@@ -57,6 +57,7 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
         ("spectral_arrow", "spectral_arrow"),
         ("blue_egg", "egg"),
         ("ice_ball", "ice_ball"),
+        ("tnt", "tnt"),
     ];
     for (i, (item, _)) in cases.iter().enumerate() {
         let x = 2 + 2 * i32::try_from(i).unwrap();

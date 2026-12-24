@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::model::item::{BookKind, BookSettings, BookUpdate, RecipeBook};
-use crate::model::{ClientAction, PlayerCommand};
+use crate::model::{ClientAction, Deed, PlayerCommand};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -70,6 +70,7 @@ impl State {
             })
             .collect();
         let new = entries.len();
+        let unlocked: Vec<String> = entries.iter().map(|e| e.1.name.to_string()).collect();
         if new > 0 {
             self.tell_book(
                 player,
@@ -78,6 +79,9 @@ impl State {
                     replace: false,
                 },
             );
+        }
+        for name in unlocked {
+            self.deed(player, || Deed::Unlocked(name));
         }
         new
     }
@@ -118,6 +122,7 @@ impl State {
             .find(|r| r.kind == BookKind::Crafting && r.result.0 == result && r.takes(grid));
         if let Some(recipe) = made {
             self.award_recipes(player, [&*recipe.name]);
+            self.deed(player, || Deed::Crafted(recipe.name.to_string()));
         }
     }
 

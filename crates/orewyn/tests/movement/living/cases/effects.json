@@ -1,0 +1,15 @@
+{
+"blocks": [
+ {"at": [-30, 99, -40], "to": [90, 99, 40], "state": "minecraft:stone"}
+],
+"start": [0.5, 104.0, 2.5],
+"mob": "minecraft:zombie",
+"speed": 0.23,
+"keys": [
+ {"ticks": 3, "hold": "", "look": [-90.0, 0.0], "effects": {"minecraft:slow_falling": 0}},
+ {"ticks": 40, "hold": "forward"},
+ {"ticks": 40, "hold": "forward jump", "effects": {"minecraft:jump_boost": 3}},
+ {"ticks": 30, "hold": "", "effects": {"minecraft:levitation": 1}},
+ {"ticks": 30, "hold": "forward", "effects": {}}
+]
+}

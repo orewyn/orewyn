@@ -1,9 +1,13 @@
 //! The sounds and block effects of the vanilla blocks, from `reports/behaviour.json`.
 
+mod lid;
+
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{Effect, FIZZ, Lid, Pistons, Signals, Sound, Vary};
+use orewyn_shared::world::behaviour::{Effect, FIZZ, Pistons, Signals, Sound, Vary};
 use serde_json::Value;
+
+pub(crate) use lid::lid;
 
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::{State, flag};
@@ -110,6 +114,12 @@ impl Sounds {
             _ => exactly(1.0),
         };
         self.named(item, 1.0, pitch).map(Effect::Sound)
+    }
+
+    /// The sounds of TNT that is primed and of an explosion.
+    pub fn explosions(&self) -> Option<[Sound; 2]> {
+        let plain = |key| self.named(key, 1.0, exactly(1.0));
+        plain("tnt_primed").zip(plain("explode")).map(Into::into)
     }
 
     /// The sound of `key` in the report's `use` table.
@@ -231,20 +241,4 @@ pub(crate) fn change_effect(
 /// Fire goes out without the sound of a broken block.
 pub(crate) fn break_effect(w: &World<'_>, state: State) -> Option<Effect> {
     (!w.tagged(state, "fire")).then(|| Effect::broken(state))?
-}
-
-pub(crate) fn lid(w: &World<'_>, sounds: &Sounds, state: State, open: bool) -> Option<Lid> {
-    let name = w.name(state);
-    let barrel = w.is(state, "BarrelBlock");
-    let moves = w.is(state, "ChestBlock")
-        || w.is(state, "EnderChestBlock")
-        || w.is(state, "ShulkerBoxBlock");
-    if !barrel && !moves {
-        return None;
-    }
-    Some(Lid {
-        sound: sounds.toggle(name, Class::Container, open),
-        event: moves.then(|| sounds.block_id(name)).flatten(),
-        state: barrel.then(|| w.with(state, "open", if open { "true" } else { "false" })),
-    })
 }

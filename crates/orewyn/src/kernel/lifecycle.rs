@@ -117,6 +117,7 @@ impl State {
             }
             w != id
         });
+        self.worlds.drop_timers(|(_, w)| w == id);
         self.worlds.remove_world(id);
         self.npcs.unload(id);
         self.drop_entities(id);
@@ -178,6 +179,8 @@ impl State {
         self.members.insert(entity, world.to_owned());
         self.worlds.place(entity, world);
         self.set_world_component(entity, world);
+        // The client of another world starts without effects and attributes.
+        self.show_effects_again(entity);
     }
 
     fn set_world_component(&mut self, entity: EntityId, world: &str) {

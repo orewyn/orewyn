@@ -102,6 +102,7 @@ pub struct Config {
     /// Whose commands outside the game the operators hear of.
     pub broadcast_to_ops: BroadcastToOps,
     pub commands: crate::config::commands::CommandsFile,
+    pub log: crate::config::log::LogSettings,
     pub crash_report_dir: PathBuf,
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
@@ -210,6 +211,7 @@ impl Config {
                 rcon: f.broadcast_rcon_to_ops,
             },
             commands: f.commands,
+            log: crate::config::log::settings(f.log)?,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,

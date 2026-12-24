@@ -45,7 +45,8 @@ fn empty() -> Screen {
 }
 
 impl Player {
-    pub fn new(client: TestClient) -> Self {
+    pub fn new(mut client: TestClient) -> Self {
+        client.recipe_book = true;
         Self {
             client,
             own: empty(),
@@ -63,7 +64,8 @@ impl Player {
     /// Takes in what arrives in the next `ms` milliseconds. Returns the chat messages.
     pub async fn wait(&mut self, ms: u64) -> Vec<String> {
         let mut messages = Vec::new();
-        for event in seen(&mut self.client, ms).await {
+        let arrived = self.client.seen_for(Duration::from_millis(ms)).await;
+        for event in arrived.unwrap() {
             match event {
                 Seen::Screen(s) if s.window == 0 => self.own = s,
                 Seen::Screen(s) => self.open = Some(s),

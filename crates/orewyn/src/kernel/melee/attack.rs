@@ -8,6 +8,7 @@ use crate::model::{EquipmentSlot, GameMode};
 use crate::kernel::combat::{
     self, AttackState, Cause, CombatData, Source, Swing, in_sweep_range, sweep_damage,
 };
+use crate::kernel::combat::{Attribute, Living};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -94,7 +95,7 @@ impl State {
             in_water,
             riding: false,
             horizontal_speed_sq: speed_sq,
-            movement_speed: 0.1,
+            movement_speed: walking_speed(&living),
         };
         let swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
         let source = Source {
@@ -164,4 +165,10 @@ impl State {
         }
         blows
     }
+}
+
+/// The movement speed attribute with its effects, which bounds a sweep.
+#[expect(clippy::cast_possible_truncation, reason = "as Java casts")]
+fn walking_speed(living: &Living) -> f32 {
+    living.effects.modify(Attribute::MovementSpeed, 0.1) as f32
 }

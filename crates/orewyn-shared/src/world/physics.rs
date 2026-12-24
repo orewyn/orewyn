@@ -3,7 +3,7 @@
 
 mod mover;
 
-pub use mover::{Build, Drive, Keys, Mover, Pose};
+pub use mover::{Build, Drive, Keys, MoveEffects, Mover, Pose};
 
 /// An axis-aligned box in world coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
