@@ -204,6 +204,7 @@ impl State {
             self.set_position(player, new);
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
             self.fell(player, old.block(), new.block(), m.on_ground);
+            self.scratched(player, old.block(), new.block());
             self.projectiles
                 .moved(player, self.tick, old.block(), new.block(), m.on_ground);
             self.count_move(

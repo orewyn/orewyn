@@ -75,6 +75,8 @@ impl State {
                 crossbow: false,
                 enchanted,
             }),
+            potion: None,
+            lift: 0.0,
             sound: (1.0, |_| 1.0, SoundCategory::Player),
         };
         if self.launch(player, launch).is_none() {

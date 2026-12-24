@@ -31,7 +31,7 @@ impl State {
         if let Some(p) = to.player {
             self.send_command(p, PlayerCommand::Message(Text::plain(message)));
         } else {
-            if let Some(answer) = &mut self.console_answer {
+            if let Some(answer) = &mut self.consoles.answer {
                 if !answer.is_empty() {
                     answer.push('\n');
                 }

@@ -7,6 +7,7 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod console;
 mod dialog;
 mod difficulty;
 mod effect;
@@ -23,6 +24,7 @@ mod locate;
 mod lookup;
 mod moderation;
 mod players;
+mod pregenerate;
 mod recipes;
 mod selector;
 mod source;
@@ -39,8 +41,8 @@ use std::collections::BTreeMap;
 use crate::model::command::{self, CommandSpec, Invocation};
 use crate::plugin::Manifest;
 
+pub(crate) use console::Consoles;
 pub use env::CommandEnv;
-pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
@@ -152,14 +154,14 @@ impl State {
 
     /// Runs a line of standard input or, with `rcon`, of RCON, and returns what it said.
     pub(crate) fn run_console(&mut self, line: &str, rcon: bool) -> String {
-        self.console_answer = Some(String::new());
+        self.consoles.answer = Some(String::new());
         let source = Source {
             rcon,
             ..self.source(None)
         };
         // Why it did not run is part of what it said.
         let _ = self.run_from(&source, line);
-        self.console_answer.take().unwrap_or_default()
+        self.consoles.answer.take().unwrap_or_default()
     }
 
     /// Finds the command and the syntax that a line means.
@@ -229,9 +231,7 @@ impl State {
         if let Some(b) = builtin::ALL.iter().find(|b| b.name == spec.name) {
             (b.run)(self, source, &invocation);
         } else if source.player.is_none() {
-            // ponytail: a plugin command is an event of a player. Upgrade
-            // path: an event body with no player, with the console of 0.7.0.
-            return Err("A plugin command needs a player".to_owned());
+            self.queue_console(source, &spec, &invocation, line)?;
         } else {
             // The plugin runs it on the reaction; this says if an argument
             // names nothing, which stops the reaction.

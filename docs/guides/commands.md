@@ -51,7 +51,8 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `banlist [players|ips]` | 3 | Shows the bans |
 | `pardon <name>`, `pardon-ip <address>` | 3 | Lifts a ban |
 | `whitelist on|off|list|reload|add <name>|remove <name>` | 3 | Manages the whitelist |
-| `op <name>`, `deop <name>` | 3 | Gives or takes operator level 4 |
+| `op <name>`, `deop <name>` | 3 | Gives operator level `op-permission-level` (4 by default) or takes it |
+| `pregenerate start <radius> [<x> <z>]`, `pregenerate start border`, `pregenerate pause|resume|cancel|status` | 4 | [Generates your world ahead of its players](worlds.md#generate-a-world-ahead-of-its-players) |
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
@@ -166,7 +167,7 @@ disabled = ["seed"]
 
 ## Operators, bans and the whitelist
 
-The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops.
+The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops. With `enforce-whitelist = true`, turning the whitelist on, taking a player off it and `deop` kick the players who are not on it.
 
 At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
@@ -180,4 +181,7 @@ The management protocol asks nobody: it knows the players who are online or on a
 
 ## Commands of plugins
 
-A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON cannot run a plugin command.
+A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON run them too, at operator level 4, and show what the command says. A command that its plugin declares with `needs_player` is refused there with `The command <name> needs a player`, and Tab does not offer it.
+
+- RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only.
+- The plugin's copy of the default world gets the command, or else of the first world where the plugin runs. A region-scope plugin gets it in one of its regions, and answers `The plugin of <name> does not run now` while it has none.

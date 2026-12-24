@@ -73,10 +73,22 @@ pub struct ConfigFile {
     pub banned_players_file: String,
     /// The vanilla `banned-ips.json`.
     pub banned_ips_file: String,
+    /// The runs of `pregenerate` that are not finished.
+    pub pregenerate_file: String,
     /// The players seen and looked up.
     pub user_cache_file: String,
     /// Only players on the whitelist and operators may join.
     pub white_list: bool,
+    /// Kick a player who is taken off the whitelist while it is on.
+    pub enforce_whitelist: bool,
+    /// Answer server list pings.
+    pub enable_status: bool,
+    /// Name no players in the server list.
+    pub hide_online_players: bool,
+    /// Minutes without an action before a player is kicked; 0 never.
+    pub player_idle_timeout: u32,
+    /// The level that `op` gives, 0 to 4.
+    pub op_permission_level: u8,
     /// Tell operators what the console's commands did.
     pub broadcast_console_to_ops: bool,
     /// Tell operators what RCON's commands did.
@@ -156,8 +168,14 @@ impl Default for ConfigFile {
             whitelist_file: "whitelist.json".to_owned(),
             banned_players_file: "banned-players.json".to_owned(),
             banned_ips_file: "banned-ips.json".to_owned(),
+            pregenerate_file: "pregenerate.json".to_owned(),
             user_cache_file: "usercache.json".to_owned(),
             white_list: false,
+            enforce_whitelist: false,
+            enable_status: true,
+            hide_online_players: false,
+            player_idle_timeout: 0,
+            op_permission_level: 4,
             broadcast_console_to_ops: true,
             broadcast_rcon_to_ops: true,
             commands: crate::config::commands::CommandsFile::default(),

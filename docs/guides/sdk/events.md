@@ -135,6 +135,23 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+## Health, food, effects and movement
+
+With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
+
+| Call | What it does |
+|---|---|
+| `ctx.vitals(player)` | Reads `health`, `max_health`, `food`, `saturation`, `level`, `progress` and more |
+| `ctx.set_health`, `set_food`, `set_saturation` | Heals and feeds |
+| `ctx.set_level`, `set_progress`, `give_experience` | Changes experience |
+| `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
+| `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
+| `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
+
+- Health 0 kills. More than the maximum gives the maximum.
+- An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
+- A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
@@ -310,10 +327,10 @@ struct Warps;
 #[orewyn::handlers]
 impl Warps {
     /// Goes to a place.
-    #[orewyn::command("warp <place:spawn|arena>")]
+    #[orewyn::command("warp <place:spawn|arena>", needs_player)]
     fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
         let x = if place == "spawn" { 0.5 } else { 40.5 };
-        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        ctx.teleport(cmd.player()?, [x, 100.0, 0.5], [0.0, 0.0])?;
         Ok(text!("Welcome to {place}"))
     }
 
@@ -358,7 +375,9 @@ The instance does the rest for each command:
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
 
-**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is who typed it.
+**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
+
+**Without a player:** standard input and RCON run every command, and `cmd.sender` is then `None`; `cmd.reply` and the returned message answer them. A method that acts on its sender says `needs_player` in the attribute, so that they are refused, and reads the player with `cmd.player()?`. The position of `~` without a player is `0 0 0` of the default world.
 
 **Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:
 
@@ -369,7 +388,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
 
-**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed.
+**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed, and `player` is `None` for standard input and RCON.
 
 ## Plugin-defined events
 

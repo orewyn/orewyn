@@ -13,6 +13,8 @@ use crate::plugin::host::render::Renderer;
 pub struct HostServices {
     /// `host:instance`: players join without an account.
     pub offline_mode: bool,
+    /// `host:instance`: what the kernel says about the running instance.
+    pub facts: std::sync::Arc<crate::model::InstanceFacts>,
     /// `host:database`.
     pub database: PluginDb,
     /// `host:structures`.
@@ -25,6 +27,14 @@ pub struct HostServices {
 }
 
 impl HostServices {
+    /// For a replay: the services that answer later stay off, the config's facts do not.
+    pub(crate) fn unanswered(offline_mode: bool) -> std::sync::Arc<Self> {
+        std::sync::Arc::new(Self {
+            offline_mode,
+            ..Self::default()
+        })
+    }
+
     pub(crate) fn settings_read<'a>(&self, folders: impl Iterator<Item = &'a PluginFolder>) {
         let Some(tell) = self.setting_read else {
             return;

@@ -8,7 +8,6 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::spawning::SpawnView;
 use orewyn_shared::world::{BlockEntity, BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
@@ -56,21 +55,6 @@ impl BlockView for WorldChunks {
 
     fn game_rules(&self) -> GameRules {
         self.rules
-    }
-}
-
-impl SpawnView for WorldChunks {
-    fn top(&self, x: i32, z: i32) -> Option<i32> {
-        let chunk = self.full(ChunkPos::of_block(x, z))?;
-        let at = |v: i32| usize::try_from(v & 15).ok();
-        let height = chunk
-            .heightmaps
-            .get(HeightmapKind::WorldSurface, at(x)?, at(z)?)?;
-        Some(i32::from(height) + self.settings.dimension.min_y)
-    }
-
-    fn min_y(&self) -> i32 {
-        self.settings.dimension.min_y
     }
 }
 

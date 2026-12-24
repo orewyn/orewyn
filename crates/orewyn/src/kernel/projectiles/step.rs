@@ -54,6 +54,7 @@ impl State {
             self.step_shot(id);
         }
         self.keep_pearls();
+        self.tick_clouds();
         self.tick_spins();
     }
 
@@ -142,6 +143,9 @@ impl State {
         };
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let target = Editor::new(chunks, changed).struck(struck, shot.flight.is_arrow());
+        if shot.potion.as_ref().is_some_and(|p| p.is_water()) {
+            self.douse_fires(world, struck, shot.flight.velocity);
+        }
         if let Some(owner) = shot.owner.filter(|_| target) {
             self.count(owner, StatType::Custom, "minecraft:target_hit", 1);
         }

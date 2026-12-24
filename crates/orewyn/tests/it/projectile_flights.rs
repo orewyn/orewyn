@@ -1,6 +1,10 @@
 //! Thrown things fly and hit as in vanilla, tick by tick (`cargo xtask projectile-record`).
 
+use orewyn::kernel::combat::{
+    Effect, EffectAction, Living, Potion, Traits, splash_duration, splash_scale,
+};
 use orewyn::kernel::projectiles::{Flight, Hit};
+use orewyn::model::item::PotionContents;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 use serde_json::Value;
 
@@ -89,6 +93,7 @@ fn flights_match_vanilla_tick_for_tick() {
             let mut ours = match throw["kind"].as_str() {
                 Some("arrow") => Flight::arrow(position, velocity),
                 Some("trident") => Flight::trident(position, velocity),
+                Some("splash_potion" | "lingering_potion") => Flight::potion(position, velocity),
                 _ => Flight::thrown(position, velocity),
             };
             let ticks = flight.as_array().expect("ticks");
@@ -111,5 +116,79 @@ fn flights_match_vanilla_tick_for_tick() {
                 assert_eq!(gone, at.len() == 3, "{name}, {throw}, tick {}", tick + 1);
             }
         }
+    }
+}
+
+/// Vanilla throws each potion at a pig; orewyn's rules give the pig the same effects.
+#[test]
+fn splashes_give_what_vanilla_gives() {
+    let (case, recording) = (read("cases", "splashes"), read("recordings", "splashes"));
+    let shots = case["splashes"].as_array().expect("splashes");
+    let results = recording["splashes"].as_array().expect("splashes");
+    assert_eq!(shots.len(), results.len());
+    for (shot, result) in shots.iter().zip(results) {
+        let lingering = shot["item"] == "lingering_potion";
+        let contents = PotionContents {
+            potion: shot["potion"].as_str().map(str::to_owned),
+            ..PotionContents::default()
+        };
+        let potion = Potion::of(contents, if lingering { 0.25 } else { 1.0 });
+        let burst = Aabb::of_entity(three(&result["burst"]), 0.25, 0.25);
+        let pig = Aabb::of_entity(
+            three(&shot["target"]),
+            f64::from(0.9_f32),
+            f64::from(0.9_f32),
+        );
+        let flown = result["flown"].as_u64().expect("ticks");
+        let flown = f32::from(u16::try_from(flown).expect("few"));
+        let margin = f64::from(((flown - 2.0) / 20.0).clamp(0.0, 0.3));
+        let scale = if lingering {
+            Some(0.5)
+        } else {
+            splash_scale(&burst, &pig, margin)
+        };
+        let scale = scale.unwrap_or_else(|| panic!("{shot}: out of reach"));
+        let mut given = Vec::new();
+        let mut damage = 0.0;
+        let living = Living::new(10.0, Traits::default());
+        for effect in &potion.effects {
+            if effect.effect.is_instant() {
+                let action = living.instant_effect(effect.effect, effect.amplifier, Some(scale));
+                if let Some(EffectAction::Magic(amount)) = action {
+                    damage += amount;
+                }
+            } else if lingering {
+                given.extend(
+                    potion
+                        .lingering_effects()
+                        .iter()
+                        .filter(|e| e.effect == effect.effect)
+                        .map(|e| (e.effect, e.amplifier, e.duration)),
+                );
+            } else if let Some(ticks) =
+                splash_duration(effect.duration, scale, potion.duration_scale)
+            {
+                given.push((effect.effect, effect.amplifier, ticks));
+            }
+        }
+        given.sort_by_key(|g| format!("minecraft:{}", g.0.name()));
+        let theirs: Vec<_> = result["effects"]
+            .as_array()
+            .expect("effects")
+            .iter()
+            .map(|e| {
+                let effect = Effect::from_name(e["id"].as_str().expect("id")).expect("effect");
+                let amplifier = u8::try_from(e["amplifier"].as_u64().expect("level"));
+                let duration = i32::try_from(e["duration"].as_i64().expect("ticks"));
+                (
+                    effect,
+                    amplifier.expect("a byte"),
+                    duration.expect("an int"),
+                )
+            })
+            .collect();
+        assert_eq!(given, theirs, "{shot}");
+        let dealt = result["damage"].as_f64().expect("damage");
+        assert_eq!(f64::from(damage).to_bits(), dealt.to_bits(), "{shot}");
     }
 }

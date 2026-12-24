@@ -28,9 +28,9 @@ impl Ferry {
         format!("brought [{}]", self.brought.as_deref().unwrap_or_default())
     }
 
-    #[orewyn::command("hop <to:word>")]
+    #[orewyn::command("hop <to:word>", needs_player)]
     fn hop(&mut self, ctx: &mut Ctx, cmd: &Command, to: &str) -> Result<(), Error> {
-        ctx.store_cookie(cmd.sender, "test:ferry", to.as_bytes())?;
-        ctx.send_to_instance(cmd.sender, to)
+        ctx.store_cookie(cmd.player()?, "test:ferry", to.as_bytes())?;
+        ctx.send_to_instance(cmd.player()?, to)
     }
 }
