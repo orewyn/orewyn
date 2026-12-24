@@ -123,7 +123,7 @@ impl LiveBlocks for RedstoneLive {
     fn update_shape(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32, side: Side) -> u32 {
         let dir = host::direction(side);
         self.engine
-            .update_shape(&self.host(level), block_pos(pos), state, dir)
+            .update_shape(&mut self.host(level), block_pos(pos), state, dir)
     }
 
     fn indirect_shapes(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32) {

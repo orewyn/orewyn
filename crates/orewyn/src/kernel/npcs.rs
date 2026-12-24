@@ -38,6 +38,14 @@ impl Npcs {
         self.0.get(world)?.get(&key).map(|(uuid, _)| *uuid)
     }
 
+    /// An NPC by its UUID, with its world.
+    pub(crate) fn find(&self, uuid: Uuid) -> Option<(&str, &Npc)> {
+        self.0.iter().find_map(|(world, npcs)| {
+            let found = npcs.values().find(|(id, _)| *id == uuid)?;
+            Some((world.as_str(), &found.1))
+        })
+    }
+
     /// The NPCs of a world with their UUIDs.
     pub(crate) fn of(&self, world: &str) -> impl Iterator<Item = &(Uuid, Npc)> {
         self.0.get(world).into_iter().flat_map(BTreeMap::values)

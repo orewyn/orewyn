@@ -2,20 +2,26 @@
 //! ([ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)). Each is a store entity; what
 //! tracking reads of it is kept here.
 //!
-//! Dropped items and experience orbs move by [`crate::drops`].
+//! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
+//! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
 //! `ponytail:` the caller moves the others, and none is saved with its chunk. Upgrade path:
-//! entity files (issue 191) and the physics of 0.3.0.
+//! entity files (issue 191).
 
 mod apply;
 mod grids;
+mod living;
+mod op;
 mod plugins;
+mod walkers;
 
 use std::collections::BTreeMap;
 
 use crate::model::Metadata;
-pub use apply::EntityOp;
 pub(crate) use grids::Grids;
+pub use living::walker;
+pub use op::EntityOp;
+use orewyn_shared::world::physics::Mover;
 pub(crate) use plugins::{REMOVED, SPAWNED};
 use uuid::Uuid;
 
@@ -50,6 +56,8 @@ pub(crate) struct Entity {
     pub loose: Option<Loose>,
     /// The plugin's name for it, when a plugin spawned it.
     pub owner: Option<EntityKey>,
+    /// What physics keeps of a mob that walks.
+    pub living: Option<Box<Mover>>,
 }
 
 impl Entity {
@@ -80,6 +88,10 @@ impl Entity {
             riders: Vec::new(),
             loose: None,
             owner: None,
+            living: kind
+                .info()
+                .and_then(|k| walker(k.name, position))
+                .map(Box::new),
         }
     }
 }
@@ -100,6 +112,12 @@ pub(crate) struct Entities {
 }
 
 impl Entities {
+    /// An entity by its UUID.
+    pub(crate) fn find(&self, uuid: Uuid) -> Option<(EntityId, &Entity)> {
+        let &id = self.by_uuid.get(&uuid)?;
+        Some((id, self.all.get(&id)?))
+    }
+
     /// The largest tracking range among the direct and indirect riders of an entity, in chunks.
     pub(crate) fn rider_range(&self, id: EntityId) -> u16 {
         let riders = self.all.get(&id).map_or(&[][..], |e| &e.riders);

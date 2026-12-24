@@ -27,6 +27,7 @@ mod placed;
 mod play;
 mod seen;
 mod shown;
+mod spectate;
 mod stance;
 mod status;
 mod stub;

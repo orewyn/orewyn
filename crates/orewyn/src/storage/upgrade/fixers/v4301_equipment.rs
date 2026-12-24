@@ -6,12 +6,12 @@ use crate::storage::upgrade::block_entities::util::{compound_at, list_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {
-    block_entity: Some(|_| Ok(())),
+    entity: Some(entity),
     ..Fixer::new(4301, "entity equipment")
 };
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
-pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
     let mut equipment = compound_at(c, "equipment").cloned().unwrap_or_default();
     for (key, slots) in [
         ("ArmorItems", &["feet", "legs", "chest", "head"][..]),
@@ -24,8 +24,10 @@ pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
         }
         c.remove(key);
     }
-    if let Some(body) = c.remove("body_armor_item") {
-        equipment.insert("body", body);
+    for (key, slot) in [("body_armor_item", "body"), ("saddle", "saddle")] {
+        if let Some(stack) = c.remove(key) {
+            equipment.insert(slot, stack);
+        }
     }
     if equipment.iter().next().is_some() {
         c.insert("equipment", Nbt::Compound(equipment));

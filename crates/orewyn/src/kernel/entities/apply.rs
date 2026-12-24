@@ -1,68 +1,12 @@
 //! The changes of entities that come from outside the tick.
 
-use crate::model::Metadata;
 use uuid::Uuid;
 
-use super::{Entities, Entity, REMOVED, SPAWNED};
+use super::{Entities, Entity, EntityOp, REMOVED, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::runner::Kernel;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// One change of an entity, applied at the end of a tick. The caller names entities by UUID.
-#[derive(Debug, Clone, PartialEq)]
-pub enum EntityOp {
-    /// A new entity. Nothing happens when the UUID is taken or the type is unknown.
-    Spawn {
-        /// The world ID.
-        world: String,
-        /// Its UUID.
-        uuid: Uuid,
-        /// Its type, without `minecraft:`.
-        kind: String,
-        /// The extra number of its spawn packet, such as a block state.
-        data: i32,
-        /// Where it is.
-        position: [f64; 3],
-    },
-    /// Put an entity somewhere: a move or a teleport, which tracking tells apart by distance.
-    Move {
-        /// Which.
-        uuid: Uuid,
-        /// Where it is.
-        position: [f64; 3],
-        /// `[yaw, pitch]`.
-        rotation: [f32; 2],
-        /// Whether it stands on the ground.
-        on_ground: bool,
-    },
-    /// Give an entity a velocity, in blocks per tick.
-    Push {
-        /// Which.
-        uuid: Uuid,
-        /// The velocity.
-        velocity: [f64; 3],
-    },
-    /// Set values of its synchronised data.
-    Describe {
-        /// Which.
-        uuid: Uuid,
-        /// The values.
-        metadata: Vec<Metadata>,
-    },
-    /// Let an entity ride another, or get off with `None`.
-    Ride {
-        /// The rider.
-        rider: Uuid,
-        /// What it rides.
-        vehicle: Option<Uuid>,
-    },
-    /// Take an entity away. Its riders get off.
-    Remove {
-        /// Which.
-        uuid: Uuid,
-    },
-}
 
 impl Kernel {
     /// Changes an entity at the end of the running tick.
@@ -192,6 +136,15 @@ impl State {
                 if let Some((_, e)) = self.entities.named(uuid) {
                     e.velocity = velocity;
                     e.pushed = true;
+                }
+            }
+            EntityOp::Drive { uuid, yaw, drive } => {
+                if let Some((_, e)) = self.entities.named(uuid)
+                    && let Some(body) = &mut e.living
+                    && yaw.is_finite()
+                {
+                    e.rotation[0] = yaw;
+                    body.drive = Some(drive);
                 }
             }
             EntityOp::Describe { uuid, metadata } => {

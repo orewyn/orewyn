@@ -17,7 +17,7 @@ use uuid::Uuid;
 
 use crate::common;
 
-const WAIT: Duration = Duration::from_secs(30);
+pub(crate) const WAIT: Duration = Duration::from_secs(30);
 
 /// A game instance and a proxy that has linked it.
 async fn cluster(dir: &std::path::Path) -> (Instance, Proxy, EdgeLink) {
@@ -56,14 +56,14 @@ async fn cluster(dir: &std::path::Path) -> (Instance, Proxy, EdgeLink) {
     (game, proxy, edge)
 }
 
-fn profile(name: &str) -> PlayerProfile {
+pub(crate) fn profile(name: &str) -> PlayerProfile {
     PlayerProfile {
         uuid: Uuid::from_u128(u128::from(name.len() as u64)),
         name: name.to_owned(),
     }
 }
 
-fn connection() -> ConnectionInfo {
+pub(crate) fn connection() -> ConnectionInfo {
     ConnectionInfo {
         protocol: 0,
         host: "localhost".to_owned(),
@@ -77,14 +77,19 @@ fn connection() -> ConnectionInfo {
 /// Logs in and joins, as the edge does.
 async fn join(edge: &EdgeLink, name: &str) -> (PlayerProfile, Receiver<PlayerCommand>) {
     let profile = profile(name);
-    let decision = edge
-        .login(LoginRequest {
-            profile: profile.clone(),
-            connection: connection(),
-            cookies: Vec::new(),
-        })
-        .await;
-    assert_eq!(decision, LoginDecision::Allow);
+    let request = LoginRequest {
+        profile: profile.clone(),
+        connection: connection(),
+        cookies: Vec::new(),
+    };
+    // A game instance that just started takes no identity for a few seconds.
+    tokio::time::timeout(WAIT, async {
+        while edge.login(request.clone()).await != LoginDecision::Allow {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    })
+    .await
+    .expect("the login is allowed");
     let commands = edge.joined(profile.clone(), connection());
     (profile, commands)
 }

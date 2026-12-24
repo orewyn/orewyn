@@ -23,6 +23,23 @@ pub struct Keys {
     pub use_item: bool,
 }
 
+/// What steers a living entity that is no player: what vanilla's AI sets before a tick
+/// (`xxa`, `zza`, `speed` and `jumping`). It holds until it is changed.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Drive {
+    /// The input to the left.
+    pub side: f32,
+    /// The input ahead.
+    pub ahead: f32,
+    /// The walking speed: the movement speed attribute, times what the AI asks.
+    pub speed: f32,
+    /// Jump, or swim up.
+    pub jump: bool,
+    /// Its AI can float, as vanilla's `FloatGoal` sets: in a fluid a jump swims up
+    /// softly. A mob that cannot leaps up.
+    pub floats: bool,
+}
+
 /// How a body holds itself. It decides how tall it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Pose {
@@ -46,6 +63,8 @@ pub struct Build {
     pub eyes: [f32; 3],
     /// The highest step it walks up.
     pub step: f32,
+    /// The speed that a jump starts with: the jump strength attribute.
+    pub jump: f32,
 }
 
 impl Build {
@@ -55,6 +74,7 @@ impl Build {
         heights: [1.8, 1.5, 0.6],
         eyes: [1.62, 1.27, 0.4],
         step: 0.6,
+        jump: 0.42,
     };
 }
 
@@ -97,6 +117,8 @@ pub struct Mover {
     pub pose: Pose,
     /// The keys of the last tick.
     pub keys: Keys,
+    /// What steers it when it is no player.
+    pub drive: Option<Drive>,
     /// The ticks until it may jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -136,6 +158,7 @@ impl Mover {
             crouching: false,
             pose: Pose::Standing,
             keys: Keys::default(),
+            drive: None,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,
