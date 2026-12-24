@@ -1,0 +1,11 @@
+# Tells each player what `host:registry` says about a few blocks and items.
+[[plugin]]
+id = "test:facts"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:registry/read", "host:blocks/read", "host:players/message"]
+
+[plugin.events."orewyn:world/player-entered"]
