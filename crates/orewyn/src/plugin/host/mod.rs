@@ -48,6 +48,7 @@ mod logs;
 mod native;
 mod placement;
 mod plan;
+mod preload;
 mod prepare;
 mod reload;
 mod render;

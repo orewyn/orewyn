@@ -101,7 +101,7 @@ pub(crate) fn prepare(
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
-    load_data(&manifests, &graph.enabled, pipeline);
+    crate::plugin::host::preload::load_data(&manifests, &graph.enabled, pipeline);
     let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
     let registry = Arc::new(Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
@@ -170,32 +170,6 @@ pub(crate) fn prepare(
             reload: Some((reload, live)),
         },
     ))
-}
-
-/// Reads the loot tables and the facts of blocks and items before the first tick when a plugin
-/// may use them.
-fn load_data(
-    manifests: &[crate::plugin::Manifest],
-    enabled: &[PluginId],
-    pipeline: &PipelineSettings<'_>,
-) {
-    let wants = |permission: &str| {
-        let mut on = manifests.iter().filter(|m| enabled.contains(&m.id));
-        on.any(|m| m.permissions.request.contains(permission))
-    };
-    if let Some(loot) = pipeline.loot.as_ref().filter(|_| wants("host:loot/write"))
-        && let Err(why) = loot.load()
-    {
-        tracing::error!("the loot tables were not read: {why}");
-    }
-    if let Some(facts) = pipeline
-        .facts
-        .as_ref()
-        .filter(|_| wants("host:registry/read"))
-        && let Err(why) = facts.load()
-    {
-        tracing::error!("the block and item facts were not read: {why}");
-    }
 }
 
 /// Gives the kernel the folder of each plugin that runs, and gives the
