@@ -19,6 +19,21 @@ write = ["acme:template/seen"]
 
 `ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
 
+## Blocks and items
+
+With the permission `host:registry/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
+
+| Call | Answer |
+|---|---|
+| `ctx.block_properties(state)` | `solid`, `full_cube`, `replaceable`, `air`, `liquid`, `requires_tool`, `hardness` (-1 is unbreakable), `light_emission`, `light_opacity` |
+| `ctx.item_properties(name)` | `max_stack`, `max_damage` (durability, 0 for none), `food` (`nutrition`, `saturation`, `always_eat`) |
+| `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds` |
+| `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
+| `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
+| `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
+
+All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
+
 ## World time
 
 With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
