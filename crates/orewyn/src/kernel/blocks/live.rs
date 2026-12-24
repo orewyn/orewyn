@@ -17,7 +17,6 @@ use super::pistons::PistonState;
 use super::pistons::Push;
 use super::toucher::Toucher;
 use super::write::Editor;
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::transfer::Hoppers;
 use crate::model::item::ItemData;
 
@@ -94,6 +93,10 @@ impl BlockLevel for Editor<'_> {
         self.change(pos, state, flags);
     }
 
+    fn prime_tnt(&mut self, pos: Pos) -> bool {
+        self.prime(pos)
+    }
+
     fn destroy(&mut self, pos: Pos) {
         let Some(state) = self.chunks.state(pos) else {
             return;
@@ -155,8 +158,7 @@ impl BlockLevel for Editor<'_> {
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32 {
         let there = self.chunks.live.touching.get(&pos).into_iter().flatten();
         let count = match kind {
-            // ponytail: no arrows yet. Upgrade path: the projectiles of issue 599.
-            Pressing::Arrows => 0,
+            Pressing::Arrows => there.filter(|t| t.arrow && t.reaches(pos, area)).count(),
             Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
             Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
             Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
@@ -228,14 +230,5 @@ impl BlockLevel for Editor<'_> {
 
     fn play(&mut self, pos: Pos, effect: Effect) {
         self.changed.cues.push(Cue::new(pos, effect));
-    }
-}
-
-impl WorldChunks {
-    /// The registry index of the block of a state.
-    pub(crate) fn block_of(&self, state: u32) -> u32 {
-        self.registry()
-            .and_then(|r| r.state(state))
-            .map_or(0, |s| s.block)
     }
 }

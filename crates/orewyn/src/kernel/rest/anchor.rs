@@ -48,8 +48,8 @@ impl State {
             };
             self.set_respawn_point(player, point);
         } else {
-            // ponytail: the anchor only vanishes. Upgrade path: the explosion of issue 202.
             self.remove_block(&world, pos);
+            self.blast(&world, pos);
         }
         true
     }

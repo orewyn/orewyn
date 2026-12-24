@@ -19,6 +19,7 @@
 //! | [`cmd`] | Commands: `#[orewyn::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
+//! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
@@ -89,6 +90,7 @@ pub mod loot;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
+pub mod mobs;
 mod npcs;
 pub mod paths;
 pub mod plugin;
@@ -161,9 +163,9 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerAttack,
-        PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
+        BlockExplode, BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode,
+        Decisions, DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier,
+        PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
         PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
@@ -205,4 +207,5 @@ mod guides {
     guide!(Limits, "limits.md");
     guide!(Satchel, "satchel.md");
     guide!(Generators, "generators.md");
+    guide!(Mobs, "mobs.md");
 }

@@ -240,8 +240,7 @@ impl Host for LevelHost<'_> {
         }
     }
 
-    // ponytail: no TNT entity yet, so TNT stays. Upgrade path: the explosions of milestone 0.3.
-    fn prime_tnt(&mut self, _pos: BlockPos) -> bool {
-        false
+    fn prime_tnt(&mut self, pos: BlockPos) -> bool {
+        self.level.prime_tnt(side_of(pos))
     }
 }

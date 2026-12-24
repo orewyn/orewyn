@@ -3,7 +3,7 @@
 use orewyn::prelude::*;
 
 /// Says what the client did, with the order of the events. Cancels digs and
-/// uses of blocks past x = 50, items used looking up, and flows and spreading to x < 0.
+/// uses of blocks past x = 50, items used looking up, and flows, spreading and explosions to x < 0.
 #[orewyn::plugin(id = "test:hands")]
 #[derive(Default)]
 pub(crate) struct Hands {
@@ -38,6 +38,14 @@ impl Hands {
 
     #[orewyn::on("orewyn:block/spread")]
     fn spread(&mut self, _: &mut Ctx, ev: &BlockSpread) -> Decisions<BlockSpread> {
+        match ev.to {
+            [x, ..] if x < 0 => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+
+    #[orewyn::on("orewyn:block/explode")]
+    fn explode(&mut self, _: &mut Ctx, ev: &BlockExplode) -> Decisions<BlockExplode> {
         match ev.to {
             [x, ..] if x < 0 => Decisions::new().cancel(),
             _ => Decisions::new(),

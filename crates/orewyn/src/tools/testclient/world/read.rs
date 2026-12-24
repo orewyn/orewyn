@@ -73,8 +73,10 @@ impl TestClient {
                     }
                 }
                 other => {
-                    let screen = crate::tools::testclient::inventory::seen(&other)
-                        .or_else(|| crate::tools::testclient::book::seen(&other));
+                    let screen = crate::tools::testclient::inventory::seen(&other).or_else(|| {
+                        let book = crate::tools::testclient::book::seen(&other);
+                        book.filter(|_| self.recipe_book)
+                    });
                     let menu = screen
                         .or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
                     let dialog =

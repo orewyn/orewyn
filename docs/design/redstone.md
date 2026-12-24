@@ -6,9 +6,9 @@ experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
 targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, comparators read containers and blocks with a signal of their own, and comparator
-outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
-targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
-[issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
+outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
+Not yet in a running world: item frames. A powered TNT is
+primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
 
 ## Hoppers
 
@@ -171,9 +171,11 @@ writes what vanilla showed on each tick to `tests/vanilla/redstone/recordings`; 
 written by hand. The tests in `tests/it/vanilla/redstone` run each case on an in-memory host and on the kernel's
 block writer, and fail at the first tick and watch that differ. After a change to a case, record again.
 
+The cases in `tests/vanilla/arrows` also shoot arrows and throw snowballs (`shoot`), and run only on the kernel's block writer.
+
 ## What is verified
 
-53 circuits match the vanilla server on every tick
+53 circuits and 2 arrow cases match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
@@ -181,20 +183,16 @@ gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets
 slopes, a switched junction, powered and activator reach, a detector under a cart), observers
 (pulses from placed, replaced, broken and powered blocks, and two that face each other), note block
 instruments and power, copper bulbs, a powered bell and lost support.
-The kernel run leaves out the primed TNT, which needs an entity.
 
 Not verified against vanilla:
 
 - The `HashSet` order is checked by a unit test against a real Java run; no circuit depends on it.
 - Using a repeater, comparator, door, trapdoor or gate by hand, and toggling a dust dot.
-- Ringing a bell by hand, a trapped chest's signal, and the sounds, which tests check against
-  the bytecode only.
-- Comparators that read item frames; arrows in wooden buttons; weighted plates above three
-  entities.
+53 circuits and 2 arrow cases match the vanilla server on every tick
 - The neighbour update limit, which the test host implements and no case reaches.
 - Region borders inside a circuit: none can exist, see [Regions](#regions).
 
-Not built in the engine: a hit on a target, sculk sensor output, which needs vibrations
+Not built in the engine: sculk sensor output, which needs vibrations
 ([issue 601](https://github.com/orewyn/orewyn/issues/601)), and the sound of water that a
 waterlogged trapdoor schedules.
 

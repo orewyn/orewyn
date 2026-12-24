@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::model::Metadata;
 use crate::plugin::contracts::Handle;
+use orewyn_shared::world::physics::Drive;
 
 use super::{Op, Sender, Worlds, lock_err};
 
@@ -40,6 +41,13 @@ pub enum EntityChange {
         position: [f64; 3],
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
+    },
+    /// What steers it, when it is a mob that walks.
+    Drive {
+        /// Where it faces, in degrees.
+        yaw: f32,
+        /// The inputs, speed and jump.
+        drive: Drive,
     },
     /// It goes.
     Remove,

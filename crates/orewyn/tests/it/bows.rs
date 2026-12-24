@@ -33,7 +33,7 @@ async fn pair(arrows: u8) -> (Instance, TestClient, TestClient) {
 }
 
 /// Draws the bow for `ms` milliseconds and lets go.
-async fn shoot(client: &mut TestClient, look: (f32, f32), ms: u64) {
+pub(crate) async fn shoot(client: &mut TestClient, look: (f32, f32), ms: u64) {
     client
         .use_item(InteractionHand::MainHand, look, 1)
         .await

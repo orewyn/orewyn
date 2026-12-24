@@ -96,6 +96,7 @@ async fn a_plugin_reads_the_client_information_and_the_latency() {
             .await
             .unwrap();
         ann.hello.locale = "en_gb".into();
+        ann.recipe_book = false;
         ann.hello.channels = vec!["acme:one".into(), "acme:two".into()];
         ann.login("Ann", |_, _| {}).await.unwrap();
         ann.configure(None).await.unwrap();

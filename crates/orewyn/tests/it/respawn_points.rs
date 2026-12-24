@@ -2,12 +2,15 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+use std::time::Duration;
+
 use crate::common;
 use common::beds::{
     HEAD, bed, die_and_respawn, killer, said, stand, target, teleported, walk_to_ann,
 };
 use common::building::{start, world};
 use common::worlds::seen;
+use orewyn::tools::testclient::Fought;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 
 #[tokio::test]
@@ -65,6 +68,25 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
         "{at:?}"
     );
     assert_eq!(bob.block_at(2, 63, 0), charges(1));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_bed_in_the_nether_explodes_and_hurts() {
+    let config = "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
+         [worlds.\"orewyn:world\"]\ntype = \"minecraft:the_nether\"\ngame-mode = \"survival\"\n\
+         generator = \"test:flat\"\nspawn = [8.5, 63.0, 0.5]\n";
+    let instance = start(config, "stone").await;
+    let mut bob = stand(&instance, "Bob", 0.5).await;
+    bed(&instance, "red_bed");
+    seen(&mut bob, 300).await;
+    bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
+    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let hurt = got
+        .iter()
+        .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
+    assert!(hurt, "{got:?}");
+    assert_eq!(bob.block_at(2, 63, 0), common::building::state_of("air"));
     instance.shutdown().await;
 }
 

@@ -1,9 +1,14 @@
 //! Reading and changing the properties of the blocks that players rest at.
 
 use orewyn_shared::world::behaviour::{BlockView as _, Pos, Side};
+use orewyn_shared::world::game_rules::BLOCK_EXPLOSION_DROP_DECAY;
 
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::explosion::Blast;
 use crate::kernel::tick::State;
+
+/// The radius of the explosion of a bed or an anchor.
+const RADIUS: f32 = 5.0;
 
 impl State {
     /// The name of the block at a position, if its chunk is loaded.
@@ -61,6 +66,25 @@ impl State {
         {
             self.put_state(world, pos, air);
         }
+    }
+
+    /// The explosion of a bed or an anchor that was used where it does not work. Call it
+    /// with the block already gone.
+    ///
+    /// `ponytail:` vanilla also sets fire and names the death after the bed. Upgrade path:
+    /// an incendiary blast and a damage type of its own.
+    pub(super) fn blast(&mut self, world: &str, pos: Pos) {
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let decay = chunks.game_rules().bool(BLOCK_EXPLOSION_DROP_DECAY);
+        let blast = Blast {
+            center: pos.map(|v| f64::from(v) + 0.5),
+            radius: RADIUS,
+            decay,
+            owner: None,
+        };
+        self.blocks.blasts.push_back((world.to_owned(), blast));
     }
 
     fn put_state(&mut self, world: &str, pos: Pos, state: u32) {

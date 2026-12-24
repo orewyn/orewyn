@@ -16,6 +16,8 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `random_tick_speed` | Random ticks in each section, at most 4096 |
 | `water_source_conversion`, `lava_source_conversion` | Whether a flow between two sources becomes a source |
 | `spread_vines` | Whether vines spread |
+| `tnt_explodes` | Whether TNT can be primed and primed TNT explodes |
+| `tnt_explosion_drop_decay` | Whether some of the loot of blocks that TNT takes is lost |
 | `fire_spread_radius_around_player` | 0 stops fire and lava from setting fires. Every other value burns wherever blocks tick |
 | `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |
 | `allow_entering_nether_using_portals` | Whether a portal leads into the Nether |
@@ -53,7 +55,7 @@ In the Nether and the End a bed vanishes when used, as does a charged anchor out
 
 Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
 
-Where orewyn differs: the explosions of a bed or an anchor are not built (issue 202). Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge. Anchors make no sounds. Plugins get no events of sleeping.
+Where orewyn differs: the explosion of a bed or an anchor sets no fire, and its death message is that of any explosion. Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge. Anchors make no sounds. Plugins get no events of sleeping.
 
 ## World border
 

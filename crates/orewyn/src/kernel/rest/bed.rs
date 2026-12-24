@@ -75,9 +75,9 @@ impl State {
         };
         let dimension = self.chunks.get(&world).map(WorldChunks::dimension);
         if matches!(dimension, Some(d) if d == Dimension::NETHER || d == Dimension::END) {
-            // ponytail: the bed only vanishes. Upgrade path: the explosion of issue 202.
             self.remove_block(&world, head);
             self.remove_block(&world, facing.opposite().from(head));
+            self.blast(&world, head);
             return true;
         }
         if let Err(key) = self.lie_down(player, &world, head, facing) {

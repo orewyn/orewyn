@@ -182,7 +182,7 @@ RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock
 RedstoneWireBlock plain
 RepeaterBlock DiodeBlock
-RespawnAnchorBlock plain 0.5.2 its sounds and its explosion
+RespawnAnchorBlock plain 0.5.2 its sounds
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock
@@ -229,12 +229,12 @@ TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
-TargetBlock plain 0.4.0 the signal of a hit
+TargetBlock plain
 TestBlock plain 0.5.2 its own shapes and uses
 TestInstanceBlock plain 0.5.2 its own shapes and uses
 TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
-TntBlock plain 0.2.3 burning
+TntBlock plain
 TorchBlock BaseTorchBlock
 TorchflowerCropBlock CropBlock
 TransparentBlock plain
