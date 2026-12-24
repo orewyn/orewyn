@@ -185,6 +185,10 @@ pub(super) fn load(
         item.fuel = fuel(c);
         item.compost = compost(c);
         item.dye = dye(c);
+        item.trim_material = c
+            .get("minecraft:provides_trim_material")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
         item.food = food(c);
         item.remainder = REMAINDERS
             .iter()
