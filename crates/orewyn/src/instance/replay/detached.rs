@@ -142,6 +142,10 @@ pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
 struct DetachedMaps(Arc<dyn Maps>);
 
 impl Maps for DetachedMaps {
+    fn saved(&self, map: &ItemStack) -> bool {
+        self.0.saved(map)
+    }
+
     fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack> {
         self.0.offer(map, change)
     }
