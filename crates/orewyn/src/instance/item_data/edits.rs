@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use crate::model::item::ContainerFormat;
 use crate::model::item::{ItemTable, RecipeEdits, Recipes};
 use crate::storage::anvil::VanillaContainers;
 use serde_json::Value;
@@ -134,15 +135,10 @@ impl RecipeEdits for Editor {
         drop(state);
         // ponytail: reads every recipe file again, in the tick. Upgrade path: keep the parsed
         // JSON, or a rate limit, if a plugin edits recipes during play.
-        load::recipes(
-            &self.version,
-            &self.items,
-            &self.tags(),
-            &VanillaContainers,
-            &changes,
-        )
-        .map_err(|e| tracing::error!("the recipes were not read again: {e:#}"))
-        .ok()
+        let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
+        load::recipes(&self.version, &self.items, &self.tags(), &format, &changes)
+            .map_err(|e| tracing::error!("the recipes were not read again: {e:#}"))
+            .ok()
     }
 }
 

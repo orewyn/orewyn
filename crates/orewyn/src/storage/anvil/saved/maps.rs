@@ -1,4 +1,4 @@
-//! `maps/<id>.dat` and `maps/last_id.dat` of a save, as far as scaling and locking need.
+//! `maps/<id>.dat` and `maps/last_id.dat` of a save, as far as a cartography table needs.
 //!
 //! `ponytail:` each look at a map reads its file on the tick thread, and nothing draws maps.
 //! Upgrade path: the maps milestone, which keeps the loaded maps in memory and writes them
@@ -27,6 +27,7 @@ const PIXELS: usize = 128 * 128;
 pub struct AnvilMaps {
     folder: PathBuf,
     data_version: i32,
+    read_only: bool,
 }
 
 impl AnvilMaps {
@@ -36,7 +37,16 @@ impl AnvilMaps {
         Self {
             folder: folder.as_ref().to_owned(),
             data_version,
+            read_only: false,
         }
+    }
+
+    /// A save that keeps no new map, so nothing is scaled or locked. It still tells which
+    /// maps it has.
+    #[must_use]
+    pub fn read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        self
     }
 
     fn path(&self, file: &str) -> PathBuf {
@@ -131,7 +141,19 @@ fn scaled(old: &NbtCompound) -> Option<NbtCompound> {
 }
 
 impl Maps for AnvilMaps {
+    fn saved(&self, map: &ItemStack) -> bool {
+        let id = number(components(map).get(ID));
+        id.is_some_and(|id| {
+            let data = self.read(id);
+            data.map_err(|e| tracing::error!("a map was not read: {e}"))
+                .is_ok_and(|d| d.is_some())
+        })
+    }
+
     fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack> {
+        if self.read_only {
+            return None;
+        }
         let mut kept = components(map);
         let id = number(kept.get(ID))?;
         let data = self

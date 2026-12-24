@@ -215,6 +215,9 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
 
+    /// Whether an item with these components carries a map: it has a `map_id`.
+    fn mapped(&self, components: &[u8]) -> bool;
+
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;
 

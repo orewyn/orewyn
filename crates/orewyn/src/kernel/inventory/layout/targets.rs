@@ -2,7 +2,7 @@
 
 use crate::model::item::{Equip, ItemStack, Recipes};
 
-use super::super::click::{CHART_MAPS, is_one_of};
+use super::super::click::is_one_of;
 use super::super::container::Kind;
 use super::super::payment::PAYMENT_ITEMS;
 use super::super::{OFF_HAND, WORN};
@@ -54,7 +54,7 @@ pub(crate) fn targets(
         Kind::Brewing if recipes.brewing.takes_input(stack.kind.id) => vec![0, 1, 2],
         Kind::Crafting => (1..10).chain(other).collect(),
         Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
-        Kind::Cartography if is_one_of(stack, &CHART_MAPS) => vec![0],
+        Kind::Cartography if recipes.mapped(stack) => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
         // Anything else goes to the item slot, one of it.
         Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],

@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::model::item::{ItemData, Pick};
+use crate::model::item::{ContainerFormat, ItemData, Pick};
 use crate::storage::anvil::VanillaContainers;
 use crate::version::VERSION_NAME;
 use anyhow::Context as _;
@@ -76,11 +76,12 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         dir: version.join("data/minecraft/tags").join(registry),
     };
     let table = items::load(&version, ids, &tags("block"))?;
+    let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
     let recipes = load::recipes(
         &version,
         &table,
         &tags("item"),
-        &VanillaContainers,
+        &format,
         &edits::Changes::default(),
     )?;
     let edits = edits::Editor::new(version.clone(), table.clone());
@@ -89,7 +90,7 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         table,
         recipes,
         paintings: paintings::load(&version, &tags("painting_variant"))?,
-        format: Some(Arc::new(VanillaContainers)),
+        format: Some(format),
         picks: picks(&version)?,
     }))
 }

@@ -192,6 +192,10 @@ impl ContainerFormat for VanillaContainers {
         potion::potion(components)
     }
 
+    fn mapped(&self, components: &[u8]) -> bool {
+        held::mapped(components)
+    }
+
     fn enchanted(&self, components: &[u8]) -> bool {
         held::enchanted(components)
     }
