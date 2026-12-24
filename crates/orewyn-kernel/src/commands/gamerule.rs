@@ -36,16 +36,18 @@ pub(super) fn gamerule(st: &mut State, by: Source, i: &Invocation) {
     if text.is_empty() {
         let now = shown(st.rules_of(&world).value(rule));
         let message = format!("Gamerule {} is currently set to: {now}", rule.id());
-        return st.reply(by, &message);
+        return st.answer(by, &message);
     }
     let set = value_of(rule, text).and_then(|v| {
         st.set_rule(&world, rule, v)
             .map(|()| v)
             .map_err(|e| e.to_string())
     });
-    let message = match set {
-        Ok(v) => format!("Gamerule {} is now set to: {}", rule.id(), shown(v)),
-        Err(why) => why,
-    };
-    st.reply(by, &message);
+    match set {
+        Ok(v) => {
+            let message = format!("Gamerule {} is now set to: {}", rule.id(), shown(v));
+            st.success(by, &message);
+        }
+        Err(why) => st.reply(by, &why),
+    }
 }

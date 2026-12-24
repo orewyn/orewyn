@@ -69,6 +69,10 @@ pub struct ConfigFile {
     pub banned_ips_file: String,
     /// Only players on the whitelist and operators may join.
     pub white_list: bool,
+    /// Tell operators what the console's commands did.
+    pub broadcast_console_to_ops: bool,
+    /// Tell operators what RCON's commands did.
+    pub broadcast_rcon_to_ops: bool,
     /// Built-in commands and permission levels.
     pub commands: crate::commands::CommandsFile,
     /// Directory for crash reports.
@@ -138,6 +142,8 @@ impl Default for ConfigFile {
             banned_players_file: "banned-players.json".to_owned(),
             banned_ips_file: "banned-ips.json".to_owned(),
             white_list: false,
+            broadcast_console_to_ops: true,
+            broadcast_rcon_to_ops: true,
             commands: crate::commands::CommandsFile::default(),
             crash_report_dir: "crash-reports".to_owned(),
             forwarding: crate::forwarding::ForwardingFile::default(),

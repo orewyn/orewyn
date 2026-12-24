@@ -171,6 +171,11 @@ impl State {
             }
             Err(TryRecvError::Disconnected) => Err("The search failed".to_owned()),
         };
+        // As vanilla, the rule hides what was found, and no failure.
+        let by = self.source(Some(search.player));
+        if matches!(answer, Ok(Some(_))) && !self.feedback_on(by) {
+            return;
+        }
         let said = Text::plain(search.asked.say(answer));
         // When the search ends depends on the machine, so no replay records it.
         self.send_unrecorded(search.player, PlayerCommand::Message(said));

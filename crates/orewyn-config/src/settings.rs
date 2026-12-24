@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::admin::{self, RconSettings};
+use crate::commands::BroadcastToOps;
 use crate::file::ConfigFile;
 use crate::limits::{self, PluginLimits};
 use crate::network::positive;
@@ -94,6 +95,8 @@ pub struct Config {
     pub banned_players_file: PathBuf,
     pub banned_ips_file: PathBuf,
     pub white_list: bool,
+    /// Whose commands outside the game the operators hear of.
+    pub broadcast_to_ops: BroadcastToOps,
     pub commands: crate::commands::CommandsFile,
     pub crash_report_dir: PathBuf,
     /// Where the metrics endpoint listens, when it is on.
@@ -202,6 +205,10 @@ impl Config {
             banned_players_file: PathBuf::from(f.banned_players_file),
             banned_ips_file: PathBuf::from(f.banned_ips_file),
             white_list: f.white_list,
+            broadcast_to_ops: BroadcastToOps {
+                console: f.broadcast_console_to_ops,
+                rcon: f.broadcast_rcon_to_ops,
+            },
             commands: f.commands,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,

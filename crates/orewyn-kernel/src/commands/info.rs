@@ -26,7 +26,7 @@ pub(super) fn help(st: &mut State, by: Source, i: &Invocation) {
         st.reply(by, "Unknown command");
         return;
     }
-    st.reply(by, &lines.join("\n"));
+    st.answer(by, &lines.join("\n"));
 }
 
 pub(super) fn list(st: &mut State, by: Source, _: &Invocation) {
@@ -37,7 +37,7 @@ pub(super) fn list(st: &mut State, by: Source, _: &Invocation) {
         st.cfg.max_players,
         names.join(", ")
     );
-    st.reply(by, &message);
+    st.answer(by, &message);
 }
 
 pub(super) fn seed(st: &mut State, by: Source, _: &Invocation) {
@@ -46,5 +46,5 @@ pub(super) fn seed(st: &mut State, by: Source, _: &Invocation) {
         || format!("The world {world} has no seed"),
         |seed| format!("Seed: [{seed}]"),
     );
-    st.reply(by, &message);
+    st.answer(by, &message);
 }
