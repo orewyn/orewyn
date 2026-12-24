@@ -29,7 +29,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "broadcast-rcon-to-ops",
-        doc: "The same for the commands of RCON.",
+        doc: "The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes.",
     },
     Key {
         name: "enforce-secure-chat",
