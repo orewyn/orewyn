@@ -120,6 +120,11 @@ pub trait BlockLevel: BlockView {
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32;
     /// The output that the comparator at `pos` stores; 0 for a new one.
     fn comparator_output(&self, pos: Pos) -> u8;
+    /// Spawns primed TNT for the TNT at `pos`, which the caller then removes. False, with
+    /// nothing done, where TNT may not explode.
+    fn prime_tnt(&mut self, _pos: Pos) -> bool {
+        false
+    }
     /// Stores the output of the comparator at `pos`.
     fn set_comparator_output(&mut self, pos: Pos, output: u8);
 }

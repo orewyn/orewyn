@@ -178,6 +178,22 @@ pub trait BlockBehaviour: Send + Sync {
         Landing::Fly
     }
 
+    /// What the state does to the strength of an explosion's ray; `None` for air, which
+    /// takes nothing from it.
+    fn blast_resistance(&self, _state: u32) -> Option<f32> {
+        None
+    }
+
+    /// Whether the state is TNT: an explosion, fire or a redstone signal primes it.
+    fn is_explosive(&self, _state: u32) -> bool {
+        false
+    }
+
+    /// The sounds of TNT that is primed and of an explosion, in that order.
+    fn explosion_sounds(&self) -> Option<[Sound; 2]> {
+        None
+    }
+
     /// The part of its speed that a falling block keeps in the block `state`, such as a
     /// cobweb; `None` where nothing holds it.
     fn slows_fall(&self, _state: u32) -> Option<f64> {

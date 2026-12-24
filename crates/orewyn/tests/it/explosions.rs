@@ -1,0 +1,141 @@
+//! TNT and explosions as a client sees them (issue #202): what lights TNT, what it takes,
+//! whom it hurts, and a plugin that protects blocks from it.
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use crate::common;
+use common::building::{HOTBAR, assert_blocks, item, joined, providers, start, state, world};
+use common::clients::only;
+use common::logs;
+use common::plugins;
+use common::worlds::join;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::{Fought, Other, TestClient};
+
+/// What the client is told in the time that a fuse burns and a little more.
+async fn blast(client: &mut TestClient) -> Vec<Other> {
+    client.others_for(Duration::from_secs(8)).await.unwrap()
+}
+
+/// Where each explosion was, how strong and how many positions it took.
+fn exploded(got: &[Other]) -> Vec<((f64, f64, f64), f32, i32)> {
+    got.iter()
+        .filter_map(|o| match o {
+            Other::Exploded {
+                center,
+                radius,
+                blocks,
+            } => Some((*center, *radius, *blocks)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The ID of `tnt` in the entity type registry.
+const TNT: i32 = 138;
+
+/// The primed TNT that appeared and went again.
+fn came_and_went(got: &[Other]) -> usize {
+    let gone = |id: i32| {
+        got.iter()
+            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
+    };
+    got.iter()
+        .filter(|o| matches!(o, Other::Spawned { id, kind: TNT, .. } if gone(*id)))
+        .count()
+}
+
+#[tokio::test]
+async fn flint_and_steel_lights_tnt_that_takes_the_ground() {
+    let instance = start(&world("creative", 0.5, None), "dirt").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 0 63 4 tnt");
+    ann.set_creative_slot(HOTBAR, item("flint_and_steel"))
+        .await
+        .unwrap();
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.use_item_on([0, 63, 4], BlockFace::Up, 1).await.unwrap();
+    let got = blast(&mut ann).await;
+    let [(center, radius, blocks)] = exploded(&got)[..] else {
+        panic!("{got:?}");
+    };
+    assert!((center.2 - 4.5).abs() < 1.0, "{center:?}");
+    assert!((radius - 4.0).abs() < f32::EPSILON && blocks > 0, "{got:?}");
+    assert_eq!(came_and_went(&got), 1, "{got:?}");
+    assert_blocks(&ann, &[([0, 63, 4], Some(0)), ([0, 62, 4], Some(0))]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn redstone_primes_tnt_which_hurts_pushes_and_primes_more() {
+    let instance = start(&world("survival", 0.5, None), "dirt").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 0 63 5 tnt");
+    instance.command("setblock 0 63 7 tnt");
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    instance.command("setblock 1 63 5 redstone_block");
+    let health = ann.fought_for(Duration::from_millis(4_600)).await.unwrap();
+    let hurt = health
+        .iter()
+        .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
+    assert!(hurt, "{health:?}");
+    let got = blast(&mut ann).await;
+    // The second TNT's short fuse ends after the first packet was read above.
+    assert_eq!(exploded(&got).len(), 1, "{got:?}");
+    assert_blocks(&ann, &[([0, 63, 5], Some(0)), ([0, 63, 7], Some(0))]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn tnt_that_may_not_explode_stays() {
+    let instance = start(&world("creative", 0.5, None), "dirt").await;
+    instance.command("gamerule tnt_explodes false");
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 0 63 4 tnt");
+    instance.command("setblock 1 63 4 redstone_block");
+    let got = blast(&mut ann).await;
+    assert!(exploded(&got).is_empty(), "{got:?}");
+    assert_blocks(&ann, &[([0, 63, 4], state("tnt"))]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_keeps_blocks_from_an_explosion() {
+    logs::capture();
+    // `test:hands` cancels explosions of blocks at x < 0.
+    let dir = only("test:hands", "");
+    let config = plugins::config(&dir, &world("creative", 0.5, None));
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("dirt"))
+        .await
+        .unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 0 63 5 tnt");
+    instance.command("setblock 1 63 5 redstone_block");
+    let got = blast(&mut ann).await;
+    assert_eq!(exploded(&got).len(), 1, "{got:?}");
+    assert_blocks(&ann, &[([0, 62, 5], Some(0)), ([-1, 62, 5], state("dirt"))]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn primed_tnt_is_saved_and_explodes_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&dir.path().join("world")));
+    let instance = start(&config, "dirt").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 0 63 5 tnt");
+    instance.command("setblock 1 63 5 redstone_block");
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    drop(ann);
+    instance.shutdown().await;
+
+    let instance = start(&config, "dirt").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let got = blast(&mut ann).await;
+    assert_eq!(exploded(&got).len(), 1, "{got:?}");
+    assert_eq!(came_and_went(&got), 1, "{got:?}");
+    instance.shutdown().await;
+}
