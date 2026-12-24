@@ -2,6 +2,7 @@
 
 use crate::model::GameMode;
 use crate::model::command::Invocation;
+use uuid::Uuid;
 
 use super::Source;
 use crate::kernel::partition::Position;
@@ -138,4 +139,46 @@ pub(super) fn gamemode(st: &mut State, by: Source, i: &Invocation) {
         let name = st.player_name(player);
         st.success(by, &format!("Set {name}'s game mode to {}", mode.name()));
     }
+}
+
+/// `spectate [<target> [<player>]]`, with vanilla's words. The target is a player or the
+/// UUID of an entity; without one the view goes back.
+pub(super) fn spectate(st: &mut State, by: Source, i: &Invocation) {
+    let player = match i.args.get("player") {
+        Some(word) => st.targets(by, word).first().copied(),
+        None => by.player,
+    };
+    let Some(player) = player else {
+        return st.reply(by, "Name the player");
+    };
+    let word = i.arg("target");
+    let target = if word.is_empty() {
+        None
+    } else if let Ok(uuid) = Uuid::parse_str(word) {
+        Some(uuid)
+    } else {
+        let Some(&found) = st.targets(by, word).first() else {
+            return;
+        };
+        let uuid = st.players.iter().find(|(_, e)| **e == found);
+        uuid.map(|(uuid, _)| *uuid)
+    };
+    let own = st.players.iter().find(|(_, e)| **e == player);
+    if target.is_some() && own.map(|(uuid, _)| *uuid) == target {
+        return st.reply(by, "Cannot spectate yourself");
+    }
+    if st.game_mode(player) != GameMode::Spectator {
+        let name = st.player_name(player);
+        return st.reply(by, &format!("{name} is not in spectator mode"));
+    }
+    let Some(target) = target else {
+        st.stop_camera(player);
+        st.set_back(player);
+        return st.answer(by, "No longer spectating");
+    };
+    if st.spot(target).is_none() {
+        return st.reply(by, &format!("{word} cannot be spectated"));
+    }
+    st.view_through(player, target);
+    st.answer(by, &format!("Now spectating {word}"));
 }

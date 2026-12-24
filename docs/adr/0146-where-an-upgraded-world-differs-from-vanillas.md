@@ -14,9 +14,9 @@ These differences are accepted:
 - **A neighbour that is not stored** repeats the biomes at the edge of the chunk. Vanilla generates it.
 - **`level.dat`** keeps the generator copies of the seed from before 1.19, which vanilla drops when it next saves.
 - **Trial spawners** from 1.21 keep their inline configs, where vanilla writes registry IDs.
-- **Entities** inside spawners, beehives and items get only the steps that items need (effects, attributes, names, equipment).
+- **Item stacks** of an entity are upgraded wherever their key is, on any entity. Vanilla knows them by entity type, so it leaves a few, such as a thrown snowball's, in the old form ([ADR i0191](i0191-entity-data-is-upgraded-as-it-loads.md)).
 - **Values that a running server changes** (times, `LastUpdate`, data pack lists) are not compared.
 
 ## Consequences
 
-Each is named in the code with a `ponytail:` comment or in the test that ignores it. Upgrade paths: ask the world's generator for biomes; a table of vanilla's trial configs; the entity fixers with 0.3.0.
+Each is named in the code with a `ponytail:` comment or in the test that ignores it. Upgrade paths: ask the world's generator for biomes; a table of vanilla's trial configs.

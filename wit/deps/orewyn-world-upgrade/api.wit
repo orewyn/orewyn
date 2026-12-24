@@ -4,7 +4,8 @@ package orewyn:world-upgrade@0.1.0;
 /// server does. World storage calls it for data older than the current DataVersion.
 ///
 /// Data travels as network NBT: one compound with no root name. `kind` is `chunk`,
-/// `level.dat` or `block-entity`; `data-version` is the DataVersion that wrote the data.
+/// `level.dat`, `block-entity` or `entities` (one chunk of an entity file);
+/// `data-version` is the DataVersion that wrote the data.
 /// A failure names the DataVersion step and the key.
 ///
 /// orewyn:contract engine shared

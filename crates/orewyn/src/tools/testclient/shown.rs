@@ -47,6 +47,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())
         }
         Clientbound::BlockChangedAck(a) => Seen::BlockAck(a.sequence.0),
+        Clientbound::SetCamera(c) => Seen::Camera(c.camera_id.0),
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
         Clientbound::BossEvent(b) => boss(&b.operation)?,
         Clientbound::SetObjective(o) => match &o.change {

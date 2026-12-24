@@ -1,7 +1,9 @@
-//! The blocks that every old world holds, placed with console commands whose
-//! syntax differs by version. They stand in a row on a stone platform.
+//! The blocks and entities that every old world holds, placed with console commands whose
+//! syntax differs by version. The blocks stand in a row on a stone platform,
+//! the entities in rows on another.
 
 mod blocks;
+mod entities;
 mod item;
 
 use anyhow::{Context, Result};
@@ -80,6 +82,7 @@ pub fn commands(era: Era) -> Vec<(String, &'static str)> {
         blocks::grass(era)
     );
     out.push((on_grass_block, "Changed the block"));
+    out.extend(entities::commands(era));
     out
 }
 

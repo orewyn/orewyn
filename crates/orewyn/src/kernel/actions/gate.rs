@@ -28,8 +28,7 @@ impl State {
             self.respawn(player);
             return true;
         }
-        let held = self.actions.held.contains_key(&player);
         self.deaths.is_dead(player) && !while_dead(action)
-            || held && matches!(action, ClientAction::Move(_))
+            || matches!(action, ClientAction::Move(_)) && self.ignores_moves(player)
     }
 }

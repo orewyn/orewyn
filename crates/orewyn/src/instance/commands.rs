@@ -154,5 +154,6 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         broadcast_console: config.broadcast_to_ops.console,
         broadcast_rcon: config.broadcast_to_ops.rcon,
         offline_id: (config.mode == Mode::Offline).then_some(offline),
+        directory: None,
     }
 }

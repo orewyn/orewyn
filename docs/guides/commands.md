@@ -25,6 +25,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
+| `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
 | `fill <from> <to> <block> replace [<filter> [destroy|hollow|outline|strict]]` | 2 | Changes the blocks of a box that the filter names |
@@ -117,7 +118,13 @@ disabled = ["seed"]
 
 The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops.
 
-In online mode, only players who are online can be named by `op`, `ban` and `whitelist add`, because only Mojang knows the ID of the others. In offline mode any name works.
+`op`, `ban` and `whitelist add` also take the name of a player who is away. In offline mode the name gives the ID, and any name works. In online mode the ID comes from the user cache, `usercache.json`, which holds the players seen or looked up in the last month, and else from Mojang's profile service ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The answer comes when the service has answered, and the instance goes on meanwhile. It can also be:
+
+- `That player does not exist`: no account has the name.
+- `Could not look up <name>: the profile service did not answer. Try again later`: nothing changed. The log says why.
+- `Too many names are being looked up. Try again`: eight lookups already wait.
+
+The management protocol asks nobody: it knows the players who are online or on a list.
 
 ## Commands of plugins
 

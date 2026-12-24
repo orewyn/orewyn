@@ -5,9 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, Tracked};
-use crate::protocol::generated::play::clientbound::{
-    PlayerInfoRemove, RemoveEntities, SetPassengers,
-};
+use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEntities};
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
@@ -115,6 +113,9 @@ impl Others {
                     }
                 }
                 Tracked::Despawn(id) => self.despawn(io, id).await?,
+                Tracked::Camera { player, target } => {
+                    self.camera(io, ctx, player, target).await?;
+                }
             }
         }
         Ok(())
@@ -185,25 +186,6 @@ impl Others {
             .map_err(EdgeError::Setup)?;
         io.queue_frame(&frames);
         io.flush().await
-    }
-
-    async fn seat(
-        &self,
-        io: &mut Io<marker::Play>,
-        vehicle: u64,
-        riders: &[u64],
-    ) -> Result<(), EdgeError> {
-        let Some(&(vehicle, _)) = self.shown.get(&vehicle) else {
-            return Ok(());
-        };
-        let known = |id: &u64| self.shown.get(id).map(|&(id, _)| VarInt(id));
-        let passengers = PrefixedVec::new(riders.iter().filter_map(known).collect())
-            .map_err(|_| EdgeError::Setup("passengers".into()))?;
-        io.send(&SetPassengers {
-            vehicle: VarInt(vehicle),
-            passengers,
-        })
-        .await
     }
 
     async fn despawn(&mut self, io: &mut Io<marker::Play>, id: u64) -> Result<(), EdgeError> {

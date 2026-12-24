@@ -24,14 +24,18 @@ pub(crate) type Visit<'a> = dyn FnMut(Node, &mut NbtCompound) -> Result<(), FixE
 
 /// The keys of an entity that hold a list of stacks.
 const ENTITY_STACK_LISTS: &[&str] = &["ArmorItems", "HandItems", "Items", "Inventory"];
-/// The keys of an entity that hold one stack.
+/// The keys of an entity that hold one stack. `Trident` is one only for some steps,
+/// see [`super::apply`].
 const ENTITY_STACKS: &[&str] = &[
     "Item",
+    "item",
+    "weapon",
+    "FireworksItem",
     "SaddleItem",
     "ArmorItem",
     "DecorItem",
     "body_armor_item",
-    "Trident",
+    "saddle",
 ];
 
 /// Visits a block entity and everything in it.
@@ -95,7 +99,7 @@ pub(crate) fn item(c: &mut NbtCompound, visit: &mut Visit<'_>) -> Result<(), Fix
         child(tag, "BlockEntityTag", |be| {
             item_block_entity(&id, be, visit)
         })?;
-        child(tag, "EntityTag", |e| entity(e, visit))
+        child(tag, "EntityTag", |e| item_entity(&id, e, visit))
     })?;
     child(c, "components", |m| components(m, visit))?;
     visit(Node::Item, c)
@@ -113,6 +117,29 @@ fn item_block_entity(
         be.insert("id", Nbt::String(id));
     }
     block_entity(be, visit)
+}
+
+/// An `EntityTag` may lack its `id`; vanilla takes it from some items.
+fn item_entity(item_id: &str, e: &mut NbtCompound, visit: &mut Visit<'_>) -> Result<(), FixError> {
+    if e.get("id").is_none()
+        && let Some(id) = entity_of(item_id)
+    {
+        e.insert("id", Nbt::String(id));
+    }
+    entity(e, visit)
+}
+
+/// The entity type that the item places.
+fn entity_of(item_id: &str) -> Option<String> {
+    let name = item_id.strip_prefix("minecraft:")?;
+    let kind = match name {
+        "armor_stand" | "painting" | "item_frame" => name,
+        "boat" => "oak_boat",
+        _ if name.ends_with("minecart") => name,
+        _ if name.ends_with("_boat") || name.ends_with("_raft") => name,
+        _ => name.strip_suffix("_spawn_egg")?,
+    };
+    Some(format!("minecraft:{kind}"))
 }
 
 /// The block entity type of the block that the item places.
@@ -165,6 +192,27 @@ pub(crate) fn entity(c: &mut NbtCompound, visit: &mut Visit<'_>) -> Result<(), F
         keys.iter()
             .try_for_each(|k| child(slots, k, |s| item(s, visit)))
     })?;
+    child(c, "Offers", |offers| {
+        each(offers, "Recipes", |trade| {
+            for key in ["buy", "buyB", "sell"] {
+                child(trade, key, |s| item(s, visit))?;
+            }
+            Ok(())
+        })
+    })?;
+    for key in ["Particle", "custom_particle"] {
+        child(c, key, |p| child(p, "item", |s| item(s, visit)))?;
+    }
+    // A falling block's block entity, and the spawner of a spawner minecart. Vanilla
+    // leaves block entity data without an `id` as it is, the items in it too.
+    child(c, "TileEntityData", |be| {
+        if be.get("id").is_some() {
+            block_entity(be, visit)
+        } else {
+            Ok(())
+        }
+    })?;
+    spawner(c, visit)?;
     each(c, "Passengers", |e| entity(e, visit))?;
     visit(Node::Entity, c)
 }

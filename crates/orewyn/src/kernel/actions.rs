@@ -24,7 +24,7 @@ pub(crate) struct Actions {
     /// Teleports ordered for each player.
     ordered: BTreeMap<EntityId, u32>,
     /// Players whose moves do not count until the client confirms a teleport.
-    held: BTreeMap<EntityId, u32>,
+    pub(crate) held: BTreeMap<EntityId, u32>,
 }
 
 impl Actions {
@@ -99,6 +99,9 @@ impl State {
                 // The reach check needs the position of the moves before the action.
                 self.catch_up(&mut last, player);
                 self.pick_block(player, pos, data);
+                continue;
+            }
+            if self.spectator_action(player, &mut last, &a.action) {
                 continue;
             }
             if matches!(a.action, ClientAction::RequestStatistics) {
@@ -191,7 +194,7 @@ impl State {
     }
 
     /// Applies the merged move of a player before what depends on its position.
-    fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
+    pub(crate) fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
         if let Some(m) = last.remove(&player) {
             self.apply_movement(player, &m);
         }

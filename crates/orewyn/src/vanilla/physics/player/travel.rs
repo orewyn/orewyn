@@ -8,7 +8,6 @@ use super::{FLY_SPEED, Step, size};
 pub(super) const GRAVITY: f64 = 0.08;
 const SPEED: f64 = 0.1_f32 as f64;
 const SPRINT: f64 = 0.3_f32 as f64;
-const JUMP: f32 = 0.42;
 
 /// `computeModifiedFriction` without a modifier: as vanilla rounds it.
 fn drag(friction: f32) -> f32 {
@@ -19,6 +18,10 @@ impl Step<'_> {
     /// The walking speed, with sprint and freezing.
     #[expect(clippy::cast_possible_truncation, reason = "as Java casts")]
     fn speed(&self) -> f32 {
+        // ponytail: freezing does not slow others yet, whose speed their AI sets.
+        if let Some(drive) = self.body.drive {
+            return drive.speed;
+        }
         let base = SPEED - f64::from(self.body.chill);
         let sprint = if self.body.sprinting { SPRINT } else { 0.0 };
         (base * (1.0 + sprint)) as f32
@@ -26,6 +29,9 @@ impl Step<'_> {
 
     /// The speed of the input of a player in the air.
     fn flying_speed(&self) -> f32 {
+        if self.body.drive.is_some() {
+            return 0.02;
+        }
         match (self.body.flying, self.body.sprinting) {
             (true, true) => FLY_SPEED * 2.0,
             (true, false) => FLY_SPEED,
@@ -51,7 +57,7 @@ impl Step<'_> {
     }
 
     pub(super) fn jump(&mut self) {
-        let power = JUMP * self.jump_factor();
+        let power = self.body.build.jump * self.jump_factor();
         if power <= 1.0e-5 {
             return;
         }
