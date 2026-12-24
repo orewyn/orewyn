@@ -17,6 +17,7 @@ pub fn used(world: &Flat) -> (bool, Vec<(Pos, u32)>) {
         yaw: 0.0,
         pitch: 90.0,
         reach: 5.0,
+        shielded: false,
     };
     let mut taken = false;
     let mut blocks = Vec::new();

@@ -60,31 +60,14 @@ fn block_of(age: u8, family: &str) -> String {
 
 /// The same state of another block.
 fn same_state(cx: Cx<'_>, block: &str) -> State {
-    let states = &cx.w.data.states;
-    let mut out = cx.default_of(block);
-    for key in [
-        "axis",
-        "facing",
-        "half",
-        "hinge",
-        "lit",
-        "open",
-        "powered",
-        "shape",
-        "type",
-        "waterlogged",
-        "hanging",
-        "copper_golem_pose",
-        "north",
-        "east",
-        "south",
-        "west",
-    ] {
-        if let Some(value) = states.get(cx.state, key) {
-            out = states.with(out, key, value);
-        }
-    }
-    out
+    let out = cx.w.like(cx.state, block);
+    out.unwrap_or_else(|| cx.default_of(block))
+}
+
+/// The block that an axe turns unwaxed copper of the name into: one stage less weathered.
+pub(crate) fn scraped(name: &str) -> Option<String> {
+    let (age, family) = age_of(name)?;
+    Some(block_of(age.checked_sub(1)?, family))
 }
 
 /// Counts the copper around: none when some is younger, else how many are as old and older.
