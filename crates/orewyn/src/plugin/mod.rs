@@ -40,7 +40,7 @@ pub use id::PluginId;
 pub use manifest::{
     CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest, ENGINE_CONTRACTS,
     EventSub, Kind, Kinds, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, Permissions, Query,
-    Role, Scaling, parse_version_loose,
+    Role, Scaling, is_identifier, parse_version_loose,
 };
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
 pub use report::{Problem, Report, conflict_report};

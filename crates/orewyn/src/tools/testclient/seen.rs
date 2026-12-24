@@ -21,6 +21,10 @@ pub enum Seen {
     LowDiskSpace,
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
+    /// A cookie to keep: name and bytes.
+    Cookie(String, Vec<u8>),
+    /// Go to the instance at this host and port.
+    Transfer(String, i32),
     /// The action bar, as markup.
     ActionBar(String),
     /// A title: the title and the subtitle, as markup, and the times in ticks.

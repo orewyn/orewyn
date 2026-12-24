@@ -55,6 +55,7 @@ impl State {
             self.wake_campfire(world, pos, data);
         }
         self.show_viewers(world, pos, None);
+        self.tell_comparators(world, pos);
     }
 
     /// Delivers the message that `host:blocks/write.wake` asked for.

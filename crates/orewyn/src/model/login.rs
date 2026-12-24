@@ -10,6 +10,10 @@ pub struct LoginRequest {
     pub profile: PlayerProfile,
     /// What the handshake said and where the client came from.
     pub connection: ConnectionInfo,
+    /// The cookies that plugins asked for and the client has, by name. The
+    /// client says what they hold, so nothing here is proof of anything.
+    #[serde(default)]
+    pub cookies: Vec<(String, Vec<u8>)>,
 }
 
 /// What the kernel answers.

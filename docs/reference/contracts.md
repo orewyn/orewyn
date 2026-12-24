@@ -43,6 +43,8 @@ Version 0.1.0; implemented by the host.
 - `set-abilities(player: Handle, abilities: String) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
 - `send-payload(player: Handle, channel: String, data: Vec<u8>) -> ()`
+- `store-cookie(player: Handle, key: String, data: Vec<u8>) -> ()`
+- `transfer(player: Handle, host: String, port: u32) -> ()`
 
 ## `host:clients/read`
 

@@ -137,6 +137,7 @@ impl Control {
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
+            PlayerCommand::Travel(travel) => super::travel::send(io, travel).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
             PlayerCommand::Teleport { position, rotation } => {
                 self.ordered += 1;
