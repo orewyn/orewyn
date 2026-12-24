@@ -29,6 +29,10 @@ pub struct Surroundings {
     pub water: bool,
     /// The eyes are under water, outside a bubble column.
     pub eyes_in_water: bool,
+    /// An effect lets the player breathe there, so no air is lost.
+    pub water_breathing: bool,
+    /// An effect keeps the air as it is under water, where it would come back.
+    pub holds_air: bool,
     /// The eyes are inside a block that suffocates.
     pub suffocating: bool,
     /// The body touches a cactus.
@@ -100,13 +104,13 @@ impl Exposure {
     }
 
     fn breathe(&mut self, at: &Surroundings, harms: &mut Vec<Harm>) {
-        if at.eyes_in_water {
+        if at.eyes_in_water && !at.water_breathing {
             self.air -= 1;
             if self.air <= DROWNS_AT {
                 self.air = 0;
                 harms.push(("drown", 2.0));
             }
-        } else {
+        } else if !(at.eyes_in_water && at.holds_air) {
             self.air = (self.air + 4).min(MAX_AIR);
         }
     }

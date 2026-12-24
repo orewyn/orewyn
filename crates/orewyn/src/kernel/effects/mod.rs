@@ -189,5 +189,19 @@ impl State {
     pub(crate) fn show_effects_again(&mut self, player: EntityId) {
         let (living, shown) = self.living_and_shown(player);
         *shown = Shown::new(living);
+        // The new client neither sprints nor wears the look: both are told anew.
+        let stance = &mut self.body(player).stance;
+        stance.sprinting = false;
+        stance.effects = EffectLook::default();
+    }
+
+    /// Takes every effect from a player who died, as vanilla does.
+    pub(crate) fn end_effects(&mut self, player: EntityId) {
+        let living = self.living(player);
+        let active: Vec<Effect> = living.effects.iter().map(|e| e.effect).collect();
+        for effect in active {
+            living.remove_effect(effect);
+        }
+        self.sync_effects(player);
     }
 }

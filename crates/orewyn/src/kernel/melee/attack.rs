@@ -5,6 +5,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use crate::model::{EquipmentSlot, GameMode};
 
+use crate::kernel::combat::Attribute;
 use crate::kernel::combat::{
     self, AttackState, Cause, CombatData, Source, Swing, in_sweep_range, sweep_damage,
 };
@@ -89,7 +90,7 @@ impl State {
             in_water,
             riding: false,
             horizontal_speed_sq: speed_sq,
-            movement_speed: 0.1,
+            movement_speed: living.effects.modify(Attribute::MovementSpeed, 0.1),
         };
         let swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
         let source = Source {

@@ -6,7 +6,7 @@
 
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
 
-use crate::kernel::combat::{Exposure, Surroundings};
+use crate::kernel::combat::{Effect, Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -40,6 +40,11 @@ impl State {
                 ..Surroundings::default()
             };
         }
+        let living = self.living(player);
+        let gills = living.has(Effect::WaterBreathing) || living.has(Effect::ConduitPower);
+        let nautilus = living.has(Effect::BreathOfTheNautilus);
+        at.water_breathing = gills || nautilus;
+        at.holds_air = nautilus && !gills;
         let age = self.tick;
         let exposure = self.exposure(player);
         let before = *exposure;

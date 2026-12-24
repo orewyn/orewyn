@@ -135,3 +135,15 @@ async fn a_player_who_returns_has_its_effects_still() {
     assert_eq!(started(&got, SPEED), Some((0, -1, 6)), "{got:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn death_ends_the_effects() {
+    let (instance, mut ann) = ann().await;
+    instance.command("effect give Ann speed infinite");
+    watch(&mut ann, 300).await;
+    instance.command("effect give Ann instant_damage 1 5");
+    let got = watch(&mut ann, 700).await;
+    assert!(got.contains(&Effected::Ended(SPEED)), "{got:?}");
+    assert_eq!(colors(&got), Some([].as_slice()), "{got:?}");
+    instance.shutdown().await;
+}

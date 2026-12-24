@@ -81,3 +81,22 @@ fn powder_snow_freezes_through_and_leather_keeps_the_cold_out() {
     let warm = Surroundings { warm: true, ..snow };
     assert!(hits(warm, 400, "freeze").is_empty());
 }
+
+#[test]
+fn water_breathing_keeps_the_air_and_the_nautilus_does_not_refill_it() {
+    let mut exposure = Exposure {
+        air: 100,
+        ..Exposure::default()
+    };
+    let mut at = Surroundings {
+        eyes_in_water: true,
+        water_breathing: true,
+        holds_air: true,
+        ..Surroundings::default()
+    };
+    exposure.tick(&at, 1);
+    assert_eq!(exposure.air, 100);
+    at.holds_air = false;
+    exposure.tick(&at, 2);
+    assert_eq!(exposure.air, 104);
+}

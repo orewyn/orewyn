@@ -78,6 +78,7 @@ impl State {
         let rules = self.rules_of(&world);
         self.drop_at_death(player, rules.bool(KEEP_INVENTORY));
         self.count_death(player, killer);
+        self.end_effects(player);
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };

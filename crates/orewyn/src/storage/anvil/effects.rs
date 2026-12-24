@@ -6,8 +6,8 @@ use crate::wire::{Nbt, NbtCompound, NbtList};
 /// How deep a file may nest the effects that wait below another one.
 const HIDDEN: u8 = 16;
 
-fn read_effect(compound: &NbtCompound, deeper: u8) -> Option<EffectInstance> {
-    let effect = Effect::from_name(compound.get("id")?.as_str()?)?;
+/// Vanilla's details of one level. A hidden one has no `id`: it is of the same effect.
+fn read_effect(compound: &NbtCompound, effect: Effect, deeper: u8) -> Option<EffectInstance> {
     let byte = |key| match compound.get(key) {
         Some(Nbt::Byte(v)) => Some(*v),
         _ => None,
@@ -25,24 +25,34 @@ fn read_effect(compound: &NbtCompound, deeper: u8) -> Option<EffectInstance> {
         .get("hidden_effect")
         .and_then(Nbt::as_compound)
         .filter(|_| deeper > 0)
-        .and_then(|c| read_effect(c, deeper - 1))
+        .and_then(|c| read_effect(c, effect, deeper - 1))
         .map(Box::new);
     Some(out)
 }
 
-fn write_effect(e: &EffectInstance) -> NbtCompound {
+fn write_details(e: &EffectInstance) -> NbtCompound {
     let flag = |on| Nbt::Byte(i8::from(on));
     let mut out = NbtCompound::new();
-    out.insert("id", Nbt::String(format!("minecraft:{}", e.effect.name())));
     out.insert("amplifier", Nbt::Byte(e.amplifier.cast_signed()));
     out.insert("duration", Nbt::Int(e.duration));
     out.insert("ambient", flag(e.ambient));
     out.insert("show_particles", flag(e.particles));
     out.insert("show_icon", flag(e.icon));
     if let Some(hidden) = &e.hidden {
-        out.insert("hidden_effect", Nbt::Compound(write_effect(hidden)));
+        out.insert("hidden_effect", Nbt::Compound(write_details(hidden)));
     }
     out
+}
+
+fn write_effect(e: &EffectInstance) -> NbtCompound {
+    let mut out = write_details(e);
+    out.insert("id", Nbt::String(format!("minecraft:{}", e.effect.name())));
+    out
+}
+
+fn read_active(compound: &NbtCompound) -> Option<EffectInstance> {
+    let effect = Effect::from_name(compound.get("id")?.as_str()?)?;
+    read_effect(compound, effect, HIDDEN)
 }
 
 /// Vanilla's `active_effects` and `AbsorptionAmount`.
@@ -51,7 +61,7 @@ pub(super) fn read_effects(root: &NbtCompound) -> (Vec<EffectInstance>, f32) {
         Some(Nbt::List(list)) => list
             .items()
             .iter()
-            .filter_map(|e| read_effect(e.as_compound()?, HIDDEN))
+            .filter_map(|e| read_active(e.as_compound()?))
             .collect(),
         _ => Vec::new(),
     };
