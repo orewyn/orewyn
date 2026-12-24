@@ -164,8 +164,8 @@ fn change(border: &mut Border, i: &Invocation, at: [f64; 3]) -> Result<String, S
     }
 }
 
-pub(super) fn worldborder(st: &mut State, by: Source, i: &Invocation) {
-    let world = st.world_of_source(by);
+pub(super) fn worldborder(st: &mut State, by: &Source, i: &Invocation) {
+    let world = by.world.clone();
     let mut border = st.border_of(&world);
     // `get`
     if i.syntax == 7 {
@@ -175,7 +175,7 @@ pub(super) fn worldborder(st: &mut State, by: Source, i: &Invocation) {
             &format!("The world border is currently {size:.0} block(s) wide"),
         );
     }
-    let at = st.position_of(by).block();
+    let at = by.position;
     match change(&mut border, i, at) {
         Ok(message) => {
             st.set_border(&world, border);

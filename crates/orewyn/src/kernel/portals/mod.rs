@@ -38,6 +38,16 @@ pub struct Links {
     pub end: Option<String>,
 }
 
+impl Links {
+    /// The linked worlds.
+    pub(crate) fn worlds(&self) -> impl Iterator<Item = &str> {
+        [&self.nether, &self.end]
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+    }
+}
+
 #[derive(Debug, Default)]
 struct Visit {
     /// Ticks spent in a portal; it runs down four times as fast outside.

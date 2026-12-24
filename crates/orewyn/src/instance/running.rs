@@ -114,6 +114,10 @@ impl Instance {
         let mut commands = commands::env(config, Arc::clone(&access));
         commands.seeds = chunked.seeds;
         commands.dialogs = commands::dialogs(&registries);
+        let biomes = world_providers::biome_registry(&registries);
+        commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
+            .filter_map(|id| biomes.name(id).map(str::to_owned))
+            .collect();
         let spawns = commands.spawns.clone();
         let services = settings::services(config, &link)?;
         let players = player_store::settings(config, chunked.physics, &items)?;

@@ -89,6 +89,17 @@ impl Entities {
         }
     }
 
+    /// Takes `entity` off what it rides, and off it the riders that are not in `world`.
+    pub(crate) fn part(&mut self, entity: EntityId, world: &str) {
+        self.get_off(entity);
+        let riders = self.all.get(&entity).map(|e| e.riders.clone());
+        for rider in riders.unwrap_or_default() {
+            if self.all.get(&rider).is_none_or(|r| r.world != world) {
+                self.get_off(rider);
+            }
+        }
+    }
+
     /// Whether `rider` carries `other`, at any depth.
     fn carries(&self, rider: EntityId, other: EntityId) -> bool {
         rider == other

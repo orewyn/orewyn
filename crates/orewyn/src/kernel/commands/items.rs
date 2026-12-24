@@ -8,18 +8,18 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The players named by `targets`, or the sender.
-fn who(st: &mut State, by: Source, i: &Invocation) -> Vec<EntityId> {
+fn who(st: &mut State, by: &Source, i: &Invocation) -> Vec<EntityId> {
     if let Some(word) = i.args.get("targets") {
         return st.targets(by, word);
     }
-    if let Some(player) = by.player {
+    if let Some(player) = by.executor.filter(|e| st.players.values().any(|p| p == e)) {
         return vec![player];
     }
-    st.reply(by, "Name the players");
+    st.reply(by, "A player is required to run this command here");
     Vec::new()
 }
 
-pub(super) fn give(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
     let name = i.arg("item");
     let Some(kind) = st
         .inventories
@@ -47,7 +47,7 @@ pub(super) fn give(st: &mut State, by: Source, i: &Invocation) {
     }
 }
 
-pub(super) fn clear(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
     let item = match i.args.get("item") {
         Some(name) => match st.inventories.data.table.get(name) {
             Some(kind) => Some(kind.id),

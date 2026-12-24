@@ -231,3 +231,8 @@ harness = false
 [[bench]]
 name = "tracking"
 harness = false
+
+[[example]]
+name = "selector_players"
+path = "examples/testclient/selector_players.rs"
+required-features = ["testclient"]

@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, fill, gamerule, info, items, lists, locate, moderation, players, talk,
-    transfer, waypoint, world, worldborder,
+    Run, blocks, dialog, execute, fill, gamerule, info, items, lists, locate, moderation, players,
+    talk, transfer, waypoint, world, worldborder,
 };
 
 /// One built-in command.
@@ -59,11 +59,15 @@ builtins! {
     "me" [] 0 talk::me, "Says what you do", ["<action:text>"];
     "msg" ["tell", "w"] 0 talk::msg, "Sends a private message", ["<target:players> <message:text>"];
     "say" [] 2 talk::say, "Says something to everyone", ["<message:text>"];
-    "teleport" ["tp"] 2 players::teleport, "Moves players", [
-        "<destination:player>",
+    "teleport" ["tp"] 2 players::teleport, "Moves entities", [
+        "<destination:entity>",
         "<location:position>",
-        "<targets:players> <destination:player>",
-        "<targets:players> <location:position>"
+        "<targets:entities> <destination:entity>",
+        "<targets:entities> <location:position>",
+        "<targets:entities> <location:position> <rotation:rotation>"
+    ];
+    "execute" [] 2 execute::execute, "Runs a command as others, at other places and if something holds", [
+        "<chain:text>"
     ];
     "gamemode" [] 2 players::gamemode, "Sets the game mode", [
         "<mode:survival|creative|adventure|spectator>",
