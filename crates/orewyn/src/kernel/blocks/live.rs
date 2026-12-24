@@ -30,6 +30,8 @@ pub(crate) struct LiveState {
     pub(crate) due: BTreeSet<Pos>,
     /// The entities in each block that entities matter to, as the last tick left them.
     pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
+    /// The number of players who have each open container open, for trapped chests.
+    pub(crate) openers: BTreeMap<Pos, u32>,
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     pub(crate) hoppers: Hoppers,
@@ -160,6 +162,10 @@ impl BlockLevel for Editor<'_> {
             Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
         };
         u32::try_from(count).unwrap_or(u32::MAX)
+    }
+
+    fn openers(&self, pos: Pos) -> u32 {
+        self.chunks.live.openers.get(&pos).copied().unwrap_or(0)
     }
 
     fn comparator_output(&self, pos: Pos) -> u8 {

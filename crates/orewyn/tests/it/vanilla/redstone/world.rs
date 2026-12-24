@@ -104,6 +104,7 @@ impl Vanilla {
                 conductor,
                 sturdy,
                 pushing: blocks.pushing(state),
+                instrument: blocks.instrument(state),
             }
         }));
         Self {

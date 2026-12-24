@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
@@ -173,7 +174,7 @@ public final class BehaviourOracle {
         if (state.is(Blocks.REDSTONE_WIRE)) {
             state = Blocks.REDSTONE_WIRE.getStateForPlacement(
                     new DirectionalPlaceContext(level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
-        } else if (state.is(Blocks.TRIPWIRE)) {
+        } else if (state.is(Blocks.TRIPWIRE) || state.getBlock() instanceof NoteBlock) {
             state = state.getBlock().getStateForPlacement(new DirectionalPlaceContext(
                     level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
         } else if (state.getBlock() instanceof RepeaterBlock repeater) {
@@ -195,6 +196,9 @@ public final class BehaviourOracle {
                     lever.pull(state, level, at, null);
                 } else if (state.getBlock() instanceof ButtonBlock button) {
                     button.press(state, level, at, null);
+                } else if (state.getBlock() instanceof NoteBlock) {
+                    // `useWithoutItem` needs a player for its statistic.
+                    level.setBlock(at, state.cycle(NoteBlock.NOTE), 3);
                 } else {
                     throw new IllegalArgumentException("the oracle cannot use " + describe(state));
                 }
@@ -310,6 +314,7 @@ public final class BehaviourOracle {
         JsonObject fact = new JsonObject();
         fact.addProperty("conductor", s.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
         fact.addProperty("sturdy", sturdy);
+        fact.addProperty("instrument", s.instrument().ordinal());
         if (s.hasAnalogOutputSignal()) {
             fact.addProperty("analog", s.getAnalogOutputSignal(level, at, Direction.NORTH));
         }

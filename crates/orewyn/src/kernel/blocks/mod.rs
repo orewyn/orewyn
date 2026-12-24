@@ -22,6 +22,7 @@ mod game_master;
 mod hang;
 mod held;
 pub(crate) mod live;
+mod live_use;
 mod loot;
 pub mod neighbors;
 pub(crate) mod pistons;
