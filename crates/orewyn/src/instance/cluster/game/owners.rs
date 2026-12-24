@@ -5,10 +5,18 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use uuid::Uuid;
 
+use super::super::protocol::PlayerCard;
+
 #[derive(Default)]
 struct Held {
     next: u64,
-    by_player: BTreeMap<Uuid, u64>,
+    by_player: BTreeMap<Uuid, Holder>,
+}
+
+/// The stay that speaks for a player.
+struct Holder {
+    link: u64,
+    card: PlayerCard,
 }
 
 /// The kernel knows a player by UUID alone, so a late leave of an earlier stay
@@ -22,24 +30,50 @@ impl Owners {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Makes a new stay the owner of `player`, and names it.
-    pub(super) fn claim(&self, player: Uuid) -> u64 {
+    /// A new number, which names a link or a stay.
+    pub(super) fn number(&self) -> u64 {
         let mut held = self.held();
         held.next += 1;
-        let stay = held.next;
-        held.by_player.insert(player, stay);
+        held.next
+    }
+
+    /// Makes a new stay on `link` the owner of the player of `card`, and names it.
+    pub(super) fn claim(&self, link: u64, mut card: PlayerCard) -> u64 {
+        let stay = self.number();
+        card.stay = stay;
+        self.held()
+            .by_player
+            .insert(card.uuid, Holder { link, card });
         stay
+    }
+
+    /// The card of a player whom another link than `link` holds.
+    pub(super) fn elsewhere(&self, link: u64, player: Uuid) -> Option<PlayerCard> {
+        let held = self.held();
+        let holder = held.by_player.get(&player).filter(|h| h.link != link)?;
+        Some(holder.card.clone())
+    }
+
+    /// Whether any link holds `player`.
+    pub(super) fn holds(&self, player: Uuid) -> bool {
+        self.held().by_player.contains_key(&player)
     }
 
     /// Whether `stay` still speaks for `player`.
     pub(super) fn owns(&self, player: Uuid, stay: u64) -> bool {
-        self.held().by_player.get(&player) == Some(&stay)
+        self.held()
+            .by_player
+            .get(&player)
+            .is_some_and(|h| h.card.stay == stay)
     }
 
     /// Ends the stay; `true` if it still owned the player, who then leaves.
     pub(super) fn release(&self, player: Uuid, stay: u64) -> bool {
         let mut held = self.held();
-        let owned = held.by_player.get(&player) == Some(&stay);
+        let owned = held
+            .by_player
+            .get(&player)
+            .is_some_and(|h| h.card.stay == stay);
         if owned {
             held.by_player.remove(&player);
         }
@@ -52,13 +86,26 @@ mod tests {
     use uuid::Uuid;
 
     use super::Owners;
+    use crate::instance::cluster::protocol::PlayerCard;
+
+    fn card(uuid: Uuid) -> PlayerCard {
+        PlayerCard {
+            stay: 0,
+            uuid,
+            name: "alex".to_owned(),
+            properties: Vec::new(),
+            skin_parts: 0,
+        }
+    }
 
     #[test]
     fn a_late_leave_of_an_earlier_stay_does_nothing() {
         let owners = Owners::default();
         let player = Uuid::from_u128(1);
-        let first = owners.claim(player);
-        let second = owners.claim(player);
+        let first = owners.claim(1, card(player));
+        let second = owners.claim(2, card(player));
+        assert_eq!(owners.elsewhere(1, player).map(|c| c.stay), Some(second));
+        assert_eq!(owners.elsewhere(2, player), None);
         assert!(!owners.owns(player, first));
         assert!(!owners.release(player, first));
         assert!(owners.release(player, second));

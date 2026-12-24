@@ -230,8 +230,8 @@ TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
 TargetBlock plain
-TestBlock plain 0.5.2 screens and game tests (#812)
-TestInstanceBlock plain 0.5.2 screens and game tests (#812)
+TestBlock plain 0.5.2 redstone and block based tests (#895)
+TestInstanceBlock plain 0.5.2 data pack tests and saving structures (#895)
 TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
 TntBlock plain

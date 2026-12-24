@@ -62,7 +62,7 @@ A new player goes to the first linked game instance of `cluster.games` by name, 
 |---|---|
 | `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows, `enable-status`, `hide-online-players`, `player-idle-timeout` | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against, `enforce-whitelist`, `op-permission-level` |
 
-The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance do not see each other.
+The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The server list of a proxy names and counts its own players only.
 
 ## Plugins
 

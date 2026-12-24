@@ -6,4 +6,5 @@ mod messages;
 mod modes;
 mod play;
 mod plugins;
+mod proxies;
 mod switch;

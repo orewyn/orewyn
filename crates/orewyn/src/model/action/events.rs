@@ -19,6 +19,7 @@ impl ClientAction {
             Self::Payload(_) => Some("orewyn:player/payload"),
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
+            Self::CommandSuggest(_) => Some("orewyn:player/command-suggest"),
             Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
             Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
             Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
@@ -36,6 +37,8 @@ impl ClientAction {
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
             | Self::SetBeacon { .. }
+            | Self::SetTestBlock { .. }
+            | Self::TestInstance { .. }
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)

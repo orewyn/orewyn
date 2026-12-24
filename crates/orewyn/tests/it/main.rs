@@ -76,6 +76,7 @@ mod forceload;
 mod forwarding;
 mod game_master_blocks;
 mod game_rules;
+mod game_tests;
 mod gate;
 mod gestures;
 mod growth;

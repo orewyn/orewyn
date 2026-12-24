@@ -8,10 +8,10 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
-use super::Source;
+use super::{Source, builtin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Input, Lookup, ManagedPlayer, PlayerProfile, valid_name};
+use crate::model::{ClientAction, Input, Lookup, ManagedPlayer, PlayerProfile, valid_name};
 
 /// How many names are looked up at once; more are refused, so that a script
 /// cannot grow the queue or flood the service.
@@ -28,9 +28,28 @@ pub(crate) struct Lookups {
     wanted: Option<String>,
     /// Whether the last command line started a lookup.
     started: bool,
+    /// The names that answers have given, the last one last.
+    known: Vec<(String, ManagedPlayer)>,
 }
 
+/// How many answers are kept.
+const MAX_KNOWN: usize = 64;
+
 impl Lookups {
+    fn known(&self, name: &str) -> Option<&ManagedPlayer> {
+        let mut known = self.known.iter();
+        known
+            .find(|(n, _)| n.eq_ignore_ascii_case(name))
+            .map(|(_, p)| p)
+    }
+
+    fn remember(&mut self, name: &str, profile: ManagedPlayer) {
+        if self.known.len() >= MAX_KNOWN {
+            self.known.remove(0);
+        }
+        self.known.push((name.to_owned(), profile));
+    }
+
     /// Whether the command that runs now waited for a name.
     pub(super) const fn is_rerun(&self) -> bool {
         self.answered.is_some()
@@ -81,6 +100,9 @@ impl State {
         if !valid_name(name) {
             return Away::Refused("That player does not exist".to_owned());
         }
+        if let Some(p) = self.lookups.known(name) {
+            return Away::Known(p.id, p.name.clone());
+        }
         let answered = self.lookups.answered.as_ref();
         if let Some((_, found)) = answered.filter(|(n, _)| n.eq_ignore_ascii_case(name)) {
             return match found {
@@ -99,6 +121,11 @@ impl State {
         }
         self.lookups.wanted = Some(name.to_owned());
         Away::Asked
+    }
+
+    /// Drops the wish for a name of a line that was only read.
+    pub(super) fn forget_wanted_name(&mut self) {
+        self.lookups.wanted = None;
     }
 
     /// Keeps the line that just ran if it waits for a name.
@@ -158,6 +185,9 @@ impl State {
             ticket,
             found: found.clone(),
         });
+        if let Lookup::Found(p) = &found {
+            self.lookups.remember(&waiting.name, p.clone());
+        }
         self.lookups.answered = Some((waiting.name, found));
         match waiting.by {
             None => {
@@ -170,10 +200,23 @@ impl State {
             // A player who left hears nothing and changes nothing.
             Some(p) if self.players.values().any(|e| *e == p) => {
                 // The player was told why, if the line did not run.
-                let _ = self.run_command(Some(p), &waiting.line);
+                let ran = self.run_command(Some(p), &waiting.line);
+                // A plugin hears a command from its event, which the first run could
+                // not fill in: raise it again, now that the name is known.
+                if ran.is_ok() && is_plugin_command(&waiting.line) {
+                    let again = ClientAction::Command(waiting.line);
+                    self.queue_watched(p, again, &mut std::collections::BTreeMap::new());
+                }
             }
             Some(_) => {}
         }
         self.lookups.answered = None;
     }
+}
+
+/// Whether a line names a command of a plugin.
+fn is_plugin_command(line: &str) -> bool {
+    let line = line.strip_prefix('/').unwrap_or(line);
+    let name = line.split(' ').next().unwrap_or_default();
+    !builtin::ALL.iter().any(|b| b.spec().is_called(name))
 }

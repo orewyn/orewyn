@@ -16,7 +16,7 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::items::wire;
-use crate::edge::states::window::PLAYER_SLOTS;
+use crate::edge::states::window::{PLAYER_SLOTS, menu_id};
 use crate::edge::states::world::component;
 
 /// Container IDs that vanilla uses for chest screens.
@@ -50,8 +50,7 @@ impl MenuView {
             self.container = self.container % LAST_CONTAINER + 1;
             io.send(&OpenScreen {
                 container_id: VarInt(self.container),
-                // `generic_9x1` to `generic_9x6` are the first six menus.
-                menu: VarInt(i32::from(menu.rows) - 1),
+                menu: menu_id(codec, &format!("generic_9x{}", menu.rows))?,
                 title: component(&menu.title)?,
             })
             .await?;

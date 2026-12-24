@@ -1,38 +1,39 @@
-//! The menu ID and title of each kind of screen.
+//! The menu name and title of each kind of screen.
 
 use crate::model::Text;
 
 use super::Open;
 use crate::kernel::inventory::container::Kind;
 
-/// The screen's ID in the menu registry and its title.
+/// The screen's name in the menu registry and its title. The edge looks up the ID, so no
+/// number is written by hand.
 ///
 /// `ponytail:` the titles are English text and not the client's translation. Upgrade path: a
 /// translated text in the model.
-pub(crate) fn menu(open: &Open) -> (i32, Text) {
+pub(crate) fn menu(open: &Open) -> (&'static str, Text) {
     use crate::model::item::CookingKind;
-    let (id, title) = match open.kind {
-        Kind::Rows(_) if open.at.len() == 2 => (5, "Large Chest"),
-        Kind::Rows(_) if open.cart.is_some() => (2, "Minecart with Chest"),
-        Kind::Hopper if open.cart.is_some() => (17, "Minecart with Hopper"),
-        Kind::Rows("minecraft:barrel") => (2, "Barrel"),
-        Kind::Rows(_) => (2, "Chest"),
-        Kind::Ender => (2, "Ender Chest"),
-        Kind::Shulker => (21, "Shulker Box"),
-        Kind::Hopper => (17, "Item Hopper"),
-        Kind::Grid("minecraft:dropper") => (6, "Dropper"),
-        Kind::Grid(_) => (6, "Dispenser"),
-        Kind::Crafter => (7, "Crafter"),
-        Kind::Furnace(CookingKind::Smelting) => (15, "Furnace"),
-        Kind::Furnace(CookingKind::Blasting) => (11, "Blast Furnace"),
-        Kind::Furnace(CookingKind::Smoking) => (23, "Smoker"),
-        Kind::Crafting => (13, "Crafting"),
-        Kind::Stonecutter => (25, "Stonecutter"),
-        Kind::Cartography => (24, "Cartography Table"),
-        Kind::Enchanting => (14, "Enchant"),
-        Kind::Smithing => (22, "Upgrade Gear"),
-        Kind::Brewing => (12, "Brewing Stand"),
-        Kind::Beacon => (9, "Beacon"),
+    let (name, title) = match open.kind {
+        Kind::Rows(_) if open.at.len() == 2 => ("generic_9x6", "Large Chest"),
+        Kind::Rows(_) if open.cart.is_some() => ("generic_9x3", "Minecart with Chest"),
+        Kind::Hopper if open.cart.is_some() => ("hopper", "Minecart with Hopper"),
+        Kind::Rows("minecraft:barrel") => ("generic_9x3", "Barrel"),
+        Kind::Rows(_) => ("generic_9x3", "Chest"),
+        Kind::Ender => ("generic_9x3", "Ender Chest"),
+        Kind::Shulker => ("shulker_box", "Shulker Box"),
+        Kind::Hopper => ("hopper", "Item Hopper"),
+        Kind::Grid("minecraft:dropper") => ("generic_3x3", "Dropper"),
+        Kind::Grid(_) => ("generic_3x3", "Dispenser"),
+        Kind::Crafter => ("crafter_3x3", "Crafter"),
+        Kind::Furnace(CookingKind::Smelting) => ("furnace", "Furnace"),
+        Kind::Furnace(CookingKind::Blasting) => ("blast_furnace", "Blast Furnace"),
+        Kind::Furnace(CookingKind::Smoking) => ("smoker", "Smoker"),
+        Kind::Crafting => ("crafting", "Crafting"),
+        Kind::Stonecutter => ("stonecutter", "Stonecutter"),
+        Kind::Cartography => ("cartography_table", "Cartography Table"),
+        Kind::Enchanting => ("enchantment", "Enchant"),
+        Kind::Smithing => ("smithing", "Upgrade Gear"),
+        Kind::Brewing => ("brewing_stand", "Brewing Stand"),
+        Kind::Beacon => ("beacon", "Beacon"),
         // No screen opens for a campfire.
         // Blocks without a screen never ask for one.
         Kind::Campfire
@@ -40,7 +41,7 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         | Kind::Pot
         | Kind::Bookshelf
         | Kind::Shelf
-        | Kind::Jukebox => (2, "Campfire"),
+        | Kind::Jukebox => ("generic_9x3", "Campfire"),
     };
-    (id, Text::plain(title))
+    (name, Text::plain(title))
 }
