@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::model::access::Access;
 use crate::model::pregen::SavedRuns;
-use crate::model::rules::{BorderSlot, RulesSlot};
+use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use crate::model::{Directory, Spawns};
@@ -28,6 +28,8 @@ pub struct CommandEnv {
     pub rules: BTreeMap<String, RulesSlot>,
     /// The world border of each world that is saved.
     pub borders: BTreeMap<String, BorderSlot>,
+    /// The weather of each world that is saved.
+    pub weather: BTreeMap<String, WeatherSlot>,
     /// The chunk tickets of each world that is saved.
     pub tickets: BTreeMap<String, Arc<dyn SavedTickets>>,
     /// Where the runs of `pregenerate` are kept; `None` keeps them until the instance stops.

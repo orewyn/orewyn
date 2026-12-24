@@ -1,5 +1,6 @@
 //! The reports and tags that the rules read.
 
+use super::biomes::{Climate, biome_climates, humid_biomes};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -51,6 +52,10 @@ pub struct Data {
     pub(crate) humid_biomes: BTreeSet<String>,
     /// By biome ID, whether it is one of them; set by `VanillaBlocks::with_biomes`.
     pub(crate) humid: Vec<bool>,
+    /// The climate of each biome, by name.
+    pub(crate) biome_climates: BTreeMap<String, Climate>,
+    /// The same by biome ID; set by `VanillaBlocks::with_biomes`.
+    pub(crate) climates: Vec<Option<Climate>>,
     /// The items that a water cauldron takes the dye off.
     pub(crate) washable: BTreeSet<String>,
     /// The blocks that each item places: the standing block, then its wall form.
@@ -141,6 +146,8 @@ impl Data {
             infiniburn: infiniburn(vanilla_dir),
             humid_biomes: humid_biomes(vanilla_dir),
             humid: Vec::new(),
+            biome_climates: biome_climates(vanilla_dir),
+            climates: Vec::new(),
             items,
             sounds: Sounds::new(&doc).ok_or_else(|| bad("no sounds"))?,
             air,
@@ -214,15 +221,8 @@ fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {
     )
 }
 
-fn humid_biomes(vanilla_dir: &Path) -> BTreeSet<String> {
-    json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
-        .filter(|(_, doc)| doc["attributes"]["minecraft:gameplay/increased_fire_burnout"] == true)
-        .map(|(id, _)| id)
-        .collect()
-}
-
 /// The documents of a folder of vanilla data, by ID.
-fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
+pub(super) fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
     let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
     files.filter_map(|file| {
         let id = file.path().file_stem()?.to_str()?.to_owned();

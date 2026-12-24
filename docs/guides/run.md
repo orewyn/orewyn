@@ -100,7 +100,7 @@ Operators use [`/spectate`](commands.md#built-in-commands) to do this for any sp
 - No fluid flow, climbing, block effects on movement or elytra physics.
 - Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. Mineshafts have their chest minecarts. No mobs come with them, ruined portals do not light, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when a player first opens it (treasure maps stay blank, and breaking a container that nobody opened gives nothing), and a block that a player or plugin places gets no block entity (a hopper, beacon and conduit do).
-- Weather does not change.
+- There is no lightning, and no monsters come with a thunderstorm.
 - Generating new terrain is slower than vanilla. While many players enter new terrain at once, chunks arrive late and ticks can pass 50 ms ([measurements](../design/performance.md#worlds-010)). Loading saved chunks costs far less. [`pregenerate`](worlds.md#generate-a-world-ahead-of-its-players) makes the terrain before players arrive.
 - A save runs inside a tick, so a tick with many changed chunks to save is long ([measurements](../design/performance.md#saving-010)).
 

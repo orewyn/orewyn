@@ -18,7 +18,7 @@ fn number(word: &str) -> Result<f64, String> {
 }
 
 /// A time in ticks, as vanilla writes it: `30`, `30t`, `1.5s` or `1d`.
-fn ticks(word: &str) -> Result<i64, String> {
+pub(super) fn ticks(word: &str) -> Result<i64, String> {
     let (value, unit) = match word.char_indices().next_back() {
         Some((at, unit @ ('t' | 's' | 'd'))) => (word.split_at(at).0, Some(unit)),
         _ => (word, None),

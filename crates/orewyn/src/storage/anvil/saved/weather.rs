@@ -1,7 +1,11 @@
 //! `weather.dat`.
 
-use crate::vanilla::rules::weather::Weather;
+use std::io;
+use std::path::PathBuf;
+
+use crate::model::rules::SavedWeather;
 use crate::wire::Nbt;
+use orewyn_shared::world::weather::Weather;
 
 use super::{Fields, byte, read_data, write_data};
 use crate::storage::anvil::error::AnvilError;
@@ -47,5 +51,31 @@ impl WorldFolder {
             ("thundering", byte(w.thundering)),
         ];
         write_data(&self.saved_path(FILE), data_version, values)
+    }
+}
+
+/// The weather of a save, as a running instance keeps it.
+#[derive(Debug, Clone)]
+pub struct AnvilWeather {
+    /// The save.
+    pub folder: PathBuf,
+    /// The save is never written.
+    pub read_only: bool,
+}
+
+impl SavedWeather for AnvilWeather {
+    fn read(&self) -> io::Result<Option<Weather>> {
+        let folder = WorldFolder::new(&self.folder);
+        folder.read_weather().map_err(io::Error::other)
+    }
+
+    fn write(&self, weather: &Weather) -> io::Result<()> {
+        if self.read_only {
+            return Ok(());
+        }
+        let version = i32::try_from(crate::vanilla::progress::DATA_VERSION).unwrap_or(i32::MAX);
+        WorldFolder::new(&self.folder)
+            .write_weather(weather, version)
+            .map_err(io::Error::other)
     }
 }
