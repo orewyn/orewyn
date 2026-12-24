@@ -15,6 +15,7 @@ mod bamboo;
 mod bonemeal;
 mod column;
 mod copper;
+pub(crate) use copper::scraped;
 mod crop;
 mod cx;
 mod decay;

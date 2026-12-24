@@ -54,7 +54,7 @@ pub(crate) const OWN: usize = 46;
 /// The first hotbar slot of the player's window.
 const HOTBAR: usize = 36;
 /// The off hand slot of the player's window.
-const OFF_HAND: usize = 45;
+pub(crate) const OFF_HAND: usize = 45;
 /// The slots that a player wears.
 const WORN: std::ops::Range<usize> = 5..9;
 /// The slots of an ender chest.
