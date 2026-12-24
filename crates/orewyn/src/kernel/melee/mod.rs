@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 
 use crate::model::full_health;
 use crate::model::{EffectChange, EquipmentSlot, Hand};
-use crate::plugin::contracts::Handle;
 
 use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
 use crate::kernel::effects::Shown;
@@ -171,12 +170,6 @@ impl State {
             self.fighter(player).living.tick_invulnerability();
             self.sync_held(player);
         }
-    }
-
-    /// The handle of the player that an attack names.
-    pub(crate) fn attacked(&mut self, target: u64) -> Option<Handle> {
-        let player = self.players.values().copied().find(|p| p.0 == target)?;
-        Some(self.handles.ensure(player))
     }
 
     /// Follows a move for the fall and the speed that a swing reads.

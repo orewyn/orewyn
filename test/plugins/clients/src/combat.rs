@@ -2,7 +2,7 @@
 
 use orewyn::prelude::*;
 
-/// Lets nobody attack.
+/// Lets nobody attack or use an entity.
 #[orewyn::plugin(id = "test:pacifist")]
 #[derive(Default)]
 pub(crate) struct Pacifist;
@@ -11,6 +11,15 @@ pub(crate) struct Pacifist;
 impl Pacifist {
     #[orewyn::on("orewyn:player/attack")]
     fn attack(&mut self, _: &mut Ctx, _: &PlayerAttack) -> Decisions<PlayerAttack> {
+        Decisions::new().cancel()
+    }
+
+    #[orewyn::on("orewyn:player/interact-entity")]
+    fn interact(
+        &mut self,
+        _: &mut Ctx,
+        _: &PlayerInteractEntity,
+    ) -> Decisions<PlayerInteractEntity> {
         Decisions::new().cancel()
     }
 }

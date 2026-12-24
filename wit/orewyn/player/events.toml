@@ -293,7 +293,17 @@ world = true
 [event."orewyn:player/settings"]
 world = true
 
-# A player swings at another player. A cancel leaves the target alone.
+# A player uses a player or an entity. A cancel leaves it as it is.
+[event."orewyn:player/interact-entity"]
+world = true
+
+[event."orewyn:player/interact-entity".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player swings at a player or an entity. A cancel leaves the target alone.
 [event."orewyn:player/attack"]
 world = true
 

@@ -67,7 +67,14 @@ impl State {
 
     /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel
     /// (`Entity.interact`).
-    pub(crate) fn use_cart(&mut self, player: EntityId, target: u64, hand: Hand) {
+    /// `queued` is the hotbar slot at the time of a use that waited for the plugins.
+    pub(crate) fn use_cart(
+        &mut self,
+        player: EntityId,
+        target: u64,
+        hand: Hand,
+        queued: Option<u8>,
+    ) {
         let Some((world, number)) = self.cart_of(player, target) else {
             return;
         };
@@ -82,19 +89,25 @@ impl State {
         };
         match kind {
             CartKind::Chest | CartKind::Hopper { .. } => self.open_cart(player, number),
-            CartKind::Furnace { .. } => self.stoke_cart(player, &world, number, hand),
+            CartKind::Furnace { .. } => {
+                let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
+                let slot = match hand {
+                    Hand::Main => 36 + usize::from(selected),
+                    Hand::Off => 45,
+                };
+                self.stoke_cart(player, &world, number, slot);
+            }
             CartKind::Plain | CartKind::Tnt { .. } => {}
         }
     }
 
-    fn stoke_cart(&mut self, player: EntityId, world: &str, number: u64, hand: Hand) {
+    fn stoke_cart(&mut self, player: EntityId, world: &str, number: u64, slot: usize) {
         self.sync_held(player);
-        let slot = match hand {
-            Hand::Main => Some(36 + usize::from(self.inventory(player).selected)),
-            Hand::Off => Some(45),
-        };
-        let item = slot
-            .and_then(|s| self.inventory(player).own.get(s)?.as_ref())
+        let item = self
+            .inventory(player)
+            .own
+            .get(slot)
+            .and_then(Option::as_ref)
             .map(|s| s.kind.name.clone());
         let Some(p) = self.parts.positions.get(&player).copied() else {
             return;
@@ -109,7 +122,7 @@ impl State {
         let chunk = super::chunk_at(cart.position);
         chunks.touch(chunk);
         if takes && self.mode_of(player) != GameMode::Creative {
-            let held = slot.and_then(|s| self.inventory(player).own.get_mut(s));
+            let held = self.inventory(player).own.get_mut(slot);
             if let Some(held) = held {
                 *held = held.take().and_then(|s| s.with_count(s.count - 1));
                 self.show_window(player);
