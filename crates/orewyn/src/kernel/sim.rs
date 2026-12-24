@@ -210,6 +210,7 @@ impl Sim {
         self.touch();
         Editor::new(&mut self.chunks, &mut self.changed).entities_inside();
         transfer::tick_simulated(&mut self.chunks, &mut self.changed);
+        self.explode_due();
         self.changed = Changed::default();
     }
 }

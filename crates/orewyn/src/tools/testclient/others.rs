@@ -106,6 +106,9 @@ pub enum Other {
     },
     /// Entities went away.
     Removed(Vec<i32>),
+    /// An entity showed what it does by itself, such as a TNT minecart that was lit: the
+    /// entity ID and the number of the entity event.
+    Signalled(i32, i8),
     /// An entity took a velocity, in blocks per tick.
     Velocity {
         /// The entity ID.

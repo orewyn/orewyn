@@ -107,6 +107,7 @@ mod melee;
 mod melee_enchanted;
 mod melee_weapons;
 mod minecarts;
+mod minecarts_tnt;
 mod mobs;
 mod model;
 mod movement;
