@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::wire::{Nbt, NbtCompound};
+
 mod book;
 mod brewing;
 mod container;
@@ -62,6 +64,31 @@ pub struct ItemStack {
 impl Eq for ItemStack {}
 
 impl ItemStack {
+    /// The compound of the stack, as vanilla saves it and reads it in a dialog.
+    #[must_use]
+    pub fn to_nbt(&self) -> NbtCompound {
+        let mut c = NbtCompound::new()
+            .with("id", Nbt::String(self.kind.name.clone()))
+            .with("count", Nbt::Int(self.count.into()));
+        let mut input = &*self.components;
+        let mut components = if input.is_empty() {
+            NbtCompound::new()
+        } else {
+            NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
+                tracing::error!(item = self.kind.name, "bad item components: {e}");
+                NbtCompound::new()
+            })
+        };
+        if self.damage > 0 {
+            let damage = i32::try_from(self.damage).unwrap_or(i32::MAX);
+            components.insert("minecraft:damage", Nbt::Int(damage));
+        }
+        if components.iter().next().is_some() {
+            c.insert("components", Nbt::Compound(components));
+        }
+        c
+    }
+
     /// `count` of an item without changed components. The count is cut to the item's limit,
     /// and `None` for a count of 0.
     #[must_use]

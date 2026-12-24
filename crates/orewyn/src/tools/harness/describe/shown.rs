@@ -2,16 +2,24 @@
 
 use crate::tools::testclient::{Seen, ShownDialog};
 
-/// A dialog on one line: title, paragraphs, input keys and buttons.
+/// A dialog on one line: title, paragraphs, input keys and buttons, and for one
+/// that is more than a form of buttons that answer, its type, settings and
+/// actions.
 pub(super) fn dialog(d: &ShownDialog) -> String {
     let inputs: Vec<&str> = d.inputs.iter().map(|(key, _)| key.as_str()).collect();
-    format!(
+    let mut line = format!(
         "{}|{}|{}|{}",
         d.title,
         d.body.join(","),
         inputs.join(","),
         d.buttons.join(",")
-    )
+    );
+    let plain = d.settings.is_empty() && d.actions.iter().all(|a| a == "answer");
+    if d.kind != "multi_action" || !plain {
+        let rest = [d.kind.as_str(), &d.settings, &d.actions.join(",")].join("|");
+        line = format!("{line}|{rest}");
+    }
+    line
 }
 
 /// What changes of a boss bar show.
