@@ -243,3 +243,8 @@ pub(crate) fn loot(data_dir: &Path) -> Arc<dyn orewyn_shared::world::loot::LootB
     let dir = data_dir.join(VERSION_NAME);
     Arc::new(crate::vanilla::loot::Book::new(dir))
 }
+
+/// The path report that `cargo xtask extract-data` writes, for `host:paths`.
+pub(crate) fn path_report(data_dir: &Path) -> std::path::PathBuf {
+    data_dir.join(VERSION_NAME).join("reports/path.json")
+}

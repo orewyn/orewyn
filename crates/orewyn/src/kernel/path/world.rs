@@ -100,9 +100,9 @@ pub trait PathWorld: Sync {
 
     /// Whether the box overlaps a collision shape. The default treats each
     /// shape as a full column up to [`PathBlock::top`].
-    ///
-    /// `ponytail:` thin shapes (fence posts, open doors) count as full width;
-    /// implement this with the physics collision shapes of 0.2.0.
+    /// That is enough for [`crate::kernel::path::MapWorld`]; a world of real
+    /// block states overrides it with `orewyn:physics/api`, as vanilla asks
+    /// its collision shapes.
     fn collides(&self, min: [f64; 3], max: [f64; 3]) -> bool {
         let [x0, y0, z0] = min.map(super::ctx::floor);
         let [x1, y1, z1] = max.map(|v| super::ctx::floor(v - 1.0e-7));
