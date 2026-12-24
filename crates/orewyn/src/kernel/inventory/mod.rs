@@ -32,6 +32,7 @@ mod hand;
 mod held;
 mod kind;
 mod layout;
+mod lectern;
 mod loot;
 mod outside;
 mod payment;

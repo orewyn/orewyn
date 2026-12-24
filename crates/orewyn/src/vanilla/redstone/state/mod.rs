@@ -28,6 +28,7 @@ pub(crate) enum Kind {
     Comparator,
     Lever,
     LightningRod,
+    Lectern,
     Button {
         ticks: u32,
         wooden: bool,
@@ -81,7 +82,6 @@ pub(crate) enum Kind {
 impl Kind {
     /// `isSignalSource`, of the blocks that the engine knows.
     ///
-    /// `ponytail:` lecterns are not known.
     /// Upgrade path: add them with their signal.
     pub(crate) fn is_signal_source(self) -> bool {
         !matches!(

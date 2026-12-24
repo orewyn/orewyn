@@ -3,6 +3,7 @@
 mod daylight;
 mod dripleaf;
 mod inputs;
+mod lectern;
 mod observer;
 mod receivers;
 mod rod;

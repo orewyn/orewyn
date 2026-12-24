@@ -97,4 +97,28 @@ interface write {
   /// Asks for one empty message from `host:blocks/write` in the next tick, so that a plugin
   /// with more blocks to write than one tick takes can go on.
   wake: func() -> result<_, string>;
+
+  // What follows is caused at the end of the tick, after the writes of earlier calls, and
+  // raises the events that vanilla's own cause raises. Where no chunk is loaded nothing
+  // happens. A plugin causes at most 16 explosions and 256 of the rest in one tick.
+
+  /// An explosion at `x y z`. `power` is in hundredths, at most 1600; TNT has 400. It
+  /// always hurts and pushes; `breaks` also takes blocks and drops their loot, and `fire`
+  /// lights fires where it reaches.
+  explode: func(target: world-handle, at: string, power: u32, fire: bool, breaks: bool) -> result<_, string>;
+
+  /// A bolt of lightning at `x y z`. A `harmless` one lights no fire and hurts nothing;
+  /// like vanilla's, it still powers a lightning rod and cleans copper that it strikes.
+  strike-lightning: func(target: world-handle, at: string, harmless: bool) -> result<_, string>;
+
+  /// Breaks the block into what its loot table gives without a tool, and drops what it
+  /// holds. Air is left alone.
+  break-naturally: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// One dose of bone meal. As in vanilla a sapling takes several.
+  bone-meal: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// Grows the whole tree of the sapling, propagule, azalea or mushroom at the block at
+  /// once, where it has room. Dark and pale oak need four saplings.
+  grow-tree: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
 }
