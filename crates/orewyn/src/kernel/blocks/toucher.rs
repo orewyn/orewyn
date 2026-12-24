@@ -11,6 +11,8 @@ pub(crate) struct Toucher {
     pub max: [f64; 3],
     pub living: bool,
     pub minecart: bool,
+    /// The comparator signal of a minecart with slots.
+    pub signal: Option<u8>,
     /// An arrow or a trident, which holds wooden buttons down.
     pub arrow: bool,
 }
@@ -23,6 +25,7 @@ impl Toucher {
             living: false,
             minecart: false,
             arrow: true,
+            signal: None,
         }
     }
 

@@ -2,9 +2,10 @@
 //! ([ADR i0633](../../../docs/adr/i0633-minecarts.md)). The physics is vanilla's old minecart
 //! behaviour; the experimental one is not built.
 //!
-//! `ponytail:` only the plain minecart, with no riders: the other kinds are #634 and riding is
-//! #635. Plugins see no carts; upgrade path: the entity framework with sizes and movement.
+//! `ponytail:` no riders (#635) and no TNT minecart (#722). Plugins see no carts; upgrade path: the entity framework with sizes and movement.
 
+mod held;
+mod kind;
 mod push;
 mod rail;
 mod ride;
@@ -12,12 +13,10 @@ mod saved;
 mod step;
 mod use_cart;
 
-pub(crate) use use_cart::ITEM;
-
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::{CartKind, ChunkPos};
 use uuid::Uuid;
 
 use crate::model::{Metadata, MetadataValue};
@@ -31,10 +30,13 @@ pub(crate) const HEIGHT: f64 = 0.7_f32 as f64;
 const HURT: u8 = 8;
 const HURT_DIR: u8 = 9;
 const DAMAGE: u8 = 10;
+/// Whether a furnace cart burns, after the two display fields of a cart.
+const HAS_FUEL: u8 = 13;
 
 /// One minecart.
 #[derive(Debug, Clone)]
 pub(crate) struct Cart {
+    pub kind: CartKind,
     pub position: [f64; 3],
     /// Blocks per tick.
     pub velocity: [f64; 3],
@@ -57,6 +59,7 @@ impl Cart {
     /// A new cart at rest.
     pub(crate) fn at(position: [f64; 3]) -> Self {
         Self {
+            kind: CartKind::Plain,
             position,
             velocity: [0.0; 3],
             yaw: 0.0,
@@ -72,20 +75,24 @@ impl Cart {
     }
 
     /// What a save keeps of the cart that a tick can change.
-    fn saved_bits(&self) -> ([u64; 6], u32, bool) {
+    fn saved_bits(&self) -> impl PartialEq + use<> {
         let [x, y, z] = self.position;
         let [vx, vy, vz] = self.velocity;
         let numbers = [x, y, z, vx, vy, vz].map(f64::to_bits);
-        (numbers, self.yaw.to_bits(), self.flipped)
+        (numbers, self.yaw.to_bits(), self.flipped, self.kind.bits())
     }
 
     /// The values of its synchronised data.
     pub(crate) fn metadata(&self) -> Vec<Metadata> {
-        vec![
+        let mut data = vec![
             (HURT, MetadataValue::Int(self.hurt_time)),
             (HURT_DIR, MetadataValue::Int(self.hurt_dir)),
             (DAMAGE, MetadataValue::Float(self.damage)),
-        ]
+        ];
+        if let CartKind::Furnace { fuel, .. } = self.kind {
+            data.push((HAS_FUEL, MetadataValue::Bool(fuel > 0)));
+        }
+        data
     }
 }
 

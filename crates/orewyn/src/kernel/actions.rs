@@ -101,19 +101,10 @@ impl State {
             if self.item_action(player, &a.action) {
                 continue;
             }
-            if let ClientAction::PickBlock { pos, data } = a.action {
-                // The reach check needs the position of the moves before the action.
-                self.catch_up(&mut last, player);
-                self.pick_block(player, pos, data);
-                continue;
-            }
             if self.spectator_action(player, &mut last, &a.action) {
                 continue;
             }
-            if matches!(a.action, ClientAction::RequestStatistics) {
-                // The distances include the moves before the request.
-                self.catch_up(&mut last, player);
-                self.send_statistics(player);
+            if self.after_moves(player, &mut last, &a.action) {
                 continue;
             }
             let mut action = a.action;
@@ -198,13 +189,6 @@ impl State {
             .pending
             .push((player, self.actions.seq, action));
         true
-    }
-
-    /// Applies the merged move of a player before what depends on its position.
-    pub(crate) fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
-        if let Some(m) = last.remove(&player) {
-            self.apply_movement(player, &m);
-        }
     }
 
     /// Sets the position of a player after one of its moves.

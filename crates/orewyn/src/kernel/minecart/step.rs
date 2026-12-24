@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::Physics;
+use orewyn_shared::world::{CartKind, ChunkPos};
 
 use super::rail::{self, Kind};
 use super::ride::Ride;
@@ -76,13 +76,17 @@ impl Cart {
         match rail::at(chunks, pos) {
             Some(track) => {
                 ride.along(self, pos, &track);
-                if track.kind == Kind::Activator(true) {
-                    self.shake();
+                if let Kind::Activator(powered) = track.kind {
+                    if powered && self.kind == CartKind::Plain {
+                        self.shake();
+                    }
+                    self.activate(powered);
                 }
             }
             None => ride.off_rails(self),
         }
         face(self, from, old_yaw);
+        self.burn();
     }
 }
 

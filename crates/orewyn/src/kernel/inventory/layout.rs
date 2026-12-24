@@ -19,6 +19,8 @@ pub(crate) enum SlotRef {
     Own(usize),
     Ender(usize),
     Block(Pos, usize),
+    /// A slot of the minecart whose screen is open.
+    Cart(usize),
     Table(usize),
 }
 
@@ -32,6 +34,8 @@ pub(crate) struct Open {
     pub kind: Kind,
     /// The blocks whose slots show, in order.
     pub at: Vec<Pos>,
+    /// The minecart whose screen it is, which has no blocks.
+    pub cart: Option<u64>,
     /// The recipe that the player chose on a stonecutter.
     pub choice: Option<u16>,
 }
@@ -117,6 +121,9 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
                 Kind::Shulker => Rule::NoShulker,
                 _ => Rule::Any,
             };
+            if open.cart.is_some() {
+                return (0..size).map(|i| (SlotRef::Cart(i), rule(i))).collect();
+            }
             open.at
                 .iter()
                 .flat_map(|at| (0..size).map(move |i| (SlotRef::Block(*at, i), rule(i))))

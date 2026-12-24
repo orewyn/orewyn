@@ -37,7 +37,11 @@ impl State {
                 let id = self.tracking.carts.get(&key).copied();
                 let id = id.unwrap_or_else(|| self.store.reserve());
                 kept.insert(key, id);
-                let mut i = turned(input(id, "minecart", c.position), c.yaw, c.pitch);
+                let mut i = turned(
+                    input(id, c.kind.id().trim_start_matches("minecraft:"), c.position),
+                    c.yaw,
+                    c.pitch,
+                );
                 i.velocity = c.velocity;
                 if c.on_ground {
                     i.flags = i.flags | Flags::ON_GROUND;
@@ -45,7 +49,7 @@ impl State {
                 if c.changed {
                     i.flags = i.flags | Flags::METADATA;
                 }
-                let source = Source::Cart(Carts::uuid(world, number), c.metadata());
+                let source = Source::Cart(Carts::uuid(world, number), c.kind.id(), c.metadata());
                 scenes.entry(world.clone()).or_default().add(i, source);
             }
         }
