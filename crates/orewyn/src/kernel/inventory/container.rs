@@ -20,6 +20,7 @@ pub(crate) enum Kind {
     Hopper,
     /// A dispenser or dropper.
     Grid(&'static str),
+    Crafter,
     Furnace(CookingKind),
     Crafting,
     Stonecutter,
@@ -41,6 +42,7 @@ impl Kind {
             "hopper" => Self::Hopper,
             "dispenser" => Self::Grid("minecraft:dispenser"),
             "dropper" => Self::Grid("minecraft:dropper"),
+            "crafter" => Self::Crafter,
             "furnace" => Self::Furnace(CookingKind::Smelting),
             "blast_furnace" => Self::Furnace(CookingKind::Blasting),
             "smoker" => Self::Furnace(CookingKind::Smoking),
@@ -68,6 +70,7 @@ impl Kind {
             Self::Shulker => Some(("minecraft:shulker_box", 27)),
             Self::Hopper => Some(("minecraft:hopper", 5)),
             Self::Grid(id) => Some((id, 9)),
+            Self::Crafter => Some(("minecraft:crafter", 9)),
             Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
             Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
             Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),

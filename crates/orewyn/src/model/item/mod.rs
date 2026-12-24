@@ -29,7 +29,7 @@ pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
-pub use window::{ClickMode, EnchantingScreen, SlotClick, Stonecutter, Window};
+pub use window::{ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Window};
 
 /// The slots of a campfire.
 pub const CAMPFIRE_SLOTS: usize = 4;

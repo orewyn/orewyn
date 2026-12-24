@@ -68,6 +68,7 @@ pub(super) fn incoming(
             }
         }
         p @ (Serverbound::ContainerButtonClick(_)
+        | Serverbound::ContainerSlotStateChanged(_)
         | Serverbound::ContainerClose(_)
         | Serverbound::CustomClickAction(_)) => screen(ctx, profile, control, p),
         Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
@@ -141,6 +142,14 @@ fn screen(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: S
             let action = ClientAction::ContainerButton {
                 window: c.container.0,
                 button: c.button.0,
+            };
+            acted(ctx, profile, action);
+        }
+        Serverbound::ContainerSlotStateChanged(c) => {
+            let action = ClientAction::ContainerSlotState {
+                window: c.container.0,
+                slot: c.slot.0,
+                enabled: c.enabled,
             };
             acted(ctx, profile, action);
         }

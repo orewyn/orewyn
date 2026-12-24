@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use orewyn::kernel::sim::Sim;
 use orewyn::kernel::{Providers, Settings};
-use orewyn::model::item::{ItemData, ItemKind, ItemTable};
+use orewyn::model::item::{ItemData, ItemKind, ItemStack, ItemTable, Recipes, Shaped, Shapeless};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
 use orewyn::vanilla::physics::VanillaPhysics;
@@ -42,12 +42,58 @@ fn items() -> ItemTable {
         ("water_bucket", 1, 0),
         ("lava_bucket", 1, 0),
         ("flint_and_steel", 1, 64),
+        ("oak_log", 64, 0),
+        ("oak_planks", 64, 0),
+        ("stick", 64, 0),
+        ("milk_bucket", 1, 0),
+        ("sugar", 64, 0),
+        ("egg", 16, 0),
+        ("wheat", 64, 0),
+        ("cake", 1, 0),
     ];
     ItemTable::new(named.iter().zip(1..).map(|(&(name, stack, damage), id)| {
         let mut kind = ItemKind::plain(format!("minecraft:{name}"), id, stack);
         kind.max_damage = damage;
+        if name == "milk_bucket" {
+            kind.remainder = Some("minecraft:bucket".into());
+        }
         kind
     }))
+}
+
+/// The recipes that the crafter cases use.
+fn recipes(items: &ItemTable) -> Recipes {
+    let id = |name: &str| items.get(&format!("minecraft:{name}")).unwrap().id;
+    let one = |name: &str| Some([id(name)].into());
+    let made = |name: &str, count| {
+        let kind = items.get(&format!("minecraft:{name}")).unwrap();
+        ItemStack::new(kind, count).unwrap()
+    };
+    let shaped = |width, pattern: Vec<_>, result: &str, count| Shaped {
+        width,
+        pattern,
+        result: made(result, count),
+    };
+    let cake = [
+        "milk_bucket",
+        "milk_bucket",
+        "milk_bucket",
+        "sugar",
+        "egg",
+        "sugar",
+    ];
+    let cake = cake.into_iter().chain(["wheat"; 3]).map(one).collect();
+    Recipes {
+        shaped: vec![
+            shaped(3, cake, "cake", 1),
+            shaped(1, vec![one("oak_planks"), one("oak_planks")], "stick", 4),
+        ],
+        shapeless: vec![Shapeless {
+            ingredients: vec![[id("oak_log")].into()],
+            result: made("oak_planks", 4),
+        }],
+        ..Recipes::default()
+    }
 }
 
 impl Vanilla {
@@ -125,6 +171,7 @@ impl Vanilla {
         let mut sim = Sim::new(providers, settings, &area.into_iter().collect::<Vec<_>>()).unwrap();
         sim.set_items(Arc::new(ItemData {
             table: self.items.clone(),
+            recipes: recipes(&self.items),
             format: Some(Arc::new(VanillaContainers)),
             ..ItemData::default()
         }));

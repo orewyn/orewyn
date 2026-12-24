@@ -18,6 +18,7 @@ pub(crate) mod click;
 mod clicking;
 mod consume;
 pub(crate) mod container;
+mod crafter;
 mod enchanting;
 mod equip;
 mod experience;
@@ -201,6 +202,11 @@ impl State {
             ClientAction::ContainerButton { window, button } => {
                 self.container_button(player, *window, *button);
             }
+            ClientAction::ContainerSlotState {
+                window,
+                slot,
+                enabled,
+            } => self.set_slot_state(player, *window, *slot, *enabled),
             ClientAction::SwapHands => {
                 self.stop_eating(player);
                 let inventory = self.inventory(player);

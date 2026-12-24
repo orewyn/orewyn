@@ -4,7 +4,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::{ContainerData, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::click::{Board, Slot};
+use super::click::{Board, Rule, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
@@ -47,10 +47,16 @@ impl State {
                 blocks.push((pos, self.container_slots(&open.world, pos, size)));
             }
         }
+        let disabled = open.map_or(0, |o| self.disabled_slots(o));
         layout
             .slots
             .iter()
-            .map(|&(at, rule)| {
+            .map(|&(at, mut rule)| {
+                // A disabled slot of a crafter takes nothing.
+                // Only a crafter has any, and its slots are numbered below 16.
+                if matches!(at, SlotRef::Block(_, i) if i < 16 && disabled & 1 << i != 0) {
+                    rule = Rule::Output;
+                }
                 let stack = match at {
                     SlotRef::Block(pos, i) => blocks
                         .iter()
@@ -189,6 +195,7 @@ impl State {
             .as_ref()
             .filter(|o| o.kind == Kind::Smithing)
             .map(|_| data.recipes.smithing_sets());
+        let crafter = open.as_ref().and_then(|o| self.crafter_screen(o));
         let slots = board.slots.into_iter().take(layout.visible);
         let window = Window {
             id: open.as_ref().map_or(0, |o| o.window),
@@ -198,6 +205,7 @@ impl State {
             cursor: self.inventory(player).cursor.clone(),
             furnace,
             stonecutter,
+            crafter,
             enchanting,
             smithing,
         };

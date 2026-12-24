@@ -1,5 +1,6 @@
 //! The inventory screens of a client: the kernel says what they hold, and the edge sends it.
 
+mod crafter;
 mod enchanting;
 
 use crate::model::Experience;
@@ -79,6 +80,8 @@ impl Screens {
             .map(|s| wire(codec, s.as_ref()))
             .collect();
         let cursor = wire(codec, window.cursor.as_ref());
+        let preview = window.crafter.as_ref();
+        let preview = preview.map(|c| wire(codec, c.result.as_ref()));
         let Some(menu) = window.menu else {
             self.lower = items.iter().skip(9).take(PLAYER_SLOTS).cloned().collect();
             self.own.clone_from(&items);
@@ -109,6 +112,8 @@ impl Screens {
             .shown
             .as_ref()
             .is_some_and(|w| w.slots == window.slots && w.cursor == window.cursor);
+        let mut items = items;
+        items.extend(preview);
         if !same || window.furnace.is_none() {
             self.contents(io, window.id, items, cursor).await?;
         }
@@ -123,6 +128,9 @@ impl Screens {
                 value: value.unwrap_or(-1),
             })
             .await?;
+        }
+        if let Some(screen) = &window.crafter {
+            crafter::send(io, window.id, screen).await?;
         }
         if let Some(screen) = window.enchanting {
             enchanting::send(io, window.id, screen).await?;

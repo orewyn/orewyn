@@ -61,11 +61,24 @@ pub struct Window {
     pub furnace: Option<FurnaceTimes>,
     /// The list and the choice of a stonecutter.
     pub stonecutter: Option<Stonecutter>,
+    /// The switches of a crafter.
+    pub crafter: Option<CrafterScreen>,
     /// The buttons of an enchanting table.
     pub enchanting: Option<EnchantingScreen>,
     /// The items that the three places of a smithing table take, which the client needs to
     /// let a player put them there.
     pub smithing: Option<[Ingredient; 3]>,
+}
+
+/// What a crafter screen shows beside its slots.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct CrafterScreen {
+    /// The disabled slots, one bit for each.
+    pub disabled: u16,
+    /// Whether it has a signal.
+    pub powered: bool,
+    /// What the nine slots make, which the screen shows beside them.
+    pub result: Option<ItemStack>,
 }
 
 /// What an enchanting table screen shows beside its slots.

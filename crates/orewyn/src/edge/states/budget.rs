@@ -3,7 +3,8 @@
 
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::serverbound::{
-    ContainerButtonClick, ContainerClick, CustomClickAction, SetCreativeModeSlot,
+    ContainerButtonClick, ContainerClick, ContainerSlotStateChanged, CustomClickAction,
+    SetCreativeModeSlot,
 };
 use crate::protocol::{DecodeError, DecodeErrorKind, DecodeResult, Packet as _};
 
@@ -16,6 +17,7 @@ pub(crate) fn decode(id: i32, body: &[u8]) -> DecodeResult<Serverbound> {
     let carries = [
         SetCreativeModeSlot::ID,
         ContainerButtonClick::ID,
+        ContainerSlotStateChanged::ID,
         ContainerClick::ID,
         CustomClickAction::ID,
     ];

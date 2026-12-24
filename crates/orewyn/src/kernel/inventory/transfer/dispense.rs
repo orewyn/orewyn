@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView, Dispensed, Effect, Held, Pos, S
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::holder::Holder;
-use super::{Store, hopper};
+use super::{Store, craft, hopper};
 use crate::kernel::inventory::container::Kind;
 use crate::model::item::ItemStack;
 
@@ -36,14 +36,7 @@ fn facing<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<(Side, bool)> {
         "minecraft:dropper" => false,
         _ => return None,
     };
-    let facing = match registry.state(id)?.pairs().find(|p| p.0 == "facing")?.1 {
-        "down" => Side::Down,
-        "up" => Side::Up,
-        "north" => Side::North,
-        "south" => Side::South,
-        "west" => Side::West,
-        _ => Side::East,
-    };
+    let facing = side(registry.state(id)?.pairs().find(|p| p.0 == "facing")?.1);
     Some((facing, dispenser))
 }
 
@@ -65,6 +58,7 @@ fn pick<S: Store + ?Sized>(store: &mut S, pos: Pos, slots: &[Option<ItemStack>])
 /// The tick of the dropper or dispenser at `pos`.
 pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
     let Some((facing, dispenser)) = facing(store, pos) else {
+        craft::craft(store, pos);
         return;
     };
     let Some(mut own) = Holder::at(store, pos) else {
@@ -94,19 +88,33 @@ pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
     };
     own.save(store);
     store.effect(pos, level(if succeeded { DISPENSED } else { FAILED }, 0));
-    // Vanilla numbers the directions so: down, up, north, south, west, east.
-    let data = match facing {
+    store.effect(pos, level(SMOKE, data(facing)));
+}
+
+/// Vanilla numbers the directions so: down, up, north, south, west, east.
+pub(super) const fn data(facing: Side) -> i32 {
+    match facing {
         Side::Down => 0,
         Side::Up => 1,
         Side::North => 2,
         Side::South => 3,
         Side::West => 4,
         Side::East => 5,
-    };
-    store.effect(pos, level(SMOKE, data));
+    }
 }
 
-const fn level(event: i32, data: i32) -> Effect {
+pub(super) fn side(name: &str) -> Side {
+    match name {
+        "down" => Side::Down,
+        "up" => Side::Up,
+        "north" => Side::North,
+        "south" => Side::South,
+        "west" => Side::West,
+        _ => Side::East,
+    }
+}
+
+pub(super) const fn level(event: i32, data: i32) -> Effect {
     Effect::Level { event, data }
 }
 
@@ -126,11 +134,16 @@ fn insert<S: Store>(store: &mut S, own: &mut Holder, slot: usize, pos: Pos, faci
         return true;
     }
     own.save(store);
+    received(store, &mut into, to, was_empty);
+    true
+}
+
+/// Keeps what moved into the container at `to`.
+pub(super) fn received<S: Store>(store: &mut S, into: &mut Holder, to: Pos, was_empty: bool) {
     if was_empty && into.kind == Kind::Hopper {
         hopper::received(store, to, false);
     }
     into.save(store);
-    true
 }
 
 /// Lets the providers use the item in `slot` on what is in front. `None` where they cannot.

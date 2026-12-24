@@ -20,6 +20,7 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Hopper => (17, "Item Hopper"),
         Kind::Grid("minecraft:dropper") => (6, "Dropper"),
         Kind::Grid(_) => (6, "Dispenser"),
+        Kind::Crafter => (7, "Crafter"),
         Kind::Furnace(CookingKind::Smelting) => (15, "Furnace"),
         Kind::Furnace(CookingKind::Blasting) => (11, "Blast Furnace"),
         Kind::Furnace(CookingKind::Smoking) => (23, "Smoker"),

@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LeverBlock;
@@ -389,6 +390,12 @@ public final class BehaviourOracle {
                     place(at, state);
                     if (block.has("items")) {
                         fill(at, block.getAsJsonArray("items"));
+                    }
+                    if (block.has("disabled")) {
+                        CrafterBlockEntity crafter = (CrafterBlockEntity) level.getBlockEntity(at);
+                        for (JsonElement slot : block.getAsJsonArray("disabled")) {
+                            crafter.setSlotState(slot.getAsInt(), false);
+                        }
                     }
                     at = at.relative(step);
                 }
