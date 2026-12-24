@@ -154,7 +154,8 @@ impl State {
     fn count_death(&mut self, player: EntityId, killer: Option<EntityId>) {
         self.count(player, StatType::Custom, "minecraft:deaths", 1);
         // As vanilla: phantoms start over.
-        if let Some(statistics) = self.statistics.get_mut(&player) {
+        if let Some(statistics) = self.statistics.get(&player) {
+            let mut statistics = statistics.lock();
             statistics.reset(StatType::Custom, "minecraft:time_since_rest");
             statistics.reset(StatType::Custom, "minecraft:time_since_death");
         }

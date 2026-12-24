@@ -1,0 +1,101 @@
+//! `test:progress` acts on the hotbar slot that a player picks: 1 grants two advancements, 2
+//! reads and revokes one, 3 changes and reads a statistic, 4 shows a toast, 5 asks for what
+//! does not exist.
+#![no_std]
+extern crate alloc;
+
+use alloc::format;
+
+use orewyn::events::{
+    AdvancementDone, AdvancementRevoke, PlayerHeldSlot, Reaction, StatisticChange,
+};
+use orewyn::prelude::*;
+
+/// Its message goes out.
+const HEARD: &str = "minecraft:story/mine_stone";
+/// Its message is stopped.
+const QUIET: &str = "minecraft:story/upgrade_tools";
+const BELLS: &str = "minecraft:bell_ring";
+
+fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
+    match slot {
+        1 => {
+            ctx.grant_advancement(player, HEARD)?;
+            ctx.grant_advancement(player, QUIET)
+        }
+        2 => {
+            let done = ctx.advancement(player, HEARD)?.done;
+            ctx.tell(player, &format!("done before: {done}"))?;
+            ctx.revoke_advancement(player, HEARD)
+        }
+        3 => {
+            let before = ctx.statistic(player, StatKind::Custom, BELLS)?;
+            ctx.tell(player, &format!("bells: {before}"))?;
+            if before == 0 {
+                ctx.add_statistic(player, StatKind::Custom, BELLS, 3)
+            } else {
+                ctx.set_statistic(player, StatKind::Custom, BELLS, 10)
+            }
+        }
+        4 => ctx.show_toast(player, "minecraft:diamond", "A toast", Frame::Goal),
+        _ => {
+            let wrong: [Result<(), Error>; 4] = [
+                ctx.grant_advancement(player, "test:nowhere"),
+                ctx.grant_criterion(player, HEARD, "nothing"),
+                ctx.add_statistic(player, StatKind::Custom, "test:made_up", 1),
+                ctx.show_toast(player, "minecraft:no_such_item", "no", Frame::Task),
+            ];
+            for why in wrong.into_iter().filter_map(Result::err) {
+                ctx.tell(player, why.message())?;
+            }
+            let done = ctx.advancement(player, HEARD)?.done;
+            ctx.tell(player, &format!("done after: {done}"))
+        }
+    }
+}
+
+#[orewyn::plugin(id = "test:progress")]
+#[derive(Default)]
+struct Progress;
+
+#[orewyn::handlers(id = "test:progress")]
+impl Progress {
+    #[orewyn::react("orewyn:player/held-slot")]
+    fn picked(&mut self, ctx: &mut Ctx, event: &Reaction<'_, PlayerHeldSlot>) {
+        let picked = event.event;
+        if let Err(e) = act(ctx, picked.player, picked.slot) {
+            ctx.warn(e.message());
+        }
+    }
+
+    #[orewyn::on("orewyn:advancement/done")]
+    fn done(&mut self, _ctx: &mut Ctx, event: &AdvancementDone) -> Decisions<AdvancementDone> {
+        if event.advancement == QUIET {
+            Decisions::new().cancel()
+        } else {
+            Decisions::new()
+        }
+    }
+
+    #[orewyn::react("orewyn:advancement/done")]
+    fn heard(&mut self, ctx: &mut Ctx, event: &Reaction<'_, AdvancementDone>) {
+        let line = format!("done: {}", event.event.advancement);
+        // A player that left again has a stale handle: nobody is there to tell.
+        let _ = ctx.tell(event.event.player, &line);
+    }
+
+    #[orewyn::react("orewyn:advancement/revoke")]
+    fn revoked(&mut self, ctx: &mut Ctx, event: &Reaction<'_, AdvancementRevoke>) {
+        let line = format!("revoked: {}", event.event.advancement);
+        let _ = ctx.tell(event.event.player, &line);
+    }
+
+    #[orewyn::react("orewyn:statistic/change")]
+    fn counted(&mut self, ctx: &mut Ctx, event: &Reaction<'_, StatisticChange>) {
+        let change = event.event;
+        if change.key == BELLS {
+            let line = format!("changed: {} by {}", change.value, change.amount);
+            let _ = ctx.tell(change.player, &line);
+        }
+    }
+}

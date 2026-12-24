@@ -57,7 +57,7 @@ impl State {
                 self.deed(player, || Deed::Second);
             }
             let watched = self.advancements.get_mut(&player);
-            if let Some(screen) = watched.and_then(|w| w.progress.screen()) {
+            if let Some(screen) = watched.and_then(|w| w.progress.lock().screen()) {
                 self.send_command(
                     player,
                     PlayerCommand::Advancements(Box::new(AdvancementCommand::Screen(screen))),

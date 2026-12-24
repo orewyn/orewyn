@@ -77,10 +77,9 @@ impl State {
             .get(world)
             .and_then(|c| c.height(bx, bz))
             .is_some_and(|top| top <= by);
-        let rested = self
-            .statistics
-            .get(&player)
-            .map_or(0, |s| s.get(StatType::Custom, "minecraft:time_since_rest"));
+        let rested = self.statistics.get(&player).map_or(0, |s| {
+            s.lock().get(StatType::Custom, "minecraft:time_since_rest")
+        });
         if y < SEA_LEVEL || !open || !comes(rested, hardness, random) {
             return;
         }

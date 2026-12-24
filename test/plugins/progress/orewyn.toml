@@ -1,0 +1,22 @@
+# `test:progress` grants, revokes and reads advancements and statistics and shows a toast when
+# a player picks a hotbar slot, and tells the player what it heard.
+[[plugin]]
+id = "test:progress"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:progress/read", "host:progress/write"]
+
+[plugin.events."orewyn:player/held-slot"]
+react = true
+
+# The message of `upgrade_tools` is the one that it stops.
+[plugin.events."orewyn:advancement/done"]
+sets = ["cancel"]
+react = true
+
+[plugin.events."orewyn:advancement/revoke"]
+
+[plugin.events."orewyn:statistic/change"]

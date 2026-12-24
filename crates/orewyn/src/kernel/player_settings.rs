@@ -28,6 +28,8 @@ pub struct PlayerSettings {
     pub maps: Option<Arc<dyn crate::model::item::Maps>>,
     /// The advancements, if the data has any.
     pub advancements: Option<Arc<dyn crate::model::Advancements>>,
+    /// The counters that there are, so that plugins name no others; `None` without data.
+    pub statistic_keys: Option<Arc<crate::model::statistics::StatIds>>,
     /// The items and recipes of the data.
     pub items: Arc<crate::model::item::ItemData>,
     /// The damage types and enchantment values of the data; without them nobody is hurt.
@@ -45,6 +47,7 @@ impl Default for PlayerSettings {
             store: None,
             maps: None,
             advancements: None,
+            statistic_keys: None,
             items: Arc::default(),
             combat: None,
         }

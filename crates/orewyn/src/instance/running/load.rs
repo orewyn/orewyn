@@ -78,6 +78,7 @@ pub(super) fn load(
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
     players.advancements = advancements::of(config, &players.items, biomes);
+    players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
     let facts = facts::facts(&config.data_dir, &players.items);
     let host = Host::start(
         &config.plugins,

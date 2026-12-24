@@ -61,7 +61,11 @@ impl State {
             health: self.saved_health(entity),
             recipes: self.saved_book(entity),
             experience: self.experience(entity),
-            statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
+            statistics: self
+                .statistics
+                .get(&entity)
+                .map(|s| s.lock().clone())
+                .unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
             effects,

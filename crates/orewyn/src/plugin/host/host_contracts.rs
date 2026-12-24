@@ -41,6 +41,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:loot/tables", "host:loot/write"),
     ("host:recipes/edit", "host:recipes/write"),
     ("host:advancements/tree", "host:advancements/write"),
+    ("host:progress/read", "host:progress/read"),
+    ("host:progress/write", "host:progress/write"),
     (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
@@ -71,6 +73,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:worlds/read"
             | "host:clients/read"
             | "host:players/state"
+            | "host:progress/read"
             | "host:settings/read"
             | "host:inventory/read"
             | "host:blocks/read"

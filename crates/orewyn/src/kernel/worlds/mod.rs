@@ -90,8 +90,8 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
-    /// The advancements that plugins add to.
-    advancements: RwLock<Option<std::sync::Arc<dyn crate::model::AdvancementBook>>>,
+    /// The advancements and statistics that plugins reach.
+    progress: advancements::Progress,
     /// The facts of blocks and items that `host:registry` answers with.
     facts: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>>,
     /// The templates and generators that temporary worlds can name.
@@ -167,7 +167,7 @@ impl Worlds {
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),
-            advancements: RwLock::default(),
+            progress: advancements::Progress::default(),
             facts: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
@@ -231,7 +231,7 @@ mod scene;
 mod sender;
 mod sounds;
 mod structures;
-pub use clients::{ClientOp, ClientRow, SoundSource};
+pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
 pub use npcs::NpcKey;

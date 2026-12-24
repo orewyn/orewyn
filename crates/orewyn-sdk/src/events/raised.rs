@@ -26,6 +26,7 @@ use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 use super::recipe::RecipeLoad;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
@@ -129,6 +130,12 @@ pub enum Raised {
     AdvancementLoad(AdvancementLoad),
     /// `orewyn:advancement/reward`.
     AdvancementReward(AdvancementReward),
+    /// `orewyn:advancement/done`.
+    AdvancementDone(AdvancementDone),
+    /// `orewyn:advancement/revoke`.
+    AdvancementRevoke(AdvancementRevoke),
+    /// `orewyn:statistic/change`.
+    StatisticChange(StatisticChange),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

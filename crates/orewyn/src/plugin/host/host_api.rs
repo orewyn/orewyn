@@ -85,6 +85,9 @@ pub fn call(
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
         }
+        ("host:progress/read" | "host:progress/write", f, [Value::Handle(p), rest @ ..]) => {
+            crate::plugin::host::host_progress::call(worlds, &by, contract, f, *p, rest)
+        }
         (
             "host:players/message" | "host:players/state" | "host:players/change",
             f,

@@ -1,0 +1,45 @@
+package host:progress@0.1.0;
+
+/// Reads how far a player is. Needs the permission `host:progress/read`. A read sees the
+/// player as the last change left it, and may be called in decide.
+///
+/// orewyn:contract host
+interface read {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// The player's advancement `name`, such as `minecraft:story/root`, as lines: `done=true`
+  /// or `done=false`, then one `name=when` for each criterion, `when` in milliseconds since
+  /// the Unix epoch or `-` when the player does not have it.
+  advancement: func(player: player-handle, name: string) -> result<string, string>;
+
+  /// The value of a statistic. `kind` is `mined`, `crafted`, `used`, `broken`,
+  /// `picked_up`, `dropped`, `killed`, `killed_by` or `custom`, and `key` what it counts,
+  /// such as `minecraft:stone` or `minecraft:jump`.
+  statistic: func(player: player-handle, kind: string, key: string) -> result<s32, string>;
+}
+
+/// Changes how far a player is. Needs the permission `host:progress/write`. Each change
+/// applies after the plugin calls of this tick, in the order asked.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Gives one criterion of an advancement, or every one when `criterion` is empty. What
+  /// that completes is rewarded and announced as if the player had earned it.
+  grant: func(player: player-handle, name: string, criterion: string) -> result<_, string>;
+
+  /// Takes one criterion away, or every one when `criterion` is empty.
+  revoke: func(player: player-handle, name: string, criterion: string) -> result<_, string>;
+
+  /// Sets a statistic. `kind` and `key` as for `read.statistic`.
+  set-statistic: func(player: player-handle, kind: string, key: string, value: s32) -> result<_, string>;
+
+  /// Adds to a statistic, which may be negative.
+  add-statistic: func(player: player-handle, kind: string, key: string, amount: s32) -> result<_, string>;
+
+  /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
+  /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
+  /// line and the sound.
+  toast: func(player: player-handle, icon: string, title: string, frame: string) -> result<_, string>;
+}

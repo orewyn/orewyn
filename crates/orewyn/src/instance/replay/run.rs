@@ -140,7 +140,7 @@ fn start(
     players.hardcore.clone_from(&worlds.hardcore);
     players.store = players.store.map(super::detached::players);
     players.maps = players.maps.map(super::detached::maps);
-    players.advancements = super::detached::advancements(config, &players.items, &registries);
+    super::detached::progress(config, &mut players, &registries);
     let facts = crate::instance::facts::facts(&config.data_dir, &players.items);
     let headless = Host::headless(
         &config.plugins,

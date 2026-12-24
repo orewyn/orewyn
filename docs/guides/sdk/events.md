@@ -135,6 +135,27 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+## A player's progress and toasts
+
+With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
+
+```rust
+if !ctx.advancement(player, "minecraft:story/root")?.done {
+    ctx.grant_advancement(player, "minecraft:story/root")?;
+}
+let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
+ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
+ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+```
+
+`grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
+
+| Event | Raised |
+|---|---|
+| `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
+| `orewyn:advancement/revoke` | When a plugin revoked something that the player had |
+| `orewyn:statistic/change` | For each change, with the new value and what was added. Distances and counters of time raise nothing |
+
 ## Health, food, effects and movement
 
 With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.

@@ -1,0 +1,177 @@
+//! One player's advancements, as the kernel drives them.
+
+use std::sync::{Arc, PoisonError};
+use std::time::SystemTime;
+
+use uuid::Uuid;
+
+use super::{Shared, facts, screen};
+use crate::model::{
+    AdvancementFrame, AdvancementScreen, AdvancementState, Announcement, Deed, Doer, Earned,
+    PlayerAdvancements,
+};
+use crate::vanilla::progress::catalogue::{AdvIdx, CritIdx, Frame};
+use crate::vanilla::progress::predicate::NoExternal;
+use crate::vanilla::progress::{Catalogue, Id, Progress, Timestamp};
+
+pub(super) struct Player {
+    pub(super) shared: Arc<Shared>,
+    pub(super) uuid: Uuid,
+    pub(super) progress: Progress,
+    /// What `progress` was made from, and its version.
+    pub(super) catalogue: Arc<Catalogue>,
+    pub(super) version: u64,
+}
+
+impl Player {
+    /// Only [`PlayerAdvancements::screen`] does this, once a tick after the plugins have run:
+    /// after a reload forgot a plugin's advancements, they have added them again by then.
+    ///
+    /// Moves the progress to the catalogue that there is now. What the old one had and the
+    /// new one does not is kept, as in the player's file.
+    fn sync(&mut self) {
+        if self.shared.book.version() == self.version {
+            return;
+        }
+        let (version, catalogue) = self.shared.book.current();
+        let saved = self.progress.to_json(&self.catalogue);
+        match Progress::from_json(&catalogue, &saved) {
+            Ok(progress) => {
+                self.progress = progress;
+                self.catalogue = catalogue;
+            }
+            Err(e) => tracing::error!(uuid = %self.uuid, "cannot move the advancements: {e}"),
+        }
+        self.version = version;
+    }
+}
+
+fn now() -> Timestamp {
+    let since = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+    let seconds = since.map_or(0, |d| d.as_secs());
+    Timestamp::utc(i64::try_from(seconds).unwrap_or(i64::MAX))
+}
+
+fn earned(catalogue: &Catalogue, advancement: AdvIdx) -> Option<Earned> {
+    let a = catalogue.advancement(advancement)?;
+    let announced = a.display.as_ref().filter(|d| d.announce_to_chat);
+    Some(Earned {
+        id: a.id.to_string(),
+        announcement: announced.map(|d| Announcement {
+            frame: match d.frame {
+                Frame::Task => AdvancementFrame::Task,
+                Frame::Challenge => AdvancementFrame::Challenge,
+                Frame::Goal => AdvancementFrame::Goal,
+            },
+            title: d.title.clone(),
+            description: d.description.clone(),
+        }),
+        experience: u32::try_from(a.rewards.experience).unwrap_or(0),
+        recipes: a.rewards.recipes.iter().map(ToString::to_string).collect(),
+        loot: a.rewards.loot.iter().map(ToString::to_string).collect(),
+        function: a.rewards.function.as_ref().map(ToString::to_string),
+    })
+}
+
+/// The advancement `id` and its criterion, when they exist.
+fn find(
+    catalogue: &Catalogue,
+    id: &str,
+    criterion: Option<&str>,
+) -> Result<(AdvIdx, Option<CritIdx>), String> {
+    let adv = Id::parse(id).ok().and_then(|id| catalogue.find(&id));
+    let adv = adv.ok_or_else(|| format!("no advancement `{id}`"))?;
+    let criterion = criterion
+        .map(|name| {
+            let found = catalogue.criterion_named(adv, name);
+            found.ok_or_else(|| format!("`{id}` has no criterion `{name}`"))
+        })
+        .transpose()?;
+    Ok((adv, criterion))
+}
+
+impl PlayerAdvancements for Player {
+    fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned> {
+        let catalogue = &self.catalogue;
+        let mut completed = Vec::new();
+        for event in facts::events(&self.shared.biomes, doer, deed) {
+            // ponytail: conditions that only loot code could check stay undecided.
+            let outcome = self.progress.handle(catalogue, &event, now(), &NoExternal);
+            completed.extend(outcome.completed);
+        }
+        completed
+            .into_iter()
+            .filter_map(|a| earned(catalogue, a))
+            .collect()
+    }
+
+    fn grant(&mut self, id: &str, criterion: Option<&str>) -> Result<Vec<Earned>, String> {
+        self.sync();
+        let catalogue = &self.catalogue;
+        let (adv, criterion) = find(catalogue, id, criterion)?;
+        let was = self.progress.is_done(adv);
+        match criterion {
+            Some(c) => {
+                self.progress.grant(catalogue, c, now());
+            }
+            None => {
+                self.progress.grant_all(catalogue, adv, now());
+            }
+        }
+        let completed = !was && self.progress.is_done(adv);
+        Ok(completed
+            .then(|| earned(catalogue, adv))
+            .flatten()
+            .into_iter()
+            .collect())
+    }
+
+    fn revoke(&mut self, id: &str, criterion: Option<&str>) -> Result<bool, String> {
+        self.sync();
+        let (adv, criterion) = find(&self.catalogue, id, criterion)?;
+        Ok(match criterion {
+            Some(c) => self.progress.revoke(&self.catalogue, c),
+            None => self.progress.revoke_all(&self.catalogue, adv),
+        })
+    }
+
+    fn state(&self, id: &str) -> Option<AdvancementState> {
+        // Not synced: a read must not change what a replay sees. A plugin's new
+        // advancement is here from the next tick.
+        let (adv, _) = find(&self.catalogue, id, None).ok()?;
+        let criteria = self.catalogue.advancement(adv)?.criteria();
+        let criteria = criteria
+            .filter_map(|c| {
+                let name = self.catalogue.criterion(c)?.name.to_string();
+                let at = self.progress.obtained(c);
+                Some((name, at.map(|t| t.epoch_seconds.saturating_mul(1000))))
+            })
+            .collect();
+        Some(AdvancementState {
+            done: self.progress.is_done(adv),
+            criteria,
+        })
+    }
+
+    fn screen(&mut self) -> Option<AdvancementScreen> {
+        self.sync();
+        let update = self.progress.take_update(&self.catalogue)?;
+        let items = &self.shared.items.table;
+        Some(screen::screen(&self.catalogue, items, update))
+    }
+
+    fn save(&self) -> Result<(), String> {
+        let shared = &self.shared;
+        let json = || self.progress.to_json(&self.catalogue);
+        if let Some(memory) = &shared.memory {
+            let mut memory = memory.lock().unwrap_or_else(PoisonError::into_inner);
+            memory.insert(self.uuid, json());
+            return Ok(());
+        }
+        let folder = shared.folder.as_ref().filter(|_| !shared.read_only);
+        folder.map_or(Ok(()), |f| {
+            f.write_advancements(self.uuid, &json())
+                .map_err(|e| e.to_string())
+        })
+    }
+}
