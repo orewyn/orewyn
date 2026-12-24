@@ -14,6 +14,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
+pub(crate) mod asked;
 pub(crate) mod cauldron;
 mod click_block;
 mod contacts;
@@ -30,10 +31,12 @@ mod live_state;
 mod live_use;
 mod loot;
 mod meal;
+mod mine;
 pub mod neighbors;
 pub(crate) mod pistons;
 mod place;
 mod protect;
+mod put;
 pub(crate) use place::side;
 mod reach;
 pub(crate) mod react;
@@ -63,6 +66,8 @@ pub(crate) struct Blocks {
     pub(crate) stored: BTreeSet<(String, orewyn_shared::world::ChunkPos)>, // For plugin reads.
     /// Changes that plugins decide on in the next tick.
     pub(crate) deferred: Vec<react::Deferred>,
+    /// Breaks and placements that wait for plugins.
+    pub(crate) asked: asked::Asked,
 }
 
 impl Blocks {

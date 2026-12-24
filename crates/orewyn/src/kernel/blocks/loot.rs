@@ -37,9 +37,23 @@ impl State {
         breaker: Option<EntityId>,
         explosion_radius: Option<f32>,
     ) {
+        for stack in self.block_loot(world, state, breaker, explosion_radius) {
+            self.drop_from_block(world, pos, stack);
+        }
+    }
+
+    /// The stacks that a block of `state` gives to `breaker`; none while the game rule turns
+    /// block drops off.
+    pub(super) fn block_loot(
+        &mut self,
+        world: &str,
+        state: u32,
+        breaker: Option<EntityId>,
+        explosion_radius: Option<f32>,
+    ) -> Vec<ItemStack> {
         let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
         if !rules.bool(BLOCK_DROPS) {
-            return;
+            return Vec::new();
         }
         let data = &self.inventories.data;
         let (Some(format), Some(book), Some(chunks)) = (
@@ -47,18 +61,18 @@ impl State {
             self.worlds.loot_book(),
             self.chunks.get(world),
         ) else {
-            return;
+            return Vec::new();
         };
         let Some(registry) = chunks.registry() else {
-            return;
+            return Vec::new();
         };
         let (Some(block), Some(info)) = (registry.block_name(state), registry.state(state)) else {
-            return;
+            return Vec::new();
         };
         // A shulker box and a decorated pot drop themselves with what they keep
         // (`State::empty_container`).
         if block.ends_with("shulker_box") || block == "minecraft:decorated_pot" {
-            return;
+            return Vec::new();
         }
         let properties: Vec<(&str, &str)> =
             info.properties.iter().map(|(k, v)| (&**k, &**v)).collect();
@@ -83,14 +97,14 @@ impl State {
         };
         let stacks = match book.block_drops(loot) {
             Ok(stacks) => stacks,
-            Err(why) => return tracing::warn!(%block, "a block drops nothing: {why}"),
+            Err(why) => {
+                tracing::warn!(%block, "a block drops nothing: {why}");
+                return Vec::new();
+            }
         };
-        let stacks: Vec<ItemStack> = stacks
+        stacks
             .iter()
             .filter_map(|s| format.loot_stack(&data.table, &s.item, s.count, &s.components))
-            .collect();
-        for stack in stacks {
-            self.drop_from_block(world, pos, stack);
-        }
+            .collect()
     }
 }
