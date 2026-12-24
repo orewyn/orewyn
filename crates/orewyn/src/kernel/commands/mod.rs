@@ -154,14 +154,14 @@ impl State {
 
     /// Runs a line of standard input or, with `rcon`, of RCON, and returns what it said.
     pub(crate) fn run_console(&mut self, line: &str, rcon: bool) -> String {
-        self.console_answer = Some(String::new());
+        self.consoles.answer = Some(String::new());
         let source = Source {
             rcon,
             ..self.source(None)
         };
         // Why it did not run is part of what it said.
         let _ = self.run_from(&source, line);
-        self.console_answer.take().unwrap_or_default()
+        self.consoles.answer.take().unwrap_or_default()
     }
 
     /// Finds the command and the syntax that a line means.

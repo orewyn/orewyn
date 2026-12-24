@@ -29,6 +29,8 @@ struct Waiting {
 /// The plugin commands of the console and RCON that are under way.
 #[derive(Default)]
 pub(crate) struct Consoles {
+    /// What the line of the console or RCON that runs now has said.
+    pub(super) answer: Option<String>,
     next: u32,
     /// The commands to raise in this tick, each with its name.
     raise: Vec<(String, ConsoleCommand)>,
