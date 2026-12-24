@@ -60,6 +60,8 @@ impl State {
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
         }
+        // After the answers of this tick, which the ops above hold.
+        self.finish_console_commands();
         crate::kernel::worlds::sort_bus(&mut bus);
         for m in bus {
             let to = self.absorbed_into(&m.to, m.to_region);

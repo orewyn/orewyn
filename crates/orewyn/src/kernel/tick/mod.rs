@@ -231,7 +231,6 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
-        self.finish_console_commands();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
         self.publish_entities();
