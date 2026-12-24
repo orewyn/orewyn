@@ -26,6 +26,7 @@ mod held;
 pub(crate) mod live;
 mod live_use;
 mod loot;
+mod meal;
 pub mod neighbors;
 pub(crate) mod pistons;
 mod place;

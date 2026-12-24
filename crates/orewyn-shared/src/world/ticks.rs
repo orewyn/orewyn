@@ -157,4 +157,8 @@ pub struct Reaction {
     pub primes: Vec<Pos>,
     /// What players hear and see that the blocks do not tell by themselves.
     pub effects: Vec<(Pos, Effect)>,
+    /// Items, by name, that drop one each above the position. Only a click drops them.
+    pub spills: Vec<(Pos, String)>,
+    /// The food that the player who clicked eats, by its name without the namespace.
+    pub eats: Option<&'static str>,
 }

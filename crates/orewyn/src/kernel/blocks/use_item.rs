@@ -84,11 +84,17 @@ impl State {
             yaw,
             pitch,
             facts: self.held_facts(player, hotbar),
+            hungry: self.can_eat(player),
         };
         let Some((reaction, held)) = self.block_answer(player, &used)? else {
             return Ok(false);
         };
+        let (spills, eats) = (reaction.spills.clone(), reaction.eats);
         self.react_now(player, reaction)?;
+        self.spill(player, spills);
+        if let Some(food) = eats {
+            self.eat_from_block(player, food);
+        }
         self.count_cauldron(player, clicked.block, item.as_deref(), &held);
         let kept = matches!(held, Held::Keep);
         self.used_deed(player, clicked.block, hotbar, kept);
@@ -167,7 +173,7 @@ impl State {
     }
 
     /// The name of the item in a hotbar slot.
-    fn hotbar_item(&mut self, player: EntityId, hotbar: u8) -> Option<String> {
+    pub(crate) fn hotbar_item(&mut self, player: EntityId, hotbar: u8) -> Option<String> {
         let held = self.inventory(player).hotbar(hotbar)?;
         Some(held.kind.name.clone())
     }

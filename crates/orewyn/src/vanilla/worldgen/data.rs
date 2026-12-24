@@ -29,6 +29,9 @@ pub enum DataError {
         /// The cause.
         source: serde_json::Error,
     },
+    /// The data was extracted by another version of `extract-data`.
+    #[error(transparent)]
+    Stale(#[from] crate::extraction::Stale),
     /// A value has the wrong shape.
     #[error("{what}")]
     Invalid {
@@ -102,6 +105,10 @@ impl WorldgenData {
         let cache = || self.read.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(json) = cache().get(&path) {
             return Ok(Arc::clone(json));
+        }
+        // `root` is `<vanilla_dir>/data/minecraft/worldgen`.
+        if let Some(vanilla_dir) = self.root.ancestors().nth(3) {
+            crate::extraction::check(vanilla_dir)?;
         }
         let json = Arc::new(read_json(path.clone())?);
         cache().insert(path, Arc::clone(&json));

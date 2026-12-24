@@ -1,0 +1,28 @@
+{
+  "blocks": [
+    {"at": [-2, -1, 0], "state": "minecraft:stone"},
+    {"at": [0, -1, 0], "state": "minecraft:stone"},
+    {"at": [2, -1, 0], "state": "minecraft:stone"},
+    {"at": [-2, 0, 0], "state": "minecraft:cake"},
+    {"at": [0, 0, 0], "state": "minecraft:cake"},
+    {"at": [2, 0, 0], "state": "minecraft:cake"},
+    {"at": [2, -1, 2], "state": "minecraft:stone"},
+    {"at": [2, 0, 2], "state": "minecraft:cake[bites=6]"}
+  ],
+  "steps": [
+    {"do": "use", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stick", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:candle", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:flint_and_steel", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 0, 0], "face": "up", "cursor": [0.5, 0.9, 0.5], "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:fire_charge", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [0, 0, 0], "face": "north", "cursor": [0.5, 0.3, 0.0], "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:red_candle", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [2, 0, 0], "face": "up", "cursor": [0.5, 0.9, 0.5], "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [2, 0, 2], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [-2, -1, 0]},
+    {"do": "break", "at": [0, -1, 0]}
+  ]
+}

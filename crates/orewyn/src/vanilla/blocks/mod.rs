@@ -167,8 +167,13 @@ impl BlockBehaviour for VanillaBlocks {
         fluid::tick(&self.world(view), pos, state)
     }
 
-    fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
-        self.clicked(view, used)
+    fn use_block(
+        &self,
+        view: &dyn BlockView,
+        used: &BlockUse<'_>,
+        random: &mut TickRandom,
+    ) -> Used {
+        self.clicked(view, used, random)
     }
 
     fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {

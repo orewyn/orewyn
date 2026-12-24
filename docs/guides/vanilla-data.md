@@ -8,13 +8,17 @@ cargo xtask extract-data
 
 The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. See [ADR 0012](../adr/0012-vanilla-data-not-committed.md) and [ADR 0664](../adr/0664-nothing-under-data-vanilla-is-tracked.md).
 
+## Stale data
+
+`extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR i0698](../adr/i0698-stale-vanilla-data-is-refused.md)).
+
 ## Structure templates
 
 The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
 
 ## Advancements
 
-`extract-data` also copies `data/minecraft/advancement`, which `orewyn::vanilla::progress` reads. An extraction made before it did must be run again.
+`extract-data` also copies `data/minecraft/advancement`, which `orewyn::vanilla::progress` reads.
 
 ## Light data
 

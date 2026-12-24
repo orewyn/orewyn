@@ -208,7 +208,7 @@ impl State {
         (mobs, bodies)
     }
 
-    pub(super) fn add_natural(&mut self, world: &str, seed: u64, mob: &NewMob) -> Option<EntityId> {
+    pub(crate) fn add_natural(&mut self, world: &str, seed: u64, mob: &NewMob) -> Option<EntityId> {
         let kind = EntityKind::by_name(&mob.kind)?;
         // The entity ID is new in every world, so the UUID is too.
         let id = self.store.spawn();

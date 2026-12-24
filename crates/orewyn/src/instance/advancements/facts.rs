@@ -121,6 +121,7 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
     let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
+        Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
         Deed::Inventory {
             changed,
             items,
