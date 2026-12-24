@@ -29,7 +29,7 @@ pub(super) fn decor(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
         "minecraft:seagrass" => seagrass(cx),
         "minecraft:sea_pickle" => pickles(cx, dice),
         "minecraft:shelf_mushroom" => aged(cx, "age", 1),
-        "minecraft:pink_petals" | "minecraft:wildflowers" => aged(cx, "flower_amount", 4),
+        "minecraft:pink_petals" | "minecraft:wildflowers" => petals(cx),
         _ => None,
     }
 }
@@ -37,6 +37,17 @@ pub(super) fn decor(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
 fn aged(cx: Cx<'_>, key: &str, max: u32) -> Option<Reaction> {
     let now = cx.number(cx.state, key);
     (now < max).then(|| cx.grow(vec![(cx.pos, cx.set_number(cx.state, key, now + 1))]))
+}
+
+/// One flower more in the block; a full block drops one instead.
+fn petals(cx: Cx<'_>) -> Option<Reaction> {
+    aged(cx, "flower_amount", 4).or_else(|| {
+        let item = cx.w.name(cx.state).to_owned();
+        Some(Reaction {
+            spills: vec![(cx.pos, item)],
+            ..Reaction::default()
+        })
+    })
 }
 
 /// A copy on one of the free horizontal neighbours.

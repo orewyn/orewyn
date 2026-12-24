@@ -66,6 +66,7 @@ impl State {
             effects,
             absorption,
             food: self.saved_food(entity),
+            exposure: self.saved_exposure(entity),
         };
         let kept = store.save(uuid, &saved);
         if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
@@ -116,6 +117,7 @@ impl State {
         let mut failed = self.save_clocks();
         failed.extend(self.save_borders());
         failed.extend(self.save_tickets());
+        failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
         self.notify(Notice::Saved);
         failed

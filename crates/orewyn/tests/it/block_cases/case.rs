@@ -85,10 +85,13 @@ fn state(states: &StateRegistry, v: &Value) -> u32 {
 }
 
 fn blocks(states: &StateRegistry, v: &Value) -> Blocks {
-    list(v)
+    let mut blocks: Blocks = list(v)
         .iter()
         .map(|c| (pos(c), state(states, &c[3])))
-        .collect()
+        .collect();
+    // The recorder orders negative coordinates as text does.
+    blocks.sort_by_key(|([x, y, z], _)| [*y, *z, *x]);
+    blocks
 }
 
 /// The middle of the face.
