@@ -148,6 +148,7 @@ impl State {
     /// Queues the chunks that each client has not seen and forgets the ones that left its view.
     /// `changed` is what the chunks of each world did in this tick.
     pub(crate) fn stream_chunks(&mut self, changed: &Reports) {
+        self.tell_fakes();
         self.streams.retain(|e, _| self.clients.contains_key(e));
         if self.chunks.is_empty() {
             return;

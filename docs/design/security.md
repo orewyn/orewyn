@@ -138,6 +138,14 @@ Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i05
 - **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
 - **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
 
+### Fake blocks
+
+Plugins show a player blocks that are not there through `host:display/write` ([ADR i0518](../adr/i0518-plugins-show-fake-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a player is shown a fake at 32768 positions at most, over all plugins; a sign line is at most 1024 bytes. The kernel forgets the fakes when the player leaves or changes the world, or the plugin stops.
+- **review**: a block state that does not exist is refused, since it would end the client's connection. Only a plugin with `host:display/write` can call it. It adds no listener, key or log line.
+- **review**: nothing of the world, and no other player, sees a fake.
+
 ### Hidden players and entities
 
 Plugins hide players, NPCs and entities from chosen viewers ([ADR i0516](../adr/i0516-plugins-hide-entities-from-viewers.md)). The [six questions](#before-you-merge-a-change):
