@@ -21,6 +21,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),
     ("host:players/message", "host:players/message"),
+    ("host:players/state", "host:players/state"),
+    ("host:players/change", "host:players/change"),
     ("host:bus/send", "host:bus/send"),
     ("host:schedule/timers", "host:schedule/timers"),
     ("host:clients/read", "host:clients/read"),
@@ -65,6 +67,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         "host:log/log"
             | "host:worlds/read"
             | "host:clients/read"
+            | "host:players/state"
             | "host:settings/read"
             | "host:inventory/read"
             | "host:blocks/read"

@@ -12,8 +12,10 @@ fn read_effect(compound: &NbtCompound, effect: Effect, deeper: u8) -> Option<Eff
         Some(Nbt::Byte(v)) => Some(*v),
         _ => None,
     };
+    // Vanilla's codec leaves a duration of 0 out.
     let duration = match compound.get("duration") {
         Some(Nbt::Int(v)) => *v,
+        None => 0,
         _ => return None,
     };
     let amplifier = byte("amplifier").map_or(0, i8::cast_unsigned);
@@ -50,7 +52,7 @@ fn write_effect(e: &EffectInstance) -> NbtCompound {
     out
 }
 
-fn read_active(compound: &NbtCompound) -> Option<EffectInstance> {
+pub(super) fn read_active(compound: &NbtCompound) -> Option<EffectInstance> {
     let effect = Effect::from_name(compound.get("id")?.as_str()?)?;
     read_effect(compound, effect, HIDDEN)
 }

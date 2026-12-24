@@ -37,16 +37,18 @@ impl State {
         self.update_regions();
     }
 
-    /// Lets plugins read what each player's body does.
+    /// Lets plugins read what each player's body does and how it is.
     fn publish_stances(&self) {
         for (&entity, body) in &self.bodies {
-            if self
-                .worlds
-                .client_of(entity)
-                .is_some_and(|row| row.stance != body.stance)
-            {
-                self.worlds
-                    .set_client(entity, |row| row.stance = body.stance);
+            let Some(row) = self.worlds.client_of(entity) else {
+                continue;
+            };
+            let vitals = self.vitals_of(entity);
+            if row.stance != body.stance || row.vitals != vitals {
+                self.worlds.set_client(entity, |row| {
+                    row.stance = body.stance;
+                    row.vitals = vitals;
+                });
             }
         }
     }
