@@ -47,6 +47,7 @@ impl Rays {
 
     #[orewyn::command("shoot")]
     fn shoot(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let sender = cmd.player()?;
         let world = ctx.world("orewyn:world")?;
         let glass = ctx.block_state("minecraft:glass")?;
         // The first stops at the glass; the others pass it.
@@ -64,7 +65,7 @@ impl Rays {
         let hits = ctx.trace(world, &[at_glass, through, zombies, short])?;
         for (n, hit) in hits.iter().enumerate() {
             let text = told(ctx, hit.as_ref());
-            ctx.tell(cmd.sender, &format!("{n}: {text}"))?;
+            ctx.tell(sender, &format!("{n}: {text}"))?;
             if let Some(RayHit::Entity(hit)) = hit
                 && let Some(player) = player_of(hit)
             {
@@ -82,6 +83,6 @@ impl Rays {
             Ok(_) => "traced".to_owned(),
             Err(e) => e.message().to_owned(),
         };
-        ctx.tell(cmd.sender, &text)
+        ctx.tell(cmd.player()?, &text)
     }
 }
