@@ -71,7 +71,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
 
-Plugins play and stop sounds of their own through `host:display` ([ADR 0712](../adr/0712-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
+Plugins play and stop sounds of their own through `host:display` ([ADR i0439](../adr/i0439-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
 
 Not built: pressure plates, note blocks, pistons, dispensers, buckets and bone meal, the sound of a block that a random or scheduled tick removes, steps and hits, and random pitch (the middle of vanilla's range is sent).
 
