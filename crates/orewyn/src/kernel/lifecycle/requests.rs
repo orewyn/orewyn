@@ -55,6 +55,11 @@ impl State {
                 }
                 Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
                 Op::Client { entity, op } => self.apply_client(entity, op),
+                Op::ServerLinks {
+                    plugin,
+                    player,
+                    links,
+                } => self.apply_links(&plugin, player, links),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),

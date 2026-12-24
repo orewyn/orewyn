@@ -202,6 +202,7 @@ impl State {
         self.join_statistics(entity, profile.uuid, saved.as_ref());
         self.join_advancements(entity, profile.uuid);
         self.send_tree(entity);
+        self.join_links(entity);
         self.notify_presence(entity, Notice::Joined);
         let player = self.handles.ensure(entity);
         self.pending_joins
@@ -225,6 +226,7 @@ impl State {
         self.statistics.remove(&entity);
         self.advancements.remove(&entity);
         self.forget_waypoints(entity);
+        self.links.forget(entity);
         self.store.despawn(entity);
     }
 }

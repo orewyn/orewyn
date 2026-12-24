@@ -41,6 +41,8 @@ pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
 pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
 pub use http::HttpFile;
+#[cfg(feature = "instance")]
+pub(crate) use join::check_links;
 pub use join::{ConductSettings, JoinFile, JoinSettings, PackFile, PackSettings};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};

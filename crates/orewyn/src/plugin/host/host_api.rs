@@ -115,6 +115,9 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
+        ("host:display/write", f, args) if f.contains("server-links") => {
+            crate::plugin::host::host_links::call(worlds, &by, f, args)
+        }
         (
             "host:dialogs/write"
             | "host:display/write"

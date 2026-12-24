@@ -40,6 +40,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("player-sound", true),
         ("npc-sound", true),
         ("stop-sound", true),
+        ("server-links", true),
+        ("clear-server-links", true),
+        ("server-links-for-everyone", false),
+        ("clear-server-links-for-everyone", false),
     ],
 };
 
@@ -213,6 +217,30 @@ pub trait DisplayWrite: Send + Sync {
         sound: String,
         category: String,
     ) -> Result<(), ContractError>;
+    /// `server-links`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn server_links(&self, player: Handle, links: String) -> Result<(), ContractError>;
+    /// `clear-server-links`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_server_links(&self, player: Handle) -> Result<(), ContractError>;
+    /// `server-links-for-everyone`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn server_links_for_everyone(&self, links: String) -> Result<(), ContractError>;
+    /// `clear-server-links-for-everyone`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_server_links_for_everyone(&self) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -392,6 +420,24 @@ impl DisplayWrite for Guard {
         }
         self.inner.stop_sound(player, sound, category)
     }
+    fn server_links(&self, player: Handle, links: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.server_links(player, links)
+    }
+    fn clear_server_links(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_server_links(player)
+    }
+    fn server_links_for_everyone(&self, links: String) -> Result<(), ContractError> {
+        self.inner.server_links_for_everyone(links)
+    }
+    fn clear_server_links_for_everyone(&self) -> Result<(), ContractError> {
+        self.inner.clear_server_links_for_everyone()
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -561,6 +607,30 @@ impl DynContract for Adapter {
                 let category = a.string()?;
                 a.done()?;
                 self.0.stop_sound(player, sound, category).map(Value::from)
+            }
+            "server-links" => {
+                let mut a = Args::new("server-links", args);
+                let player = a.handle()?;
+                let links = a.string()?;
+                a.done()?;
+                self.0.server_links(player, links).map(Value::from)
+            }
+            "clear-server-links" => {
+                let mut a = Args::new("clear-server-links", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_server_links(player).map(Value::from)
+            }
+            "server-links-for-everyone" => {
+                let mut a = Args::new("server-links-for-everyone", args);
+                let links = a.string()?;
+                a.done()?;
+                self.0.server_links_for_everyone(links).map(Value::from)
+            }
+            "clear-server-links-for-everyone" => {
+                let mut a = Args::new("clear-server-links-for-everyone", args);
+                a.done()?;
+                self.0.clear_server_links_for_everyone().map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -782,6 +852,27 @@ impl DisplayWrite for Proxy {
                 Value::from(category),
             ],
         )?)
+    }
+    fn server_links(&self, player: Handle, links: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "server-links",
+            vec![Value::from(player), Value::from(links)],
+        )?)
+    }
+    fn clear_server_links(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("clear-server-links", vec![Value::from(player)])?,
+        )
+    }
+    fn server_links_for_everyone(&self, links: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("server-links-for-everyone", vec![Value::from(links)])?,
+        )
+    }
+    fn clear_server_links_for_everyone(&self) -> Result<(), ContractError> {
+        from_value(self.0.call("clear-server-links-for-everyone", vec![])?)
     }
 }
 
