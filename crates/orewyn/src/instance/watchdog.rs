@@ -28,6 +28,7 @@ pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<
     let liveness = &stats.liveness;
     let mut beats = liveness.beats();
     let mut since = clock::now();
+    let mut panicked = false;
     loop {
         std::thread::sleep(POLL);
         match liveness.life() {
@@ -41,15 +42,34 @@ pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<
             }
             // The save has as long as a tick has.
             Life::Panicked => {
-                if liveness.beats() != beats {
-                    (beats, since) = (liveness.beats(), clock::now());
+                if !panicked {
+                    (panicked, since) = (true, clock::now());
                 }
                 if since.elapsed() > limit.unwrap_or(PANIC_SAVE) {
                     return Some(Failure::Panicked);
                 }
             }
+            Life::Stopping => {}
             Life::Ended => return None,
             Life::EndedAfterPanic => return Some(Failure::Panicked),
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "a test fails loudly")]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_save_after_a_stop_is_no_hung_tick() {
+        let stats = Arc::new(KernelStats::default());
+        stats.liveness.stopping();
+        let watched = Arc::clone(&stats);
+        let limit = Some(Duration::from_millis(1));
+        let watchdog = crate::kernel::spawn_thread("test", move || wait(&watched, limit)).unwrap();
+        std::thread::sleep(POLL * 3);
+        stats.liveness.ended();
+        assert_eq!(watchdog.join().unwrap(), None);
     }
 }

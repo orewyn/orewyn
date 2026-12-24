@@ -8,6 +8,7 @@ const RUNNING: u8 = 0;
 const PANICKED: u8 = 1;
 const ENDED: u8 = 2;
 const ENDED_AFTER_PANIC: u8 = 3;
+const STOPPING: u8 = 4;
 
 /// What the kernel thread says about itself. Read and written without a lock,
 /// so that a stuck thread never holds up its reader.
@@ -22,6 +23,8 @@ pub struct Liveness {
 pub enum Life {
     /// In its loop.
     Running,
+    /// It was told to stop and saves, however long that takes.
+    Stopping,
     /// It panicked and saves what it can.
     Panicked,
     /// The thread is done, after a stop.
@@ -43,6 +46,10 @@ impl Liveness {
         self.beats.load(Ordering::Relaxed)
     }
 
+    pub(crate) fn stopping(&self) {
+        self.state.store(STOPPING, Ordering::SeqCst);
+    }
+
     pub(crate) fn panicked(&self) {
         self.state.store(PANICKED, Ordering::SeqCst);
     }
@@ -62,6 +69,7 @@ impl Liveness {
     pub fn life(&self) -> Life {
         match self.state.load(Ordering::SeqCst) {
             RUNNING => Life::Running,
+            STOPPING => Life::Stopping,
             PANICKED => Life::Panicked,
             ENDED => Life::Ended,
             _ => Life::EndedAfterPanic,

@@ -29,6 +29,8 @@ const MAX_REPLAY_BYTES: u64 = 256 << 20;
 const REPLAY_DRAIN: Duration = Duration::from_millis(200);
 /// Time for the caller of [`CrashReporter::guard`] to put its terminal back.
 const EXIT_GRACE: Duration = Duration::from_secs(2);
+/// Longest the report may take before the process ends without it.
+const EXIT_BACKSTOP: Duration = Duration::from_secs(30);
 
 struct Running {
     stats: Arc<KernelStats>,
@@ -93,6 +95,11 @@ impl CrashReporter {
             let Some(failure) = watchdog::wait(&stats, limit) else {
                 return;
             };
+            // Armed before any output: a log that nobody reads blocks its writer.
+            let _backstop = crate::kernel::spawn_thread("orewyn-watchdog-exit", || {
+                std::thread::sleep(EXIT_BACKSTOP);
+                std::process::exit(1);
+            });
             reporter.failed(failure);
             let _ = tell.send(());
             std::thread::sleep(EXIT_GRACE);

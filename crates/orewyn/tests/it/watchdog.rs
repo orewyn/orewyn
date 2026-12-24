@@ -36,16 +36,17 @@ impl NativeFoundation for Broken {
 }
 
 impl PluginInstance for Broken {
+    #[allow(clippy::panic_in_result_fn, reason = "the panic is what is tested")]
     fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
         if input.decide.is_empty() {
             return Ok(TickOutput::default());
         }
         match self.0 {
-            Fail::Hang => loop {
-                std::thread::park();
-            },
+            // Longer than the test waits for the process to end.
+            Fail::Hang => std::thread::sleep(Duration::from_secs(3600)),
             Fail::Panic => panic!("planted panic"),
         }
+        Ok(TickOutput::default())
     }
 
     fn take_traps(&mut self) -> u32 {

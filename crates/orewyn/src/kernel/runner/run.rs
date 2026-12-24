@@ -15,6 +15,9 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
     let panicked = catch_unwind(AssertUnwindSafe(|| ticks(state, stop))).is_err();
     if panicked {
         shared.liveness.panicked();
+    } else {
+        // A long save after a stop is no hung tick.
+        shared.liveness.stopping();
     }
     // The state may be inconsistent after a panic, so the save may panic too.
     let saved = catch_unwind(AssertUnwindSafe(|| {
@@ -33,7 +36,7 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
     let interval = state.cfg.tick;
     let mut next = clock::now() + interval;
     while !stop.load(Ordering::Relaxed) {
-        state.shared.liveness.beat();
+        state.stats.liveness.beat();
         if state.held() {
             std::thread::sleep(std::time::Duration::from_millis(1));
             next = clock::now() + interval;
