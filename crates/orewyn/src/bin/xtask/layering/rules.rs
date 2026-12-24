@@ -35,6 +35,7 @@ pub(super) const MODULES: [ModuleRule; 31] = [
             "vanilla::blocks",
             "vanilla::light",
             "vanilla::physics",
+            "vanilla::redstone",
             "vanilla::rules",
             "vanilla::worldgen",
         ],
