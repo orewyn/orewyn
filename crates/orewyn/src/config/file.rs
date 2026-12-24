@@ -73,6 +73,8 @@ pub struct ConfigFile {
     pub banned_players_file: String,
     /// The vanilla `banned-ips.json`.
     pub banned_ips_file: String,
+    /// The runs of `pregenerate` that are not finished.
+    pub pregenerate_file: String,
     /// The players seen and looked up.
     pub user_cache_file: String,
     /// Only players on the whitelist and operators may join.
@@ -156,6 +158,7 @@ impl Default for ConfigFile {
             whitelist_file: "whitelist.json".to_owned(),
             banned_players_file: "banned-players.json".to_owned(),
             banned_ips_file: "banned-ips.json".to_owned(),
+            pregenerate_file: "pregenerate.json".to_owned(),
             user_cache_file: "usercache.json".to_owned(),
             white_list: false,
             broadcast_console_to_ops: true,

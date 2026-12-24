@@ -177,6 +177,9 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         rules: rules(config),
         borders: borders(config),
         tickets: tickets(config),
+        pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
+            config.pregenerate_file.clone(),
+        ))),
         block_tags: Arc::new(tags(config, "block")),
         entity_tags: Arc::new(tags(config, "entity_type")),
         biomes: Arc::default(),

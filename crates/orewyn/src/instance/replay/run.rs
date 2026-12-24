@@ -126,15 +126,18 @@ fn start(
         Some(&file.header.seeds),
     )
     .map_err(ReplayRunError::Data)?;
-    let worlds = crate::instance::settings::with_spawns(
+    let mut worlds = crate::instance::settings::with_spawns(
         crate::instance::settings::world_set(config),
         &chunked,
     );
+    crate::instance::hardcore::mark(config, &mut worlds, crate::instance::hardcore::Save::Keep)
+        .map_err(ReplayRunError::Data)?;
     let items = std::sync::Arc::new(
         crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
     );
     let mut players = crate::instance::player_store::settings(config, chunked.physics, &items)
         .map_err(ReplayRunError::Data)?;
+    players.hardcore.clone_from(&worlds.hardcore);
     players.store = players.store.map(super::detached::players);
     players.maps = players.maps.map(super::detached::maps);
     players.advancements = super::detached::advancements(config, &players.items, &registries);
@@ -157,6 +160,8 @@ fn start(
                 // ponytail: nor the chunk tickets: a replay of a save with forced chunks
                 // does not tick them. Upgrade path: the header records them too.
                 tickets: std::collections::BTreeMap::new(),
+                // A replay runs no pre-generation of the file beside it.
+                pregeneration: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
                 ..crate::instance::commands::env(

@@ -1,0 +1,19 @@
+{
+  "blocks": [
+    {"at": [-2, -1, 0], "state": "minecraft:end_stone"},
+    {"at": [2, -1, 0], "state": "minecraft:end_stone"},
+    {"at": [2, 0, 0], "state": "minecraft:chorus_plant[down=true,up=true]"},
+    {"at": [2, 1, 0], "state": "minecraft:chorus_flower"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:chorus_plant", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:chorus_plant", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:chorus_flower", "against": [-2, 1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "random", "at": [-2, 2, 0], "times": 400},
+    {"do": "random", "at": [2, 1, 0], "times": 400},
+    {"do": "break", "at": [-2, 0, 0]},
+    {"do": "step", "ticks": 10},
+    {"do": "break", "at": [2, -1, 0]},
+    {"do": "step", "ticks": 10}
+  ]
+}

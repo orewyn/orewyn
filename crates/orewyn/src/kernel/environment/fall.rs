@@ -103,14 +103,14 @@ impl State {
                 let height = self.player_height(player);
                 let body = Aabb::of_entity([p.x, p.y, p.z], 0.6, height);
                 if self.members.get(&player) == Some(&world) && body.intersects(&struck.at) {
-                    hits.push((player, struck.damage));
+                    hits.push((player, struck.kind, struck.damage));
                 }
             }
         }
-        for (player, damage) in hits {
+        for (player, kind, damage) in hits {
             let mode = self.worlds.client_of(player).map(|c| c.mode);
             if mode != Some(GameMode::Spectator) {
-                self.harm(player, "falling_anvil", damage);
+                self.harm(player, kind, damage);
             }
         }
     }

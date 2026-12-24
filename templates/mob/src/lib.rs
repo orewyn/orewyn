@@ -41,7 +41,7 @@ impl Worms {
         ctx.spawn_entity(world, number, LOOKS, at, [0.0; 2])?;
         self.made = number;
         self.world = Some(world);
-        self.worms.push(Worm::new(number, Some(cmd.sender)));
+        self.worms.push(Worm::new(number, cmd.sender));
         Ok(())
     }
 

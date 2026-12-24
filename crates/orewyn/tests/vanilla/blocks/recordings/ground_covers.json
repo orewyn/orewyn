@@ -1,0 +1,28 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[-3,0,0,"minecraft:brown_mushroom_block[down=true,east=true,north=true,south=true,up=true,west=true]"]],
+ [[-2,0,0,"minecraft:brown_mushroom_block[down=true,east=true,north=true,south=true,up=true,west=false]"],[-3,0,0,"minecraft:brown_mushroom_block[down=true,east=false,north=true,south=true,up=true,west=true]"]],
+ [[-2,0,0,"minecraft:air"]],
+ [[-2,0,0,"minecraft:mushroom_stem[down=true,east=true,north=true,south=true,up=true,west=true]"]],
+ [[2,0,0,"minecraft:pink_petals[facing=north,flower_amount=1]"]],
+ [[2,0,0,"minecraft:pink_petals[facing=north,flower_amount=2]"]],
+ [[2,0,0,"minecraft:pink_petals[facing=north,flower_amount=3]"]],
+ [[2,0,0,"minecraft:pink_petals[facing=north,flower_amount=4]"]],
+ [],
+ [],
+ [[3,0,0,"minecraft:leaf_litter[facing=north,segment_amount=1]"]],
+ [[3,0,0,"minecraft:leaf_litter[facing=north,segment_amount=2]"]],
+ [[3,0,0,"minecraft:air"],[3,-1,0,"minecraft:air"]],
+ [[-1,1,0,"minecraft:pale_hanging_moss[tip=true]"]],
+ [[-1,0,0,"minecraft:pale_hanging_moss[tip=true]"],[-1,1,0,"minecraft:pale_hanging_moss[tip=false]"]],
+ [[-1,2,0,"minecraft:air"]],
+ [[-1,0,0,"minecraft:air"],[-1,1,0,"minecraft:air"]],
+ [[1,0,0,"minecraft:pale_moss_carpet[bottom=true,east=none,north=none,south=low,west=none]"]],
+ [],
+ [[1,0,0,"minecraft:pale_moss_carpet[bottom=true,east=none,north=none,south=none,west=none]"],[1,0,1,"minecraft:air"]],
+ [[0,0,0,"minecraft:lily_pad"]],
+ []
+]
+}

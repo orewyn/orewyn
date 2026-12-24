@@ -86,6 +86,7 @@ impl State {
     pub(crate) fn finish(&mut self, mut core: Core, work: &Work) {
         let Some(reply) = core.reply.take() else {
             match &core.body {
+                Body::Console(c) => self.console_done(c.console, work.resolution.cancelled),
                 Body::Client(e) if work.resolution.cancelled => self.cancel_action(e),
                 Body::Damage(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.drop_damage(call);

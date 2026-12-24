@@ -76,6 +76,40 @@ biome     = "minecraft:desert"
 - A stored `normal` leaves the config's `preset` to apply, also to the new chunks of an old normal world. So does a preset that orewyn does not make (debug, or a generator of a data pack) or that names a block, biome or structure set that only a data pack has.
 - A copy of a template takes the template's preset.
 
+## Generate a world ahead of its players
+
+New terrain is the largest cost of a crowd that joins. `pregenerate` makes it before anyone is there. Vanilla has no such command.
+
+```text
+pregenerate start 5000          # the square that reaches 5000 blocks from the spawn point
+pregenerate start 5000 100 -200 # the same around the column x = 100, z = -200
+pregenerate start border        # everything inside the world border
+pregenerate status              # how far it is, how fast, and how long it still takes
+pregenerate pause
+pregenerate resume
+pregenerate cancel
+```
+
+- It needs operator level 4, and works on the world of whoever runs it; from the console that is the default world, and `execute in <world> run pregenerate …` names another. Each world has one run at a time.
+- The world must be saved: a world with no `storage`, a read-only world and a copy of a template are refused.
+- Chunks that storage holds already are only read. The new ones are the chunks that a player would have made: the same generator, seed and lighting.
+- Players can play while it runs. Their chunks go first, and the run shares the tick's `job-share` with them. It asks for 64 chunks at a time and frees them again, so memory does not grow with the area.
+- The log says how far it is every 600 ticks, and when it is done.
+- A run goes on after a restart. `pregenerate-file` (`pregenerate.json`) records how far it is at each periodic save (`save-interval`) and at a stop, so after a crash at most the chunks of one interval are read again.
+- A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
+- A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.
+
+## Hardcore worlds
+
+```toml
+[worlds."orewyn:world"]
+storage  = "vanilla:anvil"
+path     = "worlds/world"
+hardcore = true
+```
+
+The difficulty of a hardcore world is `hard` and stays so. A player who dies in it respawns as a spectator, also after a restart, until an operator changes the game mode. An Anvil world that vanilla saved as hardcore is hardcore without the key, and the key writes the flag into `level.dat` unless the world is read-only. Worlds that share a `path` are hardcore together. The client shows hardcore hearts when the default world is hardcore; through a proxy it shows normal ones.
+
 ## Read-only worlds
 
 ```toml
