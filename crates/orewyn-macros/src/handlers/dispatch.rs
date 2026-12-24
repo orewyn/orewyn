@@ -126,6 +126,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, reg
         "http" => handlers.push(quote! { fn http(&mut self, ctx: &mut ::orewyn::Ctx, request: &::orewyn::http::Incoming) { self.#name(ctx, request); } }),
         "rendered" => handlers.push(quote! { fn rendered(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::images::Rendered) { self.#name(ctx, reply); } }),
         "located" => handlers.push(quote! { fn located(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::structures::Located) { self.#name(ctx, reply); } }),
+        "pathed" => handlers.push(quote! { fn pathed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::paths::Pathed) { self.#name(ctx, reply); } }),
         "fetched" => handlers.push(quote! { fn fetched(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::blocks::Fetched) { self.#name(ctx, reply); } }),
         "start" => handlers.push(quote! { fn start(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<(), ::orewyn::Error> { self.#name(ctx) } }),
         "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#entries, ::orewyn::Error> { self.#name(ctx) } }),

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{
     BlockLevel, BlockView, Effect, Flags, LiveBlocks, Moving, Pos, Pressing, Side, TorchToggles,
+    TouchBox,
 };
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::ticks::TickPriority;
@@ -18,6 +19,25 @@ use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemData;
 
+/// An entity that reaches into a block.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Toucher {
+    /// The corners of its box in the world.
+    pub min: [f64; 3],
+    pub max: [f64; 3],
+    pub living: bool,
+}
+
+impl Toucher {
+    /// Whether it reaches into `area` of the block at `pos`; a touching face does not.
+    fn reaches(&self, pos: Pos, area: TouchBox) -> bool {
+        (0..3).all(|i| {
+            let block = f64::from(pos[i]);
+            self.min[i] < block + area.max[i] && self.max[i] > block + area.min[i]
+        })
+    }
+}
+
 /// What a world keeps for its live blocks.
 #[derive(Debug, Default)]
 pub(crate) struct LiveState {
@@ -25,8 +45,8 @@ pub(crate) struct LiveState {
     toggles: TorchToggles,
     /// The block ticks that are due in this tick and have not run yet.
     pub(crate) due: BTreeSet<Pos>,
-    /// The living entities that stand on each block.
-    pub(crate) standing: BTreeMap<Pos, u32>,
+    /// The entities in each block that entities matter to, as the last tick left them.
+    pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     /// Block events and moving blocks.
@@ -123,6 +143,10 @@ impl BlockLevel for Editor<'_> {
         self.chunks.live.due.contains(&pos)
     }
 
+    fn has_tick(&self, pos: Pos) -> bool {
+        self.chunks.has_tick(pos)
+    }
+
     fn game_time(&self) -> u64 {
         self.chunks.now().cast_unsigned()
     }
@@ -135,13 +159,15 @@ impl BlockLevel for Editor<'_> {
         self.chunks.container_signal(pos)
     }
 
-    fn entities_on(&self, pos: Pos, kind: Pressing) -> u32 {
-        match kind {
+    fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32 {
+        let there = self.chunks.live.touching.get(&pos).into_iter().flatten();
+        let count = match kind {
+            // ponytail: no arrows yet. Upgrade path: the projectiles of issue 599.
             Pressing::Arrows => 0,
-            Pressing::All | Pressing::Living => {
-                self.chunks.live.standing.get(&pos).copied().unwrap_or(0)
-            }
-        }
+            Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
+            Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
+        };
+        u32::try_from(count).unwrap_or(u32::MAX)
     }
 
     fn comparator_output(&self, pos: Pos) -> u8 {

@@ -5,16 +5,22 @@ use crate::edge::components::ComponentCodec;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 use crate::protocol::Position;
 use crate::protocol::generated::play::Serverbound;
-use crate::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
+use crate::protocol::generated::types::{
+    BlockFace, ClientCommandAction, InteractionHand, PlayerActionKind,
+};
 
 /// The action that a packet reports, if it is one of these.
 pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<ClientAction> {
     Some(match packet {
         Serverbound::Punch(_) => ClientAction::Swing,
+        Serverbound::ClientCommand(c) if c.action == ClientCommandAction::RequestStats => {
+            ClientAction::RequestStatistics
+        }
         Serverbound::PlayerAction(p) => match p.action {
             PlayerActionKind::SwapItemWithOffhand => ClientAction::SwapHands,
             PlayerActionKind::DropItem => ClientAction::Drop { all: false },
             PlayerActionKind::DropAllItems => ClientAction::Drop { all: true },
+            PlayerActionKind::ReleaseUseItem => ClientAction::ReleaseItem,
             kind => ClientAction::Dig(Dig {
                 stage: stage(kind)?,
                 block: block(p.pos),

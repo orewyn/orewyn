@@ -137,6 +137,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
         }
     }
     state.stow_all();
+    state.count_leaves();
     state.save_players();
     state.flush_chunks();
     let mut failed = state.save_clocks();
@@ -151,9 +152,7 @@ fn tap(r: Recording) -> crate::kernel::replay::Tap {
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
-    parts
-        .slots
-        .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
+    parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
     let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
     stats.set_inspector(Arc::clone(&inspector));
     let (catalog, components) = declared::declared(&parts);
@@ -162,6 +161,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         pace: pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
+        paths: crate::kernel::paths::Paths::default(),
         catalog: Arc::new(catalog),
         inspector,
         next_event: 0,
@@ -169,12 +169,15 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         places: crate::kernel::places::Places::default(),
         pending_joins: Vec::new(),
         actions: actions::Actions::default(),
+        melee: crate::kernel::melee::Melee::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),
+            maps: parts.players.maps.clone(),
             ..Default::default()
         },
         player_settings: parts.players,
+        statistics: BTreeMap::new(),
         bodies: BTreeMap::new(),
         moves: BTreeMap::new(),
         tracking: crate::kernel::tracking::Tracking::default(),

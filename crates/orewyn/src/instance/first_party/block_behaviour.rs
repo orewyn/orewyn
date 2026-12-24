@@ -17,7 +17,7 @@ pub(super) fn vanilla(
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<VanillaBlocks> {
-    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let vanilla = VanillaBlocks::load(&dir)?.with_biomes(biomes);
     let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
     if !toggles.enabled(&REDSTONE.parse()?) {

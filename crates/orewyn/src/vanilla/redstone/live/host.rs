@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::{
-    BlockLevel, Effect, Moving, Pos, Pressing, Pushing, Side, TorchToggles,
+    BlockLevel, Effect, Moving, Pos, Pressing, Pushing, Side, TorchToggles, TouchBox,
 };
 use orewyn_shared::world::ticks::TickPriority;
 
@@ -103,6 +103,10 @@ impl Host for LevelHost<'_> {
         self.level.will_tick(side_of(pos))
     }
 
+    fn has_scheduled_tick(&self, pos: BlockPos, _: BlockId) -> bool {
+        self.level.has_tick(side_of(pos))
+    }
+
     fn game_time(&self) -> u64 {
         self.level.game_time()
     }
@@ -144,13 +148,13 @@ impl Host for LevelHost<'_> {
         self.level.set_comparator_output(side_of(pos), output);
     }
 
-    fn entity_count(&self, pos: BlockPos, kind: Entities) -> u32 {
+    fn entity_count(&self, pos: BlockPos, area: TouchBox, kind: Entities) -> u32 {
         let kind = match kind {
             Entities::All => Pressing::All,
             Entities::Living => Pressing::Living,
             Entities::Arrows => Pressing::Arrows,
         };
-        self.level.entities_on(side_of(pos), kind)
+        self.level.entities_on(side_of(pos), area, kind)
     }
 
     fn pushing(&self, state: u32) -> Pushing {

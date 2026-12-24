@@ -48,10 +48,11 @@ impl WorldStructures {
     pub(super) fn possible(&self, terrain: &TerrainGenerator, set: usize) -> bool {
         let biomes = terrain.possible_biomes();
         self.catalog.sets.get(set).is_some_and(|s| {
-            s.structures.iter().any(|&(structure, _)| {
-                let def = self.catalog.structures.get(structure);
-                def.is_some_and(|d| biomes.iter().any(|b| d.biomes.contains(b)))
-            })
+            terrain.allows_structure_set(&s.id)
+                && s.structures.iter().any(|&(structure, _)| {
+                    let def = self.catalog.structures.get(structure);
+                    def.is_some_and(|d| biomes.iter().any(|b| d.biomes.contains(b)))
+                })
         })
     }
 

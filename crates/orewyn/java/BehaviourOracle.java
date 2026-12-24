@@ -69,6 +69,11 @@ public final class BehaviourOracle {
         this.level = server.overworld();
     }
 
+    /** An oracle of which only {@link #parse} is used. */
+    static BehaviourOracle parser(MinecraftServer server) {
+        return new BehaviourOracle(server);
+    }
+
     public static void main(String[] args) throws Exception {
         net.minecraft.server.Main.main(new String[] {"--nogui"});
         MinecraftServer server = server();
@@ -159,6 +164,9 @@ public final class BehaviourOracle {
         if (state.is(Blocks.REDSTONE_WIRE)) {
             state = Blocks.REDSTONE_WIRE.getStateForPlacement(
                     new DirectionalPlaceContext(level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
+        } else if (state.is(Blocks.TRIPWIRE)) {
+            state = state.getBlock().getStateForPlacement(new DirectionalPlaceContext(
+                    level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
         } else if (state.getBlock() instanceof RepeaterBlock repeater) {
             state = state.setValue(RepeaterBlock.LOCKED, repeater.isLocked(level, at, state));
         }

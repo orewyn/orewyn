@@ -2,8 +2,8 @@
 
 use std::ops::Deref;
 
-use crate::protocol::codec::{Decode, Encode, read_len, reserve_for, write_len};
-use crate::protocol::error::DecodeResult;
+use crate::wire::codec::{Decode, Encode, read_len, reserve_for, write_len};
+use crate::wire::error::DecodeResult;
 
 use super::{BoundsError, DEFAULT_ARRAY_MAX};
 

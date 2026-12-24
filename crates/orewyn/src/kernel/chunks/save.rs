@@ -132,6 +132,7 @@ impl WorldChunks {
                 self.close_ticks(pos);
                 self.close_moving(pos);
                 self.falls.close(pos);
+                self.circuits.close(pos);
                 if e.reported {
                     report.unloaded.push(pos);
                 }

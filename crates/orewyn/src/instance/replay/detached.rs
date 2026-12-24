@@ -4,11 +4,13 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
+use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 use uuid::Uuid;
 
 /// A world storage that opens read-only and drops what it is told to save.
@@ -49,6 +51,15 @@ impl WorldStorage for DetachedWorlds {
         }
         drop(absent);
         self.inner.load(world, chunks)
+    }
+
+    fn preset(&self, world: &str) -> Result<Option<Preset>, String> {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        if absent.contains(world) {
+            return Ok(None);
+        }
+        drop(absent);
+        self.inner.preset(world)
     }
 
     fn points_of_interest(
@@ -97,6 +108,10 @@ impl PlayerStore for DetachedPlayers {
         self.0.load(uuid)
     }
 
+    fn statistics(&self, uuid: Uuid) -> Statistics {
+        self.0.statistics(uuid)
+    }
+
     fn save(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<(), String> {
         Ok(())
     }
@@ -105,4 +120,26 @@ impl PlayerStore for DetachedPlayers {
 /// `inner`, writing nothing.
 pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
     Arc::new(DetachedPlayers(inner))
+}
+
+/// Maps that offer and take as the save does, and keep no new one.
+#[derive(Debug)]
+struct DetachedMaps(Arc<dyn Maps>);
+
+impl Maps for DetachedMaps {
+    fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack> {
+        self.0.offer(map, change)
+    }
+
+    fn take(&self, offered: &ItemStack, ahead: usize) -> Option<(ItemStack, NewMap)> {
+        self.0.take(offered, ahead)
+    }
+
+    fn save(&self, _maps: &[NewMap]) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
+    Arc::new(DetachedMaps(inner))
 }

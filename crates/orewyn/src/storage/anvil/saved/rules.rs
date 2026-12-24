@@ -4,8 +4,8 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::model::rules::SavedRules;
-use crate::protocol::Nbt;
 use crate::vanilla::rules::game_rules::{GameRule, GameRules, RuleKind, RuleValue};
+use crate::wire::Nbt;
 
 use super::{Fields, byte, invalid, read_data, write_data};
 use crate::storage::anvil::error::AnvilError;

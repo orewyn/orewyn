@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot};
 use uuid::Uuid;
 
 use crate::model::action::Acted;
@@ -104,6 +104,7 @@ pub struct EdgeLink {
     actions: SyncSender<Acted>,
     status_wait: Duration,
     cookies: cookies::Wanted,
+    bell: Bell,
 }
 
 /// The kernel's end of the channels.
@@ -114,7 +115,11 @@ pub struct EdgeEvents {
     login: Receiver<LoginEvent>,
     actions: Receiver<Acted>,
     cookies: cookies::Wanted,
+    bell: Bell,
 }
+
+/// Rung by the edge when it queues something, for a reader that does not tick.
+type Bell = Arc<Notify>;
 
 /// Makes both ends. `status_wait` is how long the edge waits for decisions.
 #[must_use]
@@ -129,6 +134,7 @@ pub fn edge_channel(
     let (actions_tx, actions_rx) =
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
     let cookies = cookies::Wanted::default();
+    let bell = Bell::default();
     (
         EdgeLink {
             presence: presence_tx,
@@ -137,6 +143,7 @@ pub fn edge_channel(
             actions: actions_tx,
             status_wait,
             cookies: Arc::clone(&cookies),
+            bell: Arc::clone(&bell),
         },
         EdgeEvents {
             presence: presence_rx,
@@ -144,6 +151,7 @@ pub fn edge_channel(
             login: login_rx,
             actions: actions_rx,
             cookies,
+            bell,
         },
     )
 }
@@ -184,6 +192,7 @@ impl EdgeLink {
         if let Err(TrySendError::Full(_)) = self.actions.try_send(acted) {
             tracing::warn!("the client action queue is full; an action was dropped");
         }
+        self.bell.notify_one();
     }
 
     /// Tells the kernel that a player's client changed.
@@ -200,6 +209,7 @@ impl EdgeLink {
         if let Err(TrySendError::Full(_)) = self.presence.try_send(event) {
             tracing::error!("the kernel did not take a player event; the player list may be wrong");
         }
+        self.bell.notify_one();
     }
 
     /// Raises the status event and waits for the decisions. Returns no
@@ -214,6 +224,7 @@ impl EdgeLink {
             }
             Err(TrySendError::Disconnected(_)) => return StatusDecision::default(),
         }
+        self.bell.notify_one();
         match tokio::time::timeout(self.status_wait, answer).await {
             Ok(Ok(decision)) => decision,
             Ok(Err(_)) | Err(_) => StatusDecision::default(),

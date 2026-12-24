@@ -8,6 +8,7 @@ use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::Push;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::drops::size_of;
 use crate::kernel::entities::Entity;
 use crate::kernel::tick::State;
 
@@ -163,7 +164,7 @@ impl Mover<'_> {
 
 /// The box of a loose item or orb.
 fn body_of(e: &Entity) -> Aabb {
-    let size = e.loose.as_ref().map_or(0.0, |l| l.size());
+    let size = e.loose.as_ref().map_or(0.0, size_of);
     Aabb::of_entity(e.position, size, size)
 }
 

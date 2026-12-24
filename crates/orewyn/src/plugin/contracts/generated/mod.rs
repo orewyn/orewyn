@@ -13,6 +13,8 @@ pub mod host_clients_read;
 pub mod host_database_query;
 pub mod host_dialogs_write;
 pub mod host_display_write;
+pub mod host_entities_read;
+pub mod host_entities_write;
 pub mod host_http_serve;
 pub mod host_images_render;
 pub mod host_instance_read;
@@ -22,6 +24,7 @@ pub mod host_log_log;
 pub mod host_loot_tables;
 pub mod host_menus_write;
 pub mod host_npcs_write;
+pub mod host_paths_query;
 pub mod host_players_message;
 pub mod host_registry_read;
 pub mod host_scope_region_hooks;
@@ -51,6 +54,8 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_database_query::INFO,
     host_dialogs_write::INFO,
     host_display_write::INFO,
+    host_entities_read::INFO,
+    host_entities_write::INFO,
     host_http_serve::INFO,
     host_images_render::INFO,
     host_instance_read::INFO,
@@ -60,6 +65,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_loot_tables::INFO,
     host_menus_write::INFO,
     host_npcs_write::INFO,
+    host_paths_query::INFO,
     host_players_message::INFO,
     host_registry_read::INFO,
     host_scope_region_hooks::INFO,
@@ -100,6 +106,8 @@ pub fn provide_dynamic(
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),
         "host:dialogs/write" => host_dialogs_write::provide_dynamic(reg, plugin, provider),
         "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
+        "host:entities/read" => host_entities_read::provide_dynamic(reg, plugin, provider),
+        "host:entities/write" => host_entities_write::provide_dynamic(reg, plugin, provider),
         "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),
         "host:instance/read" => host_instance_read::provide_dynamic(reg, plugin, provider),
@@ -109,6 +117,7 @@ pub fn provide_dynamic(
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
+        "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
         "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {

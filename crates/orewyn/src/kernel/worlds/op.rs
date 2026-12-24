@@ -28,6 +28,13 @@ pub struct Fetch {
 /// plugin calls of a tick, in the order asked.
 #[derive(Debug)]
 pub enum Op {
+    /// A change of an entity that a plugin spawns, from `host:entities/write`.
+    PluginEntity {
+        /// Which.
+        key: super::EntityKey,
+        /// What happens to it.
+        change: super::EntityChange,
+    },
     /// A new temporary world.
     Create {
         /// Its ID.

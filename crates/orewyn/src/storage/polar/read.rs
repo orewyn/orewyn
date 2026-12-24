@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use crate::protocol::{Nbt, NbtCompound, encode_to_vec, read_varint, take};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec, read_varint, take};
 use orewyn_shared::world::{
     BlockEntity, Chunk, ChunkPos, ChunkSection, Dimension, Formats, Status, Strategy,
 };

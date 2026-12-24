@@ -81,6 +81,8 @@ pub(crate) struct State {
     pub player_settings: crate::kernel::PlayerSettings,
     /// The moves of each player in this tick.
     pub moves: crate::kernel::movement::Moves,
+    /// What each player has done, counted.
+    pub statistics: BTreeMap<EntityId, crate::model::statistics::Statistics>,
     /// The pose of each player.
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
@@ -93,10 +95,14 @@ pub(crate) struct State {
     pub actions: crate::kernel::actions::Actions,
     /// What players hold and dig, and the blocks that changed in this tick.
     pub blocks: crate::kernel::blocks::Blocks,
+    /// Who fights whom: health, cooldowns and the hits that wait.
+    pub melee: crate::kernel::melee::Melee,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
+    /// The path searches of `host:paths`.
+    pub paths: crate::kernel::paths::Paths,
     pub trap_totals: BTreeMap<PluginId, u32>,
     pub tick: u64,
     pub cfg: KernelConfig,
@@ -187,13 +193,18 @@ impl State {
         }
         self.stream_chunks(&changed);
         self.tick_portals();
+        self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();
         self.tick_drops();
+        self.count_time();
+        self.tick_contacts();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.publish_entities();
         self.flush_blocks();
+        self.tick_paths();
         self.track_entities();
         self.autosave_players();
         self.periodic_saves();

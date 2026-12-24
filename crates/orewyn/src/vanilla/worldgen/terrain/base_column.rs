@@ -16,6 +16,9 @@ impl TerrainGenerator {
     /// surface rules or structures.
     #[must_use]
     pub fn base_column(&self, x: i32, z: i32) -> NoiseColumn {
+        if let Some(layers) = &self.layers {
+            return layers.column(self.stem.dimension);
+        }
         let anchors = self.anchors();
         let volume = Volume::new([1, java::index(anchors.height), 1], [x, anchors.min_y, z]);
         let aquifer = self.aquifer(&volume);

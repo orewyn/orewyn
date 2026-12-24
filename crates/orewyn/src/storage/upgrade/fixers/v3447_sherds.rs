@@ -1,6 +1,6 @@
 //! 1.20: pottery shards are renamed to sherds.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::rename;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

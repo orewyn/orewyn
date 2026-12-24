@@ -65,6 +65,8 @@ impl Table {
             Prop::Open => i.open,
             Prop::Extended => i.extended,
             Prop::Short => i.short,
+            Prop::Attached => i.attached,
+            Prop::Disarmed => i.disarmed,
             _ => i.locked,
         };
         self.with(id, u8::from(now), prop, u8::from(value))
@@ -134,6 +136,8 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         extended: false,
         sticky: false,
         short: false,
+        attached: false,
+        disarmed: false,
         sides: [Side::None; 4],
     }
 }
@@ -156,6 +160,8 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "lit" => i.lit = on,
             "open" => i.open = on,
             "locked" => i.locked = on,
+            "attached" => i.attached = on,
+            "disarmed" => i.disarmed = on,
             "mode" => i.subtract = value == "subtract",
             "extended" => i.extended = on,
             "type" => i.sticky = value == "sticky",
@@ -165,7 +171,7 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
                 if let Some(slot) = dir.and_then(|d| i.sides.get_mut(d)) {
                     *slot = match value {
                         "up" => Side::Up,
-                        "side" => Side::Flat,
+                        "side" | "true" => Side::Flat,
                         _ => Side::None,
                     };
                 }
@@ -205,6 +211,9 @@ fn kind_of(name: &str) -> Kind {
         "moving_piston" => Kind::MovingPiston,
         "slime_block" => Kind::Slime,
         "honey_block" => Kind::Honey,
+        "tripwire" => Kind::Tripwire,
+        "tripwire_hook" => Kind::TripwireHook,
+        "target" => Kind::Target,
         "light_weighted_pressure_plate" => Kind::WeightedPlate { max: 15 },
         "heavy_weighted_pressure_plate" => Kind::WeightedPlate { max: 150 },
         _ if n.ends_with("_button") => Kind::Button {

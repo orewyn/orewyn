@@ -37,11 +37,11 @@ BrushableBlock BrushableBlock 0.5.2 brushing
 BubbleColumnBlock BubbleColumnBlock
 BuddingAmethystBlock plain
 BushBlock plain
-ButtonBlock FaceAttachedHorizontalDirectionalBlock 0.4.0 redstone signals
+ButtonBlock FaceAttachedHorizontalDirectionalBlock
 CactusBlock plain
 CactusFlowerBlock plain
 CakeBlock plain 0.5.2 its own shapes and uses
-CalibratedSculkSensorBlock plain 0.4.0 redstone signals
+CalibratedSculkSensorBlock plain 0.4.0 redstone output, with vibrations
 CampfireBlock CampfireBlock 0.5.2 its own shapes and uses
 CandleBlock AbstractCandleBlock
 CandleCakeBlock AbstractCandleBlock 0.5.2 its own shapes and uses
@@ -61,7 +61,7 @@ ChorusPlantBlock plain 0.5.2 its own shapes and uses
 CocoaBlock CocoaBlock
 ColoredFallingBlock FallingBlock
 CommandBlock plain 0.5.2 its own shapes and uses
-ComparatorBlock DiodeBlock 0.4.0 redstone signals
+ComparatorBlock DiodeBlock
 ComposterBlock plain 0.5.2 its own shapes and uses
 ConcretePowderBlock ConcretePowderBlock
 ConduitBlock plain 0.5.2 its own shapes and uses
@@ -135,7 +135,7 @@ LayeredCauldronBlock plain 0.5.2 its own shapes and uses
 LeafLitterBlock plain 0.5.2 its own shapes and uses
 LeavesBlock LeavesBlock
 LecternBlock plain 0.5.2 opening
-LeverBlock FaceAttachedHorizontalDirectionalBlock 0.4.0 redstone signals
+LeverBlock FaceAttachedHorizontalDirectionalBlock
 LightBlock plain
 LightningRodBlock RodBlock 0.4.0 redstone signals
 LilyPadBlock plain 0.5.2 its own shapes and uses
@@ -171,17 +171,17 @@ PointedDripstoneBlock plain 0.5.2 its own shapes and uses
 PotatoBlock CropBlock
 PotentSulfurBlock plain 0.5.2 its own shapes and uses
 PowderSnowBlock plain 0.2.3 flowing
-PoweredBlock plain 0.4.0 redstone signals
+PoweredBlock plain
 PoweredRailBlock BaseRailBlock 0.4.1 moving and powered parts
-PressurePlateBlock BasePressurePlateBlock 0.4.0 redstone signals
+PressurePlateBlock BasePressurePlateBlock
 PumpkinBlock plain
 RailBlock BaseRailBlock 0.4.1 moving and powered parts
 RedStoneOreBlock plain 0.4.0 redstone signals
-RedstoneLampBlock plain 0.4.0 redstone signals
-RedstoneTorchBlock BaseTorchBlock 0.4.0 redstone signals
-RedstoneWallTorchBlock BaseTorchBlock 0.4.0 redstone signals
-RedstoneWireBlock plain 0.4.0 redstone signals
-RepeaterBlock DiodeBlock 0.4.0 redstone signals
+RedstoneLampBlock plain
+RedstoneTorchBlock BaseTorchBlock
+RedstoneWallTorchBlock BaseTorchBlock
+RedstoneWireBlock plain
+RepeaterBlock DiodeBlock
 RespawnAnchorBlock plain 0.5.2 its own shapes and uses
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
@@ -190,8 +190,8 @@ SaplingBlock plain
 ScaffoldingBlock ScaffoldingBlock 0.5.2 extending it by placing against it
 SculkBlock plain 0.3.1 spreading when a mob dies
 SculkCatalystBlock plain 0.3.1 spreading when a mob dies
-SculkSensorBlock plain 0.4.0 redstone signals
-SculkShriekerBlock plain 0.4.0 redstone signals
+SculkSensorBlock plain 0.4.0 redstone output, with vibrations
+SculkShriekerBlock plain 0.4.0 redstone output, with vibrations
 SculkVeinBlock MultifaceBlock 0.5.2 its own shapes and uses
 SeaPickleBlock SeaPickleBlock
 SeagrassBlock plain
@@ -229,7 +229,7 @@ TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
-TargetBlock plain 0.4.0 redstone signals
+TargetBlock plain 0.4.0 the signal of a hit
 TestBlock plain 0.5.2 its own shapes and uses
 TestInstanceBlock plain 0.5.2 its own shapes and uses
 TintedGlassBlock plain
@@ -241,8 +241,8 @@ TransparentBlock plain
 TrapDoorBlock TrapDoorBlock
 TrappedChestBlock ChestBlock
 TrialSpawnerBlock plain 0.5.2 its own shapes and uses
-TripWireBlock plain 0.4.0 redstone signals
-TripWireHookBlock plain 0.4.0 redstone signals
+TripWireBlock plain
+TripWireHookBlock TripWireHookBlock
 TurtleEggBlock TurtleEggBlock 0.3.3 hatching into turtles
 TwistingVinesBlock GrowingPlantBlock
 TwistingVinesPlantBlock GrowingPlantBlock
@@ -272,7 +272,7 @@ WeatheringLightningRodBlock RodBlock 0.4.0 redstone signals
 WebBlock plain
 WeepingVinesBlock GrowingPlantBlock
 WeepingVinesPlantBlock GrowingPlantBlock
-WeightedPressurePlateBlock BasePressurePlateBlock 0.4.0 redstone signals
+WeightedPressurePlateBlock BasePressurePlateBlock
 WetSpongeBlock plain
 WitherRoseBlock plain
 WitherSkullBlock AbstractSkullBlock

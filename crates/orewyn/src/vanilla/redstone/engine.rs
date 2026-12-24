@@ -2,8 +2,9 @@
 
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
-use crate::vanilla::redstone::state::{Kind, Table};
-use crate::vanilla::redstone::{BlockId, Direction, Host};
+use crate::vanilla::redstone::blocks::tripwire::Change;
+use crate::vanilla::redstone::state::{Kind, Prop, Table};
+use crate::vanilla::redstone::{BlockId, Direction, Flags, Host};
 
 /// The redstone engine of one block registry. It holds only tables, so it is shared and every
 /// hook takes `&self`; a hook may run inside another one, as in vanilla.
@@ -62,10 +63,10 @@ impl Redstone {
                 let cross = self.cross(state);
                 self.connection_state(h, cross, pos)
             }
+            Kind::Tripwire => self.tripwire_placement(h, pos, state),
             Kind::Repeater => {
                 let locked = self.is_locked(h, pos, &i);
-                self.table
-                    .with_bool(state, crate::vanilla::redstone::state::Prop::Locked, locked)
+                self.table.with_bool(state, Prop::Locked, locked)
             }
             _ => state,
         }
@@ -77,7 +78,12 @@ impl Redstone {
         let i = self.table.info(state);
         if matches!(i.kind, Kind::Piston { .. }) {
             self.check_piston(h, pos);
-        } else if i.is_diode() && self.should_turn_on(h, pos, &i) {
+            return;
+        }
+        if i.kind == Kind::TripwireHook {
+            self.calculate_line(h, pos, state, Change::Placed);
+        }
+        if i.is_diode() && self.should_turn_on(h, pos, &i) {
             h.schedule_tick(
                 pos,
                 i.block,
@@ -100,6 +106,8 @@ impl Redstone {
             Kind::Piston { .. } if !same_block && h.moving(pos).is_none() => {
                 self.check_piston(h, pos);
             }
+            Kind::Tripwire if !same_block => self.update_line(h, pos, state),
+            Kind::Target if !same_block => self.target_placed(h, pos, state),
             _ => {}
         }
     }
@@ -124,6 +132,11 @@ impl Redstone {
             Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
                 Self::notify_plate(h, pos, i.block);
             }
+            Kind::Tripwire => {
+                let cut = self.table.with_bool(old, Prop::Powered, true);
+                self.update_line(h, pos, cut);
+            }
+            Kind::TripwireHook => self.hook_removed(h, pos, old),
             _ => {}
         }
     }
@@ -156,6 +169,9 @@ impl Redstone {
             Kind::Button { .. } => self.button_tick(h, pos, state),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_tick(h, pos, state),
             Kind::Lamp => self.lamp_tick(h, pos, state),
+            Kind::Tripwire => self.tripwire_tick(h, pos),
+            Kind::TripwireHook => self.calculate_line(h, pos, state, Change::Ticked),
+            Kind::Target => self.target_tick(h, pos, state),
             _ => {}
         }
     }
@@ -168,6 +184,7 @@ impl Redstone {
         match i.kind {
             Kind::Wire => self.wire_shape(h, pos, state, dir),
             Kind::PistonHead => self.head_shape(h, pos, state, dir),
+            Kind::Tripwire => self.tripwire_shape(h, pos, state, dir),
             _ if Self::lost_support(h, pos, &i, dir) => self.air,
             Kind::Repeater => self.repeater_shape(h, pos, state, dir),
             Kind::Door { .. } => self.door_shape(h, pos, state, dir),
@@ -201,12 +218,32 @@ impl Redstone {
         }
     }
 
-    /// `entityInside`: an entity touches the plate or button at `pos`.
+    /// Whether entities that touch a block of the state matter to it.
+    #[must_use]
+    pub fn touches(&self, state: u32) -> bool {
+        matches!(
+            self.table.info(state).kind,
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire
+        )
+    }
+
+    /// Shears are about to break the block at `pos` (`playerWillDestroy`): a tripwire is
+    /// disarmed first, so that its hooks let go without a signal.
+    pub fn sheared<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        if self.table.info(state).kind == Kind::Tripwire {
+            let disarmed = self.table.with_bool(state, Prop::Disarmed, true);
+            h.set_state(pos, disarmed, Flags::SHAPES);
+        }
+    }
+
+    /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.
     pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         match self.table.info(state).kind {
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
             Kind::Button { .. } => self.button_entered(h, pos, state),
+            Kind::Tripwire => self.tripwire_entered(h, pos, state),
             _ => {}
         }
     }

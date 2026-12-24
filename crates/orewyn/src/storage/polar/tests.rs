@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
-use crate::protocol::{Decode as _, Nbt, NbtCompound, encode_to_vec, write_str, write_varint};
+use crate::wire::{Decode as _, Nbt, NbtCompound, encode_to_vec, write_str, write_varint};
 use orewyn_shared::world::{
     BlockEntity, BlockPos, ChunkPos, Dimension, Formats, SectionLight, Status, Strategy,
 };
@@ -32,7 +32,7 @@ impl WorldUpgrader for Rename {
             match n {
                 Nbt::String(s) if s == "minecraft:stone" => Nbt::String("minecraft:dirt".into()),
                 Nbt::List(l) => Nbt::List(
-                    crate::protocol::NbtList::new(l.items().iter().map(walk).collect()).unwrap(),
+                    crate::wire::NbtList::new(l.items().iter().map(walk).collect()).unwrap(),
                 ),
                 Nbt::Compound(c) => {
                     let mut out = NbtCompound::new();

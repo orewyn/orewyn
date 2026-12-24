@@ -6,6 +6,7 @@ mod column;
 mod column_tests;
 mod end;
 mod filter;
+mod fixed;
 mod parameters;
 mod provider;
 mod report;
@@ -26,6 +27,7 @@ pub use end::{
     THE_END,
 };
 pub use filter::BiomeFilter;
+pub use fixed::FixedBiome;
 pub use parameters::{Parameter, ParameterPoint, TargetPoint, quantize};
 pub use provider::{BiomeContext, BiomeProvider, BiomeSourceFactory, MultiNoise};
 pub use search::SearchMemory;

@@ -1,7 +1,7 @@
 //! 1.21.2: attribute ids lose their `generic.`, `horse.`, `player.` and `zombie.`
 //! prefixes.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     ensure_namespaced, rename_key, str_at, text_tag,

@@ -1,6 +1,6 @@
 //! Explorer maps become their own items, and `map_color` goes.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{
     compound_at, ensure_namespaced, str_at, text_tag,

@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use orewyn_shared::world::Preset;
+
 use super::decorate::Decorator;
 use super::library::Library;
 use super::promote::promote;
@@ -63,13 +65,26 @@ impl FeatureWorld {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
+        Self::for_preset(vanilla_dir, stem, seed, &Preset::Normal)
+    }
+
+    /// [`Self::for_stem`] under a world preset.
+    ///
+    /// # Errors
+    /// When the data is missing or malformed.
+    pub fn for_preset(
+        vanilla_dir: &Path,
+        stem: Stem,
+        seed: i64,
+        preset: &Preset,
+    ) -> Result<Self, DataError> {
         let lib = library_of(vanilla_dir)?;
         let shared = Arc::clone(&lib.shared);
-        let terrain = TerrainGenerator::for_stem(vanilla_dir, stem, seed)?;
+        let terrain = TerrainGenerator::for_preset(vanilla_dir, stem, seed, preset)?;
         let mut region = Region::new(shared, seed, stem.dimension, terrain.anchors());
         region.set_level_random(terrain.random_factory(LEVEL_RANDOM));
         Ok(Self {
-            decorator: Decorator::new(terrain.possible_biomes(), lib, seed)?,
+            decorator: Decorator::for_world(terrain.possible_biomes(), lib, seed, terrain.flat())?,
             region,
             terrain,
             biomes: BTreeMap::new(),

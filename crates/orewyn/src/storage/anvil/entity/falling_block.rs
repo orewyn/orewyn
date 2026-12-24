@@ -1,6 +1,6 @@
 //! Falling blocks.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 nbt_fields! {
     /// A falling block.

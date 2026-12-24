@@ -1,7 +1,7 @@
 //! The block data that a command writes, from its text to a block entity
 //! ([ADR 0694](../../../../docs/adr/0694-block-data-in-setblock-and-fill.md)).
 
-use crate::protocol::{Decode, Encode, Nbt, NbtCompound, snbt};
+use crate::wire::{Decode, Encode, Nbt, NbtCompound, snbt};
 
 /// The longest text that is read: vanilla's memory budget for NBT from the network.
 const MAX_TEXT: usize = 2 * 1024 * 1024;

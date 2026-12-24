@@ -106,7 +106,7 @@ impl Sounds {
         let [on, off, _] = *self.toggles.get(name)?;
         let (volume, pitch) = match class {
             Class::Lever => (0.3, exactly(if open { 0.6 } else { 0.5 })),
-            Class::Button => (1.0, exactly(1.0)),
+            Class::Button | Class::Plate => (1.0, exactly(1.0)),
             Class::Door => (1.0, WOBBLY),
             Class::Container => (0.5, WOBBLY),
         };
@@ -124,6 +124,7 @@ enum Class {
     Door,
     Button,
     Lever,
+    Plate,
     Container,
 }
 
@@ -136,9 +137,36 @@ fn switch(w: &World<'_>, state: State) -> Option<(&'static str, Class)> {
         Some(("powered", Class::Button))
     } else if is("LeverBlock") {
         Some(("powered", Class::Lever))
+    } else if is("PressurePlateBlock") {
+        Some(("powered", Class::Plate))
+    } else if is("WeightedPressurePlateBlock") {
+        Some(("power", Class::Plate))
     } else {
         None
     }
+}
+
+/// The sound of a tripwire hook that a change of its line makes (`emitState`).
+///
+/// `ponytail:` the pitch of a detaching line is spread evenly over vanilla's range, not as
+/// vanilla's division spreads it, and a hook that breaks is silent. Upgrade path: a pitch of
+/// its own in `Vary`, and sounds that the block gives itself instead of its state change.
+fn hook(w: &World<'_>, sounds: &Sounds, old: State, new: State) -> Option<Sound> {
+    let is = |state, property| w.prop(state, property) == "true";
+    let (powered, was_powered) = (is(new, "powered"), is(old, "powered"));
+    let (attached, was_attached) = (is(new, "attached"), is(old, "attached"));
+    let (event, pitch) = if powered && !was_powered {
+        ("click_on", exactly(0.6))
+    } else if was_powered && !powered {
+        ("click_off", exactly(0.5))
+    } else if attached && !was_attached {
+        ("attach", exactly(0.7))
+    } else if was_attached && !attached {
+        ("detach", (1.09, Vary::Up(0.24)))
+    } else {
+        return None;
+    };
+    sounds.named(&format!("block.tripwire.{event}"), 0.4, pitch)
 }
 
 fn lava(w: &World<'_>, state: State) -> bool {
@@ -172,9 +200,13 @@ pub(crate) fn change_effect(
     if !w.same_block(old, new) {
         return None;
     }
+    if w.is(new, "TripWireHookBlock") {
+        return hook(w, sounds, old, new).map(Effect::Sound);
+    }
     let (property, class) = switch(w, new)?;
-    let on = w.prop(new, property) == "true";
-    if on == (w.prop(old, property) == "true") {
+    let is_on = |s| !matches!(w.prop(s, property), "false" | "0");
+    let on = is_on(new);
+    if on == is_on(old) {
         return None;
     }
     sounds.toggle(w.name(new), class, on).map(Effect::Sound)

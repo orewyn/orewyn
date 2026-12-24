@@ -183,6 +183,19 @@ impl LiveBlocks for RedstoneLive {
         self.engine.tick_moving(&mut self.host(level), block_pos(pos));
     }
 
+    fn touches(&self, state: u32) -> bool {
+        self.engine.touches(state)
+    }
+
+    fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine
+            .entity_inside(&mut self.host(level), block_pos(pos));
+    }
+
+    fn sheared(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.sheared(&mut self.host(level), block_pos(pos));
+    }
+
     fn gives_output(&self, state: u32) -> bool {
         self.analog(state).has()
     }

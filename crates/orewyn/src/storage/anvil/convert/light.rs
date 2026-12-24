@@ -1,6 +1,6 @@
 //! Section light as chunk NBT stores it: two 2048 byte arrays.
 
-use crate::protocol::Nbt;
+use crate::wire::Nbt;
 use orewyn_shared::world::{LIGHT_BYTES, SectionLight};
 
 /// Reads a light array. `lit` says whether the chunk's light is on: a missing array of a lit

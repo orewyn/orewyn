@@ -1,6 +1,6 @@
 //! 1.20.5: the `scute` item is renamed to `turtle_scute`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::rename;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

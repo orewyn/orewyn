@@ -1,7 +1,7 @@
 //! Values inside a byte length: tagged union bodies and length-prefixed values.
 
-use crate::protocol::codec::{Decode, Encode, decode_exact, read_len, take, write_len};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::{Decode, Encode, decode_exact, read_len, take, write_len};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 /// A tagged union whose tag and body can be written apart. The generator
 /// implements it for every union in the schema.

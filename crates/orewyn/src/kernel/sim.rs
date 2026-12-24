@@ -1,6 +1,7 @@
 //! One world whose blocks tick on demand, with no players, clients or plugins: for the tests
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
+use crate::kernel::blocks::live::Toucher;
 use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;
@@ -35,6 +36,7 @@ impl Sim {
             world: "sim".to_owned(),
             seed: 0,
             structures: false,
+            preset: orewyn_shared::world::Preset::Normal,
         };
         let chunks = WorldChunks::new(ctx, providers, settings);
         let mut sim = Self {
@@ -98,14 +100,21 @@ impl Sim {
         });
     }
 
-    /// Lets `count` living entities stand on the block at `pos`, which touch it from the next
-    /// tick on.
+    /// Lets `count` living entities as large as the block stand in it at `pos`, which touch it
+    /// from the next tick on.
     pub fn stand(&mut self, pos: Pos, count: u32) {
         if count == 0 {
-            self.chunks.live.standing.remove(&pos);
-        } else {
-            self.chunks.live.standing.insert(pos, count);
+            self.chunks.live.touching.remove(&pos);
+            return;
         }
+        let min = pos.map(f64::from);
+        let toucher = Toucher {
+            min,
+            max: min.map(|v| v + 1.0),
+            living: true,
+        };
+        let count = usize::try_from(count).unwrap_or(usize::MAX);
+        self.chunks.live.touching.insert(pos, vec![toucher; count]);
     }
 
     /// The output that the comparator at `pos` stores.
@@ -138,6 +147,7 @@ impl Sim {
             deferred: &mut deferred,
         }
         .step(&self.active, 0);
+        Editor::new(&mut self.chunks, &mut self.changed).entities_inside();
         self.changed = Changed::default();
     }
 }

@@ -1,7 +1,7 @@
 //! 1.21.5: `hoverEvent` and `clickEvent` become `hover_event` and `click_event`, with
 //! one set of fields for each action.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text;
 use crate::storage::upgrade::block_entities::util::{int_at, rename_key, str_at, text_tag};

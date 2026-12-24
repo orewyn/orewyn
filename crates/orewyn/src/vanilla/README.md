@@ -254,7 +254,7 @@ Depends on `orewyn::vanilla::worldgen` only. Must not depend on the protocol, th
 
 ## `progress`
 
-Purpose: advancements and statistics. The catalogue of advancements, one player's progress, the triggers that grant criteria, the statistic counters, and vanilla's per-player JSON files. It has no threads and no clock, and it knows no Java packet types.
+Purpose: advancements. The catalogue of advancements, one player's progress, the triggers that grant criteria, and vanilla's advancement file of a player. It has no threads and no clock, and it knows no Java packet types.
 
 Public API:
 
@@ -262,7 +262,6 @@ Public API:
 - `Progress`: `handle` a `TriggerEvent`, `grant`, `revoke`, `grant_all`, `revoke_all`, `take_update`, `from_json`, `to_json`.
 - `Trigger` (one for each vanilla trigger type), `TriggerEvent`, `Fact`.
 - `predicate`: the compiled conditions, `Verdict` and the `External` seam for loot conditions.
-- `Stats`, `StatType`.
 - `Id`, `Tags`, `Timestamp`, `DATA_VERSION`, `Error`.
 
 ```rust,ignore

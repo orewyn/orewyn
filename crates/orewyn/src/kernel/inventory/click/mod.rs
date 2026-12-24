@@ -5,7 +5,7 @@
 //! makes an item: every click moves stacks, except a craft, which the recipe book pays for,
 //! and the middle button in creative mode.
 
-use crate::model::item::{ClickMode, Equip, ItemStack, Made, Recipes, SlotClick};
+use crate::model::item::{ClickMode, Equip, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
 
 mod buttons;
 mod craft;
@@ -36,6 +36,28 @@ pub(crate) enum Rule {
     /// Only the items with these names, without `minecraft:`.
     Only(&'static [&'static str]),
 }
+
+/// The items that the first slot of a cartography table takes: vanilla's `#clonable_maps`, the
+/// items that carry a map. The kernel reads no component, so it cannot ask for `map_id`.
+pub(crate) const CHART_MAPS: [&str; 17] = [
+    "filled_map",
+    "ocean_monument_map",
+    "woodland_mansion_map",
+    "buried_trial_chambers_map",
+    "jungle_pyramid_map",
+    "swamp_hut_map",
+    "desert_village_map",
+    "plains_village_map",
+    "savanna_village_map",
+    "snowy_village_map",
+    "taiga_village_map",
+    "buried_treasure_map",
+    "buried_ancient_city_map",
+    "buried_mineshaft_map",
+    "desert_pyramid_map",
+    "abandoned_camp_map",
+    "warm_ocean_ruins_map",
+];
 
 /// Whether the item is one of `names`, without `minecraft:`.
 pub(crate) fn is_one_of(stack: &ItemStack, names: &[&str]) -> bool {
@@ -127,6 +149,10 @@ pub(crate) struct Board<'a> {
     pub creative: bool,
     pub recipes: &'a Recipes,
     pub items: &'a crate::model::item::ItemTable,
+    /// The maps of the save; `None` where none are kept.
+    pub maps: Option<&'a dyn Maps>,
+    /// The new maps of what the click took.
+    pub charted: Vec<NewMap>,
     /// What a craft left that has no slot; the caller puts it in the inventory.
     pub spill: Vec<ItemStack>,
     /// What the click threw out of the screen, into the world.
@@ -135,6 +161,8 @@ pub(crate) struct Board<'a> {
     pub made: Option<Made>,
     /// What the click took from the output.
     pub taken: Option<ItemStack>,
+    /// How many items the click took out of an output, over every craft.
+    pub crafted: u32,
     /// The slots that the click's drag filled.
     pub dragged: Vec<usize>,
 }

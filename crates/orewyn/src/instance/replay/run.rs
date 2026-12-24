@@ -80,11 +80,11 @@ fn differences(
     packages: &std::collections::BTreeMap<String, u64>,
 ) -> Vec<String> {
     let mut out = Vec::new();
-    if header.protocol != crate::edge::PROTOCOL_VERSION {
+    if header.protocol != crate::version::PROTOCOL_VERSION {
         out.push(format!(
             "protocol version: recorded {}, this build {}",
             header.protocol,
-            crate::edge::PROTOCOL_VERSION
+            crate::version::PROTOCOL_VERSION
         ));
     }
     let now = config_digests(config);
@@ -136,6 +136,7 @@ fn start(
     let mut players = crate::instance::player_store::settings(config, chunked.physics, &items)
         .map_err(ReplayRunError::Data)?;
     players.store = players.store.map(super::detached::players);
+    players.maps = players.maps.map(super::detached::maps);
     let facts = crate::instance::facts::facts(&config.data_dir, &players.items);
     let headless = Host::headless(
         &config.plugins,
@@ -177,6 +178,7 @@ fn start(
             generators: chunked.generators.into_values().collect(),
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
+            path_report: crate::instance::vanilla::path_report(&config.data_dir),
             facts: Some(facts),
         },
         full,

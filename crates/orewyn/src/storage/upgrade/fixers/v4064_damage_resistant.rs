@@ -1,6 +1,6 @@
 //! 1.21.2: `minecraft:fire_resistant` becomes `minecraft:damage_resistant`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{compound, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

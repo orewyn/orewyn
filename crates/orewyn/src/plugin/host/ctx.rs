@@ -11,6 +11,8 @@ pub struct Caller {
     pub world: Option<String>,
     /// The region key of the copy; 0 below region scope.
     pub region: u64,
+    /// The row size of each component that the plugin's manifest defines.
+    pub components: std::collections::BTreeMap<String, usize>,
 }
 
 /// The store data of one plugin copy.

@@ -3,8 +3,7 @@
 use std::fmt;
 use std::ops::Deref;
 
-use crate::protocol::codec::{Decode, Encode, read_len, take, write_len};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::{Decode, DecodeResult, Encode, read_str, write_str};
 
 use super::BoundsError;
 
@@ -90,30 +89,6 @@ impl<const MAX: usize> TryFrom<String> for BoundedString<MAX> {
     fn try_from(s: String) -> Result<Self, BoundsError> {
         Self::new(s)
     }
-}
-
-/// Writes a string with a VarInt byte-length prefix.
-pub fn write_str(out: &mut Vec<u8>, s: &str) {
-    write_len(out, s.len());
-    out.extend_from_slice(s.as_bytes());
-}
-
-/// Reads a string of at most `max` UTF-16 code units.
-///
-/// # Errors
-///
-/// Fails if the byte length is over `3 * max`, the bytes are not UTF-8, or
-/// the string has more than `max` UTF-16 code units.
-pub fn read_str(input: &mut &[u8], max: usize) -> DecodeResult<String> {
-    let len = read_len(input, max.saturating_mul(3), 1, "string bytes")?;
-    let bytes = take(input, len)?;
-    let s = std::str::from_utf8(bytes)
-        .map_err(|_| DecodeError::new(crate::protocol::error::DecodeErrorKind::InvalidUtf8))?;
-    let units = s.encode_utf16().count();
-    if units > max {
-        return Err(DecodeError::too_long("string", units, max));
-    }
-    Ok(s.to_owned())
 }
 
 impl<const MAX: usize> Encode for BoundedString<MAX> {

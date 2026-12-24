@@ -26,6 +26,7 @@ mod client;
 mod command;
 mod containers;
 pub(crate) mod convert;
+mod damage;
 mod decisions;
 mod dialog;
 mod interaction;
@@ -49,6 +50,7 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
+pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use interaction::{
@@ -64,7 +66,7 @@ pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
-pub use world_events::{WorldEvent, WorldEventKind};
+pub use world_events::{EventEntity, WorldEvent, WorldEventKind};
 
 /// A decision on one field of one event.
 #[derive(Debug, Clone, PartialEq)]

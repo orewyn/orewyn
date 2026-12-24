@@ -15,7 +15,7 @@ pub use identifier::Identifier;
 pub use lp_vec3::LpVec3;
 pub use move_delta::{Delta, DeltaStep, MoveDelta, Movement};
 pub use position::{Angle, Position};
-pub use string::{BoundedString, read_str, write_str};
+pub use string::BoundedString;
 pub use vec::PrefixedVec;
 
 /// The default element limit of a prefixed array without an explicit maximum.

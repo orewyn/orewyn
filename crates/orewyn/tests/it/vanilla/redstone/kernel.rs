@@ -177,10 +177,6 @@ impl Rig for Kernel<'_> {
     }
 }
 
-/// Cases that need entities: pressure plates come with the inputs of milestone 0.4.0, and
-/// primed TNT with the explosions of 0.3.
-const LATER: [&str; 1] = ["pressure_plates.json"];
-
 #[test]
 fn a_running_world_matches_vanilla_on_every_tick() {
     let vanilla = Vanilla::load();
@@ -194,9 +190,6 @@ fn a_running_world_matches_vanilla_on_every_tick() {
         .iter()
         .filter_map(|path| {
             let name = path.file_name().unwrap().to_str().unwrap();
-            if LATER.contains(&name) {
-                return None;
-            }
             let case = read(path);
             let recording = read(&root.join("recordings").join(name));
             let mut rig = Kernel {

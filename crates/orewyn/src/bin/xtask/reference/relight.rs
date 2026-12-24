@@ -10,8 +10,8 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
-use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{Compression, Regions, WorldFolder};
+use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use serde_json::Value;
 
 use super::dimension::Dimension;

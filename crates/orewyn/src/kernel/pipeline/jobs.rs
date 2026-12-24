@@ -72,6 +72,7 @@ impl State {
                 handles: &self.handles,
                 members: &self.members,
                 parts: &self.parts,
+                entities: &self.entities,
                 tick: self.tick,
             };
             let results = self.pool.map_paced(&mut self.pace, &mut units, |lane| {
@@ -133,32 +134,47 @@ struct View<'a> {
     handles: &'a crate::kernel::handles::SharedHandles,
     members: &'a BTreeMap<EntityId, String>,
     parts: &'a crate::kernel::partition::Partitions,
+    entities: &'a crate::kernel::entities::Entities,
     tick: u64,
 }
 
 impl View<'_> {
+    /// Whether the copy of a world and region sees an entity in its queries.
+    fn sees(
+        &self,
+        entity: EntityId,
+        world: Option<&str>,
+        region: Option<crate::model::RegionKey>,
+        select: &crate::plugin::WorldSelect,
+    ) -> bool {
+        let player = self.members.get(&entity);
+        let other = self.entities.all.get(&entity);
+        let Some(w) = player.or_else(|| other.map(|o| &o.world)) else {
+            return world.is_none() && matches!(select, crate::plugin::WorldSelect::All);
+        };
+        let Some(own) = world else {
+            return select.selects(w);
+        };
+        let region_of = || match other {
+            Some(o) => {
+                #[allow(clippy::cast_possible_truncation, reason = "a position is in range")]
+                let [x, z] = [o.position[0], o.position[2]].map(|v| v.floor() as i32);
+                self.parts.region_at(w, x, z)
+            }
+            None => self
+                .parts
+                .region_of(entity)
+                .filter(|(pw, _)| pw == w)
+                .map(|(_, k)| *k),
+        };
+        own == w && region.is_none_or(|r| region_of() == Some(r))
+    }
+
     /// Packs the batch of a copy, fills the input and runs the call.
     fn run(&self, job: &mut LaneJob<'_>) -> Done {
         let slot = &mut *job.slot;
         let (world, region, select) = (slot.world.clone(), slot.region, slot.select.clone());
-        let visible = |e: EntityId| {
-            self.members.get(&e).map_or_else(
-                || world.is_none() && matches!(select, crate::plugin::WorldSelect::All),
-                |w| {
-                    world.as_deref().map_or_else(
-                        || select.selects(w),
-                        |own| {
-                            own == w
-                                && region.is_none_or(|r| {
-                                    self.parts
-                                        .region_of(e)
-                                        .is_some_and(|(pw, k)| pw == w && *k == r)
-                                })
-                        },
-                    )
-                },
-            )
-        };
+        let visible = |e: EntityId| self.sees(e, world.as_deref(), region, &select);
         let queries = slot
             .state
             .pack(self.store, self.handles, &slot.manifest.queries, &visible);

@@ -103,6 +103,8 @@ pub struct WorldChunks {
     /// The blocks in the air.
     pub(crate) falls: Fallers,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
+    /// The loaded chunks with circuit blocks.
+    pub(super) circuits: super::circuits::Circuits,
     /// The writes that wait for the generator.
     pub(super) held: super::held::Held,
     /// In a replay: the jobs of the next tick, in place of the budget.
@@ -144,12 +146,14 @@ impl WorldChunks {
             links: crate::kernel::portals::Links::default(),
             falls: Fallers::default(),
             live: crate::kernel::blocks::live::LiveState::default(),
+            circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),
             counted: None,
             ran: 0,
             save_failures: 0,
         };
         world.find_random_states();
+        world.find_circuit_states();
         world
     }
 
@@ -218,6 +222,7 @@ impl WorldChunks {
             self.open_ticks(pos);
             self.open_moving(pos);
             self.open_falls(pos);
+            self.open_circuits(pos);
         }
     }
 

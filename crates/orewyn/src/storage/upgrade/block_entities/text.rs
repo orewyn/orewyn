@@ -1,7 +1,7 @@
 //! Where block entities, item stacks and entities hold text components, and the
 //! conversions of the components themselves.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use serde_json::Value;
 
 use crate::storage::json::from_json;

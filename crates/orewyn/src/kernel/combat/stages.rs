@@ -49,7 +49,12 @@ impl DamageStages {
         let after_armor = damage * (1.0 - fraction);
         #[expect(clippy::cast_precision_loss, reason = "levels are at most 256")]
         let keep = 25.0 - (self.resistance as f32) * 5.0;
-        let after_resistance = (after_armor * keep / 25.0).max(0.0);
+        // Without the effect vanilla skips the stage: `x * 25 / 25` is not always `x` in floats.
+        let after_resistance = if self.resistance == 0 {
+            after_armor
+        } else {
+            (after_armor * keep / 25.0).max(0.0)
+        };
         let protection = self.protection.clamp(0.0, 20.0);
         let after_protection = after_resistance * (1.0 - protection / 25.0);
         let health = (after_protection - self.absorption).max(0.0);

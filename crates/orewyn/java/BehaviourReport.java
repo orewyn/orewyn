@@ -29,6 +29,7 @@ import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.BasePressurePlateBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
@@ -99,6 +100,10 @@ public final class BehaviourReport {
             .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
             .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
+            .append(named("block.tripwire.attach", SoundEvents.TRIPWIRE_ATTACH))
+            .append(named("block.tripwire.detach", SoundEvents.TRIPWIRE_DETACH))
+            .append(named("block.tripwire.click_on", SoundEvents.TRIPWIRE_CLICK_ON))
+            .append(named("block.tripwire.click_off", SoundEvents.TRIPWIRE_CLICK_OFF))
             .append("},\"items\":{");
         boolean first = true;
         for (Item item : BuiltInRegistries.ITEM) {
@@ -215,6 +220,11 @@ public final class BehaviourReport {
             } else if (block instanceof BarrelBlock) {
                 open = SoundEvents.BARREL_OPEN;
                 close = SoundEvents.BARREL_CLOSE;
+            }
+            if (block instanceof BasePressurePlateBlock) {
+                BlockSetType type = (BlockSetType) field(BasePressurePlateBlock.class, "type", block);
+                open = type.pressurePlateClickOn();
+                close = type.pressurePlateClickOff();
             }
             if (open != null) {
                 rows.add(name(block) + ":[" + sound(open) + "," + sound(close) + ","

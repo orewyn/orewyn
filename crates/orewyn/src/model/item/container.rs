@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable};
 
 /// The timers of a furnace, in ticks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct FurnaceTimes {
     /// How long the fuel still burns.
     pub lit: u16,
@@ -18,7 +18,7 @@ pub struct FurnaceTimes {
 }
 
 /// How far the food on one place of a campfire is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct CookingSlot {
     /// How long it has cooked.
     pub cooked: u16,
@@ -27,7 +27,7 @@ pub struct CookingSlot {
 }
 
 /// What a container block entity holds.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ContainerData {
     /// The stacks by slot.
     pub items: Vec<(u8, ItemStack)>,

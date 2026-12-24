@@ -1,7 +1,7 @@
 //! What the engine needs from the world around it.
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::behaviour::{Flags, Moving, Pushing};
+use orewyn_shared::world::behaviour::{Flags, Moving, Pushing, TouchBox};
 use orewyn_shared::world::ticks::TickPriority;
 
 use crate::vanilla::redstone::{BlockId, Direction, TorchToggles};
@@ -17,7 +17,7 @@ pub enum Support {
     Center,
 }
 
-/// Which entities press a plate or a button.
+/// Which entities press a plate, a button or a tripwire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Entities {
     /// Every entity.
@@ -57,6 +57,8 @@ pub trait Host {
     /// Whether a tick for `pos` and `block` is due in this tick and has not run yet
     /// (`willTickThisTick`).
     fn will_tick_this_tick(&self, pos: BlockPos, block: BlockId) -> bool;
+    /// Whether a tick for the block at `pos` waits (`hasScheduledTick`).
+    fn has_scheduled_tick(&self, pos: BlockPos, block: BlockId) -> bool;
     /// The game time in ticks.
     fn game_time(&self) -> u64;
     /// The redstone torch history of this world or region; see [`TorchToggles`].
@@ -75,8 +77,8 @@ pub trait Host {
     fn comparator_output(&self, pos: BlockPos) -> u8;
     /// Stores the output of the comparator at `pos`.
     fn set_comparator_output(&mut self, pos: BlockPos, output: u8);
-    /// The number of entities of a kind that touch the plate or button at `pos`.
-    fn entity_count(&self, pos: BlockPos, kind: Entities) -> u32;
+    /// The number of entities of a kind that touch `area` of the block at `pos`.
+    fn entity_count(&self, pos: BlockPos, area: TouchBox, kind: Entities) -> u32;
     /// How a piston meets `state` (`getPistonPushReaction`, `getDestroySpeed`,
     /// `hasBlockEntity`).
     fn pushing(&self, state: u32) -> Pushing;

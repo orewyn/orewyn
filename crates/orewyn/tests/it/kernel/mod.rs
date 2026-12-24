@@ -10,6 +10,7 @@
 mod bands;
 mod batching;
 mod chain;
+mod circuit_regions;
 mod columns;
 mod combat;
 mod common;
@@ -30,6 +31,7 @@ mod partition;
 mod path_common;
 mod path_move;
 mod path_service;
+mod path_vanilla;
 mod path_walk;
 mod region_map;
 mod regions;

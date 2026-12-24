@@ -9,3 +9,10 @@ world = true
 # A copy went back to its template. The `player` field holds the handle of the world.
 [event."orewyn:world/reset"]
 world = true
+
+# An entity that is no player, NPC or falling block appeared or went.
+[event."orewyn:world/entity-spawned"]
+world = true
+
+[event."orewyn:world/entity-removed"]
+world = true

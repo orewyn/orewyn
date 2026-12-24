@@ -92,6 +92,23 @@ Version 0.1.0; implemented by the host.
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
 
+## `host:entities/read`
+
+Version 0.1.0; implemented by the host.
+
+- `entity(target: Handle, number: u32) -> String`
+- `component(target: Handle, number: u32, component: String) -> Vec<u8>`
+
+## `host:entities/write`
+
+Version 0.1.0; implemented by the host.
+
+- `spawn(target: Handle, number: u32, kind: String, pose: String) -> ()`
+- `teleport(target: Handle, number: u32, pose: String) -> ()`
+- `remove(target: Handle, number: u32) -> ()`
+- `attach(target: Handle, number: u32, component: String, data: Vec<u8>) -> ()`
+- `detach(target: Handle, number: u32, component: String) -> ()`
+
 ## `host:http/serve`
 
 Version 0.1.0; implemented by the host.
@@ -158,6 +175,12 @@ Version 0.1.0; implemented by the host.
 
 - `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
 - `remove(target: Handle, npc: u32) -> ()`
+
+## `host:paths/query`
+
+Version 0.1.0; implemented by the host.
+
+- `find(target: Handle, queries: Vec<u8>) -> u64`
 
 ## `host:players/message`
 

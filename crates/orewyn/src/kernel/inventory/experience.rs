@@ -4,6 +4,7 @@
 //! which calls [`State::award_experience`] at the block.
 
 use crate::model::item::{ContainerData, ItemStack};
+use crate::model::statistics::StatType;
 use crate::model::{Experience, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
@@ -49,6 +50,13 @@ impl State {
             .any(|(slot, left)| *slot == OUTPUT && left.as_ref().map_or(0, |s| s.count) < had);
         if !taken {
             return;
+        }
+        let output = data.items.iter().find(|s| usize::from(s.0) == OUTPUT);
+        if let Some((_, stack)) = output {
+            let left = changes.iter().find(|c| c.0 == OUTPUT);
+            let left = left.and_then(|c| c.1.as_ref()).map_or(0, |s| s.count);
+            let amount = i32::from(stack.count.saturating_sub(left));
+            self.count(player, StatType::Crafted, &stack.kind.name, amount);
         }
         let [x, y, z] = pos.map(|c| i64::from(c).cast_unsigned());
         let mut random = TickRandom::new(&[self.tick, x, y, z]);

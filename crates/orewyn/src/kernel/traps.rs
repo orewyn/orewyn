@@ -56,6 +56,7 @@ impl State {
             }
             self.registry.remove_plugin(gone.as_str());
             self.drop_npcs(gone.as_str());
+            self.drop_entities_of(gone.as_str());
             let total = self.trap_totals.get(id).copied().unwrap_or(0);
             let why = if &gone == id {
                 format!(

@@ -1,7 +1,7 @@
 //! 1.20: suspicious sand's block entity becomes the brushable block, and four
 //! pottery shards are renamed.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::rename;
 use crate::storage::upgrade::block_entities::util::{rename_at, rename_key, str_at};

@@ -1,6 +1,6 @@
 //! Paletted containers as chunk NBT stores them: a palette and packed indices.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::palette::{ceil_log2, from_wire};
 use orewyn_shared::world::{BitStorage, PalettedContainer, Strategy, pack, unpack};
 

@@ -172,10 +172,17 @@ impl State {
             return;
         };
         chunks.live.items = Some(Arc::clone(&self.inventories.data));
+        // The comparators of both halves of a large chest hear of a change in either.
+        let halves = chunks
+            .registry()
+            .and_then(|r| resolve(r, |at| chunks.state(at), pos))
+            .map_or_else(|| vec![pos], |(_, at)| at);
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = Editor::new(chunks, changed);
-        if let Some(state) = editor.chunks.state(pos) {
-            editor.live_any(state, |live, level| live.output_changed(level, pos));
+        for pos in halves {
+            if let Some(state) = editor.chunks.state(pos) {
+                editor.live_any(state, |live, level| live.output_changed(level, pos));
+            }
         }
     }
 

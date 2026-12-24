@@ -20,6 +20,7 @@ pub use effects::{BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Sound, T
 pub use fall::{Fall, Landing};
 pub use level::{
     BlockLevel, Flags, LiveBlocks, Moving, Pistons, PushReaction, Pushing, Pressing, TorchToggles,
+    TouchBox,
 };
 pub use placement::{Placed, Placement};
 pub use side::Side;

@@ -1,6 +1,6 @@
 //! Chunks that an upgrade leaves to be finished.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::Status;
 
 use super::{chunk, codec};
@@ -10,7 +10,7 @@ fn a_chunk_upgraded_to_noise_biomes_gets_a_biome_for_each_block() {
     let codec = codec();
     let mut nbt = codec.encode(&chunk(&codec)).unwrap();
     let text = |s: &str| Nbt::String(s.to_owned());
-    let list = |items| Nbt::List(crate::protocol::NbtList::new(items).unwrap());
+    let list = |items| Nbt::List(crate::wire::NbtList::new(items).unwrap());
     let retrogen = NbtCompound::new()
         .with("target_status", text("minecraft:full"))
         .with("statuses_to_rerun", list(vec![text("minecraft:biomes")]));

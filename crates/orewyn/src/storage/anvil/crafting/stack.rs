@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use crate::model::item::{ItemKind, ItemStack};
-use crate::protocol::{Encode, Nbt, NbtCompound, NbtList};
+use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
 /// The changed components of a stack.
-pub(super) fn components(stack: &ItemStack) -> NbtCompound {
+pub(in crate::storage::anvil) fn components(stack: &ItemStack) -> NbtCompound {
     let mut input = &*stack.components;
     if input.is_empty() {
         return NbtCompound::new();
@@ -18,7 +18,7 @@ pub(super) fn components(stack: &ItemStack) -> NbtCompound {
 }
 
 /// A stack with these components.
-pub(super) fn with(
+pub(in crate::storage::anvil) fn with(
     kind: &Arc<ItemKind>,
     count: u8,
     damage: u32,
@@ -48,7 +48,7 @@ pub(super) fn entries<'a>(c: &'a NbtCompound, key: &str) -> &'a [Nbt] {
     }
 }
 
-pub(super) fn number(value: Option<&Nbt>) -> Option<i32> {
+pub(in crate::storage::anvil) fn number(value: Option<&Nbt>) -> Option<i32> {
     match value? {
         Nbt::Byte(v) => Some((*v).into()),
         Nbt::Short(v) => Some((*v).into()),

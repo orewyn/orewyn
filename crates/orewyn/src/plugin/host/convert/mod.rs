@@ -103,6 +103,14 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
                 },
                 world_name: e.world.clone(),
                 other_world: e.other.clone(),
+                entity: e.entity.as_ref().map(|i| wit::EntityInfo {
+                    kind: i.kind.clone(),
+                    plugin: i.plugin.clone(),
+                    number: i.number,
+                    x: i.position[0],
+                    y: i.position[1],
+                    z: i.position[2],
+                }),
             })
             .collect(),
         messages: input
