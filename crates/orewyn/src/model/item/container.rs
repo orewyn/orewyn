@@ -78,6 +78,10 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// Whether a block entity holds all that the data of a command's filter names.
     fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool;
 
+    /// The changed components of a stack as a JSON object in the form of vanilla's codecs,
+    /// which is what a loot table reads of a tool.
+    fn components_json(&self, stack: &ItemStack) -> String;
+
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 

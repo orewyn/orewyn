@@ -1,4 +1,4 @@
-//! JSON as NBT, for the worlds that are upgraded and the loot of containers.
+//! JSON as NBT and back, for the worlds that are upgraded and for loot.
 
 use crate::protocol::{Nbt, NbtCompound};
 use serde_json::Value;
@@ -54,4 +54,25 @@ fn number(n: &serde_json::Number) -> Option<Nbt> {
     } else {
         Nbt::Double(d)
     })
+}
+
+/// NBT as JSON, as vanilla converts it: every number type becomes a number.
+pub(crate) fn to_json(nbt: &Nbt) -> Value {
+    match nbt {
+        Nbt::Byte(v) => (*v).into(),
+        Nbt::Short(v) => (*v).into(),
+        Nbt::Int(v) => (*v).into(),
+        Nbt::Long(v) => (*v).into(),
+        Nbt::Float(v) => f64::from(*v).into(),
+        Nbt::Double(v) => (*v).into(),
+        Nbt::String(s) => s.clone().into(),
+        Nbt::ByteArray(a) => a.clone().into(),
+        Nbt::IntArray(a) => a.clone().into(),
+        Nbt::LongArray(a) => a.clone().into(),
+        Nbt::List(list) => list.items().iter().map(to_json).collect(),
+        Nbt::Compound(c) => {
+            let entries = c.iter().map(|(k, v)| (k.to_owned(), to_json(v)));
+            Value::Object(entries.collect())
+        }
+    }
 }

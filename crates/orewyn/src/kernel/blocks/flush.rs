@@ -48,6 +48,7 @@ impl State {
     /// Lights the changed places again, publishes the changed chunks to readers, sends them to
     /// the clients that have them and acknowledges the block changes of the tick.
     pub(crate) fn flush_blocks(&mut self) {
+        self.drop_broken();
         let mut all = std::mem::take(&mut self.blocks.changed);
         let mut all_entities = std::mem::take(&mut self.blocks.entities);
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
@@ -59,6 +60,7 @@ impl State {
             let Changed {
                 blocks: changed,
                 cues,
+                ..
             } = all.remove(&world).unwrap_or_default();
             let entities = all_entities.remove(&world).unwrap_or_default();
             if changed.is_empty() && entities.is_empty() && relit.is_empty() {
