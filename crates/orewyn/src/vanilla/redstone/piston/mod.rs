@@ -68,7 +68,9 @@ impl Redstone {
 
     /// The farthest place along its facing that the block event `id` of the piston at `pos`
     /// fills or takes a block from; `None` for a block that is no piston.
-    pub fn piston_reach<H: Host>(&self, h: &H, pos: BlockPos, id: u8) -> Option<[i32; 3]> {
+    pub fn piston_reach<H: Host>(&self, h: &H, at: [i32; 3], id: u8) -> Option<[i32; 3]> {
+        let [x, y, z] = at;
+        let pos = BlockPos { x, y, z };
         let info = self.table.info(h.state(pos));
         let Kind::Piston { sticky } = info.kind else {
             return None;
