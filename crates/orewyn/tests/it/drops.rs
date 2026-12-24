@@ -4,6 +4,8 @@
 
 use crate::common;
 
+use std::time::{Duration, Instant};
+
 use common::building::{dig, item, joined, seen_until_ack, start, state, world};
 use common::inventory::Player;
 use common::worlds::seen;
@@ -38,6 +40,20 @@ async fn with_diamonds(mode: &str) -> (Instance, TestClient) {
     (instance, ann)
 }
 
+/// What the client sees until it is shown a stack of `count`, and that stack's entity.
+/// Resting items look for each other every 40 ticks, and ticks take longer on a busy machine.
+async fn until_merged(client: &mut TestClient, count: i32) -> (Vec<Seen>, i32) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut got = Vec::new();
+    loop {
+        got.extend(seen(client, 100).await);
+        if let Some((id, _)) = stacks(&got).into_iter().find(|s| s.1 == count) {
+            return (got, id);
+        }
+        assert!(Instant::now() < deadline, "no merged stack: {got:?}");
+    }
+}
+
 #[tokio::test]
 async fn dropped_diamonds_merge_and_are_picked_up_again() {
     let (instance, mut ann) = with_diamonds("survival").await;
@@ -47,10 +63,8 @@ async fn dropped_diamonds_merge_and_are_picked_up_again() {
     assert!(stacks(&got).iter().any(|s| s.1 == 1), "{got:?}");
 
     dig(&mut ann, PlayerActionKind::DropAllItems, [0, 0, 0], 0).await;
-    let got = seen(&mut ann, 3_000).await;
+    let (got, id) = until_merged(&mut ann, 5).await;
     assert_eq!(carried(&got), Some(0), "{got:?}");
-    let merged = stacks(&got).into_iter().find(|s| s.1 == 5);
-    let (id, _) = merged.unwrap_or_else(|| panic!("no merged stack: {got:?}"));
 
     // Thrown items lie out of reach until the player walks to them.
     ann.move_to(0.5, 63.0, 3.0).await.unwrap();

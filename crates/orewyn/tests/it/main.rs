@@ -17,6 +17,7 @@ mod block_ticks;
 mod block_uses;
 mod blocks;
 mod blocks_light;
+mod bows;
 mod cargo_orewyn;
 mod chat;
 mod chunk_cost;
