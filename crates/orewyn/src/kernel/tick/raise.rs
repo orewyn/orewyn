@@ -46,9 +46,13 @@ impl State {
             // A player that left has its region from the raise; one that
             // entered gets the region that this tick's map gave it.
             if w.region.is_none() {
-                w.region = match &w.entity {
-                    Some(e) => self.region_at_point(&w.world, e.position),
-                    None => self.region_of_handle(w.player),
+                w.region = match (&w.entity, w.chunk) {
+                    (Some(e), _) => self.region_at_point(&w.world, e.position),
+                    (None, Some([x, z])) => {
+                        let middle = |c: i32| f64::from(c) * 16.0 + 8.0;
+                        self.region_at_point(&w.world, [middle(x), 0.0, middle(z)])
+                    }
+                    (None, None) => self.region_of_handle(w.player),
                 };
             }
             first.push(New {
