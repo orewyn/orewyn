@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, world,
-    worldborder,
+    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, waypoint,
+    world, worldborder,
 };
 
 /// One built-in command.
@@ -105,6 +105,14 @@ builtins! {
         "set <ticks:int(0..2147483647)>",
         "add <ticks:int(0..2147483647)>",
         "query <what:daytime|gametime|day>"
+    ];
+    "waypoint" [] 2 waypoint::waypoint, "Lists and changes the waypoints of the locator bar", [
+        "list",
+        "modify <waypoint:player> color <color:black|dark_blue|dark_green|dark_aqua|dark_red|dark_purple|gold|gray|dark_gray|blue|green|aqua|red|light_purple|yellow|white>",
+        "modify <waypoint:player> color hex <hex:word>",
+        "modify <waypoint:player> color reset",
+        "modify <waypoint:player> style reset",
+        "modify <waypoint:player> style set <style:text>"
     ];
     "worldborder" [] 2 worldborder::worldborder, "Sets or asks the world border", [
         "add <distance:word>",

@@ -170,6 +170,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             ),
         ),
         Seen::Disconnected(r) => ("disconnected", r),
+        // `heard` leaves these out of the observations.
+        Seen::Waypoint(_) => ("waypoint", String::new()),
         Seen::Teleport {
             position, rotation, ..
         } => (

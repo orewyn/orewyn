@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use super::waypoint::WaypointChange;
+
 use crate::model::client::GameMode;
 use crate::model::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
 use crate::model::interaction::Hand;
@@ -94,6 +96,8 @@ pub enum Tracked {
     },
     /// Take the player off the tab list.
     Unlist(Uuid),
+    /// A change of the locator bar.
+    Waypoint(Box<WaypointChange>),
     /// An entity came into view.
     Spawn(Box<EntitySpawn>),
     /// An entity in view changed. Every client that sees it gets the same value.
