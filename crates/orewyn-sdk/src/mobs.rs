@@ -1,0 +1,62 @@
+//! Mobs of your own. A mob is an entity that the plugin spawned
+//! ([`crate::Ctx::spawn_entity`]) and runs: it looks like a vanilla type and does what its
+//! goals or its brain say.
+//!
+//! | Part | What gives it |
+//! |---|---|
+//! | What it chooses | [`goals`] or [`brain`], the engine that the vanilla mobs run, inside the plugin |
+//! | What it sees | [`crate::Ctx::sense`] ([`crate::sensors`]) |
+//! | How it gets there | [`crate::Ctx::find_paths`] ([`crate::paths`]), then [`Walk`] |
+//! | How it moves | [`crate::Ctx::drive_mobs`], on `vanilla:physics` |
+//!
+//! A world moves its mobs only when its config names `physics = "vanilla:physics"`, and
+//! only the types that walk in vanilla.
+//!
+//! ```
+//! use orewyn::mobs::{MobDrive, Walk};
+//! use orewyn::prelude::*;
+//!
+//! fn step(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
+//!     if let Some(state) = ctx.entity(world, 1)? {
+//!         let (yaw, drive) = walk
+//!             .steer(state.position, 0.4, 0.25)
+//!             .unwrap_or((state.rotation[0], Default::default()));
+//!         ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
+//!     }
+//!     Ok(())
+//! }
+//! # let _ = step;
+//! ```
+
+pub use orewyn_shared::ai::{AiRandom, Walk, block_of, brain, goals};
+pub use orewyn_shared::world::mobs::{MAX_DRIVE, MobDrive};
+pub use orewyn_shared::world::physics::Drive;
+pub use orewyn_shared::world::ticks::TickRandom;
+
+#[cfg(orewyn_worlds)]
+mod calls {
+    use alloc::vec::Vec;
+
+    use orewyn_shared::world::db;
+
+    use super::MobDrive;
+    use crate::ctx::Ctx;
+    use crate::error::Error;
+    use crate::handles::WorldHandle;
+    use crate::world::host::entities::write;
+
+    impl Ctx {
+        /// Steers many of the plugin's mobs in one call. Each drive holds until the next
+        /// one for its mob. A number with no entity and a type that does not walk are
+        /// passed over. Needs `host:entities/write`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, a number is not one that a mob has
+        /// ([`crate::mobs::MAX_DRIVE`]) or the permission is missing.
+        pub fn drive_mobs(&mut self, world: WorldHandle, drives: &[MobDrive]) -> Result<(), Error> {
+            let bytes = db::encode(&Vec::from(drives));
+            Ok(write::drive(world.to_wit(), &bytes)?)
+        }
+    }
+}

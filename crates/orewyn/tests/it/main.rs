@@ -88,6 +88,7 @@ mod management_start;
 mod management_state;
 mod melee;
 mod minecarts;
+mod mobs;
 mod model;
 mod movement;
 mod movement_physics;
