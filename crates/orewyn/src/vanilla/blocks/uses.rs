@@ -6,7 +6,7 @@ use orewyn_shared::world::ticks::{Reaction, TickRandom};
 use super::VanillaBlocks;
 use super::families::{self, fluid};
 use super::family::family;
-use super::wax;
+use super::transform;
 
 impl VanillaBlocks {
     pub(super) fn clicked(
@@ -48,7 +48,7 @@ impl VanillaBlocks {
         if let done @ (Used::Done { .. } | Used::Refused) = families::plants::lily_pad(&w, used) {
             return done;
         }
-        if let done @ Used::Done { .. } = wax::use_item(&w, used) {
+        if let done @ Used::Done { .. } = transform::use_item(&w, used) {
             return done;
         }
         match fluid::use_item(&w, used) {

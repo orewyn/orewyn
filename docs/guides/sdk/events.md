@@ -479,7 +479,7 @@ The instance does the rest for each command:
 | `<x:bool>` | `bool` |
 | `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
 | `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
-| `<x:position>` (three numbers, `~` is where the sender is) | `[f64; 3]` |
+| `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
 

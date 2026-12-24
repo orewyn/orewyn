@@ -1,0 +1,13 @@
+{
+  "blocks": [
+    {"at": [-2, 0, 0], "state": "minecraft:powder_snow"},
+    {"at": [2, 0, 0], "state": "minecraft:powder_snow"},
+    {"at": [0, 0, 0], "state": "minecraft:powder_snow"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:flint_and_steel", "against": [-2, 0, 0], "face": "up"},
+    {"do": "use", "item": "minecraft:fire_charge", "against": [2, 0, 0], "face": "up"},
+    {"do": "step", "ticks": 40},
+    {"do": "burn", "at": [0, 0, 0]}
+  ]
+}

@@ -8,6 +8,8 @@ use orewyn::prelude::*;
 
 const AT: [f64; 3] = [2.5, 64.0, 0.5];
 const MOVED: [f64; 3] = [2.5, 64.0, 3.5];
+/// Where `stand boom` spawns.
+const LATE: [f64; 3] = [2.5, 64.0, 6.5];
 
 /// The second player, their world and the tick of their arrival.
 type Scene = (PlayerHandle, WorldHandle, u64);
@@ -105,6 +107,16 @@ impl Stand {
     #[orewyn::on_world("orewyn:world/entity-removed")]
     fn removed(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         self.happened(ctx, event);
+    }
+
+    /// Spawns an entity, then traps.
+    #[orewyn::command("stand boom")]
+    fn boom(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let Some((_, world, _)) = self.scene else {
+            return Ok(());
+        };
+        ctx.spawn_entity(world, 3, "minecraft:armor_stand", LATE, [0.0, 0.0])?;
+        panic!("a trap after the spawn of an entity")
     }
 
     #[orewyn::tick]

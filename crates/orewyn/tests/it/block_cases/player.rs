@@ -2,12 +2,13 @@
 
 use std::time::{Duration, Instant};
 
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::UseItemOn;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, BlockHit, DataComponent, InteractionHand, PlayerActionKind, PotionContents,
 };
 use orewyn::tools::testclient::protocol::{Position, PrefixedVec, VarInt};
-use orewyn::tools::testclient::{Seen as Heard, TestClient};
+use orewyn::tools::testclient::{Fought, Seen as Heard, TestClient};
 use orewyn_shared::world::behaviour::BlockView;
 
 use super::case::{Pos, Use};
@@ -18,6 +19,10 @@ use crate::common::building::{HOTBAR, dig, item, registry_id};
 const EMPTY_HAND: i16 = 8;
 /// Far longer than any answer takes.
 const PATIENCE: Duration = Duration::from_secs(60);
+/// How long one look at what arrived lasts.
+const POLL: Duration = Duration::from_millis(50);
+/// Where the lava that sets the player alight is, far from every case.
+const LAVA: Pos = [20, 1, 0];
 
 pub struct Player {
     pub client: TestClient,
@@ -109,6 +114,27 @@ impl Player {
             })
             .await
             .unwrap();
+    }
+
+    /// Catches fire in lava outside the case, in survival, and goes into the block at `at`.
+    /// Returns once the client sees that block change, or after its patience.
+    pub async fn burn(&mut self, instance: &Instance, at: Pos) {
+        let [x, y, z] = world_pos(LAVA);
+        instance.command(&format!("setblock {x} {y} {z} lava"));
+        instance.command("gamemode survival Ann");
+        instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
+        let deadline = Instant::now() + PATIENCE;
+        let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
+        while !self.client.fought_for(POLL).await.unwrap().iter().any(hurt) {
+            assert!(Instant::now() < deadline, "the lava did not burn");
+        }
+        let before = self.sees(at);
+        let [x, y, z] = world_pos(at);
+        instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
+        while self.sees(at) == before && Instant::now() < deadline {
+            self.client.fought_for(POLL).await.unwrap();
+        }
+        instance.command("gamemode creative Ann");
     }
 
     pub fn sees(&self, at: Pos) -> Option<u32> {

@@ -66,6 +66,10 @@ impl State {
         }
         let harms = exposure.tick(&at, age);
         let after = *exposure;
+        // Powder snow puts the fire out, and a player who was alight melts it.
+        if before.burning() && at.powder_snow {
+            self.melt_powder_snow(player);
+        }
         self.show_exposure(player, &before, &after);
         for (kind, amount) in harms {
             self.harm(player, kind, amount);
