@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::world::WorldInfo;
+use crate::model::WorldInfo;
 
 /// Spawn points that a command moved, shared by the kernel, which sets them,
 /// and the edge, which shows them to a joining player.

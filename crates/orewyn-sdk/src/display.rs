@@ -15,6 +15,7 @@
 //! ```
 
 pub mod board;
+mod environment;
 mod fakes;
 mod hidden;
 mod links;
@@ -23,6 +24,7 @@ mod sound;
 mod tab;
 
 pub use board::Team;
+pub use environment::Weather;
 pub use fakes::{DyeColor, SignSide};
 pub use sound::{Sound, SoundCategory};
 pub use tab::TabEntry;

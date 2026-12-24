@@ -130,17 +130,20 @@ impl Sim {
             self.chunks.live.touching.remove(&pos);
             return;
         }
-        let min = pos.map(f64::from);
-        let toucher = Toucher {
-            min,
-            max: min.map(|v| v + 1.0),
-            living: true,
-            minecart: false,
-            arrow: false,
-            signal: None,
-        };
         let count = usize::try_from(count).unwrap_or(usize::MAX);
-        self.chunks.live.touching.insert(pos, vec![toucher; count]);
+        let touchers = vec![living(pos.map(f64::from), false); count];
+        self.chunks.live.touching.insert(pos, touchers);
+    }
+
+    /// Lets one living entity stand on the big dripleaf leaf at `pos` from the next tick on.
+    /// [`Self::stand`] with 0 takes it away.
+    pub fn land(&mut self, pos: Pos) {
+        let mut feet = pos.map(f64::from);
+        feet[1] += 0.9375;
+        self.chunks
+            .live
+            .touching
+            .insert(pos, vec![living(feet, true)]);
     }
 
     /// Lets a projectile fly from the next tick on.
@@ -212,5 +215,18 @@ impl Sim {
         transfer::tick_simulated(&mut self.chunks, &mut self.changed);
         self.explode_due();
         self.changed = Changed::default();
+    }
+}
+
+/// A living entity as large as a block, with its lowest corner at `min`.
+fn living(min: [f64; 3], on_ground: bool) -> Toucher {
+    Toucher {
+        min,
+        max: min.map(|v| v + 1.0),
+        living: true,
+        minecart: false,
+        arrow: false,
+        signal: None,
+        on_ground,
     }
 }

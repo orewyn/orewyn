@@ -38,6 +38,13 @@ impl RedstoneLive {
                 let [off, on] = signals.bulb;
                 Effect::Sound(sound(if lit { on } else { off }, 1.0, 1.0))
             }
+            Noise::Tilt { up } => {
+                let [down_sound, up_sound] = signals.dripleaf;
+                Effect::Sound(Sound {
+                    vary: Vary::Up(0.4),
+                    ..sound(if up { up_sound } else { down_sound }, 1.0, 0.8)
+                })
+            }
         })
     }
 

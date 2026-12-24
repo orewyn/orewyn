@@ -146,6 +146,7 @@ impl BlockLevel for Editor<'_> {
             Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
             Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
             Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
+            Pressing::Standing => there.filter(|t| t.stands(pos, area)).count(),
         };
         u32::try_from(count).unwrap_or(u32::MAX)
     }

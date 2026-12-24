@@ -43,6 +43,14 @@ async fn main() -> anyhow::Result<()> {
         config.log.dir = None;
     }
     start_log(&config.log, &config.plugins.log_levels);
+    if let Some(from) = config.upgraded_from {
+        tracing::warn!(
+            path = %path.display(),
+            from,
+            "the config file is of an older version and was upgraded in memory; add `config-version = {}`",
+            orewyn::config::CONFIG_VERSION
+        );
+    }
     if created {
         tracing::info!(path = %path.display(), "created a config file with the defaults");
     }

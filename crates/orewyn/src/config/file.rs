@@ -18,6 +18,8 @@ use crate::config::worlds::WorldsFile;
     reason = "the file mirrors flat TOML keys; Config turns them into enums"
 )]
 pub struct ConfigFile {
+    /// The version of the schema that the file is written for.
+    pub config_version: u32,
     /// What this instance is in a cluster.
     pub mode: crate::config::cluster::InstanceMode,
     /// The cluster of a proxy or game instance.
@@ -152,6 +154,7 @@ pub struct ConfigFile {
 impl Default for ConfigFile {
     fn default() -> Self {
         Self {
+            config_version: crate::config::CONFIG_VERSION,
             mode: crate::config::cluster::InstanceMode::default(),
             cluster: crate::config::cluster::ClusterFile::default(),
             bind: "0.0.0.0".to_owned(),

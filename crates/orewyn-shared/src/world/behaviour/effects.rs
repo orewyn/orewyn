@@ -118,7 +118,7 @@ pub const END_PORTAL: i32 = 1038;
 /// Level event: the listener goes through a portal.
 pub const TRAVEL: i32 = 1032;
 
-/// The sounds of note blocks, bells and copper bulbs, and the block IDs of their block
+/// The sounds of note blocks, bells, copper bulbs and big dripleaves, and the block IDs of their block
 /// events.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Signals {
@@ -130,6 +130,8 @@ pub struct Signals {
     pub bulb: [u32; 2],
     /// The sounds of a shelf that loses its signal and that gains one.
     pub shelf: [u32; 2],
+    /// The sounds of a big dripleaf that tilts down and that comes up.
+    pub dripleaf: [u32; 2],
     /// The ID of `note_block` in the block registry.
     pub note_block: u32,
     /// The ID of `bell` in the block registry.

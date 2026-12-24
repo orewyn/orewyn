@@ -1,4 +1,5 @@
-//! Every configuration in `tests/configs/` starts.
+//! Every configuration in `tests/configs/` starts, and so does every one of an
+//! earlier schema.
 
 #![allow(
     clippy::unwrap_used,
@@ -12,6 +13,8 @@ use orewyn::config::Config;
 use orewyn::instance::Instance;
 
 const CONFIGS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/configs");
+/// Configs as written for earlier schemas. Never edit one.
+const EARLIER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v0");
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 
 /// The config in `file`, moved to a free port, with everything it writes under `scratch`.
@@ -59,14 +62,43 @@ async fn starts(file: &Path) {
     std::fs::remove_dir_all(&scratch).unwrap();
 }
 
-#[tokio::test]
-async fn every_config_starts() {
-    let files: Vec<PathBuf> = std::fs::read_dir(CONFIGS)
+fn files(dir: &str) -> Vec<PathBuf> {
+    let files: Vec<PathBuf> = std::fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().path())
         .collect();
-    assert!(!files.is_empty(), "no configs in {CONFIGS}");
-    for file in files {
+    assert!(!files.is_empty(), "no configs in {dir}");
+    files
+}
+
+#[tokio::test]
+async fn every_config_starts() {
+    for file in files(CONFIGS) {
+        assert_eq!(Config::load(&file).unwrap().upgraded_from, None, "{file:?}");
         starts(&file).await;
     }
+}
+
+#[tokio::test]
+async fn every_config_of_an_earlier_schema_starts() {
+    for file in files(EARLIER) {
+        assert_eq!(Config::load(&file).unwrap().upgraded_from, Some(0));
+        starts(&file).await;
+    }
+}
+
+#[test]
+fn a_config_of_a_newer_schema_stops_the_binary() {
+    let temp = tempfile::tempdir().unwrap();
+    let file = temp.path().join("orewyn.toml");
+    std::fs::write(&file, "config-version = 1000").unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_orewyn"))
+        .arg("--config")
+        .arg(&file)
+        .output()
+        .unwrap();
+    let said = [out.stdout, out.stderr].concat();
+    let said = String::from_utf8_lossy(&said);
+    assert!(!out.status.success(), "{said}");
+    assert!(said.contains("the newest is 1"), "{said}");
 }

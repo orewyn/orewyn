@@ -80,6 +80,7 @@ impl AnvilStorage {
                 codec,
                 overworld,
                 seed: info.seed,
+                blending: super::kept::KeptBlending::default(),
                 lock: session,
             },
             meta,

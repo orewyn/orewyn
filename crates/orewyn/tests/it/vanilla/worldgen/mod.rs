@@ -2,3 +2,4 @@
 
 mod terrain_cost;
 mod terrain_time;
+mod village_armor_stands;

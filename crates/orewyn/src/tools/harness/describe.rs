@@ -138,6 +138,16 @@ fn effect(seen: &Seen) -> (&'static str, String) {
             let (name, category) = (or_all(name), or_all(category));
             ("sound-stopped", format!("{name} {category}"))
         }
+        Seen::Weather(event, level) => ("weather", format!("{event} {level}")),
+        Seen::Teleport {
+            position, rotation, ..
+        } => (
+            "teleport",
+            format!(
+                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
+                position.0, position.1, position.2, rotation.0, rotation.1
+            ),
+        ),
         other => ("sound", format!("{other:?}")),
     }
 }
@@ -151,6 +161,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::SoundStopped { .. }
         | Seen::BlockEvent(..)
         | Seen::Particles(..)
+        | Seen::Weather(..)
+        | Seen::Teleport { .. }
         | Seen::Title { .. }) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
@@ -203,15 +215,6 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::Reconfigure => ("reconfigure", String::new()),
         // `heard` leaves these out of the observations.
         Seen::Waypoint(_) => ("waypoint", String::new()),
-        Seen::Teleport {
-            position, rotation, ..
-        } => (
-            "teleport",
-            format!(
-                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
-                position.0, position.1, position.2, rotation.0, rotation.1
-            ),
-        ),
         // Without entity IDs, which differ between scopes.
         Seen::Dropped(Dropped::Item(_, stack)) => (
             "item-entity",

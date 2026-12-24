@@ -4,6 +4,7 @@ mod edges;
 mod entity;
 mod markers;
 mod place;
+mod placed_entities;
 mod processor;
 mod settings;
 mod shapes;
@@ -39,6 +40,8 @@ pub(super) struct Template {
     /// The variants of the blocks; most templates have one. Each is in vanilla's order: full
     /// blocks, other blocks, block entities; each by y, x, z.
     palettes: Vec<Vec<Block>>,
+    /// The entities that orewyn has in templates: armour stands.
+    entities: Vec<placed_entities::Entity>,
 }
 
 fn triple(v: &Value) -> Result<[i32; 3], DataError> {
@@ -99,6 +102,7 @@ impl Template {
                 return Ok(Self {
                     size: [0; 3],
                     palettes: Vec::new(),
+                    entities: Vec::new(),
                 });
             }
             read => read?,
@@ -110,6 +114,7 @@ impl Template {
         Ok(Self {
             size: triple(&json["size"])?,
             palettes,
+            entities: placed_entities::parse(&json)?,
         })
     }
 

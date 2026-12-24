@@ -26,7 +26,7 @@ const FALLING: f64 = 0.98;
 const DEFLATE: f64 = 1.0e-5;
 
 /// The box of an entity with its feet at `at`.
-fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher {
+fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool, on_ground: bool) -> Toucher {
     Toucher {
         min: [x - half, y, z - half],
         max: [x + half, y + height, z + half],
@@ -34,6 +34,7 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher
         minecart: false,
         signal: None,
         arrow: false,
+        on_ground,
     }
 }
 
@@ -50,7 +51,7 @@ fn cart_toucher(cart: &Cart, items: Option<&ItemData>) -> Toucher {
     Toucher {
         minecart: true,
         signal: cart.signal(items),
-        ..toucher(cart.position, WIDTH / 2.0, HEIGHT, false)
+        ..toucher(cart.position, WIDTH / 2.0, HEIGHT, false, cart.on_ground)
     }
 }
 
@@ -115,7 +116,8 @@ impl State {
                 continue;
             }
             let height = self.player_height(player);
-            let found = toucher([p.x, p.y, p.z], PLAYER, height, true);
+            let on_ground = self.bodies.get(&player).is_some_and(|b| b.on_ground);
+            let found = toucher([p.x, p.y, p.z], PLAYER, height, true, on_ground);
             all.entry(world).or_default().push(found);
         }
         for e in self.entities.all.values() {
@@ -130,7 +132,7 @@ impl State {
                 continue;
             }
             let size = size_of(loose);
-            let found = toucher(e.position, size / 2.0, size, false);
+            let found = toucher(e.position, size / 2.0, size, false, e.on_ground);
             all.entry(&e.world).or_default().push(found);
         }
         for (world, chunks) in &self.chunks {
@@ -145,9 +147,9 @@ impl State {
                 let [x, _, z] = f.position.map(floor);
                 self.parts.region_at(world, x, z).is_some()
             });
-            all.entry(world)
-                .or_default()
-                .extend(simulated.map(|(_, f)| toucher(f.position, FALLING / 2.0, FALLING, false)));
+            all.entry(world).or_default().extend(
+                simulated.map(|(_, f)| toucher(f.position, FALLING / 2.0, FALLING, false, false)),
+            );
         }
         all
     }

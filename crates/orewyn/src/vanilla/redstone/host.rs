@@ -28,6 +28,8 @@ pub enum Entities {
     Arrows,
     /// Minecarts only.
     Minecarts,
+    /// Entities on the ground, with their feet above the bottom of the area.
+    Standing,
 }
 
 /// What a block of this engine sounds like.
@@ -52,6 +54,11 @@ pub enum Noise {
     Bulb {
         /// Whether it is lit now.
         lit: bool,
+    },
+    /// A big dripleaf that tilts further, or comes back up.
+    Tilt {
+        /// Whether it comes back up.
+        up: bool,
     },
 }
 
