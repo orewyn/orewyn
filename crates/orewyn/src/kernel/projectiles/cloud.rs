@@ -73,7 +73,7 @@ impl State {
         self.raise_entity(SPAWNED, id);
         let cloud = Cloud {
             owner,
-            effects: potion.lingering_effects(),
+            effects: potion.scaled_effects(),
             age: 0,
             radius: START_RADIUS,
             victims: BTreeMap::new(),

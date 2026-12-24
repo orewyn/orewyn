@@ -1,0 +1,37 @@
+{
+ "ticks": 40,
+ "blocks": [
+  {
+   "at": [
+    0,
+    99,
+    700
+   ],
+   "state": "minecraft:stone",
+   "count": 4,
+   "toward": "east"
+  }
+ ],
+ "actions": [
+  {
+   "tick": 1,
+   "do": "summon",
+   "at": [
+    1.5,
+    102.5,
+    700.5
+   ],
+   "motion": [
+    0,
+    0,
+    0
+   ],
+   "kind": "minecraft:tnt_minecart"
+  }
+ ],
+ "watch": [
+  {
+   "cart": 0
+  }
+ ]
+}

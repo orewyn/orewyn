@@ -7,6 +7,7 @@ use orewyn_shared::world::game_rules::ENTITY_DROPS;
 use orewyn_shared::world::physics::Aabb;
 
 use super::{Cart, HEIGHT, WIDTH, block_of, rail};
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -87,7 +88,7 @@ impl State {
         match kind {
             CartKind::Chest | CartKind::Hopper { .. } => self.open_cart(player, number),
             CartKind::Furnace { .. } => self.stoke_cart(player, &world, number, hand),
-            CartKind::Plain => {}
+            CartKind::Plain | CartKind::Tnt { .. } => {}
         }
     }
 
@@ -150,15 +151,25 @@ impl State {
             cart.changed = true;
             breaks = mode == GameMode::Creative || cart.damage > BREAKS_AT;
         }
+        // A creative hit takes a TNT cart away as any other.
+        let lit = breaks && mode != GameMode::Creative && cart.moves_hard();
+        if lit {
+            breaks = !matches!(cart.kind, CartKind::Tnt { .. });
+        }
         let at = block_of(cart.position);
         let Some(chunks) = self.chunks.get_mut(&world) else {
             return;
         };
         chunks.touch(super::chunk_at(cart.position));
+        if lit && matches!(cart.kind, CartKind::Tnt { .. }) {
+            let changed = self.blocks.changed.entry(world.clone()).or_default();
+            Editor::new(chunks, changed).wreck_tnt_cart(number, &mut cart, Some(player));
+        }
         let drops = breaks && chunks.game_rules().bool(ENTITY_DROPS);
         let id = cart.kind.id();
         // Back in its place: a broken cart still has its loot to fill and its items to drop.
         chunks.carts.put(number, cart);
+        self.keep_cart_changes(&world);
         if !breaks {
             return;
         }

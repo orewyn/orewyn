@@ -27,7 +27,7 @@ pub use op::EntityOp;
 use orewyn_shared::world::physics::Mover;
 use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
-pub(crate) use sizes::living_size;
+pub(crate) use sizes::{living_size, target_size};
 use uuid::Uuid;
 
 use crate::kernel::drops::Loose;

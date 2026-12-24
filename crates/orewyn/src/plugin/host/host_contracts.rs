@@ -49,6 +49,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (IMAGES, "host:images/render"),
     ("host:paths/query", "host:paths/find"),
     ("host:sensors/query", "host:sensors/read"),
+    ("host:rays/query", "host:rays/read"),
     ("host:http/serve", "host:http/serve"),
     (INSTANCE, "host:instance/read"),
 ];
@@ -72,6 +73,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:inventory/read"
             | "host:blocks/read"
             | "host:entities/read"
+            | "host:rays/query"
             | REGISTRY
             | INSTANCE
     )

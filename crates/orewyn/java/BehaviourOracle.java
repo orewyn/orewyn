@@ -329,9 +329,9 @@ public final class BehaviourOracle {
         };
     }
 
-    /** Position, motion and yaw of a summoned cart, or null before it is there. */
+    /** Position, motion and yaw of a summoned cart, or null while it is not there. */
     private JsonElement cart(int index) {
-        if (index >= carts.size()) {
+        if (index >= carts.size() || carts.get(index).isRemoved()) {
             return com.google.gson.JsonNull.INSTANCE;
         }
         Entity c = carts.get(index);

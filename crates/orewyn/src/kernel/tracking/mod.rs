@@ -81,6 +81,11 @@ impl Tracking {
         self.npcs.get(&uuid).map(|(id, _)| *id)
     }
 
+    /// What clients know the minecart `number` of `world` as.
+    pub(crate) fn cart_id(&self, world: &str, number: u64) -> Option<EntityId> {
+        self.carts.get(&(world.to_owned(), number)).copied()
+    }
+
     /// The number of the minecart of `world` that clients know as `target`.
     pub(crate) fn cart_number(&self, world: &str, target: u64) -> Option<u64> {
         let mut of_world = self.carts.iter().filter(|((w, _), _)| w == world);

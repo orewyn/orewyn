@@ -19,5 +19,5 @@ Status: accepted
 
 - There is no event for eating, healing or a change of food. Protection against starvation is by cancelling the damage.
 - Food gives and removes its effects through `Food::consume` ([ADR i0199](i0199-status-effects-are-synced-by-difference.md)).
-- Not built: cake, potions, the effects of a suspicious stew and the teleport of a chorus fruit; others see no eating animation; no burp. Health is still not saved ([#578](https://github.com/orewyn/orewyn/issues/578)).
+- Potions are drunk by the same step since [#790](https://github.com/orewyn/orewyn/issues/790): a potion is a drink without food points, whose effects come from the stack. Not built: the effects of a suspicious stew and the teleport of a chorus fruit; others see no eating animation; no burp. Health is still not saved ([#578](https://github.com/orewyn/orewyn/issues/578)).
 - The six questions of the [security standards](../design/security.md): no new packet read, host import, listener or queue. The one new config key, `difficulty`, takes four words and refuses any other. The food keys of player data are clamped to vanilla's ranges. `/difficulty` needs operator level 2.

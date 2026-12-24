@@ -5,6 +5,7 @@ Purpose: developer tasks, run with `cargo xtask <task>`.
 - `check`, `merge`, `main`, `commit-msg`, `install-hooks`: the checks and merges, shared with [orewyn/template](https://github.com/orewyn/template) ([ADR 0620](../../../../../docs/adr/0620-follow-the-orewyn-template.md)).
 - `codegen [--check]`: generate `crates/orewyn/src/protocol/generated/` and `crates/orewyn/src/version.rs` from `schema/java/`.
 - `extract-data`: download the vanilla server jar, run the data generator, and copy what orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
+- `ray-record`: ask vanilla's clip what the rays of `crates/orewyn/tests/rays` hit; it starts no server.
 - `path-record --accept-eula`: ask the mobs of the vanilla server for the paths of `crates/orewyn/tests/path` ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla)).
 - `ai-record --accept-eula`: play the goal and brain cases of `crates/orewyn-shared/tests/ai` on vanilla's classes ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla-1)).
 - `food-record --accept-eula`: play the hunger, eating and healing cases of `crates/orewyn/tests/vanilla/food` on a vanilla player on each difficulty ([combat rules](../../../../../docs/adr/0220-pure-combat-rules.md)).
