@@ -3,21 +3,27 @@
 mod attached;
 mod axis;
 mod bed;
+pub(crate) mod beehive;
 mod bell;
 pub(crate) mod cake;
+pub(crate) mod campfire;
 pub(crate) mod cauldron;
 pub(crate) mod chest;
 pub(crate) mod composter;
 mod connect;
+pub(crate) mod creaking;
 mod door;
 mod double;
+pub(crate) mod egg;
 mod facing;
 pub(crate) mod falling;
 pub(crate) mod fire;
 pub(crate) mod fluid;
 mod gate;
+pub(crate) mod ghast;
 mod grass;
 pub(crate) mod growth;
+pub(crate) mod hand;
 mod hanging;
 mod multiface;
 mod plain;
@@ -30,6 +36,7 @@ mod slab;
 pub(crate) mod speleothem;
 mod stack;
 mod stairs;
+pub(crate) mod statue;
 pub(crate) mod sulfur;
 mod torch;
 mod wall;
@@ -123,7 +130,11 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("RodBlock", &facing::Clicked),
     ("AbstractCrystalClusterBlock", &facing::Clicked),
     ("ShulkerBoxBlock", &facing::Clicked),
-    ("CampfireBlock", &facing::Campfire),
+    ("CampfireBlock", &campfire::Campfire),
+    ("BeehiveBlock", &beehive::Beehive),
+    ("CopperGolemStatueBlock", &statue::Statue),
+    ("CreakingHeartBlock", &creaking::CreakingHeart),
+    ("DriedGhastBlock", &ghast::DriedGhast),
     ("NetherPortalBlock", &portal::NetherPortal),
     ("EndPortalFrameBlock", &portal::EndPortalFrame),
     ("ComposterBlock", &composter::Composter),

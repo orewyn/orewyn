@@ -32,6 +32,15 @@ impl Analog {
                 u8::from(eye) * 15
             }
             "beehive" | "bee_nest" => number("honey_level"),
+            n if n.ends_with("copper_golem_statue") => {
+                let pose = info.pairs().find(|(k, _)| *k == "copper_golem_pose");
+                match pose.map(|p| p.1) {
+                    Some("sitting") => 2,
+                    Some("running") => 3,
+                    Some("star") => 4,
+                    _ => 1,
+                }
+            }
             "respawn_anchor" => number("charges").saturating_mul(15) / 4,
             n if n.ends_with("_candle_cake") || n == "candle_cake" => 14,
             n if n.ends_with("copper_bulb") => {

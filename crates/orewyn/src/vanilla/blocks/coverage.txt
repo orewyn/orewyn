@@ -23,7 +23,7 @@ BaseCoralPlantBlock BaseCoralPlantTypeBlock
 BaseCoralWallFanBlock BaseCoralPlantTypeBlock
 BeaconBlock plain
 BedBlock AbstractBedBlock
-BeehiveBlock plain 0.5.2 its own shapes and uses
+BeehiveBlock BeehiveBlock 0.5.2 bees (#810)
 BeetrootBlock CropBlock
 BellBlock BellBlock
 BigDripleafBlock BigDripleafBlock 0.5.2 tilting (#767)
@@ -42,7 +42,7 @@ CactusBlock plain
 CactusFlowerBlock plain
 CakeBlock CakeBlock
 CalibratedSculkSensorBlock plain 0.4.0 redstone output, with vibrations
-CampfireBlock CampfireBlock 0.5.2 its own shapes and uses
+CampfireBlock CampfireBlock
 CandleBlock AbstractCandleBlock
 CandleCakeBlock CandleCakeBlock
 CarpetBlock plain
@@ -67,14 +67,14 @@ ConcretePowderBlock ConcretePowderBlock
 ConduitBlock plain 0.5.2 attacking hostile mobs
 CopperBulbBlock plain
 CopperChestBlock ChestBlock
-CopperGolemStatueBlock plain 0.5.2 its own shapes and uses
+CopperGolemStatueBlock CopperGolemStatueBlock
 CoralBlock CoralBlock
 CoralFanBlock BaseCoralPlantTypeBlock
 CoralPlantBlock BaseCoralPlantTypeBlock
 CoralWallFanBlock BaseCoralPlantTypeBlock
 CrafterBlock CrafterBlock
 CraftingTableBlock plain
-CreakingHeartBlock plain 0.5.2 its own shapes and uses
+CreakingHeartBlock CreakingHeartBlock 0.5.2 the creaking (#811)
 CropBlock CropBlock
 CryingObsidianBlock plain
 DaylightDetectorBlock plain 0.5.2 redstone signals, with the time of day
@@ -83,8 +83,8 @@ DetectorRailBlock BaseRailBlock
 DispenserBlock DispenserBlock 0.4.1 moving and powered parts
 DoorBlock DoorBlock
 DoublePlantBlock DoublePlantBlock
-DragonEggBlock DragonEggBlock 0.5.2 its own shapes and uses
-DriedGhastBlock plain 0.5.2 its own shapes and uses
+DragonEggBlock DragonEggBlock
+DriedGhastBlock DriedGhastBlock
 DropExperienceBlock plain
 DropperBlock DispenserBlock 0.4.1 moving and powered parts
 DryVegetationBlock plain
@@ -187,7 +187,7 @@ RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock
 SaplingBlock plain
-ScaffoldingBlock ScaffoldingBlock 0.5.2 extending it by placing against it
+ScaffoldingBlock ScaffoldingBlock
 SculkBlock plain 0.3.1 spreading when a mob dies
 SculkCatalystBlock plain 0.3.1 spreading when a mob dies
 SculkSensorBlock plain 0.4.0 redstone output, with vibrations
@@ -230,8 +230,8 @@ TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
 TargetBlock plain
-TestBlock plain 0.5.2 its own shapes and uses
-TestInstanceBlock plain 0.5.2 its own shapes and uses
+TestBlock plain 0.5.2 screens and game tests (#812)
+TestInstanceBlock plain 0.5.2 screens and game tests (#812)
 TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
 TntBlock plain
@@ -262,7 +262,7 @@ WeatheringCopperChainBlock RotatedPillarBlock
 WeatheringCopperChestBlock ChestBlock
 WeatheringCopperDoorBlock DoorBlock
 WeatheringCopperFullBlock plain
-WeatheringCopperGolemStatueBlock plain 0.5.2 its own shapes and uses
+WeatheringCopperGolemStatueBlock CopperGolemStatueBlock
 WeatheringCopperGrateBlock plain
 WeatheringCopperSlabBlock SlabBlock
 WeatheringCopperStairBlock StairBlock

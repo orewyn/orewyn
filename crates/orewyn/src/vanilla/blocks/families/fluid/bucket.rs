@@ -133,7 +133,15 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
         sound = w.data.sounds.named("block.fire.extinguish", 0.5, pitch);
         state
     } else if waterlogs {
-        w.with(state, "waterlogged", "true")
+        // Water puts out a campfire or a candle that it goes into.
+        let wet = w.with(state, "waterlogged", "true");
+        if w.prop(state, "lit") == "true" && !w.is(state, "CopperBulbBlock") {
+            let pitch = (1.0, Vary::No);
+            sound = w.data.sounds.named("block.fire.extinguish", 1.0, pitch);
+            w.with(wet, "lit", "false")
+        } else {
+            wet
+        }
     } else {
         // What the fluid washes away breaks.
         if !w.flag(state, flag::AIR) && !w.is(state, "LiquidBlock") && replaceable {

@@ -83,6 +83,7 @@ impl Reactor<'_> {
         for pos in reaction.falls {
             self.editor.fall(pos);
         }
+        self.editor.changed.spawns.extend(reaction.spawns);
         for pos in reaction.primes {
             self.editor.light_tnt(pos, self.actor);
         }

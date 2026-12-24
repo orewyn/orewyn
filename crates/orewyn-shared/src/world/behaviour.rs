@@ -172,14 +172,12 @@ pub trait BlockBehaviour: Send + Sync {
         Reaction::default()
     }
 
-    /// A falling block of this provider has moved: vanilla's `FallingBlockEntity.tick` after
-    /// the move.
+    /// Vanilla's `FallingBlockEntity.tick` after a falling block of this provider moved.
     fn land(&self, _view: &dyn BlockView, _fall: &Fall, _random: &mut TickRandom) -> Landing {
         Landing::Fly
     }
 
-    /// What the state does to the strength of an explosion's ray; `None` for air, which
-    /// takes nothing from it.
+    /// What the state takes from an explosion's ray; `None` for air, which takes nothing.
     fn blast_resistance(&self, _state: u32) -> Option<f32> {
         None
     }
@@ -203,6 +201,16 @@ pub trait BlockBehaviour: Send + Sync {
     /// The part of its speed that a falling block keeps in the block `state`, such as a
     /// cobweb; `None` where nothing holds it.
     fn slows_fall(&self, _state: u32) -> Option<f64> {
+        None
+    }
+
+    /// A survival player starts to dig the block at `pos`: what jumps away from a punch does.
+    fn punched(
+        &self,
+        _view: &dyn BlockView,
+        _pos: Pos,
+        _random: &mut TickRandom,
+    ) -> Option<Reaction> {
         None
     }
 

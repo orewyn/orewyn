@@ -36,6 +36,10 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
         }
         "minecraft:honeycomb" => wax::dispense(w, dispensed.facing.from(dispensed.from)),
         "minecraft:glowstone" => charge(w, dispensed.facing.from(dispensed.from)),
+        item @ ("minecraft:shears" | "minecraft:glass_bottle") => {
+            let front = dispensed.facing.from(dispensed.from);
+            families::beehive::harvest(w, front, Some(item))
+        }
         item if item.ends_with("shulker_box") => shulker(w, dispensed),
         item => fluid::dispense(w, item, dispensed.facing.from(dispensed.from)),
     }
