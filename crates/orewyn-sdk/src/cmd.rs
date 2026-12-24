@@ -35,10 +35,30 @@
 //! | `<x:player>` | [`PlayerHandle`] | a name, `@s` or `@p` |
 //! | `<x:players>` | `&[PlayerHandle]`, `Vec<PlayerHandle>` | a name, `@s`, `@p` or `@a` |
 //! | `<x:position>` | `[f64; 3]` | three numbers, `~` for where the player is |
+//! | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` | a number |
+//! | `<x:duration>` | [`Duration`] | `90` (ticks), `4.5s` or `2d` |
+//! | `<x:item>`, `<x:block>` | `&str`, `String` | an item ID, or a block state such as `oak_stairs[facing=east]` |
+//! | `<x:world>` | `&str`, `String` | a world ID |
+//! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
+//! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
+//! | `[x:kind]` (last) | `Option` of the type above | nothing, or what the kind takes |
+//!
+//! To complete an argument with words that the plugin knows only when asked, such as the
+//! names of the warps, write a second method with `#[orewyn::suggests]` and the command's
+//! pattern and argument. It returns the words; the instance shows the player those that
+//! start with what is typed. Needs `host:display/write`.
+//!
+//! ```text
+//! #[orewyn::suggests("warp <place:word>", "place")]
+//! fn places(&mut self, ctx: &mut Ctx, at: &PlayerCommandSuggest) -> Vec<String> { .. }
+//! ```
 
 use alloc::string::{String, ToString};
-use alloc::vec::Vec;
 use core::fmt::Display;
+
+mod args;
+
+pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, kind};
 
 #[cfg(orewyn_worlds)]
 use crate::ctx::Ctx;
@@ -46,21 +66,6 @@ use crate::error::Error;
 use crate::events::PlayerCommand;
 use crate::handles::PlayerHandle;
 use crate::text::Text;
-
-/// The value of one argument, as the instance sent it.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Arg {
-    /// A word, a choice or the rest of the line.
-    Text(String),
-    /// A whole number.
-    Int(i32),
-    /// `true` or `false`.
-    Bool(bool),
-    /// The players meant, at least one.
-    Players(Vec<PlayerHandle>),
-    /// A point.
-    Position([f64; 3]),
-}
 
 /// Who ran a command and what they typed: the second parameter after `ctx` of
 /// a `#[orewyn::command]` method.
@@ -161,62 +166,4 @@ impl<T: IntoReply, E: Display> IntoReply for Result<T, E> {
             Err(e) => Some(Text::plain(e.to_string()).color("red")),
         }
     }
-}
-
-/// What the pattern says an argument is. For the macro.
-#[doc(hidden)]
-pub mod kind {
-    pub struct Str;
-    pub struct Int;
-    pub struct Bool;
-    pub struct Player;
-    pub struct Players;
-    pub struct Position;
-}
-
-/// A parameter type that fits an argument of kind `K`.
-#[diagnostic::on_unimplemented(
-    message = "`{Self}` does not fit this argument of the command pattern",
-    note = "word, choice and text take `&str` or `String`; int takes `i32` or `i64`; bool takes `bool`; player takes `PlayerHandle`; players takes `&[PlayerHandle]` or `Vec<PlayerHandle>`; position takes `[f64; 3]`"
-)]
-pub trait FromArg<'a, K>: Sized {
-    /// The value, if the argument is of the kind.
-    fn from_arg(arg: &'a Arg) -> Option<Self>;
-}
-
-macro_rules! from_arg {
-    ($kind:ident, $ty:ty, $pattern:pat => $value:expr) => {
-        impl<'a> FromArg<'a, kind::$kind> for $ty {
-            fn from_arg(arg: &'a Arg) -> Option<Self> {
-                match arg {
-                    $pattern => Some($value),
-                    _ => None,
-                }
-            }
-        }
-    };
-}
-
-from_arg!(Str, &'a str, Arg::Text(t) => t);
-from_arg!(Str, String, Arg::Text(t) => t.clone());
-from_arg!(Int, i32, Arg::Int(i) => *i);
-from_arg!(Int, i64, Arg::Int(i) => i64::from(*i));
-from_arg!(Bool, bool, Arg::Bool(b) => *b);
-from_arg!(Players, &'a [PlayerHandle], Arg::Players(p) => p);
-from_arg!(Players, Vec<PlayerHandle>, Arg::Players(p) => p.clone());
-from_arg!(Position, [f64; 3], Arg::Position(p) => *p);
-
-impl<'a> FromArg<'a, kind::Player> for PlayerHandle {
-    fn from_arg(arg: &'a Arg) -> Option<Self> {
-        match arg {
-            Arg::Players(p) => p.first().copied(),
-            _ => None,
-        }
-    }
-}
-
-/// The argument at `at` as the type of the method's parameter. For the macro.
-#[doc(hidden)]
-pub fn __arg<'a, K, T: FromArg<'a, K>>(args: &'a [Arg], at: usize) -> Option<T> {
-    args.get(at).and_then(T::from_arg)
 }

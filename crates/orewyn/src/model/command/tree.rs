@@ -13,6 +13,8 @@ pub enum NodeKind {
         name: String,
         /// What it accepts.
         kind: ArgKind,
+        /// Whether the command's own plugin completes it.
+        asks: bool,
     },
 }
 
@@ -58,9 +60,10 @@ impl Node {
         };
         let kind = match first {
             Part::Literal(l) => NodeKind::Literal(l.clone()),
-            Part::Arg { name, kind } => NodeKind::Arg {
+            Part::Arg { name, kind, asks } => NodeKind::Arg {
                 name: name.clone(),
                 kind: kind.clone(),
+                asks: *asks,
             },
         };
         let at = self.children.iter().position(|c| c.kind == kind);

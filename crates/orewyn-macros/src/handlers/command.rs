@@ -1,6 +1,7 @@
 //! `#[orewyn::command]`: the arguments of the attribute, the line it leaves in
 //! the `orewyn:commands` section and the call of the method.
 
+use super::arguments::{Argument, arguments};
 use proc_macro2::{Literal, TokenStream};
 use quote::{format_ident, quote};
 use syn::{Attribute, Error, Expr, ImplItemFn, Lit, LitInt, LitStr, Meta, Result, Token};
@@ -9,13 +10,15 @@ use syn::{Attribute, Error, Expr, ImplItemFn, Lit, LitInt, LitStr, Meta, Result,
 pub(super) struct CommandMethod {
     pub(super) name: syn::Ident,
     /// The pattern, one space between its words.
-    pattern: String,
+    pub(super) pattern: String,
     level: u8,
     permission: Option<String>,
     description: String,
     needs_player: bool,
-    /// The marker in `orewyn::cmd::kind` of each argument.
-    kinds: Vec<&'static str>,
+    /// The name and marker in `orewyn::cmd::kind` of each argument.
+    pub(super) args: Vec<Argument>,
+    /// The methods that complete arguments, with the argument of each.
+    pub(super) suggesters: Vec<(syn::Ident, String)>,
 }
 
 /// The attribute's own arguments.
@@ -81,62 +84,22 @@ fn doc_line(attrs: &[Attribute]) -> String {
         .unwrap_or_default()
 }
 
-/// The marker for a kind of the command grammar.
-fn marker(kind: &str) -> Option<&'static str> {
-    Some(match kind {
-        "word" | "text" => "Str",
-        "bool" => "Bool",
-        "player" => "Player",
-        "players" => "Players",
-        "position" => "Position",
-        "int" => "Int",
-        k if k.starts_with("int(") => "Int",
-        k if k.contains('|') => "Str",
-        _ => return None,
-    })
-}
-
-/// The markers of the `<name:kind>` parts of a pattern. The instance checks
-/// the rest of the grammar when it reads the package.
-fn kinds(pattern: &LitStr) -> Result<Vec<&'static str>> {
-    let value = pattern.value();
-    let fail = |m: String| Error::new(pattern.span(), m);
-    if value
-        .split_whitespace()
-        .next()
-        .is_none_or(|w| w.starts_with('<'))
-    {
-        return Err(fail("a command pattern starts with its name".to_owned()));
-    }
-    value
-        .split_whitespace()
-        .filter(|w| w.starts_with('<'))
-        .map(|w| {
-            w.strip_prefix('<')
-                .and_then(|w| w.strip_suffix('>'))
-                .and_then(|w| w.split_once(':'))
-                .and_then(|(_, kind)| marker(kind))
-                .ok_or_else(|| fail(format!("`{w}` is not `<name:kind>`")))
-        })
-        .collect()
-}
-
 /// Reads the attribute of a method and checks the method against it.
 pub(super) fn read(attr: &Attribute, f: &ImplItemFn) -> Result<CommandMethod> {
     let args = parse_args(attr)?;
-    let kinds = kinds(&args.pattern)?;
+    let arguments = arguments(&args.pattern)?;
     let typed = f
         .sig
         .inputs
         .iter()
         .filter(|a| matches!(a, syn::FnArg::Typed(_)))
         .count();
-    if typed != kinds.len() + 2 {
+    if typed != arguments.len() + 2 {
         return Err(Error::new_spanned(
             &f.sig,
             format!(
                 "a command takes `(&mut self, ctx: &mut Ctx, cmd: &Command)` and then one parameter for each of the {} arguments of its pattern",
-                kinds.len()
+                arguments.len()
             ),
         ));
     }
@@ -152,7 +115,8 @@ pub(super) fn read(attr: &Attribute, f: &ImplItemFn) -> Result<CommandMethod> {
         permission: args.permission,
         description: args.description.unwrap_or_else(|| doc_line(&f.attrs)),
         needs_player: args.needs_player,
-        kinds,
+        args: arguments,
+        suggesters: Vec::new(),
     })
 }
 
@@ -178,6 +142,7 @@ pub(super) fn section_line(plugin: &str, c: &CommandMethod) -> TokenStream {
         "permission": c.permission,
         "description": c.description,
         "needs_player": c.needs_player,
+        "suggests": c.suggesters.iter().map(|(_, a)| a).collect::<Vec<_>>(),
     })
     .to_string();
     line.push('\n');
@@ -198,10 +163,14 @@ pub(super) fn section_line(plugin: &str, c: &CommandMethod) -> TokenStream {
 pub(super) fn dispatch(commands: &[CommandMethod]) -> TokenStream {
     let arms = commands.iter().map(|c| {
         let (name, pattern) = (&c.name, &c.pattern);
-        let vars: Vec<_> = (0..c.kinds.len()).map(|i| format_ident!("a{i}")).collect();
-        let values = c.kinds.iter().enumerate().map(|(i, k)| {
-            let kind = format_ident!("{k}");
-            quote!(::orewyn::cmd::__arg::<::orewyn::cmd::kind::#kind, _>(&call.args, #i))
+        let vars: Vec<_> = (0..c.args.len()).map(|i| format_ident!("a{i}")).collect();
+        let values = c.args.iter().enumerate().map(|(i, a)| {
+            let kind = format_ident!("{}", a.kind);
+            let mut kind = quote!(::orewyn::cmd::kind::#kind);
+            if a.optional {
+                kind = quote!(::orewyn::cmd::kind::Optional<#kind>);
+            }
+            quote!(::orewyn::cmd::__arg::<#kind, _>(&call.args, #i))
         });
         let call = quote! {
             let out = self.#name(ctx, &cmd #(, #vars)*);

@@ -11,7 +11,9 @@ use crate::plugin::contracts::Handle;
 
 pub use super::apply_call::{ApplyRequest, Verdict};
 pub use super::change_call::{Change, ChangeCall, ModeCause, Teleport, TeleportCause};
-pub use super::command_call::{CommandCall, CommandValue, ConsoleCommand};
+pub use super::command_call::{
+    CommandCall, CommandEntity, CommandProfile, CommandValue, ConsoleCommand,
+};
 pub use super::damage_call::DamageCall;
 pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::portal_call::{PortalKind, PortalTravel};

@@ -9,6 +9,7 @@ use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
 mod difficulty;
+mod leave;
 mod operator_level;
 mod teleport;
 
@@ -146,20 +147,8 @@ impl Control {
         }
     }
 
-    /// Takes what stays on the client's screen when it leaves this instance.
-    pub(super) async fn leave(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
-        for bar in self.bars.clone() {
-            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
-        }
-        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
-        self.chunks.fakes.clear();
-        // The next instance sends only the links that its config has.
-        self.clear_links(io).await?;
-        let none = crate::model::Text::plain("");
-        world::tab_list(io, &none, &none).await
-    }
-
     /// Runs one command from the kernel. A kick ends the connection.
+    #[allow(clippy::too_many_lines, reason = "one arm a command")]
     pub(crate) async fn run(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -240,6 +229,7 @@ impl Control {
             | PlayerCommand::HeldSlot(_)
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
+            | PlayerCommand::TestStatus { .. }
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
             c @ (PlayerCommand::ShowDialog(_)
             | PlayerCommand::ShowRegistryDialog(_)
