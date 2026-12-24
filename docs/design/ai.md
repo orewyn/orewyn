@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, and the spawn cycle, with plugins' spawn rules, are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
 
 ## Pathfinding
 
@@ -132,11 +132,13 @@ A spectator counts for nothing. A mob that a plugin or an operator spawns by a c
 
 A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them.
 
+A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR i0682](../adr/i0682-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
+
 Not built:
 
-- The mobs of structures ([issue 683](https://github.com/orewyn/orewyn/issues/683)) and the animals of newly generated chunks ([issue 682](https://github.com/orewyn/orewyn/issues/682)).
+- The mobs of structures ([issue 683](https://github.com/orewyn/orewyn/issues/683)).
 - The random looks, ages and gear of a new mob, which come with each mob.
-- Saving: a natural mob goes when its chunk unloads.
+- Saving: a natural mob, also an animal of a new chunk, goes when its chunk unloads.
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.
 

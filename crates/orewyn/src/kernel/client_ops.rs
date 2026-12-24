@@ -39,6 +39,7 @@ impl State {
                 PlayerCommand::GameMode(mode, abilities)
             }
             ClientOp::Show(command) => command,
+            ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.

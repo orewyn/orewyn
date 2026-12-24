@@ -68,6 +68,12 @@ pub trait WorldGenerator: Send + Sync {
     /// The steps that the generator can take, with the neighbours each needs.
     fn plan(&self, world: &WorldCtx) -> StatusPlan;
 
+    /// Whether a new chunk of `world` comes with the animals of its biome, which the
+    /// spawning of the world places.
+    fn animals(&self, _world: &WorldCtx) -> bool {
+        false
+    }
+
     /// Takes `chunk` (at the status before) to `status`.
     ///
     /// # Errors

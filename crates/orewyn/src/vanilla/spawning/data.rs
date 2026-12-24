@@ -60,6 +60,8 @@ pub(super) struct Biome {
     pub lists: BTreeMap<&'static str, Vec<Entry>>,
     /// The energy budget and charge of the types that have a cost, by type.
     pub costs: BTreeMap<usize, (f64, f64)>,
+    /// The chance of one more herd of animals in a newly generated chunk.
+    pub animals: f32,
 }
 
 #[derive(Debug)]

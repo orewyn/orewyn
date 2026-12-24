@@ -8,6 +8,7 @@
 )]
 
 mod advancements;
+mod animals_world;
 mod anvil_light;
 mod anvil_world;
 mod beacons;
@@ -123,6 +124,7 @@ mod players;
 mod plugin;
 mod plugins_advancements;
 mod plugins_blocks;
+mod plugins_body;
 mod plugins_builds;
 mod plugins_cache;
 mod plugins_clients;

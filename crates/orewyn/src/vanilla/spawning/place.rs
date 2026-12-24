@@ -125,6 +125,21 @@ impl Place<'_> {
         }
     }
 
+    /// Whether the block here is a full cube, which no mob walks through.
+    pub(super) fn full_cube(&self) -> bool {
+        let Some(state) = self.view.state(self.pos) else {
+            return false;
+        };
+        let full = |b: &Aabb| b.min.iter().all(|&v| v <= 0.0) && b.max.iter().all(|&v| v >= 1.0);
+        matches!(self.spawning.physics.boxes(state), [b] if full(b))
+    }
+
+    /// Whether the border or a block is in the way of a body of `kind` with its feet at `feet`.
+    pub(super) fn collides(&self, kind: &Kind, feet: [f64; 3]) -> bool {
+        let body = Aabb::of_entity(feet, kind.width, kind.height);
+        !self.clear(&body, true)
+    }
+
     /// Whether a body of `kind` with its feet at `feet` overlaps no block, no other body and,
     /// for one that needs it, no liquid.
     pub(super) fn fits(&self, kind: &Kind, feet: [f64; 3]) -> bool {
@@ -132,6 +147,10 @@ impl Place<'_> {
         if self.cycle.bodies.iter().any(|b| b.intersects(&body)) {
             return false;
         }
+        self.clear(&body, kind.traits.liquid)
+    }
+
+    fn clear(&self, body: &Aabb, liquid_allowed: bool) -> bool {
         let low = body.min.map(|c| d2i(c.floor()));
         let high = body.max.map(|c| d2i(c.ceil()));
         // A shape may reach above its block, such as a fence: look one lower.
@@ -140,7 +159,7 @@ impl Place<'_> {
         });
         blocks
             .into_iter()
-            .all(|pos| self.clear_of(pos, &body, kind.traits.liquid))
+            .all(|pos| self.clear_of(pos, body, liquid_allowed))
     }
 
     fn clear_of(&self, pos: [i32; 3], body: &Aabb, liquid_allowed: bool) -> bool {
