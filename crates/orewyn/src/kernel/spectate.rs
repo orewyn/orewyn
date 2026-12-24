@@ -112,6 +112,12 @@ impl State {
         }
     }
 
+    /// Where the target is, unless it is hidden from the spectator.
+    fn spot_for(&self, player: EntityId, target: Uuid) -> Option<Spot> {
+        let seen = |s: &Spot| self.sees_entity(player, s.tracked);
+        self.spot(target).filter(seen)
+    }
+
     /// Puts a spectator at the target, in its world, and gives it the target's view.
     pub(crate) fn view_through(&mut self, player: EntityId, target: Uuid) {
         let found = self.players.iter().find(|(_, e)| **e == player);
@@ -121,7 +127,7 @@ impl State {
         if uuid == target {
             return self.stop_camera(player);
         }
-        let Some(spot) = self.spot(target) else {
+        let Some(spot) = self.spot_for(player, target) else {
             return;
         };
         let look = self.parts.positions.get(&player);
@@ -161,7 +167,7 @@ impl State {
         if self.game_mode(player) != GameMode::Spectator {
             return;
         }
-        if let Some(spot) = self.spot(target) {
+        if let Some(spot) = self.spot_for(player, target) {
             self.move_spectator(player, &spot, spot.rotation);
         }
     }
@@ -177,7 +183,7 @@ impl State {
         for (player, target) in cameras {
             let sneaks = self.body(player).stance.sneaking;
             let spot = self
-                .spot(target)
+                .spot_for(player, target)
                 .filter(|s| self.members.get(&player) == Some(&s.world));
             let (Some(spot), false, GameMode::Spectator) = (spot, sneaks, self.game_mode(player))
             else {

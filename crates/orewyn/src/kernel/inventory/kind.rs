@@ -15,6 +15,7 @@ pub(crate) enum Kind {
     Grid(&'static str),
     Crafter,
     Furnace(CookingKind),
+    Brewing,
     Crafting,
     Stonecutter,
     Cartography,
@@ -45,6 +46,7 @@ impl Kind {
             "furnace" => Self::Furnace(CookingKind::Smelting),
             "blast_furnace" => Self::Furnace(CookingKind::Blasting),
             "smoker" => Self::Furnace(CookingKind::Smoking),
+            "brewing_stand" => Self::Brewing,
             "crafting_table" => Self::Crafting,
             "stonecutter" => Self::Stonecutter,
             "cartography_table" => Self::Cartography,
@@ -87,6 +89,7 @@ impl Kind {
             Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
             Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
             Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
+            Self::Brewing => Some(("minecraft:brewing_stand", 5)),
             Self::Beacon => Some(("minecraft:beacon", 0)),
             Self::Campfire | Self::Furnace(CookingKind::Campfire) =>
             {

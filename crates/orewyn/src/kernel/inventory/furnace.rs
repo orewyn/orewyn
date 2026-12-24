@@ -131,7 +131,7 @@ impl State {
                 self.write_container(&world, pos, kind, &furnace.data());
             }
             if burned != lit {
-                self.light_furnace(&world, pos, lit);
+                self.set_flags(&world, pos, &[("lit", lit)]);
             }
             if !done {
                 self.inventories
@@ -143,8 +143,8 @@ impl State {
         }
     }
 
-    /// Sets the `lit` property of the block.
-    fn light_furnace(&mut self, world: &str, pos: Pos, lit: bool) {
+    /// Sets boolean properties of the block, such as `lit`.
+    pub(super) fn set_flags(&mut self, world: &str, pos: Pos, flags: &[(&str, bool)]) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
@@ -156,19 +156,20 @@ impl State {
                 .state(s)?
                 .properties
                 .iter()
-                .map(|(k, v)| match &**k {
-                    "lit" => (&**k, if lit { "true" } else { "false" }),
-                    _ => (&**k, &**v),
+                .map(|(k, v)| {
+                    let flag = flags.iter().find(|f| f.0 == &**k);
+                    let value = flag.map(|f| if f.1 { "true" } else { "false" });
+                    (&**k, value.unwrap_or(&**v))
                 })
                 .collect();
             registry.state_id(name, &properties)
         });
-        if let Some(next) = next {
+        if let Some(next) = next.filter(|next| Some(*next) != state) {
             self.write_blocks(world, &[(pos, next)], true);
         }
     }
 
-    /// Takes up the furnaces, hoppers and crafters of chunks that were loaded.
+    /// Takes up the furnaces, brewing stands, hoppers and crafters of chunks that were loaded.
     pub(crate) fn wake_loaded(&mut self, world: &str, chunks: &[orewyn_shared::world::ChunkPos]) {
         let mut found: Vec<Pos> = Vec::new();
         if let Some(loaded) = self.chunks.get(world) {
@@ -184,12 +185,19 @@ impl State {
             .into_iter()
             .filter(|p| {
                 let kind = self.container_at(world, *p).map(|c| c.0);
-                matches!(kind, Some(Kind::Furnace(_) | Kind::Campfire))
+                matches!(
+                    kind,
+                    Some(Kind::Furnace(_) | Kind::Campfire | Kind::Brewing)
+                )
             })
             .map(|p| (p, self.read_container(world, p)))
             .collect();
         for (pos, data) in furnaces {
-            if data.campfire.iter().any(|s| s.total > 0) {
+            if matches!(self.container_at(world, pos), Some((Kind::Brewing, _))) {
+                if !data.items.is_empty() {
+                    self.wake_stand(world, pos, &data);
+                }
+            } else if data.campfire.iter().any(|s| s.total > 0) {
                 self.wake_campfire(world, pos, data);
             } else if data.furnace.lit > 0 || data.items.len() > 1 {
                 self.wake_furnace(world, pos, &data);

@@ -162,6 +162,21 @@ impl Redstone {
         self.toggle_open(h, pos, state)
     }
 
+    /// A gust opens or closes a door, trapdoor or gate that no signal holds, as hands can
+    /// (vanilla's `onExplosionHit`). Only the lower half of a door answers.
+    pub(crate) fn blow_open<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let i = self.table.info(state);
+        let answers = match i.kind {
+            Kind::Door { by_hand } => by_hand && !i.upper,
+            Kind::Trapdoor { by_hand } => by_hand,
+            Kind::Gate => true,
+            _ => false,
+        };
+        if answers && !i.powered {
+            self.toggle_open(h, pos, state);
+        }
+    }
+
     pub(crate) fn tnt_check<H: Host>(&self, h: &mut H, pos: BlockPos) {
         if self.has_neighbor_signal(h, pos) && h.prime_tnt(pos) {
             h.set_state(pos, self.air, Flags::ALL);
