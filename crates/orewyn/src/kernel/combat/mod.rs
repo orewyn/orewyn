@@ -37,7 +37,7 @@ pub use damage::{Outcome, PendingHit, Stance};
 pub use data::{CombatData, DataError};
 pub use death::death_message;
 pub use effect_tick::{Attribute, EffectAction};
-pub use enchant::{Enchant, Enchantment, EnchantmentValues};
+pub use enchant::{Enchant, Enchantment, EnchantmentValues, Shooting};
 pub use experience::{death_experience, orb_values};
 pub use exposure::{Exposure, Harm, MAX_AIR, MAX_FROZEN, Surroundings};
 pub use food::{FoodData, Starve, Travel, peaceful_regeneration};

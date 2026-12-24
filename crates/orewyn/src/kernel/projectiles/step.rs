@@ -122,6 +122,7 @@ impl State {
                 (true, None) => self.arrow_stuck(&world, &mut shot),
             }
         }
+        self.douse(id, &world, &mut shot);
         if gone {
             self.remove_entity(id);
             return;
@@ -180,14 +181,14 @@ impl State {
     fn in_the_way(&self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
         let players = self.players.values().filter_map(|&p| {
             let own = shot.owner == Some(p) && !shot.left_owner;
-            if own {
+            if own || shot.has_passed(p) {
                 return None;
             }
             Some((p, self.player_box(world, p)?))
         });
         let mobs = self.entities.all.iter().filter_map(|(&id, e)| {
             let body = mob_box(e)?;
-            (e.world == world).then_some((id, body))
+            (e.world == world && !shot.has_passed(id)).then_some((id, body))
         });
         players.chain(mobs).collect()
     }
