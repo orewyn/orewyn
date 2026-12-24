@@ -110,13 +110,14 @@ pub(super) fn incoming(
                 ctx.link.client(me, change);
             }
         }
-        p => other(ctx, profile, &p),
+        p => other(ctx, profile, control, &p),
     }
 }
 
-/// The packets of the recipe book and of what a player does with blocks and items.
-fn other(ctx: &EdgeContext, profile: &Profile, packet: &Serverbound) {
-    let action = recipe_book::action(packet);
+/// The packets of the recipe book, of attacks and of what a player does with blocks and items.
+fn other(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: &Serverbound) {
+    let action = control.attack(packet);
+    let action = action.or_else(|| recipe_book::action(packet));
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
         acted(ctx, profile, action);
     } else {

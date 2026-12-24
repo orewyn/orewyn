@@ -84,6 +84,7 @@ tasks:
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
+  combat-record [options]    fight the combat cases in the vanilla server and write their recordings
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
@@ -123,6 +124,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
         "falling-record" => behaviour::falling(rest),
+        "combat-record" => behaviour::combat(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),
         "components-record" => components::run(rest),

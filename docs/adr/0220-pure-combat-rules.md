@@ -14,6 +14,7 @@ Milestone [0.3.1](../milestones/0.3.1.md) needs vanilla damage, health, hunger a
 - Damage types, their tags and the enchantment values are read from `data/vanilla` when the server starts. Weapon, armour, food and effect numbers are not in the data reports, so they are tables copied from the vanilla classes.
 - Effect ticks return actions (heal, damage, exhaust, feed). The caller applies each one, so effect damage passes the same event as any other.
 - The combat test table is a public module, `combat::harness`, so mob and enchantment milestones add rows.
+- Melee fights in `tests/vanilla/combat` are recorded from vanilla (`cargo xtask combat-record`); the rules must give the same health and absorption after each hit, bit for bit. A stage that vanilla skips is skipped, because an identity in real numbers is not one in floats.
 
 ## Consequences
 

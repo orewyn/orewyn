@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, SectionLight, Status};
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset, SectionLight, Status};
 
 use super::jobs::default_light;
 
@@ -29,6 +29,8 @@ pub struct Template {
     pub seed: Option<i64>,
     /// The spawn point that storage kept.
     pub spawn: Option<(i32, i32, i32)>,
+    /// The overworld preset that storage kept.
+    pub preset: Preset,
 }
 
 /// The name under which a template is open in its storage.
@@ -64,7 +66,9 @@ impl Template {
                 positions.len()
             ));
         }
+        let preset = storage.preset(&key).map_err(failed)?.unwrap_or_default();
         Ok(Self {
+            preset,
             id: id.to_owned(),
             key,
             storage,

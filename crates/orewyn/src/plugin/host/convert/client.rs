@@ -2,7 +2,7 @@
 //! event adds one arm here.
 
 use crate::kernel::events::wire::{
-    BlockChange, ClientEvent, CommandCall, CommandValue, PortalKind, PortalTravel,
+    BlockChange, ClientEvent, CommandCall, CommandValue, DamageCall, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, DialogAnswer, DialogValue, DigStage, Face, Hand};
@@ -123,7 +123,10 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::RecipeSeen(_)
         | ClientAction::SwapHands
         | ClientAction::Drop { .. }
-        | ClientAction::PickBlock { .. } => pe::ClientAction::Pong(0),
+        | ClientAction::PickBlock { .. }
+        // `client_to_wit` names the target of an attack; a release raises no event.
+        | ClientAction::Attack { .. }
+        | ClientAction::ReleaseItem => pe::ClientAction::Pong(0),
     }
 }
 
@@ -221,12 +224,31 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
     }
 }
 
+pub(super) fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
+    pe::DamageRequest {
+        player: handle_to_wit(call.player),
+        attacker: call.attacker.map(handle_to_wit),
+        kind: call.kind.clone(),
+        damage: call.damage,
+        armor: call.armor,
+        toughness: call.toughness,
+        armor_effectiveness: call.armor_effectiveness,
+        resistance: call.resistance,
+        protection: call.protection,
+        absorption: call.absorption,
+    }
+}
+
 pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
     pe::ClientEvent {
         player: handle_to_wit(c.player),
         seq: c.seq,
         action: match &c.action {
             ClientAction::Command(line) => command(line, c.command.as_ref()),
+            // The kernel raises an attack only at a player that it can name.
+            ClientAction::Attack { .. } => c.target.map_or(pe::ClientAction::Swing, |t| {
+                pe::ClientAction::Attack(handle_to_wit(t))
+            }),
             other => action(other),
         },
     }

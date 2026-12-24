@@ -15,6 +15,8 @@
     reason = "a test file"
 )]
 
+mod flat;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -107,7 +109,9 @@ fn compare(
         serde_json::from_str(&std::fs::read_to_string(seed_dir.join("manifest.json")).unwrap())
             .unwrap();
     let seed = manifest["seed"].as_i64().unwrap();
-    let terrain = TerrainGenerator::for_stem(dir, stem, seed).unwrap();
+    let preset = WorldFolder::new(seed_dir).read_preset().unwrap();
+    let preset = preset.unwrap_or_default();
+    let terrain = TerrainGenerator::for_preset(dir, stem, seed, &preset).unwrap();
     let structures = WorldStructures::new(Arc::clone(catalog));
     let mut regions = WorldFolder::new(seed_dir).dimension(id, false).unwrap();
     let mut near = BTreeSet::new();

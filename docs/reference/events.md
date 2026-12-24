@@ -36,6 +36,14 @@ Raised with a world: no.
 
 No field: handlers react to it.
 
+## `orewyn:player/attack`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/chat`
 
 Raised with a world: yes.
@@ -92,6 +100,21 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/damage`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `absorption` | int | value | override, set, modify | open: the field keeps its default |
+| `armor` | int | value | override, set, modify | open: the field keeps its default |
+| `armor-effectiveness` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `damage` | int | value | override, set, modify | open: the field keeps its default |
+| `protection` | int | value | override, set, modify | open: the field keeps its default |
+| `resistance` | int | value | override, set, modify | open: the field keeps its default |
+| `toughness` | int | value | override, set, modify | open: the field keeps its default |
 
 ## `orewyn:player/dialog-answer`
 
@@ -207,6 +230,18 @@ Raised with a world: no.
 | `protocol` | int | value | override, set | open: the field keeps its default |
 | `sample` | entries | set-ops | add, remove | open: the field keeps its default |
 | `version-name` | string | value | override, set | open: the field keeps its default |
+
+## `orewyn:world/entity-removed`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:world/entity-spawned`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
 
 ## `orewyn:world/player-entered`
 

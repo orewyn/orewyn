@@ -9,17 +9,20 @@
 
 mod apply;
 mod grids;
+mod plugins;
 
 use std::collections::BTreeMap;
 
 use crate::model::Metadata;
 pub use apply::EntityOp;
 pub(crate) use grids::Grids;
+pub(crate) use plugins::{REMOVED, SPAWNED};
 use uuid::Uuid;
 
 use crate::kernel::drops::Loose;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
+use crate::kernel::worlds::EntityKey;
 
 /// One entity.
 #[derive(Debug, Clone)]
@@ -45,6 +48,31 @@ pub(crate) struct Entity {
     pub riders: Vec<EntityId>,
     /// What moves and picks up an item or an orb that lies loose.
     pub loose: Option<Loose>,
+    /// The plugin's name for it, when a plugin spawned it.
+    pub owner: Option<EntityKey>,
+}
+
+impl Entity {
+    /// An entity at rest, with the defaults of its type.
+    pub(crate) fn new(world: String, uuid: Uuid, kind: EntityKind, position: [f64; 3]) -> Self {
+        Self {
+            world,
+            uuid,
+            kind,
+            data: 0,
+            position,
+            rotation: [0.0; 2],
+            velocity: [0.0; 3],
+            on_ground: false,
+            metadata: Vec::new(),
+            changed: Vec::new(),
+            pushed: false,
+            vehicle: None,
+            riders: Vec::new(),
+            loose: None,
+            owner: None,
+        }
+    }
 }
 
 /// Every such entity, and what changed about the rides.
@@ -52,6 +80,10 @@ pub(crate) struct Entity {
 pub(crate) struct Entities {
     pub all: BTreeMap<EntityId, Entity>,
     by_uuid: BTreeMap<Uuid, EntityId>,
+    /// Those that plugins spawned, by their names for them.
+    pub owned: BTreeMap<EntityKey, EntityId>,
+    /// Whether plugins read any of them now.
+    pub published: bool,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
     /// What is kept about the loose items and orbs among them.

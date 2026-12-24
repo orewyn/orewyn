@@ -114,14 +114,13 @@ impl State {
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
-                self.actions.seq += 1;
-                self.queued_hand(player, self.actions.seq, &action);
-                self.actions
-                    .pending
-                    .push((player, self.actions.seq, action));
+                self.queue_watched(player, action, &mut last);
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
                 self.catch_up(&mut last, player);
+                if let ClientAction::UseItem(u) = action {
+                    self.raise_shield(player, u.hand);
+                }
                 let _ = self.block_action(player, None, &action);
             } else if matches!(
                 action,
@@ -135,9 +134,7 @@ impl State {
                 if checked {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
-                    if let Some(before) = last.remove(&player) {
-                        self.apply_movement(player, &before);
-                    }
+                    self.catch_up(&mut last, player);
                     if let Err(why) = self.checked_move(player, &m) {
                         tracing::debug!("a move was refused: {why}");
                     }
@@ -145,6 +142,9 @@ impl State {
                 }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if let ClientAction::Attack { target } = action {
+                self.catch_up(&mut last, player);
+                self.melee_attack(player, target, None);
             } else if action == ClientAction::Swing {
                 self.swing(player, Hand::Main);
             } else if let ClientAction::Chat(message) = action {
@@ -157,6 +157,24 @@ impl State {
         for (player, m) in last {
             self.apply_movement(player, &m);
         }
+    }
+
+    /// Queues an action that a plugin watches, to be decided in this tick.
+    fn queue_watched(
+        &mut self,
+        player: EntityId,
+        action: ClientAction,
+        last: &mut BTreeMap<EntityId, Movement>,
+    ) {
+        self.actions.seq += 1;
+        self.queued_hand(player, self.actions.seq, &action);
+        if matches!(action, ClientAction::Attack { .. }) {
+            self.catch_up(last, player);
+            self.queued_attack(player, self.actions.seq);
+        }
+        self.actions
+            .pending
+            .push((player, self.actions.seq, action));
     }
 
     /// Queues an event that the kernel itself raises for a container screen, if a plugin
@@ -191,6 +209,7 @@ impl State {
         if let Some(old) = self.parts.positions.get(&player).copied() {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
+            self.melee_moved(player, old.block(), new.block(), m.on_ground);
             self.count_move(
                 player,
                 &Step {

@@ -44,6 +44,7 @@ fn world() -> WorldCtx {
         world: "orewyn:world".to_owned(),
         seed: SEED,
         structures: false,
+        preset: orewyn_shared::world::Preset::Normal,
     }
 }
 

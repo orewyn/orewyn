@@ -84,6 +84,8 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
+    /// What a fight does to the player's own entity.
+    Combat(super::CombatCommand),
     /// End the connection with this reason.
     Kick(Text),
     /// End the connection with a reason that the client may translate.

@@ -5,6 +5,8 @@ use crate::vanilla::worldgen::math::java;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use orewyn_shared::world::preset::Flat;
+
 use super::feature::Ctx;
 use super::library::Library;
 use super::placed::place_placed;
@@ -69,9 +71,26 @@ impl Decorator {
     /// # Errors
     /// When the data is missing, malformed or the feature order has a cycle.
     pub fn new(biomes: &[String], lib: Arc<Library>, seed: i64) -> Result<Self, DataError> {
+        Self::for_world(biomes, lib, seed, None)
+    }
+
+    /// [`Self::new`], with what the settings of a flat world change.
+    ///
+    /// # Errors
+    /// As [`Self::new`].
+    pub fn for_world(
+        biomes: &[String],
+        lib: Arc<Library>,
+        seed: i64,
+        flat: Option<&Flat>,
+    ) -> Result<Self, DataError> {
         let mut biome_steps = BTreeMap::new();
         for b in biomes {
-            biome_steps.insert(b.clone(), lib.biome_features(b)?);
+            let mut lists = lib.biome_features(b)?;
+            if let Some(flat) = flat {
+                lists = super::flat::adjust(flat, &lists);
+            }
+            biome_steps.insert(b.clone(), lists);
         }
         let steps = sort(biomes, &biome_steps)?;
         Ok(Self {

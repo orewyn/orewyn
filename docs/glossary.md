@@ -46,7 +46,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (0.1.0). |
-| Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). |
+| Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR i0196](adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Region | A connected set of active sections of one world. One thread owns a region at a time. |
 | Region key | The stable 64-bit ID of a region in its world. |
