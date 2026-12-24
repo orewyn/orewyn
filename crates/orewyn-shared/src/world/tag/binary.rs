@@ -41,26 +41,40 @@ fn length(n: usize, out: &mut Vec<u8>) {
     out.extend(i32::try_from(n).unwrap_or(i32::MAX).to_be_bytes());
 }
 
-/// A string; NBT holds at most 65535 bytes of one, so the rest is cut.
-fn write_string(s: &str, out: &mut Vec<u8>) {
-    let mut bytes = Vec::with_capacity(s.len());
-    for unit in s.encode_utf16() {
-        let [high, low] = unit.to_be_bytes();
-        let six = |v: u16| 0x80 | (v.to_be_bytes()[1] & 0x3f);
-        match unit {
-            0x0001..=0x007f => bytes.push(low),
-            0x0000 | 0x0080..=0x07ff => {
-                bytes.extend([0xc0 | (high << 2) | (low >> 6), six(unit)]);
-            }
-            _ => bytes.extend([0xe0 | (high >> 4), six(unit >> 6), six(unit)]),
+/// Appends a string as NBT holds it: a u16 length and Java's modified UTF-8. A string
+/// of more than 65535 encoded bytes is cut after the last character that fits whole, as
+/// a client cannot decode a part of one.
+// ponytail: vanilla throws instead of cutting. Upgrade to a bounded NBT string type if
+// a caller ever needs to know.
+pub fn write_string(s: &str, out: &mut Vec<u8>) {
+    let start = out.len();
+    out.extend([0, 0]);
+    let mut len = 0u16;
+    for c in s.chars() {
+        let whole = out.len();
+        for &unit in c.encode_utf16(&mut [0; 2]).iter() {
+            write_unit(unit, out);
         }
-        if bytes.len() > usize::from(u16::MAX) {
-            bytes.truncate(usize::from(u16::MAX));
-            break;
+        match u16::try_from(out.len() - start - 2) {
+            Ok(fits) => len = fits,
+            Err(_) => {
+                out.truncate(whole);
+                break;
+            }
         }
     }
-    out.extend(u16::try_from(bytes.len()).unwrap_or(u16::MAX).to_be_bytes());
-    out.extend(bytes);
+    out[start..start + 2].copy_from_slice(&len.to_be_bytes());
+}
+
+/// One UTF-16 code unit in modified UTF-8.
+fn write_unit(unit: u16, out: &mut Vec<u8>) {
+    let [high, low] = unit.to_be_bytes();
+    let six = |v: u16| 0x80 | (v.to_be_bytes()[1] & 0x3f);
+    match unit {
+        0x0001..=0x007f => out.push(low),
+        0x0000 | 0x0080..=0x07ff => out.extend([0xc0 | (high << 2) | (low >> 6), six(unit)]),
+        _ => out.extend([0xe0 | (high >> 4), six(unit >> 6), six(unit)]),
+    }
 }
 
 fn write_compound(compound: &Compound, out: &mut Vec<u8>) {
@@ -127,6 +141,16 @@ mod tests {
             ("d".to_owned(), Tag::Double(8.0)),
         ]);
         assert_eq!(read(&write(&compound)), Ok(compound));
+    }
+
+    /// A cut inside a character makes a client disconnect (#657).
+    #[test]
+    fn a_string_too_long_to_send_is_cut_between_characters() {
+        let long = "😀".repeat(20_000);
+        let compound = Compound::from([("s".to_owned(), Tag::String(long))]);
+        let kept = Tag::String("😀".repeat(usize::from(u16::MAX) / 6));
+        let read = read(&write(&compound)).map(|c| c.get("s") == Some(&kept));
+        assert_eq!(read, Ok(true));
     }
 
     proptest! {

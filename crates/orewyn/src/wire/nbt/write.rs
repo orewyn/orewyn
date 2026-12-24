@@ -1,8 +1,8 @@
 //! Writing NBT payloads.
 
-use super::mutf8::write_mutf8;
 use super::{Nbt, NbtCompound, tag};
 use crate::wire::codec::Encode;
+use orewyn_shared::world::tag::binary::write_string;
 
 impl Nbt {
     pub(super) fn write_payload(&self, out: &mut Vec<u8>) {
@@ -17,7 +17,7 @@ impl Nbt {
                 write_array_len(out, v.len());
                 out.extend(v.iter().map(|b| b.cast_unsigned()));
             }
-            Self::String(s) => write_mutf8(out, s),
+            Self::String(s) => write_string(s, out),
             Self::List(list) => {
                 out.push(list.element);
                 write_array_len(out, list.items.len());
@@ -46,7 +46,7 @@ impl NbtCompound {
     pub(super) fn write_payload(&self, out: &mut Vec<u8>) {
         for (name, value) in &self.0 {
             out.push(value.id());
-            write_mutf8(out, name);
+            write_string(name, out);
             value.write_payload(out);
         }
         out.push(tag::END);
