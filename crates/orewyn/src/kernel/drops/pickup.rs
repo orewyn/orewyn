@@ -69,7 +69,7 @@ impl State {
                     .into_iter()
                     .find(|&(_, p)| !self.refused_pickup(p, id) && self.fits(p, stack));
                 if let Some((_, player)) = taker {
-                    self.hold_pickup(player, id, stack);
+                    self.hold_pickup(player, id, &stack.kind.name, stack.count);
                 }
                 continue;
             }
@@ -127,6 +127,9 @@ impl State {
     ) -> Result<(), &'static str> {
         let gone = "the item is out of reach";
         let e = self.entities.all.get(&id).ok_or(gone)?;
+        if e.shot.is_some() {
+            return self.apply_arrow_pickup(player, id);
+        }
         let loose = e.loose.as_ref().filter(|l| l.delay == 0).ok_or(gone)?;
         let Content::Item(stack) = &loose.content else {
             return Err(gone);
@@ -141,7 +144,7 @@ impl State {
         Ok(())
     }
 
-    fn fits(&self, player: EntityId, stack: &ItemStack) -> bool {
+    pub(crate) fn fits(&self, player: EntityId, stack: &ItemStack) -> bool {
         self.inventories
             .players
             .get(&player)
