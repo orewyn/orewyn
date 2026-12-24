@@ -7,6 +7,7 @@ use super::fluid::{Fluid, Kind};
 use super::speleothem;
 use crate::vanilla::blocks::family::Family;
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::rules::weather::Precipitation;
 use crate::vanilla::worldgen::features::State;
 
 /// What a cauldron holds, and how much of it: 3 is full.
@@ -70,6 +71,27 @@ fn dripped(content: Content, fill: Fill) -> Option<Content> {
 /// Whether the block of `state` is a cauldron that a drop of `fill` changes.
 pub(crate) fn takes(w: &World<'_>, state: State, fill: Fill) -> bool {
     Content::of(w, state).is_some_and(|c| dripped(c, fill).is_some())
+}
+
+/// The cauldron after a weather tick while `falls` comes down on it: rain fills
+/// water one time in 20, snow powder snow one time in 10.
+pub(crate) fn filled(
+    w: &World<'_>,
+    pos: Pos,
+    falls: Precipitation,
+    random: &mut TickRandom,
+) -> Option<State> {
+    let content = Content::of(w, w.get(pos))?;
+    let (chance, next) = match (content, falls) {
+        (Content::Empty, Precipitation::Rain) => (20, Content::Water(1)),
+        (Content::Empty, Precipitation::Snow) => (10, Content::Snow(1)),
+        (Content::Water(level @ 1..=2), Precipitation::Rain) => (20, Content::Water(level + 1)),
+        (Content::Snow(level @ 1..=2), Precipitation::Snow) => (10, Content::Snow(level + 1)),
+        _ => return None,
+    };
+    (random.next_below(chance) == 0)
+        .then(|| next.state(w))
+        .flatten()
 }
 
 /// A cauldron, which a drop reaches by a scheduled tick.

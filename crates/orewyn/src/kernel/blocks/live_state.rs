@@ -1,0 +1,39 @@
+//! What a world keeps for the blocks that change it themselves.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use orewyn_shared::world::behaviour::{Pos, TorchToggles};
+
+use super::pistons::PistonState;
+use super::toucher::Toucher;
+use crate::kernel::inventory::transfer::{Hoppers, Playing};
+use crate::model::item::ItemData;
+
+/// What a world keeps for its live blocks.
+#[derive(Debug, Default)]
+pub(crate) struct LiveState {
+    /// Torch burnout, which vanilla counts for each world.
+    pub(super) toggles: TorchToggles,
+    /// The block ticks that are due in this tick and have not run yet.
+    pub(crate) due: BTreeSet<Pos>,
+    /// The entities in each block that entities matter to, as the last tick left them.
+    pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
+    /// The number of players who have each open container open, for trapped chests.
+    pub(crate) openers: BTreeMap<Pos, u32>,
+    /// The items and the format of block entities, for the signals of containers.
+    pub(crate) items: Option<Arc<ItemData>>,
+    pub(crate) hoppers: Hoppers,
+    /// The jukeboxes that play.
+    pub(crate) jukeboxes: BTreeMap<Pos, Playing>,
+    /// The beacons and conduits, with what they were at their last look.
+    pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
+    /// The dispensers, droppers and crafters whose tick ran.
+    pub(crate) dispensing: Vec<Pos>,
+    /// The crafters that show their craft, with the ticks that they still do.
+    pub(crate) crafting: BTreeMap<Pos, u8>,
+    /// The time of day, as last set, for the blocks that follow it.
+    pub(crate) day_time: u64,
+    /// Block events and moving blocks.
+    pub(crate) pistons: PistonState,
+}

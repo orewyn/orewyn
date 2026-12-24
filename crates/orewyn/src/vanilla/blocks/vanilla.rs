@@ -104,6 +104,12 @@ impl VanillaBlocks {
                 name.is_some_and(|n| self.data.humid_biomes.contains(n))
             })
             .collect();
+        self.data.climates = (0..u32::try_from(biomes.len()).unwrap_or(u32::MAX))
+            .map(|id| {
+                let name = biomes.name(id)?;
+                self.data.biome_climates.get(name).copied()
+            })
+            .collect();
         self
     }
 

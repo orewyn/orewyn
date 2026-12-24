@@ -53,6 +53,7 @@ mod status;
 pub mod structures;
 pub mod tag;
 pub mod ticks;
+pub mod weather;
 
 pub use bits::{BitStorage, pack, unpack};
 pub use chunk::{BlockEntity, Chunk, Formats};

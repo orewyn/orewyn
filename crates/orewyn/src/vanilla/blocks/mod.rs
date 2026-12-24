@@ -4,9 +4,9 @@
 //! The rules are one module for each family of blocks, chosen by the Java class of a block
 //! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and, where
 //! behaviour is still missing, the milestone that adds it; a test keeps the table complete.
-//! Support rules of plants are the ones of world generation (`crate::vanilla::worldgen`), so there is
-//! one source.
+//! The support rules of plants are world generation's (`crate::vanilla::worldgen`): one source.
 
+mod biomes;
 mod data;
 mod dispense;
 mod families;
@@ -18,6 +18,7 @@ mod ticking;
 mod transform;
 mod uses;
 mod vanilla;
+mod weather;
 
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
@@ -28,8 +29,7 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 use crate::vanilla::worldgen::features::flag;
 
 pub use data::{Data, LoadError};
-use families::eyeblossom;
-use families::growth::Dice;
+use families::{eyeblossom, growth::Dice};
 use family::family;
 use ticking::Nowhere;
 pub use vanilla::VanillaBlocks;
@@ -129,6 +129,14 @@ impl BlockBehaviour for VanillaBlocks {
             return eyeblossom::turn_potted(&self.world(view), pos, state, random);
         }
         self.grow_or_age(view, pos, state, random)
+    }
+
+    fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
+        self.world(view).rains_at(pos)
+    }
+
+    fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
+        weather::tick(&self.world(view), top, random)
     }
 
     fn fluid_of(&self, state: u32) -> Option<&'static str> {

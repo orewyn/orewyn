@@ -2,15 +2,12 @@
 //! and thunder levels that follow them ([`WeatherLevels`]), and what rain,
 //! snow and lightning do to a chunk.
 
-mod cycle;
-mod levels;
 mod lightning;
 mod precipitation;
 mod random;
 
-pub use cycle::Weather;
-pub use levels::{WeatherChange, WeatherLevels, has_weather, tick};
 pub use lightning::{is_lightning_tick, lightning_target, skeleton_trap};
+pub use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_weather, tick};
 pub use precipitation::{
     Precipitation, SnowSpot, Spot, freezes, is_precipitation_tick, is_raining_at, precipitation,
     snow_layers,

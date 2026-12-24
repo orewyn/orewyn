@@ -5,7 +5,7 @@ use crate::model::command::{CommandSpec, parse_syntax};
 use super::{
     Run, blocks, dialog, difficulty, effect, execute, fill, forceload, gamerule, info, items,
     lists, locate, moderation, players, pregenerate, recipes, switch, talk, transfer, waypoint,
-    world, worldborder,
+    weather, world, worldborder,
 };
 
 /// One built-in command.
@@ -171,6 +171,14 @@ builtins! {
         "modify <waypoint:player> color reset",
         "modify <waypoint:player> style reset",
         "modify <waypoint:player> style set <style:text>"
+    ];
+    "weather" [] 2 weather::weather, "Sets the weather", [
+        "clear",
+        "clear <duration:word>",
+        "rain",
+        "rain <duration:word>",
+        "thunder",
+        "thunder <duration:word>"
     ];
     "worldborder" [] 2 worldborder::worldborder, "Sets or asks the world border", [
         "add <distance:word>",
