@@ -91,7 +91,7 @@ Operators use [`/spectate`](commands.md#built-in-commands) to do this for any sp
 
 ## What does not work
 
-- No entities or mobs other than players. Splash and lingering potions work; drinking a potion does not give its effects yet.
+- No entities or mobs other than players. Splash and lingering potions work; drinking a potion does not give its effects yet ([#790](https://github.com/orewyn/orewyn/issues/790)).
 - No fluid flow, climbing, block effects on movement or elytra physics.
 - Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. No mobs come with them, ruined portals do not light, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when a player first opens it (treasure maps stay blank, and breaking a container that nobody opened gives nothing), and a block that a player or plugin places gets no block entity.
