@@ -19,6 +19,17 @@ const BLOCKS: [&str; 7] = [
     "minecraft:test_instance_block",
 ];
 
+/// The block entity types whose `onlyOpCanSetNbt` is true in 26.4.1: only those players
+/// apply data to them from an item.
+const OP_DATA: [&str; 6] = [
+    "minecraft:command_block",
+    "minecraft:lectern",
+    "minecraft:sign",
+    "minecraft:hanging_sign",
+    "minecraft:mob_spawner",
+    "minecraft:trial_spawner",
+];
+
 /// Whether the block of a state is one of them.
 fn is_game_master(chunks: &WorldChunks, state: u32) -> bool {
     let name = chunks.registry().and_then(|r| r.block_name(state));
@@ -46,5 +57,11 @@ impl State {
             return Err("only an operator in creative mode uses this block".to_owned());
         }
         Ok(())
+    }
+
+    /// Whether the player may apply an item's `block_entity_data` to a block entity of a type.
+    pub(crate) fn may_set_data(&mut self, player: EntityId, block_entity: &str) -> bool {
+        !OP_DATA.contains(&block_entity)
+            || (self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2)
     }
 }
