@@ -130,7 +130,9 @@ fn plugin_click(mut value: &[u8]) -> Result<PluginClick, String> {
         return Err("a click has at least one use and lasts at most a day".to_owned());
     }
     if value.len() > MAX_CLICK_DATA {
-        return Err(format!("the data of a click is at most {MAX_CLICK_DATA} bytes"));
+        return Err(format!(
+            "the data of a click is at most {MAX_CLICK_DATA} bytes"
+        ));
     }
     Ok(PluginClick {
         plugin: String::new(),

@@ -4,6 +4,17 @@ use alloc::string::String;
 
 use super::{Event, Raised};
 use crate::handles::PlayerHandle;
+use crate::world::orewyn::player::events as pe;
+
+pub(super) fn raised(player: PlayerHandle, seq: u64, a: pe::MessageClick) -> Raised {
+    Raised::PlayerMessageClick(PlayerMessageClick {
+        player,
+        seq,
+        plugin: a.plugin,
+        id: a.id,
+        data: a.data,
+    })
+}
 
 /// `orewyn:player/message-click`: a click in a message, on a text made with
 /// [`Text::on_click`](crate::text::Text::on_click). React to it. The host takes

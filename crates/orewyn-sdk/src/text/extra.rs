@@ -159,13 +159,7 @@ impl Text {
     /// let accept = Text::plain("[Accept]").on_click(1, "duel:Bob", 1, Duration::from_secs(30));
     /// ```
     #[must_use]
-    pub fn on_click(
-        self,
-        id: u32,
-        data: impl Into<String>,
-        uses: u16,
-        lasts: Duration,
-    ) -> Self {
+    pub fn on_click(self, id: u32, data: impl Into<String>, uses: u16, lasts: Duration) -> Self {
         self.click(&Click::Plugin {
             id,
             data: data.into(),

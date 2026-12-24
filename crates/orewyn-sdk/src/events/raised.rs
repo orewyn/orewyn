@@ -20,7 +20,6 @@ use super::containers::{
 };
 use super::damage::{PlayerAttack, PlayerDamage};
 use super::dialog::PlayerDialogAnswer;
-use super::message_click::PlayerMessageClick;
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -28,6 +27,7 @@ use super::interaction::{
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
+use super::message_click::PlayerMessageClick;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };

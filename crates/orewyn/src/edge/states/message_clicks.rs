@@ -55,7 +55,8 @@ impl MessageClicks {
                 return;
             }
             if let Some(same) = seen.iter().find(|s| {
-                (s.id, &s.data, s.uses, s.millis) == (click.id, &click.data, click.uses, click.millis)
+                (s.id, &s.data, s.uses, s.millis)
+                    == (click.id, &click.data, click.uses, click.millis)
             }) {
                 click.token = same.token;
                 return;

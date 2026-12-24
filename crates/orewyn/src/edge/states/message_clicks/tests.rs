@@ -48,7 +48,7 @@ fn a_click_is_taken_as_often_and_as_long_as_offered() {
     assert_eq!(clicks.clicked(&click(1), now).map(|c| c.id), Some(7));
     assert!(clicks.clicked(&click(1), now).is_some());
     assert!(clicks.clicked(&click(1), now).is_none());
-    let late = offered(&mut clicks, vec![button(1, "a:b")], now)[0];
+    let late = offered(&mut clicks, vec![button(1, "a:b")], now).remove(0);
     let after = now + Duration::from_secs(1);
     assert!(clicks.clicked(&click(late), after).is_none());
     assert!(clicks.clicked(&click(late), now).is_none());
@@ -58,8 +58,12 @@ fn a_click_is_taken_as_often_and_as_long_as_offered() {
 fn another_connection_and_a_text_of_no_plugin_get_nothing() {
     let now = Instant::now();
     let mut ann = MessageClicks::default();
-    let token = offered(&mut ann, vec![button(1, "a:b")], now)[0];
-    assert!(MessageClicks::default().clicked(&click(token), now).is_none());
+    let token = offered(&mut ann, vec![button(1, "a:b")], now).remove(0);
+    assert!(
+        MessageClicks::default()
+            .clicked(&click(token), now)
+            .is_none()
+    );
     assert_eq!(offered(&mut ann, vec![button(1, "")], now), [0]);
 }
 

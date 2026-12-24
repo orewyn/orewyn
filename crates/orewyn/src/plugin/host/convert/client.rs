@@ -12,7 +12,9 @@ use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
+use crate::model::{
+    ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand, MenuId, MessageClick,
+};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -94,11 +96,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             shift: m.shift,
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
-        ClientAction::MessageClick(c) => pe::ClientAction::MessageClick(pe::MessageClick {
-            plugin: c.plugin.clone(),
-            id: c.id,
-            data: c.data.clone(),
-        }),
+        ClientAction::MessageClick(c) => message_click(c),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
@@ -112,10 +110,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
-        ClientAction::MenuClosed(m) => pe::ClientAction::MenuClosed(pe::MenuClosed {
-            plugin: m.plugin.clone(),
-            menu: m.number,
-        }),
+        ClientAction::MenuClosed(m) => menu_closed(m),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
@@ -142,6 +137,21 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ReleaseItem
         | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
+}
+
+fn menu_closed(m: &MenuId) -> pe::ClientAction {
+    pe::ClientAction::MenuClosed(pe::MenuClosed {
+        plugin: m.plugin.clone(),
+        menu: m.number,
+    })
+}
+
+fn message_click(c: &MessageClick) -> pe::ClientAction {
+    pe::ClientAction::MessageClick(pe::MessageClick {
+        plugin: c.plugin.clone(),
+        id: c.id,
+        data: c.data.clone(),
+    })
 }
 
 fn dig(dig: &Dig) -> pe::ClientAction {

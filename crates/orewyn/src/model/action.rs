@@ -13,11 +13,11 @@ use uuid::Uuid;
 use crate::model::Movement;
 use crate::model::PackAnswer;
 use crate::model::dialog::DialogAnswer;
-use crate::model::text::MessageClick;
 use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
 use crate::model::menu::{MenuClick, MenuId};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
+use crate::model::text::MessageClick;
 
 /// An item that a creative client sends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
