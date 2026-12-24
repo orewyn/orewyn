@@ -86,6 +86,7 @@ mod spectate;
 mod statistics;
 mod stats;
 mod store;
+pub(crate) mod testing;
 mod tick;
 mod ticks;
 mod tracking;
