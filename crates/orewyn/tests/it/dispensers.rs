@@ -60,6 +60,7 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
         ("tnt", "tnt"),
         ("splash_potion", "splash_potion"),
         ("lingering_potion", "lingering_potion"),
+        ("experience_bottle", "experience_bottle"),
         ("wind_charge", "wind_charge"),
         ("firework_rocket", "firework_rocket"),
     ];

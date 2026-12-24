@@ -5,6 +5,7 @@
 //! `ponytail:` not saved: a stop loses what lies loose, which vanilla would keep for up to
 //! five minutes. Upgrade path: the entity files of issue 191.
 
+mod experience;
 mod merge;
 mod pickup;
 mod step;
@@ -31,8 +32,6 @@ const THROWN_DELAY: u32 = 40;
 const BLOCK_DELAY: u32 = 10;
 /// The height of the eyes of a standing player.
 const EYES: f64 = 1.62;
-/// The values that vanilla splits experience into, largest first.
-const ORBS: [u32; 11] = [2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3, 1];
 /// Keeps the random source of drops apart from those of the ticks.
 const SALT: u64 = 0xD809;
 
@@ -205,34 +204,5 @@ impl State {
             delay: BLOCK_DELAY,
         };
         self.spawn_loose(world, position, velocity, loose);
-    }
-
-    /// Drops `points` of experience as orbs where the player stands.
-    pub(crate) fn award_at_player(&mut self, player: EntityId, points: u32) {
-        let world = self.members.get(&player).cloned();
-        let at = self.parts.positions.get(&player).copied();
-        if let (Some(world), Some(at)) = (world, at) {
-            self.award_experience(&world, at.block(), points);
-        }
-    }
-
-    /// Drops `points` of experience as orbs at `position`.
-    pub(crate) fn award_experience(&mut self, world: &str, position: [f64; 3], mut points: u32) {
-        while let Some(value) = ORBS.into_iter().find(|&v| v <= points) {
-            points -= value;
-            let mut random = self.drop_random();
-            let velocity = [
-                (unit(&mut random) * 0.2 - 0.1) * 2.0,
-                unit(&mut random) * 0.4,
-                (unit(&mut random) * 0.2 - 0.1) * 2.0,
-            ];
-            let loose = Loose {
-                content: Content::Orb(value),
-                age: 0,
-                // Clients see the orb before it is taken.
-                delay: 2,
-            };
-            self.spawn_loose(world, position, velocity, loose);
-        }
     }
 }
