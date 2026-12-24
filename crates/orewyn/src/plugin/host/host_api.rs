@@ -7,6 +7,7 @@ use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
+pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 /// The contract of the facts of blocks and items.
 pub(crate) const REGISTRY: &str = "host:registry/read";
@@ -35,6 +36,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
     ("host:menus/write", "host:menus/write"),
+    ("host:inventory/read", "host:inventory/read"),
+    ("host:inventory/write", "host:inventory/write"),
     ("host:npcs/write", "host:npcs/write"),
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
@@ -64,6 +67,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:worlds/read"
             | "host:clients/read"
             | "host:settings/read"
+            | "host:inventory/read"
             | "host:blocks/read"
             | REGISTRY
             | INSTANCE
@@ -170,18 +174,16 @@ pub fn call(
             worlds.wake_later(&by).map(|()| Value::Unit).map_err(failed)
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
-            let response = orewyn_shared::world::db::decode(response)
-                .ok_or_else(|| failed("the response is not valid"))?;
-            worlds
-                .http_respond(&caller.plugin, *request, response)
-                .map(|()| Value::Unit)
-                .map_err(failed)
+            respond(worlds, &caller.plugin, *request, response)
         }
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_display::call(worlds, &by, f, *p, rest)
         }
         ("host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_menus::call(worlds, &by, f, *p, rest)
+        }
+        ("host:inventory/read" | "host:inventory/write", f, args) => {
+            crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
         ("host:npcs/write", f, [Value::Handle(w), rest @ ..]) => {
             crate::plugin::host::host_npcs::call(worlds, &by, f, *w, rest)
@@ -193,25 +195,19 @@ pub fn call(
     }
 }
 
-/// A region copy cannot reach a player of another region: the handle in
-/// any argument must belong to its own region.
-pub(crate) fn outside_region(
+/// The answer to an HTTP request that reached the plugin.
+fn respond(
     worlds: &Worlds,
-    caller: &Caller,
-    args: &[Value],
-) -> Result<(), ContractError> {
-    if caller.region == 0 {
-        return Ok(());
-    }
-    let own = (caller.world.clone().unwrap_or_default(), caller.region);
-    for a in args {
-        if let Value::Handle(h) = a
-            && worlds.region_of(*h).is_some_and(|r| r != own)
-        {
-            return Err(failed("outside-region"));
-        }
-    }
-    Ok(())
+    plugin: &str,
+    request: u64,
+    response: &[u8],
+) -> Result<Value, ContractError> {
+    let response = orewyn_shared::world::db::decode(response)
+        .ok_or_else(|| failed("the response is not valid"))?;
+    worlds
+        .http_respond(plugin, request, response)
+        .map(|()| Value::Unit)
+        .map_err(failed)
 }
 
 fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {

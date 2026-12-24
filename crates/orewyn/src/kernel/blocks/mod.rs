@@ -22,15 +22,10 @@ mod held;
 mod loot;
 pub mod neighbors;
 mod place;
+mod reach;
 pub(crate) mod react;
 mod use_item;
 pub(crate) mod write;
-
-/// The farthest a player reaches from the eyes to a block: vanilla's 4.5 or 5 and its allowance
-/// of 1.
-const REACH: f64 = 6.0;
-/// The height of the eyes of a standing player.
-const EYES: f64 = 1.62;
 
 /// What the kernel keeps about digging and placing.
 #[derive(Debug, Default)]
@@ -45,6 +40,7 @@ pub(crate) struct Blocks {
     pub(crate) changed: BTreeMap<String, write::Changed>,
     /// Block entities that a plugin set, by world, to send at the end of the tick.
     pub(crate) entities: BTreeMap<String, BTreeSet<Pos>>,
+    pub(crate) stored: BTreeSet<(String, orewyn_shared::world::ChunkPos)>, // For plugin reads.
     /// Changes that plugins decide on in the next tick.
     pub(crate) deferred: Vec<react::Deferred>,
 }
@@ -194,50 +190,6 @@ impl State {
                 editor.set(pos, state, updates);
             }
         }
-    }
-
-    /// Whether the player is close enough to the block and its game mode lets it build.
-    /// Returns whether it builds in creative mode.
-    fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {
-        let creative = match self.game_mode(player) {
-            GameMode::Creative => true,
-            GameMode::Survival => false,
-            other => return Err(format!("no building in {} mode", other.name())),
-        };
-        if !self.reaches(player, [x, y, z]) {
-            return Err("out of reach".to_owned());
-        }
-        self.inside_border(player, [[x, y, z]])?;
-        Ok(creative)
-    }
-
-    /// Refuses a use of a block outside the world border, as vanilla does.
-    fn inside_border(
-        &mut self,
-        player: EntityId,
-        blocks: impl IntoIterator<Item = Pos>,
-    ) -> Result<(), String> {
-        let Some(bounds) = self.bounds_of(player) else {
-            return Ok(());
-        };
-        let inside = |[x, _, z]: Pos| bounds.contains(f64::from(x), f64::from(z), 0.0);
-        if blocks.into_iter().all(inside) {
-            Ok(())
-        } else {
-            Err("outside the world border".to_owned())
-        }
-    }
-
-    pub(crate) fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {
-        let Some(p) = self.parts.positions.get(&player) else {
-            return false;
-        };
-        let off = |eye: f64, low: i32| {
-            let low = f64::from(low);
-            (low - eye).max(eye - low - 1.0).max(0.0)
-        };
-        let (dx, dy, dz) = (off(p.x, x), off(p.y + EYES, y), off(p.z, z));
-        dx * dx + dy * dy + dz * dz <= REACH * REACH
     }
 
     pub(crate) fn game_mode(&mut self, player: EntityId) -> GameMode {

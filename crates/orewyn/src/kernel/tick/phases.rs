@@ -26,6 +26,7 @@ impl State {
         self.moves.clear();
         self.apply_actions();
         self.publish_stances();
+        self.publish_inventories();
         self.update_regions();
     }
 

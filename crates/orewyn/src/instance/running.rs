@@ -98,6 +98,7 @@ impl Instance {
         let greeting = crate::instance::greeting::load(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
+        let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
@@ -135,7 +136,6 @@ impl Instance {
                 generators: chunked.generators.into_values().collect(),
                 commands,
                 players,
-                items: Arc::clone(&items),
                 loot: Some(vanilla::loot(&config.data_dir)),
                 facts: Some(facts),
                 services,
@@ -164,7 +164,7 @@ impl Instance {
         let game = crate::instance::query::Game::new(config, Arc::clone(&ctx));
         let tasks = TaskTracker::new();
         let (addr, accept) = start::listen(config, ctx, &shutdown, &tasks).await?;
-        let admin = admin.serve(console.clone(), host.stats(), game.listening(addr));
+        let admin = admin.serve(console.clone(), notices, host.stats(), game.listening(addr));
         Ok(Self {
             addr,
             shutdown,

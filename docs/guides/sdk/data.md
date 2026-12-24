@@ -141,3 +141,27 @@ fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Er
     Ok(())
 }
 ```
+
+## Inventories, containers and items
+
+With `host:inventory/read` and `host:inventory/write`, a plugin reads what players carry and what container blocks hold, and changes both. An `Item` has a count, a damage and components: `name`, `lore`, `model_data`, `model`, `head_of`, `head_skin`, and `component` for any other, as vanilla stores it. Slots are those of the client's window (`slot::HEAD`, `slot::hotbar(0)`). Changes apply after the call.
+
+```rust
+use orewyn::chunks::BlockPos;
+use orewyn::prelude::*;
+
+fn kit(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.clear_inventory(player)?;
+    ctx.set_slot(player, slot::HEAD, Some(&Item::new("iron_helmet")))?;
+    let bread = Item::new("bread").count(16).name(text!("Lunch").color("gold"));
+    ctx.give_items(player, &[bread])
+}
+
+fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let at = BlockPos { x: 0, y: 64, z: 0 };
+    ctx.set_container(world, at, &[(0, Some(Item::new("diamond")))])
+}
+# let _ = (kit, stock);
+```
+
+`set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.

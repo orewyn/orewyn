@@ -176,7 +176,6 @@ fn start(
             },
             generators: chunked.generators.into_values().collect(),
             players,
-            items,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
             facts: Some(facts),
         },

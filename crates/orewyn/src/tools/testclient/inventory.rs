@@ -11,7 +11,7 @@ use crate::protocol::{PrefixedVec, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
-use crate::tools::testclient::world::Seen;
+use crate::tools::testclient::seen::Seen;
 
 /// The container IDs from here up are real containers; those below are plugin menus.
 pub const FIRST_CONTAINER: i32 = 101;

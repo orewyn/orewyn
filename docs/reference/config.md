@@ -26,13 +26,13 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
-| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator. |
+| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 0 to 4. It is read at start and written by `op`, `deop` and the management protocol. A missing file means that nobody is an operator. |
 | `whitelist-file` | `"whitelist.json"` | The players that may join while the whitelist is on, in vanilla's `whitelist.json` format. |
 | `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
-| `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON. |
+| `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |
 | `enforce-secure-chat` | `false` | Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start. |
 | `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
