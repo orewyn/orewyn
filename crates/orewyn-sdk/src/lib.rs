@@ -24,6 +24,7 @@
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
+//! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`advancements`] | Advancements |
@@ -97,8 +98,11 @@ pub mod messages;
 pub mod mobs;
 mod npcs;
 pub mod paths;
+#[cfg(orewyn_worlds)]
+pub mod players;
 pub mod plugin;
 pub mod random;
+pub mod rays;
 pub mod recipe;
 pub mod registry;
 pub mod rt;
@@ -171,13 +175,14 @@ pub mod prelude {
     pub use crate::events::{
         AdvancementLoad, AdvancementReward, BlockExplode, BlockFace, BlockFlow, BlockGrow,
         BlockSpread, Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity, Hand,
-        Kind, LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick,
-        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-        PlayerDamage, PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin,
-        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal,
-        PlayerRespawnPoint, PlayerSleep, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PlayerWake,
-        PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, Value,
-        WakeReason, WorldEvent, WorldEventKind,
+        Kind, LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand, PlayerConsumeItem,
+        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
+        PlayerContainerOpen, PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig,
+        PlayerDropItem, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
+        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPong, PlayerPortal, PlayerRespawnPoint,
+        PlayerSleep, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind,
+        Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, Value, WakeReason,
+        WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
@@ -185,6 +190,8 @@ pub mod prelude {
     pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem};
     pub use crate::messages::Message;
+    #[cfg(orewyn_worlds)]
+    pub use crate::players::{StatusEffect, Vitals};
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
     pub use crate::registry::{BlockProperties, ItemProperties};

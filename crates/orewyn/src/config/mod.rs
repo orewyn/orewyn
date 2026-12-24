@@ -28,6 +28,7 @@ mod query;
 mod regions;
 mod reload;
 mod replay;
+mod sessions;
 mod settings;
 mod templates;
 mod world_table;

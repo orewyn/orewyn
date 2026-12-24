@@ -54,6 +54,7 @@ pub(super) struct Dimension {
     pub light_test: (u32, u32),
     pub ambient: f32,
     pub sea_level: i32,
+    pub ceiling: bool,
 }
 
 #[derive(Debug, Default)]
@@ -92,6 +93,7 @@ impl Light {
                 light_test: light_test.bounds(),
                 ambient: crate::vanilla::worldgen::math::java::d2f(ambient),
                 sea_level,
+                ceiling: json["has_ceiling"].as_bool().unwrap_or(false),
             };
             dimensions.insert(format!("minecraft:{name}"), dimension);
         }

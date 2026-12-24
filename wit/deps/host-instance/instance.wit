@@ -10,4 +10,22 @@ interface read {
   /// is false and no proxy forwards players. Behind a proxy it is false,
   /// because the proxy checks the players.
   offline-mode: func() -> result<bool, string>;
+
+  /// The version of orewyn, such as `0.1.0`.
+  orewyn-version: func() -> result<string, string>;
+
+  /// The release of the game that the instance serves, such as `26.4.1`.
+  minecraft-version: func() -> result<string, string>;
+
+  /// The average time of the last 100 ticks, in microseconds; 0 before the
+  /// first tick ends. A tick may take 50 milliseconds: a longer average means
+  /// that the instance runs under 20 ticks a second.
+  tick-time-micros: func() -> result<u64, string>;
+
+  /// The most players at once.
+  max-players: func() -> result<u32, string>;
+
+  /// The IDs of the plugins that run, sorted, one on each line. A plugin that
+  /// is turned off, also after traps, is not in it.
+  plugins: func() -> result<string, string>;
 }

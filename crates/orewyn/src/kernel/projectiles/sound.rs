@@ -1,4 +1,4 @@
-//! The sounds of what flies and those who throw it.
+//! The sounds of throws and hits, and where the eyes of the one who throws are.
 
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;

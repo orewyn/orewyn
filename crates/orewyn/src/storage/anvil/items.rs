@@ -9,7 +9,7 @@ use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use crate::model::item::{
     ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
-    PlacedBlock,
+    PlacedBlock, PotionContents,
 };
 use crate::wire::{Encode, Nbt, NbtCompound};
 
@@ -17,6 +17,7 @@ pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
 pub(crate) use stack::{read_stack, write_stack};
 
+mod beacon;
 mod comparator;
 mod components;
 mod cooking;
@@ -25,6 +26,7 @@ mod crossbow;
 mod held;
 mod loot;
 mod placed;
+mod potion;
 mod slots;
 mod stack;
 mod stored;
@@ -103,14 +105,20 @@ impl ContainerFormat for VanillaContainers {
             recipes_used: read_used(&c),
             campfire: read_campfire(&c),
             disabled: read_disabled(c.get(DISABLED)),
+            beacon: beacon::read(&c),
         }
     }
 
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8> {
         let mut c = decode(old);
         c.insert("id", Nbt::String(block_entity.to_owned()));
-        let items = data.items.iter().map(|(slot, stack)| (*slot, stack));
-        c.insert("Items", write_slots(items));
+        // A beacon keeps no stacks: vanilla writes no list for it.
+        if block_entity == beacon::ID {
+            beacon::write(&mut c, data.beacon.unwrap_or_default());
+        } else if block_entity != "minecraft:conduit" {
+            let items = data.items.iter().map(|(slot, stack)| (*slot, stack));
+            c.insert("Items", write_slots(items));
+        }
         write_cooking(&mut c, block_entity, data);
         write_disabled(&mut c, block_entity, data.disabled);
         let mut out = Vec::new();
@@ -167,6 +175,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {
         held::enchantments(components)
+    }
+
+    fn potion(&self, components: &[u8]) -> PotionContents {
+        potion::potion(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {

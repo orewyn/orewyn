@@ -54,6 +54,11 @@ const TRIDENT: Numbers = Numbers {
     rebounds: true,
     ..ARROW
 };
+/// A thrown potion falls faster than other thrown things.
+const POTION: Numbers = Numbers {
+    gravity: 0.05,
+    ..THROWN
+};
 /// A wind charge keeps its speed, in air and water.
 const WIND: Numbers = Numbers {
     size: 0.3125,
@@ -69,6 +74,12 @@ impl Flight {
     #[must_use]
     pub const fn thrown(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, THROWN)
+    }
+
+    /// A splash or lingering potion that was just thrown.
+    #[must_use]
+    pub const fn potion(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, POTION)
     }
 
     /// An arrow that was just shot.

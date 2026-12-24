@@ -34,7 +34,8 @@ impl State {
         };
         let at = shot.flight.position;
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
-        if let Some(target) = target.filter(|t| self.members.contains_key(t)) {
+        let bumps = shot.potion.is_none();
+        if let Some(target) = target.filter(|t| bumps && self.members.contains_key(t)) {
             let thrown = Projectile {
                 attacker: shot.owner,
                 velocity: shot.flight.velocity,
@@ -52,6 +53,9 @@ impl State {
                 self.hatch(&world, at, &mut random);
             }
             Thrown::EnderPearl => self.pearl(&world, shot, before, &mut random),
+            Thrown::SplashPotion | Thrown::LingeringPotion => {
+                self.burst(&world, shot, target);
+            }
             // An arrow has a hit of its own.
             Thrown::Arrow | Thrown::Trident | Thrown::WindCharge | Thrown::Rocket => {}
         }

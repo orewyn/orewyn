@@ -43,7 +43,6 @@ use crate::plugin::Manifest;
 
 pub(crate) use console::Consoles;
 pub use env::CommandEnv;
-pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;

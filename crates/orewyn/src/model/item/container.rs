@@ -1,5 +1,6 @@
 //! How a block entity keeps its items: a seam, so that the kernel reads no NBT.
 
+use crate::model::EffectInstance;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -42,6 +43,19 @@ pub struct ContainerData {
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
     /// The disabled slots of a crafter, one bit for each; zero for other containers.
     pub disabled: u16,
+    /// What a beacon keeps; `None` for every other block.
+    pub beacon: Option<BeaconData>,
+}
+
+/// The powers of a beacon and the levels of its pyramid.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct BeaconData {
+    /// The complete layers of the pyramid, 0 to 4.
+    pub levels: u8,
+    /// The first power.
+    pub primary: Option<crate::model::Effect>,
+    /// The second power, of a full pyramid.
+    pub secondary: Option<crate::model::Effect>,
 }
 
 /// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].
@@ -66,6 +80,19 @@ pub struct LoadedProjectile {
     pub extra: u8,
     /// Its own components, such as the stars of a firework rocket.
     pub components: Arc<[u8]>,
+}
+
+/// The changed potion components of one item.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PotionContents {
+    /// The potion, such as `minecraft:swiftness`.
+    pub potion: Option<String>,
+    /// Effects beside those of the potion.
+    pub custom_effects: Vec<EffectInstance>,
+    /// The RGB colour in place of that of the effects.
+    pub custom_color: Option<u32>,
+    /// What every duration is multiplied by, when the item changes it.
+    pub duration_scale: Option<f32>,
 }
 
 /// Reads and writes the NBT of a container block entity.
@@ -162,6 +189,9 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The enchantments of an item with these components, by ID with their levels.
     /// What an enchanted book stores is not among them.
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)>;
+
+    /// The potion components of an item with these components.
+    fn potion(&self, components: &[u8]) -> PotionContents;
 
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;

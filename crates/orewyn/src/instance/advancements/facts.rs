@@ -176,6 +176,11 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
                 .with("durability", Fact::Number((*left).into()))
                 .with("delta", Fact::Number((*delta).into())),
         ],
+        Deed::ConstructBeacon(levels) => one(
+            Trigger::ConstructBeacon,
+            "level",
+            Fact::Number((*levels).into()),
+        ),
         Deed::ContainerLoot(table) => one(
             Trigger::PlayerGeneratesContainerLoot,
             "loot_table",

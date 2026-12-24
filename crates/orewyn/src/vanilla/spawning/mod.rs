@@ -3,22 +3,22 @@
 //! rules for light and block, and despawning
 //! ([ADR i0207](../../../../../docs/adr/i0207-the-spawn-cycle.md)).
 //!
-//! `ponytail:` the spawn overrides of structures are not read (issue 683), the animals of
-//! generation do not appear (issue 682), no mob gets the random looks or gear of
-//! `finalizeSpawn` (the mob milestones), and the world is at normal difficulty with no
-//! thunder, as the kernel is.
+//! `ponytail:` no mob gets the random looks or gear of `finalizeSpawn` (the mob milestones),
+//! and the world is at normal difficulty with no thunder, as the kernel is.
 
 mod biomes;
 mod commit;
 mod cycle;
 mod data;
 mod error;
+mod generation;
 mod kinds;
 mod light;
 mod pick;
 mod place;
 mod plugin;
 mod rules;
+mod structures;
 mod tags;
 mod tally;
 #[cfg(test)]
@@ -28,8 +28,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::spawning::{Cycle, Fate, NewMob, SpawnView, Spawning, Watched};
-use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
+use orewyn_shared::world::spawning::{
+    ChunkBounds, Cycle, Fate, NewMob, SpawnView, Spawning, Watched,
+};
+use orewyn_shared::world::{BiomeRegistry, BlockRegistry, ChunkPos};
 
 pub use error::SpawnDataError;
 pub use orewyn_shared::world::spawning::Category;
@@ -81,6 +83,10 @@ impl VanillaSpawning {
 }
 
 impl Spawning for VanillaSpawning {
+    fn structures(&self, opaque: &[u8]) -> ChunkBounds {
+        structures::decode(opaque)
+    }
+
     fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob> {
         cycle::run(self, view, cycle)
     }
@@ -115,6 +121,10 @@ impl Spawning for VanillaSpawning {
 
     fn monster(&self, kind: &str) -> bool {
         self.category(kind) == Some(Category::Monster)
+    }
+
+    fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob> {
+        generation::run(self, view, cycle, chunk)
     }
 
     fn fate(&self, kind: &str, mob: &Watched) -> Fate {

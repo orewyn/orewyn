@@ -7,7 +7,10 @@
 
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{ChunkPos, Status, StatusPlan};
+
+use super::Providers;
 
 /// How a chunk is brought up to `full`: the generator plan, and whether a lighting step follows.
 #[derive(Debug, Clone)]
@@ -16,9 +19,21 @@ pub(crate) struct Pipeline {
     pub plan: Option<StatusPlan>,
     /// Whether a lighting provider runs after generation; it reads the 3 by 3 chunks around.
     pub lighting: bool,
+    /// Whether the generator's new chunks come with animals.
+    pub animals: bool,
 }
 
 impl Pipeline {
+    /// The pipeline that the providers of a world make.
+    pub fn new(providers: &Providers, ctx: &WorldCtx) -> Self {
+        let generator = providers.generator.as_ref();
+        Self {
+            plan: generator.map(|g| g.plan(ctx)),
+            lighting: providers.lighting.is_some(),
+            animals: generator.is_some_and(|g| g.animals(ctx)),
+        }
+    }
+
     /// The highest status that generation reaches, `empty` with no generator.
     pub fn generated(&self) -> Status {
         self.plan.as_ref().map_or(Status::Empty, StatusPlan::last)

@@ -159,7 +159,7 @@ impl Flight {
 
     /// How far the box of an entity grows for this tick.
     #[expect(clippy::cast_precision_loss, reason = "clamped long before it matters")]
-    fn margin(&self) -> f32 {
+    pub(crate) fn margin(&self) -> f32 {
         let grown = (self.ticks.min(100) as f32 - 2.0) / MARGIN_TICKS;
         grown.clamp(0.0, MARGIN)
     }

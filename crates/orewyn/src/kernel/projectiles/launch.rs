@@ -18,6 +18,9 @@ const ITEM: u8 = 8;
 /// The speed of a throw in blocks per tick, and vanilla's scatter at an inaccuracy of 1.
 const THROW_SPEED: f64 = 1.5;
 pub(super) const SCATTER: f64 = 0.017_227_5;
+/// The speed of a thrown potion, and how much higher than the look it goes.
+const POTION_SPEED: f64 = 0.5;
+const POTION_LIFT: f32 = -20.0;
 /// How far below the eyes a throw starts.
 const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
 /// How far below the eyes a crossbow shoots a rocket from.
@@ -33,11 +36,13 @@ pub(super) fn unit(random: &mut TickRandom) -> f64 {
 }
 
 /// The way that a player with `yaw` and `pitch` throws at `speed`, scattered as vanilla does.
-fn aim(yaw: f32, pitch: f32, speed: f64, random: &mut TickRandom) -> [f64; 3] {
+/// `lift` raises the way alone, as vanilla's potions are thrown upwards.
+fn aim(yaw: f32, pitch: f32, lift: f32, speed: f64, random: &mut TickRandom) -> [f64; 3] {
+    let up = f64::from((pitch + lift) * RADIANS);
     let (yaw, pitch) = (f64::from(yaw * RADIANS), f64::from(pitch * RADIANS));
     let way = [
         f64::from(-sin(yaw) * cos(pitch)),
-        f64::from(-sin(pitch)),
+        f64::from(-sin(up)),
         f64::from(cos(yaw) * cos(pitch)),
     ];
     let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
@@ -57,6 +62,10 @@ pub(super) struct Launch {
     pub metadata: Vec<Metadata>,
     pub arrow: Option<Arrow>,
     pub rocket: Option<super::rocket::Rocket>,
+    /// What a potion does.
+    pub potion: Option<Box<super::Potion>>,
+    /// Degrees that the way is raised above the look.
+    pub lift: f32,
     /// The volume and pitch of the sound, the pitch from the shot's random source.
     pub sound: (f32, fn(&mut TickRandom) -> f32, SoundCategory),
 }
@@ -104,6 +113,19 @@ impl State {
             self.show_window(player);
             return true;
         }
+        let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
+            .then(|| Box::new(self.potion_of(&stack)));
+        let lift = if potion.is_some() { POTION_LIFT } else { 0.0 };
+        let speed = if potion.is_some() {
+            POTION_SPEED
+        } else {
+            THROW_SPEED
+        };
+        let category = if kind == Thrown::SplashPotion {
+            SoundCategory::Player
+        } else {
+            SoundCategory::Neutral
+        };
         let mut shown = stack.clone();
         shown.count = 1;
         // A wind charge shows its own look.
@@ -116,11 +138,13 @@ impl State {
             look,
             turn: 0.0,
             inherits: true,
-            speed: THROW_SPEED,
+            speed,
             metadata,
             arrow: None,
             rocket: None,
-            sound: (0.5, throw_pitch, SoundCategory::Neutral),
+            potion,
+            lift,
+            sound: (0.5, throw_pitch, category),
         };
         if self.launch(player, launch).is_none() {
             return true;
@@ -154,7 +178,7 @@ impl State {
         let made = self.projectiles.made;
         let mut random = TickRandom::new(&[self.tick, SALT, made]);
         let [yaw, pitch] = launch.look;
-        let aim = aim(yaw, pitch, launch.speed, &mut random);
+        let aim = aim(yaw, pitch, launch.lift, launch.speed, &mut random);
         let aim = super::enchanted::turned(aim, [yaw, pitch], launch.turn);
         let taken = if launch.inherits {
             self.projectiles.inherited(player, self.tick)
@@ -174,6 +198,7 @@ impl State {
             Thrown::Trident => Flight::trident(start, velocity),
             Thrown::WindCharge => Flight::wind(start, velocity),
             Thrown::Rocket => Flight::rocket(start, velocity, true),
+            Thrown::SplashPotion | Thrown::LingeringPotion => Flight::potion(start, velocity),
             _ => Flight::thrown(start, velocity),
         };
         entity.shot = Some(Box::new(Shot {
@@ -183,6 +208,7 @@ impl State {
             left_owner: false,
             arrow: launch.arrow,
             rocket: launch.rocket,
+            potion: launch.potion,
         }));
         let id = self.store.spawn();
         self.entities.add(id, entity);

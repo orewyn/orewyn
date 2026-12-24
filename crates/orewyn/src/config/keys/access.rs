@@ -32,6 +32,26 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` and the management method `serversettings/use_allowlist/set` change it until the instance stops.",
     },
     Key {
+        name: "enforce-whitelist",
+        doc: "While the whitelist is on, kick a player who is not on it as soon as the list or the setting changes, operators included, as vanilla does. The management method `serversettings/enforce_allowlist/set` changes it until the instance stops.",
+    },
+    Key {
+        name: "enable-status",
+        doc: "Answer server list pings; `false` closes them without an answer. The management method `serversettings/status_replies/set` changes it until the instance stops.",
+    },
+    Key {
+        name: "hide-online-players",
+        doc: "Name no players in the server list; the count still shows. The management method `serversettings/hide_online_players/set` changes it until the instance stops.",
+    },
+    Key {
+        name: "player-idle-timeout",
+        doc: "Minutes without an action after which a player is kicked; `0`, the default, never. Moving, chat, commands and using items, blocks, entities or menus are actions; turning the head is none. The management method `serversettings/player_idle_timeout/set` changes it until the instance stops.",
+    },
+    Key {
+        name: "op-permission-level",
+        doc: "The level, 0 to 4, that `op` and the management protocol give a new operator who names none. The management method `serversettings/operator_user_permission_level/set` changes it until the instance stops.",
+    },
+    Key {
         name: "broadcast-console-to-ops",
         doc: "Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too.",
     },

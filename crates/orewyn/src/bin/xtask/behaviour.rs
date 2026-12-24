@@ -6,7 +6,8 @@
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
 //! `cargo xtask combat-record` records melee fights (ADR 0220),
 //! `cargo xtask food-record` hunger, eating and healing, and
-//! `cargo xtask projectile-record` the flights of projectiles.
+//! `cargo xtask projectile-record` the flights of projectiles, and
+//! `cargo xtask ray-record` what rays hit among blocks.
 
 use std::fs;
 use std::process::Command;
@@ -54,6 +55,33 @@ pub fn projectile(args: &[String]) -> Result<()> {
 /// Records the paths that vanilla's mobs find (ADR 0219).
 pub fn path(args: &[String]) -> Result<()> {
     record(args, "PathOracle", &["crates/orewyn/tests/path"])
+}
+
+/// Records what vanilla's clip says of rays among blocks. It needs no server, so no EULA.
+pub fn rays(args: &[String]) -> Result<()> {
+    let root = workspace_root();
+    let version = flag_value(args, "--version").map_or_else(
+        || crate::reference::target_version(&root),
+        |v| Ok(v.to_owned()),
+    )?;
+    let java = flag_value(args, "--java")
+        .map(String::from)
+        .or_else(|| std::env::var("JAVA").ok())
+        .unwrap_or_else(|| "java".to_owned());
+    let tests = root.join("crates/orewyn/tests/rays");
+    let status = Command::new(&java)
+        .arg("-cp")
+        .arg(classpath(&root.join(".cache"), &version)?)
+        .arg(root.join("crates/orewyn/java/RayOracle.java"))
+        .arg(tests.join("cases.json"))
+        .arg(tests.join("recording.json"))
+        .arg(&version)
+        .status()
+        .with_context(|| format!("running {java}"))?;
+    if !status.success() {
+        bail!("RayOracle failed: {status}");
+    }
+    Ok(())
 }
 
 /// Records what vanilla's goal selector and brain do (ADR i0205).

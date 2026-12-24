@@ -128,6 +128,7 @@ impl State {
             left_owner: false,
             arrow: None,
             rocket: Some(rocket),
+            potion: None,
         }));
         let id = self.store.spawn();
         self.entities.add(id, entity);
@@ -171,12 +172,12 @@ impl State {
             shot.left_owner |= !self.near_owner(world, &shot);
             match hit {
                 Some(Hit::Entity(index)) if targets.get(index).is_some() => {
-                    return self.burst(id, world, &shot, rocket);
+                    return self.burst_rocket(id, world, &shot, rocket);
                 }
                 Some(Hit::Block(struck)) => {
                     self.hit_block(world, struck, &shot);
                     if rocket.stars > 0 {
-                        return self.burst(id, world, &shot, rocket);
+                        return self.burst_rocket(id, world, &shot, rocket);
                     }
                 }
                 _ => {}
@@ -184,7 +185,7 @@ impl State {
         }
         rocket.life = rocket.life.saturating_add(1);
         if rocket.life > rocket.lifetime {
-            return self.burst(id, world, &shot, rocket);
+            return self.burst_rocket(id, world, &shot, rocket);
         }
         shot.rocket = Some(rocket);
         self.keep_shot(id, shot);

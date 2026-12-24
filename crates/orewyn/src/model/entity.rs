@@ -68,6 +68,8 @@ pub enum MetadataValue {
     Painting(Arc<str>),
     /// The player that a firework rocket pushes, by UUID.
     AttachedTo(Uuid),
+    /// The coloured particles of an area effect cloud, as `0xAARRGGBB`.
+    Tint(u32),
     /// The particles of status effects, as [`crate::model::Effect::bit`]s.
     EffectParticles {
         /// The effects that show.

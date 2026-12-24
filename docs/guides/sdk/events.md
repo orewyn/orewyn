@@ -135,6 +135,23 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+## Health, food, effects and movement
+
+With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
+
+| Call | What it does |
+|---|---|
+| `ctx.vitals(player)` | Reads `health`, `max_health`, `food`, `saturation`, `level`, `progress` and more |
+| `ctx.set_health`, `set_food`, `set_saturation` | Heals and feeds |
+| `ctx.set_level`, `set_progress`, `give_experience` | Changes experience |
+| `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
+| `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
+| `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
+
+- Health 0 kills. More than the maximum gives the maximum.
+- An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
+- A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
@@ -185,6 +202,31 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 ```
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
+
+### Items
+
+| Event | SDK type | Fields | A cancel keeps |
+|---|---|---|---|
+| `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
+| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground |
+| `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
+| `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
+
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears and riptide. A thrown trident, and picking up an arrow or a trident, raise no event.
+
+```rust
+use orewyn::prelude::*;
+
+fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
+    match ev.item.as_str() {
+        "minecraft:compass" => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = keep_the_compass;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
 
 ### Sleep and respawn points
 

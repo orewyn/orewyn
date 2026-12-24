@@ -68,6 +68,12 @@ pub trait WorldGenerator: Send + Sync {
     /// The steps that the generator can take, with the neighbours each needs.
     fn plan(&self, world: &WorldCtx) -> StatusPlan;
 
+    /// Whether a new chunk of `world` comes with the animals of its biome, which the
+    /// spawning of the world places.
+    fn animals(&self, _world: &WorldCtx) -> bool {
+        false
+    }
+
     /// Takes `chunk` (at the status before) to `status`.
     ///
     /// # Errors
@@ -182,5 +188,11 @@ pub trait Lighting: Send + Sync {
     /// Whether a change from the state `old` to `new` can change light; yes if unsure.
     fn changes_light(&self, _old: u32, _new: u32) -> bool {
         true
+    }
+
+    /// The light levels that the state takes from what passes it, 0 to 15. A beacon's beam
+    /// stops at 15.
+    fn dampening(&self, _state: u32) -> u8 {
+        0
     }
 }

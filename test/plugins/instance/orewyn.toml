@@ -6,7 +6,19 @@ kind = "extension"
 roles = ["game", "proxy"]
 
 [plugin.permissions]
-request = ["host:instance/read"]
+request = ["host:instance/read", "host:schedule/timers"]
 
 [plugin.events."orewyn:status/ping"]
 sets = ["motd"]
+
+[[plugin]]
+id = "test:instance/slow"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world"]
+
+[plugin.permissions]
+request = ["host:instance/read", "host:schedule/timers"]

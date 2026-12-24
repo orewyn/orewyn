@@ -2,6 +2,7 @@
 //! fight: the attributes that its client predicts with, the wear and repair of items and
 //! the curses.
 
+use crate::model::{SETTABLE, Settable};
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::ticks::TickRandom;
@@ -40,18 +41,20 @@ const SLOTS: [(EquipmentSlot, &str); 6] = [
     (EquipmentSlot::Feet, "feet"),
 ];
 
-const MOVEMENT_SPEED: &str = "movement_speed";
-
-/// The attributes that enchantments change and the client needs to know, with a
-/// player's value of each.
-const SYNCED: [(&str, f64); 6] = [
-    ("mining_efficiency", 0.0),
-    ("submerged_mining_speed", 0.2),
-    ("water_movement_efficiency", 0.0),
-    ("sneaking_speed", 0.3),
-    ("movement_efficiency", 0.0),
-    (MOVEMENT_SPEED, 0.1_f32 as f64),
+/// The attributes that enchantments change, that the client needs to know and
+/// that no plugin sets.
+const UNSETTABLE: [Settable; 2] = [
+    unsettable("mining_efficiency", 0.0),
+    unsettable("submerged_mining_speed", 0.2),
 ];
+
+const fn unsettable(name: &'static str, base: f64) -> Settable {
+    Settable {
+        name,
+        base,
+        range: (base, base),
+    }
+}
 
 impl State {
     /// The enchantments of a stack that the kernel reads.
@@ -107,17 +110,25 @@ impl State {
     pub(crate) fn sync_attributes(&mut self) {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
-            let now: BTreeMap<&str, AttributeState> = SYNCED
+            let now: BTreeMap<&str, AttributeState> = SETTABLE
                 .iter()
-                .map(|&(name, base)| (name, self.attribute(player, name, base)))
+                .chain(&UNSETTABLE)
+                .map(|a| {
+                    let base = self.attribute_base(player, a.name, a.base);
+                    (a.name, self.attribute(player, a.name, base))
+                })
                 .collect();
-            let told = &self.inventory(player).attributes;
+            let inventory = self.inventory(player);
+            let (told, bases) = (&inventory.attributes, &inventory.bases);
             let changed: Vec<AttributeState> = now
                 .into_values()
                 .filter(
                     |value| match told.iter().find(|t| t.attribute == value.attribute) {
                         Some(told) => told != value,
-                        None => !value.modifiers.is_empty(),
+                        None => {
+                            bases.contains_key(value.attribute.as_str())
+                                || !value.modifiers.is_empty()
+                        }
                     },
                 )
                 .collect();
@@ -130,10 +141,7 @@ impl State {
             // An update replaces all modifiers, also those of the effects.
             let changed = changed
                 .into_iter()
-                .map(|items| match items.attribute.as_str() {
-                    MOVEMENT_SPEED => self.movement_speed(player, items),
-                    _ => items,
-                })
+                .map(|items| self.with_effects(player, items))
                 .collect();
             let command = CombatCommand::Effects(EffectCommand::Attributes(changed));
             self.send_command(player, PlayerCommand::Combat(command));

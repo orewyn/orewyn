@@ -17,7 +17,7 @@ const DAMAGE: (f32, f32) = (7.0, 2.0);
 
 impl State {
     /// Shows the burst and hurts what is near it, the glider it is lit on in full.
-    pub(super) fn burst(&mut self, id: EntityId, world: &str, shot: &Shot, rocket: Rocket) {
+    pub(super) fn burst_rocket(&mut self, id: EntityId, world: &str, shot: &Shot, rocket: Rocket) {
         self.tracking.status(world.to_owned(), id, BURST);
         self.remove_entity(id);
         if rocket.stars == 0 {

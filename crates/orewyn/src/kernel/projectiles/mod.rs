@@ -1,5 +1,5 @@
-//! What is in the air: thrown snowballs, eggs, ender pearls and wind charges, firework rockets,
-//! the arrows of bows and crossbows, and tridents
+//! What is in the air: thrown snowballs, eggs, ender pearls, potions and wind charges, firework
+//! rockets, the arrows of bows and crossbows, and tridents
 //! ([ADR i0642](../../../../docs/adr/i0642-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
@@ -11,6 +11,7 @@
 mod arrow;
 mod bow;
 mod climb;
+mod cloud;
 mod crossbow;
 mod dispensed;
 mod enchanted;
@@ -20,6 +21,7 @@ mod hit;
 mod launch;
 mod loyalty;
 mod numbers;
+mod potion;
 mod riptide;
 mod rocket;
 mod rocket_burst;
@@ -36,6 +38,7 @@ pub use struck::{Hit, Struck};
 
 use std::collections::BTreeMap;
 
+use crate::kernel::combat::Potion;
 use crate::kernel::store::EntityId;
 use crate::model::item::ItemStack;
 
@@ -49,6 +52,8 @@ pub(crate) enum Thrown {
     Trident,
     WindCharge,
     Rocket,
+    SplashPotion,
+    LingeringPotion,
 }
 
 impl Thrown {
@@ -59,6 +64,8 @@ impl Thrown {
             "minecraft:egg" => Some(Self::Egg),
             "minecraft:ender_pearl" => Some(Self::EnderPearl),
             "minecraft:wind_charge" => Some(Self::WindCharge),
+            "minecraft:splash_potion" => Some(Self::SplashPotion),
+            "minecraft:lingering_potion" => Some(Self::LingeringPotion),
             _ => None,
         }
     }
@@ -73,6 +80,8 @@ impl Thrown {
             Self::Trident => "trident",
             Self::WindCharge => "wind_charge",
             Self::Rocket => "firework_rocket",
+            Self::SplashPotion => "splash_potion",
+            Self::LingeringPotion => "lingering_potion",
         }
     }
 
@@ -81,7 +90,13 @@ impl Thrown {
         match self {
             Self::EnderPearl => 20,
             Self::WindCharge => 10,
-            Self::Snowball | Self::Egg | Self::Arrow | Self::Trident | Self::Rocket => 0,
+            Self::Snowball
+            | Self::Egg
+            | Self::Arrow
+            | Self::Trident
+            | Self::Rocket
+            | Self::SplashPotion
+            | Self::LingeringPotion => 0,
         }
     }
 
@@ -94,6 +109,8 @@ impl Thrown {
             Self::Trident => "item.trident.throw",
             Self::WindCharge => "entity.wind_charge.throw",
             Self::Rocket => "item.crossbow.shoot",
+            Self::SplashPotion => "entity.splash_potion.throw",
+            Self::LingeringPotion => "entity.lingering_potion.throw",
         }
     }
 }
@@ -108,6 +125,8 @@ pub(crate) struct Shot {
     left_owner: bool,
     arrow: Option<Arrow>,
     rocket: Option<rocket::Rocket>,
+    /// What a thrown potion does, read off the item when it was thrown.
+    potion: Option<Box<Potion>>,
 }
 
 /// What only arrows and tridents keep: what stays in a block and can be picked up.
@@ -156,6 +175,8 @@ pub(crate) struct Projectiles {
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.
     draws: BTreeMap<EntityId, bow::Draw>,
+    /// The area effect clouds that lingering potions left.
+    clouds: BTreeMap<EntityId, cloud::Cloud>,
     /// The players who spin with a Riptide trident, with the tick at which each stops.
     spins: BTreeMap<EntityId, u64>,
 }

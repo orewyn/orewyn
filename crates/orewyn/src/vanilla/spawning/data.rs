@@ -12,6 +12,7 @@ use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
 use super::kinds::Traits;
 use super::light::Light;
+use super::structures::{self, Structure};
 use super::tags::{BIOME_TAGS, BLOCK_TAGS, MORE_BLOCK_TAGS};
 
 /// One mob type.
@@ -60,6 +61,8 @@ pub(super) struct Biome {
     pub lists: BTreeMap<&'static str, Vec<Entry>>,
     /// The energy budget and charge of the types that have a cost, by type.
     pub costs: BTreeMap<usize, (f64, f64)>,
+    /// The chance of one more herd of animals in a newly generated chunk.
+    pub animals: f32,
 }
 
 #[derive(Debug)]
@@ -78,6 +81,8 @@ pub(super) struct Data {
     /// The biome names, by biome ID.
     pub biome_names: Vec<String>,
     pub light: Light,
+    /// The structures with spawn overrides, by name.
+    pub structures: BTreeMap<String, Structure>,
 }
 
 #[derive(Deserialize)]
@@ -173,6 +178,7 @@ impl Data {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             light: Light::load(&minecraft)?,
+            structures: structures::load(&minecraft, &kinds)?,
             kinds,
             blocks: block_kinds,
             states: report.states,

@@ -180,6 +180,8 @@ pub enum Deed {
         /// The change, negative for wear.
         delta: i32,
     },
+    /// A beacon near the player began to shine, with a pyramid of this many layers.
+    ConstructBeacon(u8),
     /// A container filled itself from a loot table as the player opened it.
     ContainerLoot(String),
     /// The player crafted the recipe.

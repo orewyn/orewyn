@@ -8,11 +8,9 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::spawning::SpawnView;
-use orewyn_shared::world::{BlockEntity, BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
-use crate::model::item::ContainerData;
 
 /// The heightmaps that the client reads, and what counts in each.
 const MAPS: [HeightmapKind; 4] = [
@@ -56,21 +54,6 @@ impl BlockView for WorldChunks {
 
     fn game_rules(&self) -> GameRules {
         self.rules
-    }
-}
-
-impl SpawnView for WorldChunks {
-    fn top(&self, x: i32, z: i32) -> Option<i32> {
-        let chunk = self.full(ChunkPos::of_block(x, z))?;
-        let at = |v: i32| usize::try_from(v & 15).ok();
-        let height = chunk
-            .heightmaps
-            .get(HeightmapKind::WorldSurface, at(x)?, at(z)?)?;
-        Some(i32::from(height) + self.settings.dimension.min_y)
-    }
-
-    fn min_y(&self) -> i32 {
-        self.settings.dimension.min_y
     }
 }
 
@@ -176,18 +159,8 @@ impl WorldChunks {
         let at = BlockPos { x, y, z };
         if !same_block {
             chunk.block_entities.remove(&at);
-            if registry.block_name(state) == Some("minecraft:hopper") {
-                self.live.hoppers.add([x, y, z]);
-                // As vanilla, a hopper has a block entity from the start: a loaded chunk
-                // finds its hoppers by them.
-                if let Some(format) = self.live.items.as_ref().and_then(|d| d.format.clone()) {
-                    let empty = ContainerData::default();
-                    let nbt = format.write(&[], "minecraft:hopper", &empty);
-                    let entity = BlockEntity { pos: at, nbt };
-                    chunk.block_entities.insert(at, entity);
-                }
-            } else {
-                self.live.hoppers.remove([x, y, z]);
+            if let Some(entity) = self.live.takes_up(at, registry.block_name(state)) {
+                chunk.block_entities.insert(at, entity);
             }
         }
         if !same_point {

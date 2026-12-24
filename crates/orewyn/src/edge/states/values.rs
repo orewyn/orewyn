@@ -69,6 +69,11 @@ pub(super) fn value(
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
+        MetadataValue::Tint(color) => EntityDataValue::Particle {
+            value: crate::protocol::generated::types::Particle::EntityEffect {
+                color: color.cast_signed(),
+            },
+        },
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },
