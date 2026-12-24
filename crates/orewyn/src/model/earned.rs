@@ -1,0 +1,68 @@
+//! What advancements give, and the ports to those who keep them
+//! ([ADR i0252](../../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
+
+use super::{AdvancementFrame, AdvancementScreen, Deed, Doer};
+
+/// What a completed advancement gives.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Earned {
+    /// The text component that tells everyone, if the advancement is announced.
+    pub announcement: Option<Announcement>,
+    /// Experience points.
+    pub experience: u32,
+    /// Recipes to unlock.
+    pub recipes: Vec<String>,
+    /// Loot tables to roll into the inventory.
+    pub loot: Vec<String>,
+    /// The function that plugins are told to run.
+    pub function: Option<String>,
+}
+
+/// The chat message of a completed advancement.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Announcement {
+    /// The frame, which picks the message.
+    pub frame: AdvancementFrame,
+    /// The title, as the JSON of a text component.
+    pub title: serde_json::Value,
+    /// The description, shown on hover.
+    pub description: serde_json::Value,
+}
+
+/// The advancements of one player.
+pub trait PlayerAdvancements: Send {
+    /// Checks a deed against the criteria, and gives what it completed.
+    fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned>;
+
+    /// The changes of the screen since the last call.
+    fn screen(&mut self) -> Option<AdvancementScreen>;
+
+    /// Keeps the progress.
+    ///
+    /// # Errors
+    ///
+    /// The data cannot be written.
+    fn save(&self) -> Result<(), String>;
+}
+
+/// The advancements that plugins add to those of vanilla.
+///
+/// They are kept for each plugin, so adding one again changes nothing.
+pub trait AdvancementBook: std::fmt::Debug + Send + Sync {
+    /// Adds the advancement `id` of `plugin`, or replaces it, with `json` in the form
+    /// of vanilla's data.
+    ///
+    /// # Errors
+    ///
+    /// The advancement is not one that can be shown and awarded.
+    fn add(&self, plugin: &str, id: &str, json: &str) -> Result<(), String>;
+
+    /// Drops every advancement of `plugin`.
+    fn forget(&self, plugin: &str);
+}
+
+/// The advancements of an instance.
+pub trait Advancements: AdvancementBook {
+    /// The progress of a player who joins. `None` when it cannot be read.
+    fn join(&self, player: uuid::Uuid) -> Option<Box<dyn PlayerAdvancements>>;
+}

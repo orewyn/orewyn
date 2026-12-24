@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator can [move them](#move-players) between game instances, but the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, but the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -93,6 +93,16 @@ decide = { instance = ["set"] }
 
 A name that is not a linked game instance refuses the login. A player who [moves](#move-players) later is not checked by the proxy again. On a proxy, `online` of the login is the number of its connections and `max` is no limit.
 
+## A load balancer
+
+Behind a TCP load balancer, such as one in front of two proxies, every player has the balancer's address: the limits for each address count them as one, and `ban-ip` bans everyone. Turn the PROXY protocol on in the balancer (HAProxy: `send-proxy-v2` on the server line), and name the balancer on each proxy, or on a standalone instance:
+
+```toml
+proxy-protocol-trusted = ["10.0.0.5", "10.1.0.0/16"]
+```
+
+Each connection to the game port must then come from a listed address and start with a header of version 1 or 2. The player's address is the one in the header, for limits, bans and the login event. Every other connection is closed, so a player can no longer connect to the instance directly. List only addresses that nobody else can send from: whoever is listed chooses the address that a player has. The instance logs a refused connection at `debug`.
+
 ## Move players
 
 An operator of level 2 moves players to another game instance, by its name in `cluster.games`:
@@ -102,7 +112,7 @@ An operator of level 2 moves players to another game instance, by its name in `c
 /instance game-2 Alex
 ```
 
-The console of a game instance takes the second form too. The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. Cookies are not asked for again, and each instance keeps its own player data, so a player has another inventory on each.
+The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and each instance keeps its own player data, so a player has another inventory on each.
 
 ## The link
 

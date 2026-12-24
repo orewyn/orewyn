@@ -76,7 +76,7 @@ pub(crate) struct State {
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::kernel::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
-    /// Whether the next tick asks plugins for their loot and recipe edits.
+    /// Whether the next tick asks plugins for their loot, recipe and advancement edits.
     pub data_load: bool,
     pub pending_joins: Vec<JoinInfo>,
     /// The rules of players, from the config.

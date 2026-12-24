@@ -42,6 +42,8 @@ pub struct ConfigFile {
     pub max_connections: u32,
     /// Most open connections from one IP address.
     pub max_connections_per_address: u32,
+    /// Load balancers whose PROXY protocol header names the client; empty is off.
+    pub proxy_protocol_trusted: Vec<String>,
     /// Milliseconds between keep-alives.
     pub keep_alive_interval_ms: u64,
     /// Milliseconds a client has to answer a keep-alive.
@@ -140,6 +142,7 @@ impl Default for ConfigFile {
             allow_transfers: false,
             max_connections: 1024,
             max_connections_per_address: 8,
+            proxy_protocol_trusted: Vec::new(),
             keep_alive_interval_ms: 15_000,
             keep_alive_timeout_ms: 30_000,
             login_timeout_ms: 30_000,

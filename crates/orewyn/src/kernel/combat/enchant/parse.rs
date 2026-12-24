@@ -65,6 +65,7 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
     }
     entry.rest = tools::parse(path, file)?;
     entry.ranged = super::ranged::parse(path, effects)?;
+    entry.special = super::special::parse(path, effects)?;
     Ok(entry)
 }
 

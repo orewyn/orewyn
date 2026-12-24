@@ -17,6 +17,7 @@ pub mod jsonrpc;
 #[cfg(feature = "instance")]
 pub mod link;
 mod listener;
+pub mod proxy_protocol;
 pub mod query;
 mod varint;
 mod zlib;
@@ -25,4 +26,4 @@ pub use cipher::{StreamKey, StreamKeys};
 pub use connection::{Connection, ConnectionConfig};
 pub use error::NetError;
 pub use frame::{MAX_DECOMPRESSED, MAX_FRAME};
-pub use listener::{Admission, Limits, Listener, Permit};
+pub use listener::{Admission, Incoming, Limits, Listener, Permit};

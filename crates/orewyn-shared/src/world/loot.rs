@@ -99,6 +99,18 @@ pub trait LootBook: super::enchanting::EnchantingTable + core::fmt::Debug + Send
     /// When the vanilla data cannot be read.
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
+    /// The stacks of an advancement's reward table, rolled from the table's random
+    /// sequence in the player's world.
+    ///
+    /// # Errors
+    /// When there is no such table.
+    fn reward(
+        &self,
+        world: &str,
+        world_seed: i64,
+        table: &str,
+    ) -> Result<alloc::vec::Vec<LootStack>, Refused>;
+
     /// Drops every edit of `plugin`.
     fn forget(&self, plugin: &str);
 }

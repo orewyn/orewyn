@@ -5,8 +5,8 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 
 [fingerprint]
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "86d18799dc9bff06"
-"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "6e5f4c5659bd139e"
-"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "b514c28f436ab58d"
+"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "ae1d99eee0fed603"
+"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "ee527e14e5d96afa"
 "crates/orewyn/src/bin/cargo-orewyn/main.rs" = "d6d2c5205d83b3a6"
 "crates/orewyn/src/bin/cargo-orewyn/new.rs" = "089ec3d3590cb843"
 "crates/orewyn/src/bin/cargo-orewyn/package.rs" = "d37a4f96b8925035"

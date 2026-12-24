@@ -17,6 +17,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `allow-transfers` | `false` | Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops. |
 | `max-connections` | `1024` | Most open connections in total. |
 | `max-connections-per-address` | `8` | Most open connections from one IP address. |
+| `proxy-protocol-trusted` | `[]` | Addresses and networks of the TCP load balancers in front of the game port, such as `["10.0.0.5", "10.1.0.0/16"]`. When it is not empty, every connection must come from one of them and start with a PROXY protocol header, version 1 or 2, and the address in the header is the player's address for limits, bans and plugins; any other connection is closed. Empty, the default, is off. Only list addresses that nobody else can send from. Read at start. |
 | `keep-alive-interval-ms` | `15000` | Milliseconds between keep-alives (vanilla: 15000). |
 | `keep-alive-timeout-ms` | `30000` | Milliseconds a client has to answer a keep-alive. |
 | `login-timeout-ms` | `30000` | Milliseconds a client has for each step before play. |

@@ -8,7 +8,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 
 | Who | What they control | What they must not reach |
 |---|---|---|
-| A network client before login | Any bytes on TCP 25565, from many addresses | Memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
+| A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
 | A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
 | A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
@@ -41,6 +41,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
+- **test** (`crates/orewyn/tests/it/proxy_protocol.rs`, [ADR i0438](../adr/i0438-proxy-protocol-from-trusted-addresses.md)): a client chooses no address. The PROXY protocol header is off by default; when `proxy-protocol-trusted` names balancers, only they may connect, and each connection starts with a header. The header is at most 2 KiB after its fixed part, must arrive within `login-timeout-ms` in the connection's own task, and takes a place of `max-connections` while it does (fuzz target `proxy_protocol`). A refusal is logged at `debug`.
 - **test** (`crates/orewyn/tests/it/watchdog.rs`): a tick that hangs past `max-tick-time-ms` (on by default) or a panic of the kernel thread ends the process, so that it does not hold players in a world that stands still ([ADR i0427](../adr/i0427-end-a-process-that-no-longer-ticks.md)). Work that a peer can make one tick do stays bounded: the watchdog is no limit on it.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
@@ -64,6 +65,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 - **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)).
+- **test** (`plugins_advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
@@ -98,7 +100,8 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed player identity in them ([ADR i0266](../adr/i0266-signed-player-identity.md)) answer the [six questions](#before-you-merge-a-change). The game port of a proxy is the edge of a standalone instance, with its limits ([ADR i0267](../adr/i0267-the-client-view-in-the-proxy.md)).
 
 - **test** (`crates/orewyn/tests/it/cluster_play.rs`): the whitelist of a game instance holds for players of a proxy, as its bans do.
-- **test** (`crates/orewyn/tests/it/cluster_switch.rs`): a player moves to another game instance only after it accepts them as at a login, so its bans and whitelist hold, and only an operator may run `instance`.
+- **test** (`crates/orewyn/tests/it/cluster_switch.rs`): a player moves to another game instance only after it accepts them as at a login, so its bans and whitelist hold, and only an operator may run `instance`. A plugin moves players with the permission `host:clients/manage` ([ADR i0719](../adr/i0719-plugins-move-players.md)).
+- **test** (`edge/states/switch.rs`, `cluster_switch.rs`): a move asks the client for the new instance's cookies, at most 8 for each of its plugins and 5,120 bytes each, waits for them at most `handshake-timeout-ms`, and drops an answer that it did not ask for. The answers count against the play packet budget. **review**: no cookie reaches a log.
 - **test** (`crates/orewyn/tests/it/cluster_identity.rs`): a game instance believes a player's identity only as a token that the proxy of the link signed for it, and believes each once: a replayed (also on another link), expired or altered one, or one for another instance, is refused, and only a player whose login was accepted can join. The signature does not protect against whoever holds a proxy's key.
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
@@ -126,6 +129,13 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 - **test**: the address comes from the discovery document, under the TLS rule of the session check. A service that does not answer changes no list.
 - **test**: a replay holds each answer and asks nobody.
 - **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
+
+### The tab list
+
+Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
+- **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
 
 ### Cookies and transfers
 
@@ -161,6 +171,7 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 | `allow-transfers` | `false` | A transfer carries no proof of where the client came from |
 | `max-connections`, `max-connections-per-address` | 1024, 8 | Sockets and tasks have a bound |
 | `login-timeout-ms`, `pre-play-timeout-ms`, `keep-alive-timeout-ms` | 30000, 60000, 30000 | No wait without an end |
+| `proxy-protocol-trusted` | empty | No client can name its own address |
 | `max-logins-per-address-per-minute` | 60 | A reconnect loop cannot spend the session service's patience with the instance |
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |

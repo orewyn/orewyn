@@ -6,13 +6,10 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::parse::{self, Parsed};
+use super::source::{MAX_DEPTH, Source};
 use super::{AdvIdx, Advancement, Catalogue, CritIdx, Criterion, index, layout};
 use crate::vanilla::progress::predicate::Compiler;
-use crate::vanilla::progress::tags::read_dir;
 use crate::vanilla::progress::{Error, Id, Tags};
-
-/// Deepest tree accepted, so that walks over it cannot exhaust the stack.
-const MAX_DEPTH: usize = 256;
 
 impl Catalogue {
     /// Loads the advancements and tags of an extraction
@@ -23,22 +20,7 @@ impl Catalogue {
     /// Fails when there is no `advancement` directory or a file is not an
     /// advancement.
     pub fn load(vanilla_dir: &Path) -> Result<Self, Error> {
-        crate::extraction::check(vanilla_dir)?;
-        let data = vanilla_dir.join("data/minecraft");
-        let dir = data.join("advancement");
-        if !dir.is_dir() {
-            return Err(Error::invalid(
-                dir.display().to_string(),
-                "missing: run `cargo xtask extract-data`",
-            ));
-        }
-        let tags = Tags::load(&data.join("tags"))?;
-        let mut files = Vec::new();
-        read_dir(&dir, "", &mut |name, value| {
-            files.push((Id::parse(name)?, value));
-            Ok(())
-        })?;
-        Self::from_json(files, &tags)
+        Source::load(vanilla_dir)?.catalogue([])
     }
 
     /// Builds a catalogue from advancement JSON, vanilla's and a plugin's alike.
