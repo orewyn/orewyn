@@ -12,7 +12,11 @@ impl Redstone {
     pub fn touches(&self, state: u32) -> bool {
         matches!(
             self.table.info(state).kind,
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire | Kind::DetectorRail
+            Kind::Plate { .. }
+                | Kind::WeightedPlate { .. }
+                | Kind::Button { wooden: true, .. }
+                | Kind::Tripwire
+                | Kind::DetectorRail
         )
     }
 

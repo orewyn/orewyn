@@ -34,6 +34,10 @@ pub trait Rig {
     fn entities(&mut self, at: BlockPos, count: u32);
     fn cart(&mut self, at: BlockPos);
     fn step(&mut self);
+    /// Shoots an arrow or throws something else from `from` with `motion`.
+    fn shoot(&mut self, _arrow: bool, _from: [f64; 3], _motion: [f64; 3]) {
+        panic!("this host flies nothing");
+    }
     /// Puts stacks, each as slot, item and count, into the container at `at`.
     fn fill(&mut self, _at: BlockPos, _items: &Value) {
         panic!("this host holds no items");
@@ -113,6 +117,12 @@ fn act(w: &mut impl Rig, action: &Value) {
         }
         "leave" => w.entities(at, 0),
         "cart" => w.cart(at),
+        "shoot" => {
+            let three =
+                |key: &str| [0, 1, 2].map(|i| action[key][i].as_f64().expect("three numbers"));
+            let arrow = action["kind"].as_str().is_none_or(|k| k == "arrow");
+            w.shoot(arrow, three("from"), three("motion"));
+        }
         other => panic!("unknown action {other}"),
     }
 }

@@ -221,6 +221,17 @@ public final class BehaviourOracle {
                 level.addFreshEntity(cart);
                 carts.add(cart);
             }
+            case "shoot" -> {
+                String kind = action.has("kind") ? action.get("kind").getAsString() : "arrow";
+                JsonArray p = action.getAsJsonArray("from");
+                JsonArray m = action.getAsJsonArray("motion");
+                Entity shot = BuiltInRegistries.ENTITY_TYPE
+                        .getValue(Identifier.withDefaultNamespace(kind))
+                        .create(level, EntitySpawnReason.COMMAND);
+                shot.setPos(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble());
+                shot.setDeltaMovement(m.get(0).getAsDouble(), m.get(1).getAsDouble(), m.get(2).getAsDouble());
+                level.addFreshEntity(shot);
+            }
             case "leave" -> level.getEntitiesOfClass(Entity.class, new AABB(at)).forEach(Entity::discard);
             default -> throw new IllegalArgumentException(action.toString());
         }
