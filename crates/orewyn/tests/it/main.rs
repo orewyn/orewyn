@@ -37,6 +37,7 @@ mod commands_block_data;
 mod commands_blocks;
 mod commands_typed;
 mod common;
+mod composters;
 mod config;
 mod configs;
 mod configuration;

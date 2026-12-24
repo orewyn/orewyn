@@ -28,6 +28,7 @@ pub(super) fn facts(components: &[u8]) -> ItemFacts {
         water_potion: potion == Some(WATER),
         dyed: components.get(DYED_COLOR).is_some(),
         patterned: !layers(&components).is_empty(),
+        ..ItemFacts::default()
     }
 }
 
