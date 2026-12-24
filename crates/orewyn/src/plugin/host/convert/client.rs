@@ -118,7 +118,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerClosed(_)
         | ClientAction::ContainerButton { .. }
         | ClientAction::SwapHands
-        | ClientAction::Drop
+        | ClientAction::Drop { .. }
         | ClientAction::PickBlock { .. } => pe::ClientAction::Pong(0),
     }
 }

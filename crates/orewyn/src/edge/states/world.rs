@@ -188,6 +188,19 @@ pub(crate) fn component(text: &Text) -> Result<TextComponent, EdgeError> {
                 c.insert(name, Nbt::Byte(1));
             }
         }
+        if let Some(s) = &s.suggests {
+            let action = |action: &str, key: &str, value: Nbt| {
+                let c = NbtCompound::default().with("action", Nbt::String(action.to_owned()));
+                Nbt::Compound(c.with(key, value))
+            };
+            let command = Nbt::String(s.command.clone());
+            c.insert("click_event", action("suggest_command", "command", command));
+            let hint = NbtCompound::default().with("translate", Nbt::String(s.hint.clone()));
+            c.insert(
+                "hover_event",
+                action("show_text", "value", Nbt::Compound(hint)),
+            );
+        }
         Nbt::Compound(c)
     }
     let nbt = match text.spans.as_slice() {

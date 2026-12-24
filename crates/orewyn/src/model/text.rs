@@ -1,4 +1,4 @@
-//! Text components, reduced to what a server list needs.
+//! Text components, reduced to what the server list and messages need.
 
 /// The style flags of a span, as bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -23,6 +23,15 @@ impl Style {
     }
 }
 
+/// A command that a click on a span puts into the chat field, for the player to send or change.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Suggestion {
+    /// The command, with its `/`.
+    pub command: String,
+    /// The translation key of what the client shows while the mouse is over the span.
+    pub hint: String,
+}
+
 /// A run of text with one style.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Span {
@@ -32,6 +41,9 @@ pub struct Span {
     pub color: Option<String>,
     /// Bold, italic, underlined, struck through, obfuscated.
     pub style: Style,
+    /// What a click suggests. Only the kernel's own messages set it: a plugin contract does
+    /// not carry it.
+    pub suggests: Option<Suggestion>,
 }
 
 /// A text component: spans one after another.
@@ -82,6 +94,7 @@ impl Text {
                 text,
                 color: (!color.is_empty()).then_some(color),
                 style: Style(style),
+                suggests: None,
             });
         }
         Ok(Self { spans })

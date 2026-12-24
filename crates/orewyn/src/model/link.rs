@@ -54,12 +54,12 @@ pub enum EdgeEvent {
         /// Who.
         uuid: Uuid,
     },
-    /// A command line from standard input or a remote console.
+    /// A command line from standard input or RCON.
     Console {
         /// The line, with or without its `/`.
         line: String,
-        /// Where the kernel sends what the command says; `None` for standard
-        /// input, which reads the log.
+        /// Where the kernel sends what the command says, for RCON; `None` for
+        /// standard input, which reads the log.
         answer: Option<oneshot::Sender<String>>,
     },
     /// A call of a management client.

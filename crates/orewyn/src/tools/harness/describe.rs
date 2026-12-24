@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::tools::testclient::Dropped;
 use crate::tools::testclient::{Seen, ShownDialog, ShownItem};
 use orewyn_shared::world::BlockRegistry;
 
@@ -89,7 +90,7 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::LevelEvent(event, (x, y, z), data, _) => {
             ("level-event", format!("{event} {data} at {x},{y},{z}"))
         }
-        Seen::Sound(id, (x, y, z), volume, pitch) => (
+        Seen::Sound(id, (x, y, z), volume, pitch, _) => (
             "sound",
             format!("{id} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
         ),
@@ -97,6 +98,15 @@ fn effect(seen: &Seen) -> (&'static str, String) {
             ("block-event", format!("{action} {param} at {x},{y},{z}"))
         }
         other => ("sound", format!("{other:?}")),
+    }
+}
+
+/// What changes of a boss bar show.
+fn boss_bar(seen: Seen) -> (&'static str, String) {
+    match seen {
+        Seen::BossBarName(n) => ("boss-bar-name", n),
+        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
+        _ => ("boss-bar-removed", String::new()),
     }
 }
 
@@ -115,15 +125,14 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::HeldSlot(_)
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
+        Seen::LowDiskSpace => ("low-disk-space", String::new()),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
             name,
             progress,
             color,
         } => ("boss-bar", format!("{name} {progress:.2} {color}")),
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
+        s @ (Seen::BossBarName(_) | Seen::BossBarProgress(_) | Seen::BossBarRemoved) => boss_bar(s),
         s @ (Seen::Sidebar(_)
         | Seen::SidebarLine(..)
         | Seen::SidebarLineRemoved
@@ -161,6 +170,12 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
                 position.0, position.1, position.2, rotation.0, rotation.1
             ),
         ),
+        // Without entity IDs, which differ between scopes.
+        Seen::Dropped(Dropped::Item(_, stack)) => (
+            "item-entity",
+            format!("{} of item {}", stack.count, stack.item),
+        ),
+        Seen::Dropped(Dropped::Taken(_, _, amount)) => ("collected", amount.to_string()),
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),

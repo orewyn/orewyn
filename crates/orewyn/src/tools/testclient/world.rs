@@ -5,11 +5,12 @@ use std::time::Duration;
 use crate::net::NetError;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
+use crate::protocol::generated::types::SoundSource;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::shown::simple;
+use crate::tools::testclient::shown::{Pending, simple};
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +27,8 @@ pub enum Seen {
     /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// The operator warning of a full disk or a failing save.
+    LowDiskSpace,
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
     /// The action bar, as markup.
@@ -97,8 +100,9 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
-    /// A sound: its ID in the sound registry, the place, the volume and the pitch.
-    Sound(i32, (f64, f64, f64), f32, f32),
+    /// A sound: its ID in the sound registry, the place, the volume, the pitch and the
+    /// category.
+    Sound(i32, (f64, f64, f64), f32, f32, SoundSource),
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
@@ -138,6 +142,8 @@ pub enum Seen {
     ScreenData(i16, i16),
     /// The instance selected a hotbar slot.
     HeldSlot(i32),
+    /// An item on the ground, or a pickup.
+    Dropped(crate::tools::testclient::inventory::Dropped),
     /// The experience bar.
     Experience {
         /// The part of the next level, 0 to 1.
@@ -251,6 +257,3 @@ impl TestClient {
         Ok(out)
     }
 }
-
-/// A respawn being read: the world, the position once seen, and the spawn flag.
-type Pending = (String, Option<(f64, f64, f64)>, bool);

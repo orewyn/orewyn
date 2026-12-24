@@ -57,7 +57,7 @@ impl State {
             Some(slot) if slot.as_ref().is_some_and(|s| s.count == 1) => *slot = Some(stack),
             Some(_) => {
                 inventory.use_one(hotbar);
-                self.store_or_delete(player, stack);
+                self.store_or_drop(player, stack);
             }
             None => {}
         }
