@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. Proxy mode is not built yet (milestone 0.6.0): today an instance runs alone, and a cluster can only prepare its certificates.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): a proxy links its game instances, but players cannot join through it yet. To run a cluster that players can use today, put [Velocity](velocity.md) in front of standalone instances.
 
 ## Make the certificates
 
@@ -20,6 +20,37 @@ orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2
 Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. Keys are created readable by their owner only (on Windows, restrict the folder yourself).
 
 To replace a certificate before it expires, delete that instance's two files, run the command again, copy the new files and restart the instance. There is no revocation: if a key leaks, delete the whole folder, make a new CA and replace every certificate.
+
+## Start the instances
+
+`mode` in `orewyn.toml` says what an instance is: `standalone` (the default), `proxy` or `game`. Each instance of a cluster needs its name and its certificate folder.
+
+A game instance runs worlds and plugins, takes no player connection, and accepts links from proxies on `cluster.listen`. The default listens on this machine only; for a proxy on another machine, give an address on the private network.
+
+```toml
+mode = "game"
+
+[cluster]
+name = "game-1"
+certificates = "cluster-certs"
+listen = "10.0.0.11:25566"
+```
+
+A proxy runs no world and no plugin. It dials every game instance in `cluster.games`, and dials one again when its link ends.
+
+```toml
+mode = "proxy"
+
+[cluster]
+name = "proxy-1"
+certificates = "cluster-certs"
+
+[cluster.games]
+game-1 = "10.0.0.11:25566"
+game-2 = "10.0.0.12:25566"
+```
+
+The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `metrics`, `rcon`, `management`, `http` and `query` on a proxy.
 
 ## The link
 

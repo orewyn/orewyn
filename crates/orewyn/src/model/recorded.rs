@@ -33,6 +33,11 @@ pub enum Input {
         /// Who.
         uuid: Uuid,
     },
+    /// An accepted login ended before play.
+    LoginAbandoned {
+        /// Who.
+        uuid: Uuid,
+    },
     /// A player's client changed.
     Client {
         /// Who.
@@ -90,6 +95,10 @@ impl EdgeLink {
             } => Fed::Commands(self.joined_with(profile, connection, saved)),
             Input::Left { uuid } => {
                 self.left(uuid);
+                Fed::Nothing
+            }
+            Input::LoginAbandoned { uuid } => {
+                self.login_abandoned(uuid);
                 Fed::Nothing
             }
             Input::Client { uuid, change } => {

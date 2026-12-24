@@ -3,12 +3,34 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use crate::config::Config;
+use crate::config::{Cluster, Config};
+use crate::edge::EdgeContext;
+use crate::instance::cluster;
 use crate::net::{ConnectionConfig, Listener};
 use anyhow::Context as _;
+use std::sync::Arc;
+use tokio::task::JoinHandle;
+use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
+
+/// Starts accepting: proxies on a game instance, players otherwise.
+pub(super) async fn listen(
+    config: &Config,
+    ctx: Arc<EdgeContext>,
+    shutdown: &CancellationToken,
+    tasks: &TaskTracker,
+) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
+    if let Cluster::Game { member, listen } = &config.cluster {
+        return cluster::accept_proxies(member, *listen, shutdown.clone(), tasks.clone()).await;
+    }
+    let (listener, addr) = bind_game(config).await?;
+    let accept = tokio::spawn(super::accept::run(listener, ctx, tasks.clone()));
+    tracing::info!(%addr, "listening");
+    Ok((addr, accept))
+}
 
 /// Binds the listener of the game and says where it listens.
-pub(super) async fn bind_game(config: &Config) -> anyhow::Result<(Listener, SocketAddr)> {
+async fn bind_game(config: &Config) -> anyhow::Result<(Listener, SocketAddr)> {
     let limits = crate::instance::settings::limits(config);
     let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
         .await

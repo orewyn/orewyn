@@ -16,6 +16,8 @@ Since 0.0.4: the `[events]` table (`max-child-depth`, `rank`, `[events.inspector
 
 Since 0.0.5: the `[replay]` table (`record`, `path`, `full-outputs`; `ReplaySettings`). See [the replay guide](../../../../docs/guides/replay.md) and the [config reference](../../../../docs/reference/config.md).
 
+Since 0.6.0 (in part): the `mode` key and the `[cluster]` table (`InstanceMode`, `Cluster`), see [the cluster guide](../../../../docs/guides/clusters.md).
+
 Since 0.0.6: the `[regions]` table (`merge-buffer-sections`, `split-delay-ticks`, `simulation-distance-chunks`), the `[tick]` table (`workers`, `max-call-rounds`; `RegionSettings`) and `[plugins] preset` (`Preset`).
 
 Since 0.7.0 (in part): the `[metrics]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
