@@ -83,6 +83,9 @@ impl State {
             if let Some(active) = self.inventories.furnaces.get(world, pos) {
                 return active.data();
             }
+            if let Some(active) = self.inventories.stands.get(world, pos) {
+                return active.data();
+            }
             if let Some(active) = self.inventories.campfires.get(&(world.to_owned(), pos)) {
                 return active.clone();
             }
@@ -119,6 +122,15 @@ impl State {
         let chunk = orewyn_shared::world::ChunkPos::of_block(pos[0], pos[2]);
         self.blocks.stored.insert((world.to_owned(), chunk));
         self.tell_comparators(world, pos);
+    }
+
+    /// Keeps the new contents of a block, and takes up the work that they give it.
+    pub(crate) fn put_contents(&mut self, world: &str, pos: Pos, kind: Kind, data: &ContainerData) {
+        match kind {
+            Kind::Furnace(_) => self.wake_furnace(world, pos, data),
+            Kind::Brewing => self.wake_stand(world, pos, data),
+            _ => self.write_container(world, pos, kind, data),
+        }
     }
 
     /// Tells the comparators that read the container at `pos` that its contents changed.

@@ -75,13 +75,25 @@ impl State {
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return BTreeMap::new();
         };
-        self.push_loose(world, blast, &*physics);
+        self.push_loose(world, blast, &*physics, None);
         self.hurt_carts(world, blast, &*physics);
         self.hurt_players(world, blast, &*physics)
     }
 
-    /// Items and orbs break or fly, other entities and blocks in the air fly.
-    fn push_loose(&mut self, world: &str, blast: Blast, physics: &dyn Physics) {
+    /// Pushes what a gust reaches `multiplier` times as hard as an explosion, and breaks
+    /// nothing.
+    pub(super) fn blow_loose(&mut self, world: &str, blast: Blast, multiplier: f64) {
+        let chunks = self.chunks.get(world);
+        let physics = chunks.and_then(|c| c.providers.physics.as_ref().map(Arc::clone));
+        if let Some(physics) = physics {
+            self.push_loose(world, blast, &*physics, Some(multiplier));
+        }
+    }
+
+    /// Items and orbs break or fly, other entities and blocks in the air fly. A `gust` breaks
+    /// none and pushes that many times as hard.
+    fn push_loose(&mut self, world: &str, blast: Blast, physics: &dyn Physics, gust: Option<f64>) {
+        let strength = gust.unwrap_or(1.0);
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
@@ -90,7 +102,8 @@ impl State {
         falls.push(|position, tnt| {
             let body = Aabb::of_entity(position, 0.98, 0.98);
             let eyes = if tnt { 0.0 } else { 0.98 * EYES };
-            impact(blast, chunks, physics, position, eyes, body).map(|i| i.push)
+            let hit = impact(blast, chunks, physics, position, eyes, body);
+            hit.map(|i| i.push.map(|v| v * strength))
         });
         chunks.falls = falls;
         let mut broken = Vec::new();
@@ -112,7 +125,7 @@ impl State {
             };
             // ponytail: netherite and nether stars break too. Upgrade path: the item's
             // damage resistances.
-            if e.loose.is_some() && f64::from(hit.damage) >= ITEM_HEALTH {
+            if gust.is_none() && e.loose.is_some() && f64::from(hit.damage) >= ITEM_HEALTH {
                 broken.push(id);
                 continue;
             }
@@ -120,7 +133,7 @@ impl State {
             if e.loose.is_none() && e.living.is_none() {
                 continue;
             }
-            e.velocity = std::array::from_fn(|a| e.velocity[a] + hit.push[a]);
+            e.velocity = std::array::from_fn(|a| e.velocity[a] + hit.push[a] * strength);
             e.pushed = true;
         }
         for id in broken {

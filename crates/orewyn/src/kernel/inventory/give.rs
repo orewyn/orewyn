@@ -31,6 +31,7 @@ impl Inventory {
 impl State {
     /// Puts a stack into the inventory. Returns what did not fit.
     pub(crate) fn store(&mut self, player: EntityId, stack: ItemStack) -> Option<ItemStack> {
+        let data = std::sync::Arc::clone(&self.inventories.data);
         let inventory = self.inventory(player);
         let mut slots: Vec<Slot> = std::mem::take(&mut inventory.own)
             .into_iter()
@@ -40,7 +41,7 @@ impl State {
             })
             .collect();
         let mut left = Some(stack);
-        fill(&mut slots, &order(), &mut left);
+        fill(&mut slots, &order(), &mut left, &data.recipes);
         inventory.own = slots.into_iter().map(|s| s.stack).collect();
         debug_assert_eq!(inventory.own.len(), OWN);
         left

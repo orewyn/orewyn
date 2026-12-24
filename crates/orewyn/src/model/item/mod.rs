@@ -7,8 +7,10 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 mod book;
+mod brewing;
 mod container;
 mod food;
+mod kind;
 mod maps;
 mod ops;
 mod recipe;
@@ -20,97 +22,27 @@ pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,
 };
+pub use brewing::{Brewing, BrewingRecipe, PotionIngredient};
 pub use container::{
-    BeaconData, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile,
-    PlacedBlock, PotionContents,
+    BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
+    LoadedProjectile, PlacedBlock, PotionContents,
 };
 pub use food::Food;
+pub use kind::{Equip, ItemKind};
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
-pub use window::{ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Window};
+pub use window::{
+    ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Timers, Window,
+};
 
 /// The slots of a campfire.
 pub const CAMPFIRE_SLOTS: usize = 4;
 
 /// The most bytes of component data that one stack keeps.
 pub const MAX_COMPONENT_BYTES: usize = 32 * 1024;
-
-/// Where an item can be worn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[allow(missing_docs, reason = "the names are the slots")]
-pub enum Equip {
-    Head,
-    Chest,
-    Legs,
-    Feet,
-    OffHand,
-}
-
-/// One item of the vanilla registry, with the defaults of its components.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ItemKind {
-    /// `minecraft:stick`.
-    pub name: String,
-    /// The ID in the item registry.
-    pub id: i32,
-    /// The most in one stack, 1 to 99.
-    pub max_stack: u8,
-    /// The durability; 0 for an item that takes no damage.
-    pub max_damage: u32,
-    /// Where it is worn.
-    pub equip: Option<Equip>,
-    /// Whether a right click puts it on: the `swappable` field of the `equippable` component.
-    #[serde(default)]
-    pub swappable: bool,
-    /// Who wears it can glide: the `glider` component.
-    #[serde(default)]
-    pub glider: bool,
-    /// How it mines.
-    pub tool: Option<Tool>,
-    /// How long it burns in a furnace, in ticks; 0 for no fuel.
-    pub fuel: u32,
-    /// The chance in percent that a composter gains a layer from it; 0 for an item that does
-    /// not compost.
-    #[serde(default)]
-    pub compost: u8,
-    /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
-    #[serde(default)]
-    pub dye: Option<u8>,
-    /// The `provides_trim_material` component: the trim that it gives at a smithing table.
-    #[serde(default)]
-    pub trim_material: Option<String>,
-    /// The `food` component.
-    #[serde(default)]
-    pub food: Option<Food>,
-    /// What is left in the slot after it is used in crafting or as fuel.
-    pub remainder: Option<String>,
-}
-
-impl ItemKind {
-    /// An item with no special component.
-    #[must_use]
-    pub fn plain(name: impl Into<String>, id: i32, max_stack: u8) -> Self {
-        Self {
-            name: name.into(),
-            id,
-            max_stack,
-            max_damage: 0,
-            equip: None,
-            swappable: false,
-            glider: false,
-            tool: None,
-            fuel: 0,
-            compost: 0,
-            dye: None,
-            trim_material: None,
-            food: None,
-            remainder: None,
-        }
-    }
-}
 
 /// Some items. An empty slot is `None`, never a stack of 0.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

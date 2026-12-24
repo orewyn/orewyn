@@ -1,7 +1,8 @@
 //! Vanilla's `BucketItem`: an empty bucket takes up the source that the player looks at, and a
-//! bucket of water or lava puts a source down.
+//! bucket of water or lava puts a source down. Vanilla's `BottleItem` fills a glass bottle
+//! from the water source that the player looks at, which stays.
 
-use orewyn_shared::world::behaviour::{Effect, Held, ItemUse, Pos, Used, Vary};
+use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used, Vary};
 use orewyn_shared::world::ticks::Reaction;
 
 use super::{Fluid, Kind, ray, shape};
@@ -13,6 +14,7 @@ use crate::vanilla::worldgen::features::{State, flag};
 /// client uses the item in the air next.
 pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     let kind = match used.item {
+        "minecraft:glass_bottle" => return fill_bottle(w, used),
         "minecraft:bucket" => None,
         "minecraft:water_bucket" => Some(Kind::Water),
         "minecraft:lava_bucket" => Some(Kind::Lava),
@@ -36,6 +38,35 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
         }
     };
     used_up(done)
+}
+
+fn fill_bottle(w: &World<'_>, used: &ItemUse<'_>) -> Used {
+    // As for a bucket: the client uses the bottle in the air after a click on a block.
+    if used.clicked.is_some() {
+        return Used::NotMine;
+    }
+    let look = (used.yaw, used.pitch);
+    let water = ray::hit(w, used.eyes, look, used.reach, true).filter(|(pos, _)| {
+        let fluid = Fluid::of(w, w.get(*pos));
+        fluid.is_some_and(|f| matches!(f.kind, Kind::Water))
+    });
+    let Some((pos, _)) = water else {
+        return Used::NotMine;
+    };
+    let sound = w
+        .data
+        .sounds
+        .named("item.bottle.fill", 1.0, (1.0, Vary::No));
+    Used::Done {
+        reaction: Reaction {
+            effects: sound
+                .map(|s| (pos, Effect::PlayerSound(s)))
+                .into_iter()
+                .collect(),
+            ..Reaction::default()
+        },
+        held: Held::Edited(ItemEdit::WaterBottle),
+    }
 }
 
 /// What a dispenser does with a bucket at `front`: the block in front of it.

@@ -16,7 +16,10 @@ use std::time::{Duration, Instant};
 async fn a_plugin_builds_over_a_tick_limit_and_places_filled_chests() {
     common::logs::capture();
     let dir = only("test:builds", "");
-    let config = plugins::config(&dir, &world("creative", 0.5, None));
+    let mut config = plugins::config(&dir, &world("creative", 0.5, None));
+    // The hard deadline is wall-clock time. On a loaded machine the call that starts the build
+    // passes it, and the trap forgets the build. Deadlines are tested in `plugins_limits`.
+    config.plugin_limits.hard_deadline = Duration::from_secs(10);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .expect("instance starts");
@@ -39,7 +42,8 @@ async fn a_plugin_builds_over_a_tick_limit_and_places_filled_chests() {
         .all(|&((x, y, z), block)| ann.client.block_at(x, y, z) == block)
     {
         assert!(
-            started.elapsed() < Duration::from_secs(180),
+            started.elapsed() < Duration::from_secs(180)
+                && !common::logs::has_line(&["the plugin trapped"]),
             "{messages:?} {:#?}",
             common::logs::lines()
         );

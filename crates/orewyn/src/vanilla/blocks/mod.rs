@@ -19,16 +19,17 @@ mod uses;
 mod vanilla;
 mod wax;
 
-use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
     LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used, Vary,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
+use crate::vanilla::worldgen::features::flag;
+
 pub use data::{Data, LoadError};
 use families::fluid;
-use families::growth::{self, Dice};
+use families::growth::Dice;
 use family::family;
 use ticking::Nowhere;
 pub use vanilla::VanillaBlocks;
@@ -57,20 +58,7 @@ impl BlockBehaviour for VanillaBlocks {
         side: Side,
         neighbour: u32,
     ) -> u32 {
-        let w = self.world(view);
-        if state as usize >= w.data.states.len() || neighbour as usize >= w.data.states.len() {
-            return state;
-        }
-        let rules = family(&w, state);
-        let next = rules.update(&w, pos, state, side, neighbour);
-        if !w.data.states.has(next, flag::AIR)
-            && rules.breaks_unsupported()
-            && !rules.survives(&w, pos, next)
-            && !growth::breaks_later(&w, next)
-        {
-            return w.data.air;
-        }
-        next
+        self.shaped(view, pos, state, side, neighbour)
     }
 
     fn on_place(&self, view: &dyn BlockView, pos: Pos, state: u32) -> Vec<(Pos, u32)> {
@@ -168,6 +156,10 @@ impl BlockBehaviour for VanillaBlocks {
             return Reaction::default();
         }
         fluid::tick(&self.world(view), pos, state)
+    }
+
+    fn blown(&self, view: &dyn BlockView, pos: Pos, _state: u32) -> Reaction {
+        families::fire::ignite::blow_out(&self.world(view), pos)
     }
 
     fn use_block(

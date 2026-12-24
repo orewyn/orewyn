@@ -46,6 +46,13 @@ pub enum Fought {
         /// Blocks per tick.
         velocity: (f64, f64, f64),
     },
+    /// An entity was pushed: added to its velocity, as by a burst.
+    Impulse {
+        /// The entity.
+        id: i32,
+        /// Blocks per tick.
+        velocity: (f64, f64, f64),
+    },
     /// The air of an entity, in ticks.
     Air(i32),
     /// The ticks of cold of an entity.
@@ -113,6 +120,10 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
         Clientbound::SetEntityMotion(m) => Fought::Velocity {
             id: m.id.0,
             velocity: m.movement.to_xyz(),
+        },
+        Clientbound::AddEntityMotion(m) => Fought::Impulse {
+            id: m.id.0,
+            velocity: m.impulse.to_xyz(),
         },
         Clientbound::Animate(a) => Fought::Animated {
             id: a.id.0,
