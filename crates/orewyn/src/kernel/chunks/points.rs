@@ -9,7 +9,8 @@ use orewyn_shared::world::poi::{Occupancy, PoiType, Point, points_in};
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BlockPos, BlockRegistry, ChunkPos, Status};
 
-use super::world::{Entry, WorldChunks};
+use super::entry::Entry;
+use super::world::WorldChunks;
 
 /// A search of which the chunks in memory are done. [`Survey::finish`] reads the others, and
 /// may run on another thread.

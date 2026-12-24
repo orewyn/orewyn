@@ -13,6 +13,7 @@ mod copy;
 mod data;
 mod daylight;
 mod edit;
+mod entry;
 mod export;
 mod factory;
 mod heights;

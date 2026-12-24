@@ -5,7 +5,8 @@ use std::time::Duration;
 
 use orewyn_shared::world::{Chunk, ChunkPos};
 
-use super::world::{Entry, Report, WorldChunks};
+use super::entry::Entry;
+use super::world::{Report, WorldChunks};
 use crate::kernel::tick::pool::Pool;
 
 /// Chunks that one storage call saves.
