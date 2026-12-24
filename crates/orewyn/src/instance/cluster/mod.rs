@@ -1,20 +1,18 @@
 //! The links of a proxy or game instance
-//! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)). No message crosses
-//! them yet.
+//! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)). The messages on them
+//! are in [`protocol`].
 
 mod game;
+pub mod protocol;
 mod proxy;
 
 use anyhow::{Context as _, bail};
 
 use crate::config::{Cluster, Config, Member};
-use crate::net::link::{Identity, InstanceName, Role, Version};
+use crate::net::link::{Identity, InstanceName, Role};
 
 pub(super) use game::accept_proxies;
 pub use proxy::Proxy;
-
-/// The version of the messages on the links of this release.
-const VERSION: Version = Version(1);
 
 /// Stops a proxy config from starting a world.
 pub(super) fn refuse_proxy(config: &Config) -> anyhow::Result<()> {

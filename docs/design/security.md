@@ -88,6 +88,17 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 
+### The link between a proxy and a game instance
+
+The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) answer the [six questions](#before-you-merge-a-change):
+
+- **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
+- **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
+- **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
+- **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic.
+- **review**: there is no key for this; a game instance listens on loopback by default.
+- **review**: a log line names a player's UUID at most, and a message is never logged.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):

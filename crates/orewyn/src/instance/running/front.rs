@@ -24,7 +24,7 @@ pub(crate) type QueryServer = Box<
 /// What the running kernel and host give to whoever takes the players.
 #[cfg_attr(
     not(feature = "java"),
-    expect(dead_code, reason = "only the edge reads them")
+    expect(dead_code, reason = "only the edge reads some of them")
 )]
 pub(crate) struct Parts<'a> {
     pub(crate) link: crate::model::EdgeLink,
@@ -77,10 +77,14 @@ impl Front {
                 let Cluster::Game { member, listen } = &config.cluster else {
                     anyhow::bail!("only a game instance listens for proxies");
                 };
-                drop(parts);
-                let (addr, accept) =
-                    cluster::accept_proxies(member, *listen, shutdown.clone(), tasks.clone())
-                        .await?;
+                let (addr, accept) = cluster::accept_proxies(
+                    member,
+                    *listen,
+                    shutdown.clone(),
+                    tasks.clone(),
+                    (parts.link, parts.access),
+                )
+                .await?;
                 Ok(Listening {
                     addr,
                     accept,
