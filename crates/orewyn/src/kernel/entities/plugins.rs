@@ -76,6 +76,9 @@ impl State {
 
     /// Applies one change that a plugin asked for.
     pub(crate) fn apply_plugin_entity(&mut self, key: EntityKey, change: EntityChange) {
+        if !self.plugin_runs(&key.plugin) {
+            return;
+        }
         if let EntityChange::Spawn {
             kind,
             position,

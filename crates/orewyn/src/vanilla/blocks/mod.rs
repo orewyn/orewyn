@@ -15,9 +15,9 @@ mod level;
 mod look;
 mod sounds;
 mod ticking;
+mod transform;
 mod uses;
 mod vanilla;
-mod wax;
 
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,

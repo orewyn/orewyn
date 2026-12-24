@@ -193,6 +193,19 @@ async fn an_allowed_item_is_dropped_picked_up_consumed_and_damaged() {
             assert!(told.iter().any(|m| m == line), "{told:?}");
         }
         assert_eq!(ann.own.at(36), damaged("trident", 1), "{scope}");
+
+        // A throw that Unbreaking spares raises nothing. At this level a throw wears one time
+        // in 256, so three throws that all raise it all but never happen.
+        instance.command("clear Ann");
+        instance.command("give Ann trident[enchantments={unbreaking:255}]");
+        ann.until(|p| p.own.at(36).is_some()).await;
+        let mut told = Vec::new();
+        for _ in 0..3 {
+            shoot(&mut ann.client, (180.0, 80.0), 700).await;
+            told.extend(ann.wait(1_500).await);
+        }
+        let damaged = told.iter().filter(|m| m.starts_with("damage ")).count();
+        assert!(damaged < 3, "{told:?}");
         instance.shutdown().await;
     }
 }
