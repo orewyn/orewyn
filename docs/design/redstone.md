@@ -4,7 +4,17 @@
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
-It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors and gates, comparators read containers and blocks with a signal of their own, and comparator outputs are saved. Not yet in a running world: entities on pressure plates and arrows in buttons, primed TNT (TNT stays), item frames, and a comparator reads only one half of a double chest.
+It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires and
+targets, comparators read containers and blocks with a signal of their own, and comparator
+outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
+targets ([issue 201](https://github.com/orewyn/orewyn/issues/201)), primed TNT (TNT stays,
+[issue 202](https://github.com/orewyn/orewyn/issues/202)) and item frames.
+
+## Entities
+
+Players, item entities, experience orbs and falling blocks press plates and tripwires
+([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)). Spectators and
+entities that do not tick press nothing, and entities that plugins spawn press nothing yet.
 
 ## Engine and host
 
@@ -23,7 +33,8 @@ It calls the hooks:
 | `update_shape` | `updateShape` | a shape update reaches the block; air means destroy it |
 | `indirect_shape_updates` | `updateIndirectNeighbourShapes` | before and after the shape updates of a change |
 | `use_block` | `useWithoutItem` | a player uses the block |
-| `entity_inside` | `entityInside` | an entity touches a plate or button |
+| `entity_inside` | `entityInside` | an entity touches a plate, button or tripwire |
+| `sheared` | `playerWillDestroy` | a player breaks a block with shears |
 
 And it implements `Host`, whose method docs name the vanilla contract of each. The rules that the
 engine relies on:
@@ -71,12 +82,12 @@ block writer, and fail at the first tick and watch that differ. After a change t
 
 ## What is verified
 
-22 circuits match the vanilla server on every tick
+24 circuits match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
-gates, TNT, buttons, plates and lost support. The kernel run leaves out the plates and the primed
-TNT, which need entities.
+gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets and lost support.
+The kernel run leaves out the primed TNT, which needs an entity.
 
 Not verified against vanilla:
 
@@ -87,7 +98,8 @@ Not verified against vanilla:
 - The neighbour update limit, which the test host implements and no case reaches.
 - Region borders inside a circuit: none can exist, see [Regions](#regions).
 
-Not built in the engine: tripwire, targets (0.3.1), sculk sensor output (0.3.4), and the sound of water that a
+Not built in the engine: a hit on a target, sculk sensor output, which needs vibrations
+([issue 220](https://github.com/orewyn/orewyn/issues/220)), and the sound of water that a
 waterlogged trapdoor schedules.
 
 ## Performance

@@ -40,13 +40,17 @@ impl Redstone {
         match i.kind {
             Kind::RedstoneBlock => 15,
             Kind::Torch | Kind::WallTorch if i.lit => 15,
-            Kind::Repeater | Kind::Lever | Kind::Button { .. } | Kind::Plate { .. }
+            Kind::Repeater
+            | Kind::Lever
+            | Kind::Button { .. }
+            | Kind::Plate { .. }
+            | Kind::TripwireHook
                 if i.powered =>
             {
                 15
             }
             Kind::Comparator if i.powered => h.comparator_output(pos),
-            Kind::Wire | Kind::WeightedPlate { .. } => i.power,
+            Kind::Wire | Kind::WeightedPlate { .. } | Kind::Target => i.power,
             _ => 0,
         }
     }
@@ -72,6 +76,7 @@ impl Redstone {
             Kind::Torch | Kind::WallTorch => dir == Direction::Down,
             Kind::Lever | Kind::Button { .. } => dir == i.attached(),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => dir == Direction::Up,
+            Kind::TripwireHook => dir == i.facing,
             _ => false,
         };
         if through {
@@ -154,6 +159,7 @@ impl Redstone {
             | Kind::Hopper
             | Kind::Lamp
             | Kind::Tnt
+            | Kind::Tripwire
             | Kind::Gate
             | Kind::Door { .. }
             | Kind::Trapdoor { .. } => 0,
