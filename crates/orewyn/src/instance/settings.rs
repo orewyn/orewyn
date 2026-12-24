@@ -21,6 +21,8 @@ pub(crate) fn world_set(config: &Config) -> crate::model::WorldSet {
                 spawn: w.spawn,
             })
             .collect(),
+        // Filled by `hardcore::mark`, which also reads the saves.
+        hardcore: std::collections::BTreeSet::new(),
     }
 }
 

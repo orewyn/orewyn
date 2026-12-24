@@ -1,21 +1,22 @@
 //! What a client sees of others.
 
+mod packet;
+mod tab;
+
 use std::time::Duration;
 
 use crate::protocol::Uuid;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::KeepAlive;
-use crate::protocol::generated::types::{EntityDataValue, PositionPath};
+use crate::protocol::generated::types::EntityDataValue;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
-use crate::tools::testclient::gestures::gesture;
 
 /// Something the instance showed about another player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Other {
-    /// The tab list gained a player, or a game mode changed: the name (for a
-    /// new entry) and the vanilla game mode ID.
+    /// The tab list gained a player, or its entry changed.
     Listed {
         /// Who.
         uuid: Uuid,
@@ -25,8 +26,20 @@ pub enum Other {
         mode: Option<u8>,
         /// Whether the entry shows in the list, when the update says so.
         listed: Option<bool>,
+        /// The name shown in place of the player's own, when the update says so;
+        /// `Some(None)` is the player's own.
+        display: Option<Option<String>>,
+        /// The place in the list, when the update says so.
+        order: Option<i32>,
         /// The skin of a new entry: its value and signature.
         skin: Option<(String, Option<String>)>,
+    },
+    /// The header and footer of the tab list.
+    Header {
+        /// Above the list.
+        header: String,
+        /// Below the list.
+        footer: String,
     },
     /// Players left the tab list.
     Unlisted(Vec<Uuid>),
@@ -120,87 +133,6 @@ pub enum Other {
     },
 }
 
-fn other(packet: &Clientbound) -> Option<Other> {
-    Some(match packet {
-        Clientbound::PlayerInfoUpdate(u) => {
-            let e = u.entries.items().first()?;
-            Other::Listed {
-                uuid: e.profile_id,
-                name: e.add_player.as_ref().map(|a| a.name.as_str().to_owned()),
-                mode: e.game_mode.map(|m| m as u8),
-                listed: e.listed,
-                skin: e.add_player.as_ref().and_then(|a| {
-                    let textures = a
-                        .properties
-                        .iter()
-                        .find(|p| p.name.as_str() == "textures")?;
-                    let signature = textures.signature.as_ref();
-                    Some((
-                        textures.value.as_str().to_owned(),
-                        signature.map(|s| s.as_str().to_owned()),
-                    ))
-                }),
-            }
-        }
-        Clientbound::PlayerInfoRemove(r) => Other::Unlisted(r.profile_ids.to_vec()),
-        Clientbound::AddEntity(a) => Other::Spawned {
-            id: a.id.0,
-            uuid: a.uuid,
-            position: (a.x, a.y, a.z),
-            kind: a.entity_type.0,
-            data: a.data.0,
-        },
-        Clientbound::EntityPositionSync(s) => {
-            let PositionPath::Linear { end } = &s.position else {
-                return None;
-            };
-            Other::Moved {
-                id: s.id.0,
-                position: (end.x, end.y, end.z),
-                rotation: (s.y_rot, s.x_rot),
-            }
-        }
-        // Entities that are no player have their IDs in the upper half.
-        Clientbound::SetEntityData(d) if d.id.0 >= 0x4000_0000 => Other::Described {
-            id: d.id.0,
-            values: d.values.items().to_vec(),
-        },
-        Clientbound::SetEntityData(d) => {
-            let (mut flags, mut pose) = (0, 0);
-            for (index, value) in d.values.items() {
-                match value {
-                    EntityDataValue::Byte { value } if *index == 0 => flags = *value,
-                    EntityDataValue::Pose { value } => pose = *value as u8,
-                    _ => {}
-                }
-            }
-            Other::Posed {
-                id: d.id.0,
-                flags,
-                pose,
-            }
-        }
-        Clientbound::RemoveEntities(r) => {
-            Other::Removed(r.entity_ids.iter().map(|v| v.0).collect())
-        }
-        Clientbound::SetEntityMotion(m) => Other::Velocity {
-            id: m.id.0,
-            velocity: m.movement.to_xyz(),
-        },
-        Clientbound::Explode(e) => Other::Exploded {
-            center: (e.center.x, e.center.y, e.center.z),
-            radius: e.radius,
-            blocks: e.block_count,
-        },
-        Clientbound::AddEntityMotion(m) => Other::Pushed(m.impulse.to_xyz()),
-        Clientbound::SetPassengers(p) => Other::Passengers {
-            vehicle: p.vehicle.0,
-            riders: p.passengers.iter().map(|v| v.0).collect(),
-        },
-        _ => return gesture(packet),
-    })
-}
-
 impl TestClient {
     /// Everything about others that arrives within `time`, in order.
     /// Keep-alives are answered; other packets are dropped.
@@ -218,7 +150,11 @@ impl TestClient {
             };
             if let Clientbound::KeepAlive(k) = packet {
                 self.send_packet(&KeepAlive { id: k.id }).await?;
-            } else if let Some(o) = self.placed.follow(&packet).or_else(|| other(&packet)) {
+            } else if let Some(o) = self
+                .placed
+                .follow(&packet)
+                .or_else(|| packet::other(&packet))
+            {
                 out.push(o);
             }
         }

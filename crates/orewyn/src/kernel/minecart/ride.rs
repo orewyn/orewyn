@@ -15,7 +15,6 @@ const BLOCKED: f64 = 1.0e-5;
 const SHORT: f64 = 1.0e-7;
 /// Vanilla's `0.95f` as a double.
 const AIR_DRAG: f64 = 0.95_f32 as f64;
-const MAX_SPEED: f64 = 0.4;
 const SLOPE: f64 = 0.007_812_5;
 
 struct Blocks<'a>(&'a WorldChunks);
@@ -38,16 +37,13 @@ pub(super) struct Ride<'a> {
 }
 
 impl Ride<'_> {
-    fn max_speed(&self) -> f64 {
-        if self.water { 0.2 } else { MAX_SPEED }
-    }
-
     /// `Entity.move`: collides with the blocks, and stops the speed on the axes that hit.
     fn travel(&self, cart: &mut Cart, motion: [f64; 3]) {
         let body = Aabb::of_entity(cart.position, WIDTH, HEIGHT);
         let moved = self
             .physics
             .collide(&Blocks(self.chunks), body, motion, 0.0, cart.on_ground);
+        let moved = self.chunks.carts.stop_at(body, moved);
         // A step too short to matter is not taken when the blocks cut the rest of it off.
         let square = |v: [f64; 3]| v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
         if square(moved) > SHORT || square(motion) - square(moved) < SHORT {
@@ -84,7 +80,7 @@ impl Ride<'_> {
 
     /// `comeOffTrack`.
     pub(super) fn off_rails(&self, cart: &mut Cart) {
-        let max = self.max_speed();
+        let max = cart.max_speed(self.water);
         let [x, y, z] = cart.velocity;
         cart.velocity = [x.clamp(-max, max), y, z.clamp(-max, max)];
         if cart.on_ground {
@@ -124,7 +120,7 @@ impl Ride<'_> {
             };
         }
         cart.position = snap(pos, track, [x, height, z]);
-        let max = self.max_speed();
+        let max = cart.max_speed(self.water);
         let [vx, _, vz] = cart.velocity;
         self.travel(cart, [vx.clamp(-max, max), 0.0, vz.clamp(-max, max)]);
         follow_slope(cart, pos, track);
@@ -136,12 +132,7 @@ impl Ride<'_> {
 
     /// The drag, the speed that the height gives and the turn into the next block.
     fn settle(&self, cart: &mut Cart, [i, _, k]: Pos, before: Option<[f64; 3]>) {
-        // An empty cart. A cart with a rider keeps 0.997 (#635).
-        let [vx, _, vz] = cart.velocity;
-        cart.velocity = [vx * 0.96, 0.0, vz * 0.96];
-        if self.water {
-            cart.velocity = cart.velocity.map(|v| v * f64::from(0.95_f32));
-        }
+        cart.slow(self.water, self.chunks.live.items.as_deref());
         let after = rail::on_track(self.chunks, cart.position);
         if let (Some(after), Some(before)) = (after, before) {
             let gain = (before[1] - after[1]) * 0.05;

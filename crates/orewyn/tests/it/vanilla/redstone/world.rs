@@ -50,6 +50,7 @@ fn items() -> ItemTable {
         ("egg", 16, 0),
         ("wheat", 64, 0),
         ("cake", 1, 0),
+        ("apple", 64, 0),
         ("honeycomb", 64, 0),
         ("glowstone", 64, 0),
         ("shulker_box", 1, 0),

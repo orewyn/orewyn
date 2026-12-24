@@ -4,6 +4,7 @@ mod footing;
 mod kinds;
 mod parse;
 mod ranged;
+mod special;
 mod tools;
 
 use std::path::Path;
@@ -47,6 +48,7 @@ struct Entry {
     thorns_damage: (f32, f32),
     rest: Rest,
     ranged: ranged::Ranged,
+    special: special::Special,
 }
 
 /// The values of every [`Enchant`].

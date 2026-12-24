@@ -6,6 +6,18 @@ The events that the host raises, from the sidecar files in `wit/`. A plugin that
 
 Each decision is checked against these tables. The result of an event does not depend on the order of the plugins: decisions sort by kind, band, `events.rank` and plugin ID.
 
+## `orewyn:advancement/load`
+
+Raised with a world: no.
+
+No field: handlers react to it.
+
+## `orewyn:advancement/reward`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:block/explode`
 
 Raised with a world: yes.

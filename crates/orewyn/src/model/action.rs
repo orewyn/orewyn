@@ -5,29 +5,17 @@
 //! an entry in `wit/orewyn/player/events.toml`, a case of the WIT variant and
 //! an SDK type. The queue, the raising and the ordering are shared.
 
+mod events;
+
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::model::Movement;
 use crate::model::dialog::DialogAnswer;
-use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
+use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
 use crate::model::menu::{MenuClick, MenuId};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
-
-/// One movement packet. A packet that only turns has no position, one that
-/// only moves has no rotation, and one that only reports flags has neither.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct Movement {
-    /// The new position `[x, y, z]`, finite.
-    pub position: Option<[f64; 3]>,
-    /// The new look direction `[yaw, pitch]`, finite.
-    pub rotation: Option<[f32; 2]>,
-    /// The client says it stands on the ground.
-    pub on_ground: bool,
-    /// The client says it pushes against a wall.
-    pub horizontal_collision: bool,
-}
 
 /// An item that a creative client sends.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,8 +50,17 @@ pub enum ClientAction {
         /// Who is hit.
         target: u64,
     },
+    /// A player used an entity, by its stable kernel ID. Not an event.
+    UseEntity {
+        /// What is used.
+        target: u64,
+        /// With which hand.
+        hand: Hand,
+    },
     /// The client stopped using an item, such as lowering a shield. Not an event.
     ReleaseItem,
+    /// The attack key with a spear: a stab along the look. Not an event.
+    Stab,
     /// `orewyn:player/dig`.
     Dig(Dig),
     /// `orewyn:player/use-on-block`.
@@ -166,62 +163,6 @@ pub enum ClientAction {
     Confirmed(u32),
 }
 
-impl ClientAction {
-    /// The event that plugins subscribe to, if this action raises one.
-    #[must_use]
-    pub const fn event(&self) -> Option<&'static str> {
-        match self {
-            Self::Move(_) => Some("orewyn:player/move"),
-            Self::Pong(_) => Some("orewyn:player/pong"),
-            Self::Swing => Some("orewyn:player/swing"),
-            Self::Attack { .. } => Some("orewyn:player/attack"),
-            Self::Dig(_) => Some("orewyn:player/dig"),
-            Self::UseOnBlock(_) => Some("orewyn:player/use-on-block"),
-            Self::UseItem(_) => Some("orewyn:player/use-item"),
-            Self::HeldSlot(_) => Some("orewyn:player/held-slot"),
-            Self::Payload(_) => Some("orewyn:player/payload"),
-            Self::MenuClick(_) => Some("orewyn:player/menu-click"),
-            Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
-            Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
-            Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
-            Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
-            Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
-            Self::ContainerDrag(_) => Some("orewyn:player/container-drag"),
-            Self::ContainerClose(_) => Some("orewyn:player/container-close"),
-            Self::Chat(_) => Some("orewyn:player/chat"),
-            Self::Command(_) => Some("orewyn:player/command"),
-            Self::Confirmed(_)
-            | Self::RequestStatistics
-            | Self::Respawn
-            | Self::Suggest { .. }
-            | Self::CreativeSlot { .. }
-            | Self::ContainerClosed(_)
-            | Self::ContainerButton { .. }
-            | Self::ContainerSlotState { .. }
-            | Self::BookSettings { .. }
-            | Self::RecipeSeen(_)
-            | Self::SwapHands
-            | Self::Drop { .. }
-            | Self::Spectate(_)
-            | Self::TeleportToEntity(_)
-            | Self::ReleaseItem
-            | Self::PickBlock { .. } => None,
-        }
-    }
-
-    fn is_finite(&self) -> bool {
-        match self {
-            Self::Move(m) => {
-                m.position.is_none_or(|p| p.iter().all(|v| v.is_finite()))
-                    && m.rotation.is_none_or(|r| r.iter().all(|v| v.is_finite()))
-            }
-            Self::UseOnBlock(u) => u.cursor.iter().all(|v| v.is_finite()),
-            Self::UseItem(u) => u.rotation.iter().all(|v| v.is_finite()),
-            _ => true,
-        }
-    }
-}
-
 /// An action of one player.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -233,7 +174,6 @@ pub struct Acted {
 }
 
 // NaN and infinity never get in (see `new`), so equality is total.
-impl Eq for Movement {}
 impl Eq for UseOnBlock {}
 impl Eq for UseItem {}
 impl Eq for ClientAction {}

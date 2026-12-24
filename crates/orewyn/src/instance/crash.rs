@@ -1,6 +1,8 @@
 //! Crash reports: a panic writes the version, the redacted config, the plugin
 //! list and, when recording is on, a redacted copy of the replay
-//! ([ADR 0253](../../../docs/adr/0253-crash-reports.md)).
+//! ([ADR 0253](../../../docs/adr/0253-crash-reports.md)). It also ends a
+//! process that no longer ticks
+//! ([ADR i0427](../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
 use std::fmt::Write as _;
 use std::fs::OpenOptions;
@@ -10,9 +12,12 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use tokio::sync::oneshot;
+
 use crate::config::Config;
 use crate::kernel::KernelStats;
 
+use crate::instance::watchdog::{self, Failure};
 use crate::instance::{Instance, redact};
 
 /// Most reports of one process, so that a panic that a client can repeat does
@@ -22,6 +27,10 @@ const MAX_REPORTS: u32 = 5;
 const MAX_REPLAY_BYTES: u64 = 256 << 20;
 /// Time for the replay writer to put the queued ticks on disk.
 const REPLAY_DRAIN: Duration = Duration::from_millis(200);
+/// Time for the caller of [`CrashReporter::guard`] to put its terminal back.
+const EXIT_GRACE: Duration = Duration::from_secs(2);
+/// Longest the report may take before the process ends without it.
+const EXIT_BACKSTOP: Duration = Duration::from_secs(30);
 
 struct Running {
     stats: Arc<KernelStats>,
@@ -34,6 +43,7 @@ pub struct CrashReporter {
     dir: PathBuf,
     config: String,
     recording: Option<PathBuf>,
+    max_tick_time: Option<Duration>,
     running: Mutex<Option<Running>>,
     written: AtomicU32,
 }
@@ -53,6 +63,7 @@ impl CrashReporter {
             dir: config.crash_report_dir.clone(),
             config: text,
             recording: config.replay.record.then(|| config.replay.path.clone()),
+            max_tick_time: config.max_tick_time,
             running: Mutex::new(None),
             written: AtomicU32::new(0),
         })
@@ -68,6 +79,53 @@ impl CrashReporter {
         });
     }
 
+    /// Ends the process with status 1 once the instance cannot tick again: one
+    /// tick ran past `max-tick-time-ms`, which is reported here, or the kernel
+    /// thread panicked, which the panic hook reported. The receiver hears it
+    /// first, so that the caller can put its terminal back.
+    ///
+    /// # Errors
+    ///
+    /// The watching thread cannot start.
+    pub fn guard(self: &Arc<Self>, instance: &Instance) -> io::Result<oneshot::Receiver<()>> {
+        let (tell, told) = oneshot::channel();
+        let (reporter, stats) = (Arc::clone(self), instance.kernel_stats());
+        let limit = self.max_tick_time;
+        crate::kernel::spawn_thread("orewyn-watchdog", move || {
+            let Some(failure) = watchdog::wait(&stats, limit) else {
+                return;
+            };
+            // Armed before any output: a log that nobody reads blocks its writer.
+            let _backstop = crate::kernel::spawn_thread("orewyn-watchdog-exit", || {
+                std::thread::sleep(EXIT_BACKSTOP);
+                std::process::exit(1);
+            });
+            reporter.failed(failure);
+            let _ = tell.send(());
+            std::thread::sleep(EXIT_GRACE);
+            std::process::exit(1);
+        })?;
+        Ok(told)
+    }
+
+    #[allow(clippy::print_stderr, reason = "the log may be what hangs")]
+    fn failed(&self, failure: Failure) {
+        let Failure::Hung(ran) = failure else {
+            tracing::error!("the kernel thread panicked: ending the process");
+            return;
+        };
+        let what = format!(
+            "a tick has run for {} ms, over max-tick-time-ms: ending the process. What the tick holds is not saved",
+            ran.as_millis()
+        );
+        eprintln!("{what}");
+        match self.write(&what, false) {
+            Ok(Some(path)) => eprintln!("crash report: {}", path.display()),
+            Ok(None) => {}
+            Err(e) => eprintln!("the crash report could not be written: {e}"),
+        }
+    }
+
     /// Makes every panic of the process print its redacted message and write a
     /// report. Replaces the panic hook, so that the unredacted default message
     /// is not printed.
@@ -80,7 +138,7 @@ impl CrashReporter {
                 thread.name().unwrap_or("?")
             ));
             eprintln!("{what}");
-            match reporter.write(&what) {
+            match reporter.write(&what, true) {
                 Ok(Some(path)) => eprintln!("crash report: {}", path.display()),
                 Ok(None) => {}
                 Err(e) => eprintln!("the crash report could not be written: {e}"),
@@ -93,7 +151,7 @@ impl CrashReporter {
     /// # Errors
     ///
     /// The directory or the report cannot be written.
-    fn write(&self, what: &str) -> io::Result<Option<PathBuf>> {
+    fn write(&self, what: &str, trace: bool) -> io::Result<Option<PathBuf>> {
         let n = self.written.fetch_add(1, Ordering::Relaxed);
         if n >= MAX_REPORTS {
             return Ok(None);
@@ -104,12 +162,18 @@ impl CrashReporter {
             .map_or(0, |d| d.as_millis());
         let stem = format!("crash-{unix_ms}-{}-{n}", std::process::id());
         let replay = self.copy_replay(&stem);
+        // The stack of the watchdog says nothing about the tick.
+        let trace = if trace {
+            let stack = std::backtrace::Backtrace::force_capture().to_string();
+            format!("backtrace:\n{}\n", redact::text(&stack))
+        } else {
+            String::new()
+        };
         let mut out = format!(
-            "orewyn crash report\nversion: {} (Minecraft {}, protocol {})\ntime: {unix_ms} ms since 1970\n\n{what}\n\nbacktrace:\n{}\n",
+            "orewyn crash report\nversion: {} (Minecraft {}, protocol {})\ntime: {unix_ms} ms since 1970\n\n{what}\n\n{trace}",
             env!("CARGO_PKG_VERSION"),
             crate::version::VERSION_NAME,
             crate::version::PROTOCOL_VERSION,
-            redact::text(&std::backtrace::Backtrace::force_capture().to_string()),
         );
         self.plugins(&mut out);
         let _ = write!(

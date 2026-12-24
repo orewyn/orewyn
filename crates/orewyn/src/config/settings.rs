@@ -83,6 +83,7 @@ pub struct Config {
     pub join: crate::config::join::JoinSettings,
     pub max_connections: usize,
     pub max_connections_per_address: usize,
+    pub proxy_protocol_trusted: Vec<(IpAddr, u8)>,
     pub keep_alive_interval: Duration,
     pub keep_alive_timeout: Duration,
     pub login_timeout: Duration,
@@ -104,6 +105,8 @@ pub struct Config {
     pub commands: crate::config::commands::CommandsFile,
     pub log: crate::config::log::LogSettings,
     pub crash_report_dir: PathBuf,
+    /// Longest one tick may run before the process ends; `None` for no limit.
+    pub max_tick_time: Option<Duration>,
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
@@ -191,6 +194,9 @@ impl Config {
                 "max-connections-per-address",
                 f.max_connections_per_address,
             )?,
+            proxy_protocol_trusted: crate::config::proxy_protocol::settings(
+                &f.proxy_protocol_trusted,
+            )?,
             keep_alive_interval: Duration::from_millis(f.keep_alive_interval_ms),
             keep_alive_timeout: Duration::from_millis(f.keep_alive_timeout_ms),
             login_timeout: Duration::from_millis(f.login_timeout_ms),
@@ -213,6 +219,7 @@ impl Config {
             commands: f.commands,
             log: crate::config::log::settings(f.log)?,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
+            max_tick_time: admin::max_tick_time(f.max_tick_time_ms)?,
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
             management: crate::config::management::settings(f.management)?,

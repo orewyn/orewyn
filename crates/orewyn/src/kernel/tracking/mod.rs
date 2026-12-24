@@ -14,6 +14,7 @@ mod placed;
 mod scene;
 mod source;
 mod tab_list;
+mod tab_overrides;
 mod waypoints;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,7 +42,7 @@ pub(crate) struct Body {
 pub(crate) struct Tracking {
     /// The tracker of each world that has entities.
     trackers: BTreeMap<String, Tracker>,
-    tab: tab_list::TabList,
+    pub(crate) tab: tab_list::TabList,
     /// The spatial grid of each region.
     grids: Grids,
     /// The stance that watchers were last told, by entity.

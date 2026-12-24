@@ -10,6 +10,7 @@ use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
 use crate::edge::states::inbound;
 use crate::edge::states::switch::{self, Next, Switching};
+use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
 use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use crate::protocol::{Masked, MaskedVec, TextComponent, marker};
@@ -62,6 +63,7 @@ pub(crate) async fn run(
     let first = &ctx.settings.spawns.apply(first);
     world::join(io, ctx, entity_id, first).await?;
     show_in_tab_list(io, profile).await?;
+    control.others.listed_self(profile.id);
     world::arrive(io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
@@ -114,6 +116,9 @@ pub(crate) async fn run(
                 let mut left = PACKETS_PER_WAKE;
                 while let Some(packet) = next {
                     within_budget(io, &mut rate).await?;
+                    if let (Some(moving), Serverbound::CookieResponse(c)) = (&switching, &packet) {
+                        moving.cookie(c);
+                    }
                     let op = ctx.settings.access.level(profile.id) > 0;
                     let kick = inbound::answer(io, ctx, profile, (&mut gate, op), &mut control, &packet).await?;
                     if let Some(key) = kick {

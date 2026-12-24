@@ -36,6 +36,8 @@ pub struct WorldTable {
     pub game_mode: String,
     /// `peaceful`, `easy`, `normal` or `hard`. Empty: the difficulty of the saved world, else `easy`. Worlds that share a save should set the same one.
     pub difficulty: String,
+    /// Vanilla's hardcore: the difficulty is locked to `hard` and a player who dies respawns as a spectator. An Anvil world whose `level.dat` says so is hardcore without this key, and the key writes it there unless the world is read-only. Worlds that share a save are hardcore together.
+    pub hardcore: bool,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
     /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
@@ -56,7 +58,6 @@ pub struct WorldTable {
 
 /// The default dimension type.
 pub const OVERWORLD: &str = "minecraft:overworld";
-
 pub(crate) const NETHER: &str = "minecraft:the_nether";
 pub(crate) const END: &str = "minecraft:the_end";
 
@@ -85,6 +86,7 @@ impl Default for WorldTable {
             path: String::new(),
             game_mode: String::new(),
             difficulty: String::new(),
+            hardcore: false,
             structures: true,
             preset: String::new(),
             biome: String::new(),
@@ -115,6 +117,10 @@ impl WorldTable {
 }
 
 /// One persistent world, checked.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent keys of a world table"
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorldDef {
     /// The world ID.
@@ -141,6 +147,8 @@ pub struct WorldDef {
     pub game_mode: Option<String>,
     /// The difficulty that the config sets, if it sets one.
     pub difficulty: Option<String>,
+    /// Whether the config makes the world hardcore.
+    pub hardcore: bool,
     /// Whether the generator places structures.
     pub structures: bool,
     /// The overworld preset of the config.
@@ -236,6 +244,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         spawn,
         game_mode,
         difficulty,
+        hardcore: t.hardcore,
         id,
     })
 }

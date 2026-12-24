@@ -5,9 +5,11 @@
 use std::fs;
 use std::path::Path;
 
+use orewyn::kernel::sim::Sim;
 use serde_json::Value;
 
 use super::circuits::read;
+use super::kernel::contents;
 use super::world::Vanilla;
 
 /// How far a number may be from vanilla's: the positions and speeds are sums of the same
@@ -35,6 +37,18 @@ fn differs(cart: ([f64; 3], [f64; 3], f32), want: &Value) -> Option<String> {
     (!same).then(|| format!("{position:?} {velocity:?} {yaw} is not {want}"))
 }
 
+/// Summons the cart of an action, with its items and its fuel; `number` carts came before.
+pub fn summon(sim: &mut Sim, vanilla: &Vanilla, action: &Value, number: usize) {
+    let kind = action["kind"].as_str().unwrap_or("minecraft:minecart");
+    assert!(sim.summon_cart(kind, doubles(&action["at"]), doubles(&action["motion"])));
+    if let Some(items) = action.get("items") {
+        sim.fill_cart(number, &contents(vanilla, items));
+    }
+    if let Some(from) = action.get("stoke") {
+        sim.stoke_cart(number, doubles(from));
+    }
+}
+
 /// The first tick and watch where a ride differs from the recording.
 fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
     let mut sim = vanilla.sim(case);
@@ -52,11 +66,13 @@ fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
             }
         }
     }
+    let mut summoned = 0;
     for (tick, seen) in recording["ticks"].as_array().unwrap().iter().enumerate() {
         if tick > 0 {
             for action in case["actions"].as_array().unwrap() {
                 if action["tick"].as_u64() == Some(tick as u64 - 1) {
-                    sim.summon_cart(doubles(&action["at"]), doubles(&action["motion"]));
+                    summon(&mut sim, vanilla, action, summoned);
+                    summoned += 1;
                 }
             }
             sim.tick();

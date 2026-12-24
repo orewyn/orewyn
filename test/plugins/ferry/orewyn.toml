@@ -1,0 +1,11 @@
+[[plugin]]
+id = "test:ferry"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+cookies = ["test:ferry"]
+
+[plugin.permissions]
+request = ["host:clients/manage", "host:players/message", "host:display/write"]
+
+[plugin.events."orewyn:player/login"]

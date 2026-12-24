@@ -15,6 +15,7 @@ mod export;
 mod facts;
 mod first_party;
 mod guard;
+mod hardcore;
 mod item_data;
 #[cfg(feature = "java")]
 mod java;
@@ -35,6 +36,7 @@ mod spawning;
 mod templates;
 mod upgrade;
 mod vanilla;
+mod watchdog;
 mod world_preset;
 mod world_providers;
 
