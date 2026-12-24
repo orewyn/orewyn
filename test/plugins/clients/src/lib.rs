@@ -13,6 +13,7 @@ mod commands;
 mod dialog;
 mod events;
 mod interaction;
+mod links;
 mod menu;
 mod npc;
 mod portals;
@@ -28,6 +29,7 @@ use commands::Commands;
 use dialog::Form;
 use events::{Moves, Payloads, Pings};
 use interaction::Hands;
+use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
 use portals::{Send, Stop};
@@ -258,7 +260,7 @@ orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop,
-    Send, Traveller, Pacifist, Sturdy, TabList
+    Send, Traveller, Pacifist, Sturdy, Links, TabList
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

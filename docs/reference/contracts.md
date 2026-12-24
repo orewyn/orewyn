@@ -95,6 +95,10 @@ Version 0.1.0; implemented by the host.
 - `tab-header-all(header: Vec<u8>, footer: Vec<u8>) -> ()`
 - `tab-entry(player: Handle, entry: Vec<u8>) -> ()`
 - `tab-entry-for(viewer: Handle, player: Handle, entry: Vec<u8>) -> ()`
+- `server-links(player: Handle, links: String) -> ()`
+- `clear-server-links(player: Handle) -> ()`
+- `server-links-for-everyone(links: String) -> ()`
+- `clear-server-links-for-everyone() -> ()`
 
 ## `host:entities/read`
 

@@ -8,7 +8,6 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 mod particles;
 mod sound;
 mod tab;
-pub(crate) use tab::header_all;
 
 use particles::{batch, particle};
 
@@ -139,6 +138,21 @@ fn team(
             .map(str::to_owned)
             .collect(),
     })
+}
+
+/// Answers the calls of `host:display/write` whose arguments do not start with a player
+/// that the other functions act on.
+pub(crate) fn unaddressed(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    if function == "tab-header-all" {
+        tab::header_all(worlds, by, args)
+    } else {
+        crate::plugin::host::host_links::call(worlds, by, function, args)
+    }
 }
 
 /// Answers one call of `host:display/write`; the player handle is the first

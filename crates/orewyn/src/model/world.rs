@@ -95,6 +95,9 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
+    /// The links of the pause menu, as label and URL, that plugins set for
+    /// this player; `None` shows those of the config again.
+    ServerLinks(Option<Vec<(String, String)>>),
     /// What a fight does to the player's own entity.
     Combat(super::CombatCommand),
     /// The difficulty of the world that the player is in.

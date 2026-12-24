@@ -95,8 +95,13 @@ impl Players {
         let accepted = Arc::clone(&self.accepted);
         self.request(async move {
             let uuid = request.profile.uuid;
-            let decision = edge.login(request).await;
-            if decision == LoginDecision::Allow {
+            // Only a proxy's own plugins pick an instance, and a proxy of the previous
+            // release cannot read the answer that names one.
+            let decision = match edge.login(request).await {
+                LoginDecision::Route(_) => LoginDecision::Allow,
+                other => other,
+            };
+            if decision.allows() {
                 lock(&accepted).entry(uuid).or_default().push(identity);
             }
             ToProxy::Login { id, uuid, decision }

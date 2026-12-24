@@ -90,9 +90,6 @@ pub fn call(
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
         }
-        ("host:display/write", "tab-header-all", args) => {
-            crate::plugin::host::host_display::header_all(worlds, &by, args)
-        }
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
         }
@@ -116,6 +113,9 @@ pub fn call(
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
+        }
+        ("host:display/write", f, args) if f == "tab-header-all" || f.contains("server-links") => {
+            crate::plugin::host::host_display::unaddressed(worlds, &by, f, args)
         }
         (
             "host:dialogs/write"

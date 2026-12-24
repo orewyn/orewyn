@@ -29,6 +29,8 @@ impl Front {
         anyhow::bail!("this build runs game instances only: set `mode = \"game\"`")
     }
 
+    pub(super) fn plugins(&self, _: EdgeLink) {}
+
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
         anyhow::bail!("no Java protocol in this build")
     }

@@ -108,4 +108,22 @@ interface write {
 
   /// The same as one viewer sees it, over what everyone sees.
   tab-entry-for: func(viewer: player-handle, player: player-handle, entry: list<u8>) -> result<_, string>;
+
+  /// Sets the links of this player's pause menu, in place of those of the
+  /// config: at most 32, one a line, the `http` or `https` URL, a space and
+  /// the label. The labels of `join.server-links` that the client translates
+  /// work here too. An empty string shows no links. Among plugins the last
+  /// call wins.
+  server-links: func(player: player-handle, links: string) -> result<_, string>;
+
+  /// Takes this plugin's links of this player away: the player sees what
+  /// else is set for them or for everyone, or the config's links.
+  clear-server-links: func(player: player-handle) -> result<_, string>;
+
+  /// The same for everyone, also for players who join later. A player's own
+  /// links win over these.
+  server-links-for-everyone: func(links: string) -> result<_, string>;
+
+  /// Takes this plugin's links for everyone away.
+  clear-server-links-for-everyone: func() -> result<_, string>;
 }

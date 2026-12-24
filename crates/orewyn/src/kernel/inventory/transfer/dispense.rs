@@ -1,9 +1,10 @@
 //! Droppers and dispensers, as vanilla's `DropperBlock` and `DispenserBlock` give out an item
 //! ([redstone](../../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 
-use orewyn_shared::world::behaviour::{BlockView, Dispensed, Effect, Held, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Held, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
 
+use self::behaviour::Behaviour;
 use super::holder::Holder;
 use super::{Store, composter, craft, hopper};
 use crate::kernel::inventory::container::Kind;
@@ -16,15 +17,8 @@ const DISPENSED: i32 = 1000;
 const FAILED: i32 = 1001;
 const SMOKE: i32 = 2000;
 
-/// The dispense behaviours that are built, by item name, with whether the item is thrown out
-/// where it cannot act. Every other item is always thrown out.
-pub(crate) const BEHAVIOURS: [(&str, bool); 5] = [
-    ("minecraft:bone_meal", false),
-    ("minecraft:bucket", true),
-    ("minecraft:flint_and_steel", false),
-    ("minecraft:lava_bucket", true),
-    ("minecraft:water_bucket", true),
-];
+mod act;
+mod behaviour;
 
 /// Which way the block at `pos` faces, and whether it is a dispenser and no dropper.
 fn facing<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<(Side, bool)> {
@@ -71,14 +65,14 @@ pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
     if !dispenser && insert(store, &mut own, slot, pos, facing) {
         return;
     }
-    let behaviour = own.slots[slot].as_ref().and_then(|s| {
-        let found = BEHAVIOURS.iter().find(|b| b.0 == s.kind.name);
-        found.filter(|_| dispenser).copied()
-    });
-    let done = behaviour.and_then(|b| used(store, pos, facing, &mut own, slot, b.0));
+    let behaviour = own.slots[slot]
+        .as_ref()
+        .and_then(|s| behaviour::of(s.kind.name.as_str()))
+        .filter(|_| dispenser);
+    let done = behaviour.and_then(|b| used(store, pos, facing, &mut own, slot, b));
     let succeeded = match (done, behaviour) {
         (Some(()), _) => true,
-        (None, Some((_, false))) => false,
+        (None, Some(b)) if !b.throws() || act::stops(store, facing.from(pos), b) => false,
         (None, _) => {
             if let Some(one) = own.take_one(slot) {
                 store.throw(pos, facing, one);
@@ -87,7 +81,10 @@ pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
         }
     };
     own.save(store);
-    store.effect(pos, level(if succeeded { DISPENSED } else { FAILED }, 0));
+    // A shot is heard by its own sound, without the click.
+    if !(succeeded && behaviour == Some(Behaviour::DefaultProjectile)) {
+        store.effect(pos, level(if succeeded { DISPENSED } else { FAILED }, 0));
+    }
     store.effect(pos, level(SMOKE, data(facing)));
 }
 
@@ -152,20 +149,17 @@ pub(super) fn received<S: Store>(store: &mut S, into: &mut Holder, to: Pos, was_
     into.save(store);
 }
 
-/// Lets the providers use the item in `slot` on what is in front. `None` where they cannot.
+/// Uses the item in `slot` on what is in front. `None` where it cannot.
 fn used<S: Store>(
     store: &mut S,
     pos: Pos,
     facing: Side,
     own: &mut Holder,
     slot: usize,
-    item: &str,
+    behaviour: Behaviour,
 ) -> Option<()> {
-    let held = store.use_item(&Dispensed {
-        item,
-        from: pos,
-        facing,
-    })?;
+    let stack = own.slots[slot].clone()?;
+    let held = act::act(store, pos, facing, behaviour, &stack)?;
     spend(store, pos, facing, own, slot, held);
     Some(())
 }

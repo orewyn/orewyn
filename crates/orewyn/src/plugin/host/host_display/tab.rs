@@ -77,7 +77,7 @@ fn header(
 }
 
 /// `tab-header-all`, which names no player.
-pub(crate) fn header_all(
+pub(super) fn header_all(
     worlds: &Worlds,
     by: &Sender<'_>,
     args: &[Value],
