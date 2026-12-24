@@ -115,6 +115,8 @@ async fn placed_entities_are_shown_and_survive_a_restart() {
     // No painting lies on a floor, and no second frame hangs where one is.
     put(&mut ann, "painting", [0, 62, 1], up, 24).await;
     put(&mut ann, "item_frame", [-1, 64, 3], north, 25).await;
+    // Nor a frame where the painting reaches beyond the block that it is sent at.
+    put(&mut ann, "item_frame", [0, 63, 3], north, 26).await;
     let before = shown(&mut ann, 4).await;
     assert_placed(&before);
     drop(ann);

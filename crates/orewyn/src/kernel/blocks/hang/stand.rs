@@ -66,6 +66,7 @@ impl State {
         (sound.volume, sound.pitch) = (0.75, 0.8);
         Ok(Some(Planned {
             entity,
+            cells: cells.to_vec(),
             sound,
             from: at,
         }))

@@ -4,13 +4,14 @@
 //! `ponytail:` the `entity_data` and `custom_name` of the item are not applied. Upgrade path:
 //! with the components of spawn eggs (milestone 0.3.3).
 
+mod frame;
 mod geometry;
 mod id;
 mod stand;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced};
+use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use crate::model::item::PaintingKind;
 use crate::model::statistics::StatType;
@@ -31,6 +32,8 @@ const HEARD: f64 = 16.0;
 /// What a use of the item on a block would put into the world.
 struct Planned {
     entity: SavedPlaced,
+    /// The blocks that it takes.
+    cells: Vec<Pos>,
     sound: NamedSound,
     from: [f64; 3],
 }
@@ -61,17 +64,17 @@ impl State {
             u64::from(x),
             u64::from(y),
             u64::from(z),
+            used.face as u64,
+            player.0,
         ]);
         let face = used.face as u8;
         let planned = match short {
             "armor_stand" => self.plan_stand(player, used, &mut random)?,
             "painting" => self.plan_painting(chunks, used.block, face, &mut random)?,
-            _ => plan_frame(chunks, used.block, face, glowing, &mut random),
+            _ => self.plan_frame(chunks, used.block, face, glowing, &mut random),
         };
-        // As in vanilla, a place that cannot take it keeps the item.
-        let Some(planned) = planned else {
-            return Ok(true);
-        };
+        // An error resends the inventory, in which the client may have taken one.
+        let planned = planned.ok_or("there is no room for it")?;
         self.add_entity(player, planned)?;
         self.count(player, StatType::Used, item, 1);
         self.swing(player, used.hand);
@@ -83,6 +86,7 @@ impl State {
     }
 
     fn add_entity(&mut self, player: EntityId, planned: Planned) -> Result<(), String> {
+        self.inside_border(player, planned.cells.iter().copied())?;
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let world = world.clone();
         let chunks = self
@@ -145,42 +149,11 @@ impl State {
                 variant: kind.name.to_string(),
             };
             let size = [kind.width, kind.height];
-            hanging(
-                body,
-                geometry::middle(block, face, size),
-                face,
-                "painting",
-                random,
-            )
+            let at = geometry::middle(block, face, size);
+            let cells = geometry::cells(block, face, size);
+            hanging(body, cells, at, face, "painting", random)
         }))
     }
-}
-
-fn plan_frame(
-    chunks: &WorldChunks,
-    clicked: Pos,
-    face: u8,
-    glowing: bool,
-    random: &mut TickRandom,
-) -> Option<Planned> {
-    let block = geometry::step(clicked, face, 1);
-    let taken = taken(chunks, &[], block, face, false);
-    if !geometry::holds(chunks, &[block], face) || taken.contains(&block) {
-        return None;
-    }
-    let body = PlacedBody::Frame(Frame {
-        glowing,
-        block,
-        facing: face,
-        ..Frame::default()
-    });
-    let name = if glowing {
-        "glow_item_frame"
-    } else {
-        "item_frame"
-    };
-    let at = geometry::middle(block, face, [1, 1]);
-    Some(hanging(body, at, face, name, random))
 }
 
 /// The blocks near `block` that no new hanging entity of this face can take: those of the
@@ -224,6 +197,7 @@ fn sound(name: &str, category: SoundCategory, random: &mut TickRandom) -> NamedS
 
 fn hanging(
     body: PlacedBody,
+    cells: Vec<Pos>,
     position: [f64; 3],
     face: u8,
     name: &str,
@@ -240,5 +214,6 @@ fn hanging(
         sound: sound(name, SoundCategory::Neutral, random),
         from: position,
         entity,
+        cells,
     }
 }
