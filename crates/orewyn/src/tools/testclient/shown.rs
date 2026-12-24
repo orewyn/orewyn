@@ -18,6 +18,7 @@ use crate::tools::testclient::world::Seen;
 pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::Ping(p) => Seen::Ping(p.id),
+        Clientbound::Waypoint(w) => Seen::Waypoint(Box::new(w.clone())),
         Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),

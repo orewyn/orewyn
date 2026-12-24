@@ -207,6 +207,7 @@ impl State {
         self.blocks.forget(entity);
         self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
+        self.forget_waypoints(entity);
         self.store.despawn(entity);
     }
 

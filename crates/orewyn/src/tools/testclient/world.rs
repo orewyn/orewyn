@@ -69,6 +69,8 @@ pub enum Seen {
     BossBarProgress(f32),
     /// A boss bar went away.
     BossBarRemoved,
+    /// A waypoint of the locator bar started, moved or went away.
+    Waypoint(Box<crate::protocol::generated::play::clientbound::Waypoint>),
     /// The sidebar's title, as markup: when it appears or changes.
     Sidebar(String),
     /// A sidebar line, as markup, with its score: the highest is at the top.
