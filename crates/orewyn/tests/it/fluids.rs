@@ -4,11 +4,12 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
@@ -19,7 +20,7 @@ use crate::common::clients::only;
 use crate::common::flat::Flat;
 use crate::common::logs;
 use crate::common::plugins;
-use crate::common::worlds::seen;
+use crate::common::worlds::{entity_kind, seen};
 
 /// The flat world with one block more, and its fluid tick waiting as in a saved chunk.
 struct With {
@@ -142,5 +143,34 @@ async fn a_plugin_cancels_a_water_bucket_and_no_water_appears() {
     assert_blocks(&ann, &[([0, 65, 0], state("air"))]);
     pour(&mut ann, -75.0, 2).await;
     becomes(&mut ann, [0, 65, 0], state("water")).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_player_lets_a_cod_out_of_a_bucket() {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
+        world("creative", 0.5, None)
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    let ceiling = with([0, 66, 0], "stone", None);
+    let instance = start(&config, ceiling).await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.set_creative_slot(HOTBAR, item("cod_bucket"))
+        .await
+        .unwrap();
+    ann.look(0.0, -75.0).await.unwrap();
+    ann.use_item(InteractionHand::MainHand, (0.0, -75.0), 1)
+        .await
+        .unwrap();
+    let got = ann.others_for(Duration::from_millis(1_500)).await.unwrap();
+    let cod = entity_kind("cod");
+    let spawned = got
+        .iter()
+        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == cod));
+    assert_eq!(spawned.count(), 1, "{got:?}");
+    assert_blocks(&ann, &[([0, 65, 0], state("water"))]);
     instance.shutdown().await;
 }

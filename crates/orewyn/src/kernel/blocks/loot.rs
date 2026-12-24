@@ -14,9 +14,12 @@ impl State {
     pub(super) fn drop_broken(&mut self) {
         let mut broken = Vec::new();
         let mut spawns = Vec::new();
+        let mut releases = Vec::new();
         for (world, changed) in &mut self.blocks.changed {
             let mobs = std::mem::take(&mut changed.spawns);
             spawns.extend(mobs.into_iter().map(|m| (world.clone(), m)));
+            let mobs = std::mem::take(&mut changed.releases);
+            releases.extend(mobs.into_iter().map(|m| (world.clone(), m)));
             let blocks = std::mem::take(&mut changed.broken);
             broken.extend(blocks.into_iter().map(|b| (world.clone(), b)));
         }
@@ -25,6 +28,9 @@ impl State {
         }
         for (world, (kind, at, yaw)) in spawns {
             self.spawn_from_egg(&world, kind, at, yaw);
+        }
+        for (world, (kind, at)) in releases {
+            self.release_from_bucket(&world, kind, at);
         }
     }
 
