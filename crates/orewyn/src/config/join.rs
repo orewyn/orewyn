@@ -12,6 +12,8 @@ mod pack;
 
 pub(crate) use pack::KEYS as PACK_KEYS;
 pub use pack::{PackFile, PackSettings};
+#[cfg(feature = "instance")]
+pub(crate) use pack::{check_sha1 as check_pack_sha1, check_url as check_pack_url};
 
 use crate::config::Key;
 use crate::config::settings::{ConfigError, value};

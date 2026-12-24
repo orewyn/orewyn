@@ -22,6 +22,7 @@ use crate::edge::states::dialog::DialogView;
 use crate::edge::states::environment::Environment;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
+use crate::edge::states::plugin_packs::PluginPacks;
 use crate::edge::states::window::Screens;
 use crate::edge::states::{
     advancements, display, effects, fakes, particles, recipe_book, sounds, world,
@@ -45,6 +46,8 @@ pub(crate) struct Control {
     bars: std::collections::BTreeSet<Uuid>,
     /// Whether the pause menu shows links that a plugin set.
     pub(super) plugin_links: bool,
+    /// The resource packs of plugins.
+    pub packs: PluginPacks,
     /// The sidebar and the teams.
     board: Board,
     environment: Environment,
@@ -180,6 +183,7 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::ServerLinks(links) => self.server_links(io, ctx, links).await,
+            PlayerCommand::ResourcePack(c) => self.packs.run(io, c).await,
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
             PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,

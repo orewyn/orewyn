@@ -70,6 +70,16 @@ impl State {
             return Err("the block changed before the event was decided".to_owned());
         }
         match waiting.intent {
+            Intent::Use(using) => {
+                let slot = 36 + usize::from(using.hotbar);
+                let held = self.inventory(player).own.get(slot);
+                // Another use of this tick may have worn it.
+                let worn = |s: &ItemStack| (s.kind.id, Arc::clone(&s.components));
+                if held.and_then(Option::as_ref).map(worn) != Some(worn(&using.held)) {
+                    return Err("the item is gone".to_owned());
+                }
+                self.finish_use(player, *using)
+            }
             Intent::Place(placing) => {
                 let slot = 36 + usize::from(placing.hotbar);
                 let held = self.inventory(player).own.get(slot);
@@ -86,6 +96,7 @@ impl State {
                 slot,
                 tool,
                 loot,
+                experience,
             } => {
                 let now = self.inventory(player).own.get(36 + usize::from(slot));
                 // Another break of this tick may have worn it.
@@ -102,7 +113,7 @@ impl State {
                 if let Some(mined) = mined {
                     self.after_mining(player, block.as_deref(), mined, slot);
                 }
-                self.give_block_experience(player, res);
+                self.drop_experience(world, pos, decided_experience(experience, res));
                 Ok(())
             }
         }
@@ -163,20 +174,16 @@ impl State {
         }
         out
     }
+}
 
-    /// `ponytail:` straight to the player, and only what a plugin says, as blocks drop no
-    /// experience yet. Upgrade path: the orbs and the experience of ores.
-    fn give_block_experience(&mut self, player: EntityId, res: &Resolution) {
-        let points = res
-            .fields
-            .iter()
-            .find(|f| f.field == "experience")
-            .and_then(|f| match f.values.first() {
-                Some(Datum::Int(points)) => u32::try_from(*points).ok(),
-                _ => None,
-            });
-        if let Some(points) = points.filter(|p| *p > 0) {
-            self.change_body(player, crate::model::BodyChange::Experience(points));
-        }
+/// The `experience` field: what the block gives, unless a plugin decided otherwise.
+fn decided_experience(gives: u32, res: &Resolution) -> u32 {
+    if !res.winners.contains_key("experience") {
+        return gives;
+    }
+    let field = res.fields.iter().find(|f| f.field == "experience");
+    match field.and_then(|f| f.values.first()) {
+        Some(Datum::Int(points)) => u32::try_from(*points).unwrap_or_default(),
+        _ => gives,
     }
 }

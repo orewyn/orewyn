@@ -252,6 +252,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/ignite`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/join`
 
 Raised with a world: yes.
@@ -334,6 +342,12 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `to` | string | value | override, set | open: the field keeps its default |
 
+## `orewyn:player/resource-pack`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/respawn-point`
 
 Raised with a world: yes.
@@ -405,6 +419,14 @@ No field: handlers react to it.
 Raised with a world: yes.
 
 No field: handlers react to it.
+
+## `orewyn:player/use-bucket`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/use-item`
 

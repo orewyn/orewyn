@@ -5,7 +5,7 @@
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 
 use crate::model::command::Invocation;
-use crate::model::{PlayerCommand, Span, Suggestion, Text};
+use crate::model::{Click, Extra, Hover, PlayerCommand, Span, Text};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{Found, Sought};
 
@@ -68,10 +68,11 @@ impl Asked {
         let position = Span {
             text: format!("[{x}, {height}, {z}]"),
             color: Some("green".to_owned()),
-            suggests: Some(Suggestion {
-                command: format!("/tp @s {x} {height} {z}"),
-                hint: "chat.coordinates.tooltip".to_owned(),
-            }),
+            extra: Some(Box::new(Extra {
+                click: Some(Click::Suggest(format!("/tp @s {x} {height} {z}"))),
+                hover: Some(Hover::Text(Text::translated("chat.coordinates.tooltip"))),
+                ..Extra::default()
+            })),
             ..Span::default()
         };
         let mut said = Text::plain(format!("The nearest {name} is at "));
@@ -219,10 +220,9 @@ mod tests {
             let suggested: Vec<_> = said
                 .spans
                 .iter()
-                .filter_map(|s| s.suggests.as_ref())
+                .filter_map(|s| s.extra.as_ref()?.click.as_ref())
                 .collect();
-            assert_eq!(suggested.len(), 1);
-            assert_eq!(suggested[0].command, command);
+            assert_eq!(suggested, [&Click::Suggest(command.to_owned())]);
         }
     }
 }

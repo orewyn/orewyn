@@ -54,11 +54,7 @@ impl State {
                 }
                 op @ (Op::ConsoleAnswer { .. } | Op::Suggest { .. }) => self.answered(op),
                 Op::Client { entity, op } => self.client_asked(entity, op),
-                Op::ServerLinks {
-                    plugin,
-                    player,
-                    links,
-                } => self.apply_links(&plugin, player, links),
+                op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Fake(request) => self.apply_fake(request),

@@ -157,6 +157,27 @@ interface events {
     values: list<tuple<string, dialog-value>>,
   }
 
+  /// What a client says happened to a resource pack.
+  enum pack-state {
+    loaded,
+    declined,
+    failed-download,
+    accepted,
+    downloaded,
+    invalid-url,
+    failed-reload,
+    discarded,
+  }
+
+  /// The client's word on a pack of `host:resource-packs`.
+  record resource-pack {
+    /// The ID of the plugin that sent the pack.
+    plugin: string,
+    /// The plugin's number for the pack.
+    pack: u8,
+    state: pack-state,
+  }
+
   /// How a client clicked on an inventory screen.
   enum click-mode {
     pickup,
@@ -337,6 +358,8 @@ interface events {
     tool: option<string>,
     /// What the blocks drop, one entry for each kind of item.
     drops: list<block-drop>,
+    /// The experience points that the blocks give, which drop as orbs.
+    experience: u32,
   }
 
   /// A player about to place a block: the body of `orewyn:player/place-block`.
@@ -345,6 +368,18 @@ interface events {
     /// The block that the player clicked.
     against: block-position,
     /// Every block that is placed, so that a door or a bed is one event.
+    updates: list<block-update>,
+    /// The ID of the held item.
+    item: string,
+  }
+
+  /// A player about to use a bucket or light something: the body of
+  /// `orewyn:player/use-bucket` and `orewyn:player/ignite`.
+  record use-request {
+    player: player-handle,
+    /// The block that changes.
+    block: block-position,
+    /// Every block that changes.
     updates: list<block-update>,
     /// The ID of the held item.
     item: string,
@@ -376,6 +411,8 @@ interface events {
     menu-closed(menu-closed),
     /// `orewyn:player/dialog-answer`.
     dialog-answer(dialog-answer),
+    /// `orewyn:player/resource-pack`.
+    resource-pack(resource-pack),
     /// `orewyn:player/chat`: the message as the player typed it.
     chat(string),
     /// `orewyn:player/command`.

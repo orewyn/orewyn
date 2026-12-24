@@ -9,14 +9,18 @@
 //! assert_eq!(line.plain_text(), "Ping number 3");
 //! ```
 
+use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 mod color;
+mod extra;
 mod legacy;
 mod mini;
+mod wire;
 
 pub use color::{Rgb, gradient};
+pub use extra::{Click, Content, Extra, Hover};
 pub use legacy::legacy;
 pub use mini::mini;
 
@@ -44,6 +48,9 @@ pub struct Span {
     pub color: Option<String>,
     /// Style bits, see [`style`].
     pub style: u8,
+    /// Clicks, hovers and other parts that few spans have. Calls of
+    /// `orewyn:status` texts, such as an event's chat format, do not carry them.
+    pub extra: Option<Box<Extra>>,
 }
 
 /// A text: spans, one after another.
@@ -58,6 +65,7 @@ impl Text {
             text: text.into(),
             color: None,
             style: 0,
+            extra: None,
         }])
     }
 
@@ -103,28 +111,6 @@ impl Text {
     pub fn plain_text(&self) -> String {
         self.0.iter().map(|s| s.text.as_str()).collect()
     }
-
-    /// The bytes that carry a text across a host contract: for each span its
-    /// style bits, the colour's length (one byte, 0 for none) and bytes, then
-    /// the text's length (four bytes, little-endian) and bytes.
-    #[cfg_attr(
-        not(orewyn_worlds),
-        allow(dead_code, reason = "used by the display and menu calls")
-    )]
-    pub(crate) fn to_wire(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        for span in &self.0 {
-            out.push(span.style);
-            let color = span.color.as_deref().unwrap_or_default().as_bytes();
-            let color = &color[..color.len().min(255)];
-            out.push(u8::try_from(color.len()).unwrap_or(0));
-            out.extend_from_slice(color);
-            let text = span.text.as_bytes();
-            out.extend_from_slice(&u32::try_from(text.len()).unwrap_or(0).to_le_bytes());
-            out.extend_from_slice(text);
-        }
-        out
-    }
 }
 
 impl From<&str> for Text {
@@ -145,8 +131,15 @@ fn push_span(out: &mut Text, text: String, color: Option<String>, style: u8) {
         return;
     }
     match out.0.last_mut() {
-        Some(last) if last.color == color && last.style == style => last.text.push_str(&text),
-        _ => out.0.push(Span { text, color, style }),
+        Some(last) if last.color == color && last.style == style && last.extra.is_none() => {
+            last.text.push_str(&text);
+        }
+        _ => out.0.push(Span {
+            text,
+            color,
+            style,
+            extra: None,
+        }),
     }
 }
 

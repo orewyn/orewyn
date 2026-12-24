@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{MENU_ROWS, Menu, MenuId, MenuItem, PlayerCommand, Text};
+use crate::model::{MENU_ROWS, Menu, MenuId, MenuItem, PlayerCommand};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_items;
@@ -68,7 +68,7 @@ pub(crate) fn call(
             PlayerCommand::OpenMenu(Box::new(Menu {
                 id: id(*number),
                 rows: *rows,
-                title: Text::from_wire(title).map_err(failed)?,
+                title: host_items::text(&worlds.item_data().map_err(failed)?.table, title)?,
                 items: items(worlds, list, *rows)?,
             }))
         }
