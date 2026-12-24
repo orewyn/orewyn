@@ -23,6 +23,7 @@ impl Catalogue {
     /// Fails when there is no `advancement` directory or a file is not an
     /// advancement.
     pub fn load(vanilla_dir: &Path) -> Result<Self, Error> {
+        crate::extraction::check(vanilla_dir)?;
         let data = vanilla_dir.join("data/minecraft");
         let dir = data.join("advancement");
         if !dir.is_dir() {

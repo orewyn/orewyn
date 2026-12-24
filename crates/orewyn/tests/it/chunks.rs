@@ -30,6 +30,7 @@ async fn joined(instance: &Instance) -> TestClient {
     ));
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
+    client.recipe_book = false;
     client
 }
 

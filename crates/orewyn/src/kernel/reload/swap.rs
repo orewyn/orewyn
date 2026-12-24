@@ -78,8 +78,16 @@ impl State {
                         }
                     }
                 }
-                Change::Remove(id) => self.remove_plugin(&id),
+                Change::Remove(id) => {
+                    self.remove_plugin(&id);
+                    self.worlds.drop_timers(|(p, _)| p == id.as_str());
+                }
                 Change::Rescope { id, slot, world } => {
+                    // The timers of the old scope have no copy. Those that the new
+                    // instance-scope copy set in its start stay.
+                    let instance = slot.is_some();
+                    self.worlds
+                        .drop_timers(|(p, w)| p == id.as_str() && w.is_empty() != instance);
                     self.remove_plugin(&id);
                     self.add_plugin(&id, slot, world);
                 }

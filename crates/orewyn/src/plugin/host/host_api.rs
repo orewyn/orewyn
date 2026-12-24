@@ -83,14 +83,10 @@ pub fn call(
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
             .map_err(failed),
-        ("host:bus/send", "send", [Value::Handle(to), Value::Bytes(payload)]) => worlds
-            .bus_send(&by, *to, payload)
-            .map(|()| Value::Unit)
-            .map_err(failed),
-        ("host:bus/send", "send-region", [Value::U64(to), Value::Bytes(payload)]) => worlds
-            .bus_send_region(&by, *to, payload)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("host:bus/send", f, args) => crate::plugin::host::host_queued::bus(worlds, &by, f, args),
+        ("host:schedule/timers", f, args) => {
+            crate::plugin::host::host_queued::timers(worlds, &by, f, args)
+        }
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
         }

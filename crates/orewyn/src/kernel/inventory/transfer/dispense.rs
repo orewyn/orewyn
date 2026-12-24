@@ -174,7 +174,8 @@ fn spend<S: Store>(
     held: Held,
 ) {
     match held {
-        Held::Keep => {}
+        // A dispenser edits no item: no cauldron answers one.
+        Held::Keep | Held::Edited(_) => {}
         Held::UseOne => {
             own.take_one(slot);
         }

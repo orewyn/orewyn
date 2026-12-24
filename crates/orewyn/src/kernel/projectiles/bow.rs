@@ -122,8 +122,7 @@ impl State {
         self.count(player, StatType::Used, "minecraft:bow", 1);
         if !endless {
             if draw.hand == Hand::Main {
-                let broke = self.inventory(player).wear(draw.hotbar, 1);
-                self.count_broken(player, broke);
+                self.wear_held(player, draw.hotbar, 1);
             }
             self.show_window(player);
         }

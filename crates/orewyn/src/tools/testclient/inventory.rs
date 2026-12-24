@@ -133,6 +133,17 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
         Clientbound::TakeItemEntity(t) => {
             Seen::Dropped(Dropped::Taken(t.item.0, t.collector.0, t.amount.0))
         }
+        Clientbound::UpdateAttributes(u) => Seen::Attributes(
+            u.attributes
+                .iter()
+                .map(|a| {
+                    (
+                        a.attribute.0,
+                        a.modifiers.iter().map(|m| m.amount).collect(),
+                    )
+                })
+                .collect(),
+        ),
         Clientbound::SetExperience(e) => Seen::Experience {
             progress: e.progress,
             level: e.level.0,

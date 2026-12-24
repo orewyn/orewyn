@@ -16,6 +16,7 @@ mod map;
 mod nodes;
 pub(crate) mod query;
 mod random;
+pub(crate) use random::JavaRandom;
 mod request;
 mod scratch;
 mod search;

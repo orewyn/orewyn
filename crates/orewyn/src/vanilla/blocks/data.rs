@@ -12,6 +12,9 @@ use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag};
 use orewyn_shared::world::behaviour::{PushReaction, Pushing, Traits};
 use serde_json::Value;
 
+mod row;
+use row::{BLAST, Row, row};
+
 /// Why the data could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
@@ -27,9 +30,6 @@ pub enum LoadError {
     #[error("{0}; run `cargo xtask extract-data`")]
     Reports(#[from] crate::vanilla::worldgen::data::DataError),
 }
-
-/// Hardness, tool need and whether lava lights it, of one state.
-type Row = (f32, bool, bool);
 
 /// Everything `vanilla:blocks` reads.
 pub struct Data {
@@ -51,6 +51,8 @@ pub struct Data {
     pub(crate) humid_biomes: BTreeSet<String>,
     /// By biome ID, whether it is one of them; set by `VanillaBlocks::with_biomes`.
     pub(crate) humid: Vec<bool>,
+    /// The items that a water cauldron takes the dye off.
+    pub(crate) washable: BTreeSet<String>,
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
@@ -81,6 +83,12 @@ impl Data {
             .iter()
             .map(row)
             .collect();
+        let columns = doc["states"][0].as_array().map_or(0, Vec::len);
+        if columns <= BLAST {
+            return Err(bad(
+                "no blast resistance; run `cargo xtask extract-data` again",
+            ));
+        }
         if rows.len() != states.len() {
             return Err(bad("the state count differs from `blocks.json`"));
         }
@@ -119,6 +127,7 @@ impl Data {
             .map_err(|reason| LoadError::File { path, reason })?;
         let blocks = Tags::load(vanilla_dir, "block");
         Ok(Self {
+            washable: washable(vanilla_dir),
             light,
             families: ByState::new(&states),
             holds: Holds::new(&states, &blocks),
@@ -152,9 +161,14 @@ impl Data {
         self.rows.get(state as usize).is_some_and(|r| r.2)
     }
 
+    /// What a state takes from an explosion's ray; `None` for air.
+    pub(crate) fn blast_resistance(&self, state: u32) -> Option<f32> {
+        self.rows.get(state as usize)?.3
+    }
+
     pub(crate) fn traits(&self, state: u32) -> Traits {
         let at = state as usize;
-        let Some((hardness, needs_tool, _)) = self.rows.get(at).copied() else {
+        let Some((hardness, needs_tool, ..)) = self.rows.get(at).copied() else {
             return Traits {
                 hardness: -1.0,
                 needs_tool: false,
@@ -183,13 +197,11 @@ impl Data {
     }
 }
 
-fn row(v: &Value) -> Row {
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "vanilla's hardness is a float"
-    )]
-    let hardness = v[0].as_f64().unwrap_or(-1.0) as f32;
-    (hardness, v[1] == 1, v[2] == 1)
+/// The items of the tag `cauldron_can_remove_dye`.
+fn washable(vanilla_dir: &Path) -> BTreeSet<String> {
+    let tags = Tags::load(vanilla_dir, "item");
+    let members = tags.members("minecraft:cauldron_can_remove_dye");
+    members.into_iter().map(str::to_owned).collect()
 }
 
 fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {

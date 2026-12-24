@@ -1,6 +1,8 @@
 //! One world whose blocks tick on demand, with no players, clients or plugins: for the tests
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
+mod explode;
+
 use crate::kernel::blocks::toucher::Toucher;
 use crate::kernel::minecart::{Cart, block_of};
 use crate::kernel::projectiles::{Blocks, Flight, Hit};
@@ -220,12 +222,6 @@ impl Sim {
     #[must_use]
     pub fn level(&mut self) -> impl orewyn_shared::world::behaviour::BlockLevel + '_ {
         Editor::new(&mut self.chunks, &mut self.changed)
-    }
-
-    /// How many blocks are in the air.
-    #[must_use]
-    pub fn falling(&self) -> usize {
-        self.chunks.falls.iter().count()
     }
 
     /// One game tick: the chunks, then scheduled ticks, falling blocks, projectiles and hoppers.

@@ -1,0 +1,24 @@
+# The plugin of the timer tests (ADR i0506): a delayed timer, a repeating one and the one
+# that cancels it, for each player, at every scope.
+[[plugin]]
+id = "test:timers"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/read", "host:players/message", "host:schedule/timers"]
+
+[plugin.components."test:timers/since"]
+size = 4
+
+[plugin.queries.fresh]
+read = ["host:player/profile"]
+without = ["test:timers/since"]
+write = ["test:timers/since"]
+
+[plugin.queries.players]
+read = ["host:player/profile", "test:timers/since"]

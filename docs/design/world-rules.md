@@ -1,6 +1,6 @@
 # World rules
 
-Weather and sleeping are the module `orewyn::vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The wiring of weather and sleeping into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
+Weather is the module `orewyn::vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Sleeping is counted by `orewyn_shared::world::sleep` and applied by the kernel ([ADR i0257](../adr/i0257-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The wiring of weather into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
 
 ## Game rules
 
@@ -16,12 +16,16 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `random_tick_speed` | Random ticks in each section, at most 4096 |
 | `water_source_conversion`, `lava_source_conversion` | Whether a flow between two sources becomes a source |
 | `spread_vines` | Whether vines spread |
+| `tnt_explodes` | Whether TNT can be primed and primed TNT explodes |
+| `tnt_explosion_drop_decay` | Whether some of the loot of blocks that TNT takes is lost |
 | `fire_spread_radius_around_player` | 0 stops fire and lava from setting fires. Every other value burns wherever blocks tick |
 | `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |
 | `allow_entering_nether_using_portals` | Whether a portal leads into the Nether |
 | `max_block_modifications` | The most blocks of one `fill` |
 | `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
+| `players_sleeping_percentage` | How many must be in bed to [skip the night](#sleeping) |
+| `spawn_phantoms` | Whether [phantoms](#phantoms) come |
 | `locator_bar` | Whether clients are told where other players are ([locator bar](#locator-bar)) |
 | `log_admin_commands` | Whether the console logs what a command of a player or of RCON changed |
 
@@ -37,7 +41,21 @@ Vanilla draws these from unseeded generators, so there is no seed to match. orew
 
 ## Sleeping
 
-`Sleepers` counts active players, sleepers and players asleep for 100 ticks. It is a sum, so each region counts its own and one global task of the world adds them up. The night is skipped when both sleeper counts reach `players_sleeping_percentage` of the active players, rounded up and at least one. The skip wakes everyone, moves the clock if `advance_time` holds, and ends rain if `advance_weather` holds.
+A click on a bed sets the player's respawn point, and in the dark the player lies down. As vanilla, a bed refuses with its message when it is too far (3 blocks, 2 up or down), covered by a full block, taken, when it is day, or, outside creative mode, when a monster is within 8 blocks (5 up or down). A sleeper gets up with the button of its client, when day comes, when it is hurt or moved, and when its bed is gone. It then stands beside the bed. A straw bed sets no respawn point and falls apart when its sleeper gets up.
+
+`Sleepers` counts active players, sleepers and players asleep for 100 ticks, once a tick for each world. The night is skipped when both sleeper counts reach `players_sleeping_percentage` of the active players, rounded up and at least one; players read the count above the hotbar. The skip moves the clock to the next morning if `advance_time` holds, and wakes everyone.
+
+## Respawn points
+
+A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point.
+
+In the Nether and the End a bed vanishes when used, as does a charged anchor outside the Nether.
+
+## Phantoms
+
+Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
+
+Where orewyn differs: the explosion of a bed or an anchor sets no fire, and its death message is that of any explosion. Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge. Anchors make no sounds. Plugins get no events of sleeping.
 
 ## World border
 

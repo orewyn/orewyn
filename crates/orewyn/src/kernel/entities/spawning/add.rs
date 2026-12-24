@@ -30,7 +30,7 @@ impl State {
 
     /// Adds one mob of the cycle; `by` is the plugin whose rule spawned it, and the
     /// category of that rule.
-    pub(super) fn add_natural(
+    pub(crate) fn add_natural(
         &mut self,
         world: &str,
         seed: u64,
