@@ -49,7 +49,7 @@ CarpetBlock plain
 CarrotBlock CropBlock
 CartographyTableBlock plain
 CarvedPumpkinBlock plain
-CauldronBlock plain
+CauldronBlock AbstractCauldronBlock
 CaveVinesBlock GrowingPlantBlock
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
@@ -120,7 +120,7 @@ HopperBlock HopperBlock 0.4.1 moving and powered parts
 HugeMushroomBlock plain 0.5.2 its own shapes and uses
 IceBlock plain
 IceCrystalBlock AbstractCrystalClusterBlock
-IcicleBlock plain 0.5.2 its own shapes and uses
+IcicleBlock SpeleothemBlock
 InfestedBlock plain
 InfestedRotatedPillarBlock plain
 IronBarsBlock IronBarsBlock
@@ -130,8 +130,8 @@ KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
 LanternBlock LanternBlock
-LavaCauldronBlock plain
-LayeredCauldronBlock plain
+LavaCauldronBlock AbstractCauldronBlock
+LayeredCauldronBlock AbstractCauldronBlock
 LeafLitterBlock plain 0.5.2 its own shapes and uses
 LeavesBlock LeavesBlock
 LecternBlock plain 0.5.2 opening
@@ -167,9 +167,9 @@ PistonHeadBlock plain
 PitcherCropBlock DoublePlantBlock
 PlayerHeadBlock AbstractSkullBlock
 PlayerWallHeadBlock AbstractSkullBlock
-PointedDripstoneBlock plain 0.5.2 its own shapes and uses
+PointedDripstoneBlock SpeleothemBlock
 PotatoBlock CropBlock
-PotentSulfurBlock plain 0.5.2 its own shapes and uses
+PotentSulfurBlock PotentSulfurBlock
 PowderSnowBlock plain 0.2.3 flowing
 PoweredBlock plain
 PoweredRailBlock BaseRailBlock
@@ -223,7 +223,7 @@ StrawBedBlock AbstractBedBlock
 StructureBlock plain 0.5.2 its own shapes and uses
 StructureVoidBlock plain
 SugarCaneBlock plain
-SulfurSpikeBlock plain 0.5.2 its own shapes and uses
+SulfurSpikeBlock SpeleothemBlock
 SweetBerryBushBlock plain
 TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock
