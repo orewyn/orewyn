@@ -55,6 +55,7 @@ impl StateRegistry {
             })?;
             serde_json::from_str(&text).map_err(|source| DataError::Parse { path, source })
         };
+        crate::extraction::check(vanilla_dir)?;
         let report = read("blocks.json")?;
         let flags = read("block_flags.json")?;
         let class_report = read("block_classes.json")?;

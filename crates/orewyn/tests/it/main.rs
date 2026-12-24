@@ -185,6 +185,7 @@ mod sounds;
 mod sounds_items;
 mod spawning;
 mod spectator;
+mod stale_data;
 mod statistics;
 mod status;
 mod status_effects;
