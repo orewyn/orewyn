@@ -327,10 +327,10 @@ struct Warps;
 #[orewyn::handlers]
 impl Warps {
     /// Goes to a place.
-    #[orewyn::command("warp <place:spawn|arena>")]
+    #[orewyn::command("warp <place:spawn|arena>", needs_player)]
     fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
         let x = if place == "spawn" { 0.5 } else { 40.5 };
-        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        ctx.teleport(cmd.player()?, [x, 100.0, 0.5], [0.0, 0.0])?;
         Ok(text!("Welcome to {place}"))
     }
 
@@ -375,7 +375,9 @@ The instance does the rest for each command:
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
 
-**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is who typed it.
+**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
+
+**Without a player:** standard input and RCON run every command, and `cmd.sender` is then `None`; `cmd.reply` and the returned message answer them. A method that acts on its sender says `needs_player` in the attribute, so that they are refused, and reads the player with `cmd.player()?`. The position of `~` without a player is `0 0 0` of the default world.
 
 **Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:
 
@@ -386,7 +388,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
 
-**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed.
+**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed, and `player` is `None` for standard input and RCON.
 
 ## Plugin-defined events
 

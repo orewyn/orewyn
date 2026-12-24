@@ -64,6 +64,7 @@ impl Editor<'_> {
             fuse: Some(fuse),
             owner,
             time: 0,
+            column: 0,
             distance: 0.0,
             slowed: None,
             nbt: Vec::new(),

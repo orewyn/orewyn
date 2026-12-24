@@ -11,10 +11,10 @@ struct Warps;
 #[orewyn::handlers]
 impl Warps {
     /// Goes to a place.
-    #[orewyn::command("warp <place:spawn|arena>")]
+    #[orewyn::command("warp <place:spawn|arena>", needs_player)]
     fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
         let x = if place == "spawn" { 0.5 } else { 40.5 };
-        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        ctx.teleport(cmd.player()?, [x, 100.0, 0.5], [0.0, 0.0])?;
         Ok(text!("Welcome to {place}"))
     }
 

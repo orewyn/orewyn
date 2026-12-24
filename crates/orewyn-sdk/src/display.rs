@@ -81,6 +81,16 @@ mod calls {
             Ok(write::message(player.to_wit(), &text.to_wire())?)
         }
 
+        /// Answers a command of standard input or RCON, with the number of
+        /// [`crate::events::PlayerCommand::console`].
+        ///
+        /// # Errors
+        ///
+        /// When the plugin has no grant.
+        pub fn answer_console(&mut self, console: u32, text: &Text) -> Result<(), Error> {
+            Ok(write::answer_console(console, &text.to_wire())?)
+        }
+
         /// Text above the hotbar.
         ///
         /// # Errors

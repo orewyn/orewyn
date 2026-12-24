@@ -36,10 +36,10 @@ struct Warps;
 #[orewyn::handlers]
 impl Warps {
     /// Goes to a place.
-    #[orewyn::command("warp <place:spawn|arena>")]
+    #[orewyn::command("warp <place:spawn|arena>", needs_player)]
     fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
         let x = if place == "spawn" { 0.5 } else { 40.5 };
-        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        ctx.teleport(cmd.player()?, [x, 100.0, 0.5], [0.0, 0.0])?;
         Ok(text!("Welcome to {place}"))
     }
 
@@ -72,11 +72,11 @@ The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `
 
 - The description is the first doc comment line, or `description = "..."`.
 - `level = 0..4` or `permission = "vendor:name"` from `[plugin.named-permissions]`, not both. Admins change levels with `[commands.permissions]`.
-- The return is `()`, `Text`, `String`, `&str` or a `Result` of one; an `Err` shows in red. `cmd.reply(ctx, ...)` sends more. `cmd.sender` typed it.
+- The return is `()`, `Text`, `String`, `&str` or a `Result` of one; an `Err` shows in red. `cmd.reply(ctx, ...)` sends more. `cmd.sender` is the player who typed it, or `None` for standard input and RCON, which run every command unless it says `needs_player`. A method that uses its sender says `needs_player` and reads `cmd.player()?`.
 
 ## Limits
 
-A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. The console cannot run a plugin command, and neither can `/execute`. Completions are choices and player names; a plugin cannot compute them.
+A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. `/execute` cannot run a plugin command. RCON shows only what the command says while it runs. Completions are choices and player names; a plugin cannot compute them.
 
 ## Does not cover
 

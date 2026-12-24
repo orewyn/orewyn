@@ -1,4 +1,4 @@
-//! `orewyn:player/command`: a player ran a command.
+//! `orewyn:player/command`: a player, standard input or RCON ran a command.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -9,13 +9,15 @@ use crate::cmd::Arg;
 use crate::handles::PlayerHandle;
 
 /// `orewyn:player/command`: a player typed a command that exists and that the
-/// player may run. A cancel stops it. To add a command, do not handle this
+/// player may run, or standard input or RCON ran a command of a plugin. A cancel stops it. To add a command, do not handle this
 /// event: write a `#[orewyn::command]` method (see [`crate::cmd`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerCommand {
-    /// Who typed it.
-    pub player: PlayerHandle,
-    /// Orders this against other client events.
+    /// Who typed it; `None` for standard input and RCON.
+    pub player: Option<PlayerHandle>,
+    /// For standard input and RCON: what `answer_console` takes.
+    pub console: Option<u32>,
+    /// Orders this against other client events; 0 for the console.
     pub seq: u64,
     /// The line without its `/`.
     pub line: String,

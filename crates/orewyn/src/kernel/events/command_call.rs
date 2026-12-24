@@ -28,3 +28,14 @@ pub enum CommandValue {
 
 // A position is a finite number plus a finite number, never `NaN`.
 impl Eq for CommandValue {}
+
+/// A command of a plugin that standard input or RCON ran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConsoleCommand {
+    /// What the plugin answers to.
+    pub console: u32,
+    /// The line without its `/`.
+    pub line: String,
+    /// The declaration that matched.
+    pub call: Option<CommandCall>,
+}

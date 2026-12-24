@@ -22,6 +22,7 @@ fn config(file: &Path, scratch: &Path) -> Config {
     config.bind.set_port(0);
     for file in [
         &mut config.ops_file,
+        &mut config.pregenerate_file,
         &mut config.whitelist_file,
         &mut config.banned_players_file,
         &mut config.banned_ips_file,
