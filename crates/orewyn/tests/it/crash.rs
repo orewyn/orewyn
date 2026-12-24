@@ -53,43 +53,54 @@ fn reports(dir: &Path) -> Vec<String> {
 /// Set in the process that runs the test below alone.
 const ALONE: &str = "OREWYN_CRASH_TEST_ALONE";
 
-/// The crash reporter replaces the panic hook of the whole process. Under `cargo test` the
-/// other tests share that process and keep their own hook there, so this test runs its body
-/// in a process of its own.
-#[tokio::test]
-async fn a_panic_writes_a_redacted_report_with_the_replay() {
-    if std::env::var_os(ALONE).is_none() {
-        let name = "crash::a_panic_writes_a_redacted_report_with_the_replay";
-        let status = std::process::Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", name, "--nocapture"])
-            .env(ALONE, "1")
-            .status()
-            .unwrap();
-        assert!(status.success(), "the test failed in its own process");
-        return;
-    }
-    let dir = tempfile::tempdir().unwrap();
-    let out = dir.path().join("crash-reports");
+/// A config with secrets to redact, in `dir`, that writes its crash reports to `out`.
+fn write_config(dir: &Path, out: &Path) -> std::path::PathBuf {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let file = dir.path().join("orewyn.toml");
+    let file = dir.join("orewyn.toml");
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
-         crash-report-dir = {out:?}\n\
+         crash-report-dir = {:?}\n\
          [replay]\nrecord = true\npath = {:?}\n\
          [rcon]\nenabled = true\nport = 0\npassword = \"planted-password\"\n\
          [plugins]\ndir = {:?}\n\
          [worlds.\"orewyn:world\"]\n",
-        dir.path().join("run.orewynrpl"),
-        dir.path().join("plugins"),
+        out.display().to_string(),
+        dir.join("run.orewynrpl").display().to_string(),
+        dir.join("plugins").display().to_string(),
     );
     std::fs::write(&file, text).unwrap();
-    let folder = dir.path().join("plugins/test.bomb");
+    let folder = dir.join("plugins/test.bomb");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(
         folder.join("config.toml"),
         "webhook = \"planted-webhook\"\n",
     )
     .unwrap();
+    file
+}
+
+/// Runs one test of this binary in a new process, with [`ALONE`] set.
+fn run_alone(name: &str) {
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", name, "--nocapture"])
+        .env(ALONE, "1")
+        .status()
+        .unwrap();
+    assert!(status.success(), "the test failed in its own process");
+}
+
+/// The crash reporter replaces the panic hook of the whole process. Under `cargo test` the
+/// other tests share that process and keep their own hook there, so this test runs its body
+/// in a process of its own.
+#[tokio::test]
+async fn a_panic_writes_a_redacted_report_with_the_replay() {
+    if std::env::var_os(ALONE).is_none() {
+        run_alone("crash::a_panic_writes_a_redacted_report_with_the_replay");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("crash-reports");
+    let file = write_config(dir.path(), &out);
     let config = Config::load(&file).unwrap();
     let crashes = CrashReporter::new(&config);
     crashes.install();
