@@ -146,11 +146,17 @@ fn tap(r: Recording) -> crate::kernel::replay::Tap {
     crate::kernel::replay::Tap::new(r.full, Some(r.recorder))
 }
 
+/// The event inspector, which the statistics read too.
+fn inspector(parts: &KernelParts, stats: &KernelStats) -> Arc<Inspector> {
+    let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
+    stats.set_inspector(Arc::clone(&inspector));
+    inspector
+}
+
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
-    let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
-    stats.set_inspector(Arc::clone(&inspector));
+    let inspector = inspector(&parts, stats);
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
         pool: declared::pool(parts.config.workers),
@@ -167,6 +173,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         actions: actions::Actions::default(),
         melee: crate::kernel::melee::Melee::default(),
         deaths: crate::kernel::death::Deaths::default(),
+        projectiles: crate::kernel::projectiles::Projectiles::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),

@@ -146,7 +146,7 @@ A Polar template differs from an Anvil one in two ways. It keeps no spawn point,
 
 - A template over `max-chunks` stops the start, with its size and the limit. The count is of stored chunks. A chunk that vanilla did not finish (below status `full`) is not part of the template.
 - A storage that cannot open a world read-only cannot hold a template.
-- Armour stands, item frames, glow item frames and paintings of an Anvil template are in its copies. Other entities in a template are ignored.
+- Armour stands, item frames, glow item frames and paintings of an Anvil or Slime template are in its copies; a Polar file holds none. Other entities in a template are ignored.
 
 A plugin with `host:worlds/manage` creates a copy. With the SDK:
 

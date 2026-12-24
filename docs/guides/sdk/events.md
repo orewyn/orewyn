@@ -242,8 +242,8 @@ The instance does the rest for each command:
 | `<x:word>`, `<x:a\|b>`, `<x:text>` (the rest of the line, last) | `&str` or `String` |
 | `<x:int>`, `<x:int(1..5)>` | `i32` or `i64` |
 | `<x:bool>` | `bool` |
-| `<x:player>` (a name, `@s`, `@p`) | `PlayerHandle` |
-| `<x:players>` (also `@a`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
+| `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
+| `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
 | `<x:position>` (three numbers, `~` is where the sender is) | `[f64; 3]` |
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.

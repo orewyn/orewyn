@@ -1,6 +1,6 @@
 //! The command tree and the completions as packets.
 
-use crate::model::command::{ArgKind, Node, NodeKind, Suggestions};
+use crate::model::command::{ArgKind, Node, NodeKind, Redirect, Suggestions};
 use crate::protocol::generated::play::clientbound::{CommandSuggestions, Commands};
 use crate::protocol::generated::types::{
     ArgumentParser, CommandArgument, CommandNode, EntityArgumentOptions, IntBounds,
@@ -25,10 +25,10 @@ fn tagged(registry: &str) -> ArgumentParser {
 /// The parser of an argument, and the completions the client cannot make
 /// itself.
 fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
-    let players = |single| ArgumentParser::Entity {
+    let entities = |single, players_only| ArgumentParser::Entity {
         options: EntityArgumentOptions {
             single,
-            players_only: true,
+            players_only,
         },
     };
     let plain = |p| (p, None);
@@ -42,8 +42,11 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
                 max: (*max != i32::MAX).then_some(*max),
             },
         }),
-        ArgKind::Player => plain(players(true)),
-        ArgKind::Players => plain(players(false)),
+        ArgKind::Player => plain(entities(true, true)),
+        ArgKind::Players => plain(entities(false, true)),
+        ArgKind::Entity => plain(entities(true, false)),
+        ArgKind::Entities => plain(entities(false, false)),
+        ArgKind::Rotation => plain(ArgumentParser::Rotation),
         ArgKind::Position => plain(ArgumentParser::Vec3 {
             center_correct: true,
         }),
@@ -63,62 +66,93 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
     }
 }
 
-/// Appends a node and the nodes under it, and returns its index.
-fn push(nodes: &mut Vec<CommandNode>, node: &Node) -> Result<VarInt, EdgeError> {
-    let at = nodes.len();
-    let (literal, argument, suggestions) = match &node.kind {
-        NodeKind::Literal(l) => (Some(BoundedString::truncated(l)), None, None),
-        NodeKind::Arg { name, kind } => {
-            let (parser, suggestions) = parser(kind);
-            let argument = CommandArgument {
-                name: BoundedString::truncated(name),
-                parser,
-            };
-            (None, Some(argument), suggestions)
-        }
-    };
-    nodes.push(CommandNode {
-        executable: node.executable,
-        restricted: false,
-        children: PrefixedVec::empty(),
-        redirect: None,
-        literal,
-        argument,
-        suggestions,
-    });
-    set_children(nodes, at, &node.children)?;
-    Ok(VarInt(i32::try_from(at).map_err(|e| setup(&e))?))
+/// The nodes of the tree as the packet numbers them.
+#[derive(Default)]
+struct Numbered {
+    nodes: Vec<CommandNode>,
+    /// The node that the steps of `execute` hang under.
+    execute: Option<VarInt>,
+    /// The nodes that go on elsewhere, which are pointed there once all are numbered.
+    redirects: Vec<(usize, Redirect)>,
 }
 
-fn set_children(
-    nodes: &mut Vec<CommandNode>,
-    at: usize,
-    children: &[Node],
-) -> Result<(), EdgeError> {
-    let indexes = children
-        .iter()
-        .map(|c| push(nodes, c))
-        .collect::<Result<Vec<_>, _>>()?;
-    let list = PrefixedVec::new(indexes).map_err(|_| setup(&"too many commands"))?;
-    if let Some(n) = nodes.get_mut(at) {
-        n.children = list;
+impl Numbered {
+    /// Appends a node and the nodes under it, and returns its index.
+    fn push(&mut self, node: &Node) -> Result<VarInt, EdgeError> {
+        let at = self.nodes.len();
+        let index = VarInt(i32::try_from(at).map_err(|e| setup(&e))?);
+        let (literal, argument, suggestions) = match &node.kind {
+            NodeKind::Literal(l) => (Some(BoundedString::truncated(l)), None, None),
+            NodeKind::Arg { name, kind } => {
+                let (parser, suggestions) = parser(kind);
+                let argument = CommandArgument {
+                    name: BoundedString::truncated(name),
+                    parser,
+                };
+                (None, Some(argument), suggestions)
+            }
+        };
+        self.nodes.push(CommandNode {
+            executable: node.executable,
+            restricted: false,
+            children: PrefixedVec::empty(),
+            redirect: None,
+            literal,
+            argument,
+            suggestions,
+        });
+        if node.kind == NodeKind::Literal("execute".to_owned()) {
+            self.execute.get_or_insert(index);
+        }
+        if let Some(to) = node.redirect {
+            self.redirects.push((at, to));
+        }
+        self.set_children(at, &node.children)?;
+        Ok(index)
     }
-    Ok(())
+
+    fn set_children(&mut self, at: usize, children: &[Node]) -> Result<(), EdgeError> {
+        let indexes = children
+            .iter()
+            .map(|c| self.push(c))
+            .collect::<Result<Vec<_>, _>>()?;
+        let list = PrefixedVec::new(indexes).map_err(|_| setup(&"too many commands"))?;
+        if let Some(n) = self.nodes.get_mut(at) {
+            n.children = list;
+        }
+        Ok(())
+    }
+
+    fn point_redirects(&mut self) {
+        for (at, to) in &self.redirects {
+            let target = match to {
+                Redirect::Root => Some(VarInt(0)),
+                Redirect::Execute => self.execute,
+            };
+            if let Some(n) = self.nodes.get_mut(*at) {
+                n.redirect = target;
+            }
+        }
+    }
 }
 
 pub(crate) async fn tree(io: &mut Io<marker::Play>, roots: &[Node]) -> Result<(), EdgeError> {
-    let mut nodes = vec![CommandNode {
-        executable: false,
-        restricted: false,
-        children: PrefixedVec::empty(),
-        redirect: None,
-        literal: None,
-        argument: None,
-        suggestions: None,
-    }];
-    set_children(&mut nodes, 0, roots)?;
+    let mut tree = Numbered {
+        nodes: vec![CommandNode {
+            executable: false,
+            restricted: false,
+            children: PrefixedVec::empty(),
+            redirect: None,
+            literal: None,
+            argument: None,
+            suggestions: None,
+        }],
+        ..Numbered::default()
+    };
+    tree.set_children(0, roots)?;
+    tree.point_redirects();
     io.send(&Commands {
-        nodes: PrefixedVec::new(nodes).map_err(|_| setup(&"too many commands"))?,
+        nodes: PrefixedVec::new(tree.nodes).map_err(|_| setup(&"too many commands"))?,
         root_index: VarInt(0),
     })
     .await

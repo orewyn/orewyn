@@ -1,0 +1,218 @@
+//! `execute`: runs a command as others, at other places and only if something holds.
+
+mod conditions;
+
+use crate::model::command::{ArgKind, Invocation, Op, Step, parse_chain};
+
+use super::Source;
+use super::source::wrap;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The most sources that one line may take through its steps and run, vanilla's default of
+/// `max_command_forks`. It bounds what a line costs the tick.
+const BUDGET: usize = 65_536;
+/// What `if blocks`, which reads many blocks, takes of the budget.
+const BLOCKS_COST: usize = 1024;
+
+/// What is left of a line's budget.
+struct Budget(usize);
+
+impl Budget {
+    fn take(&mut self, cost: usize) -> Result<(), String> {
+        self.0 = self
+            .0
+            .checked_sub(cost)
+            .ok_or_else(|| format!("Too many command forks (maximum {BUDGET})"))?;
+        Ok(())
+    }
+}
+
+impl State {
+    /// The place of an entity: its world, position and rotation.
+    pub(super) fn place_of(&self, id: EntityId) -> Option<(String, [f64; 3], [f32; 2])> {
+        if let Some(e) = self.entities.all.get(&id) {
+            return Some((e.world.clone(), e.position, e.rotation));
+        }
+        let p = self.parts.positions.get(&id)?;
+        let world = self.members.get(&id)?.clone();
+        Some((world, p.block(), [p.yaw, p.pitch]))
+    }
+
+    /// Turns the source from its anchor towards a point.
+    fn face(&self, by: &mut Source, to: [f64; 3]) {
+        let from = self.anchor(by);
+        let [x, y, z] = [0, 1, 2].map(|i| to[i] - from[i]);
+        let level = x.hypot(z);
+        by.rotation = [
+            wrap(z.atan2(x).to_degrees() - 90.0),
+            wrap(-y.atan2(level).to_degrees()),
+        ];
+    }
+
+    /// The sources that follow from one that passes a step that changes it.
+    fn modify(&mut self, by: &Source, step: &Step) -> Result<Vec<Source>, String> {
+        let one = |change: &dyn Fn(&mut Source)| {
+            let mut next = by.clone();
+            change(&mut next);
+            Ok(vec![next])
+        };
+        match step.op {
+            Op::Positioned => {
+                let to = self
+                    .vec3(by, step.arg("pos"), true)
+                    .ok_or("Not a position")?;
+                one(&|s| (s.position, s.eyes) = (to, false))
+            }
+            Op::Rotated => {
+                let to = Self::rotation(by, step.arg("rotation")).ok_or("Not a rotation")?;
+                one(&|s| s.rotation = to)
+            }
+            Op::Facing => {
+                let to = self
+                    .vec3(by, step.arg("pos"), true)
+                    .ok_or("Not a position")?;
+                let mut next = by.clone();
+                self.face(&mut next, to);
+                Ok(vec![next])
+            }
+            Op::Anchored => one(&|s| s.eyes = step.arg("anchor") == "eyes"),
+            Op::Align => {
+                let axes = axes(step.arg("axes"))?;
+                one(&|s| {
+                    for (v, aligned) in s.position.iter_mut().zip(axes) {
+                        if aligned {
+                            *v = v.floor();
+                        }
+                    }
+                })
+            }
+            Op::In => self.enter(by, step.arg("dimension")).map(|s| vec![s]),
+            _ => self.fan_out(by, step),
+        }
+    }
+
+    /// A step with targets: one source for each of them.
+    fn fan_out(&mut self, by: &Source, step: &Step) -> Result<Vec<Source>, String> {
+        let found = self.find(by, &ArgKind::Entities, step.arg("targets"))?;
+        let mut out = Vec::new();
+        for target in found {
+            let Some((world, position, rotation)) = self.place_of(target) else {
+                continue;
+            };
+            let mut next = by.clone();
+            next.forked = true;
+            match step.op {
+                Op::As => next.executor = Some(target),
+                Op::At => {
+                    (next.world, next.position, next.rotation) = (world, position, rotation);
+                }
+                Op::PositionedAs => (next.position, next.eyes) = (position, false),
+                Op::RotatedAs => next.rotation = rotation,
+                Op::FacingEntity => {
+                    let [x, y, z] = position;
+                    let above = if step.arg("anchor") == "eyes" {
+                        self.eye_height(target)
+                    } else {
+                        0.0
+                    };
+                    self.face(&mut next, [x, y + above, z]);
+                }
+                _ => {}
+            }
+            out.push(next);
+        }
+        Ok(out)
+    }
+
+    /// The sources that go on after one step. A condition that ends the line is answered.
+    fn advance(
+        &mut self,
+        sources: Vec<Source>,
+        step: &Step,
+        end: bool,
+        budget: &mut Budget,
+    ) -> Result<Vec<Source>, String> {
+        let cost = if step.op == Op::Blocks {
+            BLOCKS_COST
+        } else {
+            1
+        };
+        let mut next = Vec::new();
+        for source in sources {
+            budget.take(cost)?;
+            if step.op.is_condition() {
+                if end {
+                    self.answer_condition(&source, step);
+                } else if self.passes_condition(&source, step) {
+                    next.push(source);
+                }
+            } else {
+                match self.modify(&source, step) {
+                    Ok(found) => next.extend(found),
+                    Err(why) => self.reply(&source, &why),
+                }
+            }
+            // More than the budget can never be run.
+            next.truncate(BUDGET + 1);
+        }
+        Ok(next)
+    }
+
+    /// Runs the steps of a chain over the source, then its end.
+    fn chain(&mut self, by: &Source, line: &str) -> Result<(), String> {
+        let (steps, run) = flatten(line)?;
+        // What is wrong with the command is told once, before anything runs.
+        if let Some(command) = run {
+            self.parse_inner(by, command)?;
+        }
+        let mut budget = Budget(BUDGET);
+        let mut sources = vec![by.clone()];
+        for (at, step) in steps.iter().enumerate() {
+            let end = run.is_none() && at + 1 == steps.len();
+            sources = self.advance(sources, step, end, &mut budget)?;
+        }
+        if let Some(command) = run {
+            for source in sources {
+                budget.take(1)?;
+                // The sender is told why it did not run, unless the chain forked.
+                let _ = self.run_part(&source, command);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The steps of a line and the command at its end. `run execute` only goes on with more
+/// steps, so it is read as such, however often it is written.
+fn flatten(line: &str) -> Result<(Vec<Step>, Option<&str>), String> {
+    let mut chain = parse_chain(line)?;
+    let mut steps = std::mem::take(&mut chain.steps);
+    while let Some(rest) = chain
+        .run
+        .and_then(|c| c.strip_prefix('/').unwrap_or(c).strip_prefix("execute "))
+    {
+        chain = parse_chain(rest)?;
+        steps.append(&mut chain.steps);
+    }
+    Ok((steps, chain.run))
+}
+
+/// Which of x, y and z `align` rounds down.
+fn axes(text: &str) -> Result<[bool; 3], String> {
+    let mut out = [false; 3];
+    for c in text.chars() {
+        let at = "xyz".find(c);
+        match at.and_then(|i| out.get_mut(i)) {
+            Some(axis) if !*axis => *axis = true,
+            _ => return Err("Invalid swizzle, expected combination of 'x', 'y' and 'z'".to_owned()),
+        }
+    }
+    Ok(out)
+}
+
+pub(super) fn execute(st: &mut State, by: &Source, i: &Invocation) {
+    if let Err(why) = st.chain(by, i.arg("chain")) {
+        st.reply(by, &why);
+    }
+}

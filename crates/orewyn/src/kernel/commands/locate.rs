@@ -96,14 +96,14 @@ impl Asked {
     }
 }
 
-pub(super) fn locate(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn locate(st: &mut State, by: &Source, i: &Invocation) {
     if let Err(why) = st.start_locating(by, i) {
         st.reply(by, &why);
     }
 }
 
 impl State {
-    fn start_locating(&mut self, by: Source, i: &Invocation) -> Result<(), String> {
+    fn start_locating(&mut self, by: &Source, i: &Invocation) -> Result<(), String> {
         let (what, arg) = [
             (What::Structure, "structure"),
             (What::Biome, "biome"),
@@ -113,7 +113,7 @@ impl State {
         .find(|(_, arg)| i.args.contains_key(*arg))
         .ok_or("Unknown search")?;
         let name = full_id(i.arg(arg));
-        let here = self.position_of(by).block();
+        let here = by.position;
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a cast of floats saturates"
@@ -127,7 +127,7 @@ impl State {
         let Some(player) = by.player else {
             // The console and RCON read the words; only a player can click.
             let answer = search();
-            self.reply(by, &asked.say(answer).to_plain());
+            self.say_to(by, &asked.say(answer).to_plain());
             return Ok(());
         };
         // One search at a time: a search can take seconds of a core.
@@ -151,12 +151,12 @@ impl State {
     /// A search that asks the generator of the sender's world.
     fn generator_search(
         &self,
-        by: Source,
+        by: &Source,
         what: What,
         name: String,
         from: Pos,
     ) -> Result<Search, String> {
-        let chunks = self.chunks.get(&self.world_of_source(by));
+        let chunks = self.chunks.get(&by.world);
         let (generator, ctx) = chunks
             .and_then(crate::kernel::chunks::WorldChunks::generator)
             .ok_or("The generator of this world cannot be searched")?;
@@ -185,7 +185,7 @@ impl State {
         };
         // As vanilla, the rule hides what was found, and no failure.
         let by = self.source(Some(search.player));
-        if matches!(answer, Ok(Some(_))) && !self.feedback_on(by) {
+        if matches!(answer, Ok(Some(_))) && !self.feedback_on(&by) {
             return;
         }
         let said = search.asked.say(answer);

@@ -1,6 +1,6 @@
 //! `whitelist`, `op` and `deop`.
 
-use crate::model::command::Invocation;
+use crate::model::command::{ArgKind, Invocation};
 use uuid::Uuid;
 
 use super::Source;
@@ -13,20 +13,6 @@ use crate::kernel::tick::State;
 pub(crate) const OP_LEVEL: u8 = 4;
 
 impl State {
-    /// The players online that a word means, without a message when none.
-    pub(super) fn online_named(&self, by: Source, word: &str) -> Vec<EntityId> {
-        match word {
-            "@a" => self.players.values().copied().collect(),
-            "@s" | "@p" => by.player.into_iter().collect(),
-            name => self
-                .players
-                .values()
-                .copied()
-                .filter(|p| self.player_name(*p).eq_ignore_ascii_case(name))
-                .collect(),
-        }
-    }
-
     pub(crate) fn player_id(&self, player: EntityId) -> Option<Uuid> {
         let row = self.store.get(player, PROFILE)?;
         Uuid::from_slice(row.get(..16)?).ok()
@@ -42,8 +28,15 @@ impl State {
     }
 
     /// The ID and name of the one player that a word names.
-    fn named(&mut self, by: Source, word: &str) -> Option<(Uuid, String, Option<EntityId>)> {
-        if let Some(&p) = self.online_named(by, word).first() {
+    fn named(&mut self, by: &Source, word: &str) -> Option<(Uuid, String, Option<EntityId>)> {
+        let found = match self.find(by, &ArgKind::Player, word) {
+            Ok(found) => found,
+            Err(why) => {
+                self.reply(by, &why);
+                return None;
+            }
+        };
+        if let Some(&p) = found.first() {
             return Some((self.player_id(p)?, self.player_name(p), Some(p)));
         }
         match self.away(word) {
@@ -61,7 +54,7 @@ impl State {
     }
 }
 
-pub(super) fn op(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn op(st: &mut State, by: &Source, i: &Invocation) {
     let Some((id, name, player)) = st.named(by, i.arg("name")) else {
         return;
     };
@@ -75,7 +68,7 @@ pub(super) fn op(st: &mut State, by: Source, i: &Invocation) {
     st.success(by, &format!("Made {name} a server operator"));
 }
 
-pub(super) fn deop(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn deop(st: &mut State, by: &Source, i: &Invocation) {
     let name = i.arg("name");
     let Some(id) = st.commands.access.deop(name) else {
         return st.reply(by, "Nothing changed. The player is not an operator");
@@ -87,7 +80,7 @@ pub(super) fn deop(st: &mut State, by: Source, i: &Invocation) {
     st.success(by, &format!("Made {name} no longer a server operator"));
 }
 
-pub(super) fn whitelist(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn whitelist(st: &mut State, by: &Source, i: &Invocation) {
     let access = std::sync::Arc::clone(&st.commands.access);
     let name = i.arg("name");
     // `Err` is a failure, which changed nothing.

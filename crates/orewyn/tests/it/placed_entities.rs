@@ -1,5 +1,5 @@
 //! Players place armour stands, item frames, glow item frames and paintings from items: they are
-//! shown and survive a restart in Anvil entity files.
+//! shown, survive a restart in Anvil entity files, and are in the copies of a template.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -9,7 +9,10 @@ use crate::common;
 
 use common::building::{HOTBAR, acked, item, joined, place, start, world};
 use common::inventory::{Player, some};
-use common::worlds::seen;
+use common::plugins;
+use common::templates::{ANVIL, Format, SLIME};
+use common::worlds::{join, seen};
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDataValue};
 use orewyn::tools::testclient::{ShownEntity, TestClient};
 
@@ -99,19 +102,24 @@ fn assert_placed(all: &[ShownEntity]) {
     );
 }
 
+/// Places one of each on and before a new wall.
+async fn place_each(client: &mut TestClient) {
+    build_wall(client).await;
+    let (up, north) = (BlockFace::Up, BlockFace::North);
+    put(client, "armor_stand", [2, 62, 1], up, 20).await;
+    put(client, "item_frame", [-1, 64, 3], north, 21).await;
+    put(client, "glow_item_frame", [-2, 62, 1], up, 22).await;
+    put(client, "painting", [1, 63, 3], north, 23).await;
+}
+
 #[tokio::test]
 async fn placed_entities_are_shown_and_survive_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    build_wall(&mut ann).await;
-
+    place_each(&mut ann).await;
     let (up, north) = (BlockFace::Up, BlockFace::North);
-    put(&mut ann, "armor_stand", [2, 62, 1], up, 20).await;
-    put(&mut ann, "item_frame", [-1, 64, 3], north, 21).await;
-    put(&mut ann, "glow_item_frame", [-2, 62, 1], up, 22).await;
-    put(&mut ann, "painting", [1, 63, 3], north, 23).await;
     // No painting lies on a floor, and no second frame hangs where one is.
     put(&mut ann, "painting", [0, 62, 1], up, 24).await;
     put(&mut ann, "item_frame", [-1, 64, 3], north, 25).await;
@@ -127,6 +135,51 @@ async fn placed_entities_are_shown_and_survive_a_restart() {
     let after = shown(&mut ann, 4).await;
     assert_eq!(after, before);
     instance.shutdown().await;
+}
+
+/// The template is a world that players built in; the plugin moves each player who joins to a
+/// copy of its own.
+async fn copies_hold_the_entities(format: Format) {
+    let tmp = tempfile::tempdir().unwrap();
+    let template = tmp.path().join(format.name);
+    let built = world("creative", 0.5, Some(&template)).replace(ANVIL.storage, format.storage);
+    let instance = start(&built, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    place_each(&mut ann).await;
+    shown(&mut ann, 4).await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let dir = plugins::package_of("orewyn_test_templates")
+        .set("test:templates", "worlds = [\"orewyn:lobby\", \"test:*\"]");
+    let config = plugins::config(
+        &dir,
+        &format!(
+            "[worlds]\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
+             [templates.\"test:arena\"]\nstorage = \"{}\"\npath = '{}'\n",
+            format.storage,
+            template.display()
+        ),
+    );
+    let providers = WorldProviders::default();
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap();
+    for name in ["Ann", "Bob"] {
+        let (mut client, _) = join(&instance, name).await;
+        assert_placed(&shown(&mut client, 4).await);
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn copies_of_an_anvil_template_hold_its_placed_entities() {
+    Box::pin(copies_hold_the_entities(ANVIL)).await;
+}
+
+#[tokio::test]
+async fn copies_of_a_slime_template_hold_its_placed_entities() {
+    Box::pin(copies_hold_the_entities(SLIME)).await;
 }
 
 #[tokio::test]

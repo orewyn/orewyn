@@ -50,6 +50,7 @@ mod player_settings;
 mod plugin;
 mod plugin_input;
 mod presence;
+pub mod projectiles;
 mod query;
 pub mod region;
 pub mod reload;
