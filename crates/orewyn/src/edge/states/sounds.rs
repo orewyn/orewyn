@@ -32,6 +32,18 @@ fn identifier(name: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(name).map_err(|e| EdgeError::Setup(e.to_string()))
 }
 
+impl Others {
+    /// The ID on this client of the player or NPC with `uuid`.
+    fn entity_of(&self, ctx: &EdgeContext, uuid: uuid::Uuid) -> Option<i32> {
+        // A player's own entity is never among the shown ones.
+        let member = ctx.roster.get(uuid).map(|m| m.entity_id);
+        member.or_else(|| {
+            let mut shown = self.shown.values();
+            shown.find(|(_, u)| *u == uuid).map(|&(id, _)| id)
+        })
+    }
+}
+
 /// Plays a sound. One from an entity that the client does not show plays nothing.
 pub(crate) async fn play(
     io: &mut Io<marker::Play>,
