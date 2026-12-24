@@ -139,11 +139,7 @@ impl State {
             }
         }
         data.items.sort_by_key(|s| s.0);
-        if matches!(kind, Kind::Furnace(_)) {
-            self.wake_furnace(world, pos, &data);
-        } else {
-            self.write_container(world, pos, kind, &data);
-        }
+        self.put_contents(world, pos, kind, &data);
     }
 
     /// Shows the other players who look into the block at `pos` what it holds now.
@@ -194,10 +190,7 @@ impl State {
         };
         board.refresh();
         let (menu, title) = open.as_ref().map(menu).unzip();
-        let furnace = open
-            .as_ref()
-            .filter(|o| matches!(o.kind, Kind::Furnace(_)))
-            .and_then(|o| Some(self.read_container(&o.world, *o.at.first()?).furnace));
+        let timers = open.as_ref().and_then(|o| self.screen_timers(o));
         let stonecutter = open
             .as_ref()
             .filter(|o| o.kind == Kind::Stonecutter)
@@ -222,7 +215,7 @@ impl State {
             title: title.unwrap_or_default(),
             slots: slots.map(|s| s.stack).collect(),
             cursor: self.inventory(player).cursor.clone(),
-            furnace,
+            timers,
             stonecutter,
             crafter,
             enchanting,

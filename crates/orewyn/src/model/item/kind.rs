@@ -1,0 +1,83 @@
+//! One item of the vanilla registry and where it can be worn.
+
+use serde::{Deserialize, Serialize};
+
+use super::{Food, Tool};
+
+/// Where an item can be worn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[allow(missing_docs, reason = "the names are the slots")]
+pub enum Equip {
+    Head,
+    Chest,
+    Legs,
+    Feet,
+    OffHand,
+}
+
+/// One item of the vanilla registry, with the defaults of its components.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ItemKind {
+    /// `minecraft:stick`.
+    pub name: String,
+    /// The ID in the item registry.
+    pub id: i32,
+    /// The most in one stack, 1 to 99.
+    pub max_stack: u8,
+    /// The durability; 0 for an item that takes no damage.
+    pub max_damage: u32,
+    /// Where it is worn.
+    pub equip: Option<Equip>,
+    /// Whether a right click puts it on: the `swappable` field of the `equippable` component.
+    #[serde(default)]
+    pub swappable: bool,
+    /// Who wears it can glide: the `glider` component.
+    #[serde(default)]
+    pub glider: bool,
+    /// How it mines.
+    pub tool: Option<Tool>,
+    /// How long it burns in a furnace, in ticks; 0 for no fuel.
+    pub fuel: u32,
+    /// How many brews it fuels in a brewing stand; 0 for no fuel of one.
+    #[serde(default)]
+    pub brewing_uses: u16,
+    /// The chance in percent that a composter gains a layer from it; 0 for an item that does
+    /// not compost.
+    #[serde(default)]
+    pub compost: u8,
+    /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
+    #[serde(default)]
+    pub dye: Option<u8>,
+    /// The `provides_trim_material` component: the trim that it gives at a smithing table.
+    #[serde(default)]
+    pub trim_material: Option<String>,
+    /// The `food` component.
+    #[serde(default)]
+    pub food: Option<Food>,
+    /// What is left in the slot after it is used in crafting or as fuel.
+    pub remainder: Option<String>,
+}
+
+impl ItemKind {
+    /// An item with no special component.
+    #[must_use]
+    pub fn plain(name: impl Into<String>, id: i32, max_stack: u8) -> Self {
+        Self {
+            name: name.into(),
+            id,
+            max_stack,
+            max_damage: 0,
+            equip: None,
+            swappable: false,
+            glider: false,
+            tool: None,
+            fuel: 0,
+            brewing_uses: 0,
+            compost: 0,
+            dye: None,
+            trim_material: None,
+            food: None,
+            remainder: None,
+        }
+    }
+}

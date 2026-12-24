@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Cut, FurnaceTimes, Ingredient, ItemStack};
+use super::{BrewingTimes, Cut, FurnaceTimes, Ingredient, ItemStack};
 use crate::model::text::Text;
 
 /// How a client clicked, as the client numbers it.
@@ -44,6 +44,15 @@ pub struct SlotClick {
     pub block: Option<[i32; 3]>,
 }
 
+/// The timers of a screen, which change while its slots seldom do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Timers {
+    /// A furnace.
+    Furnace(FurnaceTimes),
+    /// A brewing stand.
+    Brewing(BrewingTimes),
+}
+
 /// A window as the client must show it now.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Window {
@@ -57,8 +66,8 @@ pub struct Window {
     pub slots: Vec<Option<ItemStack>>,
     /// The stack on the cursor.
     pub cursor: Option<ItemStack>,
-    /// The timers of a furnace.
-    pub furnace: Option<FurnaceTimes>,
+    /// The timers of a furnace or a brewing stand.
+    pub timers: Option<Timers>,
     /// The list and the choice of a stonecutter.
     pub stonecutter: Option<Stonecutter>,
     /// The switches of a crafter.

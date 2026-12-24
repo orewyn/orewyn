@@ -66,6 +66,7 @@ impl State {
             inherits: true,
             speed: SPEED,
             metadata,
+            rocket: None,
             arrow: Some(Arrow {
                 item,
                 critical: false,
