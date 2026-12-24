@@ -1,0 +1,61 @@
+//! What a client says about its own body.
+
+use crate::protocol::VarInt;
+use crate::protocol::generated::play::serverbound::{PlayerCommand, PlayerInput};
+use crate::protocol::generated::types::{PlayerCommandKind, PlayerInputFlags};
+
+use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::error::ClientError;
+
+impl TestClient {
+    /// Holds or releases the sneak key.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn sneak(&mut self, on: bool) -> Result<(), ClientError> {
+        let input = PlayerInputFlags {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            jump: false,
+            shift: on,
+            sprint: false,
+        };
+        self.send_packet(&PlayerInput { input }).await
+    }
+
+    /// Starts or stops sprinting.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn sprint(&mut self, on: bool) -> Result<(), ClientError> {
+        let action = if on {
+            PlayerCommandKind::StartSprinting
+        } else {
+            PlayerCommandKind::StopSprinting
+        };
+        self.player_command(action).await
+    }
+
+    /// Starts gliding with an elytra.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn glide(&mut self) -> Result<(), ClientError> {
+        self.player_command(PlayerCommandKind::StartFallFlying)
+            .await
+    }
+
+    async fn player_command(&mut self, action: PlayerCommandKind) -> Result<(), ClientError> {
+        self.send_packet(&PlayerCommand {
+            entity: VarInt(0),
+            action,
+            data: VarInt(0),
+        })
+        .await
+    }
+}

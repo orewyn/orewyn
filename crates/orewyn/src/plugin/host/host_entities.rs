@@ -10,6 +10,8 @@ use crate::plugin::host::ctx::Caller;
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_npcs::{Pose, pose};
 
+mod describe;
+
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
 fn kind(name: &str) -> Result<String, ContractError> {
     let name = name.strip_prefix("minecraft:").unwrap_or(name);
@@ -124,6 +126,19 @@ pub(crate) fn call(
             })
             .map(Value::Bytes)
             .map_err(failed),
+        ("describe", [Value::U32(number), Value::Bytes(data)]) => {
+            let kind = worlds.entity_kind(&by, world, *number).map_err(failed)?;
+            let metadata = describe::metadata(worlds, &kind, data)?;
+            worlds
+                .change_entity(
+                    &by,
+                    world,
+                    *number,
+                    EntityChange::Describe { kind, metadata },
+                )
+                .map(|()| Value::Unit)
+                .map_err(failed)
+        }
         _ => {
             let (number, change) = change(caller, function, rest)?;
             worlds

@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use crate::model::Text;
 use crate::model::item::ItemStack;
 use crate::model::npc::NpcLook;
 use crate::model::tracking::Stance;
@@ -45,8 +46,16 @@ pub enum MetadataValue {
     Bool(bool),
     /// A pose.
     Pose(Pose),
-    /// The stack of an item on the ground.
+    /// The stack of an item, on the ground or in a display.
     Item(ItemStack),
+    /// The words of a text display.
+    Text(Text),
+    /// A block state ID, of a block display.
+    BlockState(i32),
+    /// Three numbers, such as the scale of a display.
+    Vector([f32; 3]),
+    /// A rotation as a quaternion `[x, y, z, w]`.
+    Quaternion([f32; 4]),
 }
 
 /// The index of a value in the data of its entity type, and the value.
