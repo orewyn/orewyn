@@ -8,6 +8,7 @@
     reason = "a test reports through panics and messages"
 )]
 
+use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;
 use crate::storage::diff;
 
@@ -19,12 +20,6 @@ use orewyn::storage::upgrade::VanillaUpgrade;
 use orewyn::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::provider::UPGRADE_ENTITIES;
 
-/// The entity directories of an old world, and the dimension of each.
-const DIMENSIONS: [(&str, &str); 3] = [
-    ("entities", "overworld"),
-    ("DIM-1/entities", "the_nether"),
-    ("DIM1/entities", "the_end"),
-];
 /// How many differences a failure shows.
 const SHOWN: usize = 40;
 /// Keys that vanilla's raw upgrade (`forced`) leaves behind after the step that moved
@@ -126,21 +121,8 @@ fn upgraded_entities_equal_vanillas() {
     for world in recordings::upgrades() {
         let mut out = Vec::new();
         let mut seen = 0;
-        for (old, dimension) in DIMENSIONS {
-            let current = format!("dimensions/minecraft/{dimension}/entities");
-            let new = world.join("forced").join(&current);
-            // Worlds since 26.1 already have the current layout.
-            let input = world.join("input");
-            let Ok(files) = std::fs::read_dir(input.join(&current))
-                .or_else(|_| std::fs::read_dir(input.join(old)))
-            else {
-                continue;
-            };
-            for file in files.flatten() {
-                if file.metadata().unwrap().len() > 0 {
-                    seen += region(&file.path(), &new.join(file.file_name()), &mut out);
-                }
-            }
+        for (old, new) in upgrade_files(&world, "entities") {
+            seen += region(&old, &new, &mut out);
         }
         eprintln!("{}: {seen} entities compared", world.display());
         // The fixture summons far more than this: fewer means it did not record.

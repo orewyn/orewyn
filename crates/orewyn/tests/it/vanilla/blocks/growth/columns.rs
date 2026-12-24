@@ -86,3 +86,17 @@ fn a_new_head_turns_the_old_one_into_the_plant() {
         assert_eq!(next, state(&format!("{vine}_plant")), "{vine}");
     }
 }
+
+/// As vanilla's `destroyBlock`: what breaks under water leaves the water.
+#[test]
+fn broken_kelp_leaves_its_water() {
+    for kelp in ["kelp", "kelp_plant"] {
+        let ground = [AT[0], AT[1] - 1, AT[2]];
+        let world = Flat::new("stone", &[(ground, "air"), (AT, kelp)]);
+        let mut random = TickRandom::new(&[0]);
+        let tick = RULES
+            .blocks
+            .scheduled_tick(&world, AT, state(kelp), &mut random);
+        assert_eq!(tick.blocks, [(AT, state("water"))], "{kelp}");
+    }
+}
