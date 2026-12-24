@@ -7,12 +7,14 @@
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
 use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::Aabb;
+use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::combat::{Effect, Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod fall;
+mod footing;
 mod surroundings;
 
 impl State {
@@ -21,6 +23,7 @@ impl State {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
             self.expose(player);
+            self.tick_footing(player);
         }
         self.drop_on_players();
     }
@@ -48,6 +51,10 @@ impl State {
         let nautilus = living.has(Effect::BreathOfTheNautilus);
         at.water_breathing = gills || nautilus;
         at.holds_air = nautilus && !gills;
+        if at.eyes_in_water && self.saves_breath(player) {
+            at.water_breathing = true;
+            at.holds_air = true;
+        }
         let age = self.tick;
         let exposure = self.exposure(player);
         let before = *exposure;
@@ -60,6 +67,16 @@ impl State {
         for (kind, amount) in harms {
             self.harm(player, kind, amount);
         }
+    }
+
+    /// Whether Respiration lets the player lose no air in this tick: of `n + 1` ticks
+    /// it spares `n`, where `n` is the oxygen bonus.
+    fn saves_breath(&self, player: EntityId) -> bool {
+        let bonus = self.attribute(player, "oxygen_bonus", 0.0).total();
+        let drawn = TickRandom::new(&[self.tick, player.0]).next_u64() % 1_000_000;
+        #[expect(clippy::cast_precision_loss, reason = "below a million")]
+        let drawn = drawn as f64 / 1_000_000.0;
+        bonus > 0.0 && drawn >= 1.0 / (bonus + 1.0)
     }
 
     /// What the border of a player's world does to it now.

@@ -70,6 +70,8 @@ pub(crate) struct Inventory {
     pub book: RecipeBook,
     /// The attributes that the client was told its items change.
     pub attributes: Vec<crate::model::AttributeState>,
+    /// Where the boots last did something.
+    pub(crate) footing: enchantments::Footing,
 }
 
 impl Default for Inventory {
@@ -86,6 +88,7 @@ impl Default for Inventory {
             experience: Experience::default(),
             book: RecipeBook::default(),
             attributes: Vec::new(),
+            footing: enchantments::Footing::default(),
         }
     }
 }

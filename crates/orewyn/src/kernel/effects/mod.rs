@@ -10,7 +10,8 @@ use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
-    CombatCommand, Effect, EffectCommand, EffectInstance, EffectLook, INFINITE, PlayerCommand,
+    AttributeState, CombatCommand, Effect, EffectCommand, EffectInstance, EffectLook, INFINITE,
+    PlayerCommand,
 };
 
 mod attributes;
@@ -117,16 +118,21 @@ impl State {
         let new = now.values().filter(|e| shown.stale(e));
         news.extend(new.map(|e| EffectCommand::Show(e.clone())));
         let changed = attributes::changed(&shown.effects, &now);
-        if !changed.is_empty() {
-            let states = attributes::states(living, &changed, sprinting);
-            news.push(EffectCommand::Attributes(states));
-        }
+        let mut states = attributes::states(living, &changed, sprinting);
         if living.absorption.to_bits() != shown.absorption.to_bits() {
             shown.absorption = living.absorption;
             news.push(EffectCommand::Absorption(living.absorption));
         }
         shown.effects = now;
         let look = look(living);
+        if !states.is_empty() {
+            // An update replaces all modifiers, also those of the items.
+            for state in &mut states {
+                let items = self.attribute(player, &state.attribute, state.base);
+                state.modifiers.extend(items.modifiers);
+            }
+            news.push(EffectCommand::Attributes(states));
+        }
         for command in news {
             self.send_command(
                 player,
@@ -137,6 +143,22 @@ impl State {
             self.body(player).stance.effects = look;
             self.resend_stance(player);
         }
+    }
+
+    /// The walking speed of a player: what its effects and sprint add to `items`.
+    pub(crate) fn movement_speed(
+        &mut self,
+        player: EntityId,
+        items: AttributeState,
+    ) -> AttributeState {
+        let sprinting = self.body(player).stance.sprinting;
+        let row = [attributes::movement_speed()];
+        let states = attributes::states(self.living(player), &row, sprinting);
+        let Some(mut state) = states.into_iter().next() else {
+            return items;
+        };
+        state.modifiers.extend(items.modifiers);
+        state
     }
 
     /// The effects and yellow hearts to keep of a player; the dead keep none.
