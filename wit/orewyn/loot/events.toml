@@ -3,5 +3,8 @@
 # (docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md). It has no world, so
 # instance-scope copies get it.
 
+# A proxy raises only the events that name it.
+roles = ["game"]
+
 [event."orewyn:loot/load"]
 world = false

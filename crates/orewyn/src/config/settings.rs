@@ -171,8 +171,10 @@ impl Config {
         }
         crate::config::network::check(&f)?;
         let join = crate::config::join::settings(&f.join)?;
+        let cluster = crate::config::cluster::settings(&f)?;
+        let proxy = matches!(cluster, crate::config::cluster::Cluster::Proxy { .. });
         Ok(Self {
-            cluster: crate::config::cluster::settings(&f)?,
+            cluster,
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
@@ -221,7 +223,10 @@ impl Config {
             reload: crate::config::reload::settings(&f.plugin_reload)?,
             worlds: worlds::settings(f.worlds)?,
             templates: templates::settings(f.templates)?,
-            plugins: plugins::settings(f.plugins)?,
+            plugins: PluginSettings {
+                proxy,
+                ..plugins::settings(f.plugins)?
+            },
             events: crate::config::events::settings(f.events)?,
             database: crate::config::database::settings(f.database, |name| {
                 std::env::var(name).ok()

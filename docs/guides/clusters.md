@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy and an operator can [move them](#move-players) between game instances, but proxy plugins cannot route them yet, the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator can [move them](#move-players) between game instances, but the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -38,7 +38,7 @@ listen = "10.0.0.11:25566"
 
 The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR i0550](../adr/i0550-game-build.md)). It refuses `standalone` and `proxy`.
 
-A proxy runs no world and no plugin. Players connect to it on `bind` and `port`. It dials every game instance in `cluster.games`, and dials one again when its link ends.
+A proxy runs no world, and only the [plugins of the role `proxy`](#plugins). Players connect to it on `bind` and `port`. It dials every game instance in `cluster.games`, and dials one again when its link ends.
 
 ```toml
 mode = "proxy"
@@ -56,13 +56,42 @@ The names must be the names in the certificates, and the role of each certificat
 
 ## What players see
 
-A new player goes to the first linked game instance of `cluster.games` by name. While none is linked, the proxy closes new connections. A lost link disconnects its players.
+A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks one. While none is linked, the proxy closes new connections. A lost link disconnects its players.
 
 | Set on the proxy | Set on the game instance |
 |---|---|
 | `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against |
 
 The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance do not see each other.
+
+## Plugins
+
+The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, or both. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
+
+A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` where the player goes:
+
+```rust
+#[orewyn::on("orewyn:player/login")]
+fn login(&mut self, _: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
+    match ev.name.as_str() {
+        "Alex" => Decisions::new().set_instance("game-2"),
+        _ => Decisions::new(),
+    }
+}
+```
+
+```toml
+[[plugin]]
+id = "acme:router"
+version = "0.1.0"
+kind = "extension"
+roles = ["proxy"]
+
+[plugin.events."orewyn:player/login"]
+decide = { instance = ["set"] }
+```
+
+A name that is not a linked game instance refuses the login. A player who [moves](#move-players) later is not checked by the proxy again. On a proxy, `online` of the login is the number of its connections and `max` is no limit.
 
 ## Move players
 

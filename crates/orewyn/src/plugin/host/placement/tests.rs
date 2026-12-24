@@ -16,6 +16,7 @@ fn manifest(id: &str, kind: &str, provides: bool) -> Manifest {
 
 fn place(m: &Manifest, preset: Preset, scope: Option<&str>) -> Placement {
     let mut settings = PluginSettings {
+        proxy: false,
         namespaces: BTreeMap::new(),
         dir: std::path::PathBuf::new(),
         cache_dir: std::path::PathBuf::new(),

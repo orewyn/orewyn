@@ -1,6 +1,9 @@
 # The merge rules of the events in package orewyn:status.
 # Format: docs/adr/0042-the-sidecar-event-file.md
 
+# A proxy raises only the events that name it.
+roles = ["game"]
+
 [event."orewyn:status/ping"]
 world = false
 

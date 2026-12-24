@@ -5,7 +5,8 @@ mod load;
 mod operators;
 #[cfg(feature = "java")]
 pub(crate) use front::random_uuid;
-pub(crate) use front::{Listening, Parts, QueryServer};
+pub(crate) use front::{Listening, Parts, QueryServer, longest_call};
+pub(crate) use load::off_the_runtime;
 pub use operators::Completer;
 
 use crate::instance::{cluster, commands, replay};
@@ -19,7 +20,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use front::{Front, longest_call};
+use front::Front;
 
 use crate::plugin::host::{Host, LoadReport, NativeFoundation};
 
@@ -121,7 +122,7 @@ impl Instance {
             blocks,
             spawns,
             registries,
-        } = load::off_the_runtime(|| load::load(start, &link, events))?;
+        } = off_the_runtime(|| load::load(start, &link, events))?;
         log_disabled(&host);
         let console = link.clone();
         let tasks = TaskTracker::new();
@@ -207,7 +208,7 @@ impl Instance {
 }
 
 /// Says why each plugin that is off is off.
-fn log_disabled(host: &Host) {
+pub(crate) fn log_disabled(host: &Host) {
     for (plugin, why) in &host.report().disabled {
         tracing::info!(%plugin, "plugin is off: {why}");
     }

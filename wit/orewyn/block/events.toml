@@ -1,6 +1,9 @@
 # What blocks do by themselves. A plugin that cancels one stops that one change. A change
 # whose event a plugin watches applies one tick later.
 
+# A proxy raises only the events that name it.
+roles = ["game"]
+
 [event."orewyn:block/flow"]
 world = true
 

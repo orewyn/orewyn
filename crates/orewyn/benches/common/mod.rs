@@ -40,6 +40,7 @@ pub fn limits() -> PluginLimits {
 
 pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
     PluginSettings {
+        proxy: false,
         namespaces: std::collections::BTreeMap::new(),
         approve_all: true,
         dir: dir.to_path_buf(),

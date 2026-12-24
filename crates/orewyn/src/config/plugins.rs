@@ -90,6 +90,9 @@ pub struct ApprovedFile {
 /// The plugin settings, checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginSettings {
+    /// Whether `mode` makes this instance a proxy: only the plugins of the role
+    /// `proxy` load there, and those of the role `game` everywhere else.
+    pub proxy: bool,
     /// Directory with the plugin packages.
     pub dir: PathBuf,
     /// Directory for the precompiled plugin cache.
@@ -178,6 +181,8 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
         }
     }
     Ok(PluginSettings {
+        // `mode` is not a key of this table: the caller sets this.
+        proxy: false,
         dir: PathBuf::from(f.dir),
         cache_dir: PathBuf::from(f.cache_dir),
         approve_all: f.approve_all_permissions,

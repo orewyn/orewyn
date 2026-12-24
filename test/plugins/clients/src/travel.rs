@@ -35,7 +35,10 @@ impl Traveller {
         if let Err(e) = ctx.store_cookie(p, "test:long", &long) {
             let _ = ctx.tell(p, &format!("refused: {e}"));
         }
-        if ctx.store_cookie(p, "test:ticket", b"7 to the arena").is_ok() {
+        if ctx
+            .store_cookie(p, "test:ticket", b"7 to the arena")
+            .is_ok()
+        {
             let _ = ctx.transfer(p, "arena.example", 25_570);
         }
     }

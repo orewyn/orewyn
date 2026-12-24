@@ -152,6 +152,7 @@ Raised with a world: no.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+| `instance` | string | value | override, set | open: the field keeps its default |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/menu-click`

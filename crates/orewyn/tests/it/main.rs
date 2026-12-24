@@ -27,6 +27,7 @@ mod cluster_identity;
 mod cluster_messages;
 mod cluster_modes;
 mod cluster_play;
+mod cluster_plugins;
 mod cluster_switch;
 mod command_feedback;
 mod commands;
