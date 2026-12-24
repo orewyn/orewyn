@@ -45,7 +45,7 @@ pub struct SlotClick {
 }
 
 /// A window as the client must show it now.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Window {
     /// 0 for the player's own inventory.
     pub id: i32,
@@ -64,7 +64,7 @@ pub struct Window {
 }
 
 /// What a stonecutter screen shows beside its slots.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Stonecutter {
     /// Every recipe, which the client filters by its input.
     pub recipes: Arc<[Cut]>,

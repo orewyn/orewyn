@@ -26,6 +26,7 @@ pub enum Status {
 }
 
 /// A change of size over ticks.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Lerp {
     from: f64,
@@ -38,6 +39,7 @@ struct Lerp {
 }
 
 /// The world border of one dimension.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Border {
     center_x: f64,
