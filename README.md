@@ -14,7 +14,7 @@ orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
-There are no mobs or health yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+There are no mobs or hunger yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
 Where the milestones stand:
 

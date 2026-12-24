@@ -51,6 +51,7 @@ mod drops;
 mod edge;
 mod end_world;
 mod entity_tracking;
+mod environment;
 mod falling;
 mod fire;
 mod fluids;
