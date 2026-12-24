@@ -1,6 +1,6 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
-//! by one thread. With `--changed` it covers only what differs from main, as
-//! the git hooks do ([ADR 0360](../../docs/adr/0360-check-what-changed-and-watch-main.md)).
+//! by one thread. With `--changed` it lints what differs from main and runs
+//! only the tests of the changed files ([ADR 0360](../../docs/adr/0360-check-what-changed-and-watch-main.md)).
 
 use std::path::Path;
 use std::process::Command;
@@ -13,12 +13,22 @@ use affected::Selection;
 
 mod affected;
 mod graph;
+mod narrow;
 mod suite;
+
+/// Set by the thread that watches main, the only one to run every test.
+const FULL: &str = "OREWYN_FULL_CHECK";
 
 pub(crate) fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let fast = args.iter().any(|a| a == "--fast");
     let changed = args.iter().any(|a| a == "--changed");
+    ensure!(
+        changed || fast || std::env::var_os(FULL).is_some(),
+        "the full check is for the thread that watches main. Check your own change with \
+         `cargo xtask check --changed`, which runs only the tests of the files you changed. \
+         Watching main: {FULL}=1 cargo xtask check"
+    );
     let members = workspace::members(&root)?;
     let scope = if changed {
         affected::since_main(&root)?
@@ -47,8 +57,14 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection) -> Result<(
         args.extend(["--all-targets", "--all-features", "--", "-D", "warnings"]);
         cargo(root, "clippy", &args)?;
     }
-    cargo(root, "codegen", &["xtask", "codegen", "--check"])?;
-    cargo(root, "contracts", &["xtask", "contracts", "--check"])?;
+    // These two take tens of seconds, so they run only after a change to their
+    // inputs, their output or their generator.
+    if scope.touches(&["schema/", "codegen", "protocol/src/generated"]) {
+        cargo(root, "codegen", &["xtask", "codegen", "--check"])?;
+    }
+    if scope.touches(&["wit/", "contracts", "witgen", "guest"]) {
+        cargo(root, "contracts", &["xtask", "contracts", "--check"])?;
+    }
     cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
     crate::guides::check()?;

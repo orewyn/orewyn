@@ -49,11 +49,11 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 |---|---|
 | Set up Cargo, once for each checkout | `sh tools/sha256-cargo.sh` ([ADR 0605](docs/adr/0605-satchel-in-its-own-repository.md)) |
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`, with its tests, by hand; `--fast`, without tests, is run by the pre-commit hook |
-| All checks | `cargo xtask check`, run on the latest main by one thread ([below](#merging-and-main)) |
+| Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR 0715](docs/adr/0715-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook |
+| All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
 | Build | `cargo build --workspace` |
-| Test | `cargo nextest run --workspace`, then `cargo test --workspace --doc` ([nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
+| Run one test | `cargo nextest run -p <crate> <filter>`; never the whole workspace or a whole crate ([nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
@@ -100,7 +100,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `xtask/src/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Do not run the full check for your own change. Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Run only the tests of the files you changed (`cargo xtask check --changed`): never the full check, the workspace or a whole crate. Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
@@ -116,7 +116,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 
 One thread watches main; every other thread checks only what it changed ([ADR 0360](docs/adr/0360-check-what-changed-and-watch-main.md)). Only tests, behaviour checks and static checks make main red. Benchmarks never do: the performance goal is measured by hand ([ADR 0505](docs/adr/0505-performance-does-not-block-merges.md)).
 
-- The watching thread runs `cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
+- The watching thread runs `OREWYN_FULL_CHECK=1 cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails, open a Bug issue that says what fails and at which commit, and have another thread fix it.
 - A failing main does not pause merges ([ADR 0673](docs/adr/0673-a-failing-main-does-not-pause-merges.md)): merge as usual, and the fix follows.
 

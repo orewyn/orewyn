@@ -14,6 +14,8 @@ extern crate alloc;
 pub extern crate alloc as __alloc;
 
 pub mod columns;
+// Formatted by `cargo xtask contracts`; formatting it again takes half a minute.
+#[rustfmt::skip]
 mod generated;
 pub mod ping;
 pub mod png;

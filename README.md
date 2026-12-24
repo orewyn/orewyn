@@ -136,7 +136,7 @@ See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, sc
 - [docs/](docs/README.md): design, decisions and guides.
 - [SECURITY.md](SECURITY.md): how to report a flaw. The security standards are in [docs/design/security.md](docs/design/security.md).
 
-Run the tests with `cargo nextest run --workspace` ([install nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) and the doc tests with `cargo test --workspace --doc`.
+Run the tests of the files you changed with `cargo xtask check --changed` ([install nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`). The full run, on main only, is `OREWYN_FULL_CHECK=1 cargo xtask check`.
 
 ## Licence
 
