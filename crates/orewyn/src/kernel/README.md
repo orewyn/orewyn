@@ -41,6 +41,8 @@ Also of 0.3.1: `explosion`, the one service for everything that explodes, and pr
 
 Since 0.4.0 (in part): the sections of a loaded circuit that reaches a player's footprint are active, so it is in one region ([ADR i0236](../../../../docs/adr/i0236-circuit-sections-are-active.md)).
 
+`beacons` ticks beacons and conduits ([ADR i0413](../../../../docs/adr/i0413-beacons-and-conduits-are-sources-of-a-world.md)).
+
 Since 0.3.0: `grid` (`SpatialGrid`: box, radius and nearest queries over one region's entity positions) and `tracking` (`Tracker`, `Tracked`, `Watcher`, `Report`, `EntityKind`: who sees which entity and what changed, with vanilla's ranges and intervals), not yet wired to the tick ([ADR 0218](../../../../docs/adr/0218-spatial-grid-and-tracking.md)). Benchmark: `cargo bench -p orewyn --bench tracking`.
 
 Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the random tick dispatcher, run for the chunks within the simulation distance ([ADR 0281](../../../../docs/adr/0281-scheduled-and-random-ticks.md)); `falling`, the blocks in the air ([ADR 0630](../../../../docs/adr/0630-falling-blocks.md)); `minecart`, the carts and their rides ([ADR i0633](../../../../docs/adr/i0633-minecarts.md)). `sim::Sim` ticks the blocks of one world on demand, for tests that compare with vanilla tick by tick: `cargo test -p orewyn --test it falling`, with cases in `crates/orewyn/tests/falling`, recorded by `cargo xtask falling-record --accept-eula`.

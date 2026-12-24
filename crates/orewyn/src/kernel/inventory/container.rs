@@ -27,6 +27,8 @@ pub(crate) enum Kind {
     Cartography,
     Enchanting,
     Smithing,
+    /// A beacon: a payment slot that is the player's, and powers in the block entity.
+    Beacon,
     /// A campfire or soul campfire, which has places but no screen.
     Campfire,
 }
@@ -51,6 +53,7 @@ impl Kind {
             "cartography_table" => Self::Cartography,
             "enchanting_table" => Self::Enchanting,
             "smithing_table" => Self::Smithing,
+            "beacon" => Self::Beacon,
             "campfire" | "soul_campfire" => Self::Campfire,
             _ if name.ends_with("shulker_box") => Self::Shulker,
             _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
@@ -74,6 +77,7 @@ impl Kind {
             Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
             Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
             Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
+            Self::Beacon => Some(("minecraft:beacon", 0)),
             Self::Campfire | Self::Furnace(CookingKind::Campfire) =>
             {
                 #[allow(clippy::cast_possible_truncation, reason = "four slots")]

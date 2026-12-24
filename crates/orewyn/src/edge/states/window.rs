@@ -1,10 +1,12 @@
 //! The inventory screens of a client: the kernel says what they hold, and the edge sends it.
 
+mod beacon;
 mod crafter;
 mod enchanting;
+mod furnace;
 
 use crate::model::Experience;
-use crate::model::item::{Cut, FurnaceTimes, Ingredient, Stonecutter, Window};
+use crate::model::item::{Cut, Ingredient, Stonecutter, Window};
 use crate::protocol::generated::play::clientbound::{
     ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetExperience, SetHeldSlot,
     UpdateRecipes,
@@ -118,7 +120,7 @@ impl Screens {
             self.contents(io, window.id, items, cursor).await?;
         }
         if let Some(times) = window.furnace {
-            data(io, window.id, times).await?;
+            furnace::send(io, window.id, times).await?;
         }
         if let Some(Stonecutter { selected, .. }) = &window.stonecutter {
             let value = selected.and_then(|s| i16::try_from(s).ok());
@@ -131,6 +133,9 @@ impl Screens {
         }
         if let Some(screen) = &window.crafter {
             crafter::send(io, window.id, screen).await?;
+        }
+        if let Some(beacon) = window.beacon {
+            beacon::send(io, window.id, beacon).await?;
         }
         if let Some(screen) = window.enchanting {
             enchanting::send(io, window.id, screen).await?;
@@ -161,19 +166,6 @@ impl Screens {
         })
         .await
     }
-}
-
-async fn data(io: &mut Io<marker::Play>, id: i32, t: FurnaceTimes) -> Result<(), EdgeError> {
-    let values = [t.lit, t.lit_total, t.cooked, t.cook_total];
-    for (property, value) in (0..).zip(values) {
-        io.send(&ContainerSetData {
-            container_id: VarInt(id),
-            id: property,
-            value: i16::try_from(value).unwrap_or(i16::MAX),
-        })
-        .await?;
-    }
-    Ok(())
 }
 
 /// A stack of `count` of an item without changed components.

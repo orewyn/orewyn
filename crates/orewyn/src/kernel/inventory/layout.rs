@@ -11,6 +11,7 @@ use orewyn_shared::world::behaviour::Pos;
 use super::click::{CHART_MAPS, Grid, Make, Rule, is_one_of};
 use super::container::Kind;
 use super::enchanting::{ITEM, LAPIS};
+use super::payment::{PAYMENT, PAYMENT_ITEMS};
 use super::{OFF_HAND, OWN, WORN};
 
 /// Where the stack of a slot is kept.
@@ -101,6 +102,7 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(ITEM), Rule::Single),
             (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
+        Kind::Beacon => vec![(SlotRef::Table(PAYMENT), Rule::Payment)],
         Kind::Smithing => [1, 2, 3, 0]
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
@@ -206,11 +208,15 @@ pub(crate) fn targets(
         // Anything else goes to the item slot, one of it.
         Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],
         Kind::Enchanting => vec![0],
+        // A single payment item goes into its slot while that is free.
+        Kind::Beacon if stack.count == 1 && is_one_of(stack, &PAYMENT_ITEMS) => {
+            std::iter::once(0).chain(other).collect()
+        }
         Kind::Smithing => {
             let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
             place.map_or(other, |at| vec![at])
         }
-        Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
+        Kind::Beacon | Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }
 }

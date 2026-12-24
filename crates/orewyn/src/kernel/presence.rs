@@ -57,7 +57,9 @@ impl State {
                     saved,
                     commands,
                 } => {
+                    let uuid = profile.uuid;
                     self.join(profile, &connection, saved.map(|s| *s), commands);
+                    self.turn_away(uuid);
                 }
                 EdgeEvent::Console { line, answer } => {
                     // Only RCON waits for what its line says.

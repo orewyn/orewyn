@@ -4,6 +4,7 @@ use crate::model::statistics::StatType;
 use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 
 use crate::kernel::combat::{Food, Potion, food};
+use crate::kernel::item_events::CONSUME;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -72,6 +73,33 @@ impl State {
     }
 
     fn finish_eating(&mut self, player: EntityId, eating: Eating) {
+        if self.watched(CONSUME) {
+            let item = eating.item();
+            self.hold_consume(player, &item, eating);
+        } else {
+            self.consume(player, eating);
+        }
+    }
+
+    /// Feeds a player whose meal the plugins allowed, if it still has it.
+    pub(crate) fn apply_consume(
+        &mut self,
+        player: EntityId,
+        eating: Eating,
+    ) -> Result<(), &'static str> {
+        let held = self.inventory(player).own.get(eating.slot);
+        let item = eating.item();
+        if held
+            .and_then(Option::as_ref)
+            .is_none_or(|s| s.kind.name != item)
+        {
+            return Err("the food is gone");
+        }
+        self.consume(player, eating);
+        Ok(())
+    }
+
+    fn consume(&mut self, player: EntityId, eating: Eating) {
         let roll = chance(self.tick, player);
         // Read before it is used up.
         let potion = (eating.food.name == "potion")
@@ -80,7 +108,7 @@ impl State {
         let fighter = self.fighter(player);
         let (food, living) = (&mut fighter.hunger.food, &mut fighter.living);
         eating.food.consume(food, living, roll);
-        let item = format!("minecraft:{}", eating.food.name);
+        let item = eating.item();
         self.count(player, StatType::Used, &item, 1);
         if self.game_mode(player) != GameMode::Creative {
             self.use_up(player, eating.slot, &item);
@@ -111,6 +139,12 @@ impl State {
                 self.living(player).add_effect(effect);
             }
         }
+    }
+}
+
+impl Eating {
+    fn item(self) -> String {
+        format!("minecraft:{}", self.food.name)
     }
 }
 

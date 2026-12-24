@@ -14,6 +14,7 @@ const LONGEST_MOTD: usize = 4096;
 /// The bounds of `worlds.view-distance`.
 const VIEW_DISTANCES: std::ops::RangeInclusive<u32> = 2..=32;
 const MOST_PLAYERS: u32 = i32::MAX.unsigned_abs();
+const MOST_MINUTES: u32 = i32::MAX.unsigned_abs();
 
 async fn answer(links: &Links, call: ManagementCall) -> Result<Value, RpcError> {
     let ManagementReply::Setting(setting) = ask(&links.kernel, call).await? else {
@@ -21,8 +22,15 @@ async fn answer(links: &Links, call: ManagementCall) -> Result<Value, RpcError> 
     };
     Ok(match setting {
         Setting::Motd(v) => json!(v),
-        Setting::MaxPlayers(v) | Setting::ViewDistance(v) => json!(v),
-        Setting::UseAllowlist(v) | Setting::AcceptTransfers(v) => json!(v),
+        Setting::MaxPlayers(v)
+        | Setting::ViewDistance(v)
+        | Setting::PlayerIdleTimeout(v)
+        | Setting::OperatorUserPermissionLevel(v) => json!(v),
+        Setting::UseAllowlist(v)
+        | Setting::AcceptTransfers(v)
+        | Setting::EnforceAllowlist(v)
+        | Setting::StatusReplies(v)
+        | Setting::HideOnlinePlayers(v) => json!(v),
     })
 }
 
@@ -59,6 +67,18 @@ fn wanted(name: SettingName, value: &Value) -> Result<Setting, RpcError> {
             let (min, max) = VIEW_DISTANCES.into_inner();
             Setting::ViewDistance(number(value, "view_distance", min, max)?)
         }
+        SettingName::EnforceAllowlist => Setting::EnforceAllowlist(flag(value)?),
+        SettingName::StatusReplies => Setting::StatusReplies(flag(value)?),
+        SettingName::HideOnlinePlayers => Setting::HideOnlinePlayers(flag(value)?),
+        SettingName::PlayerIdleTimeout => {
+            Setting::PlayerIdleTimeout(number(value, "player_idle_timeout", 0, MOST_MINUTES)?)
+        }
+        SettingName::OperatorUserPermissionLevel => Setting::OperatorUserPermissionLevel(number(
+            value,
+            "operator_user_permission_level",
+            0,
+            4,
+        )?),
     })
 }
 

@@ -82,13 +82,6 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
     }
     let json = read(&path)?;
     let spawns = &json["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"];
-    let index = |v: &Value| {
-        let name = strip(v.as_str().unwrap_or_default());
-        kinds
-            .iter()
-            .position(|k| k.name == name)
-            .ok_or_else(|| wrong(&path, format!("unknown mob type `{name}`")))
-    };
     let chance = &json["attributes"]["minecraft:gameplay/creature_world_gen_spawn_probability"];
     let mut biome = Biome {
         // `EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY` without a value.
@@ -96,22 +89,12 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
         ..Biome::default()
     };
     for category in Category::ALL {
-        let Some(list) = spawns["spawns_by_category"][category.name()].as_array() else {
-            continue;
-        };
-        let entries = list
-            .iter()
-            .map(|e| {
-                let count = provider(&path, &e["count"])?;
-                Ok(Entry {
-                    kind: index(&e["type"])?,
-                    rule: None,
-                    weight: number(&path, &e["weight"])?,
-                    count: count.bounds(),
-                })
-            })
-            .collect::<Result<_, SpawnDataError>>()?;
-        biome.lists.insert(category.name(), entries);
+        let list = &spawns["spawns_by_category"][category.name()];
+        if !list.is_null() {
+            biome
+                .lists
+                .insert(category.name(), entries(&path, list, kinds)?);
+        }
     }
     for (name, cost) in spawns["spawn_costs"].as_object().into_iter().flatten() {
         let budget = cost["energy_budget"].as_f64();
@@ -123,9 +106,39 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
         };
         biome
             .costs
-            .insert(index(&Value::from(name.as_str()))?, (budget, charge));
+            .insert(index(&path, name, kinds)?, (budget, charge));
     }
     Ok(biome)
+}
+
+fn index(path: &Path, name: &str, kinds: &[Kind]) -> Result<usize, SpawnDataError> {
+    let name = strip(name);
+    kinds
+        .iter()
+        .position(|k| k.name == name)
+        .ok_or_else(|| wrong(path, format!("unknown mob type `{name}`")))
+}
+
+/// A spawn list, as biomes and structures write it.
+pub(super) fn entries(
+    path: &Path,
+    list: &Value,
+    kinds: &[Kind],
+) -> Result<Vec<Entry>, SpawnDataError> {
+    let list = list
+        .as_array()
+        .ok_or_else(|| wrong(path, "a spawn list is no list"))?;
+    list.iter()
+        .map(|e| {
+            let count = provider(path, &e["count"])?;
+            Ok(Entry {
+                kind: index(path, e["type"].as_str().unwrap_or_default(), kinds)?,
+                rule: None,
+                weight: number(path, &e["weight"])?,
+                count: count.bounds(),
+            })
+        })
+        .collect()
 }
 
 fn number(path: &Path, value: &Value) -> Result<u32, SpawnDataError> {

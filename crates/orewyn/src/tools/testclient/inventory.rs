@@ -2,7 +2,7 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{
-    ContainerButtonClick, ContainerClick, ContainerClose, ContainerSlotStateChanged,
+    ContainerButtonClick, ContainerClick, ContainerClose, ContainerSlotStateChanged, SetBeacon,
 };
 use crate::protocol::generated::types::{
     ContainerInput, DataComponent, EntityDataValue, ItemStack,
@@ -188,6 +188,23 @@ impl TestClient {
         self.send_packet(&ContainerButtonClick {
             container: VarInt(window),
             button: VarInt(button),
+        })
+        .await
+    }
+
+    /// Chooses the powers of the open beacon, by their IDs in the mob effect registry.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn set_beacon(
+        &mut self,
+        primary: Option<i32>,
+        secondary: Option<i32>,
+    ) -> Result<(), ClientError> {
+        self.send_packet(&SetBeacon {
+            primary: primary.map(VarInt),
+            secondary: secondary.map(VarInt),
         })
         .await
     }

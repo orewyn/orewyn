@@ -22,7 +22,14 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("offline-mode", false)],
+    functions: &[
+        ("offline-mode", false),
+        ("orewyn-version", false),
+        ("minecraft-version", false),
+        ("tick-time-micros", false),
+        ("max-players", false),
+        ("plugins", false),
+    ],
 };
 
 /// The contract `host:instance/read`.
@@ -33,6 +40,36 @@ pub trait InstanceRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn offline_mode(&self) -> Result<bool, ContractError>;
+    /// `orewyn-version`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn orewyn_version(&self) -> Result<String, ContractError>;
+    /// `minecraft-version`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn minecraft_version(&self) -> Result<String, ContractError>;
+    /// `tick-time-micros`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tick_time_micros(&self) -> Result<u64, ContractError>;
+    /// `max-players`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn max_players(&self) -> Result<u32, ContractError>;
+    /// `plugins`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn plugins(&self) -> Result<String, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -44,6 +81,21 @@ struct Guard {
 impl InstanceRead for Guard {
     fn offline_mode(&self) -> Result<bool, ContractError> {
         self.inner.offline_mode()
+    }
+    fn orewyn_version(&self) -> Result<String, ContractError> {
+        self.inner.orewyn_version()
+    }
+    fn minecraft_version(&self) -> Result<String, ContractError> {
+        self.inner.minecraft_version()
+    }
+    fn tick_time_micros(&self) -> Result<u64, ContractError> {
+        self.inner.tick_time_micros()
+    }
+    fn max_players(&self) -> Result<u32, ContractError> {
+        self.inner.max_players()
+    }
+    fn plugins(&self) -> Result<String, ContractError> {
+        self.inner.plugins()
     }
 }
 
@@ -58,6 +110,31 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.offline_mode().map(Value::from)
             }
+            "orewyn-version" => {
+                let mut a = Args::new("orewyn-version", args);
+                a.done()?;
+                self.0.orewyn_version().map(Value::from)
+            }
+            "minecraft-version" => {
+                let mut a = Args::new("minecraft-version", args);
+                a.done()?;
+                self.0.minecraft_version().map(Value::from)
+            }
+            "tick-time-micros" => {
+                let mut a = Args::new("tick-time-micros", args);
+                a.done()?;
+                self.0.tick_time_micros().map(Value::from)
+            }
+            "max-players" => {
+                let mut a = Args::new("max-players", args);
+                a.done()?;
+                self.0.max_players().map(Value::from)
+            }
+            "plugins" => {
+                let mut a = Args::new("plugins", args);
+                a.done()?;
+                self.0.plugins().map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -69,6 +146,21 @@ pub struct Proxy(pub Arc<dyn DynContract>);
 impl InstanceRead for Proxy {
     fn offline_mode(&self) -> Result<bool, ContractError> {
         from_value(self.0.call("offline-mode", vec![])?)
+    }
+    fn orewyn_version(&self) -> Result<String, ContractError> {
+        from_value(self.0.call("orewyn-version", vec![])?)
+    }
+    fn minecraft_version(&self) -> Result<String, ContractError> {
+        from_value(self.0.call("minecraft-version", vec![])?)
+    }
+    fn tick_time_micros(&self) -> Result<u64, ContractError> {
+        from_value(self.0.call("tick-time-micros", vec![])?)
+    }
+    fn max_players(&self) -> Result<u32, ContractError> {
+        from_value(self.0.call("max-players", vec![])?)
+    }
+    fn plugins(&self) -> Result<String, ContractError> {
+        from_value(self.0.call("plugins", vec![])?)
     }
 }
 
