@@ -68,7 +68,7 @@ impl Redstone {
 
     /// The farthest place along its facing that the block event `id` of the piston at `pos`
     /// fills or takes a block from; `None` for a block that is no piston.
-    pub fn piston_reach<H: Host>(&self, h: &H, pos: BlockPos, id: u8) -> Option<BlockPos> {
+    pub fn piston_reach<H: Host>(&self, h: &H, pos: BlockPos, id: u8) -> Option<[i32; 3]> {
         let info = self.table.info(h.state(pos));
         let Kind::Piston { sticky } = info.kind else {
             return None;
@@ -79,7 +79,7 @@ impl Redstone {
             .then(|| self.resolve(h, pos, facing, extending))
             .flatten();
         let Some(moves) = moves else {
-            return Some(reach);
+            return Some([reach.x, reach.y, reach.z]);
         };
         let pushed = moves
             .push
@@ -92,7 +92,7 @@ impl Redstone {
                 reach = p;
             }
         }
-        Some(reach)
+        Some([reach.x, reach.y, reach.z])
     }
 
     /// `triggerEvent`: a queued block event of the block at `pos`, which `block` queued. True
