@@ -9,8 +9,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::Config;
-use crate::edge::{EdgeContext, VERSION_NAME};
+use crate::edge::EdgeContext;
 use crate::net::query::{self, Request, Stat, TOKEN_STEP_SECS, Tokens};
+use crate::version::VERSION_NAME;
 use tokio::net::UdpSocket;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;

@@ -7,7 +7,7 @@
 use std::io::Write;
 use std::path::Path;
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use flate2::Compression as Level;
 use flate2::write::GzEncoder;
 
@@ -132,7 +132,7 @@ fn strings(items: &[&str]) -> Nbt {
 fn new_level(name: &str, data_version: i32) -> NbtCompound {
     let version = NbtCompound::new()
         .with("Id", Nbt::Int(data_version))
-        .with("Name", Nbt::String(crate::protocol::VERSION_NAME.into()))
+        .with("Name", Nbt::String(crate::version::VERSION_NAME.into()))
         .with("Series", Nbt::String("main".into()))
         .with("Snapshot", Nbt::Byte(0));
     let difficulty = NbtCompound::new()

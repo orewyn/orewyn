@@ -1,4 +1,5 @@
-//! Primitive types, NBT, text components and generated Java Edition packet codecs.
+//! Java Edition types, text components and generated packet codecs, on top of the
+//! binary primitives and NBT of [`crate::wire`], which it re-exports.
 //!
 //! Everything here is pure: no I/O. [`Decode`] never panics and checks every
 //! length against a limit before it allocates.
@@ -6,10 +7,7 @@
 #![deny(missing_docs)]
 #![deny(clippy::indexing_slicing)]
 
-mod codec;
-mod error;
 mod generic;
-mod nbt;
 mod packet;
 mod text;
 mod types;
@@ -26,24 +24,22 @@ pub mod arbitrary;
 )]
 pub mod generated;
 
-pub use codec::{
-    Decode, Encode, VarInt, VarLong, decode_exact, encode_to_vec, read_len, read_varint, take,
-    write_len, write_varint,
+pub use crate::version::{PROTOCOL_VERSION, VERSION_NAME};
+pub use crate::wire::{
+    Decode, DecodeError, DecodeErrorKind, DecodeResult, Encode, MixedListError, NBT_MAX_DEPTH, Nbt,
+    NbtCompound, NbtList, OptionalNbt, VarInt, VarLong, decode_exact, encode_to_vec, read_len,
+    read_str, read_varint, snbt, take, write_len, write_str, write_varint,
 };
-pub use error::{DecodeError, DecodeErrorKind, DecodeResult};
 pub use generic::{
     Chained, Delimited, Either, IdOr, IdSet, LengthPrefixed, Masked, MaskedVec, Patch, TaggedUnion,
     Terminated,
 };
-pub use nbt::snbt;
-pub use nbt::{MAX_DEPTH as NBT_MAX_DEPTH, MixedListError, Nbt, NbtCompound, NbtList, OptionalNbt};
 pub use packet::{Direction, Packet, PacketInfo, State, marker};
 pub use text::{JsonText, TextComponent};
 pub use types::{
     Angle, BitSet, BoundedString, BoundsError, DEFAULT_ARRAY_MAX, Delta, DeltaStep, FixedBitSet,
     Identifier, LpVec3, MoveDelta, Movement, Position, PrefixedBytes, PrefixedVec, RestBytes,
-    read_str, write_str,
 };
 pub use uuid::Uuid;
 
-pub use generated::{PACKETS, PROTOCOL_VERSION, VERSION_NAME};
+pub use generated::PACKETS;

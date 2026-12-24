@@ -3,7 +3,7 @@
 use proptest::prelude::*;
 
 use super::{ParseError, parse, write};
-use crate::protocol::nbt::{MAX_DEPTH, Nbt};
+use crate::wire::nbt::{MAX_DEPTH, Nbt};
 
 /// `levels` compounds and lists, one inside the other.
 fn nested(levels: usize) -> String {

@@ -1,7 +1,7 @@
 //! UUIDs, options, fixed arrays and boxes.
 
 use super::{Decode, Encode, take_array};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 impl Encode for uuid::Uuid {
     fn encode(&self, out: &mut Vec<u8>) {

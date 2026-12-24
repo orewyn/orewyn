@@ -1,6 +1,6 @@
 //! 1.19: a goat horn's `SoundVariant` number becomes its instrument.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{int_at, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -1,7 +1,7 @@
 //! The experience bar in the player data.
 
 use crate::model::Experience;
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 /// The keys of vanilla. A value that is not one of a bar counts as zero.
 pub(super) fn read_experience(root: &NbtCompound) -> Experience {

@@ -1,7 +1,7 @@
 //! 1.20.3: `grass` is renamed to `short_grass`, as an item and where items and block
 //! entities name the block.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::rename;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -4,8 +4,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::edge::{RegistrySync, VERSION_NAME};
+use crate::model::RegistrySync;
+#[cfg(feature = "java")]
 use crate::model::statistics::{StatIds, StatType};
+use crate::version::VERSION_NAME;
 use anyhow::{Context as _, bail};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
@@ -79,6 +81,7 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
 }
 
 /// The IDs of the registry report that the edge sends.
+#[cfg(feature = "java")]
 pub(crate) struct EdgeIds {
     /// `minecraft:player` in the entity type registry.
     pub player_type: i32,
@@ -86,6 +89,7 @@ pub(crate) struct EdgeIds {
     pub statistics: StatIds,
 }
 
+#[cfg(feature = "java")]
 pub(crate) fn edge_ids(data_dir: &Path) -> anyhow::Result<EdgeIds> {
     Ok(EdgeIds {
         player_type: player_type(data_dir)?,
@@ -94,6 +98,7 @@ pub(crate) fn edge_ids(data_dir: &Path) -> anyhow::Result<EdgeIds> {
 }
 
 /// The registry IDs that statistics are sent with.
+#[cfg(feature = "java")]
 fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
     let report = report(data_dir)?;
     let types = entries(&report, "minecraft:stat_type")?;
@@ -120,6 +125,7 @@ fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
 }
 
 /// The entity type ID of a player.
+#[cfg(feature = "java")]
 fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
     registry_ids(data_dir, "minecraft:entity_type")?
         .get("minecraft:player")

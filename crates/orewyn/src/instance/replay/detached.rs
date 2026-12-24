@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
 use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use orewyn_shared::world::codec::WorldMeta;
@@ -110,4 +111,26 @@ impl PlayerStore for DetachedPlayers {
 /// `inner`, writing nothing.
 pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
     Arc::new(DetachedPlayers(inner))
+}
+
+/// Maps that offer and take as the save does, and keep no new one.
+#[derive(Debug)]
+struct DetachedMaps(Arc<dyn Maps>);
+
+impl Maps for DetachedMaps {
+    fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack> {
+        self.0.offer(map, change)
+    }
+
+    fn take(&self, offered: &ItemStack, ahead: usize) -> Option<(ItemStack, NewMap)> {
+        self.0.take(offered, ahead)
+    }
+
+    fn save(&self, _maps: &[NewMap]) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
+    Arc::new(DetachedMaps(inner))
 }

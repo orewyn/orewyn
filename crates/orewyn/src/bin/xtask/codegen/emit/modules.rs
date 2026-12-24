@@ -30,17 +30,9 @@ fn snake(name: &str) -> String {
 }
 
 /// Every generated file, by path below `generated/`.
-pub fn files(
-    schema: &Schema,
-    protocol: u32,
-    version_name: &str,
-    states: &[&str],
-) -> BTreeMap<String, String> {
+pub fn files(schema: &Schema, states: &[&str]) -> BTreeMap<String, String> {
     let mut files = BTreeMap::new();
-    files.insert(
-        "mod.rs".to_owned(),
-        super::root::mod_file(schema, protocol, version_name, states),
-    );
+    files.insert("mod.rs".to_owned(), super::root::mod_file(schema, states));
     type_files(schema, &mut files);
     for state in states {
         state_files(schema, state, &mut files);

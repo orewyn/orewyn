@@ -162,6 +162,8 @@ impl State {
             creative: false,
             recipes: &data.recipes,
             items: &data.table,
+            maps: self.inventories.maps.as_deref(),
+            charted: Vec::new(),
             spill: Vec::new(),
             thrown: Vec::new(),
             made: None,

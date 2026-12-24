@@ -1,7 +1,7 @@
 //! The places in a chunk, `level.dat` or block entity where block states and block names are.
 //! The steps that rename blocks or their properties go through these walkers.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::{child, each, rename_value};

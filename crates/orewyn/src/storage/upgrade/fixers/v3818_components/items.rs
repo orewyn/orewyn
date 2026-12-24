@@ -1,6 +1,6 @@
 //! The entries that only some items have.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     bool_tag, compound, ensure_namespaced, flag_at, int_at, list, list_at, str_at, text_tag,

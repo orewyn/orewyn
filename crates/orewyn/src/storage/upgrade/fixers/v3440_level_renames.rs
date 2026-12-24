@@ -1,6 +1,6 @@
 //! 3440: the experimental 1.20 overworld preset is the overworld, and its flag is gone.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::feature_flags;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

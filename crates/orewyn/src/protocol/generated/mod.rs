@@ -8,12 +8,6 @@ pub mod play;
 pub mod status;
 pub mod types;
 
-/// The protocol version these codecs speak.
-pub const PROTOCOL_VERSION: i32 = 779;
-
-/// The game version these codecs speak.
-pub const VERSION_NAME: &str = "26.4.1";
-
 /// Every packet: state, direction, ID and vanilla name, sorted.
 pub static PACKETS: &[crate::protocol::PacketInfo] = &[
     crate::protocol::PacketInfo {

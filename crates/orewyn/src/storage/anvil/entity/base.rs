@@ -1,6 +1,6 @@
 //! The fields of every entity (`Entity.saveWithoutId`).
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 nbt_fields! {
     /// The fields of every entity.

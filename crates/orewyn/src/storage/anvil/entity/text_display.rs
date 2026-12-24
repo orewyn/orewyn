@@ -1,6 +1,6 @@
 //! Text displays.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::Display;
 use super::fields::Fields;

@@ -12,6 +12,7 @@ use crate::{hooks, standards, workspace_root};
 use affected::Selection;
 
 mod affected;
+mod game;
 mod graph;
 mod narrow;
 mod suite;
@@ -57,9 +58,12 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection) -> Result<(
         args.extend(["--all-targets", "--all-features", "--", "-D", "warnings"]);
         cargo(root, "clippy", &args)?;
     }
+    if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
+        game::check(root)?;
+    }
     // These two take tens of seconds, so they run only after a change to their
     // inputs, their output or their generator.
-    if scope.touches(&["schema/", "codegen", "generated"]) {
+    if scope.touches(&["schema/", "codegen", "generated", "version.rs"]) {
         cargo(root, "codegen", &["xtask", "codegen", "--check"])?;
     }
     if scope.touches(&["wit/", "contracts", "witgen", "guest"]) {

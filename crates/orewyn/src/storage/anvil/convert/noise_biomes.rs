@@ -2,7 +2,7 @@
 //! vanilla server only moves the 4x4x4 biomes to `noise_biomes` and sets a `retrogen`,
 //! and makes the biome of each block when it loads the chunk.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::palette::ceil_log2;
 use orewyn_shared::world::{BitStorage, PalettedContainer, Strategy};
 

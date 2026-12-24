@@ -2,10 +2,10 @@
 
 use std::fmt;
 
-use crate::protocol::codec::{Decode, Encode};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::{Decode, Encode};
+use crate::wire::error::{DecodeError, DecodeResult};
 
-use super::string::{read_str, write_str};
+use crate::wire::{read_str, write_str};
 
 /// A resource identifier: `namespace:path`.
 ///

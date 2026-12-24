@@ -27,7 +27,7 @@ mod painting;
 mod tests;
 mod text_display;
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 pub use armor_stand::ArmorStand;
 pub use base::Base;

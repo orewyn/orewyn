@@ -1,7 +1,7 @@
 //! The falling blocks in the entity list of a chunk, which travels under
 //! [`ENTITIES_KEY`]. Every other entity stays in the opaque part.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::SavedFall;
 
 use super::{ChunkCodec, bad};

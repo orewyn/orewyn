@@ -7,8 +7,8 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use orewyn::model::hash_bytes;
-use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::{Compression, WorldFolder};
+use orewyn::wire::{Nbt, NbtCompound};
 use serde_json::json;
 
 use super::dimension::Dimension;

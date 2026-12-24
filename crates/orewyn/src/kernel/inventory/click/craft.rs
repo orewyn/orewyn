@@ -1,9 +1,9 @@
 //! The output of a crafting grid and what taking it costs.
 
-use crate::model::item::{ItemStack, Made};
+use crate::model::item::{ItemStack, Made, MapChange};
 
 use super::moves::fill;
-use super::{Board, Grid, Make, is_one_of};
+use super::{Board, CHART_MAPS, Grid, Make, is_one_of};
 
 impl Board<'_> {
     /// Puts into the output slot what the grid makes now.
@@ -33,17 +33,40 @@ impl Board<'_> {
                 let (id, count) = cut.result;
                 ItemStack::new(self.items.by_id(id)?, count).map(Made::from)
             }
-            // ponytail: only the copy, which needs no map data. Scaling and locking change
-            // a map's saved data, which orewyn does not have. Upgrade path: maps.
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;
-                (is_one_of(map, &["filled_map"]) && is_one_of(other, &["map"]))
-                    .then(|| map.with_count(2))
-                    .flatten()
-                    .map(Made::from)
+                if !is_one_of(map, &CHART_MAPS) {
+                    return None;
+                }
+                if is_one_of(other, &["map"]) {
+                    return map.with_count(2).map(Made::from);
+                }
+                self.maps?.offer(map, self.chart()?).map(Made::from)
             }
         }
+    }
+
+    /// What the paper or the pane of a cartography table changes of its map.
+    pub(super) fn chart(&self) -> Option<MapChange> {
+        let grid = self.grid.as_ref().filter(|g| g.make == Make::Chart)?;
+        let other = self.slots.get(grid.first + 1)?.stack.as_ref()?;
+        if is_one_of(other, &["paper"]) {
+            Some(MapChange::Scale)
+        } else {
+            is_one_of(other, &["glass_pane"]).then_some(MapChange::Lock)
+        }
+    }
+
+    /// The output as a player gets it: a scaled or locked map gets its new ID here, which
+    /// the caller saves if the click counts. Call it before [`Self::consume`].
+    pub(super) fn hand_out(&mut self, made: ItemStack) -> Option<ItemStack> {
+        if self.chart().is_none() {
+            return Some(made);
+        }
+        let (stack, new) = self.maps?.take(&made, self.charted.len())?;
+        self.charted.push(new);
+        Some(stack)
     }
 
     /// Takes one item of each place of the grid that the recipe does not keep, and leaves
@@ -94,7 +117,9 @@ impl Board<'_> {
             Some(held) => held.count,
             None => 0,
         };
-        if made.kind.max_stack.saturating_sub(have) >= made.count {
+        if made.kind.max_stack.saturating_sub(have) >= made.count
+            && let Some(made) = self.hand_out(made)
+        {
             self.consume();
             self.cursor = made.with_count(have + made.count);
         }
@@ -118,10 +143,15 @@ impl Board<'_> {
                 return;
             };
             let order = (self.targets)(at, &made);
+            let new_maps = self.charted.len();
             let mut slots = self.slots.clone();
-            let mut left = Some(made);
+            let mut left = self.hand_out(made);
+            if left.is_none() {
+                return;
+            }
             fill(&mut slots, &order, &mut left);
             if left.is_some() {
+                self.charted.truncate(new_maps);
                 return;
             }
             self.slots = slots;

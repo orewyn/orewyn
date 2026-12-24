@@ -1,6 +1,6 @@
 //! 1.21.2: the ominous banner is uncommon, and its name is a translation.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::text::{translatable_json, translate_key};
 use crate::storage::upgrade::block_entities::util::{str_at, text_tag};

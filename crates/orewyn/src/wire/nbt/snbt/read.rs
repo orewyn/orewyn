@@ -1,7 +1,7 @@
 //! Reads a compound from its text.
 
 use super::bare;
-use crate::protocol::nbt::{MAX_DEPTH, Nbt, NbtCompound, NbtList};
+use crate::wire::nbt::{MAX_DEPTH, Nbt, NbtCompound, NbtList};
 
 /// Why a text is no compound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]

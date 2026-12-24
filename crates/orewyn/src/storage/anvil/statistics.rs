@@ -2,10 +2,10 @@
 //! ([ADR i0253](../../../docs/adr/i0253-statistics-travel-with-the-player-data.md)).
 
 use crate::model::statistics::Statistics;
-use crate::protocol::Uuid;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::WorldFolder;
 use crate::storage::file::write_atomic;
+use uuid::Uuid;
 
 impl WorldFolder {
     fn stats_json(&self, uuid: Uuid) -> std::path::PathBuf {

@@ -1,7 +1,7 @@
 //! `weather.dat`.
 
-use crate::protocol::Nbt;
 use crate::vanilla::rules::weather::Weather;
+use crate::wire::Nbt;
 
 use super::{Fields, byte, read_data, write_data};
 use crate::storage::anvil::error::AnvilError;

@@ -1,11 +1,12 @@
 //! One click on the open screen: the board it changes and what is written back.
 
-use crate::model::item::{ItemStack, SlotClick};
+use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
+use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::{Allowed, Ask};
 use super::click::{Board, Drag};
 use super::container::Kind;
-use super::layout::{self, SlotRef};
+use super::layout::{self, Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -36,6 +37,7 @@ impl State {
         let before = self.assemble(player, open.as_ref(), &layout);
         let creative = self.game_mode(player) == crate::model::GameMode::Creative;
         let data = std::sync::Arc::clone(&self.inventories.data);
+        let maps = self.inventories.maps.clone();
         let visible = layout.visible;
         let targets = |from: usize, stack: &ItemStack| {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
@@ -56,6 +58,8 @@ impl State {
             creative,
             recipes: &data.recipes,
             items: &data.table,
+            maps: maps.as_deref(),
+            charted: Vec::new(),
             spill: Vec::new(),
             thrown: Vec::new(),
             made: None,
@@ -64,18 +68,16 @@ impl State {
             dragged: Vec::new(),
         };
         board.click(click, &mut inventory.drag);
-        if let Some(ask) = allowed.ask(click, &board) {
-            match ask {
-                Ask::Plugins(action) if !self.raise_screen(player, action.clone()) => {}
-                Ask::Plugins(_) => {
-                    self.inventory(player).cursor = cursor;
-                    return;
-                }
-                Ask::Refuse => {
-                    self.inventory(player).cursor = cursor;
-                    return self.show_window(player);
-                }
+        if let Some(refused) = self.held_back(player, click, allowed, &board) {
+            self.inventory(player).cursor = cursor;
+            if refused {
+                self.show_window(player);
             }
+            return;
+        }
+        if !save_maps(maps.as_deref(), &board.charted) {
+            self.inventory(player).cursor = cursor;
+            return self.show_window(player);
         }
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
         let Board {
@@ -97,8 +99,28 @@ impl State {
         let blocks = self.write_back(player, open.as_ref(), changed);
         self.give_back(player, spill, thrown);
         self.show_window(player);
+        self.after_click(player, open.as_ref(), blocks);
+    }
+
+    /// `None` if the click counts now. A craft or a drag may wait for the plugins
+    /// (`false`) or be refused (`true`), and the client is shown the screen again.
+    fn held_back(
+        &mut self,
+        player: EntityId,
+        click: SlotClick,
+        allowed: &Allowed<'_>,
+        board: &Board<'_>,
+    ) -> Option<bool> {
+        match allowed.ask(click, board)? {
+            Ask::Plugins(action) => self.raise_screen(player, action).then_some(false),
+            Ask::Refuse => Some(true),
+        }
+    }
+
+    /// Shows the containers that a click changed to their other viewers.
+    fn after_click(&mut self, player: EntityId, open: Option<&Open>, blocks: Vec<Pos>) {
         for pos in blocks {
-            if let Some(open) = &open {
+            if let Some(open) = open {
                 // Plugins that react to the click read what it left.
                 self.publish_container(&open.world, pos);
                 self.show_viewers(&open.world, pos, Some(player));
@@ -134,4 +156,14 @@ impl State {
             open.choice = None;
         }
     }
+}
+
+/// Saves the new maps of a click, before an item names one. `false` if that failed.
+fn save_maps(maps: Option<&dyn Maps>, new: &[NewMap]) -> bool {
+    let Some(maps) = maps.filter(|_| !new.is_empty()) else {
+        return true;
+    };
+    maps.save(new)
+        .inspect_err(|e| tracing::error!("a map was not saved: {e}"))
+        .is_ok()
 }
