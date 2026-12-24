@@ -2,6 +2,7 @@
 
 use crate::model::EffectInstance;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
@@ -20,6 +21,19 @@ pub struct FurnaceTimes {
     pub cook_total: u16,
 }
 
+/// The timers of a brewing stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct BrewingTimes {
+    /// How long the brewing still takes.
+    pub brew_time: u16,
+    /// How long it takes in all.
+    pub total_brew_time: u16,
+    /// How many brews the fuel that is left gives.
+    pub fuel: u16,
+    /// How many that fuel gave in all.
+    pub total_fuel: u16,
+}
+
 /// How far the food on one place of a campfire is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct CookingSlot {
@@ -36,6 +50,8 @@ pub struct ContainerData {
     pub items: Vec<(u8, ItemStack)>,
     /// The timers of a furnace; zero for other containers.
     pub furnace: FurnaceTimes,
+    /// The timers of a brewing stand; zero for other containers.
+    pub brewing: BrewingTimes,
     /// How often a furnace has done each recipe since its experience was last paid.
     pub recipes_used: BTreeMap<String, u32>,
     /// The places of a campfire; all zero for other containers.
@@ -77,6 +93,8 @@ pub struct LoadedProjectile {
     pub intangible: bool,
     /// How many copies of it are loaded with it, as by Multishot; nobody picks them up.
     pub extra: u8,
+    /// Its own components, such as the stars of a firework rocket.
+    pub components: Arc<[u8]>,
 }
 
 /// The changed potion components of one item.
@@ -121,6 +139,13 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         count: i32,
         components: &str,
     ) -> Option<ItemStack>;
+
+    /// The slot of a chiseled bookshelf that a book last went into or out of, plus one; 0
+    /// before the first.
+    fn last_slot(&self, nbt: &[u8]) -> u8;
+
+    /// The four sherds and bricks of the block entity of a decorated pot, by item name.
+    fn sherds(&self, nbt: &[u8]) -> Vec<String>;
 
     /// The output that the block entity of a comparator stores; 0 without one.
     fn comparator_output(&self, nbt: &[u8]) -> u8;
@@ -178,6 +203,10 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         stack: &ItemStack,
         levels: &[(String, i32)],
     ) -> Option<ItemStack>;
+
+    /// The flight duration and the number of stars of a firework rocket with these
+    /// components.
+    fn fireworks(&self, components: &[u8]) -> (u8, usize);
 
     /// The enchantments of an item with these components, by ID with their levels.
     /// What an enchanted book stores is not among them.

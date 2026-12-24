@@ -30,6 +30,10 @@ impl RedstoneLive {
                 Effect::Record(sound(id, 3.0, pitch))
             }
             Noise::Bell => Effect::Sound(sound(signals.bell, 2.0, 1.0)),
+            Noise::Shelf { powered } => {
+                let [off, on] = signals.shelf;
+                Effect::Sound(sound(if powered { on } else { off }, 1.0, 1.0))
+            }
             Noise::Bulb { lit } => {
                 let [off, on] = signals.bulb;
                 Effect::Sound(sound(if lit { on } else { off }, 1.0, 1.0))

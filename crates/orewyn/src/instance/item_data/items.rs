@@ -152,6 +152,18 @@ fn compost(components: &Value) -> u8 {
     }
 }
 
+/// The brews of each `brewing/uses_*` provider of the data, which `extract-data` does not
+/// write out.
+const BREWING_USES: [(&str, u16); 1] = [("minecraft:brewing/uses_default", 20)];
+
+fn brewing_uses(components: &Value) -> u16 {
+    let uses = components
+        .get("minecraft:brewing_fuel")
+        .and_then(|f| f.get("uses")?.as_str());
+    uses.and_then(|u| BREWING_USES.iter().find(|row| row.0 == u))
+        .map_or(0, |row| row.1)
+}
+
 fn fuel(components: &Value) -> u32 {
     let time = components
         .get("minecraft:cooking_fuel")
@@ -183,6 +195,7 @@ pub(super) fn load(
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);
+        item.brewing_uses = brewing_uses(c);
         item.compost = compost(c);
         item.dye = dye(c);
         item.trim_material = c

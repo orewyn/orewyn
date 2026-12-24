@@ -13,6 +13,7 @@ use crate::kernel::tick::State;
 
 mod allowed;
 mod book;
+mod brewing;
 mod campfire;
 mod cart;
 pub(crate) mod click;
@@ -20,6 +21,7 @@ mod clicking;
 mod consume;
 pub(crate) mod container;
 mod crafter;
+pub(crate) mod display;
 mod enchanting;
 pub(crate) mod enchantments;
 mod equip;
@@ -28,6 +30,7 @@ mod furnace;
 mod give;
 mod hand;
 mod held;
+mod kind;
 mod layout;
 mod loot;
 mod outside;
@@ -41,6 +44,7 @@ pub(crate) mod transfer;
 mod valid;
 mod view;
 
+pub(crate) use brewing::Stands;
 pub(crate) use furnace::Furnaces;
 use layout::Open;
 pub(crate) use outside::Before;
@@ -143,6 +147,7 @@ pub(crate) struct Inventories {
     pub maps: Option<Arc<dyn Maps>>,
     pub players: BTreeMap<EntityId, Inventory>,
     pub furnaces: Furnaces,
+    pub stands: Stands,
     /// The campfires with food that still cooks.
     pub campfires: BTreeMap<(String, Pos), ContainerData>,
     /// What waits for plugins to decide on it.

@@ -97,7 +97,7 @@ impl State {
         self.world_plugins.retain(|w| &w.manifest.id != id);
         self.registry.remove_plugin(id.as_str());
         self.drop_npcs(id.as_str());
-        self.tracking.tab.drop_plugin(id.as_str());
+        self.tracking.drop_plugin(id.as_str());
         self.drop_links(id.as_str());
         self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());

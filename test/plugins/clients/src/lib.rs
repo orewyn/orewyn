@@ -13,6 +13,7 @@ mod commands;
 mod dialog;
 mod events;
 mod fakes;
+mod hide;
 mod interaction;
 mod items;
 mod links;
@@ -32,6 +33,7 @@ use commands::Commands;
 use dialog::Form;
 use events::{Moves, Payloads, Pings};
 use fakes::Fakes;
+use hide::Hiding;
 use interaction::Hands;
 use items::{KeepItems, SeeItems};
 use links::Links;
@@ -263,6 +265,7 @@ impl Bossbar {
 }
 
 orewyn::export!(
+    Hiding,
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,

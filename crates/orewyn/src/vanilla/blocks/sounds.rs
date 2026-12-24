@@ -84,6 +84,7 @@ impl Sounds {
                 id("block.copper_bulb.turn_off")?,
                 id("block.copper_bulb.turn_on")?,
             ],
+            shelf: [id("block.shelf.deactivate")?, id("block.shelf.activate")?],
             note_block: id("id.note_block")?,
             bell_block: id("id.bell")?,
         })

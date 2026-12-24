@@ -145,6 +145,14 @@ Plugins show a player blocks that are not there through `host:display/write` ([A
 - **review**: a block state that does not exist is refused, since it would end the client's connection. Only a plugin with `host:display/write` can call it. It adds no listener, key or log line.
 - **review**: nothing of the world, and no other player, sees a fake.
 
+### Hidden players and entities
+
+Plugins hide players, NPCs and entities from chosen viewers ([ADR i0516](../adr/i0516-plugins-hide-entities-from-viewers.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: the kernel keeps at most 4096 hidden things for each plugin, each with the viewers that differ, and forgets them when the plugin stops.
+- **review**: only a plugin that may already show the thing can hide it. It adds no listener, key or log line beside the warning at the limit.
+- **review**: hiding is not a secret from the instance: chat, messages and sounds at a place can still tell of a hidden player.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):

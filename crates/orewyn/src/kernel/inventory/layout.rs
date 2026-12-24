@@ -2,17 +2,20 @@
 //! click moves a stack.
 
 mod menu;
+mod targets;
 
 pub(crate) use menu::menu;
+pub(crate) use targets::targets;
+pub(in crate::kernel::inventory) use targets::worn_slot;
 
-use crate::model::item::{Equip, ItemStack, Recipes};
+use crate::model::item::Equip;
 use orewyn_shared::world::behaviour::Pos;
 
-use super::click::{CHART_MAPS, Grid, Make, Rule, is_one_of};
+use super::click::{CHART_MAPS, Grid, Make, Rule};
 use super::container::Kind;
 use super::enchanting::{ITEM, LAPIS};
-use super::payment::{PAYMENT, PAYMENT_ITEMS};
-use super::{OFF_HAND, OWN, WORN};
+use super::payment::PAYMENT;
+use super::{OWN, WORN};
 
 /// Where the stack of a slot is kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,6 +123,9 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             let rule = move |i| match kind {
                 Kind::Furnace(_) if i == 1 => Rule::Fuel,
                 Kind::Furnace(_) if i == 2 => Rule::Output,
+                Kind::Brewing if i < 3 => Rule::Bottle,
+                Kind::Brewing if i == 3 => Rule::Reagent,
+                Kind::Brewing => Rule::BrewFuel,
                 Kind::Shulker => Rule::NoShulker,
                 _ => Rule::Any,
             };
@@ -164,79 +170,4 @@ pub(crate) fn of(open: Option<&Open>) -> Layout {
         slots,
         grid: grid(open),
     }
-}
-
-/// Where a shift click moves a stack from slot `from`, in order of preference.
-pub(crate) fn targets(
-    open: Option<&Open>,
-    visible: usize,
-    recipes: &Recipes,
-    from: usize,
-    stack: &ItemStack,
-) -> Vec<usize> {
-    let Some(open) = open else {
-        return own_targets(from, stack);
-    };
-    let upper = visible - 36;
-    let (main, hot) = (upper..visible - 9, visible - 9..visible);
-    if from < upper {
-        // Out of the grid into the main part first; out of anything else from the far end.
-        // What a station takes goes back as the crafting grid does.
-        let input = match open.kind {
-            Kind::Crafting => from > 0,
-            Kind::Stonecutter | Kind::Cartography | Kind::Smithing => from + 1 < upper,
-            _ => false,
-        };
-        return if input {
-            (upper..visible).collect()
-        } else {
-            (upper..visible).rev().collect()
-        };
-    }
-    let other: Vec<usize> = if main.contains(&from) {
-        hot.collect()
-    } else {
-        main.collect()
-    };
-    match open.kind {
-        Kind::Furnace(kind) if recipes.cooking.contains_key(&(kind, stack.kind.id)) => vec![0],
-        Kind::Furnace(_) if stack.kind.fuel > 0 => vec![1],
-        Kind::Crafting => (1..10).chain(other).collect(),
-        Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
-        Kind::Cartography if is_one_of(stack, &CHART_MAPS) => vec![0],
-        Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
-        // Anything else goes to the item slot, one of it.
-        Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],
-        Kind::Enchanting => vec![0],
-        // A single payment item goes into its slot while that is free.
-        Kind::Beacon if stack.count == 1 && is_one_of(stack, &PAYMENT_ITEMS) => {
-            std::iter::once(0).chain(other).collect()
-        }
-        Kind::Smithing => {
-            let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
-            place.map_or(other, |at| vec![at])
-        }
-        Kind::Beacon | Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
-        _ => (0..upper).collect(),
-    }
-}
-
-/// The slot of the player's window in which an item is worn.
-pub(super) fn worn_slot(at: Equip) -> Option<usize> {
-    match at {
-        Equip::OffHand => Some(OFF_HAND),
-        _ => WEAR.iter().position(|e| *e == at).map(|i| WORN.start + i),
-    }
-}
-
-fn own_targets(from: usize, stack: &ItemStack) -> Vec<usize> {
-    let worn = stack.kind.equip.and_then(worn_slot);
-    let rest: Vec<usize> = match from {
-        0 => (9..45).rev().collect(),
-        9..36 => (36..45).collect(),
-        36..45 => (9..36).collect(),
-        _ => (9..45).collect(),
-    };
-    let worn = worn.filter(|_| (9..45).contains(&from));
-    worn.into_iter().chain(rest).collect()
 }

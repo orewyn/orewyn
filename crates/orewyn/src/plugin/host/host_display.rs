@@ -4,6 +4,7 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_hidden;
 
 mod fakes;
 mod particles;
@@ -167,8 +168,7 @@ pub(crate) fn unaddressed(
     }
 }
 
-/// Answers one call of `host:display/write`; the player handle is the first
-/// argument of every function.
+/// Answers one call of `host:display/write`, whose first argument is the player.
 pub(crate) fn call(
     worlds: &Worlds,
     by: &Sender<'_>,
@@ -176,6 +176,9 @@ pub(crate) fn call(
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
+    if let Some(done) = host_hidden::player(worlds, by, function, player, rest) {
+        return done;
+    }
     if let Some(done) = sound::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }

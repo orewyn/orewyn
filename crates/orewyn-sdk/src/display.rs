@@ -16,6 +16,7 @@
 
 pub mod board;
 mod fakes;
+mod hidden;
 mod links;
 mod particles;
 mod sound;

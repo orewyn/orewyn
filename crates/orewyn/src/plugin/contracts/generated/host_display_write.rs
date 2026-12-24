@@ -40,6 +40,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("player-sound", true),
         ("npc-sound", true),
         ("stop-sound", true),
+        ("hide-player", true),
+        ("show-player", true),
+        ("hide-player-from-all", true),
+        ("show-player-to-all", true),
         ("tab-header", true),
         ("tab-header-all", false),
         ("tab-entry", true),
@@ -226,6 +230,35 @@ pub trait DisplayWrite: Send + Sync {
         sound: String,
         category: String,
     ) -> Result<(), ContractError>;
+    /// `hide-player`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn hide_player(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        unlist: bool,
+    ) -> Result<(), ContractError>;
+    /// `show-player`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn show_player(&self, viewer: Handle, player: Handle) -> Result<(), ContractError>;
+    /// `hide-player-from-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn hide_player_from_all(&self, player: Handle, unlist: bool) -> Result<(), ContractError>;
+    /// `show-player-to-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn show_player_to_all(&self, player: Handle) -> Result<(), ContractError>;
     /// `tab-header`.
     ///
     /// # Errors
@@ -499,6 +532,41 @@ impl DisplayWrite for Guard {
         }
         self.inner.stop_sound(player, sound, category)
     }
+    fn hide_player(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        unlist: bool,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.hide_player(viewer, player, unlist)
+    }
+    fn show_player(&self, viewer: Handle, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.show_player(viewer, player)
+    }
+    fn hide_player_from_all(&self, player: Handle, unlist: bool) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.hide_player_from_all(player, unlist)
+    }
+    fn show_player_to_all(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.show_player_to_all(player)
+    }
     fn tab_header(
         &self,
         player: Handle,
@@ -756,6 +824,34 @@ impl DynContract for Adapter {
                 let category = a.string()?;
                 a.done()?;
                 self.0.stop_sound(player, sound, category).map(Value::from)
+            }
+            "hide-player" => {
+                let mut a = Args::new("hide-player", args);
+                let viewer = a.handle()?;
+                let player = a.handle()?;
+                let unlist = a.boolean()?;
+                a.done()?;
+                self.0.hide_player(viewer, player, unlist).map(Value::from)
+            }
+            "show-player" => {
+                let mut a = Args::new("show-player", args);
+                let viewer = a.handle()?;
+                let player = a.handle()?;
+                a.done()?;
+                self.0.show_player(viewer, player).map(Value::from)
+            }
+            "hide-player-from-all" => {
+                let mut a = Args::new("hide-player-from-all", args);
+                let player = a.handle()?;
+                let unlist = a.boolean()?;
+                a.done()?;
+                self.0.hide_player_from_all(player, unlist).map(Value::from)
+            }
+            "show-player-to-all" => {
+                let mut a = Args::new("show-player-to-all", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.show_player_to_all(player).map(Value::from)
             }
             "tab-header" => {
                 let mut a = Args::new("tab-header", args);
@@ -1068,6 +1164,39 @@ impl DisplayWrite for Proxy {
                 Value::from(category),
             ],
         )?)
+    }
+    fn hide_player(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        unlist: bool,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "hide-player",
+            vec![
+                Value::from(viewer),
+                Value::from(player),
+                Value::from(unlist),
+            ],
+        )?)
+    }
+    fn show_player(&self, viewer: Handle, player: Handle) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "show-player",
+            vec![Value::from(viewer), Value::from(player)],
+        )?)
+    }
+    fn hide_player_from_all(&self, player: Handle, unlist: bool) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "hide-player-from-all",
+            vec![Value::from(player), Value::from(unlist)],
+        )?)
+    }
+    fn show_player_to_all(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("show-player-to-all", vec![Value::from(player)])?,
+        )
     }
     fn tab_header(
         &self,

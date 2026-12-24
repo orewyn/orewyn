@@ -178,6 +178,11 @@ pub trait BlockBehaviour: Send + Sync {
         Landing::Fly
     }
 
+    /// What a gust of wind does to the block at `pos`, such as blowing out a candle.
+    fn blown(&self, _view: &dyn BlockView, _pos: Pos, _state: u32) -> Reaction {
+        Reaction::default()
+    }
+
     /// What the state does to the strength of an explosion's ray; `None` for air, which
     /// takes nothing from it.
     fn blast_resistance(&self, _state: u32) -> Option<f32> {
@@ -203,6 +208,11 @@ pub trait BlockBehaviour: Send + Sync {
     /// The part of its speed that a falling block keeps in the block `state`, such as a
     /// cobweb; `None` where nothing holds it.
     fn slows_fall(&self, _state: u32) -> Option<f64> {
+        None
+    }
+
+    /// A sound of a block that the kernel plays, by vanilla's name for it.
+    fn named_sound(&self, _key: &str, _volume: f32, _pitch: f32) -> Option<Sound> {
         None
     }
 

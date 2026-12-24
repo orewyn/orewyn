@@ -106,7 +106,7 @@ impl State {
             viewer,
             change,
         } = request;
-        if !self.plugin_is_on(&plugin) || !self.clients.contains_key(&viewer) {
+        if !self.plugin_runs(&plugin) || !self.clients.contains_key(&viewer) {
             return;
         }
         self.fakes.apply(viewer, &plugin, change);
