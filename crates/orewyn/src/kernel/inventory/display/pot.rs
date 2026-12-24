@@ -1,6 +1,6 @@
 //! The decorated pot: one stack that goes in by hand and comes out only when the pot breaks.
 
-use orewyn_shared::world::behaviour::{BlockView, Flags, Pos};
+use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::PROJECTILES_CAN_BREAK_BLOCKS;
 
 use super::{Kind, set, stack_in};
@@ -114,21 +114,6 @@ impl State {
     }
 
     fn crack(&mut self, world: &str, pos: Pos) {
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        let cracked = chunks.state(pos).and_then(|state| {
-            let registry = chunks.registry()?;
-            let info = registry.state(state)?;
-            let properties: Vec<(&str, &str)> = info
-                .pairs()
-                .map(|(k, v)| (k, if k == "cracked" { "true" } else { v }))
-                .collect();
-            registry.state_id(registry.block_name(state)?, &properties)
-        });
-        if let Some(cracked) = cracked {
-            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-            Editor::new(chunks, changed).change(pos, cracked, Flags::SHAPES);
-        }
+        self.set_property(world, pos, "cracked", "true");
     }
 }

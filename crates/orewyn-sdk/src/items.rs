@@ -15,6 +15,7 @@
 //! assert_eq!(sword.name_text().as_deref(), Some("Spark"));
 //! ```
 
+mod data;
 mod text_tag;
 #[cfg_attr(
     not(orewyn_worlds),

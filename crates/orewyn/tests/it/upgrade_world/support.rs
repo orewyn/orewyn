@@ -25,12 +25,17 @@ pub fn copy_tree(from: &Path, to: &Path) {
 }
 
 pub fn config(world: &Path, worlds: &str) -> Config {
+    config_at(world, worlds, [8, 200, 8])
+}
+
+/// [`config`] with the players joining at `spawn`.
+pub fn config_at(world: &Path, worlds: &str, spawn: [i32; 3]) -> Config {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          [worlds]\nview-distance = {DISTANCE}\n{worlds}\
          [worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\nstorage = \"vanilla:anvil\"\n\
-         lighting = \"vanilla:lighting\"\nspawn = [8, 200, 8]\npath = {:?}\n",
+         lighting = \"vanilla:lighting\"\nspawn = {spawn:?}\npath = {:?}\n",
         world.display()
     );
     Config::from_toml(&text).expect("test config")

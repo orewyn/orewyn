@@ -5,6 +5,8 @@ mod connection;
 mod control;
 mod handshake;
 mod lists;
+#[macro_use]
+mod method;
 mod methods;
 mod notifications;
 mod params;

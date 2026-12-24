@@ -8,6 +8,8 @@
 )]
 
 mod anvil_animals_parity;
+mod anvil_blending_parity;
+mod anvil_blending_storage;
 mod anvil_block_entity_parity;
 mod anvil_crash;
 mod anvil_entities;

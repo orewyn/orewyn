@@ -37,6 +37,12 @@ pub enum Refusal {
 }
 
 impl Access {
+    /// Whether anybody is an operator.
+    #[must_use]
+    pub fn has_operators(&self) -> bool {
+        self.read(|l| !l.ops.is_empty())
+    }
+
     /// Whether `enforce-whitelist` sends this player away. As in vanilla, an
     /// operator who is not on the whitelist has to go too.
     #[must_use]

@@ -174,7 +174,13 @@ impl State {
     ) -> Result<(), &'static str> {
         let verdict = self.check(player, m);
         match verdict {
-            Ok(()) => self.apply_movement(player, m),
+            Ok(()) => {
+                let from = self.parts.positions.get(&player).map(Position::block);
+                self.apply_movement(player, m);
+                if let Some(from) = from {
+                    self.note_floating(player, from, m);
+                }
+            }
             Err(_) => self.set_back(player),
         }
         verdict

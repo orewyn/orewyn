@@ -5,7 +5,7 @@ use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView as _, Effect};
 use orewyn_shared::world::game_rules::{TNT_EXPLODES, TNT_EXPLOSION_DROP_DECAY};
 
-use super::{Cart, HEIGHT, WIDTH, block_of};
+use super::{Cart, block_of};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::explosion::Blast;
@@ -19,8 +19,6 @@ const HARD: f64 = 0.01_f32 as f64;
 const HARD_FALL: f64 = 3.0;
 /// The most of the speed that adds to the explosion.
 const FASTEST: f64 = 5.0;
-/// What a cart is inside of by less than this, it only touches.
-const TOUCH: f64 = 1.0e-5;
 
 impl Cart {
     fn level_speed_square(&self) -> f64 {
@@ -47,6 +45,13 @@ impl Cart {
         }
         if on_ground && *fall > 0.0 {
             self.impact.landed = Some(std::mem::take(fall));
+        }
+    }
+
+    /// Lava halves the fall that goes on.
+    pub(super) fn cushion(&mut self) {
+        if let CartKind::Tnt { fall, .. } = &mut self.kind {
+            *fall *= 0.5;
         }
     }
 
@@ -80,10 +85,12 @@ impl Cart {
 }
 
 impl Editor<'_> {
-    /// What one tick does to the TNT cart `number` after it moved; `activated` over a powered
-    /// activator rail. Returns whether it is gone. Other carts pass through unchanged.
-    pub(super) fn step_tnt_cart(&mut self, number: u64, cart: &mut Cart, activated: bool) -> bool {
+    /// What one tick does to the cart `number` after it moved: fire and lava hurt it, and a TNT
+    /// cart burns its fuse; `activated` over a powered activator rail. Returns whether it
+    /// exploded.
+    pub(super) fn after_move(&mut self, number: u64, cart: &mut Cart, activated: bool) -> bool {
         if cart.fuse().is_none() {
+            self.scorch(number, cart);
             return false;
         }
         if let Some(fall) = cart.impact.landed.take().filter(|&f| f >= HARD_FALL)
@@ -94,47 +101,13 @@ impl Editor<'_> {
         if activated && cart.fuse() == Some(-1) {
             self.light(number, cart);
         }
-        self.burn_tnt_cart(number, cart);
+        self.scorch(number, cart);
         match cart.fuse() {
             Some(left @ 1..) => cart.set_fuse(left - 1),
             Some(0) if self.detonate(cart, cart.level_speed_square()) => return true,
             _ => {}
         }
         cart.impact.sideways && cart.moves_hard() && self.detonate(cart, cart.level_speed_square())
-    }
-
-    /// Fire and lava that the cart stands in hurt it, which lights it.
-    fn burn_tnt_cart(&mut self, number: u64, cart: &mut Cart) {
-        let [x, y, z] = cart.position;
-        let half = WIDTH / 2.0;
-        let low = block_of([x - half + TOUCH, y + TOUCH, z - half + TOUCH]);
-        let high = block_of([x + half - TOUCH, y + HEIGHT - TOUCH, z + half - TOUCH]);
-        let (mut fire, mut lava) = (0.0_f32, false);
-        for bx in low[0]..=high[0] {
-            for by in low[1]..=high[1] {
-                for bz in low[2]..=high[2] {
-                    let state = self.chunks.state([bx, by, bz]);
-                    let name = state.and_then(|s| self.chunks.registry()?.block_name(s));
-                    match name {
-                        Some("minecraft:fire") => fire = fire.max(1.0),
-                        Some("minecraft:soul_fire") => fire = fire.max(2.0),
-                        Some("minecraft:lava") => lava = true,
-                        _ => {}
-                    }
-                }
-            }
-        }
-        // ponytail: any lava block that the cart reaches into, whatever its level.
-        for amount in [fire, if lava { 4.0 } else { 0.0 }] {
-            if amount <= 0.0 {
-                continue;
-            }
-            cart.hurt(amount);
-            self.wreck_tnt_cart(number, cart, None);
-        }
-        if lava && let CartKind::Tnt { fall, .. } = &mut cart.kind {
-            *fall *= 0.5;
-        }
     }
 
     /// Lights the fuse, unless the world lets no TNT explode.

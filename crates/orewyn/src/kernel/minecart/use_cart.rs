@@ -1,21 +1,16 @@
-//! What a player does to a cart: putting one on a rail with the item, and hitting it until it
-//! breaks (`MinecartItem.useOn`, `VehicleEntity.hurtServer`).
+//! What a player does to a cart: putting one on a rail with the item, using it, hitting it and
+//! walking into it (`MinecartItem.useOn`).
 
 use orewyn_shared::world::CartKind;
-use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::game_rules::ENTITY_DROPS;
+use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
-use super::{Cart, HEIGHT, WIDTH, block_of, rail};
-use crate::kernel::blocks::write::Editor;
+use super::{Cart, HEIGHT, Harm, WIDTH, rail};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
 
-/// The damage above which a cart breaks.
-const BREAKS_AT: f32 = 40.0;
 /// How far from the eyes a player reaches an entity, as far as for a player.
 const REACH: f64 = 3.0;
 const EYES: f64 = 1.62;
@@ -134,74 +129,13 @@ impl State {
         let Some((world, number)) = self.cart_of(player, target) else {
             return;
         };
-        let mode = self.mode_of(player);
-        let strength = self.blow_strength(player, since);
-        let Some(mut cart) = self
-            .chunks
-            .get_mut(&world)
-            .and_then(|c| c.carts.take(number))
-        else {
-            return;
-        };
-        let mut breaks = false;
-        if mode != GameMode::Spectator && self.reaches_cart(player, &cart) {
-            cart.hurt_dir = -cart.hurt_dir;
-            cart.hurt_time = 10;
-            cart.damage += strength * 10.0;
-            cart.changed = true;
-            breaks = mode == GameMode::Creative || cart.damage > BREAKS_AT;
-        }
-        // A creative hit takes a TNT cart away as any other.
-        let lit = breaks && mode != GameMode::Creative && cart.moves_hard();
-        if lit {
-            breaks = !matches!(cart.kind, CartKind::Tnt { .. });
-        }
-        let at = block_of(cart.position);
-        let Some(chunks) = self.chunks.get_mut(&world) else {
-            return;
-        };
-        chunks.touch(super::chunk_at(cart.position));
-        if lit && matches!(cart.kind, CartKind::Tnt { .. }) {
-            let changed = self.blocks.changed.entry(world.clone()).or_default();
-            Editor::new(chunks, changed).wreck_tnt_cart(number, &mut cart, Some(player));
-        }
-        let drops = breaks && chunks.game_rules().bool(ENTITY_DROPS);
-        let id = cart.kind.id();
-        // Back in its place: a broken cart still has its loot to fill and its items to drop.
-        chunks.carts.put(number, cart);
-        self.keep_cart_changes(&world);
-        if !breaks {
+        let amount = self.blow_strength(player, since);
+        if self.mode_of(player) == GameMode::Spectator
+            || !self.cart_in_reach(player, &world, number)
+        {
             return;
         }
-        if drops {
-            self.drop_contents(&world, number, at);
-        }
-        if let Some(chunks) = self.chunks.get_mut(&world) {
-            chunks.carts.take(number);
-        }
-        if drops && mode != GameMode::Creative {
-            self.drop_cart(&world, at, id);
-        }
-    }
-
-    /// `Containers.dropContents`: what a cart held lies where it broke, also in creative.
-    // ponytail: whole stacks, where vanilla splits them into heaps of 10 to 30. Upgrade path:
-    // the random source of vanilla's drops.
-    fn drop_contents(&mut self, world: &str, cart: u64, at: Pos) {
-        self.unpack_cart_loot(world, cart);
-        let held = self.chunks.get(world).and_then(|c| c.carts.get(cart));
-        let held = held.filter(|c| c.holds().is_some());
-        let data = held.map(|c| c.contents(&self.inventories.data));
-        for (_, stack) in data.map(|d| d.items).unwrap_or_default() {
-            self.drop_from_block(world, at, stack);
-        }
-    }
-
-    fn drop_cart(&mut self, world: &str, at: Pos, item: &str) {
-        let kind = self.inventories.data.table.get(item);
-        if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
-            self.drop_from_block(world, at, stack);
-        }
+        self.damage_cart(&world, number, Harm::hit(amount, Some(player)));
     }
 
     /// Lets each player push the carts that they walk into.

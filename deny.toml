@@ -22,8 +22,10 @@ allow = [
   "CDLA-Permissive-2.0",
 ]
 
-# Windows only, through the console's line editor (ADR 0690).
 exceptions = [
+  # Checksums of the LZ4 and linear region formats (ADR i0456).
+  { crate = "xxhash-rust", allow = ["BSL-1.0"] },
+  # Windows only, through the console's line editor (ADR 0690).
   { crate = "clipboard-win", allow = ["BSL-1.0"] },
   { crate = "error-code", allow = ["BSL-1.0"] },
 ]

@@ -88,22 +88,3 @@ impl Family for Anvil {
         turned(cx, look::clockwise(cx.look()))
     }
 }
-
-/// A campfire faces the way the player does and does not burn under water.
-pub(crate) struct Campfire;
-
-impl Family for Campfire {
-    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let state = cx.block()?;
-        let lit = if cx.w.prop(state, "waterlogged") == "true" {
-            "false"
-        } else {
-            "true"
-        };
-        let state = cx.w.with(state, "lit", lit);
-        Some(vec![(
-            cx.pos,
-            cx.w.with(state, "facing", look::name(cx.look())),
-        )])
-    }
-}

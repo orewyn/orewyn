@@ -41,7 +41,7 @@ impl State {
     }
 
     /// Changes one property of the block at `pos`, without its neighbours reacting.
-    pub(super) fn set_property(&mut self, world: &str, pos: Pos, property: &str, value: &str) {
+    pub(crate) fn set_property(&mut self, world: &str, pos: Pos, property: &str, value: &str) {
         let Some(state) = self.chunks.get(world).and_then(|c| {
             let registry = c.registry()?;
             let old = c.state(pos)?;

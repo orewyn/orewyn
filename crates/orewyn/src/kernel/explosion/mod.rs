@@ -3,6 +3,7 @@
 //! hurts and pushes what is near, then takes the blocks.
 
 mod blocks;
+mod carts;
 mod entities;
 mod exposure;
 mod rays;
@@ -36,7 +37,7 @@ pub(crate) struct Blast {
 impl State {
     /// Runs the explosions that the blocks of this tick set off, one after the other.
     pub(crate) fn explode_due(&mut self) {
-        self.show_lit_carts();
+        self.settle_carts();
         let queue = &mut self.blocks.blasts;
         for (world, c) in &mut self.blocks.changed {
             let blasts = std::mem::take(&mut c.blasts);

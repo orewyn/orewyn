@@ -6,6 +6,7 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 use super::step::Blocks;
 use super::{Hit, Shot, Struck};
 use crate::kernel::melee::Projectile;
+use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -83,6 +84,9 @@ impl State {
                 shove: None,
             };
             self.projectile_hit(target, &blow);
+        }
+        if let Some(number) = target.and_then(|t| self.tracking.cart_number(&world, t.0)) {
+            self.damage_cart(&world, number, Harm::hit(DAMAGE, shot.owner));
         }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)

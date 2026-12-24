@@ -48,8 +48,9 @@ pub struct EdgeSettings {
     /// The view distance of the game instance, on a proxy; else the live
     /// setting of `access` holds.
     pub view_distance: Option<u32>,
-    /// The chunks around a player that the client simulates.
-    pub simulation_distance: u32,
+    /// The simulation distance of the game instance, on a proxy; else the live
+    /// setting of `access` holds.
+    pub simulation_distance: Option<u32>,
     /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
     pub blocks: Option<Arc<orewyn_shared::world::BlockRegistry>>,
     /// The operators, bans and whitelist.
@@ -152,6 +153,13 @@ impl EdgeContext {
     pub fn view_distance(&self) -> u32 {
         let of_game = self.settings.view_distance;
         of_game.unwrap_or_else(|| self.settings.access.live().view_distance())
+    }
+
+    /// The chunks around a player that the client simulates.
+    #[must_use]
+    pub fn simulation_distance(&self) -> u32 {
+        let of_game = self.settings.simulation_distance;
+        of_game.unwrap_or_else(|| self.settings.access.live().simulation_distance())
     }
 
     /// Makes this edge one of a proxy's: it counts its players, numbers them

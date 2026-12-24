@@ -140,6 +140,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         minecarts: None,
         placed: None,
         claims: std::collections::BTreeMap::new(),
+        data: std::collections::BTreeMap::new(),
         opaque: Vec::new(),
         formats,
     })

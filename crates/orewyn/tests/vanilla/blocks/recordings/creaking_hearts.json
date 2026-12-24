@@ -1,0 +1,17 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[-2,1,1,"minecraft:creaking_heart[axis=y,creaking_heart_state=uprooted,natural=false]"]],
+ [[-2,2,1,"minecraft:pale_oak_log[axis=y]"]],
+ [[-2,1,1,"minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=false]"]],
+ [[-2,0,1,"minecraft:air"]],
+ [],
+ [[-2,1,1,"minecraft:creaking_heart[axis=y,creaking_heart_state=uprooted,natural=false]"]],
+ [[2,0,0,"minecraft:creaking_heart[axis=x,creaking_heart_state=dormant,natural=false]"]],
+ [],
+ [[3,0,0,"minecraft:air"]],
+ [],
+ [[0,0,0,"minecraft:creaking_heart[axis=y,creaking_heart_state=uprooted,natural=false]"]]
+]
+}

@@ -127,7 +127,7 @@ impl GameEdge {
             .java
             .context(&front.config, parts, &front.players, |settings| {
                 settings.view_distance = Some(view.view_distance);
-                settings.simulation_distance = view.simulation_distance;
+                settings.simulation_distance = Some(view.simulation_distance);
                 settings.dimension_types = view
                     .worlds
                     .iter()
