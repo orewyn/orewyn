@@ -1,9 +1,9 @@
 //! Text components (network NBT) and JSON text.
 
-use crate::protocol::codec::{Decode, Encode};
-use crate::protocol::error::{DecodeError, DecodeResult};
-use crate::protocol::nbt::{Nbt, NbtCompound};
 use crate::protocol::types::{BoundedString, BoundsError};
+use crate::wire::codec::{Decode, Encode};
+use crate::wire::error::{DecodeError, DecodeResult};
+use crate::wire::nbt::{Nbt, NbtCompound};
 
 /// A chat text component, sent as network NBT.
 ///

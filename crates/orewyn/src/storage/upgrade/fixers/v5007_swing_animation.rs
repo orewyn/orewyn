@@ -1,6 +1,6 @@
 //! `swing_animation` is split into an attack and an interact animation.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{list, list_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

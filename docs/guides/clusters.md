@@ -36,6 +36,8 @@ certificates = "cluster-certs"
 listen = "10.0.0.11:25566"
 ```
 
+The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR i0550](../adr/i0550-game-build.md)). It refuses `standalone` and `proxy`.
+
 A proxy runs no world and no plugin. It dials every game instance in `cluster.games`, and dials one again when its link ends.
 
 ```toml

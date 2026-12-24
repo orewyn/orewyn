@@ -113,6 +113,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Command(line) => command(line, None),
         // Not events: the kernel never raises them.
         ClientAction::Confirmed(_)
+        | ClientAction::RequestStatistics
         | ClientAction::Suggest { .. }
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)

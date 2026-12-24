@@ -1,6 +1,6 @@
 //! 4290: the names of custom boss events in `level.dat` are NBT, not JSON strings.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::text;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

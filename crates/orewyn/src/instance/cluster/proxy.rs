@@ -31,6 +31,7 @@ impl Proxy {
     /// Fails if the config is not for a proxy, a name is not an instance name
     /// or the certificate cannot be used.
     pub fn start(config: &Config) -> anyhow::Result<Self> {
+        crate::instance::cluster::refuse_without_java()?;
         let Cluster::Proxy { member, games } = &config.cluster else {
             anyhow::bail!("`mode` is not \"proxy\"");
         };

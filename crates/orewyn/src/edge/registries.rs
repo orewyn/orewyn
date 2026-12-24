@@ -6,23 +6,7 @@ use crate::protocol::{Identifier, PrefixedVec, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Framed;
-
-/// One tag: its name and the IDs of its entries.
-pub type Tag = (String, Vec<i32>);
-
-/// The synchronized registries and the networked tags, as the instance
-/// reads them from the vanilla data.
-#[derive(Debug, Clone, Default)]
-pub struct RegistrySync {
-    /// Each synchronized registry with its entry names, in the order the
-    /// client numbers them.
-    pub registries: Vec<(String, Vec<String>)>,
-    /// Each registry that the client has built in, with its entry names in the order of
-    /// their IDs. Item components name entries of them.
-    pub builtin: Vec<(String, Vec<String>)>,
-    /// Each registry with tags, and each tag with its entry IDs.
-    pub tags: Vec<(String, Vec<Tag>)>,
-}
+use crate::model::RegistrySync;
 
 /// The packets, built once at start.
 #[derive(Debug)]

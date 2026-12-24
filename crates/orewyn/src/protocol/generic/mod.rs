@@ -7,11 +7,11 @@ mod prefixed;
 pub use lists::{Chained, Masked, MaskedVec, Terminated};
 pub use prefixed::{Delimited, LengthPrefixed, TaggedUnion};
 
-use crate::protocol::codec::{
+use crate::protocol::types::{DEFAULT_ARRAY_MAX, Identifier};
+use crate::wire::codec::{
     Decode, Encode, read_len, read_varint, reserve_for, write_len, write_varint,
 };
-use crate::protocol::error::{DecodeError, DecodeResult};
-use crate::protocol::types::{DEFAULT_ARRAY_MAX, Identifier};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 /// A registry ID, or a value sent inline. On the wire: a VarInt; 0 means an
 /// inline value follows, n means registry ID n - 1.

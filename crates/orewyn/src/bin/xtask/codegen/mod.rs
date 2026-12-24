@@ -27,7 +27,8 @@ struct VersionFile {
 pub fn run(args: &[String]) -> Result<()> {
     let check = args.iter().any(|a| a == "--check");
     let root = workspace_root();
-    let files = generate(&root)?;
+    let (files, version) = generate(&root)?;
+    let version_path = root.join("crates/orewyn/src/version.rs");
     let out_dir = root.join("crates/orewyn/src/protocol/generated");
     if check {
         let mut stale = Vec::new();
@@ -38,6 +39,9 @@ pub fn run(args: &[String]) -> Result<()> {
         }
         let existing: BTreeSet<String> = list_rs(&out_dir)?;
         stale.extend(existing.into_iter().filter(|f| !files.contains_key(f)));
+        if fs::read_to_string(&version_path).ok().as_deref() != Some(version.as_str()) {
+            stale.push("../../version.rs".to_owned());
+        }
         ensure!(
             stale.is_empty(),
             "generated code is out of date: {stale:?}. Run `cargo xtask codegen`."
@@ -53,6 +57,7 @@ pub fn run(args: &[String]) -> Result<()> {
             fs::create_dir_all(path.parent().context("no parent")?)?;
             fs::write(path, content)?;
         }
+        fs::write(&version_path, version)?;
         eprintln!("wrote {} files to {}", files.len(), out_dir.display());
     }
     Ok(())
@@ -77,28 +82,25 @@ pub fn load_current() -> Result<Current> {
     })
 }
 
-/// The generated files, by name, formatted.
-fn generate(root: &Path) -> Result<BTreeMap<String, String>> {
+/// The generated files of `protocol/generated/`, by name, and `version.rs`, formatted.
+fn generate(root: &Path) -> Result<(BTreeMap<String, String>, String)> {
     let Current {
         protocol,
         version_name,
         schema,
     } = load_current()?;
-    let version = VersionFile {
-        protocol,
-        name: version_name,
-    };
     check_names(&schema)?;
-    verify_against_report(root, &version.name, &schema)?;
+    verify_against_report(root, &version_name, &schema)?;
 
     let states: Vec<&str> = schema::STATES
         .iter()
         .copied()
         .filter(|s| schema.packets.iter().any(|p| p.state == *s))
         .collect();
-    let mut files = emit::files(&schema, version.protocol, &version.name, &states);
+    let mut files = emit::files(&schema, &states);
     for content in files.values_mut() {
         *content = rustfmt(content)?;
     }
-    Ok(files)
+    let version = rustfmt(&emit::version_file(protocol, &version_name))?;
+    Ok((files, version))
 }

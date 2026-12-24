@@ -1,6 +1,6 @@
 //! 1.21.5: an entity's armor and hand lists become `equipment`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound_at, list_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

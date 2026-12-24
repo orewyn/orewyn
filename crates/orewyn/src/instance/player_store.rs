@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::kernel::PlayerSettings;
-use crate::model::item::ItemData;
+use crate::model::item::{ItemData, Maps};
+use crate::model::statistics::Statistics;
 use crate::model::{GameMode, PlayerStore, SavedPlayer};
-use crate::storage::anvil::{PlayerData, WorldFolder};
+use crate::storage::anvil::{AnvilMaps, PlayerData, WorldFolder};
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
 
@@ -39,9 +40,14 @@ impl PlayerStore for AnvilPlayers {
                 flying: d.flying,
                 items: d.items,
                 experience: d.experience,
+                statistics: self.folder.read_statistics(uuid),
                 waypoint: d.waypoint,
             })
         }))
+    }
+
+    fn statistics(&self, uuid: Uuid) -> Statistics {
+        self.folder.read_statistics(uuid)
     }
 
     fn save(&self, uuid: Uuid, p: &SavedPlayer) -> Result<(), String> {
@@ -58,14 +64,18 @@ impl PlayerStore for AnvilPlayers {
         };
         self.folder
             .write_player(uuid, &data, self.data_version)
+            .and_then(|()| {
+                self.folder
+                    .write_statistics(uuid, &p.statistics, self.data_version)
+            })
             .map_err(|e| e.to_string())
     }
 }
 
-/// The store of an instance: the folder of the default world, if
-/// `vanilla:anvil` or `linear:storage` keeps it. Without one, players are not kept.
-fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
-    let folder = config
+/// The default world, if `vanilla:anvil` or `linear:storage` keeps it in a folder, where
+/// players and maps go.
+fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
+    config
         .worlds
         .worlds
         .iter()
@@ -75,8 +85,22 @@ fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn P
             storage
                 .and_then(crate::instance::first_party::folder_format)
                 .is_some()
-        });
-    let Some(world) = folder else {
+        })
+}
+
+/// The maps of the save; a read-only one keeps no new map, so nothing is scaled or locked.
+fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn Maps>>> {
+    let Some(world) = saved_world(config).filter(|w| !w.read_only) else {
+        return Ok(None);
+    };
+    let version = crate::instance::first_party::data_version(&config.data_dir)?;
+    Ok(Some(Arc::new(AnvilMaps::new(&world.path, version))))
+}
+
+/// The store of an instance: the folder of the default world. Without one, players are not
+/// kept.
+fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
+    let Some(world) = saved_world(config) else {
         return Ok(None);
     };
     let store: Arc<dyn PlayerStore> = Arc::new(AnvilPlayers {
@@ -103,6 +127,7 @@ pub(crate) fn settings(
     Ok(PlayerSettings {
         physics,
         store: of(config, &items)?,
+        maps: maps(config)?,
         items,
         ..crate::instance::settings::player_settings(config)
     })

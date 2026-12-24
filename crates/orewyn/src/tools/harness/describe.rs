@@ -42,6 +42,7 @@ fn sent(seen: Seen) -> (&'static str, String) {
 /// What menus, inventory and container screens show.
 fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
+        Seen::Statistics(s) => ("statistics", format!("{s:?}")),
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
@@ -157,6 +158,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Screen(_)
         | Seen::ScreenData(..)
         | Seen::HeldSlot(_)
+        | Seen::Statistics(_)
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
         Seen::LowDiskSpace => ("low-disk-space", String::new()),

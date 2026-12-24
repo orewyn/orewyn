@@ -1,7 +1,7 @@
 //! Low-precision vectors, as entity motion is sent.
 
-use crate::protocol::codec::{Decode, Encode, read_varint, write_varint};
-use crate::protocol::error::DecodeResult;
+use crate::wire::codec::{Decode, Encode, read_varint, write_varint};
+use crate::wire::error::DecodeResult;
 
 /// A vector in 6 bytes: three 15-bit components and a scale, and more
 /// scale bits in a VarInt when the scale is over 3. The zero vector is one

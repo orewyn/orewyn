@@ -1,6 +1,6 @@
 //! 3459: the dragon fight is at the top of `level.dat`, and its portal is an int array.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt_values::int_or;

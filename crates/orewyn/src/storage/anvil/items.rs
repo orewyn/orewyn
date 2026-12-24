@@ -8,7 +8,7 @@ use super::block_data;
 use crate::model::item::{
     ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, PlacedBlock,
 };
-use crate::protocol::{Encode, Nbt, NbtCompound};
+use crate::wire::{Encode, Nbt, NbtCompound};
 
 pub(crate) use slots::{read_slots, write_slots};
 

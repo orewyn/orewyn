@@ -1,6 +1,6 @@
 //! 1.21.5: text components are NBT, not JSON strings.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::text;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
@@ -29,7 +29,7 @@ pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
 
 #[cfg(test)]
 mod tests {
-    use crate::protocol::Nbt;
+    use crate::wire::Nbt;
 
     use super::*;
     use crate::storage::upgrade::block_entities::util::{compound, text_tag};

@@ -9,7 +9,8 @@
 use crate::vanilla::progress::common;
 
 use common::{at, id};
-use orewyn::vanilla::progress::{DATA_VERSION, Progress, StatType, Stats, Timestamp};
+use orewyn::model::statistics::{StatType, Statistics};
+use orewyn::vanilla::progress::{DATA_VERSION, Progress, Timestamp};
 use serde_json::{Value, json};
 
 fn json(text: &str) -> Value {
@@ -79,22 +80,22 @@ fn statistics_round_trip_and_report_changes() {
         "minecraft:mined": {"minecraft:stone": 12},
         "minecraft:custom": {"minecraft:jump": 3, "minecraft:play_time": 2_147_483_647},
     }, "DataVersion": DATA_VERSION});
-    let (mut s, dropped) = Stats::from_json(&file.to_string()).unwrap();
+    let (mut s, dropped) = Statistics::from_json(&file.to_string()).unwrap();
     assert!(dropped.is_empty());
-    assert_eq!(json(&s.to_json()), file);
+    assert_eq!(json(&s.to_json(i32::try_from(DATA_VERSION).unwrap())), file);
     assert!(s.take_changes().is_empty());
-    s.add(StatType::Custom, &id("play_time"), 5);
-    s.add(StatType::Used, &id("stick"), 2);
-    assert_eq!(s.get(StatType::Custom, &id("play_time")), i32::MAX);
+    s.add(StatType::Custom, "minecraft:play_time", 5);
+    s.add(StatType::Used, "minecraft:stick", 2);
+    assert_eq!(s.get(StatType::Custom, "minecraft:play_time"), i32::MAX);
     assert_eq!(s.take_changes().len(), 2);
     s.mark_all_changed();
     assert_eq!(s.take_changes().len(), 4);
     let odd = json!({"stats": {"minecraft:nope": {}}});
     assert_eq!(
-        Stats::from_json(&odd.to_string()).unwrap().1,
+        Statistics::from_json(&odd.to_string()).unwrap().1,
         ["minecraft:nope"]
     );
-    assert!(Stats::from_json(r#"{"stats":{"mined":{"stone":"x"}}}"#).is_err());
+    assert!(Statistics::from_json(r#"{"stats":{"mined":{"stone":"x"}}}"#).is_err());
 }
 
 #[test]

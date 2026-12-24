@@ -1,6 +1,6 @@
 //! The typed NBT fields of entities: reading them out of a compound, and writing them back.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use super::Entity;
 
@@ -199,7 +199,7 @@ macro_rules! nbt_fields {
                 Self { $($field: fields.take($key),)* }
             }
 
-            pub(super) fn write(&self, out: &mut crate::protocol::NbtCompound) {
+            pub(super) fn write(&self, out: &mut crate::wire::NbtCompound) {
                 $(super::fields::put(out, $key, self.$field.as_ref());)*
             }
         }

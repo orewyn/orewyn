@@ -1,8 +1,10 @@
 //! Starting and stopping an instance.
 
-mod accept;
+mod front;
 mod operators;
-mod start;
+#[cfg(feature = "java")]
+pub(crate) use front::random_uuid;
+pub(crate) use front::{Listening, Parts, QueryServer};
 pub use operators::Completer;
 
 use crate::instance::{cluster, commands, player_store, replay, settings};
@@ -12,12 +14,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::Config;
-use crate::edge::EdgeContext;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use start::{longest_call, random_uuid};
+use front::{Front, longest_call};
 
 use crate::plugin::host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
@@ -95,14 +96,13 @@ impl Instance {
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
         cluster::refuse_proxy(config)?;
-        let greeting = crate::instance::greeting::load(config)?;
+        let front = Front::prepare(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
         let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
-        let auth = settings::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let (link, events) =
@@ -145,26 +145,21 @@ impl Instance {
         )?;
         log_disabled(&host);
         let console = link.clone();
-        let ctx = Arc::new(EdgeContext::new(
-            settings::edge_settings(
-                config,
-                greeting,
-                worlds,
-                Some(chunked.blocks),
-                access,
-                spawns,
-                vanilla::player_type(&config.data_dir)?,
-            ),
-            auth,
-            link,
-            random_uuid()?,
-            &registries,
-            shutdown.clone(),
-        )?);
-        let game = crate::instance::query::Game::new(config, Arc::clone(&ctx));
         let tasks = TaskTracker::new();
-        let (addr, accept) = start::listen(config, ctx, &shutdown, &tasks).await?;
-        let admin = admin.serve(console.clone(), notices, host.stats(), game.listening(addr));
+        let parts = Parts {
+            link,
+            worlds,
+            blocks: chunked.blocks,
+            access,
+            spawns,
+            registries: &registries,
+        };
+        let Listening {
+            addr,
+            accept,
+            query,
+        } = front.open(config, parts, &shutdown, &tasks).await?;
+        let admin = admin.serve(console.clone(), notices, host.stats(), query);
         Ok(Self {
             addr,
             shutdown,

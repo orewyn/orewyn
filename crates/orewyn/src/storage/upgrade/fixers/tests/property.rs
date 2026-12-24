@@ -1,6 +1,6 @@
 //! Upgrading in two parts gives what upgrading at once gives.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 use orewyn_shared::world::provider::{UPGRADE_CHUNK, UPGRADE_LEVEL};
 use proptest::prelude::*;
 use serde_json::{Value, json};

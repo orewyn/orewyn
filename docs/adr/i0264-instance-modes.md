@@ -17,4 +17,4 @@ A cluster has proxy instances, which hold the player connections, and game insta
 ## Consequences
 
 - The internal protocol has a link to put its messages on, and both ends already refuse peers of the wrong role.
-- A game instance does not run the Java protocol, but the binary still holds its code. A build without it needs the code that storage and the instance share with the protocol module to move out first; that is its own work.
+- A game instance does not run the Java protocol. The default binary still holds its code; the game build of [i0550](i0550-game-build.md) leaves it out.

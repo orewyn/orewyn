@@ -1,12 +1,23 @@
 # Advancements and statistics
 
-`orewyn::vanilla::progress` is the core of [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). The kernel does not feed it yet, no packet is sent and no file is stored by a running instance.
+`orewyn::vanilla::progress` is the core of advancements in [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). The kernel does not feed it yet, so a running instance sends and stores no advancements. [Statistics](#statistics) are counted.
 
 ## Parts
 
 - **Catalogue**: every advancement, loaded once from `data/vanilla/` or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR 0184](../adr/0184-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
 - **Progress**: one player's criteria with their times. `handle` takes a trigger event, `grant` and `revoke` serve commands, and `take_update` gives the client's changes: what became visible or hidden, and the progress of visible advancements.
-- **Stats**: counters by type and key, with the changes since the client last asked.
+
+## Statistics
+
+`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)).
+
+Counted:
+
+- Blocks mined, and items crafted (also taken from a furnace), used, broken, picked up and dropped.
+- Time played, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
+- Opening or using containers, furnaces, stations and campfires.
+
+Not counted, because orewyn does not have what they count yet: everything about health, damage, deaths and kills, falls, riding, fishing, sleeping, breeding, trading, enchanting, and the use of blocks such as note blocks, cauldrons, cakes, bells and flower pots. `time_since_death` and `time_since_rest` follow the time played. Plugins cannot read the counters.
 
 ## Triggers
 
@@ -28,4 +39,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The kernel's events, plugin-added advancements through the SDK, packets, rewards (experience, loot, recipes, functions), storage of the files, the recipe book, and a `triggers` scenario in `orewyn-bench`.
+The kernel's events, plugin-added advancements through the SDK, their packets, rewards (experience, loot, recipes, functions), storage of their files, the recipe book, and a `triggers` scenario in `orewyn-bench`.

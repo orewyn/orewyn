@@ -1,0 +1,11 @@
+# orewyn::wire
+
+Purpose: the binary primitives and NBT of Java Edition, which its network protocol and its world files share. Storage uses them, so a build without the `java` feature has them ([ADR i0550](../../../../docs/adr/i0550-game-build.md)).
+
+Public API:
+
+- `Encode`, `Decode` and `DecodeError`: the codec traits and their error.
+- `VarInt`, `VarLong`, the length and string helpers.
+- `Nbt`, `NbtCompound`, `NbtList` and `snbt`.
+
+Must not depend on: any I/O, tokio, or other modules.

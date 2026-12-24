@@ -6,7 +6,7 @@
 #![deny(missing_docs)]
 
 pub mod config;
-#[cfg(feature = "instance")]
+#[cfg(all(feature = "instance", feature = "java"))]
 pub mod edge;
 #[cfg(feature = "instance")]
 pub mod instance;
@@ -16,7 +16,10 @@ pub mod model;
 #[cfg(feature = "net")]
 pub mod net;
 pub mod plugin;
+#[cfg(feature = "java")]
 pub mod protocol;
 pub mod storage;
 pub mod tools;
 pub mod vanilla;
+pub mod version;
+pub mod wire;
