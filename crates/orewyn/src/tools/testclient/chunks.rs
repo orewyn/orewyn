@@ -13,6 +13,7 @@ use crate::protocol::generated::play::serverbound::{ChunkBatchReceived, CookieRe
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension, SectionLight};
 
 use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::commands::Sky;
 use crate::tools::testclient::error::ClientError;
 use decode::decode;
 
@@ -140,6 +141,8 @@ impl TestClient {
                 self.placed = crate::tools::testclient::placed::Placed::default();
             }
             Clientbound::Respawn(r) => {
+                // The client builds the level anew, with a clear sky.
+                self.sky = Sky::default();
                 self.view.chunks.clear();
                 self.view.enter(r.spawn.dimension_type.0);
             }
@@ -158,6 +161,7 @@ impl TestClient {
                 self.time = Some((t.game_time, day));
             }
             Clientbound::InitializeBorder(b) => self.border = Some(b.clone()),
+            Clientbound::GameEvent(e) => self.sky.hear(e.event, e.param),
             Clientbound::LightUpdate(p) => {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };
                 if let Some(chunk) = self.view.chunks.get_mut(&pos) {

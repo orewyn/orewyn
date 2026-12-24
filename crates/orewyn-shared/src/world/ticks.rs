@@ -112,6 +112,12 @@ impl TickRandom {
         let high = self.next_u64() >> 32;
         u32::try_from((high * u64::from(bound)) >> 32).unwrap_or(0)
     }
+
+    /// A number from `min` to `max`, both included.
+    pub fn next_between(&mut self, min: i32, max: i32) -> i32 {
+        let span = u32::try_from(max.saturating_sub(min)).unwrap_or(0);
+        min.saturating_add_unsigned(self.next_below(span.saturating_add(1)))
+    }
 }
 
 /// Why a block changes by itself; each cause is an event that a plugin can cancel.

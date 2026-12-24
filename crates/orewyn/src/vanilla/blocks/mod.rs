@@ -18,6 +18,7 @@ mod ticking;
 mod uses;
 mod vanilla;
 mod wax;
+mod weather;
 
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
@@ -124,6 +125,14 @@ impl BlockBehaviour for VanillaBlocks {
             return self.put_out(view, pos, state);
         }
         self.grow_or_age(view, pos, state, random)
+    }
+
+    fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
+        self.world(view).rains_at(pos)
+    }
+
+    fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
+        weather::tick(&self.world(view), top, random)
     }
 
     fn fluid_of(&self, state: u32) -> Option<&'static str> {

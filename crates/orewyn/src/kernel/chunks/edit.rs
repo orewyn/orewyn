@@ -8,6 +8,8 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
+use orewyn_shared::world::spawning::SpawnView as _;
+use orewyn_shared::world::weather::WeatherLevels;
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
@@ -44,6 +46,14 @@ impl BlockView for WorldChunks {
         self.sky_darken
     }
 
+    fn raining(&self) -> bool {
+        self.weather.is_raining()
+    }
+
+    fn motion_surface(&self, x: i32, z: i32) -> Option<i32> {
+        self.surface(x, z, HeightmapKind::MotionBlocking)
+    }
+
     fn dimension_type(&self) -> &str {
         &self.settings.dimension_type
     }
@@ -63,12 +73,22 @@ impl WorldChunks {
         self.rules = rules;
     }
 
+    /// Sets the rain and thunder that the behaviours of blocks and the light follow.
+    pub(crate) fn set_weather(&mut self, weather: WeatherLevels) {
+        self.weather = weather;
+    }
+
+    /// Whether the dimension has a sky that lights it.
+    pub(crate) fn has_sky_light(&self) -> bool {
+        self.settings.dimension.sky_light
+    }
+
     /// Sets the time of day that light is read at.
     pub(crate) fn set_day_time(&mut self, day_time: u64) {
         // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
         // does not know its dimension type here. Upgrade path: the timeline of the type.
         if self.settings.dimension.sky_light {
-            self.sky_darken = darkening(day_time);
+            self.sky_darken = darkening(day_time, self.weather);
         }
     }
 
@@ -130,6 +150,18 @@ impl WorldChunks {
     ) -> Option<&Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>> {
         let name = self.settings.blocks.as_ref()?.block_name(state)?;
         self.providers.blocks.iter().find(|b| b.claims(name))
+    }
+
+    /// The providers that answer the weather ticks of columns.
+    pub(crate) fn weather_behaviours(
+        &self,
+    ) -> impl Iterator<Item = &Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>> {
+        self.providers.blocks.iter()
+    }
+
+    /// Whether rain falls on the block at a position.
+    pub(crate) fn rains_at(&self, pos: Pos) -> bool {
+        self.providers.blocks.iter().any(|b| b.rains_at(self, pos))
     }
 
     /// Sets a block of a full chunk, keeps its heightmaps and drops a block entity whose block

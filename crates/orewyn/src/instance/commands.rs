@@ -10,11 +10,11 @@ use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
 use crate::model::Spawns;
 use crate::model::access::{Access, AccessFiles};
-use crate::model::rules::{BorderSlot, RulesSlot};
+use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use crate::storage::anvil::{
-    AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, END_CLOCK, OVERWORLD_CLOCK,
+    AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilWeather, END_CLOCK, OVERWORLD_CLOCK,
 };
 use crate::vanilla::worldgen::features::Tags;
 use anyhow::Context as _;
@@ -110,6 +110,24 @@ fn rules(config: &Config) -> BTreeMap<String, RulesSlot> {
         .collect()
 }
 
+/// The weather of each saved world: worlds of one save share it.
+fn weather(config: &Config) -> BTreeMap<String, WeatherSlot> {
+    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
+    saved
+        .map(|world| {
+            let folder: PathBuf = Path::new(&world.path).components().collect();
+            let slot = WeatherSlot {
+                id: folder.display().to_string(),
+                saved: Arc::new(AnvilWeather {
+                    folder,
+                    read_only: world.read_only,
+                }),
+            };
+            (world.id.clone(), slot)
+        })
+        .collect()
+}
+
 /// The world border of each saved world: worlds of one dimension of a save share it.
 fn borders(config: &Config) -> BTreeMap<String, BorderSlot> {
     let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
@@ -176,6 +194,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         clocks: clocks(config),
         rules: rules(config),
         borders: borders(config),
+        weather: weather(config),
         tickets: tickets(config),
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),

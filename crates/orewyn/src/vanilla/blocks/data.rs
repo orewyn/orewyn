@@ -1,5 +1,7 @@
 //! The reports and tags that the rules read.
 
+use super::weather::Climate;
+use crate::vanilla::worldgen::biome::BiomeTemperature;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -51,6 +53,10 @@ pub struct Data {
     pub(crate) humid_biomes: BTreeSet<String>,
     /// By biome ID, whether it is one of them; set by `VanillaBlocks::with_biomes`.
     pub(crate) humid: Vec<bool>,
+    /// The climate of each biome, by name.
+    pub(crate) biome_climates: BTreeMap<String, Climate>,
+    /// The same by biome ID; set by `VanillaBlocks::with_biomes`.
+    pub(crate) climates: Vec<Option<Climate>>,
     /// The items that a water cauldron takes the dye off.
     pub(crate) washable: BTreeSet<String>,
     /// The blocks that each item places: the standing block, then its wall form.
@@ -141,6 +147,8 @@ impl Data {
             infiniburn: infiniburn(vanilla_dir),
             humid_biomes: humid_biomes(vanilla_dir),
             humid: Vec::new(),
+            biome_climates: biome_climates(vanilla_dir),
+            climates: Vec::new(),
             items,
             sounds: Sounds::new(&doc).ok_or_else(|| bad("no sounds"))?,
             air,
@@ -212,6 +220,18 @@ fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {
             .map(|(name, v)| (name.clone(), (odds(&v[0]), odds(&v[1]))))
             .collect(),
     )
+}
+
+fn biome_climates(vanilla_dir: &Path) -> BTreeMap<String, Climate> {
+    json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
+        .filter_map(|(id, doc)| {
+            let climate = Climate {
+                temperature: BiomeTemperature::from_json(&doc).ok()?,
+                has_precipitation: doc["has_precipitation"] == true,
+            };
+            Some((id, climate))
+        })
+        .collect()
 }
 
 fn humid_biomes(vanilla_dir: &Path) -> BTreeSet<String> {

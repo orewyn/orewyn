@@ -44,6 +44,7 @@ pub use chunks::ChunkFormat;
 pub use client::{QueryAnswer, TestClient};
 pub use codec::check_frame;
 pub use combat::Fought;
+pub use commands::Sky;
 pub use configuration::{Configured, Hello};
 pub use dialog::ShownDialog;
 pub use effects::Effected;

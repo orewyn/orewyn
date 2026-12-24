@@ -159,6 +159,17 @@ pub trait BlockBehaviour: Send + Sync {
         false
     }
 
+    /// Whether rain falls on the block at a position.
+    fn rains_at(&self, _view: &dyn BlockView, _pos: Pos) -> bool {
+        false
+    }
+
+    /// One weather tick of a column, at the first block above everything that
+    /// blocks motion or holds a fluid: ice, snow and what rain fills.
+    fn weather_tick(&self, _view: &dyn BlockView, _top: Pos, _random: &mut TickRandom) -> Reaction {
+        Reaction::default()
+    }
+
     /// A random tick picked the block at `pos`, whose state ticks randomly.
     fn random_tick(
         &self,

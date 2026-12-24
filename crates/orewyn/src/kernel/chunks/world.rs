@@ -103,6 +103,8 @@ pub struct WorldChunks {
     pub(super) template: Option<Arc<Template>>,
     /// The sky darkening by the time of day; `ponytail:` always day, until growth sets it.
     pub(super) sky_darken: u8,
+    /// The rain and thunder of the world, clear where its dimension has none.
+    pub(super) weather: orewyn_shared::world::weather::WeatherLevels,
     /// The game rules that the behaviours of blocks read.
     pub(super) rules: GameRules,
     /// Scheduled and random ticks.
@@ -162,6 +164,7 @@ impl WorldChunks {
             relight: BTreeSet::new(),
             template: None,
             sky_darken: 0,
+            weather: orewyn_shared::world::weather::WeatherLevels::default(),
             rules: GameRules::default(),
             ticks: WorldTicks::default(),
             links: crate::kernel::portals::Links::default(),

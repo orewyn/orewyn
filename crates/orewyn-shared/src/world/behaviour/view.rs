@@ -18,6 +18,17 @@ pub trait BlockView {
         0
     }
 
+    /// Whether it rains or snows in the world.
+    fn raining(&self) -> bool {
+        false
+    }
+
+    /// The height of the first block above everything that blocks motion or holds a
+    /// fluid in a column, or `None` outside the loaded world.
+    fn motion_surface(&self, _x: i32, _z: i32) -> Option<i32> {
+        None
+    }
+
     /// The biome ID at a position, or `None` outside the loaded world.
     fn biome(&self, _pos: Pos) -> Option<u32> {
         None

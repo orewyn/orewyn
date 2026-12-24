@@ -133,5 +133,5 @@ pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
-pub use world::{PlayerCommand, WorldInfo};
+pub use world::{PlayerCommand, WeatherShown, WorldInfo};
 pub use world_set::WorldSet;

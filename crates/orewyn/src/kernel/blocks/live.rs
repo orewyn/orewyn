@@ -78,6 +78,14 @@ impl BlockView for Editor<'_> {
         self.chunks.sky_darken()
     }
 
+    fn raining(&self) -> bool {
+        self.chunks.raining()
+    }
+
+    fn motion_surface(&self, x: i32, z: i32) -> Option<i32> {
+        self.chunks.motion_surface(x, z)
+    }
+
     fn dimension_type(&self) -> &str {
         self.chunks.dimension_type()
     }
