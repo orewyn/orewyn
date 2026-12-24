@@ -102,6 +102,8 @@ pub struct WorldChunks {
     pub(super) links: crate::kernel::portals::Links,
     /// The blocks in the air.
     pub(crate) falls: Fallers,
+    /// The loaded chunks with placed entities.
+    pub(super) placed: BTreeSet<ChunkPos>,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
@@ -145,6 +147,7 @@ impl WorldChunks {
             ticks: WorldTicks::default(),
             links: crate::kernel::portals::Links::default(),
             falls: Fallers::default(),
+            placed: BTreeSet::new(),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),
@@ -221,6 +224,7 @@ impl WorldChunks {
             self.ready.insert(pos);
             self.open_ticks(pos);
             self.open_falls(pos);
+            self.open_placed(pos);
             self.open_circuits(pos);
         }
     }

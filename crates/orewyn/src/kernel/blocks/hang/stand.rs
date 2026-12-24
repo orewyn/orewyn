@@ -1,0 +1,84 @@
+//! Where an armour stand goes.
+
+use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::{PlacedBody, SavedPlaced};
+
+use super::{Planned, geometry, sound, uuid};
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::{Face, SoundCategory, UseOnBlock};
+
+/// The height of a stand.
+const HEIGHT: f64 = 1.975;
+
+impl State {
+    /// `ponytail:` the stand is put on the floor of its block and stays there: it does not
+    /// rest on a slab or fall, and loose items do not keep it out. Upgrade path: physics for
+    /// stands (milestone 0.3.1).
+    pub(super) fn plan_stand(
+        &self,
+        player: EntityId,
+        used: &UseOnBlock,
+        random: &mut TickRandom,
+    ) -> Result<Option<Planned>, String> {
+        if used.face == Face::Down {
+            return Err("an armour stand does not hang from a ceiling".to_owned());
+        }
+        let world = self.members.get(&player).ok_or("the player is nowhere")?;
+        let chunks = self.chunks.get(world).ok_or("this world has no blocks")?;
+        let replaceable = chunks
+            .state(used.block)
+            .and_then(|s| chunks.traits(s))
+            .is_some_and(|t| t.replaceable);
+        let target = if replaceable {
+            used.block
+        } else {
+            geometry::step(used.block, used.face as u8, 1)
+        };
+        let [x, y, z] = target;
+        let cells = [target, [x, y + 1, z]];
+        let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+        let open = cells
+            .iter()
+            .all(|&c| geometry::free(chunks, c) && !self.parts.inside(&self.members, world, c));
+        if !open || occupied(chunks, at, cells) {
+            return Ok(None);
+        }
+        let yaw = self
+            .parts
+            .positions
+            .get(&player)
+            .ok_or("the player is nowhere")?
+            .yaw;
+        // Towards the player, to the nearest eighth of a turn.
+        let turned = yaw.rem_euclid(360.0) - 180.0;
+        let yaw = ((turned + 22.5) / 45.0).floor() * 45.0;
+        let entity = SavedPlaced {
+            uuid: uuid(random),
+            position: at,
+            rotation: [yaw, 0.0],
+            body: PlacedBody::Stand(Box::default()),
+            nbt: Vec::new(),
+        };
+        let mut sound = sound("armor_stand", SoundCategory::Block, random);
+        (sound.volume, sound.pitch) = (0.75, 0.8);
+        Ok(Some(Planned {
+            entity,
+            sound,
+            from: at,
+        }))
+    }
+}
+
+/// Whether a stand, or a frame on the floor or the ceiling, is in the way.
+fn occupied(chunks: &WorldChunks, [x, y, z]: [f64; 3], cells: [Pos; 2]) -> bool {
+    chunks.placed_near(cells[0]).iter().any(|p| {
+        if let Some((block, face)) = p.hangs() {
+            return face < 2 && cells.contains(&block);
+        }
+        let [px, py, pz] = p.position;
+        (px - x).abs() < 0.5 && (pz - z).abs() < 0.5 && (py - y).abs() < HEIGHT
+    })
+}

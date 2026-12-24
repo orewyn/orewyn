@@ -18,6 +18,7 @@ mod heights;
 mod held;
 mod jobs;
 mod load;
+mod placed;
 mod plan;
 mod points;
 mod portals;

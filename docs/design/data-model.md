@@ -37,6 +37,10 @@ Both are in `orewyn::kernel` and run in every tick, after the changes of the tic
 - The update of an entity is one value that every watcher gets; the edge builds its packets once.
 - The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR i0188](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
 
+## Placed entities
+
+Armour stands, item frames, glow item frames and paintings are not entities of the store. They are chunk data, like block entities, in `Chunk::placed`: typed fields and the original NBT, which is written back verbatim. They load, unload, are saved and are copied with their chunk, and tracking gives each a client-visible ID while the chunk is loaded ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). Plugins do not see them.
+
 ## Determinism
 
 The same inputs give the same world. Tier 1 parity and deterministic replay need this.
