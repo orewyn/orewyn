@@ -12,6 +12,8 @@
     {"do": "use", "item": "minecraft:hopper", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
     {"do": "use", "item": "minecraft:observer", "against": [3, -1, 0], "face": "up", "yaw": -90, "pitch": 0},
     {"do": "use", "item": "minecraft:observer", "against": [3, -1, 1], "face": "up", "yaw": 0, "pitch": 80},
+    {"do": "use", "item": "minecraft:piston", "against": [4, -1, 0], "face": "up", "yaw": -90, "pitch": 0},
+    {"do": "use", "item": "minecraft:sticky_piston", "against": [4, -1, 1], "face": "up", "yaw": 0, "pitch": 80},
     {"do": "use", "item": "minecraft:anvil", "against": [-1, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
     {"do": "use", "item": "minecraft:campfire", "against": [-2, -1, 0], "face": "up", "yaw": -90, "pitch": 30},
     {"do": "use", "item": "minecraft:campfire", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30}

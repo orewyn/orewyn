@@ -44,7 +44,7 @@ impl Redstone {
             return;
         }
         if h.state(pos) == state {
-            h.set_state(pos, self.table.with_power(state, target), Flags::Shapes);
+            h.set_state(pos, self.table.with_power(state, target), Flags::SHAPES);
         }
         for near in java_set_order(pos) {
             h.update_neighbors(near, i.block);
@@ -110,12 +110,18 @@ fn java_set_order(pos: BlockPos) -> [BlockPos; 7] {
     for (slot, dir) in set.iter_mut().skip(1).zip(Direction::ALL) {
         *slot = offset(pos, dir);
     }
-    set.sort_by_key(|p| {
+    sort_like_java(&mut set);
+    set
+}
+
+/// Sorts positions as a Java `HashSet` or `HashMap` of at most twelve `BlockPos` yields them,
+/// which were added in the order given.
+pub(crate) fn sort_like_java(positions: &mut [BlockPos]) {
+    positions.sort_by_key(|p| {
         let hash = p.z.wrapping_mul(31).wrapping_add(p.y);
         let hash = hash.wrapping_mul(31).wrapping_add(p.x).cast_unsigned();
         (hash ^ (hash >> 16)) & 15
     });
-    set
 }
 
 #[cfg(test)]

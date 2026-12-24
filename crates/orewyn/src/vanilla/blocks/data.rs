@@ -9,7 +9,7 @@ use crate::vanilla::blocks::sounds::Sounds;
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::{Shapes, state_shapes};
 use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag};
-use orewyn_shared::world::behaviour::Traits;
+use orewyn_shared::world::behaviour::{PushReaction, Pushing, Traits};
 use serde_json::Value;
 
 /// Why the data could not be read.
@@ -37,6 +37,8 @@ pub struct Data {
     pub(crate) blocks: Tags,
     pub(crate) fluids: Tags,
     rows: Vec<Row>,
+    /// How a piston meets each state.
+    pub(crate) pushing: Vec<Pushing>,
     /// The collision boxes, which fluids flow past.
     pub(crate) shapes: Shapes,
     /// Which fluids each state holds.
@@ -82,6 +84,17 @@ impl Data {
         if rows.len() != states.len() {
             return Err(bad("the state count differs from `blocks.json`"));
         }
+        let pushing = doc["states"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .zip(&rows)
+            .map(|(v, row)| Pushing {
+                reaction: PushReaction::parse(v[6].as_str().unwrap_or_default()),
+                fixed: row.0 < 0.0,
+                block_entity: v[7] == 1,
+            })
+            .collect();
         let items = doc["items"]
             .as_object()
             .ok_or_else(|| bad("no `items`"))?
@@ -114,6 +127,7 @@ impl Data {
             blocks,
             fluids: Tags::load(vanilla_dir, "fluid"),
             rows,
+            pushing,
             flammable: flammable(&doc).ok_or_else(|| bad("no `flammable`"))?,
             infiniburn: infiniburn(vanilla_dir),
             humid_biomes: humid_biomes(vanilla_dir),

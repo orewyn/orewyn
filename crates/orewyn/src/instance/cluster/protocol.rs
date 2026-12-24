@@ -7,6 +7,7 @@
 //! it is sent only on a link whose version has it, and [`VERSION`] goes up.
 
 mod identity;
+mod view;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,8 @@ use crate::net::link::Version;
 
 pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
+pub(crate) use view::ViewSource;
+pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
 pub const VERSION: Version = Version(1);
@@ -123,6 +126,8 @@ pub enum ToProxy {
     },
     /// The cookies to ask a client for at login.
     Cookies(Vec<String>),
+    /// The worlds and distances: first on a link, and again when they change.
+    World(GameView),
 }
 
 /// Bytes that are no message of this version.
