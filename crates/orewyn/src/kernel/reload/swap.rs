@@ -99,6 +99,7 @@ impl State {
         self.drop_npcs(id.as_str());
         self.tracking.tab.drop_plugin(id.as_str());
         self.drop_links(id.as_str());
+        self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());
         self.trap_totals.remove(id);
         tracing::info!(plugin = %id, "plugin removed by a reload");

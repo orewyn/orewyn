@@ -558,6 +558,18 @@ safe = ["world", "region"]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
 
 [[plugin]]
+id = "test:fakes"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[[plugin]]
 id = "test:items-stop"
 version = "0.5.0"
 kind = "extension"

@@ -230,6 +230,7 @@ impl State {
         self.advancements.remove(&entity);
         self.forget_waypoints(entity);
         self.links.forget(entity);
+        self.fakes.forget(entity);
         self.store.despawn(entity);
     }
 }

@@ -9,6 +9,7 @@ use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
 mod difficulty;
+mod operator_level;
 mod teleport;
 
 use super::kick;
@@ -20,7 +21,7 @@ use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
 use crate::edge::states::{
-    advancements, block_view, display, effects, particles, recipe_book, sounds, world,
+    advancements, display, effects, fakes, particles, recipe_book, sounds, world,
 };
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
@@ -99,6 +100,7 @@ impl Control {
     ) -> Result<(), EdgeError> {
         self.chunks.clear();
         if new_level {
+            self.chunks.fakes.clear();
             self.others.respawned();
         }
         if let Some(menu) = self.menu.forget() {
@@ -147,23 +149,11 @@ impl Control {
             display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
         }
         display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
+        self.chunks.fakes.clear();
         // The next instance sends only the links that its config has.
         self.clear_links(io).await?;
         let none = crate::model::Text::plain("");
         world::tab_list(io, &none, &none).await
-    }
-
-    async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
-        super::operator::tell(io, self.entity_id, self.operator_level).await
-    }
-
-    async fn set_operator_level(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        level: u8,
-    ) -> Result<(), EdgeError> {
-        self.operator_level = level;
-        self.tell_operator_level(io).await
     }
 
     /// Runs one command from the kernel. A kick ends the connection.
@@ -210,9 +200,11 @@ impl Control {
             | PlayerCommand::Chunks(_)
             | PlayerCommand::Forget(_)
             | PlayerCommand::ViewDistance(_)
-            | PlayerCommand::ChunkChanged(_)) => self.chunks.run(io, ctx, c).await,
-            PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
-            PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
+            | PlayerCommand::ChunkChanged(_)
+            | PlayerCommand::FakeBlocks(_)
+            | PlayerCommand::Blocks(_)
+            | PlayerCommand::BlockAck(_)) => self.chunks.run(io, ctx, c).await,
+            PlayerCommand::Crack { id, pos, stage } => fakes::crack(io, id, pos, stage).await,
             PlayerCommand::Effect(e) => effects::effect(io, e).await,
             PlayerCommand::Advancements(c) => advancements::run(io, &c).await,
             c @ (PlayerCommand::ActionBar(_)

@@ -1,6 +1,6 @@
 //! Showing a player things that are not chat (`host:display/write`):
 //! styled system messages, the action bar, titles, boss bars, particles,
-//! the tab list ([`TabEntry`]), and in [`board`] the sidebar and teams. Each call applies
+//! the tab list ([`TabEntry`]), blocks that are not there, and in [`board`] the sidebar and teams. Each call applies
 //! after this tick's calls.
 //!
 //! ```
@@ -15,12 +15,14 @@
 //! ```
 
 pub mod board;
+mod fakes;
 mod links;
 mod particles;
 mod sound;
 mod tab;
 
 pub use board::Team;
+pub use fakes::{DyeColor, SignSide};
 pub use sound::{Sound, SoundCategory};
 pub use tab::TabEntry;
 

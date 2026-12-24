@@ -48,6 +48,11 @@ pub const INFO: ContractInfo = ContractInfo {
         ("clear-server-links", true),
         ("server-links-for-everyone", false),
         ("clear-server-links-for-everyone", false),
+        ("fake-blocks", true),
+        ("fake-sign", true),
+        ("clear-fake-blocks", true),
+        ("clear-all-fake-blocks", true),
+        ("block-crack", true),
     ],
 };
 
@@ -279,6 +284,42 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn clear_server_links_for_everyone(&self) -> Result<(), ContractError>;
+    /// `fake-blocks`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn fake_blocks(&self, player: Handle, blocks: Vec<u8>) -> Result<(), ContractError>;
+    /// `fake-sign`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn fake_sign(
+        &self,
+        player: Handle,
+        at: Vec<u8>,
+        front: Vec<u8>,
+        back: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `clear-fake-blocks`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_fake_blocks(&self, player: Handle, positions: Vec<u8>) -> Result<(), ContractError>;
+    /// `clear-all-fake-blocks`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_all_fake_blocks(&self, player: Handle) -> Result<(), ContractError>;
+    /// `block-crack`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn block_crack(&self, player: Handle, at: Vec<u8>, stage: u8) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -510,6 +551,42 @@ impl DisplayWrite for Guard {
     fn clear_server_links_for_everyone(&self) -> Result<(), ContractError> {
         self.inner.clear_server_links_for_everyone()
     }
+    fn fake_blocks(&self, player: Handle, blocks: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.fake_blocks(player, blocks)
+    }
+    fn fake_sign(
+        &self,
+        player: Handle,
+        at: Vec<u8>,
+        front: Vec<u8>,
+        back: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.fake_sign(player, at, front, back)
+    }
+    fn clear_fake_blocks(&self, player: Handle, positions: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_fake_blocks(player, positions)
+    }
+    fn clear_all_fake_blocks(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_all_fake_blocks(player)
+    }
+    fn block_crack(&self, player: Handle, at: Vec<u8>, stage: u8) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.block_crack(player, at, stage)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -733,6 +810,43 @@ impl DynContract for Adapter {
                 let mut a = Args::new("clear-server-links-for-everyone", args);
                 a.done()?;
                 self.0.clear_server_links_for_everyone().map(Value::from)
+            }
+            "fake-blocks" => {
+                let mut a = Args::new("fake-blocks", args);
+                let player = a.handle()?;
+                let blocks = a.bytes()?;
+                a.done()?;
+                self.0.fake_blocks(player, blocks).map(Value::from)
+            }
+            "fake-sign" => {
+                let mut a = Args::new("fake-sign", args);
+                let player = a.handle()?;
+                let at = a.bytes()?;
+                let front = a.bytes()?;
+                let back = a.bytes()?;
+                a.done()?;
+                self.0.fake_sign(player, at, front, back).map(Value::from)
+            }
+            "clear-fake-blocks" => {
+                let mut a = Args::new("clear-fake-blocks", args);
+                let player = a.handle()?;
+                let positions = a.bytes()?;
+                a.done()?;
+                self.0.clear_fake_blocks(player, positions).map(Value::from)
+            }
+            "clear-all-fake-blocks" => {
+                let mut a = Args::new("clear-all-fake-blocks", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_all_fake_blocks(player).map(Value::from)
+            }
+            "block-crack" => {
+                let mut a = Args::new("block-crack", args);
+                let player = a.handle()?;
+                let at = a.bytes()?;
+                let stage = a.u8()?;
+                a.done()?;
+                self.0.block_crack(player, at, stage).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -1013,6 +1127,47 @@ impl DisplayWrite for Proxy {
     }
     fn clear_server_links_for_everyone(&self) -> Result<(), ContractError> {
         from_value(self.0.call("clear-server-links-for-everyone", vec![])?)
+    }
+    fn fake_blocks(&self, player: Handle, blocks: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "fake-blocks",
+            vec![Value::from(player), Value::from(blocks)],
+        )?)
+    }
+    fn fake_sign(
+        &self,
+        player: Handle,
+        at: Vec<u8>,
+        front: Vec<u8>,
+        back: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "fake-sign",
+            vec![
+                Value::from(player),
+                Value::from(at),
+                Value::from(front),
+                Value::from(back),
+            ],
+        )?)
+    }
+    fn clear_fake_blocks(&self, player: Handle, positions: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "clear-fake-blocks",
+            vec![Value::from(player), Value::from(positions)],
+        )?)
+    }
+    fn clear_all_fake_blocks(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("clear-all-fake-blocks", vec![Value::from(player)])?,
+        )
+    }
+    fn block_crack(&self, player: Handle, at: Vec<u8>, stage: u8) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "block-crack",
+            vec![Value::from(player), Value::from(at), Value::from(stage)],
+        )?)
     }
 }
 

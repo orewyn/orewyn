@@ -107,6 +107,11 @@ Version 0.1.0; implemented by the host.
 - `clear-server-links(player: Handle) -> ()`
 - `server-links-for-everyone(links: String) -> ()`
 - `clear-server-links-for-everyone() -> ()`
+- `fake-blocks(player: Handle, blocks: Vec<u8>) -> ()`
+- `fake-sign(player: Handle, at: Vec<u8>, front: Vec<u8>, back: Vec<u8>) -> ()`
+- `clear-fake-blocks(player: Handle, positions: Vec<u8>) -> ()`
+- `clear-all-fake-blocks(player: Handle) -> ()`
+- `block-crack(player: Handle, at: Vec<u8>, stage: u8) -> ()`
 
 ## `host:entities/read`
 

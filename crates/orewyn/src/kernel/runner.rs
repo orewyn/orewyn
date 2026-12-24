@@ -180,6 +180,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         entities: crate::kernel::entities::Entities::default(),
         npcs: crate::kernel::npcs::Npcs::default(),
         links: crate::kernel::links::PluginLinks::default(),
+        fakes: crate::kernel::fakes::Fakes::default(),
         rank: declared::ranks(&parts.events_settings.rank),
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,

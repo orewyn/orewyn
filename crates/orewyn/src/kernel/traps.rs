@@ -9,16 +9,19 @@ impl State {
     /// Applies a change of the tab list, unless its plugin was turned off in the meantime:
     /// nothing would take it away again.
     pub(crate) fn apply_tab(&mut self, plugin: &str, change: TabChange) {
+        if self.plugin_is_on(plugin) {
+            self.tracking.tab.apply(plugin, change);
+        }
+    }
+
+    /// Whether a copy of the plugin still runs.
+    pub(crate) fn plugin_is_on(&self, plugin: &str) -> bool {
         let runs = |id: &PluginId| id.as_str() == plugin;
-        let slot = self.slots.iter().any(|s| s.on && runs(&s.manifest.id));
-        if slot
+        self.slots.iter().any(|s| s.on && runs(&s.manifest.id))
             || self
                 .world_plugins
                 .iter()
                 .any(|w| w.on && runs(&w.manifest.id))
-        {
-            self.tracking.tab.apply(plugin, change);
-        }
     }
 
     /// Counts traps over all copies of a plugin, and turns the plugin off
@@ -74,6 +77,7 @@ impl State {
             self.drop_npcs(gone.as_str());
             self.tracking.tab.drop_plugin(gone.as_str());
             self.drop_links(gone.as_str());
+            self.drop_fakes(gone.as_str());
             self.drop_entities_of(gone.as_str());
             self.worlds.drop_timers(|(p, _)| p == gone.as_str());
             let total = self.trap_totals.get(id).copied().unwrap_or(0);

@@ -23,7 +23,7 @@ use crate::edge::io::Io;
 /// Game event: the client may stop waiting for chunks around the player.
 const LEVEL_CHUNKS_LOAD_START: u8 = 13;
 
-fn setup(e: &impl ToString) -> EdgeError {
+pub(crate) fn setup(e: &impl ToString) -> EdgeError {
     EdgeError::Setup(e.to_string())
 }
 

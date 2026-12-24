@@ -11,6 +11,7 @@ mod action;
 mod advancement;
 mod body;
 mod chunk_bytes;
+mod chunk_change;
 mod client;
 mod client_info;
 mod combat;
@@ -23,6 +24,7 @@ mod earned;
 mod effect;
 mod entity;
 mod experience;
+mod fake;
 mod hash;
 mod http;
 mod instance_facts;
@@ -71,6 +73,7 @@ pub use advancement::{
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
 pub use body::{BodyChange, MAX_VELOCITY, SETTABLE, Settable, Vitals};
+pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
@@ -87,6 +90,7 @@ pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
 };
 pub use experience::{Experience, points_for_next_level};
+pub use fake::{Fake, FakeBlocks, FakeSign, SignSide};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
 pub use instance_facts::InstanceFacts;
@@ -128,5 +132,5 @@ pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
-pub use world::{ChunkChange, PlayerCommand, WorldInfo};
+pub use world::{PlayerCommand, WorldInfo};
 pub use world_set::WorldSet;

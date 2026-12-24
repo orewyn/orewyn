@@ -139,6 +139,8 @@ pub enum Op {
     },
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
+    /// A change of one player's fake blocks, from `host:display/write`.
+    Fake(super::FakeRequest),
     /// A change of the tab list, from `host:display/write`.
     Tab {
         /// The plugin that asked.

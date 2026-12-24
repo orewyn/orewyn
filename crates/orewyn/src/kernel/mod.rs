@@ -35,6 +35,7 @@ mod event_settings;
 pub mod events;
 mod explosion;
 mod export_ops;
+mod fakes;
 mod falling;
 pub mod grid;
 mod handles;
@@ -145,7 +146,7 @@ pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, EntityChange, EntityKey, EntityView, ExportRequest,
-    MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits, WorldRow,
-    Worlds, check_template_path,
+    FakeChange, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits,
+    WorldRow, Worlds, check_template_path,
 };
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
