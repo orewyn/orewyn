@@ -41,6 +41,8 @@ pub struct EdgeSettings {
     pub server_links: Vec<(String, String)>,
     /// What a player accepts before play, if anything.
     pub code_of_conduct: Option<crate::edge::CodeOfConduct>,
+    /// The resource pack a player is offered before play, if any.
+    pub resource_pack: Option<crate::edge::ResourcePack>,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
     /// The dimension type of each world by world ID. A world that is not listed is an overworld.

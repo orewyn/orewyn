@@ -4,7 +4,7 @@
 use orewyn_shared::world::behaviour::Effect;
 
 /// What one client hears or sees at a block.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct WorldEffect {
     /// The block.
     pub pos: [i32; 3],

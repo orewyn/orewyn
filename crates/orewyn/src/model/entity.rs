@@ -19,7 +19,7 @@ pub fn pack_degrees(degrees: f32) -> u8 {
 }
 
 /// A pose of an entity, as far as orewyn sets one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum Pose {
     /// Upright.
     #[default]
@@ -33,7 +33,7 @@ pub enum Pose {
 }
 
 /// One value of an entity's synchronised data.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum MetadataValue {
     /// A byte, such as a set of flags.
     Byte(i8),
@@ -53,7 +53,7 @@ pub enum MetadataValue {
 pub type Metadata = (u8, MetadataValue);
 
 /// What an entity is.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum EntityLook {
     /// A player; the edge knows its profile.
     Player(Stance),
@@ -71,7 +71,7 @@ pub enum EntityLook {
 }
 
 /// An entity that came into view.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct EntitySpawn {
     /// Its stable kernel ID.
     pub id: u64,
@@ -92,7 +92,7 @@ pub struct EntitySpawn {
 }
 
 /// How an entity moved: one packet in vanilla's protocol.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Moved {
     /// The full state (`entity_position_sync`).
     Sync {
@@ -126,7 +126,7 @@ pub enum Moved {
 }
 
 /// What changed about one entity in one tick.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct EntityUpdate {
     /// The entity.
     pub id: u64,

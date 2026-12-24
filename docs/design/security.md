@@ -39,7 +39,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
-- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The one exception is the time to accept the code of conduct, which has its own limit (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md)).
+- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
@@ -88,6 +88,17 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 
+### The link between a proxy and a game instance
+
+The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) answer the [six questions](#before-you-merge-a-change):
+
+- **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
+- **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
+- **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
+- **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic.
+- **review**: there is no key for this; a game instance listens on loopback by default.
+- **review**: a log line names a player's UUID at most, and a message is never logged.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):
@@ -130,6 +141,7 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game instance, and only to this machine until the admin says more; only a proxy with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
+| `metrics.enabled`, `metrics.bind` | `false`, `127.0.0.1` | The endpoint has no password: who can reach it reads the player count and the plugin IDs ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)) |
 | `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 

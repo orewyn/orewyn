@@ -32,7 +32,7 @@ pub use components::ComponentCodec;
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
-pub use join::CodeOfConduct;
+pub use join::{CodeOfConduct, ResourcePack};
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
 pub use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME};

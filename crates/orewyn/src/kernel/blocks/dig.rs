@@ -155,6 +155,8 @@ impl State {
         if let Some(world) = self.members.get(&player).cloned() {
             self.empty_container(&world, pos, creative);
         }
+        let held = self.inventories.players.get(&player).and_then(|i| i.held());
+        let sheared = held.is_some_and(|h| h.kind.name == "minecraft:shears");
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let chunks = self
             .chunks
@@ -165,6 +167,9 @@ impl State {
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);
+        if sheared {
+            editor.live(state, |live, level| live.sheared(level, pos));
+        }
         let before = editor.changed.cues.len();
         let broken_before = editor.changed.broken.len();
         editor.set(pos, left, true);

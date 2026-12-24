@@ -34,7 +34,7 @@ mod world_preset;
 mod world_providers;
 
 pub use crate::plugin::Report;
-pub use cluster::Proxy;
+pub use cluster::{Proxy, protocol};
 pub use crash::CrashReporter;
 pub use running::{Completer, Instance};
 pub use upgrade::{Upgraded, upgrade_world};

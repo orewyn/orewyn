@@ -52,7 +52,7 @@ pub const RESERVED: [&str; 34] = [
 ];
 
 /// What an argument accepts.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ArgKind {
     /// One word.
     Word,
@@ -90,7 +90,7 @@ pub enum ArgKind {
 }
 
 /// One step of a syntax.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Part {
     /// A fixed word.
     Literal(String),
@@ -107,7 +107,7 @@ pub enum Part {
 pub type Syntax = Vec<Part>;
 
 /// A command and every way to write it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CommandSpec {
     /// The name, without `/`.
     pub name: String,

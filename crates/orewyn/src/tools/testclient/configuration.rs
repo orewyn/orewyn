@@ -1,14 +1,17 @@
 //! The client side of the configuration state.
 
 use crate::protocol::generated::configuration::Clientbound;
+use crate::protocol::generated::configuration::clientbound::ResourcePackPush;
 use crate::protocol::generated::configuration::serverbound::{
     AcceptCodeOfConduct, ClientInformation, CustomPayload, FinishConfiguration, KeepAlive, Pong,
-    SelectKnownPacks,
+    ResourcePack, SelectKnownPacks,
 };
 use crate::protocol::generated::types::{
-    ChatVisibility, ClientOptions, HumanoidArm, KnownPack, ParticleStatus, ServerLink,
+    ChatVisibility, ClientOptions, HumanoidArm, KnownPack, ParticleStatus, ResourcePackAction,
+    ServerLink,
 };
 use crate::protocol::{BoundedString, Identifier, PrefixedVec, RestBytes, write_str};
+use uuid::Uuid;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -30,6 +33,8 @@ pub struct Configured {
     pub links: Vec<ServerLink>,
     /// The code of conduct the server asked to accept.
     pub code_of_conduct: Option<String>,
+    /// The resource pack the server offered.
+    pub resource_pack: Option<ResourcePackPush>,
     /// Keep-alives answered.
     pub keep_alives: usize,
 }
@@ -45,6 +50,9 @@ pub struct Hello {
     pub channels: Vec<String>,
     /// Whether the player accepts the code of conduct at once.
     pub accepts_code_of_conduct: bool,
+    /// What the client says about an offered resource pack, in order. With
+    /// none, it stays silent until [`TestClient::answer_resource_pack`].
+    pub resource_pack_answers: Vec<ResourcePackAction>,
 }
 
 impl Default for Hello {
@@ -55,6 +63,11 @@ impl Default for Hello {
             locale: "en_us".to_owned(),
             channels: Vec::new(),
             accepts_code_of_conduct: true,
+            resource_pack_answers: vec![
+                ResourcePackAction::Accepted,
+                ResourcePackAction::Downloaded,
+                ResourcePackAction::SuccessfullyLoaded,
+            ],
         }
     }
 }
@@ -87,6 +100,19 @@ impl TestClient {
     /// Fails if the connection fails.
     pub async fn accept_code_of_conduct(&mut self) -> Result<(), ClientError> {
         self.send_packet(&AcceptCodeOfConduct).await
+    }
+
+    /// Says what happened to the resource pack `id`.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the connection fails.
+    pub async fn answer_resource_pack(
+        &mut self,
+        id: Uuid,
+        action: ResourcePackAction,
+    ) -> Result<(), ClientError> {
+        self.send_packet(&ResourcePack { id, action }).await
     }
 
     /// Reads configuration packets into `seen` until play or a disconnect.
@@ -131,6 +157,12 @@ impl TestClient {
                     if self.hello.accepts_code_of_conduct {
                         self.accept_code_of_conduct().await?;
                     }
+                }
+                Clientbound::ResourcePackPush(p) => {
+                    for action in self.hello.resource_pack_answers.clone() {
+                        self.answer_resource_pack(p.id, action).await?;
+                    }
+                    seen.resource_pack = Some(p);
                 }
                 Clientbound::KeepAlive(k) => {
                     seen.keep_alives += 1;

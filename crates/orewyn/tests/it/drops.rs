@@ -4,7 +4,7 @@
 
 use crate::common;
 
-use common::building::{dig, item, joined, start, world};
+use common::building::{dig, item, joined, seen_until_ack, start, state, world};
 use common::inventory::Player;
 use common::worlds::seen;
 use orewyn::instance::Instance;
@@ -68,7 +68,8 @@ async fn a_loot_chest_that_nobody_opened_spills_its_loot_when_broken() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("setblock 2 63 0 chest{LootTable:\"minecraft:chests/simple_dungeon\"}");
-    ann.wait(300).await;
+    let chest = state("chest");
+    ann.until(|p| p.client.block_at(2, 63, 0) == chest).await;
     dig(
         &mut ann.client,
         PlayerActionKind::StartDestroyBlock,
@@ -76,7 +77,7 @@ async fn a_loot_chest_that_nobody_opened_spills_its_loot_when_broken() {
         1,
     )
     .await;
-    let got = seen(&mut ann.client, 600).await;
+    let got = seen_until_ack(&mut ann.client, 1).await;
     assert!(!stacks(&got).is_empty(), "{got:?}");
     instance.shutdown().await;
 }

@@ -30,6 +30,14 @@ impl TextComponent {
         ))
     }
 
+    /// Text that the client translates, such as `multiplayer.disconnect.kicked`.
+    #[must_use]
+    pub fn translated(key: &str) -> Self {
+        Self(Nbt::Compound(
+            NbtCompound::new().with("translate", Nbt::String(key.to_owned())),
+        ))
+    }
+
     /// Wraps NBT as a component.
     ///
     /// # Errors

@@ -11,7 +11,7 @@ pub const MAX_STYLES: usize = 64;
 const MAX_NAME: usize = 64;
 
 /// The options of a particle. Which name takes which is the edge's business.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum ParticleData {
     /// No options.
     None,
@@ -58,7 +58,7 @@ pub enum ParticleData {
 }
 
 /// One kind of particle of a batch.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ParticleStyle {
     /// A vanilla particle, without `minecraft:`.
     pub name: String,
@@ -69,7 +69,7 @@ pub struct ParticleStyle {
 }
 
 /// One particle.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ParticleDot {
     /// Which entry of the batch's styles.
     pub style: u8,
@@ -80,7 +80,7 @@ pub struct ParticleDot {
 }
 
 /// Many particles of a few kinds.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ParticleBatch {
     /// The kinds.
     pub styles: Vec<ParticleStyle>,
