@@ -11,7 +11,8 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use super::{identity, protocol::VERSION};
+use super::identity;
+use super::protocol::{VERSION, Voucher};
 use crate::config::{Cluster, Config};
 use crate::model::{EdgeLink, edge_channel};
 use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
@@ -127,7 +128,8 @@ async fn keep(
                 linked.send_modify(|linked| {
                     linked.insert(name.to_string());
                 });
-                let ended = forward::forward(sender, receiver, events).await;
+                let voucher = Voucher::new(identity.signer().clone(), name.clone());
+                let ended = forward::forward(sender, receiver, events, voucher).await;
                 set(None);
                 linked.send_modify(|linked| {
                     linked.remove(name.as_str());
