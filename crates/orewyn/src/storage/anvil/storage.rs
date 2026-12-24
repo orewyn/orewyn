@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::{Point, points_in};
-use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::provider::{OldChunk, WorldStorage};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
 use crate::storage::anvil::compression::Compression;
@@ -17,9 +17,10 @@ use crate::storage::anvil::lock::SessionLock;
 use crate::storage::anvil::read_only::writable;
 use crate::storage::anvil::region::ChunkData;
 use crate::storage::anvil::sidecar::Sidecars;
-use crate::storage::anvil::upgrade::{Source, Upgrade};
+use crate::storage::anvil::upgrade::Upgrade;
 use crate::storage::anvil::world::{Regions, WorldFolder};
 
+mod old;
 mod opening;
 mod upgrading;
 
@@ -100,28 +101,26 @@ impl WorldStorage for AnvilStorage {
         let open = self.world(world)?;
         let mut open = lock(&open);
         let mut out = Vec::with_capacity(chunks.len());
-        let Open {
-            folder,
-            regions,
-            sidecars,
-            codec,
-            seed,
-            lock,
-            ..
-        } = &mut *open;
-        let mut source = Source {
-            codec,
-            // A read-only world is not upgraded: an older chunk is an error.
-            upgrade: self.upgrade.as_ref().filter(|_| lock.is_some()),
-            folder,
-            regions,
-            sidecars,
-            seed: *seed,
-        };
+        let mut source = open.source(self.upgrade.as_ref());
         for pos in chunks {
             out.push(source.load(*pos).map_err(|e| e.to_string())?);
         }
         Ok(out)
+    }
+
+    // ponytail: every world with stored chunks may hold old ones, since a chunk that vanilla
+    // upgraded and saved looks current in all but its `blending_data`. Upgrade path: record
+    // at the first open whether any stored chunk has it.
+    fn may_hold_old_chunks(&self, world: &str) -> bool {
+        self.world(world)
+            .is_ok_and(|open| !lock(&open).regions.is_empty())
+    }
+
+    fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
+        let open = self.world(world)?;
+        let mut open = lock(&open);
+        open.old_chunk(self.upgrade.as_ref(), pos)
+            .map_err(|e| e.to_string())
     }
 
     fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {

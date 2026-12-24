@@ -30,7 +30,7 @@ spawn = [0.5, 100.0, 0.5]
   | `flat` | The settings of the `flat` preset, a table. |
   | `lighting` | A plugin ID that provides `orewyn:lighting/api`. Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
-  | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
+  | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept on entry, and a new player gets the `gamemode` key. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
@@ -136,7 +136,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. orewyn keeps every other entity as it is and does not run it yet. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
 ## Open a world of an older version
 
-Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
+Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. With the generator `vanilla:overworld`, new terrain next to the old chunks blends with them as in vanilla, so there are no cliffs or cut biomes where the two meet ([what differs](../adr/i0422-blending-with-old-chunks.md#consequences)). A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
 
 To upgrade every chunk ahead of time, stop the instance and run:
 

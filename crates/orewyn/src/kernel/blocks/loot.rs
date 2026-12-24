@@ -10,15 +10,21 @@ use crate::kernel::tick::State;
 
 impl State {
     /// Drops the loot of every block that broke in this tick without a player: it lost what
-    /// held it up, or a command destroyed it.
+    /// held it up, or a command destroyed it. Also lets the mobs that blocks spawn appear.
     pub(super) fn drop_broken(&mut self) {
         let mut broken = Vec::new();
+        let mut spawns = Vec::new();
         for (world, changed) in &mut self.blocks.changed {
+            let mobs = std::mem::take(&mut changed.spawns);
+            spawns.extend(mobs.into_iter().map(|m| (world.clone(), m)));
             let blocks = std::mem::take(&mut changed.broken);
             broken.extend(blocks.into_iter().map(|b| (world.clone(), b)));
         }
         for (world, (pos, state)) in broken {
             self.drop_block(&world, pos, state, None, None);
+        }
+        for (world, (kind, at, yaw)) in spawns {
+            self.spawn_from_egg(&world, kind, at, yaw);
         }
     }
 

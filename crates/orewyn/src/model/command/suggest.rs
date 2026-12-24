@@ -101,7 +101,7 @@ fn follow<'a>(roots: &'a [Node], typed: &[(usize, &str)]) -> Vec<&'a Node> {
 }
 
 /// Completes the last word of `line`, which may start with `/`. `players` are
-/// the names of the players online.
+/// the names of the players that the sender is told are online.
 #[must_use]
 pub fn suggest(specs: &[CommandSpec], players: &[String], line: &str) -> Suggestions {
     let body = line.strip_prefix('/').unwrap_or(line);

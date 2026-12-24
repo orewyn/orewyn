@@ -137,6 +137,8 @@ pub enum Op {
         /// The text.
         text: Text,
     },
+    /// A value to store on a chunk or a block, from `host:data/write`.
+    Data(super::DataWrite),
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
     /// A change of the tab list, from `host:display/write`.

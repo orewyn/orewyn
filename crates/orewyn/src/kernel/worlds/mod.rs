@@ -56,6 +56,7 @@ struct Queue {
     npcs: std::collections::BTreeSet<NpcKey>,
     /// The entities that each plugin has or asked for, with their types.
     entities: BTreeMap<EntityKey, String>,
+    data: plugin_data::Waiting,
     /// The sound calls of this tick: by plugin copy and player.
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
@@ -219,7 +220,9 @@ mod inventory;
 mod jobs;
 mod links;
 mod permissions;
+mod plugin_data;
 mod plugin_entities;
+pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 mod reads;
 mod settings;

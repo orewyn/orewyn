@@ -33,6 +33,7 @@ mod meal;
 pub mod neighbors;
 pub(crate) mod pistons;
 mod place;
+mod protect;
 pub(crate) use place::side;
 mod reach;
 pub(crate) mod react;

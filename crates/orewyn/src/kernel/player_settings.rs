@@ -54,17 +54,35 @@ impl Default for PlayerSettings {
 impl State {
     /// The game mode that the player's world gives it, when the world sets one.
     pub(crate) fn enter_game_mode(&mut self, entity: EntityId) {
-        let mode = self
-            .members
-            .get(&entity)
-            .and_then(|w| self.player_settings.game_modes.get(w))
-            .copied();
+        if let Some(mode) = self.world_game_mode(entity) {
+            self.give_game_mode(entity, mode);
+        }
+    }
+
+    /// The game mode of a join: what the player's world sets, else `gamemode`. It is
+    /// for a player who is new, and for every player with `force-gamemode`.
+    pub(crate) fn join_game_mode(&mut self, entity: EntityId, known: bool) {
+        let live = &self.commands.access.live().world;
+        if known && !live.force_game_mode() {
+            return;
+        }
+        let default = live.game_mode();
+        let mode = self.world_game_mode(entity).unwrap_or(default);
+        self.give_game_mode(entity, mode);
+    }
+
+    fn world_game_mode(&self, entity: EntityId) -> Option<GameMode> {
+        let world = self.members.get(&entity)?;
+        self.player_settings.game_modes.get(world).copied()
+    }
+
+    fn give_game_mode(&mut self, entity: EntityId, mode: GameMode) {
         let now = self.worlds.client_of(entity).map(|c| c.mode);
         // Who died in a hardcore world stays a spectator.
         if now == Some(GameMode::Spectator) && self.deaths.is_out(entity) {
             return;
         }
-        if let Some(mode) = mode.filter(|m| now != Some(*m)) {
+        if now != Some(mode) {
             self.apply_client(entity, crate::kernel::worlds::ClientOp::GameMode(mode));
         }
     }

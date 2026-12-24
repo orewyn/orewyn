@@ -1,7 +1,6 @@
 //! The methods of this build. One row of [`METHODS`] is one method: its
 //! parameter, result and handler. `rpc.discover` is made from the table.
 
-use std::pin::Pin;
 use std::time::Duration;
 
 use crate::model::{EdgeLink, ManagementCall, ManagementReply, SettingName};
@@ -10,6 +9,7 @@ use serde_json::Value;
 
 use super::Links;
 use super::lists::{self, Verb};
+use super::method::Method;
 use super::params;
 use super::schema::{
     INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, SYSTEM_MESSAGE, Schema,
@@ -25,38 +25,6 @@ const STATUS: &str = "minecraft:server/status";
 /// Not in the table: vanilla does not list it either.
 const DISCOVER: &str = "minecraft:rpc.discover";
 
-pub(super) type Reply<'a> = Pin<Box<dyn Future<Output = Result<Value, RpcError>> + Send + 'a>>;
-
-/// One method.
-pub(super) struct Method {
-    pub(super) name: &'static str,
-    pub(super) description: &'static str,
-    pub(super) param: Option<(&'static str, Schema)>,
-    pub(super) result: (&'static str, Schema),
-    handler: for<'a> fn(&'a Links, Option<Value>) -> Reply<'a>,
-}
-
-/// A row of the table: the name without `minecraft:`, the description, the
-/// parameter, the result and the handler, with the values of vanilla.
-macro_rules! methods {
-    ($(
-        $name:literal $description:literal
-        $param:expr => $result:literal $type:expr,
-        $handler:expr;
-    )+) => {
-        /// Every method that this build serves.
-        pub(super) const METHODS: &[Method] = &[$(
-            Method {
-                name: concat!("minecraft:", $name),
-                description: $description,
-                param: $param,
-                result: ($result, $type),
-                handler: $handler,
-            },
-        )+];
-    };
-}
-
 const PLAYERS: Schema = Schema::Array(&PLAYER);
 const OPERATORS: Schema = Schema::Array(&OPERATOR);
 const BANS: Schema = Schema::Array(&USER_BAN);
@@ -65,26 +33,6 @@ const INCOMING_IP_BANS: Schema = Schema::Array(&INCOMING_IP_BAN);
 const KICKS: Schema = Schema::Array(&KICK_PLAYER);
 const ADDRESSES: Schema = Schema::Array(&Schema::String);
 const RULES: Schema = Schema::Array(&TYPED_RULE);
-
-/// The handlers of a setting: read and set.
-macro_rules! get {
-    ($name:ident) => {
-        |links, _| Box::pin(settings::get(links, SettingName::$name))
-    };
-}
-
-macro_rules! set {
-    ($name:ident) => {
-        |links, param| Box::pin(settings::set(links, SettingName::$name, param))
-    };
-}
-
-/// The handler of one verb on one list.
-macro_rules! list {
-    ($list:ident, $verb:ident) => {
-        |links, param| Box::pin(lists::$list(&links.kernel, Verb::$verb, param))
-    };
-}
 
 methods! {
     "server/status" "Get server status"
@@ -145,6 +93,44 @@ methods! {
         None => "level" Schema::Int, get!(OperatorUserPermissionLevel);
     "serversettings/operator_user_permission_level/set" "Set default operator permission level"
         Some(("level", Schema::Int)) => "level" Schema::Int, set!(OperatorUserPermissionLevel);
+    "serversettings/pause_when_empty_seconds" "Get the number of seconds before the game is automatically paused when no players are online"
+        None => "seconds" Schema::Int, get!(PauseWhenEmptySeconds);
+    "serversettings/pause_when_empty_seconds/set" "Set the number of seconds before the game is automatically paused when no players are online"
+        Some(("seconds", Schema::Int)) => "seconds" Schema::Int, set!(PauseWhenEmptySeconds);
+    "serversettings/spawn_protection_radius" "Get the spawn protection radius in blocks (only operators can edit within this area)"
+        None => "radius" Schema::Int, get!(SpawnProtectionRadius);
+    "serversettings/spawn_protection_radius/set" "Set the spawn protection radius in blocks (only operators can edit within this area)"
+        Some(("radius", Schema::Int)) => "radius" Schema::Int, set!(SpawnProtectionRadius);
+    "serversettings/allow_flight" "Get whether flight is allowed for players in Survival mode"
+        None => "allowed" Schema::Bool, get!(AllowFlight);
+    "serversettings/allow_flight/set" "Allow or disallow flight for players in Survival mode"
+        Some(("allow", Schema::Bool)) => "allowed" Schema::Bool, set!(AllowFlight);
+    "serversettings/game_mode" "Get the server's default game mode"
+        None => "mode" Schema::GameMode, get!(GameMode);
+    "serversettings/game_mode/set" "Set the server's default game mode"
+        Some(("mode", Schema::GameMode)) => "mode" Schema::GameMode, set!(GameMode);
+    "serversettings/force_game_mode" "Get whether players are forced to use the server's default game mode"
+        None => "forced" Schema::Bool, get!(ForceGameMode);
+    "serversettings/force_game_mode/set" "Enable or disable forcing players to use the server's default game mode"
+        Some(("force", Schema::Bool)) => "forced" Schema::Bool, set!(ForceGameMode);
+    "serversettings/entity_broadcast_range" "Get the entity broadcast range as a percentage"
+        None => "percentage_points" Schema::Int, get!(EntityBroadcastRange);
+    "serversettings/entity_broadcast_range/set" "Set the entity broadcast range as a percentage"
+        Some(("percentage_points", Schema::Int)) => "percentage_points" Schema::Int, set!(EntityBroadcastRange);
+    "serversettings/simulation_distance" "Get the server's simulation distance in chunks"
+        None => "distance" Schema::Int, get!(SimulationDistance);
+    "serversettings/simulation_distance/set" "Set the server's simulation distance in chunks"
+        Some(("distance", Schema::Int)) => "distance" Schema::Int, set!(SimulationDistance);
+    "serversettings/autosave" "Get whether automatic world saving is enabled on the server"
+        None => "enabled" Schema::Bool, get!(Autosave);
+    "serversettings/autosave/set" "Enable or disable automatic world saving on the server"
+        Some(("enable", Schema::Bool)) => "enabled" Schema::Bool, set!(Autosave);
+    "serversettings/difficulty" "Get the current difficulty level of the server"
+        None => "difficulty" Schema::Difficulty,
+        |links, _| Box::pin(settings::difficulty(links));
+    "serversettings/difficulty/set" "Set the difficulty level of the server"
+        Some(("difficulty", Schema::Difficulty)) => "difficulty" Schema::Difficulty,
+        |links, param| Box::pin(settings::set_difficulty(links, param));
     "gamerules" "Get the available game rule keys and their current values"
         None => "gamerules" RULES,
         |links, _| Box::pin(rules::list(links));

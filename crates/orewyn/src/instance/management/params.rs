@@ -47,7 +47,7 @@ fn check(schema: Schema, value: &Value) -> Result<(), RpcError> {
     let (ok, what) = match schema {
         Schema::Bool => (value.is_boolean(), "a boolean"),
         Schema::Int => (value.is_i64(), "a number"),
-        Schema::String => (value.is_string(), "a string"),
+        Schema::String | Schema::Difficulty | Schema::GameMode => (value.is_string(), "a string"),
         Schema::Array(items) => match value.as_array() {
             Some(all) => return all.iter().try_for_each(|v| check(*items, v)),
             None => (false, "a json array"),

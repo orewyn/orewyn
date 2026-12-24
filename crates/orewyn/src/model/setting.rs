@@ -3,6 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::model::GameMode;
+
 /// Declares [`Setting`] and [`SettingName`] with the same variants.
 macro_rules! settings {
     ($($(#[$doc:meta])* $name:ident($type:ty),)+) => {
@@ -58,4 +60,20 @@ settings! {
     PlayerIdleTimeout(u32),
     /// The level that `op` gives.
     OperatorUserPermissionLevel(u32),
+    /// The seconds without a player after which the worlds stand still; 0 never.
+    PauseWhenEmptySeconds(u32),
+    /// The blocks around the spawn point that only operators change; 0 none.
+    SpawnProtectionRadius(u32),
+    /// Whether a player who floats may stay.
+    AllowFlight(bool),
+    /// The mode of a new player in a world that sets none.
+    GameMode(GameMode),
+    /// Whether each join gives the mode, and not only the first.
+    ForceGameMode(bool),
+    /// The tracking ranges of entities, in percent of vanilla's.
+    EntityBroadcastRange(u32),
+    /// The chunks around a player that tick.
+    SimulationDistance(u32),
+    /// Whether the worlds are saved between ticks.
+    Autosave(bool),
 }

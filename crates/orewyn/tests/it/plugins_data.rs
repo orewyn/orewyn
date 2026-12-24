@@ -1,0 +1,113 @@
+//! `host:data`: what plugins store on chunks, blocks and items is saved with its owner, and
+//! only its plugin changes it unless it is shared (ADR i0800).
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use std::path::Path;
+
+use common::building::providers;
+use common::inventory::Player;
+use common::plugins::{self, Dir};
+use common::worlds::join;
+use orewyn::instance::Instance;
+
+const ALL: &str = "bool int float text bytes list group";
+
+async fn start(world: &Path) -> (Instance, Player, Dir) {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_data")
+        .toggle("test:data", true)
+        .toggle("test:other", true);
+    let text = format!(
+        "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"survival\"\n\
+         generator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\nstorage = \"vanilla:anvil\"\n\
+         path = {:?}\n",
+        world.display()
+    );
+    let config = plugins::config(&dir, &text);
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .unwrap();
+    let (client, _) = join(&instance, "Ann").await;
+    let mut ann = Player::new(client);
+    ann.wait(500).await;
+    (instance, ann, dir)
+}
+
+/// Says a word to the plugins and returns what they answer, if anything.
+async fn say(ann: &mut Player, word: &str) -> String {
+    ann.client.say(word).await.unwrap();
+    let mut told = ann.wait(500).await;
+    told.retain(|m| !m.starts_with('<') && !m.starts_with("chat.type"));
+    told.join("\n")
+}
+
+fn stored(open: i64) -> String {
+    format!("chunk [{ALL}] block [{ALL}] open Some({open}) shared true")
+}
+
+#[tokio::test]
+async fn values_of_every_kind_stay_on_their_chunk_and_block_over_a_restart() {
+    let save = tempfile::tempdir().unwrap();
+    let world = save.path().join("world");
+    let (instance, mut ann, _dir) = start(&world).await;
+    assert_eq!(say(&mut ann, "set").await, "");
+    assert_eq!(say(&mut ann, "read").await, stored(1));
+    say(&mut ann, "store").await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let (instance, mut ann, _dir) = start(&world).await;
+    assert_eq!(say(&mut ann, "read").await, stored(1));
+    assert_eq!(say(&mut ann, "chest").await, "1xSome(7)");
+    drop(ann);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn another_plugin_changes_only_what_is_shared() {
+    let save = tempfile::tempdir().unwrap();
+    let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
+    say(&mut ann, "set").await;
+    let answer = say(&mut ann, "try").await;
+    let refused = |key| format!("`test:data/{key}` belongs to test:data, which does not share it");
+    assert_eq!(
+        answer,
+        format!(
+            "{} | {} | ok | Some(Text(\"Ann\"))",
+            refused("int"),
+            refused("open")
+        )
+    );
+    assert_eq!(say(&mut ann, "read").await, stored(2));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_block_that_changes_loses_its_values_and_limits_hold() {
+    let save = tempfile::tempdir().unwrap();
+    let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
+    say(&mut ann, "set").await;
+    assert_eq!(
+        say(&mut ann, "big").await,
+        "a chunk or a block holds at most 32768 bytes"
+    );
+    assert_eq!(say(&mut ann, "far").await, "the chunk is not loaded");
+    assert_eq!(say(&mut ann, "break").await, "");
+    assert_eq!(
+        say(&mut ann, "read").await,
+        format!("chunk [{ALL}] block [] open None shared false")
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn items_with_the_same_values_stack_and_others_do_not() {
+    let save = tempfile::tempdir().unwrap();
+    let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
+    say(&mut ann, "items").await;
+    assert_eq!(say(&mut ann, "pockets").await, "2xSome(1) 1xSome(2)");
+    instance.shutdown().await;
+}

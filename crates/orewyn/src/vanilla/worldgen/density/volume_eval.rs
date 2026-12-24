@@ -6,9 +6,10 @@ use std::collections::BTreeMap;
 use std::ptr;
 use std::rc::Rc;
 
+use super::blend;
 use super::graph::Graph;
 use super::misc::FindTop;
-use super::node::{Id, Node, NoiseRef};
+use super::node::{Blend, Id, Node, NoiseRef};
 use super::ops;
 use super::point::PointEval;
 use crate::vanilla::worldgen::noise::Noise;
@@ -110,6 +111,15 @@ impl<'g> VolumeEval<'g> {
             }
             Node::Gradient(g) => ops::each_point(volume, |x, y, z| g.sample(x, y, z)),
             Node::EndIslands(e) => ops::each_point(volume, |x, _, z| e.sample_value(x, z)),
+            Node::Blend(Blend::Alpha) => ops::each_point(volume, |x, _, z| blend::alpha(x, z)),
+            Node::Blend(Blend::Offset) => ops::each_point(volume, |x, _, z| blend::offset(x, z)),
+            Node::Blend(Blend::Density(input)) => {
+                let input = self.get(*input, volume);
+                let mut values = input.iter();
+                ops::each_point(volume, |x, y, z| {
+                    blend::density(x, y, z, values.next().copied().unwrap_or(0.0))
+                })
+            }
             Node::DistanceToPoint([px, py, pz], metric) => ops::each_point(volume, |x, y, z| {
                 metric.compute(java::i2f(px - x), java::i2f(py - y), java::i2f(pz - z))
             }),

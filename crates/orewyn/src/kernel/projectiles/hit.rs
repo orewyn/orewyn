@@ -8,6 +8,7 @@ use super::{Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::melee::Projectile;
+use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{MetadataValue, SoundCategory};
@@ -45,6 +46,11 @@ impl State {
                 shove: None,
             };
             self.projectile_hit(target, &thrown);
+        }
+        // A thrown thing does a cart no damage, but it wobbles.
+        let cart = target.and_then(|t| self.tracking.cart_number(&world, t.0));
+        if let Some(number) = cart.filter(|_| bumps) {
+            self.damage_cart(&world, number, Harm::hit(0.0, shot.owner));
         }
         match shot.kind {
             Thrown::Snowball => self.tracking.status(world.clone(), id, BURST),

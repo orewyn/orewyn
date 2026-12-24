@@ -1,0 +1,175 @@
+//! `test:data` and `test:other`: values that plugins store on chunks, blocks and items.
+#![no_std]
+extern crate alloc;
+
+use alloc::borrow::ToOwned;
+use alloc::collections::BTreeMap;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use orewyn::chunks::BlockPos;
+use orewyn::events::{PlayerChat, Reaction};
+use orewyn::prelude::*;
+
+const BLOCK: [i32; 3] = [0, 62, 0];
+const CHEST: BlockPos = BlockPos { x: 2, y: 63, z: 0 };
+const KEYS: [&str; 7] = ["bool", "int", "float", "text", "bytes", "list", "group"];
+
+/// One value of each kind, in the order of [`KEYS`].
+fn values() -> [DataValue; 7] {
+    let group = BTreeMap::from([("inner".to_owned(), DataValue::from(2))]);
+    [
+        true.into(),
+        (-5_000_000_000_i64).into(),
+        1.25.into(),
+        "Ann".into(),
+        vec![0_u8, 200].into(),
+        vec![DataValue::from(1), DataValue::from("two")].into(),
+        group.into(),
+    ]
+}
+
+/// Which of the values an owner holds unchanged.
+fn kept(get: impl Fn(&str) -> Option<DataValue>) -> String {
+    let found: Vec<&str> = KEYS
+        .iter()
+        .zip(values())
+        .filter(|(k, v)| get(&format!("test:data/{k}")).as_ref() == Some(v))
+        .map(|(k, _)| *k)
+        .collect();
+    found.join(" ")
+}
+
+fn said(result: Result<(), Error>) -> String {
+    result.map_or_else(|e| String::from(e.message()), |()| String::from("ok"))
+}
+
+fn gem(value: i64) -> Item {
+    Item::new("paper").with_data("test:data/int", value)
+}
+
+fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>, Error> {
+    let world = ctx.world("orewyn:world")?;
+    match word {
+        "set" => {
+            for (key, value) in KEYS.iter().zip(values()) {
+                let key = format!("test:data/{key}");
+                ctx.set_chunk_data(world, [0, 0], &key, value.clone())?;
+                ctx.set_block_data(world, BLOCK, &key, value)?;
+            }
+            ctx.share_block_data(world, BLOCK, "test:data/open", 1)?;
+        }
+        "read" => {
+            let chunk = ctx.chunk_data(world, [0, 0])?;
+            let block = ctx.block_data(world, BLOCK)?;
+            let open = block.get("test:data/open").and_then(|v| v.as_int());
+            return Ok(Some(format!(
+                "chunk [{}] block [{}] open {open:?} shared {}",
+                kept(|k| chunk.get(k)),
+                kept(|k| block.get(k)),
+                block.is_shared("test:data/open"),
+            )));
+        }
+        "big" => {
+            let big = "x".repeat(40_000);
+            return Ok(Some(said(ctx.set_block_data(
+                world,
+                BLOCK,
+                "test:data/big",
+                big,
+            ))));
+        }
+        "far" => {
+            return Ok(Some(said(ctx.set_chunk_data(
+                world,
+                [900, 900],
+                "test:data/int",
+                1,
+            ))));
+        }
+        "break" => {
+            let gold = ctx.block_state("minecraft:gold_block")?;
+            ctx.set_blocks(world, &[(BLOCK, gold)], false)?;
+        }
+        "items" => ctx.give_items(player, &[gem(1), gem(2), gem(1)])?,
+        "store" => {
+            let chest = ctx.block_state("minecraft:chest")?;
+            ctx.set_blocks(world, &[([CHEST.x, CHEST.y, CHEST.z], chest)], false)?;
+            ctx.set_container(world, CHEST, &[(0, Some(gem(7)))])?;
+        }
+        "pockets" => {
+            let slots = ctx.inventory(player)?;
+            return Ok(Some(listed(&slots)));
+        }
+        "chest" => {
+            let chest = ctx.container(world, CHEST)?;
+            return Ok(Some(listed(&chest.slots)));
+        }
+        _ => {}
+    }
+    Ok(None)
+}
+
+/// `count value` of each stack, by slot.
+fn listed(slots: &[(u8, Item)]) -> String {
+    let each: Vec<String> = slots
+        .iter()
+        .map(|(_, item)| {
+            let value = item.data("test:data/int").and_then(|v| v.as_int());
+            format!("{}x{value:?}", item.amount())
+        })
+        .collect();
+    each.join(" ")
+}
+
+#[orewyn::plugin(id = "test:data")]
+#[derive(Default)]
+struct Keeper;
+
+#[orewyn::handlers(id = "test:data")]
+impl Keeper {
+    #[orewyn::react("orewyn:player/chat")]
+    fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
+        let player = r.event.player;
+        let told = match run(ctx, player, &r.event.message) {
+            Ok(told) => told,
+            Err(e) => Some(String::from(e.message())),
+        };
+        if let Some(told) = told {
+            let _ = ctx.tell(player, &told);
+        }
+    }
+}
+
+#[orewyn::plugin(id = "test:other")]
+#[derive(Default)]
+struct Other;
+
+#[orewyn::handlers(id = "test:other")]
+impl Other {
+    #[orewyn::react("orewyn:player/chat")]
+    fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
+        if r.event.message != "try" {
+            return;
+        }
+        let player = r.event.player;
+        let told = match ctx.world("orewyn:world") {
+            Ok(world) => {
+                let own = said(ctx.set_block_data(world, BLOCK, "test:data/int", 0));
+                let drop = said(ctx.remove_block_data(world, BLOCK, "test:data/open"));
+                let open = said(ctx.set_block_data(world, BLOCK, "test:data/open", 2));
+                let seen = ctx
+                    .block_data(world, BLOCK)
+                    .ok()
+                    .and_then(|d| d.get("test:data/text"));
+                format!("{own} | {drop} | {open} | {seen:?}")
+            }
+            Err(e) => String::from(e.message()),
+        };
+        let _ = ctx.tell(player, &told);
+    }
+}
+
+orewyn::export!(Keeper, Other);

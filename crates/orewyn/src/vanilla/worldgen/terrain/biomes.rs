@@ -95,7 +95,7 @@ impl TerrainGenerator {
         if let Some(grid) = self.grids.0.borrow().get(&(cx, cz)) {
             return Arc::clone(grid);
         }
-        let grid = Arc::new(self.noise_biomes(cx, cz));
+        let grid = Arc::new(Grid::new(&self.blended_biomes((cx, cz))));
         let mut cache = self.grids.0.borrow_mut();
         if cache.len() >= GRIDS {
             cache.clear();
@@ -131,11 +131,11 @@ impl TerrainGenerator {
 
     /// `createResolverForChunk`: the noise biomes of a chunk, 4 by 4 quarts for each quart of the
     /// dimension's height, sampled over a volume as vanilla does, ordered by X, then Z, then Y.
-    pub(super) fn noise_biomes(&self, cx: i32, cz: i32) -> Grid {
+    pub(super) fn climate_biomes(&self, cx: i32, cz: i32) -> Vec<Arc<str>> {
         let extent = self.stem.dimension;
         let rows = java::index(extent.height / 4);
         let mut volume = Volume::new([4, rows, 4], [cx * 16, extent.min_y, cz * 16]);
         (volume.step_x, volume.step_y, volume.step_z) = (4, 4, 4);
-        Grid::new(&self.biomes.grid(&volume))
+        self.biomes.grid(&volume)
     }
 }

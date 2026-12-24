@@ -20,6 +20,7 @@ mod limits;
 mod log;
 mod management;
 mod network;
+pub(crate) mod play;
 mod plugin_values;
 mod plugins;
 mod preset;

@@ -78,6 +78,11 @@ impl Tracker {
         }
     }
 
+    /// Changes the range, from the next tick.
+    pub(crate) fn set_range_percent(&mut self, percent: u32) {
+        self.percent = percent;
+    }
+
     /// Runs one tick. `entities` are all entities of the region and
     /// `watchers` all its players, both in rising ID order; an ID that breaks
     /// the order is skipped. An entity that is not given any more is gone. A
