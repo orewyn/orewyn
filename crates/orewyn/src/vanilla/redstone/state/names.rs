@@ -44,6 +44,7 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "trapped_chest" => Kind::TrappedChest,
         "air" | "cave_air" | "void_air" => Kind::Air,
         _ if n.ends_with("copper_bulb") => Kind::CopperBulb,
+        _ if n.ends_with("_shelf") => Kind::Shelf,
         "rail" => Kind::Rail,
         "powered_rail" | "activator_rail" => Kind::PoweredRail,
         "detector_rail" => Kind::DetectorRail,
@@ -60,3 +61,39 @@ pub(super) fn kind_of(name: &str) -> Kind {
         _ => Kind::Other,
     }
 }
+
+/// The values of the `instrument` property of a note block, in the order of vanilla's
+/// `NoteBlockInstrument`, whose ordinal a host answers for a block.
+pub(crate) const INSTRUMENTS: [&str; 27] = [
+    "harp",
+    "basedrum",
+    "snare",
+    "hat",
+    "bass",
+    "flute",
+    "bell",
+    "guitar",
+    "chime",
+    "xylophone",
+    "iron_xylophone",
+    "cow_bell",
+    "didgeridoo",
+    "bit",
+    "banjo",
+    "pling",
+    "trumpet",
+    "trumpet_exposed",
+    "trumpet_oxidized",
+    "trumpet_weathered",
+    "zombie",
+    "skeleton",
+    "creeper",
+    "dragon",
+    "wither_skeleton",
+    "piglin",
+    "custom_head",
+];
+
+/// The first instrument of a mob head. A head sounds from on top of a note block, and lets it
+/// play although the block above is not air.
+pub(crate) const HEADS: u8 = 20;

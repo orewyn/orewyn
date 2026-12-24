@@ -21,7 +21,7 @@ impl State {
             return false;
         };
         let kind = self.container_at(world, pos).map(|c| c.0);
-        if kind.is_none_or(|k| k == Kind::Campfire) {
+        if kind.is_none_or(|k| !k.has_screen()) {
             return false;
         }
         if !self.raise_screen(player, ClientAction::ContainerOpen(pos)) {

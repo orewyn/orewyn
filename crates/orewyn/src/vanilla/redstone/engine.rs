@@ -69,6 +69,10 @@ impl Redstone {
                 self.table.with_bool(state, Prop::Locked, locked)
             }
             Kind::NoteBlock => self.with_instrument_at(h, pos, state),
+            Kind::Shelf => {
+                let powered = self.has_neighbor_signal(h, pos);
+                self.table.with_bool(state, Prop::Powered, powered)
+            }
             _ => state,
         }
     }
@@ -115,6 +119,7 @@ impl Redstone {
             }
             Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
             Kind::CopperBulb if !same_block => self.bulb_check(h, pos, state),
+            Kind::Shelf => self.shelf_placed(h, pos, state, old),
             _ => {}
         }
     }
@@ -147,6 +152,7 @@ impl Redstone {
             // A powered observer always waits for the tick that turns it off.
             Kind::Observer if i.powered => Self::notify_behind(h, pos, &i),
             Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => Self::rail_removed(h, pos, &i),
+            Kind::Shelf => self.shelf_unchain(h, pos, &i),
             _ => {}
         }
     }
@@ -174,6 +180,7 @@ impl Redstone {
             Kind::CopperBulb => self.bulb_check(h, pos, state),
             Kind::Dispenser => self.dispenser_check(h, pos, state),
             Kind::Crafter => self.crafter_check(h, pos, state),
+            Kind::Shelf => self.shelf_check(h, pos, state),
             _ => {}
         }
     }

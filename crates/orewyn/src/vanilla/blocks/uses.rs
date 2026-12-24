@@ -24,6 +24,9 @@ impl VanillaBlocks {
         if let done @ Used::Done { .. } = families::composter::use_block(&w, used, random) {
             return done;
         }
+        if let done @ Used::Done { .. } = families::pots::use_block(&w, used) {
+            return done;
+        }
         if let done @ Used::Done { .. } = families::cake::use_block(&w, used) {
             return done;
         }

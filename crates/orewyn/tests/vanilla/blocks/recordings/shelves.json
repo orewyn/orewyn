@@ -1,0 +1,33 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[-3,0,0,"minecraft:oak_shelf[facing=north,powered=false,side_chain=unconnected,waterlogged=false]"]],
+ [],
+ [[-3,0,1,"minecraft:comparator[facing=north,mode=compare,powered=true]"],[-3,0,2,"minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]"]],
+ [],
+ [[-3,0,2,"minecraft:redstone_wire[east=none,north=side,power=5,south=side,west=none]"]],
+ [],
+ [[-3,0,2,"minecraft:redstone_wire[east=none,north=side,power=4,south=side,west=none]"]],
+ [[-1,0,0,"minecraft:oak_shelf[facing=north,powered=false,side_chain=unconnected,waterlogged=false]"]],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=false,side_chain=unconnected,waterlogged=false]"]],
+ [[1,0,0,"minecraft:oak_shelf[facing=north,powered=false,side_chain=unconnected,waterlogged=false]"]],
+ [[2,0,0,"minecraft:oak_shelf[facing=north,powered=false,side_chain=unconnected,waterlogged=false]"]],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=true,side_chain=unconnected,waterlogged=false]"],[0,0,1,"minecraft:redstone_block"]],
+ [],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=true,side_chain=right,waterlogged=false]"],[1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=left,waterlogged=false]"],[1,0,1,"minecraft:redstone_block"]],
+ [],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=true,side_chain=center,waterlogged=false]"],[-1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=right,waterlogged=false]"],[-1,0,1,"minecraft:redstone_block"]],
+ [],
+ [[2,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=unconnected,waterlogged=false]"],[2,0,1,"minecraft:redstone_block"]],
+ [],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=false,side_chain=unconnected,waterlogged=false]"],[1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=unconnected,waterlogged=false]"],[-1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=unconnected,waterlogged=false]"],[0,0,1,"minecraft:air"]],
+ [],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=true,side_chain=center,waterlogged=false]"],[1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=left,waterlogged=false]"],[-1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=right,waterlogged=false]"],[0,0,1,"minecraft:redstone_block"]],
+ [],
+ [[0,0,0,"minecraft:spruce_shelf[facing=north,powered=true,side_chain=left,waterlogged=false]"],[1,0,0,"minecraft:air"]],
+ [],
+ [[1,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=right,waterlogged=false]"],[2,0,0,"minecraft:oak_shelf[facing=north,powered=true,side_chain=left,waterlogged=false]"]],
+ []
+]
+}

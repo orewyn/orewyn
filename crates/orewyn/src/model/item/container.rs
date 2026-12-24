@@ -95,6 +95,13 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         components: &str,
     ) -> Option<ItemStack>;
 
+    /// The slot of a chiseled bookshelf that a book last went into or out of, plus one; 0
+    /// before the first.
+    fn last_slot(&self, nbt: &[u8]) -> u8;
+
+    /// The four sherds and bricks of the block entity of a decorated pot, by item name.
+    fn sherds(&self, nbt: &[u8]) -> Vec<String>;
+
     /// The output that the block entity of a comparator stores; 0 without one.
     fn comparator_output(&self, nbt: &[u8]) -> u8;
 

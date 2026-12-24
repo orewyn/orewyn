@@ -17,6 +17,14 @@ impl Inventory {
         self.own.get(HOTBAR + usize::from(hotbar))?.as_ref()
     }
 
+    /// The stack that a hand holds.
+    pub(crate) fn in_hand(&self, hand: Hand, hotbar: u8) -> Option<&ItemStack> {
+        match hand {
+            Hand::Main => self.hotbar(hotbar),
+            Hand::Off => self.own.get(OFF_HAND)?.as_ref(),
+        }
+    }
+
     /// Costs the tool in a hotbar slot durability; it breaks when none is left.
     /// Returns the name of a tool that broke.
     pub(crate) fn wear(&mut self, hotbar: u8, cost: u32) -> Option<String> {

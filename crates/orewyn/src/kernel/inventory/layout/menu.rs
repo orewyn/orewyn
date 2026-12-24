@@ -32,7 +32,12 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Enchanting => (14, "Enchant"),
         Kind::Smithing => (22, "Upgrade Gear"),
         // No screen opens for a campfire.
-        Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
+        // Blocks without a screen never ask for one.
+        Kind::Campfire
+        | Kind::Furnace(CookingKind::Campfire)
+        | Kind::Pot
+        | Kind::Bookshelf
+        | Kind::Shelf => (2, "Campfire"),
     };
     (id, Text::plain(title))
 }
