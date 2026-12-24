@@ -35,6 +35,7 @@ mod operator;
 pub(crate) mod others;
 pub(crate) mod particles;
 pub(crate) mod play;
+mod screen_commands;
 mod sounds;
 pub(crate) mod status;
 mod time;
