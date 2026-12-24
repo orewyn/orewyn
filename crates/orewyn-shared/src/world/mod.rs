@@ -41,6 +41,7 @@ pub mod provider;
 mod registry;
 mod section;
 mod seed;
+pub mod sensors;
 mod status;
 pub mod structures;
 pub mod tag;

@@ -6,5 +6,6 @@ mod faults;
 mod images;
 mod paths;
 mod scenarios;
+mod sensors;
 mod structures;
 mod timing;

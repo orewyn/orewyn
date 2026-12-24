@@ -70,6 +70,9 @@ pub trait Handlers {
     /// Paths that this copy asked for were found.
     fn pathed(&mut self, _ctx: &mut Ctx, _reply: &crate::paths::Pathed) {}
 
+    /// What mobs see, which [`Ctx::sense`] asked for (`#[orewyn::sensed]`).
+    fn sensed(&mut self, _ctx: &mut Ctx, _reply: &crate::sensors::Sensing) {}
+
     /// A structure search of this copy ended.
     fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::structures::Located) {}
 

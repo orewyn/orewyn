@@ -58,6 +58,7 @@ mod rules;
 mod runner;
 mod save_health;
 mod saving;
+mod sensors;
 pub mod sim;
 mod slot;
 mod spectate;
@@ -84,6 +85,8 @@ pub const DATABASE_SENDER: &str = "host:database";
 pub const STRUCTURES_SENDER: &str = "host:structures";
 /// The sender of the answers of `host:paths`.
 pub const PATHS_SENDER: &str = "host:paths";
+/// The sender of the answers of `host:sensors`.
+pub const SENSORS_SENDER: &str = "host:sensors";
 
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";

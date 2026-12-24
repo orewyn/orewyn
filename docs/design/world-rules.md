@@ -43,7 +43,7 @@ Vanilla draws these from unseeded generators, so there is no seed to match. orew
 
 A square around a centre, with a size that can change over ticks. Each dimension has its own. While it moves, its edges are where they were a tick ago, as in vanilla. The warning distance and time are sent to the client, which draws the warning. [`/worldborder`](../guides/commands.md#world-border) asks and sets the border of the sender's world.
 
-A player cannot walk, glide or fly out of it: such a move is set back. One who is already outside, as after the border closed in, moves freely, and a spectator passes. Blocks outside cannot be broken, placed, used or poured into by players; commands and plugins are not limited. A Nether portal leads inside the destination's border.
+It hurts a survival or adventure player who is farther out than the safe zone (`damage buffer`): each tick the blocks beyond it times `damage amount`, rounded down and at least 1, as the damage type `outside_border`, unless a block suffocates the player in that tick. The invulnerability after a hit spaces the hits out. A player cannot walk, glide or fly out of it: such a move is set back. One who is already outside, as after the border closed in, moves freely, and a spectator passes. Blocks outside cannot be broken, placed, used or poured into by players; commands and plugins are not limited. A Nether portal leads inside the destination's border.
 
 The harm that the safe zone and the damage amount describe is kept and saved, and not applied yet.
 

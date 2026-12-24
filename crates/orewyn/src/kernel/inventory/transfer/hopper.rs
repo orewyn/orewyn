@@ -110,7 +110,7 @@ pub(super) fn tick<S: Store>(store: &mut S, pos: Pos) {
 }
 
 /// A hopper at `pos` that was empty got items. `from_hopper` says that a hopper gave them.
-fn received<S: Store + ?Sized>(store: &mut S, pos: Pos, from_hopper: bool) {
+pub(super) fn received<S: Store + ?Sized>(store: &mut S, pos: Pos, from_hopper: bool) {
     if let Some(chunks) = store.chunks() {
         let from = from_hopper.then(|| chunks.now());
         chunks.live.hoppers.received(pos, from);

@@ -51,6 +51,8 @@ pub(crate) struct LiveState {
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     pub(crate) hoppers: Hoppers,
+    /// The dispensers and droppers whose tick ran.
+    pub(crate) dispensing: Vec<Pos>,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
 }
@@ -195,6 +197,10 @@ impl BlockLevel for Editor<'_> {
 
     fn height(&self) -> (i32, i32) {
         self.chunks.layers()
+    }
+
+    fn dispense(&mut self, pos: Pos) {
+        self.chunks.live.dispensing.push(pos);
     }
 
     fn block_event(&mut self, pos: Pos, block: u32, id: u8, param: u8) {
