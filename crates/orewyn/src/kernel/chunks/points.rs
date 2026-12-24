@@ -1,14 +1,15 @@
-//! The points of interest around a position: those of the chunks in memory as their blocks
-//! are, and those of the others from storage.
+//! The index of points of interest ([ADR i0228](../../../../../docs/adr/i0228-one-index-of-points-of-interest.md)):
+//! the points of each chunk in memory are those of its blocks, with the claims that the chunk
+//! holds; those of the other chunks are read from storage.
 
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::poi::{PoiType, Point, points_in};
+use orewyn_shared::world::poi::{Occupancy, PoiType, Point, points_in};
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{BlockRegistry, ChunkPos};
+use orewyn_shared::world::{BlockPos, BlockRegistry, ChunkPos, Status};
 
-use super::world::WorldChunks;
+use super::world::{Entry, WorldChunks};
 
 /// A search of which the chunks in memory are done. [`Survey::finish`] reads the others, and
 /// may run on another thread.
@@ -24,8 +25,87 @@ pub(crate) struct Survey {
 }
 
 impl WorldChunks {
+    /// The points of the types `wanted` within `radius` blocks of `center` on x and z, at any
+    /// height (vanilla's `getInSquare`), in the chunks that are in memory. They come chunk by
+    /// chunk (z, then x), lowest first in each.
+    #[must_use]
+    pub fn points_within(
+        &self,
+        center: Pos,
+        radius: i32,
+        wanted: &[&'static PoiType],
+        occupancy: Occupancy,
+    ) -> Vec<Point> {
+        let Some(registry) = self.registry() else {
+            return Vec::new();
+        };
+        let mut found: Vec<Point> = Vec::new();
+        for pos in chunks_around(center, radius) {
+            found.extend(self.points_of(pos, registry).into_iter().flatten());
+        }
+        found.retain(|p| wanted.contains(&p.kind) && inside(p, center, radius));
+        found.retain(|p| occupancy.accepts(p));
+        found
+    }
+
+    /// Takes one ticket of the point at `pos`, at once. `false` if none is free, or there is
+    /// no point in a chunk at `full`.
+    pub fn claim_point(&mut self, pos: Pos) -> bool {
+        self.change_tickets(pos, 1)
+    }
+
+    /// Gives one ticket of the point at `pos` back. `false` if all are free, or there is no
+    /// point in a chunk at `full`.
+    pub fn release_point(&mut self, pos: Pos) -> bool {
+        self.change_tickets(pos, -1)
+    }
+
+    fn change_tickets(&mut self, [x, y, z]: Pos, by: i32) -> bool {
+        let at = ChunkPos::of_block(x, z);
+        let Some(registry) = self.registry_arc() else {
+            return false;
+        };
+        let point = self
+            .points_of(at, &registry)
+            .and_then(|points| points.iter().find(|p| p.pos == [x, y, z]).copied());
+        let Some(point) = point else {
+            return false;
+        };
+        let max = point.kind.max_tickets;
+        let taken = max - point.free_tickets + by;
+        if !(0..=max).contains(&taken) {
+            return false;
+        }
+        let Some(entry) = self.entries.get_mut(&at) else {
+            return false;
+        };
+        let Some(chunk) = entry.chunk.as_mut() else {
+            return false;
+        };
+        let claims = &mut Arc::make_mut(chunk).claims;
+        if taken == 0 {
+            claims.remove(&BlockPos { x, y, z });
+        } else {
+            claims.insert(BlockPos { x, y, z }, taken);
+        }
+        entry.points.take();
+        self.touch(at);
+        true
+    }
+
+    /// The indexed points of a chunk at `full`.
+    fn points_of(&self, pos: ChunkPos, registry: &BlockRegistry) -> Option<&[Point]> {
+        let entry: &Entry = self.entries.get(&pos)?;
+        let chunk = entry.chunk.as_ref().filter(|c| c.status == Status::Full)?;
+        Some(
+            entry
+                .points
+                .get_or_init(|| points_in(chunk, registry, |_| true)),
+        )
+    }
+
     /// Looks for the points of the types `wanted` within `radius` blocks of `center` on x and
-    /// z, at any height.
+    /// z, at any height, in the whole world.
     pub(crate) fn survey(
         &self,
         center: Pos,
@@ -33,16 +113,14 @@ impl WorldChunks {
         wanted: Vec<&'static PoiType>,
     ) -> Option<Survey> {
         let registry = self.registry_arc()?;
-        let [x, _, z] = center;
-        let (low, high) = (
-            ChunkPos::of_block(x.saturating_sub(radius), z.saturating_sub(radius)),
-            ChunkPos::of_block(x.saturating_add(radius), z.saturating_add(radius)),
-        );
         let mut found = Vec::new();
         let mut stored = Vec::new();
-        for pos in (low.z..=high.z).flat_map(|z| (low.x..=high.x).map(move |x| ChunkPos { x, z })) {
+        for pos in chunks_around(center, radius) {
             match self.entries.get(&pos).and_then(|e| e.chunk.as_ref()) {
-                Some(chunk) => found.extend(points_in(chunk, &registry, |k| wanted.contains(&k))),
+                Some(chunk) => match self.points_of(pos, &registry) {
+                    Some(points) => found.extend_from_slice(points),
+                    None => found.extend(points_in(chunk, &registry, |_| true)),
+                },
                 None => stored.push(pos),
             }
         }
@@ -59,6 +137,19 @@ impl WorldChunks {
     }
 }
 
+/// The chunks that the square of `radius` blocks around `center` touches, by z, then x.
+fn chunks_around([x, _, z]: Pos, radius: i32) -> impl Iterator<Item = ChunkPos> {
+    let low = ChunkPos::of_block(x.saturating_sub(radius), z.saturating_sub(radius));
+    let high = ChunkPos::of_block(x.saturating_add(radius), z.saturating_add(radius));
+    (low.z..=high.z).flat_map(move |z| (low.x..=high.x).map(move |x| ChunkPos { x, z }))
+}
+
+/// Whether a point is within `radius` blocks of `center` on both x and z.
+fn inside(point: &Point, [x, _, z]: Pos, radius: i32) -> bool {
+    let radius = radius.unsigned_abs();
+    point.pos[0].abs_diff(x) <= radius && point.pos[2].abs_diff(z) <= radius
+}
+
 impl Survey {
     /// Every point of the search.
     ///
@@ -73,7 +164,7 @@ impl Survey {
             registry,
             world,
             wanted,
-            center: [x, _, z],
+            center,
             radius,
         } = self;
         if let Some(storage) = storage.filter(|_| !stored.is_empty()) {
@@ -85,9 +176,7 @@ impl Survey {
                 found.extend(chunks.flat_map(|c| points_in(c, &registry, |_| true)));
             }
         }
-        found.retain(|p| wanted.contains(&p.kind));
-        found.retain(|p| p.pos[0].abs_diff(x) <= radius.unsigned_abs());
-        found.retain(|p| p.pos[2].abs_diff(z) <= radius.unsigned_abs());
+        found.retain(|p| wanted.contains(&p.kind) && inside(p, center, radius));
         Ok(found)
     }
 }
