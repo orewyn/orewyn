@@ -1,57 +1,14 @@
-//! Status effects and how a new one combines with an active one.
+//! The active effects of an entity and how a new one combines with one of them.
+
+use serde::{Deserialize, Serialize};
+
+use super::Effect;
 
 /// The duration of an effect that never ends.
 pub const INFINITE: i32 = -1;
 
-/// A status effect that a combat, food or movement rule reads. Effects that
-/// only change what a client sees carry no rule and are [`Effect::Cosmetic`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Effect {
-    /// Faster movement.
-    Speed,
-    /// Slower movement.
-    Slowness,
-    /// Faster attacks.
-    Haste,
-    /// Slower attacks.
-    MiningFatigue,
-    /// More attack damage.
-    Strength,
-    /// Heals at once, hurts the undead.
-    InstantHealth,
-    /// Hurts at once, heals the undead.
-    InstantDamage,
-    /// More safe fall distance.
-    JumpBoost,
-    /// Heals over time.
-    Regeneration,
-    /// Reduces damage.
-    Resistance,
-    /// Prevents fire damage.
-    FireResistance,
-    /// Adds exhaustion.
-    Hunger,
-    /// Less attack damage.
-    Weakness,
-    /// Damage over time that does not kill.
-    Poison,
-    /// Damage over time that kills.
-    Wither,
-    /// More maximum health.
-    HealthBoost,
-    /// Extra hit points that are lost first.
-    Absorption,
-    /// Feeds a player.
-    Saturation,
-    /// Stops critical hits and sprinting.
-    Blindness,
-    /// An effect with no server rule here, by its protocol ID.
-    // ponytail: levitation and slow falling move entities; vanilla:physics gives them names when it reads them.
-    Cosmetic(u16),
-}
-
 /// An active status effect.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EffectInstance {
     /// Which effect.
     pub effect: Effect,
@@ -59,6 +16,12 @@ pub struct EffectInstance {
     pub amplifier: u8,
     /// Ticks left, or [`INFINITE`].
     pub duration: i32,
+    /// From a beacon or conduit: fainter particles.
+    pub ambient: bool,
+    /// Whether it shows particles.
+    pub particles: bool,
+    /// Whether the client shows its icon.
+    pub icon: bool,
     /// A weaker, longer effect that returns when this one ends.
     pub hidden: Option<Box<EffectInstance>>,
 }
@@ -71,6 +34,9 @@ impl EffectInstance {
             effect,
             amplifier,
             duration,
+            ambient: false,
+            particles: true,
+            icon: true,
             hidden: None,
         }
     }
@@ -82,6 +48,18 @@ impl EffectInstance {
     /// Takes over a new instance of the same effect by vanilla's rules.
     /// Returns whether the visible effect changed.
     pub fn combine(&mut self, new: Self) -> bool {
+        let (ambient, particles, icon) = (new.ambient, new.particles, new.icon);
+        let mut changed = self.combine_strength(new);
+        if (!ambient && self.ambient) || changed {
+            changed |= self.ambient != ambient;
+            self.ambient = ambient;
+        }
+        changed |= (self.particles, self.icon) != (particles, icon);
+        (self.particles, self.icon) = (particles, icon);
+        changed
+    }
+
+    fn combine_strength(&mut self, new: Self) -> bool {
         if new.amplifier > self.amplifier {
             if new.shorter_than(self) {
                 let previous = self.hidden.take();
@@ -107,31 +85,11 @@ impl EffectInstance {
         }
         false
     }
-
-    /// Counts one tick down. Returns whether the effect goes on.
-    pub(super) fn tick_down(&mut self) -> bool {
-        self.count_down();
-        if self.duration == 0
-            && let Some(hidden) = self.hidden.take()
-        {
-            *self = *hidden;
-        }
-        self.duration == INFINITE || self.duration > 0
-    }
-
-    fn count_down(&mut self) {
-        if let Some(hidden) = &mut self.hidden {
-            hidden.count_down();
-        }
-        if self.duration > 0 {
-            self.duration -= 1;
-        }
-    }
 }
 
 /// The active effects of an entity, ordered by [`Effect`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Effects(pub(super) Vec<EffectInstance>);
+pub struct Effects(pub(crate) Vec<EffectInstance>);
 
 impl Effects {
     /// Adds an effect or combines it with the active one.

@@ -5,11 +5,12 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{Experience, SavedFood, SavedItems, WaypointIcon};
+use crate::model::{EffectInstance, Experience, SavedFood, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::storage::anvil::book::{read_book, write_book};
+use crate::storage::anvil::effects::{read_effects, write_effects};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
 use crate::storage::anvil::food::{read_food, write_food};
@@ -39,6 +40,10 @@ pub struct PlayerData {
     pub recipes: RecipeBook,
     /// How the player's waypoint is drawn.
     pub waypoint: WaypointIcon,
+    /// The active status effects.
+    pub effects: Vec<EffectInstance>,
+    /// The yellow hearts.
+    pub absorption: f32,
     /// The hunger of the player.
     pub food: SavedFood,
 }
@@ -74,6 +79,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         .is_some_and(|a| a.get("flying") == Some(&Nbt::Byte(1)));
     #[allow(clippy::cast_possible_truncation, reason = "read from an f32")]
     let rotation = [yaw as f32, pitch as f32];
+    let (effects, absorption) = read_effects(root);
     Some(PlayerData {
         dimension: root.get("Dimension")?.as_str()?.to_owned(),
         position,
@@ -84,6 +90,8 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         experience: read_experience(root),
         recipes: read_book(root),
         waypoint: read_icon(root),
+        effects,
+        absorption,
         food: read_food(root),
     })
 }
@@ -217,6 +225,7 @@ impl WorldFolder {
         write_experience(&mut root, data.experience);
         write_book(&mut root, &data.recipes);
         write_icon(&mut root, &data.waypoint);
+        write_effects(&mut root, &data.effects, data.absorption);
         write_food(&mut root, data.food);
         write_gzip_nbt(&path, &root)
     }

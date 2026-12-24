@@ -21,7 +21,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -153,6 +155,18 @@ public final class MovementOracle {
         }
     }
 
+    /** A part with {@code effects} replaces the active ones: each name has its amplifier. */
+    private static void effects(LivingEntity entity, JsonObject part, boolean first) {
+        if (!first || !part.has("effects")) {
+            return;
+        }
+        entity.removeAllEffects();
+        for (var effect : part.getAsJsonObject("effects").entrySet()) {
+            var type = BuiltInRegistries.MOB_EFFECT.get(Identifier.parse(effect.getKey())).orElseThrow();
+            entity.addEffect(new MobEffectInstance(type, -1, effect.getValue().getAsInt()));
+        }
+    }
+
     private static float axis(Set<String> held, String plus, String minus) {
         return (held.contains(plus) ? 1.0F : 0.0F) - (held.contains(minus) ? 1.0F : 0.0F);
     }
@@ -197,6 +211,7 @@ public final class MovementOracle {
         public void press(JsonObject part, boolean first) {
             held = Set.of(part.get("hold").getAsString().split(" "));
             MovementOracle.turn(this, part, first);
+            MovementOracle.effects(this, part, first);
         }
 
         @Override
@@ -243,6 +258,7 @@ public final class MovementOracle {
             before = held;
             held = Set.of(part.get("hold").getAsString().split(" "));
             MovementOracle.turn(this, part, first);
+            MovementOracle.effects(this, part, first);
             if (held.contains("use") && !isUsingItem()) {
                 startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
             } else if (!held.contains("use") && isUsingItem()) {

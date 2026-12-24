@@ -47,6 +47,7 @@ impl State {
                 position = row.spawn.into();
             }
         }
+        let (effects, absorption) = self.saved_effects(entity);
         let saved = SavedPlayer {
             dimension,
             position,
@@ -58,6 +59,8 @@ impl State {
             experience: self.experience(entity),
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
+            effects,
+            absorption,
             food: self.saved_food(entity),
         };
         if let Err(e) = store.save(uuid, &saved) {
@@ -144,6 +147,7 @@ impl State {
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
+        self.restore_effects(entity, &saved.effects, saved.absorption);
         // A spectator is the mode a client starts in.
         if saved.mode != GameMode::Spectator {
             self.apply_client(entity, ClientOp::GameMode(saved.mode));

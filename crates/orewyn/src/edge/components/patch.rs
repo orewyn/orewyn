@@ -53,6 +53,11 @@ impl ComponentCodec {
         Self(Arc::new(Registries::new(registries)))
     }
 
+    /// The ID of an entry of one of those registries.
+    pub(crate) fn id(&self, registry: &str, entry: &str) -> Option<i32> {
+        self.0.id(registry, entry)
+    }
+
     /// The packet patch of a stored `components` compound.
     #[must_use]
     pub fn patch(&self, stored: &NbtCompound) -> ComponentPatch {
