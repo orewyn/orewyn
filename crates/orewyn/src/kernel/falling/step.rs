@@ -162,6 +162,10 @@ impl Editor<'_> {
         match landing {
             Landing::Fly if !gone => {}
             Landing::Fly | Landing::Break => self.chunks.falls.remove(id),
+            Landing::Shatter(event) => {
+                self.chunks.falls.remove(id);
+                self.shatter(fall.pos, fall.state, event);
+            }
             Landing::Place(blocks) => {
                 self.chunks.falls.remove(id);
                 for (pos, state) in blocks {

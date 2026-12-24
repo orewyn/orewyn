@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator can [move them](#move-players) between game instances, but the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, but the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -112,7 +112,7 @@ An operator of level 2 moves players to another game instance, by its name in `c
 /instance game-2 Alex
 ```
 
-The console of a game instance takes the second form too. The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. Cookies are not asked for again, and each instance keeps its own player data, so a player has another inventory on each.
+The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and each instance keeps its own player data, so a player has another inventory on each.
 
 ## The link
 

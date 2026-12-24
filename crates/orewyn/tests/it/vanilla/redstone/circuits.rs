@@ -13,10 +13,11 @@ use orewyn::vanilla::redstone::{Moving, offset};
 use orewyn_shared::world::BlockPos;
 use serde_json::Value;
 
+use super::actions::act;
 use super::rig::Rig;
 use common::{Facts, World, registry};
 
-fn pos(v: &Value) -> BlockPos {
+pub fn pos(v: &Value) -> BlockPos {
     let n = |i: usize| i32::try_from(v[i].as_i64().unwrap()).unwrap();
     BlockPos {
         x: n(0),
@@ -39,29 +40,6 @@ pub fn moving(block: Option<Moving>, describe: impl Fn(u32) -> String) -> Value 
         m.source
     )
     .into()
-}
-
-fn act(w: &mut impl Rig, action: &Value) {
-    let at = pos(&action["at"]);
-    match action["do"].as_str().unwrap() {
-        "set" => w.set(at, w.parse(action["state"].as_str().unwrap())),
-        "place" => w.place(at, w.parse(action["state"].as_str().unwrap())),
-        "break" => w.set(at, 0),
-        "use" => w.use_block(at),
-        "enter" => {
-            let count = action["count"].as_u64().unwrap_or(1);
-            w.entities(at, u32::try_from(count).unwrap());
-        }
-        "leave" => w.entities(at, 0),
-        "cart" => w.cart(at),
-        "shoot" => {
-            let three =
-                |key: &str| [0, 1, 2].map(|i| action[key][i].as_f64().expect("three numbers"));
-            let arrow = action["kind"].as_str().is_none_or(|k| k == "arrow");
-            w.shoot(arrow, three("from"), three("motion"));
-        }
-        other => panic!("unknown action {other}"),
-    }
 }
 
 /// The first difference from the recording, if any. `skip` names watches to leave out.
@@ -122,7 +100,12 @@ pub fn run(
                 continue;
             }
             let (kind, at) = item.as_object().unwrap().iter().next().unwrap();
-            let got = w.observe(kind, pos(at));
+            let got = match at.as_u64() {
+                Some(number) if kind == "cart_slots" => {
+                    w.cart_slots(usize::try_from(number).unwrap())
+                }
+                _ => w.observe(kind, pos(at)),
+            };
             if got != want[i] {
                 return Some(format!(
                     "tick {tick}, {item}: got {got}, vanilla {}",

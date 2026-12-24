@@ -17,8 +17,21 @@ impl State {
         food("cake").is_some_and(|f: &Food| f.edible(&hunger.food, creative))
     }
 
+    /// What a click gives besides the changed blocks: drops and a bite.
+    pub(super) fn hand_out(
+        &mut self,
+        player: EntityId,
+        spills: Vec<(Pos, String)>,
+        eats: Option<&str>,
+    ) {
+        self.spill(player, spills);
+        if let Some(food) = eats {
+            self.eat_from_block(player, food);
+        }
+    }
+
     /// Feeds the player one bite of a food that stands as a block.
-    pub(super) fn eat_from_block(&mut self, player: EntityId, name: &str) {
+    fn eat_from_block(&mut self, player: EntityId, name: &str) {
         let Some(eaten) = food(name) else {
             return;
         };
@@ -30,7 +43,7 @@ impl State {
     }
 
     /// Drops one of each item above its position, in the player's world.
-    pub(super) fn spill(&mut self, player: EntityId, spills: Vec<(Pos, String)>) {
+    fn spill(&mut self, player: EntityId, spills: Vec<(Pos, String)>) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };

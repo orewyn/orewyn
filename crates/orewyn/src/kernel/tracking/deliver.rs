@@ -172,7 +172,7 @@ impl State {
         if let Some(stance) = source.and_then(Source::stance) {
             return stance.metadata();
         }
-        if let Some(Source::Cart(_, metadata)) = source {
+        if let Some(Source::Cart(_, _, metadata)) = source {
             return metadata.clone();
         }
         self.entities.all.get(&id).map_or_else(Vec::new, |e| {

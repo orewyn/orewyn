@@ -18,6 +18,6 @@ The [proxy holds the client view](i0267-the-client-view-in-the-proxy.md) and lin
 ## Consequences
 
 - The client shows the loading screen during a switch. Chat stays, and so does the resource pack of the proxy; boss bars, titles and the tab list header are cleared.
-- The new instance gets no cookies: they are asked for at login only.
+- The new instance gets the cookies that its plugins list, asked for in play ([ADR i0719](i0719-plugins-move-players.md)).
 - Player data is each game instance's own until the cluster service keeps it ([#275](https://github.com/orewyn/orewyn/issues/275)).
-- A lost link still disconnects its players ([#279](https://github.com/orewyn/orewyn/issues/279)). A plugin cannot switch a player yet ([#719](https://github.com/orewyn/orewyn/issues/719)).
+- A lost link still disconnects its players ([#279](https://github.com/orewyn/orewyn/issues/279)). Plugins switch players too ([ADR i0719](i0719-plugins-move-players.md)).

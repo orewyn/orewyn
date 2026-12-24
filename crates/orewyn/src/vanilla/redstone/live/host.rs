@@ -2,11 +2,12 @@
 
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::{
-    BlockLevel, Effect, Moving, Pos, Pressing, Pushing, Side, TorchToggles, TouchBox,
+    BlockLevel, Effect, Moving, Pos, Pressing, Pushing, TorchToggles, TouchBox,
 };
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::RedstoneLive;
+use super::sides::side;
 use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Noise, Support};
 
 /// A level seen as the engine's host, for the length of one hook.
@@ -23,43 +24,6 @@ pub(super) fn side_of(pos: BlockPos) -> Pos {
 /// The level's position as the engine's.
 pub(super) fn block_pos([x, y, z]: Pos) -> BlockPos {
     BlockPos { x, y, z }
-}
-
-/// The engine's direction for a side.
-pub(super) fn direction(side: Side) -> Direction {
-    match side {
-        Side::Down => Direction::Down,
-        Side::Up => Direction::Up,
-        Side::North => Direction::North,
-        Side::South => Direction::South,
-        Side::West => Direction::West,
-        Side::East => Direction::East,
-    }
-}
-
-fn side(dir: Direction) -> Side {
-    match dir {
-        Direction::Down => Side::Down,
-        Direction::Up => Side::Up,
-        Direction::North => Side::North,
-        Direction::South => Side::South,
-        Direction::West => Side::West,
-        Direction::East => Side::East,
-    }
-}
-
-/// The horizontal direction that a player with `yaw` degrees looks in.
-pub(super) fn facing(yaw: f32) -> Direction {
-    let yaw = yaw.rem_euclid(360.0);
-    if (45.0..135.0).contains(&yaw) {
-        Direction::West
-    } else if (135.0..225.0).contains(&yaw) {
-        Direction::North
-    } else if (225.0..315.0).contains(&yaw) {
-        Direction::East
-    } else {
-        Direction::South
-    }
 }
 
 impl Host for LevelHost<'_> {
@@ -144,9 +108,14 @@ impl Host for LevelHost<'_> {
     }
 
     fn container_signal(&self, pos: BlockPos, _face: Direction) -> Option<u8> {
-        let state = Host::state(self, pos);
-        let level = || self.level.container_signal(side_of(pos));
-        self.live.analog(state).signal().or_else(level)
+        // The level knows what a container or the cart on a detector rail holds.
+        let level = self.level.container_signal(side_of(pos));
+        level.or_else(|| self.live.analog(Host::state(self, pos)).signal())
+    }
+
+    fn output_changed(&mut self, pos: BlockPos) {
+        let source = self.live.engine.block_of(Host::state(self, pos));
+        self.live.tell_comparators(self.level, pos, source);
     }
 
     // ponytail: no item frames yet. Upgrade path: the item frame entities of milestone 0.3.

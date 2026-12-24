@@ -85,6 +85,8 @@ pub struct ConfigFile {
     pub commands: crate::config::commands::CommandsFile,
     /// The level of the log and the files it is kept in.
     pub log: crate::config::log::LogFile,
+    /// Longest one tick may run before the process ends; 0 for no limit.
+    pub max_tick_time_ms: u64,
     /// Directory for crash reports.
     pub crash_report_dir: String,
     /// Accepting players from a proxy.
@@ -160,6 +162,7 @@ impl Default for ConfigFile {
             broadcast_rcon_to_ops: true,
             commands: crate::config::commands::CommandsFile::default(),
             log: crate::config::log::LogFile::default(),
+            max_tick_time_ms: 60_000,
             crash_report_dir: "crash-reports".to_owned(),
             forwarding: crate::config::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),

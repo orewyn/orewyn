@@ -87,6 +87,47 @@ impl State {
         }
     }
 
+    /// Vanilla's fire of an explosion: in a third of the places that it took and that have
+    /// something solid under them.
+    ///
+    /// A plugin that watches `orewyn:block/spread` decides each flame, so that what keeps fire
+    /// from spreading into a claim keeps this out too.
+    ///
+    /// `ponytail:` while a plugin watches `orewyn:block/explode` the blocks go a tick later, so
+    /// only what was air already burns. Upgrade path: light it as the blocks are taken.
+    pub(super) fn set_fire(&mut self, world: &str, from: Pos, positions: &[Pos]) {
+        let watched = self.watched_changes().watches(Cause::Spread);
+        for &pos in positions {
+            let Some(chunks) = self.chunks.get_mut(world) else {
+                return;
+            };
+            if chunks.blasts.next_int(3) != 0 {
+                continue;
+            }
+            let lit = chunks
+                .providers
+                .blocks
+                .iter()
+                .find_map(|b| b.explosion_fire(chunks, pos));
+            let (Some(fire), Some(was)) = (lit, chunks.state(pos)) else {
+                continue;
+            };
+            if watched {
+                let change = BlockChange {
+                    from,
+                    blocks: vec![(pos, fire)],
+                    was,
+                    cause: Cause::Spread,
+                    owner: None,
+                };
+                self.defer_change(world, change);
+            } else {
+                let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+                Editor::new(chunks, changed).change(pos, fire, Flags::ALL);
+            }
+        }
+    }
+
     /// Takes one block: its loot drops, or TNT is primed with a short fuse.
     pub(crate) fn blow_block(
         &mut self,

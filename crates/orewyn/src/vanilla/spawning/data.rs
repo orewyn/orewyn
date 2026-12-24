@@ -7,11 +7,12 @@ use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::biomes::{biome, tag};
-use super::category::Category;
+use super::Category;
+use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
 use super::kinds::Traits;
 use super::light::Light;
+use super::tags::{BIOME_TAGS, BLOCK_TAGS, MORE_BLOCK_TAGS};
 
 /// One mob type.
 #[derive(Debug)]
@@ -47,6 +48,8 @@ pub(super) const AIR: u8 = 8;
 pub(super) struct Entry {
     /// The index of the type.
     pub kind: usize,
+    /// The plugin rule it comes from, by its index in the cycle's rules.
+    pub rule: Option<usize>,
     pub weight: u32,
     pub count: (u32, u32),
 }
@@ -70,6 +73,10 @@ pub(super) struct Data {
     pub block_tags: BTreeMap<&'static str, BTreeSet<String>>,
     /// The biome tags that the rules name, as biome IDs.
     pub biome_tags: BTreeMap<&'static str, BTreeSet<u32>>,
+    /// Every biome tag, as biome IDs, for the rules of plugins.
+    pub all_biome_tags: BTreeMap<String, BTreeSet<u32>>,
+    /// The biome names, by biome ID.
+    pub biome_names: Vec<String>,
     pub light: Light,
 }
 
@@ -95,33 +102,6 @@ struct RawBlock {
     inside: String,
     flags: u8,
 }
-
-const BLOCK_TAGS: [&str; 11] = [
-    "animals_spawnable_on",
-    "armadillo_spawnable_on",
-    "axolotls_spawnable_on",
-    "bats_spawnable_on",
-    "camels_spawnable_on",
-    "foxes_spawnable_on",
-    "frogs_spawnable_on",
-    "goats_spawnable_on",
-    "mooshrooms_spawnable_on",
-    "parrots_spawnable_on",
-    "rabbits_spawnable_on",
-];
-const MORE_BLOCK_TAGS: [&str; 3] = [
-    "wolves_spawnable_on",
-    "polar_bears_spawnable_on_alternate",
-    "sand",
-];
-const BIOME_TAGS: [&str; 6] = [
-    "reduce_water_ambient_spawns",
-    "polar_bears_spawn_on_alternate_blocks",
-    "allows_surface_slime_spawns",
-    "allows_tropical_fish_spawns_at_any_height",
-    "more_frequent_drowned_spawns",
-    "spawns_cold_variants_underground",
-];
 
 pub(super) fn read(path: &Path) -> Result<Value, SpawnDataError> {
     let bytes = std::fs::read(path).map_err(|source| SpawnDataError::Read {
@@ -183,6 +163,10 @@ impl Data {
                 Ok((t, members.iter().filter_map(|n| biomes.id(n)).collect()))
             })
             .collect::<Result<_, SpawnDataError>>()?;
+        let all_biome_tags = every_tag(&minecraft.join("tags/worldgen/biome"), &biome_names)?
+            .into_iter()
+            .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
+            .collect();
         let biomes = biome_names
             .iter()
             .map(|name| biome(&minecraft, name, &kinds))
@@ -195,6 +179,8 @@ impl Data {
             biomes,
             block_tags,
             biome_tags,
+            all_biome_tags,
+            biome_names,
         })
     }
 

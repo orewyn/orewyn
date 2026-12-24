@@ -79,4 +79,11 @@ interface manage {
   /// Sends the player to the instance at `host` and `port`, which must
   /// accept transfers (`allow-transfers`).
   transfer: func(player: player-handle, host: string, port: u32) -> result<_, string>;
+
+  /// Behind a proxy, moves the player to the game instance that the proxy's
+  /// `cluster.games` names `instance`, on the connection that the client has.
+  /// That instance gets the cookies that its plugins list. The proxy tells
+  /// the player when it cannot: there is no such instance, the player is on
+  /// it, or it refuses them.
+  send-to-instance: func(player: player-handle, instance: string) -> result<_, string>;
 }

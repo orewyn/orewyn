@@ -21,8 +21,8 @@ pub use effects::{
 };
 pub use fall::{Fall, Landing};
 pub use level::{
-    BlockLevel, Click, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction, Pushing,
-    TorchToggles, TouchBox,
+    BlockLevel, Click, DETECTOR, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction,
+    Pushing, TorchToggles, TouchBox,
 };
 pub use placement::{Placed, Placement};
 pub use side::Side;
@@ -191,6 +191,12 @@ pub trait BlockBehaviour: Send + Sync {
 
     /// The sounds of TNT that is primed and of an explosion, in that order.
     fn explosion_sounds(&self) -> Option<[Sound; 2]> {
+        None
+    }
+
+    /// The fire that an explosion may leave at `pos`: `None` where it is not air or nothing
+    /// solid is under it.
+    fn explosion_fire(&self, _view: &dyn BlockView, _pos: Pos) -> Option<u32> {
         None
     }
 

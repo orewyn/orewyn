@@ -96,7 +96,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform`. A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
+The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
 ## Client events
 
@@ -149,6 +149,30 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
 
+### Sleep and respawn points
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:player/sleep` | `PlayerSleep` | `player`, `bed` | yes |
+| `orewyn:player/wake` | `PlayerWake` | `player`, `bed`, `reason` (`WakeReason`) | only `Asked` |
+| `orewyn:player/respawn-point` | `PlayerRespawnPoint` | `player`, `block` | yes |
+
+`bed` is the head of the bed, `block` the bed's head or the respawn anchor. A `wake` for `Day`, `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
+
+```rust
+use orewyn::prelude::*;
+
+fn keep_in_bed(ev: &PlayerWake) -> Decisions<PlayerWake> {
+    match ev.reason {
+        WakeReason::Asked => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = keep_in_bed;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/wake"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+
 ### Fights
 
 | Event | Type | Fields | Cancel |
@@ -195,7 +219,9 @@ fn send(ctx: &mut Ctx, player: PlayerHandle, signed: &[u8]) -> Result<(), Error>
 # let _ = send;
 ```
 
-The client keeps a cookie through the transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
+Behind a [proxy](../clusters.md), `ctx.send_to_instance(player, "arena")` moves the player to the game instance of that name in `cluster.games`, on the connection that the client has: no reconnect and no `allow-transfers`. The call succeeds when the move is asked for. If the proxy cannot make it (no such instance, the player is on it, it refuses them, or their client does not answer for its cookies), it tells the player why and they stay.
+
+The client keeps a cookie through a move or a transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
 
 The plugin there lists the cookies it reads in its manifest, at most 8, and subscribes to the login event:
 
@@ -207,7 +233,7 @@ cookies = ["acme:ticket"]
 decide = { cancel = ["cancel"], reason = ["set"] }
 ```
 
-`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and every plugin that subscribes to the login event sees all of them.
+`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and at every move to it behind a proxy, and every plugin that subscribes to the login event sees all of them.
 
 **A cookie comes from the client, so it proves nothing by itself.** The player can read it, change it, or make one up, and can show an old one again. Sign what another instance must believe, with a key that both instances have and no client does (an HMAC over the player's UUID, the value and an expiry), and check the signature, the UUID and the expiry at login. Do not store a secret in a cookie.
 

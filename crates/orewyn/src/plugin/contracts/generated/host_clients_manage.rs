@@ -31,6 +31,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("send-payload", true),
         ("store-cookie", true),
         ("transfer", true),
+        ("send-to-instance", true),
     ],
 };
 
@@ -90,6 +91,12 @@ pub trait ClientsManage: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn transfer(&self, player: Handle, host: String, port: u32) -> Result<(), ContractError>;
+    /// `send-to-instance`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn send_to_instance(&self, player: Handle, instance: String) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -156,6 +163,12 @@ impl ClientsManage for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.transfer(player, host, port)
+    }
+    fn send_to_instance(&self, player: Handle, instance: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.send_to_instance(player, instance)
     }
 }
 
@@ -224,6 +237,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.transfer(player, host, port).map(Value::from)
             }
+            "send-to-instance" => {
+                let mut a = Args::new("send-to-instance", args);
+                let player = a.handle()?;
+                let instance = a.string()?;
+                a.done()?;
+                self.0.send_to_instance(player, instance).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -289,6 +309,12 @@ impl ClientsManage for Proxy {
         from_value(self.0.call(
             "transfer",
             vec![Value::from(player), Value::from(host), Value::from(port)],
+        )?)
+    }
+    fn send_to_instance(&self, player: Handle, instance: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "send-to-instance",
+            vec![Value::from(player), Value::from(instance)],
         )?)
     }
 }

@@ -1,11 +1,11 @@
 //! The tags and the spawn lists of the biomes.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::category::Category;
+use super::Category;
 use super::data::{Biome, Entry, Kind, read, strip, wrong};
 use super::error::SpawnDataError;
 use super::light::Provider;
@@ -40,6 +40,36 @@ pub(super) fn tag(
     Ok(members)
 }
 
+/// Every tag under `dir` by its name, such as `has_structure/igloo`.
+pub(super) fn every_tag(
+    dir: &Path,
+    known: &[String],
+) -> Result<BTreeMap<String, BTreeSet<String>>, SpawnDataError> {
+    let mut names = Vec::new();
+    let mut folders = vec![dir.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        let read_error = |source| SpawnDataError::Read {
+            path: folder.clone(),
+            source,
+        };
+        for entry in std::fs::read_dir(&folder).map_err(read_error)? {
+            let path = entry.map_err(read_error)?.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if let Ok(relative) = path.with_extension("").strip_prefix(dir) {
+                names.push(relative.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    names
+        .into_iter()
+        .map(|name| {
+            let members = tag(dir, &name, known)?;
+            Ok((name, members))
+        })
+        .collect()
+}
+
 /// The natural spawns of a biome: the attribute lies over an empty list.
 pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biome, SpawnDataError> {
     let path = minecraft
@@ -69,6 +99,7 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
                 let count = provider(&path, &e["count"])?;
                 Ok(Entry {
                     kind: index(&e["type"])?,
+                    rule: None,
                     weight: number(&path, &e["weight"])?,
                     count: count.bounds(),
                 })
