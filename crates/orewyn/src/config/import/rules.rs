@@ -1,0 +1,151 @@
+//! The properties that are one key of the config, and those that have none.
+
+use super::Draft;
+
+const ANY: std::ops::RangeInclusive<i64> = i64::MIN..=i64::MAX;
+const COUNT: std::ops::RangeInclusive<i64> = 0..=u32::MAX as i64;
+
+/// `true` or `false`, under the same or another name.
+const FLAGS: &[(&str, &[&str])] = &[
+    ("accepts-transfers", &["allow-transfers"]),
+    ("allow-flight", &["allow-flight"]),
+    ("broadcast-console-to-ops", &["broadcast-console-to-ops"]),
+    ("broadcast-rcon-to-ops", &["broadcast-rcon-to-ops"]),
+    ("enable-status", &["enable-status"]),
+    ("enforce-whitelist", &["enforce-whitelist"]),
+    ("force-gamemode", &["force-gamemode"]),
+    ("hide-online-players", &["hide-online-players"]),
+    ("log-ips", &["log", "player-addresses"]),
+    ("online-mode", &["online-mode"]),
+    ("white-list", &["white-list"]),
+];
+
+/// Numbers with the bounds that the config takes.
+const NUMBERS: &[(&str, &[&str], std::ops::RangeInclusive<i64>)] = &[
+    (
+        "entity-broadcast-range-percentage",
+        &["entity-broadcast-range-percentage"],
+        10..=1000,
+    ),
+    ("max-players", &["max-players"], COUNT),
+    ("op-permission-level", &["op-permission-level"], 0..=4),
+    ("player-idle-timeout", &["player-idle-timeout"], COUNT),
+    ("server-port", &["port"], 0..=65535),
+    (
+        "simulation-distance",
+        &["regions", "simulation-distance-chunks"],
+        2..=32,
+    ),
+    ("spawn-protection", &["spawn-protection"], COUNT),
+    ("view-distance", &["worlds", "view-distance"], 2..=32),
+];
+
+/// Why orewyn has no key for a property.
+const WITHOUT: &[(&str, &str)] = &[
+    (
+        "allowed-connection-ids",
+        "orewyn has no list of connection IDs",
+    ),
+    (
+        "chat-spam-threshold-seconds",
+        "`max-packets-per-second` is orewyn's flood limit",
+    ),
+    (
+        "command-spam-threshold-seconds",
+        "`max-packets-per-second` is orewyn's flood limit",
+    ),
+    (
+        "enable-jmx-monitoring",
+        "there is no Java; see the `[metrics]` table",
+    ),
+    (
+        "enable-legacy-status",
+        "pings of clients before 1.7 are not answered",
+    ),
+    (
+        "enforce-secure-profile",
+        "orewyn cannot require signed chat",
+    ),
+    ("function-permission-level", "orewyn does not run functions"),
+    ("initial-disabled-packs", "orewyn does not load data packs"),
+    ("initial-enabled-packs", "orewyn does not load data packs"),
+    (
+        "key-rotation-period-seconds",
+        "orewyn has no key rotation setting",
+    ),
+    (
+        "max-chained-neighbor-updates",
+        "orewyn has no limit on chained neighbour updates",
+    ),
+    ("max-world-size", "set the world border with `worldborder`"),
+    (
+        "prevent-proxy-connections",
+        "orewyn does not compare the address with Mojang's",
+    ),
+    (
+        "region-file-compression",
+        "chunks are written as orewyn's Anvil storage writes them",
+    ),
+    (
+        "status-contact-details",
+        "orewyn does not send contact details",
+    ),
+    ("sync-chunk-writes", "orewyn decides how it writes files"),
+    ("text-filtering-config", "orewyn has no text filter"),
+    ("text-filtering-version", "orewyn has no text filter"),
+    (
+        "use-native-transport",
+        "there is no Java transport to choose",
+    ),
+];
+
+/// Carries the plain properties, and names every property that is left.
+pub(super) fn apply(draft: &mut Draft) {
+    for (name, path) in FLAGS {
+        if let Some(flag) = draft.flag(name) {
+            draft.set(path, flag);
+        }
+    }
+    for (name, path, range) in NUMBERS {
+        if let Some(n) = draft.number(name, range.clone()) {
+            draft.set(path, n);
+        }
+    }
+    if let Some(motd) = draft.take("motd") {
+        draft.set(&["motd"], motd);
+    }
+    if let Some(ip) = draft.take("server-ip") {
+        draft.set(&["bind"], ip);
+    }
+    if let Some(mode) = draft.take("gamemode") {
+        draft.set(&["gamemode"], mode);
+    }
+    // Vanilla turns both off with a negative number; orewyn with 0.
+    for (name, key) in [
+        ("max-tick-time", "max-tick-time-ms"),
+        ("pause-when-empty-seconds", "pause-when-empty-seconds"),
+    ] {
+        if let Some(n) = draft.number(name, ANY) {
+            draft.set(&[key], n.clamp(0, i64::from(u32::MAX)));
+        }
+    }
+    if let Some(n) = draft.number("network-compression-threshold", -1..=i64::from(i32::MAX)) {
+        draft.set(&["compression-threshold"], n);
+    }
+    // 0 is no limit in vanilla, and orewyn always has one.
+    if let Some(n) = draft.number("rate-limit", COUNT)
+        && n > 0
+    {
+        draft.set(&["max-packets-per-second"], n);
+    }
+    for (name, why) in WITHOUT {
+        if draft.take(name).is_some() {
+            draft.note(name, *why);
+        }
+    }
+    for (name, value) in std::mem::take(&mut draft.rest) {
+        if !value.is_empty() {
+            draft.note(&name, "orewyn does not know this property");
+        }
+    }
+}

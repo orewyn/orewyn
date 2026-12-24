@@ -1,0 +1,169 @@
+//! The properties that turn a feature on: the listeners, the resource pack and
+//! the code of conduct.
+
+use std::path::Path;
+
+use super::Draft;
+
+const PORT: std::ops::RangeInclusive<i64> = 1..=65535;
+
+pub(super) fn apply(draft: &mut Draft, server: &Path) {
+    query(draft);
+    rcon(draft);
+    management(draft);
+    resource_pack(draft);
+    if let Some(link) = draft.take("bug-report-link") {
+        if link.starts_with("https://") {
+            draft.set(&["join", "server-links", "bug-report"], link);
+        } else {
+            draft.note("bug-report-link", "a link must be `https`");
+        }
+    }
+    if draft.flag("enable-code-of-conduct") == Some(true) {
+        draft.set(&["join", "enable-code-of-conduct"], true);
+        let dir = server.join("codeofconduct").display().to_string();
+        draft.set(&["join", "code-of-conduct-dir"], dir);
+    }
+}
+
+fn query(draft: &mut Draft) {
+    let port = draft.number("query.port", PORT);
+    if draft.flag("enable-query") != Some(true) {
+        return;
+    }
+    draft.set(&["query", "enabled"], true);
+    if let Some(port) = port {
+        draft.set(&["query", "port"], port);
+    }
+    draft.note(
+        "enable-query",
+        "carried, but Query listens on localhost only; set `query.bind` to open it",
+    );
+}
+
+fn rcon(draft: &mut Draft) {
+    let port = draft.number("rcon.port", PORT);
+    let password = draft.take("rcon.password").unwrap_or_default();
+    if draft.flag("enable-rcon") != Some(true) {
+        return;
+    }
+    if password.len() < 8 {
+        let why = "RCON stays off: `rcon.password` needs at least 8 characters";
+        draft.note("enable-rcon", why);
+        return;
+    }
+    draft.set(&["rcon", "enabled"], true);
+    draft.set(&["rcon", "password"], password);
+    if let Some(port) = port {
+        draft.set(&["rcon", "port"], port);
+    }
+    draft.note(
+        "enable-rcon",
+        "carried, but RCON listens on localhost only; set `rcon.bind` to open it",
+    );
+}
+
+/// The keys of the management protocol, after `management-server-`.
+const MANAGEMENT: [&str; 9] = [
+    "allowed-origins",
+    "enabled",
+    "host",
+    "port",
+    "secret",
+    "tls-enabled",
+    "tls-keystore",
+    "tls-keystore-password",
+    "status-heartbeat-interval",
+];
+
+fn management(draft: &mut Draft) {
+    let [
+        origins,
+        enabled,
+        host,
+        port,
+        secret,
+        tls,
+        keystore,
+        password,
+        heartbeat,
+    ] = MANAGEMENT.map(|key| {
+        let name = match key {
+            "status-heartbeat-interval" => key.to_owned(),
+            _ => format!("management-server-{key}"),
+        };
+        draft.take(&name)
+    });
+    if enabled.as_deref() != Some("true") {
+        return;
+    }
+    if tls.as_deref() != Some("false") {
+        let why = "the management protocol stays off: orewyn reads PEM files, not a \
+                   keystore; set `management.tls-certificate` and `management.tls-key`";
+        draft.note("management-server-enabled", why);
+        for (name, value) in [
+            ("tls-keystore", keystore),
+            ("tls-keystore-password", password),
+        ] {
+            if value.is_some() {
+                draft.note(&format!("management-server-{name}"), why);
+            }
+        }
+        return;
+    }
+    draft.set(&["management", "enabled"], true);
+    draft.set(&["management", "tls"], false);
+    if let Some(host) = host.filter(|h| h != "localhost") {
+        draft.set(&["management", "bind"], host);
+    }
+    if let Some(secret) = secret {
+        draft.set(&["management", "secret"], secret);
+    }
+    if let Some(origins) = origins {
+        let list: Vec<&str> = origins.split(',').map(str::trim).collect();
+        draft.set(&["management", "allowed-origins"], list);
+    }
+    if let Some(seconds) = heartbeat.and_then(|h| h.parse::<u32>().ok()) {
+        draft.set(
+            &["management", "status-heartbeat-interval"],
+            i64::from(seconds),
+        );
+    }
+    match port.and_then(|p| p.parse::<u16>().ok()).filter(|p| *p > 0) {
+        Some(port) => draft.set(&["management", "port"], i64::from(port)),
+        None => draft.note(
+            "management-server-port",
+            "vanilla picks a random port for 0; orewyn listens on 25585",
+        ),
+    }
+}
+
+fn resource_pack(draft: &mut Draft) {
+    let url = draft.take("resource-pack");
+    let sha1 = draft.take("resource-pack-sha1");
+    let id = draft.take("resource-pack-id");
+    let prompt = draft.take("resource-pack-prompt");
+    let required = draft.flag("require-resource-pack") == Some(true);
+    let Some(url) = url else { return };
+    let Some(sha1) = sha1.filter(|_| url.starts_with("https://")) else {
+        let why = "no pack is offered: orewyn needs an `https` URL and `resource-pack-sha1`";
+        draft.note("resource-pack", why);
+        return;
+    };
+    for (key, value) in [("url", Some(url)), ("sha1", Some(sha1)), ("id", id)] {
+        if let Some(value) = value {
+            draft.set(&["join", "resource-pack", key], value);
+        }
+    }
+    if required {
+        draft.set(&["join", "resource-pack", "required"], true);
+    }
+    if let Some(prompt) = prompt {
+        if prompt.starts_with(['{', '[', '"']) {
+            let why = "orewyn takes plain text; write it to `join.resource-pack.prompt`";
+            draft.note("resource-pack-prompt", why);
+        } else {
+            draft.set(&["join", "resource-pack", "prompt"], prompt);
+        }
+    }
+}
