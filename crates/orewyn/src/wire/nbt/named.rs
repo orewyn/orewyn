@@ -3,13 +3,14 @@
 use super::{Nbt, NbtCompound, mutf8, read, tag};
 use crate::wire::codec::Decode;
 use crate::wire::error::{DecodeError, DecodeResult};
+use orewyn_shared::world::tag::binary::write_string;
 
 impl NbtCompound {
     /// Writes the compound as stored NBT (region files, `level.dat`): the
     /// compound tag type, the root name, then the payload.
     pub fn encode_named(&self, name: &str, out: &mut Vec<u8>) {
         out.push(tag::COMPOUND);
-        mutf8::write_mutf8(out, name);
+        write_string(name, out);
         self.write_payload(out);
     }
 
