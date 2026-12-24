@@ -208,11 +208,11 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | Event | SDK type | Fields | A cancel keeps |
 |---|---|---|---|
 | `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
-| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground |
+| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground, or the arrow or trident where it is |
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears and riptide. A thrown trident, and picking up an arrow or a trident, raise no event.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide and thrown tridents. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear.
 
 ```rust
 use orewyn::prelude::*;

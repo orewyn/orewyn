@@ -47,6 +47,11 @@ pub(crate) enum Intent {
         slot: usize,
         cost: u32,
     },
+    /// The durability to take from a trident in the air.
+    ThrownDamage {
+        entity: EntityId,
+        cost: u32,
+    },
 }
 
 /// One thing that waits, and what its event tells.
