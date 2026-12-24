@@ -12,6 +12,8 @@ Served at `/metrics` in the Prometheus text format when `metrics.enabled` is tru
 | `orewyn_chunks_loaded` | gauge |  | Chunks held in memory, over all worlds. |
 | `orewyn_entities` | gauge |  | Entities in the kernel's store. |
 | `orewyn_plugins_disabled` | gauge |  | Plugins turned off while running, for example after repeated traps. |
+| `orewyn_save_failures_total` | counter |  | Saves of chunks, players, times and world borders that failed. |
+| `orewyn_disk_usable_bytes` | gauge |  | Usable space on the fullest disk of the worlds that are saved; absent when unknown. |
 | `orewyn_plugin_time_seconds_total` | counter | `plugin` | Time spent in the tick calls of each plugin, over all its copies. Calls that a plugin makes into another count for the caller. |
 | `orewyn_plugin_calls_total` | counter | `plugin` | Tick calls of each plugin, over all its copies. |
 | `orewyn_packets_in_total` | counter |  | Frames read from clients. Only in a build with the `metrics` feature. |

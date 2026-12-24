@@ -18,6 +18,7 @@ use crate::tools::testclient::world::Seen;
 pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::Ping(p) => Seen::Ping(p.id),
+        Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
         Clientbound::Disconnect(d) => {
@@ -138,3 +139,5 @@ fn boss(op: &BossEventOperation) -> Option<Seen> {
         _ => return None,
     })
 }
+/// A respawn being read: the world, the position once seen, and the spawn flag.
+pub(crate) type Pending = (String, Option<(f64, f64, f64)>, bool);

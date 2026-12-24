@@ -39,6 +39,7 @@ mod text;
 pub mod time;
 mod tracking;
 mod world;
+mod world_set;
 
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
@@ -67,4 +68,5 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
-pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};
+pub use world::{ChunkChange, PlayerCommand, WorldInfo, marked_tick, tick_mark};
+pub use world_set::WorldSet;

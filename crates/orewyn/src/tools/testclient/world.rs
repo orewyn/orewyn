@@ -9,7 +9,7 @@ use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAli
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::shown::simple;
+use crate::tools::testclient::shown::{Pending, simple};
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +26,8 @@ pub enum Seen {
     /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),
+    /// The operator warning of a full disk or a failing save.
+    LowDiskSpace,
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
     /// The action bar, as markup.
@@ -245,6 +247,3 @@ impl TestClient {
         Ok(out)
     }
 }
-
-/// A respawn being read: the world, the position once seen, and the spawn flag.
-type Pending = (String, Option<(f64, f64, f64)>, bool);
