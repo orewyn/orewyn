@@ -45,6 +45,19 @@ impl State {
     pub(super) fn deliver(&mut self, scenes: BTreeMap<String, Scene>, out: &mut Outbox) {
         let changed: BTreeSet<EntityId> = self.entities.rides_changed.drain(..).collect();
         let mut trackers = std::mem::take(&mut self.tracking.trackers);
+        // Before the trackers run: the pickup goes ahead of the removal.
+        for c in self.entities.drops.collected.drain(..) {
+            let Some(tracker) = trackers.get(&c.world) else {
+                continue;
+            };
+            for &client in tracker.watchers(c.entity) {
+                out.first(client).push(Tracked::Collect {
+                    item: c.entity.0,
+                    collector: c.collector,
+                    amount: c.amount,
+                });
+            }
+        }
         for (world, scene) in scenes {
             let tracker = trackers.entry(world.clone()).or_default();
             let report = self.run_tracker(&world, tracker, &scene);
@@ -148,7 +161,7 @@ impl State {
         }
         self.entities.all.get(&id).map_or_else(Vec::new, |e| {
             let changed = |(index, _): &&Metadata| e.changed.contains(index);
-            e.metadata.iter().filter(changed).copied().collect()
+            e.metadata.iter().filter(changed).cloned().collect()
         })
     }
 

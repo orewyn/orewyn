@@ -41,6 +41,7 @@ mod contracts;
 mod convert;
 mod crash;
 mod day_cycle;
+mod drops;
 mod edge;
 mod end_world;
 mod entity_tracking;

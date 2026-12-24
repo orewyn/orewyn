@@ -7,6 +7,7 @@ use std::process::Command;
 use anyhow::{Result, ensure};
 
 use super::affected::{Selection, Step};
+use super::narrow::Tests;
 use super::{cargo, cargo_with};
 
 /// Fails before any building, with the fix, when the data or a tool is missing.
@@ -22,18 +23,9 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     if scope.steps.contains(&Step::Plugins) {
         cargo(root, "plugins build", &["xtask", "plugins"])?;
     }
-    if let Some(packages) = scope.packages() {
-        // nextest runs every test binary at once; it does not run doc tests.
-        let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
-        args.extend(packages);
-        // Tests that need a vanilla recording skip without it, except in the full check.
-        let require = [("OREWYN_PARITY_REQUIRE", "1")];
-        cargo_with(root, "tests", &args, if full { &require } else { &[] })?;
-    }
-    if let Some(packages) = scope.doc_packages() {
-        let mut args = vec!["test", "--all-features", "--doc"];
-        args.extend(packages);
-        cargo(root, "doc tests", &args)?;
+    match &scope.tests {
+        Some(tests) => changed_tests(root, tests)?,
+        None => every_test(root, full)?,
     }
     if scope.steps.contains(&Step::Templates) {
         cargo(root, "templates", &["xtask", "templates"])?;
@@ -44,6 +36,37 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
             "skill examples and install",
             &["xtask", "skills-examples"],
         )?;
+    }
+    Ok(())
+}
+
+fn every_test(root: &Path, full: bool) -> Result<()> {
+    // nextest runs every test binary at once; it does not run doc tests.
+    let args = ["nextest", "run", "--all-features", "--workspace"];
+    // Tests that need a vanilla recording skip without it, except in the full check.
+    let require = [("OREWYN_PARITY_REQUIRE", "1")];
+    cargo_with(root, "tests", &args, if full { &require } else { &[] })?;
+    cargo(
+        root,
+        "doc tests",
+        &["test", "--all-features", "--doc", "--workspace"],
+    )
+}
+
+/// The tests of the changed files. Only their targets are built.
+fn changed_tests(root: &Path, tests: &Tests) -> Result<()> {
+    if !tests.filters.is_empty() {
+        let filter = tests.filters.iter().cloned().collect::<Vec<_>>();
+        let filter = filter.join(" | ");
+        let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
+        args.extend(tests.packages.iter().flat_map(|p| ["-p", p.as_str()]));
+        args.extend(tests.targets.iter().map(String::as_str));
+        args.extend(["-E", filter.as_str()]);
+        cargo(root, "tests of the changed files", &args)?;
+    }
+    for (package, file) in &tests.docs {
+        let args = ["test", "--all-features", "--doc", "-p", package, "--", file];
+        cargo(root, "doc tests", &args)?;
     }
     Ok(())
 }

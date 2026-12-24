@@ -187,6 +187,7 @@ impl State {
         self.tick_portals();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_drops();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
