@@ -52,6 +52,10 @@ pub struct PlacedBlock<'a> {
 
 /// Reads and writes the NBT of a container block entity.
 pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
+    /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
+    /// or an item that the table does not have.
+    fn read_stack(&self, table: &ItemTable, nbt: &[u8]) -> Option<ItemStack>;
+
     /// What a block entity holds. An item that the table does not have is left out.
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
 

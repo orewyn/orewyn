@@ -38,3 +38,17 @@ pub struct MenuItem {
     /// What it shows; its count may pass the item's limit, up to 99.
     pub stack: ItemStack,
 }
+
+/// A click on a slot of a menu.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct MenuClick {
+    /// Which menu.
+    pub menu: MenuId,
+    /// The slot, 0 at the top left.
+    pub slot: u8,
+    /// The mouse button: 0 left, 1 right.
+    pub button: u8,
+    /// Whether the player held shift.
+    pub shift: bool,
+}

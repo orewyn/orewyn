@@ -16,4 +16,4 @@ A management client reads and changes the whitelist, operators, bans and IP bans
 
 ## Consequences
 
-`bypassesPlayerLimit` is kept and does not yet let a player into a full instance ([#425](https://github.com/orewyn/orewyn/issues/425)). Comparing copies the lists for each change while a client listens.
+`bypassesPlayerLimit` lets a player into a full instance ([commands guide](../guides/commands.md#operators-bans-and-the-whitelist)). Comparing copies the lists for each change while a client listens.

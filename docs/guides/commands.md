@@ -23,6 +23,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `say <message>` | 2 | Says something to everyone |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
+| `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
@@ -122,6 +123,8 @@ disabled = ["seed"]
 ## Operators, bans and the whitelist
 
 The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops.
+
+At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
 `op`, `ban` and `whitelist add` also take the name of a player who is away. In offline mode the name gives the ID, and any name works. In online mode the ID comes from the user cache, `usercache.json`, which holds the players seen or looked up in the last month, and else from Mojang's profile service ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The answer comes when the service has answered, and the instance goes on meanwhile. It can also be:
 

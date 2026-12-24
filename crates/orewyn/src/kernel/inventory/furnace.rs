@@ -167,12 +167,19 @@ impl State {
         }
     }
 
-    /// Takes up the furnaces of chunks that were loaded.
+    /// Takes up the furnaces and hoppers of chunks that were loaded.
     pub(crate) fn wake_loaded(&mut self, world: &str, chunks: &[orewyn_shared::world::ChunkPos]) {
         let mut found: Vec<Pos> = Vec::new();
         if let Some(loaded) = self.chunks.get(world) {
             for chunk in chunks.iter().filter_map(|at| loaded.full(*at)) {
                 found.extend(chunk.block_entities.keys().map(|p| [p.x, p.y, p.z]));
+            }
+        }
+        for &pos in &found {
+            if let Some((Kind::Hopper, _)) = self.container_at(world, pos)
+                && let Some(chunks) = self.chunks.get_mut(world)
+            {
+                chunks.live.hoppers.add(pos);
             }
         }
         let furnaces: BTreeMap<Pos, ContainerData> = found

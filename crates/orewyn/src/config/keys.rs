@@ -45,7 +45,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "max-players",
-        doc: "Player count shown as the maximum.",
+        doc: "Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it.",
     },
     Key {
         name: "online-mode",

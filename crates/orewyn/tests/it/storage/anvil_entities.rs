@@ -17,9 +17,9 @@ const WORLD: &str = "orewyn:world";
 const OVERWORLD: &str = "minecraft:overworld";
 /// 1.18.2, whose mobs keep their hands in `HandItems`.
 const OLD: i32 = 2975;
-const HERE: ChunkPos = ChunkPos { x: 0, z: 0 };
+pub(super) const HERE: ChunkPos = ChunkPos { x: 0, z: 0 };
 
-fn open(path: &Path) -> AnvilStorage {
+pub(super) fn open(path: &Path) -> AnvilStorage {
     let upgrade = Upgrade::new(Arc::new(VanillaUpgrade::new(VERSION)), true);
     let storage = AnvilStorage::new(codec(VERSION)).with_upgrade(upgrade);
     storage
@@ -33,13 +33,13 @@ fn entity_file(path: &Path) -> PathBuf {
     dimension.join("entities/r.0.0.mca")
 }
 
-fn stored(path: &Path) -> Option<NbtCompound> {
+pub(super) fn stored(path: &Path) -> Option<NbtCompound> {
     let mut regions = WorldFolder::new(path).entities(OVERWORLD, false).unwrap();
     regions.read_nbt(HERE.x, HERE.z).unwrap()
 }
 
 /// A world with one saved chunk and `entry` as its entity chunk.
-fn world(entry: &NbtCompound) -> tempfile::TempDir {
+pub(super) fn world(entry: &NbtCompound) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let storage = open(dir.path());
     storage
@@ -57,7 +57,7 @@ fn world(entry: &NbtCompound) -> tempfile::TempDir {
     dir
 }
 
-fn load_and_save(path: &Path) {
+pub(super) fn load_and_save(path: &Path) {
     let storage = open(path);
     let chunk = storage.load(WORLD, &[HERE]).unwrap().remove(0).unwrap();
     storage.save(WORLD, &[chunk]).unwrap();
@@ -68,7 +68,7 @@ fn list(items: Vec<Nbt>) -> Nbt {
 }
 
 /// An entity chunk in another key order than orewyn's, with keys that orewyn does not know.
-fn entry(version: i32, entity: NbtCompound) -> NbtCompound {
+pub(super) fn entry(version: i32, entity: NbtCompound) -> NbtCompound {
     NbtCompound::new()
         .with("Position", Nbt::IntArray(vec![HERE.x, HERE.z]))
         .with("Entities", list(vec![Nbt::Compound(entity)]))
