@@ -8,11 +8,11 @@ Placing and breaking blocks (milestone 0.2.1) needs per-block rules: the state t
 
 ## Decision
 
-- The trait `orewyn_world::behaviour::BlockBehaviour` is the contract: `claims`, `place`, `update_shape`, `neighbour_changed` and `traits`. It is shared and routed by block: a world holds a list of providers, and the first that claims a block answers for it. For placement the providers are asked in turn until one knows the item.
+- The trait `orewyn_shared::world::behaviour::BlockBehaviour` is the contract: `claims`, `place`, `update_shape`, `neighbour_changed` and `traits`. It is shared and routed by block: a world holds a list of providers, and the first that claims a block answers for it. For placement the providers are asked in turn until one knows the item.
 - `vanilla:blocks` is the crate `orewyn-blocks`, native. It claims `minecraft:*` and is added to every world that loads chunks. Providers that an embedder adds (`WorldProviders::block_behaviour`) are asked first.
 - One module for each family of blocks, chosen by the Java class of the block. `coverage.txt` lists every class with its family and, where behaviour is missing, the milestone that adds it; a test fails for a class that is not listed.
 - Support rules of plants are the ones of world generation (`orewyn_vanilla_gen::features::can_survive`), so there is one source.
-- Items map to blocks through `reports/behaviour.json`, which `xtask/java/BehaviourReport.java` writes from the server's classes, with the hardness of every state.
+- Items map to blocks through `reports/behaviour.json`, which `crates/orewyn/java/BehaviourReport.java` writes from the server's classes, with the hardness of every state.
 
 ## Consequences
 

@@ -3,9 +3,9 @@
 //!
 //! The terrain is seed 1 in three places, because the cost depends on it: open ocean, land with
 //! hills and caves, and a coast. `OREWYN_CHUNK_DUMP=<directory>` writes the block states of each
-//! as `<name>.bin` for `crates/orewyn-vanilla/reference/LightBench.java`, which lights the same
+//! as `<name>.bin` for `crates/orewyn/reference/vanilla/LightBench.java`, which lights the same
 //! chunks with the vanilla engine. `OREWYN_PACKET_DUMP=<directory>` writes the chunk packets
-//! before compression for `crates/orewyn-net/reference/DeflateBench.java`, which compresses them
+//! before compression for `crates/orewyn/reference/net/DeflateBench.java`, which compresses them
 //! as the vanilla server does.
 
 #![allow(
@@ -20,10 +20,10 @@ use std::io::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use orewyn_vanilla::light::{LightProps, VanillaLighting};
-use orewyn_vanilla::worldgen::provider::VanillaOverworld;
-use orewyn_world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{BiomeRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
+use orewyn::vanilla::light::{LightProps, VanillaLighting};
+use orewyn::vanilla::worldgen::provider::VanillaOverworld;
+use orewyn_shared::world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{BiomeRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 
 const SEED: i64 = 1;
 /// Chunks along each side of the terrain. The chunks on the edge are neighbours only.
@@ -169,7 +169,7 @@ fn packet_cost() {
             c
         });
         let chunks: Vec<Chunk> = lit.collect();
-        let payload = |c: &Chunk| orewyn_edge::chunk_payload(c, Some(&blocks)).unwrap();
+        let payload = |c: &Chunk| orewyn::edge::chunk_payload(c, Some(&blocks)).unwrap();
         let payloads: Vec<Vec<u8>> = chunks.iter().map(payload).collect();
         if let Ok(dir) = std::env::var("OREWYN_PACKET_DUMP") {
             let path = std::path::Path::new(&dir).join(format!("{name}.packets"));
@@ -180,7 +180,7 @@ fn packet_cost() {
                 out.write_all(p).unwrap();
             }
         }
-        let frame = |p: &Vec<u8>| orewyn_net::frame::encode(p, Some(256));
+        let frame = |p: &Vec<u8>| orewyn::net::frame::encode(p, Some(256));
         let build = best_of(chunks.len(), || {
             for c in &chunks {
                 std::hint::black_box(payload(c));

@@ -5,11 +5,11 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use orewyn::Instance;
-use orewyn_testclient::{Seen, TestClient};
-use orewyn_world::codec::WorldMeta;
-use orewyn_world::provider::WorldStorage;
-use orewyn_world::{Chunk, ChunkPos, DimensionType};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn_shared::world::codec::WorldMeta;
+use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
 
 use crate::common::building::{plain, providers};
 use crate::common::lists::Lists;
@@ -53,8 +53,9 @@ impl WorldStorage for Broken {
 async fn start(lists: &Lists, refuses: bool, space: u64) -> Instance {
     let text = format!(
         "{}[worlds]\nview-distance = 2\nsave-interval = 5\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
-         storage = \"test:broken\"\npath = \"unused\"\nspawn = [0.5, 63.0, 0.5]\n",
-        lists.toml()
+         storage = \"test:broken\"\npath = \"/tmp/orewyn-unused-{}\"\nspawn = [0.5, 63.0, 0.5]\n",
+        lists.toml(),
+        std::process::id()
     );
     let config = plain(&text);
     let broken = Arc::new(Broken {

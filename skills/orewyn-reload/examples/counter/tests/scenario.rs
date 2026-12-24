@@ -1,6 +1,6 @@
 //! Run with `cargo orewyn test`, which builds the package first.
 
-use orewyn_sdk_test::prelude::*;
+use orewyn::test::prelude::*;
 
 /// A reload between two pings must not change what the player sees.
 #[test]

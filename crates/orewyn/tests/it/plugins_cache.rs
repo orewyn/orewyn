@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use common::plugins::{self, Dir, pings, stage};
-use orewyn_testclient::TestClient;
+use orewyn::tools::testclient::TestClient;
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -26,7 +26,7 @@ fn motd_dir(cache: &Path) -> Dir {
     .cache(cache)
 }
 
-async fn motd_text(instance: &orewyn::Instance) -> String {
+async fn motd_text(instance: &orewyn::instance::Instance) -> String {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     client.status().await.unwrap()["description"].to_string()
 }

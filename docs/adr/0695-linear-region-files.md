@@ -8,7 +8,7 @@ Milestone 0.8.2 stores large worlds in [Linear](https://github.com/xymb-endcryst
 
 ## Decision
 
-- Linear is a second region format of the Anvil world folder, not a storage of its own. `orewyn_storage::anvil` has the trait `RegionContainer` with `RegionFile` and `LinearRegion`; `AnvilStorage::with_region_format` picks one, and `linear:storage` is that provider. `level.dat`, `session.lock`, entities, points of interest, players and the upgrade stay the same code.
+- Linear is a second region format of the Anvil world folder, not a storage of its own. `orewyn::storage::anvil` has the trait `RegionContainer` with `RegionFile` and `LinearRegion`; `AnvilStorage::with_region_format` picks one, and `linear:storage` is that provider. `level.dat`, `session.lock`, entities, points of interest, players and the upgrade stay the same code.
 - orewyn writes the grid layout (version byte 3, grid 8: 64 buckets of 16 chunks) and reads 1, 2 and 3. A save then compresses only the buckets that changed. A kernel save blocks the tick, so compressing a whole region (35 MB of NBT for a full one) for each save is too slow.
 - An open region keeps its compressed buckets in memory. A dimension keeps at most 256 MiB of them; the region used longest ago closes first.
 - Every write rewrites the file through `write_atomic`. The kernel hands all changed chunks to one `save` (`WorldStorage::rewrites_regions`), so that each region is written once. The converter saves a region at a time.

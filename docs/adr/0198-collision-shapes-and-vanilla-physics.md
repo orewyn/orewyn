@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- `cargo xtask extract-data` runs `xtask/java/CollisionReport.java` against the vanilla server and writes `reports/collision.json`: the distinct shapes, each a list of boxes, and one shape index for each block state.
+- `cargo xtask extract-data` runs `crates/orewyn/java/CollisionReport.java` against the vanilla server and writes `reports/collision.json`: the distinct shapes, each a list of boxes, and one shape index for each block state.
 - `orewyn:physics/api` is the `Physics` trait in `orewyn-world`, a Rust trait like the other world engine contracts, not a WIT contract: it is called for every move, and no plugin provides it yet. It takes a box and a `BlockReader`, so it knows nothing of players.
 - `vanilla:physics` is the crate `orewyn-physics`. It collides and steps up with the arithmetic of the game.
 - A world names its provider with the `physics` key. The default world of an empty config uses `vanilla:physics`; a world table that the admin writes has none by default. A world with physics keeps its chunks loaded around players.

@@ -1,0 +1,119 @@
+//! `host:blocks/read.fetch`, light and block entities: what a plugin reads of chunks beyond
+//! blocks, biomes and heights ([ADR 0641](../../../../docs/adr/0641-plugins-fetch-unloaded-chunks.md)).
+
+use std::sync::Arc;
+
+use crate::plugin::contracts::Handle;
+use orewyn_shared::world::{Chunk, ChunkPos};
+
+use super::{Fetch, Op, Sender, Worlds, lock_err};
+
+/// The most chunks that one plugin fetches in one tick.
+const MAX_FETCH: usize = 64;
+
+/// The largest answer of `block-entities`.
+const MAX_ENTITY_BYTES: usize = 4 << 20;
+
+impl Worlds {
+    /// Asks for chunks to be brought to the reads at the end of the tick, and returns the
+    /// number of the request.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, or more chunks than a plugin may fetch in one tick.
+    pub fn fetch(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        columns: Vec<[i32; 2]>,
+    ) -> Result<u64, String> {
+        let world = self.known(world)?;
+        let ticket = self.reply_ticket(by)?;
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let waiting: usize = q
+            .ops
+            .iter()
+            .filter_map(|(_, op)| match op {
+                Op::Fetch(f) if f.plugin == by.plugin => Some(f.columns.len()),
+                _ => None,
+            })
+            .sum();
+        if waiting + columns.len() > MAX_FETCH {
+            return Err(format!(
+                "a plugin fetches at most {MAX_FETCH} chunks in one tick; {waiting} wait and {} more were asked",
+                columns.len()
+            ));
+        }
+        let fetch = Fetch {
+            world,
+            columns,
+            plugin: by.plugin.to_owned(),
+            from: by.world.unwrap_or_default().to_owned(),
+            region: by.region,
+            ticket,
+        };
+        Self::push_locked(&mut q, by, Op::Fetch(fetch));
+        Ok(ticket)
+    }
+
+    /// Lets the reads see these chunks until [`Worlds::drop_fetched`].
+    pub(crate) fn publish_fetched(&self, world: &str, chunks: impl Iterator<Item = Arc<Chunk>>) {
+        if let Ok(mut all) = self.fetched.write() {
+            all.entry(world.to_owned())
+                .or_default()
+                .extend(chunks.map(|c| (c.pos, c)));
+        }
+    }
+
+    /// Forgets the fetched chunks: their tick is over.
+    pub(crate) fn drop_fetched(&self) {
+        if let Ok(mut all) = self.fetched.write() {
+            all.clear();
+        }
+    }
+
+    /// Sky and block light at each position, `None` where the chunk cannot be read or a layer
+    /// is not lit.
+    #[must_use]
+    pub fn light_at(&self, world: &str, at: &[[i32; 3]]) -> Vec<[Option<u8>; 2]> {
+        at.iter()
+            .map(|&[x, y, z]| {
+                let pos = ChunkPos::of_block(x, z);
+                self.with_chunk(world, pos, |c| {
+                    Some([true, false].map(|sky| c.light_at(sky, x, y, z)))
+                })
+                .unwrap_or_default()
+            })
+            .collect()
+    }
+
+    /// The block entities of these chunks, packed as `host:blocks/read.block-entities`
+    /// answers them.
+    ///
+    /// # Errors
+    ///
+    /// When the answer would pass 4 MiB.
+    pub fn block_entities_in(&self, world: &str, columns: &[[i32; 2]]) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
+        for &[x, z] in columns {
+            self.with_chunk(world, ChunkPos { x, z }, |c| {
+                for e in c.block_entities.values() {
+                    for v in [e.pos.x, e.pos.y, e.pos.z] {
+                        out.extend_from_slice(&v.to_le_bytes());
+                    }
+                    let len = u32::try_from(e.nbt.len()).ok()?;
+                    out.extend_from_slice(&len.to_le_bytes());
+                    out.extend_from_slice(&e.nbt);
+                    if out.len() > MAX_ENTITY_BYTES {
+                        break;
+                    }
+                }
+                Some(())
+            });
+            if out.len() > MAX_ENTITY_BYTES {
+                return Err("over 4 MiB of block entities; ask for fewer chunks".to_owned());
+            }
+        }
+        Ok(out)
+    }
+}

@@ -28,7 +28,7 @@ use alloc::vec::Vec;
 
 use crate::error::Error;
 
-pub use orewyn_world::db::{Migration, Output, Sql, Statement, Value};
+pub use orewyn_shared::world::db::{Migration, Output, Sql, Statement, Value};
 
 /// The name of the sender of a database reply among the bus messages.
 pub(crate) const SENDER: &str = "host:database";
@@ -50,7 +50,7 @@ pub struct Reply {
 
 /// The reply that a message from [`SENDER`] holds.
 pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Reply {
-    let result = match orewyn_world::db::decode::<orewyn_world::db::Reply>(bytes) {
+    let result = match orewyn_shared::world::db::decode::<orewyn_shared::world::db::Reply>(bytes) {
         Some(answer) => answer.map_err(Error::from),
         None => Err(Error::new("the database reply is not valid")),
     };
@@ -64,7 +64,7 @@ pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Reply {
 mod calls {
     use alloc::vec::Vec;
 
-    use orewyn_world::db::{Request, encode};
+    use orewyn_shared::world::db::{Request, encode};
 
     use super::{Migration, Statement, Ticket, Value};
     use crate::ctx::Ctx;

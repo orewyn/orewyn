@@ -8,9 +8,9 @@ The instance keeps a stack's components as NBT in the form of vanilla's save cod
 
 ## Decision
 
-- `orewyn_edge::ComponentCodec` converts between the stored NBT and the types that codegen makes from the schema, so no packet codec is written by hand. Structs list their fields once, with how vanilla leaves each out (`components/form.rs`, `kinds/`); `components/table.rs` names each component.
+- `orewyn::edge::ComponentCodec` converts between the stored NBT and the types that codegen makes from the schema, so no packet codec is written by hand. Structs list their fields once, with how vanilla leaves each out (`components/form.rs`, `kinds/`); `components/table.rs` names each component.
 - Registry names and IDs come from the data: the built-in registries of `reports/registries.json`, then the synchronized registries in the order the client gets them.
-- `cargo xtask components-record` parses each case of `crates/orewyn-edge/tests/components/cases.txt` with vanilla's own codec and records what vanilla saves and sends. The tests hold the codec to both, and fail for a component of the schema without a case.
+- `cargo xtask components-record` parses each case of `crates/orewyn/tests/edge/components/cases.txt` with vanilla's own codec and records what vanilla saves and sends. The tests hold the codec to both, and fail for a component of the schema without a case.
 - A component that cannot be read is not sent; it stays in the save.
 - Containers: a broken shulker box becomes one item with `container` and `custom_name`, and a placed container takes them from its item. With no room in the inventory the box is not broken.
 

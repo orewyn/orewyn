@@ -6,8 +6,8 @@
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, TestClient};
 use serde_json::Value;
 
 use crate::common::building::{joined, start, world};

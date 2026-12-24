@@ -8,7 +8,7 @@ Milestone 0.0.5 adds a benchmark tool: simulated players that drive a real insta
 
 ## Decision
 
-- `crates/orewyn-bench` is a library and a binary. It holds scenarios, behaviours, the swarm, measurement, curve fits, the gate and reports.
+- `crates/orewyn/src/tools/bench` is a library and a binary. It holds scenarios, behaviours, the swarm, measurement, curve fits, the gate and reports.
 - `orewyn-bench` depends directly on `orewyn-testclient`, and on the neutral crates `orewyn-model` (the stable hash) and `orewyn-plugin` (packaging test plugins). It must not depend on `orewyn-protocol`, `orewyn-edge`, `orewyn-kernel`, `orewyn-host` or `orewyn`. `cargo xtask check` proves the direct dependencies; `orewyn-testclient` carries the packet types and offers neutral methods (join, leave, ping, move, send a named packet, codec check).
 - `bench/scenarios/*.toml` holds one file for each scenario, `bench/behaviours/*.toml` one for each behaviour, `bench/instances/` the instance configs, and `bench/curves.toml` the expected growth class of each scenario and metric. All of it is committed and reviewed like code.
 - Measured numbers depend on the machine, so they are not committed: they go to `target/orewyn-bench/` ([ADR 0057](0057-baselines-on-the-machine.md)).

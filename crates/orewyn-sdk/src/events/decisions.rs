@@ -129,7 +129,7 @@ impl Op {
 
 /// One field of an event: its merge rule and the kinds that it accepts.
 /// The tables come from the sidecar files in `wit/`; a test in
-/// `orewyn-sdk-test` compares them.
+/// `orewyn::test` compares them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FieldDef {
     /// The field, such as `motd`.

@@ -1,0 +1,144 @@
+//! The tables of the layering rules, kept apart from the code that checks them.
+
+/// A module of `orewyn` and the other modules it may use.
+pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
+
+/// Every module that has a direction of its own. A file belongs to the longest
+/// path here that it sits under, and may name under `crate::` its own module and
+/// those listed for it. The compiler does not check a `use` between modules, so
+/// `cargo xtask check` does
+/// ([ADR i0313](../../../docs/adr/i0313-four-crates.md)).
+///
+/// Only `edge`, `storage` (NBT, for the world formats) and `tools::testclient`
+/// know Java packet types
+/// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+pub(super) const MODULES: [ModuleRule; 31] = [
+    ("config", &[]),
+    ("edge", &["model", "net", "net::auth", "protocol"]),
+    (
+        "instance",
+        &[
+            "config",
+            "edge",
+            "kernel",
+            "model",
+            "net",
+            "net::auth",
+            "net::link",
+            "plugin",
+            "plugin::host",
+            "storage",
+            "storage::anvil",
+            "storage::upgrade",
+            "vanilla",
+            "vanilla::loot",
+            "vanilla::blocks",
+            "vanilla::light",
+            "vanilla::physics",
+            "vanilla::rules",
+            "vanilla::worldgen",
+        ],
+    ),
+    ("kernel", &["model", "plugin", "plugin::contracts"]),
+    ("model", &[]),
+    // The transport moves bytes and does not know who the player is.
+    ("net", &[]),
+    ("net::auth", &[]),
+    // The link knows no message meaning
+    // ([ADR 0193](../../../docs/adr/0193-the-link-crate.md)).
+    ("net::link", &[]),
+    ("plugin", &["model"]),
+    ("plugin::contracts", &[]),
+    (
+        "plugin::host",
+        &["config", "kernel", "model", "plugin", "plugin::contracts"],
+    ),
+    ("protocol", &[]),
+    // The converter and the whole-world storage use every container format; the
+    // formats and the upgrader do not know each other.
+    (
+        "storage",
+        &[
+            "model",
+            "protocol",
+            "storage::anvil",
+            "storage::file",
+            "storage::json",
+            "storage::upgrade",
+            "storage::zstd",
+        ],
+    ),
+    (
+        "storage::anvil",
+        &[
+            "model",
+            "protocol",
+            // Linear writes its files whole and compresses them with zstd, as the
+            // formats at the root of `storage` do.
+            "storage::file",
+            "storage::json",
+            "storage::zstd",
+            "vanilla::progress",
+            "vanilla::rules",
+            "vanilla::worldgen",
+        ],
+    ),
+    ("storage::file", &[]),
+    ("storage::json", &["protocol", "storage::upgrade"]),
+    ("storage::upgrade", &["protocol", "storage::json"]),
+    ("storage::zstd", &[]),
+    // The benchmark tool and the harness observe through the neutral methods of
+    // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
+    (
+        "tools::bench",
+        &["model", "plugin", "storage::anvil", "tools::testclient"],
+    ),
+    (
+        "tools::harness",
+        &[
+            "config",
+            "instance",
+            "kernel",
+            "model",
+            "net",
+            "net::auth",
+            "plugin",
+            "tools::testclient",
+        ],
+    ),
+    ("tools::testclient", &["net", "net::auth", "protocol"]),
+    ("tools::witgen", &[]),
+    // The vanilla providers are pure game logic: no packet, socket, file, kernel
+    // or plugin ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
+    ("vanilla", &[]),
+    // The Java random sources, the block state registry and the tags.
+    (
+        "vanilla::blocks",
+        &["vanilla::light", "vanilla::physics", "vanilla::worldgen"],
+    ),
+    ("vanilla::light", &[]),
+    ("vanilla::loot", &["vanilla::worldgen"]),
+    ("vanilla::physics", &[]),
+    ("vanilla::progress", &[]),
+    ("vanilla::redstone", &[]),
+    ("vanilla::rules", &["vanilla::worldgen"]),
+    ("vanilla::worldgen", &[]),
+];
+
+/// An external crate that only these modules may name.
+pub(super) const ONLY_IN: [(&str, &[&str]); 1] = [("wasmtime", &["plugin::host"])];
+
+/// Calls that the listed modules may not make, because a tick must give the same
+/// output every time it is replayed
+/// ([ADR 0059](../../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).
+/// A call under `#[allow(clippy::disallowed_methods, ..)]` is the sanctioned one.
+pub(super) const DETERMINISTIC: [&str; 2] = ["kernel", "plugin::host"];
+
+/// What breaks a replay.
+pub(super) const NONDETERMINISTIC: [&str; 5] = [
+    "Instant::now(",
+    "SystemTime::now(",
+    "RandomState::new(",
+    "thread::spawn(",
+    "thread::Builder::new(",
+];

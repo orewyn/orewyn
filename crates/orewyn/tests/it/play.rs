@@ -6,14 +6,14 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn_testclient::protocol::generated::play::serverbound::KeepAlive;
-use orewyn_testclient::protocol::generated::types::GameType;
-use orewyn_testclient::{KeptAlive, LoginOutcome, TestClient};
+use orewyn::tools::testclient::protocol::generated::play::serverbound::KeepAlive;
+use orewyn::tools::testclient::protocol::generated::types::GameType;
+use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
 
 const FAST_KEEP_ALIVE: &str =
     "online-mode = false\nkeep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 400";
 
-async fn in_play(instance: &orewyn::Instance) -> TestClient {
+async fn in_play(instance: &orewyn::instance::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Steve", |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");

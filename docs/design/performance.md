@@ -101,7 +101,7 @@ What the first measurements say:
 
 ## Measurements in 0.0.2
 
-Measured on a 4-core cloud container, release (bench) profile. Run them with `cargo bench -p orewyn-kernel`, `cargo bench -p orewyn-host` (after `cargo xtask plugins`) and `cargo bench -p orewyn`.
+Measured on a 4-core cloud container, release (bench) profile. Run them with `cargo bench -p orewyn`, `cargo bench -p orewyn` (after `cargo xtask plugins`) and `cargo bench -p orewyn`.
 
 | What | Result |
 |---|---|
@@ -122,13 +122,13 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 
 | What | Result | How to run it |
 |---|---|---|
-| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p orewyn-host --bench worlds` |
+| Start of one world-scope plugin in 1, 10, 64 worlds | 150 to 200 ms in all three, mostly the compile | `cargo bench -p orewyn --bench worlds` |
 | Memory of one more copy of a plugin (64 worlds) | 24 to 28 KiB resident | the same |
-| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p orewyn-kernel --bench worlds` |
+| Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p orewyn --bench worlds` |
 | Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `orewyn-bench run core:worlds --sizes 1,10,64` |
-| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p orewyn-host --bench calls` |
+| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p orewyn --bench calls` |
 | The same call to a world-scope provider, routed by handle | median 1.14 µs (0.75 to 1.55, 11 runs) | the same |
-| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p orewyn-kernel --bench worlds` |
+| Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p orewyn --bench worlds` |
 | Bus: 1,024 messages of 64 KiB (the largest payload) in one tick | all delivered, 13 to 25 ms a tick | the same |
 | World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
 
@@ -139,7 +139,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 
 ## Measurements in 0.0.7
 
-`cargo bench -p orewyn-host --bench reload` (after `cargo xtask plugins`), release profile, the same 4-core container. The pause is the time of the tick that applies a reload minus the time of a plain tick. It includes saving the old copy, starting and restoring the new one, and the swap.
+`cargo bench -p orewyn --bench reload` (after `cargo xtask plugins`), release profile, the same 4-core container. The pause is the time of the tick that applies a reload minus the time of a plain tick. It includes saving the old copy, starting and restoring the new one, and the swap.
 
 | What | Result |
 |---|---|
@@ -161,7 +161,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 
 ## Framing, compression and encryption (0.1.0)
 
-`cargo bench -p orewyn-net`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
+`cargo bench -p orewyn`, the same 4-core Xeon, level 6. Before is flate2 with a new encoder for each frame; after is libdeflate with one compressor for each thread ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
 | What | Before | After |
 |---|---|---|
@@ -207,7 +207,7 @@ The registry and tag packets of the configuration state are the same bytes for e
 
 Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `test:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving-010)). `world:block-edit` places and removes light sources every other tick, so that every tick changes blocks and their light; it has not been measured yet, neither alone nor against vanilla.
 
-Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p orewyn-bench -- run world:explore --sizes 1,4,16,64 --repeats 1`):
+Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p orewyn -- run world:explore --sizes 1,4,16,64 --repeats 1`):
 
 | Unit cost | Value | Where it comes from |
 |---|---|---|
@@ -231,7 +231,7 @@ On `vanilla:overworld` (`world:explore-vanilla`, 1 to 8 players, one repeat, sam
 
 ### Saving (0.1.0)
 
-`world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p orewyn-bench -- run world:save`):
+`world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR 0401](../adr/0401-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p orewyn -- run world:save`):
 
 | Unit cost for each changed chunk and save | Value |
 |---|---|
@@ -302,7 +302,7 @@ What the measurements say:
 
 ### The tick under load
 
-`cargo bench -p orewyn-host --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
+`cargo bench -p orewyn --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
 
 | Load | Players | Tick before | Tick after | For each move, after |
 |---|---|---|---|---|
@@ -339,7 +339,7 @@ CPU for each tick, whole instance:
 
 ### Temporary worlds from templates (0.1.3)
 
-`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn-bench -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
+`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
 
 | Unit cost, for each copy | Value |
 |---|---|
@@ -352,28 +352,28 @@ The memory for each copy is far below the size of the template: a copy holds the
 
 ### `vanilla:overworld` (0.1.0)
 
-Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p orewyn-vanilla chunk_cost -- --ignored --nocapture` and `cargo test --release -p orewyn --test it chunk_cost -- --ignored --nocapture`:
+Measured on the same 4-core machine, one core unless said, release build, seed 1, with `cargo test --release -p orewyn chunk_cost -- --ignored --nocapture` and `cargo test --release -p orewyn --test it chunk_cost -- --ignored --nocapture`:
 
 | Unit cost | Value |
 |---|---|
-| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p orewyn-vanilla --test worldgen terrain_time -- --ignored --nocapture` |
-| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before [density was kept by cell](../adr/0362-density-is-kept-by-cell.md), 53 MB before the ore veins); gated by `cargo test -p orewyn-vanilla --test terrain_cost` |
-| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p orewyn-vanilla --test provider_cost` |
+| Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p orewyn --test worldgen terrain_time -- --ignored --nocapture` |
+| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before [density was kept by cell](../adr/0362-density-is-kept-by-cell.md), 53 MB before the ore veins); gated by `cargo test -p orewyn --test terrain_cost` |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p orewyn --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `orewyn_vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [0.1.0 target](../milestones/0.1.0.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. Run it with Java 25 after `cargo xtask extract-data`:
+**Against vanilla.** `reference/JavaBench.java` in `orewyn::vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [0.1.0 target](../milestones/0.1.0.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. Run it with Java 25 after `cargo xtask extract-data`:
 
 ```sh
 CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
-javac -cp "$CP" -d /tmp/jb crates/orewyn-vanilla/reference/JavaBench.java
+javac -cp "$CP" -d /tmp/jb crates/orewyn/reference/vanilla/JavaBench.java
 java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 ```
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
-**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p orewyn-vanilla features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
+**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p orewyn features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
 
 | Work | 1 worker | 4 workers |
 |---|---|---|
@@ -400,7 +400,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
 | Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
 
-Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `OREWYN_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/orewyn-vanilla/reference/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `OREWYN_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/orewyn/reference/vanilla/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
 
 | Light for one chunk | orewyn | Vanilla, one run | Vanilla, one at a time | orewyn before ADR 0261 |
 |---|---|---|---|---|
@@ -408,7 +408,7 @@ Light depends on the terrain, so it is measured on three places of seed 1 ([ADR 
 | Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
 | Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
 
-The chunk packet is measured on the same three places with `packet_cost` ([ADR 0262](../adr/0262-the-chunk-packet-leaves-out-the-open-sky.md)); `OREWYN_PACKET_DUMP=<directory>` writes the packets for `crates/orewyn-net/reference/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
+The chunk packet is measured on the same three places with `packet_cost` ([ADR 0262](../adr/0262-the-chunk-packet-leaves-out-the-open-sky.md)); `OREWYN_PACKET_DUMP=<directory>` writes the packets for `crates/orewyn/reference/net/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
 
 | Chunk packet | Ocean | Land | Coast |
 |---|---|---|---|
@@ -428,7 +428,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | First chunk of a worker, with its generator built | about 19 ms |
 | Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms when this was measured, before [ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md); not measured again |
 
-`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p orewyn-bench -- run world:explore-nether`:
+`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p orewyn -- run world:explore-nether`:
 
 | Unit cost, 1 to 16 players, 3 repeats | Value |
 |---|---|
@@ -465,7 +465,7 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 ### Structures (0.1.5, in progress)
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
-Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p orewyn-vanilla locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
+Same machine, release build. Chunks: the `chunk_cost` test, 32 neighbouring chunks of seed 1 with the `structures` key on. Searches: `cargo test --release -p orewyn locate_cost -- --ignored --nocapture`, the 340 recorded `/locate` searches of seed 12345, each in a world of its own. "Before" is the first version of the structures, on the same terrain code.
 
 In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0.2 ms, and 4 ms where a bastion is assembled (32 neighbouring chunks, seeds 1, 42 and 12345, release build).
 

@@ -12,14 +12,14 @@ use common::clients::only;
 use common::logs;
 use common::plugins;
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::protocol::generated::types::InteractionHand;
-use orewyn_testclient::{Screen, Seen, TestClient};
-use orewyn_world::behaviour::{
+use orewyn::config::Config;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Screen, Seen, TestClient};
+use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
 };
-use orewyn_world::ticks::{Cause, Change, Reaction, TickPriority, TickRandom};
+use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickPriority, TickRandom};
 
 /// Ticks between placing a sponge and its flow.
 const DELAY: u32 = 20;

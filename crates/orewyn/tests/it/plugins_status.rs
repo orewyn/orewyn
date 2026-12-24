@@ -7,16 +7,16 @@ use crate::common;
 use std::time::Duration;
 
 use common::plugins::{self, pings, stage};
-use orewyn_testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::Value;
 
-async fn status(instance: &orewyn::Instance) -> Value {
+async fn status(instance: &orewyn::instance::Instance) -> Value {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     client.status().await.unwrap()
 }
 
-async fn one(id: &str, fields: &[&str]) -> (plugins::Dir, orewyn::Instance) {
+async fn one(id: &str, fields: &[&str]) -> (plugins::Dir, orewyn::instance::Instance) {
     let dir = stage(&[("orewyn_test_behaviors", &[pings(id, fields, &[], "")])]);
     let instance = plugins::start(&dir, "").await;
     (dir, instance)
@@ -148,7 +148,7 @@ async fn the_sample_lists_the_players_that_are_online() {
     instance.shutdown().await;
 }
 
-async fn join(instance: &orewyn::Instance, name: &str) -> TestClient {
+async fn join(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login(name, |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)));
@@ -157,7 +157,7 @@ async fn join(instance: &orewyn::Instance, name: &str) -> TestClient {
     client
 }
 
-async fn names(instance: &orewyn::Instance) -> Vec<String> {
+async fn names(instance: &orewyn::instance::Instance) -> Vec<String> {
     let s = status(instance).await;
     let mut v: Vec<String> = s["players"]["sample"]
         .as_array()
@@ -171,7 +171,7 @@ async fn names(instance: &orewyn::Instance) -> Vec<String> {
     v
 }
 
-async fn wait_for(instance: &orewyn::Instance, want: &[&str]) {
+async fn wait_for(instance: &orewyn::instance::Instance, want: &[&str]) {
     for _ in 0..40 {
         if names(instance).await == want {
             return;
@@ -201,8 +201,8 @@ async fn motd_of(online: bool) -> String {
     if online {
         text = text.replace("online-mode = false", "online-mode = true");
     }
-    let config = orewyn_config::Config::from_toml(&text).unwrap();
-    let instance = orewyn::Instance::start(&config).await.unwrap();
+    let config = orewyn::config::Config::from_toml(&text).unwrap();
+    let instance = orewyn::instance::Instance::start(&config).await.unwrap();
     let motd = status(&instance).await["description"].to_string();
     instance.shutdown().await;
     motd

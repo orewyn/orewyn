@@ -1,0 +1,142 @@
+//! The access lists and what the commands of the kernel need from the config.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use crate::config::{Config, Mode, WorldDef};
+use crate::kernel::CommandEnv;
+use crate::model::Spawns;
+use crate::model::access::{Access, AccessFiles};
+use crate::model::rules::{BorderSlot, RulesSlot};
+use crate::model::time::ClockSlot;
+use crate::storage::anvil::{AnvilBorder, AnvilClock, AnvilRules, END_CLOCK, OVERWORLD_CLOCK};
+use crate::vanilla::worldgen::features::Tags;
+use anyhow::Context as _;
+
+/// Reads the access lists of the config.
+///
+/// # Errors
+///
+/// A list cannot be read or is not in the vanilla format.
+pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
+    let files = AccessFiles {
+        ops: config.ops_file.clone(),
+        whitelist: config.whitelist_file.clone(),
+        banned_players: config.banned_players_file.clone(),
+        banned_ips: config.banned_ips_file.clone(),
+    };
+    Access::load(files, config.white_list).context("reading the access lists")
+}
+
+/// The blocks of each block tag, empty without the vanilla data.
+fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
+    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    Tags::load(&dir, "block")
+        .all()
+        .map(|(tag, blocks)| (format!("minecraft:{tag}"), blocks.clone()))
+        .collect()
+}
+
+/// The block entity type of each block that has one, empty without the vanilla data.
+fn block_entities(config: &Config) -> BTreeMap<String, String> {
+    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    let report = std::fs::read_to_string(dir.join("reports/block_entities.json"));
+    let report = report
+        .ok()
+        .and_then(|text| serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&text).ok());
+    let kind = |(block, entry): (String, serde_json::Value)| {
+        let id = entry.get("compound")?.get("id")?.get("string")?;
+        Some((block, id.as_str()?.to_owned()))
+    };
+    report.into_iter().flatten().filter_map(kind).collect()
+}
+
+/// The clock of each saved world: worlds of one save share the overworld's, and the End has
+/// its own.
+fn clocks(config: &Config) -> BTreeMap<String, ClockSlot> {
+    let of = |w: &WorldDef| {
+        let folder: PathBuf = Path::new(&w.path).components().collect();
+        let clock = if w.dimension == "minecraft:the_end" {
+            END_CLOCK
+        } else {
+            OVERWORLD_CLOCK
+        };
+        (folder, clock)
+    };
+    let saved = || config.worlds.worlds.iter().filter(|w| w.storage.is_some());
+    saved()
+        .map(|world| {
+            let (folder, clock) = of(world);
+            let mut shares: Vec<&WorldDef> = saved()
+                .filter(|w| of(w) == (folder.clone(), clock))
+                .collect();
+            shares.sort_by_key(|w| w.dimension != "minecraft:overworld");
+            let slot = ClockSlot {
+                id: format!("{}|{clock}", folder.display()),
+                saved: Arc::new(AnvilClock {
+                    folder,
+                    clock,
+                    worlds: shares.iter().map(|w| w.id.clone()).collect(),
+                    read_only: world.read_only,
+                }),
+            };
+            (world.id.clone(), slot)
+        })
+        .collect()
+}
+
+/// The game rules of each saved world: worlds of one save share them.
+fn rules(config: &Config) -> BTreeMap<String, RulesSlot> {
+    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
+    saved
+        .map(|world| {
+            let folder: PathBuf = Path::new(&world.path).components().collect();
+            let slot = RulesSlot {
+                id: folder.display().to_string(),
+                saved: Arc::new(AnvilRules {
+                    folder,
+                    read_only: world.read_only,
+                }),
+            };
+            (world.id.clone(), slot)
+        })
+        .collect()
+}
+
+/// The world border of each saved world: worlds of one dimension of a save share it.
+fn borders(config: &Config) -> BTreeMap<String, BorderSlot> {
+    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
+    saved
+        .map(|world| {
+            let folder: PathBuf = Path::new(&world.path).components().collect();
+            let slot = BorderSlot {
+                id: format!("{}|{}", folder.display(), world.dimension),
+                saved: Arc::new(AnvilBorder {
+                    folder,
+                    dimension: world.dimension.clone(),
+                    read_only: world.read_only,
+                }),
+            };
+            (world.id.clone(), slot)
+        })
+        .collect()
+}
+
+/// The command settings of an instance.
+pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
+    let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
+    CommandEnv {
+        disabled: config.commands.disabled.iter().cloned().collect(),
+        permissions: config.commands.permissions.clone(),
+        access,
+        spawns: Spawns::default(),
+        clocks: clocks(config),
+        rules: rules(config),
+        borders: borders(config),
+        block_tags: Arc::new(block_tags(config)),
+        block_entities: Arc::new(block_entities(config)),
+        seeds: BTreeMap::new(),
+        offline_id: (config.mode == Mode::Offline).then_some(offline),
+    }
+}

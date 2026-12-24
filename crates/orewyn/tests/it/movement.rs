@@ -13,10 +13,10 @@ use common::flat::{Flat, flat, registry};
 use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
 use common::plugins::Dir;
 use common::worlds::{join, message, seen};
-use orewyn::{Instance, WorldProviders};
-use orewyn_testclient::{Seen, TestClient};
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{Chunk, Status, StatusPlan};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{Chunk, Status, StatusPlan};
 
 /// The flat world with its surface at y = 63, and at the spawn point a wall
 /// to the east, a slab to the west and a stair to the north.

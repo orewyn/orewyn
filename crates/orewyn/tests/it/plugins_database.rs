@@ -7,9 +7,9 @@ use crate::common;
 
 use common::plugins;
 use common::worlds::{TWO_WORLDS, WORLD_SCOPE, join, message, seen};
-use orewyn::Instance;
+use orewyn::instance::Instance;
 
-async fn visit(instance: &Instance, name: &str) -> Vec<orewyn_testclient::Seen> {
+async fn visit(instance: &Instance, name: &str) -> Vec<orewyn::tools::testclient::Seen> {
     let (mut client, _) = join(instance, name).await;
     seen(&mut client, 1500).await
 }

@@ -1,6 +1,6 @@
 //! Run with `cargo orewyn test`, which builds the package first.
 
-use orewyn_sdk_test::prelude::*;
+use orewyn::test::prelude::*;
 
 #[test]
 fn the_motd_counts_the_players_online() {

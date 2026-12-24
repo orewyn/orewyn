@@ -5,12 +5,12 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use orewyn_kernel::sim::Sim;
-use orewyn_kernel::{Providers, Settings};
-use orewyn_vanilla::blocks::VanillaBlocks;
-use orewyn_vanilla::physics::VanillaPhysics;
-use orewyn_vanilla::worldgen::features::StateRegistry;
-use orewyn_world::{ChunkPos, Dimension, Formats, Strategy};
+use orewyn::kernel::sim::Sim;
+use orewyn::kernel::{Providers, Settings};
+use orewyn::vanilla::blocks::VanillaBlocks;
+use orewyn::vanilla::physics::VanillaPhysics;
+use orewyn::vanilla::worldgen::features::StateRegistry;
+use orewyn_shared::world::{ChunkPos, Dimension, Formats, Strategy};
 use serde_json::Value;
 
 use crate::common::flat::registry;

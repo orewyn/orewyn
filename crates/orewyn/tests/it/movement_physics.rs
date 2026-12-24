@@ -14,10 +14,10 @@ use common::movement::{PATIENCE, teleport};
 use common::traces::{Blocks, Course, Trace, names};
 use common::walking::{turns, walk_as_vanilla};
 use common::worlds::{join, seen};
-use orewyn::{Instance, WorldProviders};
-use orewyn_testclient::Seen;
-use orewyn_vanilla::physics::VanillaPhysics;
-use orewyn_world::physics::{Build, Mover, Physics};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::Seen;
+use orewyn::vanilla::physics::VanillaPhysics;
+use orewyn_shared::world::physics::{Build, Mover, Physics};
 
 fn physics() -> VanillaPhysics {
     let report = concat!(

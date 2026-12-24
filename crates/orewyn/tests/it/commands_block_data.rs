@@ -9,12 +9,12 @@ use common::building::{assert_blocks, joined, start, state, world};
 use common::inventory::{Player, some};
 use common::lists::Lists;
 use common::worlds::{message, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 const CHEST: &str = r#"chest{Items:[{Slot:0b,id:"minecraft:diamond",count:3}]}"#;
 
 /// A flat world with Ann as an operator, whose lists are not those of other tests.
-async fn operator_world(name: &str) -> (Lists, orewyn::Instance, Player) {
+async fn operator_world(name: &str) -> (Lists, orewyn::instance::Instance, Player) {
     let lists = Lists::new(name);
     let config = format!("{}{}", lists.toml(), world("creative", 0.5, None));
     let instance = start(&config, "stone").await;
