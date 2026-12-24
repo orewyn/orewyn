@@ -5,6 +5,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::BlockBehaviour;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{Lighting, WorldGenerator, WorldStorage};
+use orewyn_shared::world::spawning::Spawning;
 
 /// The three providers of a world. A missing one has the defaults of the world config: a void
 /// world, chunks kept in memory, full sky light.
@@ -21,4 +22,6 @@ pub struct Providers {
     pub blocks: Vec<Arc<dyn BlockBehaviour>>,
     /// `orewyn:physics/api`, for what moves by itself: without it no block falls.
     pub physics: Option<Arc<dyn Physics>>,
+    /// What spawns and despawns by itself.
+    pub spawning: Option<Arc<dyn Spawning>>,
 }

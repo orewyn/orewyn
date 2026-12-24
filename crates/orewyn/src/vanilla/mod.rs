@@ -14,4 +14,5 @@ pub mod physics;
 pub mod progress;
 pub mod redstone;
 pub mod rules;
+pub mod spawning;
 pub mod worldgen;

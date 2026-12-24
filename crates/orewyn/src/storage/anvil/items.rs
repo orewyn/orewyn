@@ -6,11 +6,12 @@
 
 use super::block_data;
 use crate::model::item::{
-    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, PlacedBlock,
+    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
+    PlacedBlock,
 };
 use crate::wire::{Encode, Nbt, NbtCompound};
 
-pub(crate) use slots::{read_slots, write_slots};
+pub(crate) use slots::{read_slots, write_slots, write_stack};
 
 const DAMAGE: &str = "minecraft:damage";
 
@@ -52,34 +53,11 @@ pub(crate) fn read_stack(table: &ItemTable, c: &NbtCompound) -> Option<ItemStack
     Some(stack)
 }
 
-/// The compound of one stack.
-pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
-    let mut c = NbtCompound::new()
-        .with("id", Nbt::String(stack.kind.name.clone()))
-        .with("count", Nbt::Int(stack.count.into()));
-    let mut input = &*stack.components;
-    let mut components = if input.is_empty() {
-        NbtCompound::new()
-    } else {
-        NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-            tracing::error!(item = stack.kind.name, "bad item components: {e}");
-            NbtCompound::new()
-        })
-    };
-    if stack.damage > 0 {
-        let damage = i32::try_from(stack.damage).unwrap_or(i32::MAX);
-        components.insert(DAMAGE, Nbt::Int(damage));
-    }
-    if components.iter().next().is_some() {
-        c.insert("components", Nbt::Compound(components));
-    }
-    c
-}
-
 mod comparator;
 mod components;
 mod cooking;
 mod crafter;
+mod crossbow;
 mod held;
 mod loot;
 mod placed;
@@ -131,6 +109,14 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         Ok(out)
+    }
+
+    fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile> {
+        crossbow::loaded(components)
+    }
+
+    fn load(&self, components: &[u8], projectile: Option<&LoadedProjectile>) -> Vec<u8> {
+        crossbow::load(components, projectile)
     }
 
     fn check_components(&self, bytes: &[u8]) -> Result<(), String> {

@@ -90,7 +90,6 @@ pub(crate) fn kernel_config(
         status_batch: 256,
         traps_before_disable: limits.traps_before_disable,
         max_copies: limits.max_copies as usize,
-        max_players: pipeline.max_players,
         merge_buffer: pipeline.regions.merge_buffer_sections,
         split_delay: pipeline.regions.split_delay_ticks,
         simulation_distance: pipeline.regions.simulation_distance_chunks,

@@ -3,6 +3,7 @@
 //! The serialised names are those of the protocol.
 
 mod notice;
+mod rules;
 
 use std::net::IpAddr;
 
@@ -10,6 +11,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 pub use notice::Notice;
+pub use rules::{RuleData, RuleState};
+
+use crate::model::{Setting, SettingName};
 
 /// A player that the management protocol names.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -208,6 +212,14 @@ pub enum ManagementCall {
     Stop,
     /// Show a message to players.
     SystemMessage(SystemMessage),
+    /// The game rules of the default world.
+    GameRules,
+    /// Change a game rule of the default world.
+    UpdateGameRule(RuleState),
+    /// Read one setting.
+    Setting(SettingName),
+    /// Change one setting.
+    SetSetting(Setting),
 }
 
 /// What the kernel answers to a [`ManagementCall`].
@@ -225,4 +237,10 @@ pub enum ManagementReply {
     IpBans(Vec<IpBanRecord>),
     /// Whether the call did all it was asked.
     Done(bool),
+    /// Game rules: all of them, or the one that a call changed.
+    Rules(Vec<RuleState>),
+    /// A setting with its value.
+    Setting(Setting),
+    /// The call was refused, with why.
+    Refused(String),
 }

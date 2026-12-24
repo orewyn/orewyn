@@ -186,7 +186,6 @@ pub fn parts_full(
             status_batch: 256,
             traps_before_disable,
             max_copies: 256,
-            max_players: 20,
             ..KernelConfig::default()
         },
         events_settings,

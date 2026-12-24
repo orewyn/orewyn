@@ -13,6 +13,20 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 
 Operators, bans and the whitelist are vanilla's four JSON files ([commands](commands.md#operators-bans-and-the-whitelist)).
 
+## Change settings while the instance runs
+
+These keys can change without a restart. The change lasts until the instance stops; the config file is not written.
+
+| Key | How to change it |
+|---|---|
+| `motd` | `serversettings/motd/set` |
+| `max-players` | `serversettings/max_players/set` |
+| `allow-transfers` | `serversettings/accept_transfers/set` |
+| `white-list` | `whitelist on` and `off`, or `serversettings/use_allowlist/set` |
+| `worlds.view-distance` | `serversettings/view_distance/set` |
+
+The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers` and `worlds.view-distance` cannot be changed this way.
+
 ## Links, the code of conduct and the resource pack
 
 ```toml

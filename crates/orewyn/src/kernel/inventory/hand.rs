@@ -59,6 +59,17 @@ impl Inventory {
         click::split(self.own.get_mut(at)?, 1)
     }
 
+    /// Puts `stack` into what a hand holds.
+    pub(crate) fn set_held(&mut self, hand: Hand, hotbar: u8, stack: Option<ItemStack>) {
+        let at = match hand {
+            Hand::Main => HOTBAR + usize::from(hotbar),
+            Hand::Off => OFF_HAND,
+        };
+        if let Some(slot) = self.own.get_mut(at) {
+            *slot = stack;
+        }
+    }
+
     /// Takes one item from a hotbar slot.
     pub(crate) fn use_one(&mut self, hotbar: u8) {
         if let Some(slot) = self.own.get_mut(HOTBAR + usize::from(hotbar)) {
