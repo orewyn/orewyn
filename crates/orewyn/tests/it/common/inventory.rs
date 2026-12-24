@@ -45,7 +45,8 @@ fn empty() -> Screen {
 }
 
 impl Player {
-    pub fn new(client: TestClient) -> Self {
+    pub fn new(mut client: TestClient) -> Self {
+        client.recipe_book = true;
         Self {
             client,
             own: empty(),
