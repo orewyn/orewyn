@@ -25,13 +25,13 @@ const CONFIG: &str =
 /// Waits this long for an answer before there is none.
 const SILENCE: Duration = Duration::from_millis(500);
 
-async fn socket(to: SocketAddr) -> UdpSocket {
+pub(crate) async fn socket(to: SocketAddr) -> UdpSocket {
     let socket = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     socket.connect(to).await.unwrap();
     socket
 }
 
-async fn ask(socket: &UdpSocket, datagram: &[u8]) -> Option<Vec<u8>> {
+pub(crate) async fn ask(socket: &UdpSocket, datagram: &[u8]) -> Option<Vec<u8>> {
     socket.send(datagram).await.unwrap();
     let mut buffer = vec![0; 65_535];
     let received = tokio::time::timeout(SILENCE, socket.recv(&mut buffer)).await;
@@ -40,7 +40,7 @@ async fn ask(socket: &UdpSocket, datagram: &[u8]) -> Option<Vec<u8>> {
     Some(buffer)
 }
 
-async fn token(socket: &UdpSocket) -> i32 {
+pub(crate) async fn token(socket: &UdpSocket) -> i32 {
     let answer = ask(socket, b"\xfe\xfd\x09\x01\x02\x03\x04").await.unwrap();
     let (head, digits) = answer.split_at(5);
     assert_eq!(head, b"\x09\x01\x02\x03\x04");
@@ -48,7 +48,7 @@ async fn token(socket: &UdpSocket) -> i32 {
     std::str::from_utf8(digits).unwrap().parse().unwrap()
 }
 
-fn stat(token: i32, full: bool) -> Vec<u8> {
+pub(crate) fn stat(token: i32, full: bool) -> Vec<u8> {
     let mut request = b"\xfe\xfd\x00\xff\x82\x03\xf4".to_vec();
     request.extend(token.to_be_bytes());
     if full {

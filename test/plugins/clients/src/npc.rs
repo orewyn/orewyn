@@ -57,6 +57,18 @@ impl Guide {
         }
     }
 
+    /// Spawns an NPC, then traps.
+    #[orewyn::command("npc boom")]
+    fn boom(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let Some((_, world, _)) = self.scene else {
+            return Ok(());
+        };
+        let mut late = guide();
+        late.name = "Boomer".into();
+        ctx.spawn_npc(world, 3, &late)?;
+        panic!("a trap after the spawn of an NPC")
+    }
+
     #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let Some((_, world, at)) = self.scene else {

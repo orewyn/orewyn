@@ -178,15 +178,17 @@ pub mod prelude {
     pub use crate::entities::EntityState;
     pub use crate::events::{
         AdvancementLoad, AdvancementReward, BlockExplode, BlockFace, BlockFlow, BlockGrow,
-        BlockSpread, Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity, Hand,
-        Kind, LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand, PlayerConsumeItem,
-        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
-        PlayerContainerOpen, PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig,
-        PlayerDropItem, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
-        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPong, PlayerPortal, PlayerRespawnPoint,
-        PlayerSleep, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind,
-        Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, Value, WakeReason,
-        WorldEvent, WorldEventKind,
+        BlockSpread, Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity,
+        GameModeCause, Hand, Kind, LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand,
+        PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft,
+        PlayerContainerDrag, PlayerContainerOpen, PlayerDamage, PlayerDamageItem,
+        PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerGameMode, PlayerHeldSlot, PlayerJoin,
+        PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload,
+        PlayerPickupItem, PlayerPong, PlayerPortal, PlayerRespawnPoint, PlayerSettings,
+        PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight,
+        PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseItem, PlayerUseOnBlock,
+        PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step,
+        TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

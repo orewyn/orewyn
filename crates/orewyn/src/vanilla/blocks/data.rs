@@ -1,7 +1,6 @@
 //! The reports and tags that the rules read.
 
-use super::weather::Climate;
-use crate::vanilla::worldgen::biome::BiomeTemperature;
+use super::biomes::{Climate, biome_climates, humid_biomes};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -222,27 +221,8 @@ fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {
     )
 }
 
-fn biome_climates(vanilla_dir: &Path) -> BTreeMap<String, Climate> {
-    json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
-        .filter_map(|(id, doc)| {
-            let climate = Climate {
-                temperature: BiomeTemperature::from_json(&doc).ok()?,
-                has_precipitation: doc["has_precipitation"] == true,
-            };
-            Some((id, climate))
-        })
-        .collect()
-}
-
-fn humid_biomes(vanilla_dir: &Path) -> BTreeSet<String> {
-    json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
-        .filter(|(_, doc)| doc["attributes"]["minecraft:gameplay/increased_fire_burnout"] == true)
-        .map(|(id, _)| id)
-        .collect()
-}
-
 /// The documents of a folder of vanilla data, by ID.
-fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
+pub(super) fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
     let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
     files.filter_map(|file| {
         let id = file.path().file_stem()?.to_str()?.to_owned();

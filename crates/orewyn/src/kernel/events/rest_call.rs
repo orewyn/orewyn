@@ -43,6 +43,13 @@ pub struct RestCall {
 impl Body {
     /// Whether it tells of something that has happened already, which no cancel undoes.
     pub(crate) fn happened(&self) -> bool {
-        matches!(self, Self::Rest(RestCall { act: RestAct::Wake(why), .. }) if *why != WakeReason::Asked)
+        match self {
+            Self::Rest(RestCall {
+                act: RestAct::Wake(why),
+                ..
+            }) => *why != WakeReason::Asked,
+            Self::Change(call) => call.change.happened(),
+            _ => false,
+        }
     }
 }

@@ -2,10 +2,11 @@
 
 use crate::model::{PlayerCommand, RegionKey, WorldInfo};
 
+use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::plugin::BusMessage;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::Op;
+use crate::kernel::worlds::{ClientOp, Op};
 
 impl State {
     /// Applies what plugins asked for in this tick, then delivers the bus
@@ -55,7 +56,7 @@ impl State {
                     }
                 }
                 Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
-                Op::Client { entity, op } => self.apply_client(entity, op),
+                Op::Client { entity, op } => self.client_asked(entity, op),
                 Op::ServerLinks {
                     plugin,
                     player,
@@ -97,6 +98,27 @@ impl State {
 }
 
 impl State {
+    /// A change of a client that a plugin asked for, after its event if one is watched.
+    fn client_asked(&mut self, player: EntityId, op: ClientOp) {
+        match op {
+            ClientOp::Teleport { position, rotation } => {
+                if let Some(world) = self.members.get(&player).cloned() {
+                    let to = Teleport {
+                        world,
+                        position,
+                        rotation,
+                        cause: TeleportCause::Plugin,
+                        moves: false,
+                    };
+                    self.ask_teleport(player, to);
+                }
+            }
+            ClientOp::GameMode(mode) => self.ask_game_mode(player, mode, ModeCause::Plugin),
+            ClientOp::Abilities(abilities) => self.ask_abilities(player, abilities),
+            op => self.apply_client(player, op),
+        }
+    }
+
     /// A move that a plugin asked for: to the spawn point, or to a position of a world that
     /// is there, keeping the player's look.
     fn move_asked(&mut self, player: EntityId, world: &str, at: Option<[f64; 3]>) {
@@ -107,7 +129,14 @@ impl State {
                     .positions
                     .get(&player)
                     .map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
-                self.move_to(player, world, at, look);
+                let to = Teleport {
+                    world: world.to_owned(),
+                    position: at,
+                    rotation: look,
+                    cause: TeleportCause::Plugin,
+                    moves: true,
+                };
+                self.ask_teleport(player, to);
             }
             Some(_) => {}
             None => self.move_player(player, world),

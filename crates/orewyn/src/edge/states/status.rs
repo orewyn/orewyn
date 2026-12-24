@@ -62,7 +62,7 @@ async fn decide(ctx: &EdgeContext, connection: &crate::model::ConnectionInfo) ->
     let defaults = defaults(ctx);
     let request = StatusRequest {
         connection: connection.clone(),
-        online: ctx.online(),
+        online: ctx.counted(),
         defaults: defaults.clone(),
     };
     defaults.decided(ctx.link.status(request).await)
@@ -75,7 +75,7 @@ pub(crate) fn defaults(ctx: &EdgeContext) -> StatusView {
         motd: Text::plain(s.access.live().motd()),
         version_name: VERSION_NAME.to_owned(),
         protocol: PROTOCOL_VERSION,
-        online: ctx.online(),
+        online: ctx.counted(),
         max: s.access.live().max_players(),
         sample: sample(ctx),
         favicon: s.favicon.clone(),
@@ -85,7 +85,7 @@ pub(crate) fn defaults(ctx: &EdgeContext) -> StatusView {
 /// The most names in the sample, as vanilla.
 const SAMPLE: usize = 12;
 
-/// Some of the players online, unless they are hidden. One who does not allow
+/// Some of the players online that are not vanished, unless the config hides them. One who does not allow
 /// listing shows as vanilla's anonymous player.
 fn sample(ctx: &EdgeContext) -> Vec<SampleEntry> {
     if ctx.settings.access.live().hide_online_players() {

@@ -1,16 +1,14 @@
 //! Reading and writing one block of the loaded chunks: the only place where the blocks of a
 //! running world change.
 
-use super::daylight::darkening;
+use super::daylight::{darkening, eyeblossoms_open};
 use super::heights::{counts, update_heights};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::spawning::SpawnView as _;
-use orewyn_shared::world::weather::WeatherLevels;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, DimensionType, HeightmapKind, Status};
 
 use super::world::WorldChunks;
 
@@ -21,6 +19,17 @@ const MAPS: [HeightmapKind; 4] = [
     HeightmapKind::MotionBlocking,
     HeightmapKind::MotionBlockingNoLeaves,
 ];
+
+/// Whether the block entity stays when one block turns into the other, as vanilla's
+/// `shouldChangedStateKeepBlockEntity`: a copper chest or golem statue that weathers, or is
+/// waxed or scraped, keeps what it holds.
+fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
+    ["copper_chest", "copper_golem_statue"].iter().any(|kind| {
+        [old, new]
+            .iter()
+            .all(|n| n.is_some_and(|n| n.ends_with(kind)))
+    })
+}
 
 impl BlockView for WorldChunks {
     fn state(&self, [x, y, z]: Pos) -> Option<u32> {
@@ -51,11 +60,19 @@ impl BlockView for WorldChunks {
     }
 
     fn motion_surface(&self, x: i32, z: i32) -> Option<i32> {
-        self.surface(x, z, HeightmapKind::MotionBlocking)
+        self.rain_surface(x, z)
     }
 
     fn dimension_type(&self) -> &str {
         &self.settings.dimension_type
+    }
+
+    fn eyeblossom_open(&self) -> Option<bool> {
+        // ponytail: vanilla's dimensions without the `day` timeline, by name. Upgrade path:
+        // the timelines of the dimension type.
+        let kind = self.dimension_type();
+        let timeless = kind == DimensionType::THE_NETHER || kind == DimensionType::THE_END;
+        (!timeless).then(|| eyeblossoms_open(self.live.day_time))
     }
 
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
@@ -73,18 +90,9 @@ impl WorldChunks {
         self.rules = rules;
     }
 
-    /// Sets the rain and thunder that the behaviours of blocks and the light follow.
-    pub(crate) fn set_weather(&mut self, weather: WeatherLevels) {
-        self.weather = weather;
-    }
-
-    /// Whether the dimension has a sky that lights it.
-    pub(crate) fn has_sky_light(&self) -> bool {
-        self.settings.dimension.sky_light
-    }
-
     /// Sets the time of day that light is read at.
     pub(crate) fn set_day_time(&mut self, day_time: u64) {
+        self.live.day_time = day_time;
         // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
         // does not know its dimension type here. Upgrade path: the timeline of the type.
         if self.settings.dimension.sky_light {
@@ -152,18 +160,6 @@ impl WorldChunks {
         self.providers.blocks.iter().find(|b| b.claims(name))
     }
 
-    /// The providers that answer the weather ticks of columns.
-    pub(crate) fn weather_behaviours(
-        &self,
-    ) -> impl Iterator<Item = &Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>> {
-        self.providers.blocks.iter()
-    }
-
-    /// Whether rain falls on the block at a position.
-    pub(crate) fn rains_at(&self, pos: Pos) -> bool {
-        self.providers.blocks.iter().any(|b| b.rains_at(self, pos))
-    }
-
     /// Sets a block of a full chunk, keeps its heightmaps and drops a block entity whose block
     /// is gone. Returns the old state; `None` where the position is not in a full chunk.
     pub(crate) fn set_block(&mut self, [x, y, z]: Pos, state: u32) -> Option<u32> {
@@ -189,7 +185,8 @@ impl WorldChunks {
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;
         let at = BlockPos { x, y, z };
-        if !same_block {
+        let names = (registry.block_name(old), registry.block_name(state));
+        if !same_block && !keeps_block_entity(names) {
             chunk.data.remove(&Some(at));
             chunk.block_entities.remove(&at);
             if let Some(entity) = self.live.takes_up(at, registry.block_name(state)) {

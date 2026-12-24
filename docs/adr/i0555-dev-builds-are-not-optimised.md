@@ -15,3 +15,4 @@ Status: accepted (changes [ADR 0370](0370-served-chunks-are-decorated-once-in-a-
 
 - A thread's first test build takes minutes less.
 - A test that generates a world is slow in a thread's run: the 131 world generation tests take about 3 minutes, against 34 s optimised. Pass the `--config` above to a run that repeats them.
+- Such a test waits with `GENERATED` of `tests/it/common/worlds.rs`, a limit of 2 minutes that only ends a hang: the 30 seconds of the flat worlds are too short for an unoptimised generator.

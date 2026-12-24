@@ -7,6 +7,7 @@ use std::sync::Arc;
 use orewyn_shared::world::Compound;
 
 mod block_entity;
+mod carts;
 mod changes;
 mod height;
 mod notes;
@@ -15,6 +16,7 @@ mod query;
 mod random;
 mod shared;
 
+pub use carts::ChestCart;
 pub use changes::ChunkChanges;
 pub use packed::PackedChunk;
 pub use random::LEVEL_RANDOM;
@@ -37,6 +39,8 @@ pub struct ChunkData {
     pub post_process: Vec<[i32; 3]>,
     block_entities: BTreeMap<[i32; 3], Compound>,
     notes: BTreeMap<[i32; 3], [i32; 2]>,
+    /// The chest minecarts that structures place, in the order in which they were placed.
+    chest_carts: Vec<ChestCart>,
 }
 
 impl ChunkData {
@@ -57,6 +61,7 @@ impl ChunkData {
             post_process: Vec::new(),
             block_entities: BTreeMap::new(),
             notes: BTreeMap::new(),
+            chest_carts: Vec::new(),
         }
     }
 }

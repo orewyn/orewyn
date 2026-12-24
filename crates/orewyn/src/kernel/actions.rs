@@ -8,6 +8,7 @@ use crate::kernel::statistics::movement::Step;
 use crate::model::{ClientAction, Hand, Input, Movement};
 
 use crate::kernel::blocks::uses_item;
+use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -191,6 +192,11 @@ impl State {
         true
     }
 
+    fn is_flying(&self, player: EntityId) -> bool {
+        let row = self.worlds.client_of(player);
+        row.is_some_and(|c| c.abilities.flying)
+    }
+
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
@@ -202,6 +208,11 @@ impl State {
         if let Some(old) = self.parts.positions.get(&player).copied() {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
+            // As vanilla tells a jump: it left the ground upwards.
+            let rose = was_on_ground && !m.on_ground && new.block()[1] > old.block()[1];
+            if rose && !stance.gliding && !stance.swimming && !self.is_flying(player) {
+                self.report(player, Change::Jump);
+            }
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
             self.fell(player, old.block(), new.block(), m.on_ground);
             self.scratched(player, old.block(), new.block());
@@ -223,6 +234,7 @@ impl State {
         }
         if landed {
             self.resend_stance(player);
+            self.report(player, Change::Glide(false));
         }
     }
 }

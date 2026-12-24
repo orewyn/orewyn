@@ -152,10 +152,9 @@ fn start(
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),
-                // ponytail: a replay starts from the default rules. Upgrade path: record
-                // the rules of each world in the header of the replay.
+                // ponytail: a replay starts from the default rules, borders and weather.
+                // Upgrade path: record them for each world in the header of the replay.
                 rules: std::collections::BTreeMap::new(),
-                // ponytail: nor the borders, which the header would record too.
                 borders: std::collections::BTreeMap::new(),
                 weather: std::collections::BTreeMap::new(),
                 // ponytail: nor the chunk tickets: a replay of a save with forced chunks

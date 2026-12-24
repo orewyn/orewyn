@@ -1,0 +1,228 @@
+//! What a player changes: sneaking, sprinting, gliding, flying, jumping, the hands, the
+//! client's settings, teleports and game mode
+//! ([ADR i0513](../../../../docs/adr/i0513-player-change-events.md)).
+
+use alloc::string::String;
+
+use super::decisions::{Cancellable, FieldDef};
+use super::player::MOVE_FIELDS;
+use super::{Event, Raised};
+use crate::clients::GameMode;
+use crate::handles::PlayerHandle;
+use crate::world::orewyn::player::events as pe;
+
+/// Who asks for a teleport.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TeleportCause {
+    /// The `teleport` command.
+    Command,
+    /// A plugin.
+    Plugin,
+    /// A thrown ender pearl.
+    EnderPearl,
+    /// The teleport menu of a spectator.
+    SpectatorMenu,
+}
+
+/// Who changes a game mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameModeCause {
+    /// The `gamemode` command.
+    Command,
+    /// A plugin.
+    Plugin,
+    /// The world that the player enters sets it.
+    World,
+}
+
+/// `orewyn:player/toggle-sneak`: a player started or stopped sneaking.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerToggleSneak {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Whether the player sneaks now.
+    pub sneaking: bool,
+}
+
+/// `orewyn:player/toggle-sprint`: a player started or stopped sprinting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerToggleSprint {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Whether the player sprints now.
+    pub sprinting: bool,
+}
+
+/// `orewyn:player/toggle-glide`: a player is about to glide with an elytra, or has landed. A
+/// cancel keeps a player from gliding; it does nothing to a landing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerToggleGlide {
+    /// The player.
+    pub player: PlayerHandle,
+    /// `true` to start, `false` for a glide that ended.
+    pub gliding: bool,
+}
+
+/// `orewyn:player/toggle-flight`: a player is about to start or stop flying. A cancel keeps
+/// what the player did before.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerToggleFlight {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Whether the player is about to fly.
+    pub flying: bool,
+}
+
+/// `orewyn:player/jump`: a player left the ground upwards.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerJump {
+    /// The player.
+    pub player: PlayerHandle,
+}
+
+/// `orewyn:player/settings`: the client sent other settings. Read them with
+/// `ctx.client_info`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerSettings {
+    /// The player.
+    pub player: PlayerHandle,
+}
+
+/// `orewyn:player/swap-hands`: a player is about to trade the items of its two hands. A
+/// cancel leaves them where they are.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerSwapHands {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Orders this against other client events.
+    pub seq: u64,
+}
+
+/// `orewyn:player/teleport`: a player is about to be teleported. A cancel keeps them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayerTeleport {
+    /// The player.
+    pub player: PlayerHandle,
+    /// The ID of the world that the player arrives in.
+    pub world: String,
+    /// Where the player arrives.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// Who asks.
+    pub cause: TeleportCause,
+}
+
+/// `orewyn:player/game-mode`: a player is about to get another game mode. A cancel keeps the
+/// old one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerGameMode {
+    /// The player.
+    pub player: PlayerHandle,
+    /// The mode that the player has.
+    pub from: GameMode,
+    /// The mode that the player gets.
+    pub to: GameMode,
+    /// Who asks.
+    pub cause: GameModeCause,
+}
+
+macro_rules! change_events {
+    ($($event:ident => $name:literal),* $(,)?) => {$(
+        impl Event for $event {
+            const NAME: &'static str = $name;
+
+            fn from_raised(raised: &Raised) -> Option<&Self> {
+                match raised {
+                    Raised::$event(e) => Some(e),
+                    _ => None,
+                }
+            }
+        }
+    )*};
+}
+
+change_events!(
+    PlayerToggleSneak => "orewyn:player/toggle-sneak",
+    PlayerToggleSprint => "orewyn:player/toggle-sprint",
+    PlayerToggleGlide => "orewyn:player/toggle-glide",
+    PlayerToggleFlight => "orewyn:player/toggle-flight",
+    PlayerJump => "orewyn:player/jump",
+    PlayerSettings => "orewyn:player/settings",
+    PlayerSwapHands => "orewyn:player/swap-hands",
+    PlayerTeleport => "orewyn:player/teleport",
+    PlayerGameMode => "orewyn:player/game-mode",
+);
+
+// Each has the one `cancel` field of a move.
+impl Cancellable for PlayerToggleGlide {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerToggleFlight {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerSwapHands {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerTeleport {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerGameMode {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+fn mode(mode: pe::GameModeKind) -> GameMode {
+    match mode {
+        pe::GameModeKind::Survival => GameMode::Survival,
+        pe::GameModeKind::Creative => GameMode::Creative,
+        pe::GameModeKind::Adventure => GameMode::Adventure,
+        pe::GameModeKind::Spectator => GameMode::Spectator,
+    }
+}
+
+/// The typed event of a change.
+pub(super) fn change(r: pe::ChangeRequest) -> Raised {
+    let player = PlayerHandle::from_wit(r.player);
+    match r.change {
+        pe::PlayerChange::Sneak(sneaking) => {
+            Raised::PlayerToggleSneak(PlayerToggleSneak { player, sneaking })
+        }
+        pe::PlayerChange::Sprint(sprinting) => {
+            Raised::PlayerToggleSprint(PlayerToggleSprint { player, sprinting })
+        }
+        pe::PlayerChange::Glide(gliding) => {
+            Raised::PlayerToggleGlide(PlayerToggleGlide { player, gliding })
+        }
+        pe::PlayerChange::Flight(flying) => {
+            Raised::PlayerToggleFlight(PlayerToggleFlight { player, flying })
+        }
+        pe::PlayerChange::Jump => Raised::PlayerJump(PlayerJump { player }),
+        pe::PlayerChange::Settings => Raised::PlayerSettings(PlayerSettings { player }),
+        pe::PlayerChange::Teleport(t) => Raised::PlayerTeleport(PlayerTeleport {
+            player,
+            world: t.world,
+            position: [t.position.x, t.position.y, t.position.z],
+            rotation: [t.rotation.yaw, t.rotation.pitch],
+            cause: match t.cause {
+                pe::TeleportCause::Command => TeleportCause::Command,
+                pe::TeleportCause::Plugin => TeleportCause::Plugin,
+                pe::TeleportCause::EnderPearl => TeleportCause::EnderPearl,
+                pe::TeleportCause::SpectatorMenu => TeleportCause::SpectatorMenu,
+            },
+        }),
+        pe::PlayerChange::GameMode(g) => Raised::PlayerGameMode(PlayerGameMode {
+            player,
+            from: mode(g.from),
+            to: mode(g.to),
+            cause: match g.cause {
+                pe::GameModeCause::Command => GameModeCause::Command,
+                pe::GameModeCause::Plugin => GameModeCause::Plugin,
+                pe::GameModeCause::World => GameModeCause::World,
+            },
+        }),
+    }
+}

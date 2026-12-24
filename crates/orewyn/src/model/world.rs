@@ -13,17 +13,6 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
-/// What a client is told of the weather.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
-pub enum WeatherShown {
-    /// Rain started or stopped.
-    Raining(bool),
-    /// How hard it rains, from 0 to 1.
-    Rain(f32),
-    /// How hard it thunders, from 0 to 1.
-    Thunder(f32),
-}
-
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
@@ -49,7 +38,7 @@ pub enum PlayerCommand {
         rate: f32,
     },
     /// A change of rain or thunder.
-    Weather(WeatherShown),
+    Weather(crate::model::WeatherShown),
     /// Stores a cookie on the client, or sends it to another instance.
     Travel(crate::model::Travel),
     /// Sends a ping; the client answers with a pong of the same ID.
@@ -255,4 +244,7 @@ pub enum PlayerCommand {
         /// Above the hotbar rather than in the chat.
         overlay: bool,
     },
+    /// Whether a plugin unlisted this player from everyone, so that the server list
+    /// ping and Query leave them out. It is for the edge: the client gets nothing.
+    Vanished(bool),
 }

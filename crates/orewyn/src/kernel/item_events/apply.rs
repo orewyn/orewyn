@@ -24,6 +24,7 @@ impl State {
                 let breaks = matches!(call.act, ItemActKind::Damage { breaks: true, .. });
                 self.apply_wear(player, slot, &stack, cost, breaks)
             }
+            Intent::ThrownDamage { entity, cost } => self.apply_thrown_wear(entity, cost),
         };
         match done {
             Ok(()) => Applied::Ok(Vec::new()),
@@ -74,7 +75,9 @@ impl State {
                 self.show_window(player);
                 self.send_vitals(player);
             }
-            Intent::Drop(_) | Intent::Damage { .. } => self.show_window(player),
+            Intent::Drop(_) | Intent::Damage { .. } | Intent::ThrownDamage { .. } => {
+                self.show_window(player);
+            }
         }
     }
 }

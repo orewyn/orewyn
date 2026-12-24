@@ -63,6 +63,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         }),
         ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
         ClientAction::Swing => pe::ClientAction::Swing,
+        ClientAction::SwapHands => pe::ClientAction::SwapHands,
         ClientAction::Dig(d) => dig(d),
         ClientAction::UseOnBlock(on) => pe::ClientAction::UseOnBlock(pe::UseOnBlock {
             hand: hand(on.hand),
@@ -122,7 +123,6 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)
-        | ClientAction::SwapHands
         | ClientAction::Drop { .. }
         | ClientAction::Spectate(_)
         | ClientAction::TeleportToEntity(_)

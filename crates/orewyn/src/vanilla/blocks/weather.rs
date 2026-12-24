@@ -6,24 +6,17 @@ use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::game_rules::MAX_SNOW_ACCUMULATION_HEIGHT;
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
+use super::biomes::Climate;
 use super::families;
 use super::level::World;
 use crate::vanilla::rules::BlockPos;
 use crate::vanilla::rules::weather::SnowSpot;
 use crate::vanilla::rules::weather::{Precipitation, Spot, freezes, precipitation, snow_layers};
-use crate::vanilla::worldgen::biome::BiomeTemperature;
 use crate::vanilla::worldgen::features::flag;
 
 /// The sea level of the dimensions that have weather.
 // ponytail: the overworld's, also for a custom generator. Upgrade path: ask the generator.
 const SEA_LEVEL: i32 = 63;
-
-/// The climate of a biome.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Climate {
-    pub(crate) temperature: BiomeTemperature,
-    pub(crate) has_precipitation: bool,
-}
 
 impl World<'_> {
     fn climate(&self, pos: Pos) -> Option<Climate> {

@@ -9,6 +9,7 @@ use orewyn_shared::world::behaviour::Effect;
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::particles::trail;
 
 /// A sound packet gives its place in eighths of a block.
 #[allow(
@@ -41,6 +42,15 @@ pub(crate) async fn effect(io: &mut Io<marker::Play>, heard: WorldEffect) -> Res
             })
             .await
         }
+        Effect::Particles { event } => {
+            io.send(&LevelEvent {
+                event_type: event,
+                pos,
+                data: 0,
+                global,
+            })
+            .await
+        }
         Effect::Sound(s) | Effect::Record(s) | Effect::PlayerSound(s) => {
             let source = match effect {
                 Effect::PlayerSound(_) => SoundSource::Player,
@@ -61,6 +71,11 @@ pub(crate) async fn effect(io: &mut Io<marker::Play>, heard: WorldEffect) -> Res
             })
             .await
         }
+        Effect::Trail {
+            target,
+            color,
+            ticks,
+        } => io.send(&trail(at, target, color, ticks)).await,
         Effect::Block {
             action,
             param,

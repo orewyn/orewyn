@@ -108,6 +108,7 @@ pub fn record(
         dst.write_chunk(x, z, &bytes, Compression::Zlib, 0)?;
         stored += 1;
     }
+    entities(first, &world, &targets, dimension)?;
     fs::copy(first.level_dat(), world.level_dat())?;
     copy_dir(&first.root().join("data"), &out.join("data"))?;
     Ok(Outcome {
@@ -116,6 +117,25 @@ pub fn record(
         order_dependent: order_dependent.into_iter().collect(),
         order_dependent_blocks: order_dependent_blocks.into_iter().collect(),
     })
+}
+
+/// Copies the entity chunks of the targets, which vanilla stores apart from the chunks.
+fn entities(
+    from: &WorldFolder,
+    to: &WorldFolder,
+    targets: &BTreeSet<(i32, i32)>,
+    dimension: Dimension,
+) -> Result<()> {
+    let mut a = from.entities(dimension.id, false)?;
+    let mut dst = to.entities(dimension.id, true)?;
+    for &(x, z) in targets {
+        if let Some(chunk) = a.read_nbt(x, z)? {
+            let mut bytes = Vec::new();
+            chunk.encode_named("", &mut bytes);
+            dst.write_chunk(x, z, &bytes, Compression::Zlib, 0)?;
+        }
+    }
+    Ok(())
 }
 
 /// What `manifest.json` says about one recorded set.
@@ -143,6 +163,7 @@ pub fn write_manifest(out: &Path, m: &Manifest) -> Result<()> {
         "dimension": m.dimension.id,
         "seed": m.seed,
         "generate_structures": false,
+        "entities": true,
         "spawn_chunk": [m.spawn_chunk.0, m.spawn_chunk.1],
         "targets": pairs(&mut targets.iter()),
         "stored_chunks": m.outcome.stored,

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use uuid::Uuid;
 
+use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -133,7 +134,7 @@ impl State {
         let look = self.parts.positions.get(&player);
         let look = look.map_or(spot.rotation, |p| [p.yaw, p.pitch]);
         // The teleport ends the camera that the player had.
-        self.move_spectator(player, &spot, look);
+        self.move_spectator(player, &spot.world, spot.position, look);
         let camera = Camera {
             player: uuid,
             target,
@@ -144,8 +145,15 @@ impl State {
 
     /// Puts a spectator where the target is. As vanilla, it stays a spectator, whatever
     /// the game mode of the target's world.
-    fn move_spectator(&mut self, player: EntityId, spot: &Spot, look: [f32; 2]) {
-        self.move_to(player, &spot.world, spot.position, look);
+    pub(crate) fn move_spectator(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        position: [f64; 3],
+        look: [f32; 2],
+    ) {
+        self.move_to(player, world, position, look);
+        self.forget_world_mode(player);
         if self.game_mode(player) != GameMode::Spectator {
             self.apply_client(player, ClientOp::GameMode(GameMode::Spectator));
         }
@@ -168,7 +176,14 @@ impl State {
             return;
         }
         if let Some(spot) = self.spot_for(player, target) {
-            self.move_spectator(player, &spot, spot.rotation);
+            let to = Teleport {
+                world: spot.world,
+                position: spot.position,
+                rotation: spot.rotation,
+                cause: TeleportCause::SpectatorMenu,
+                moves: true,
+            };
+            self.ask_teleport(player, to);
         }
     }
 

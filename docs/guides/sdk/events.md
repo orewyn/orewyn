@@ -233,11 +233,11 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | Event | SDK type | Fields | A cancel keeps |
 |---|---|---|---|
 | `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
-| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground |
+| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground, or the arrow or trident where it is |
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears and riptide. A thrown trident, and picking up an arrow or a trident, raise no event.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide and thrown tridents. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear.
 
 ```rust
 use orewyn::prelude::*;
@@ -252,6 +252,37 @@ fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
+
+### What a player changes
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:player/toggle-sneak` | `PlayerToggleSneak` | `player`, `sneaking` | no |
+| `orewyn:player/toggle-sprint` | `PlayerToggleSprint` | `player`, `sprinting` | no |
+| `orewyn:player/jump` | `PlayerJump` | `player` | no |
+| `orewyn:player/settings` | `PlayerSettings` | `player` | no |
+| `orewyn:player/toggle-glide` | `PlayerToggleGlide` | `player`, `gliding` | a start |
+| `orewyn:player/toggle-flight` | `PlayerToggleFlight` | `player`, `flying` | yes |
+| `orewyn:player/swap-hands` | `PlayerSwapHands` | `player`, `seq` | yes |
+| `orewyn:player/teleport` | `PlayerTeleport` | `player`, `world`, `position`, `rotation`, `cause` (`TeleportCause`) | yes |
+| `orewyn:player/game-mode` | `PlayerGameMode` | `player`, `from`, `to`, `cause` (`GameModeCause`) | yes |
+
+A change is told once: a client that sends the same key again raises nothing. A `jump` is a move that leaves the ground upwards. For `settings`, read what changed with `ctx.client_info`. A `teleport` comes from the command, a plugin, an ender pearl or a spectator's menu, and a `game-mode` from the command, a plugin or the world that the player enters. A setback, a respawn, a join and a portal raise neither.
+
+```rust
+use orewyn::prelude::*;
+
+fn no_flying(ev: &PlayerToggleFlight) -> Decisions<PlayerToggleFlight> {
+    if ev.flying {
+        Decisions::new().cancel()
+    } else {
+        Decisions::new()
+    }
+}
+# let _ = no_flying;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/toggle-flight"]`, or `react = true` to hear of a change. While a plugin watches an event that can be cancelled, what it decides happens one tick later than in vanilla.
 
 ### Sleep and respawn points
 

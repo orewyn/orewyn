@@ -26,6 +26,7 @@ mod game_master;
 mod hang;
 mod held;
 pub(crate) mod live;
+mod live_state;
 mod live_use;
 mod loot;
 mod meal;
@@ -117,10 +118,15 @@ impl State {
 
     /// Remembers the selected slot when a use-on-block action was queued.
     pub(crate) fn queued_hand(&mut self, player: EntityId, seq: u64, action: &ClientAction) {
-        if uses_item(action) {
+        if uses_item(action) || *action == ClientAction::SwapHands {
             let selected = self.inventory(player).selected;
             self.blocks.held.insert(seq, selected);
         }
+    }
+
+    /// The hotbar slot that was selected when the queued action `seq` was done.
+    pub(crate) fn take_queued_slot(&mut self, seq: u64) -> Option<u8> {
+        self.blocks.held.remove(&seq)
     }
 
     /// Whether the player is in a game mode that builds, in a world that has blocks.

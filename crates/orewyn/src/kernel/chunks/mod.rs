@@ -13,6 +13,7 @@ mod copy;
 mod data;
 mod daylight;
 mod edit;
+mod entry;
 mod export;
 mod factory;
 mod heights;
@@ -39,6 +40,7 @@ mod template;
 #[cfg(test)]
 mod tests;
 mod tickets;
+mod weather;
 mod world;
 
 pub use export::{ExportFormat, ExportJob, Exporter, Region};

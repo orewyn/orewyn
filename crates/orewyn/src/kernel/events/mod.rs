@@ -6,6 +6,7 @@
 mod apply_call;
 pub mod catalog;
 pub mod chain;
+mod change_call;
 mod command_call;
 mod damage_call;
 pub mod decision;

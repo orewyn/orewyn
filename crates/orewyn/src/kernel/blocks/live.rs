@@ -1,9 +1,6 @@
 //! The running world as the [`BlockLevel`] of the blocks that change it themselves, such as
 //! redstone ([ADR i0234](../../../../docs/adr/i0234-redstone-runs-inside-the-kernel-writer.md)).
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
-
 use orewyn_shared::world::behaviour::{
     BlockLevel, BlockView, Effect, Flags, LiveBlocks, Moving, Pos, Pressing, Side, TorchToggles,
     TouchBox,
@@ -12,39 +9,10 @@ use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::effects::Cue;
+pub(crate) use super::live_state::LiveState;
 use super::neighbors::{Update, neighbours};
-use super::pistons::PistonState;
 use super::pistons::Push;
-use super::toucher::Toucher;
 use super::write::Editor;
-use crate::kernel::inventory::transfer::{Hoppers, Playing};
-use crate::model::item::ItemData;
-
-/// What a world keeps for its live blocks.
-#[derive(Debug, Default)]
-pub(crate) struct LiveState {
-    /// Torch burnout, which vanilla counts for each world.
-    toggles: TorchToggles,
-    /// The block ticks that are due in this tick and have not run yet.
-    pub(crate) due: BTreeSet<Pos>,
-    /// The entities in each block that entities matter to, as the last tick left them.
-    pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
-    /// The number of players who have each open container open, for trapped chests.
-    pub(crate) openers: BTreeMap<Pos, u32>,
-    /// The items and the format of block entities, for the signals of containers.
-    pub(crate) items: Option<Arc<ItemData>>,
-    pub(crate) hoppers: Hoppers,
-    /// The jukeboxes that play.
-    pub(crate) jukeboxes: BTreeMap<Pos, Playing>,
-    /// The beacons and conduits, with what they were at their last look.
-    pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
-    /// The dispensers, droppers and crafters whose tick ran.
-    pub(crate) dispensing: Vec<Pos>,
-    /// The crafters that show their craft, with the ticks that they still do.
-    pub(crate) crafting: BTreeMap<Pos, u8>,
-    /// Block events and moving blocks.
-    pub(crate) pistons: PistonState,
-}
 
 impl Editor<'_> {
     /// Runs a hook of the live block of `state`, if it has any.
@@ -88,6 +56,10 @@ impl BlockView for Editor<'_> {
 
     fn dimension_type(&self) -> &str {
         self.chunks.dimension_type()
+    }
+
+    fn eyeblossom_open(&self) -> Option<bool> {
+        self.chunks.eyeblossom_open()
     }
 
     fn biome(&self, pos: Pos) -> Option<u32> {

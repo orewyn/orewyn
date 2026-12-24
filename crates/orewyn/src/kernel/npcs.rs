@@ -63,6 +63,9 @@ impl State {
 
     /// Applies one spawn or removal that a plugin asked for.
     pub(crate) fn apply_npc(&mut self, key: NpcKey, npc: Option<Npc>) {
+        if !self.plugin_runs(&key.plugin) {
+            return;
+        }
         let loaded = self.worlds.row(&key.world).is_some();
         if let Some(npc) = npc.filter(|_| loaded) {
             let uuid = uuid_of(&key);

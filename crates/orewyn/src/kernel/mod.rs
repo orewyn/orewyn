@@ -15,6 +15,7 @@ pub(crate) mod beacons;
 pub mod blocks;
 mod body;
 mod border;
+pub(crate) mod changes;
 mod chat;
 mod chunks;
 mod client_ops;

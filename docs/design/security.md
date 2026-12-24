@@ -41,6 +41,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
+- **test** (`crates/orewyn/tests/it/operations.rs`): the metrics endpoint answers at most 16 connections at once, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR i0670](../adr/i0670-one-address-has-a-share-of-the-metrics-places.md)). A connection over either limit is closed, and a request and its answer have 5 seconds together.
 - **test** (`crates/orewyn/tests/it/proxy_protocol.rs`, [ADR i0438](../adr/i0438-proxy-protocol-from-trusted-addresses.md)): a client chooses no address. The PROXY protocol header is off by default; when `proxy-protocol-trusted` names balancers, only they may connect, and each connection starts with a header. The header is at most 2 KiB after its fixed part, must arrive within `login-timeout-ms` in the connection's own task, and takes a place of `max-connections` while it does (fuzz target `proxy_protocol`). A refusal is logged at `debug`.
 - **test** (`crates/orewyn/tests/it/watchdog.rs`): a tick that hangs past `max-tick-time-ms` (on by default) or a panic of the kernel thread ends the process, so that it does not hold players in a world that stands still ([ADR i0427](../adr/i0427-end-a-process-that-no-longer-ticks.md)). Work that a peer can make one tick do stays bounded: the watchdog is no limit on it.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
@@ -83,6 +84,10 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: one address (an IPv6 `/64`) is read 20 times a second, counted in a fixed table ([ADR 0700](../adr/0700-the-query-listener.md)).
 - **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
 - **review**: anyone who reaches the port learns the names of the players online, so it is off and on loopback by default.
+
+### RCON
+
+- **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR i0668](../adr/i0668-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
 
 ### The management protocol
 

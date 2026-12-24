@@ -65,6 +65,7 @@ pub mod time;
 mod tracking;
 mod travel;
 mod waypoint;
+mod weather;
 mod world;
 mod world_set;
 
@@ -133,5 +134,6 @@ pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
-pub use world::{PlayerCommand, WeatherShown, WorldInfo};
+pub use weather::WeatherShown;
+pub use world::{PlayerCommand, WorldInfo};
 pub use world_set::WorldSet;

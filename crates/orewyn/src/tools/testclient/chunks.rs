@@ -141,7 +141,6 @@ impl TestClient {
                 self.placed = crate::tools::testclient::placed::Placed::default();
             }
             Clientbound::Respawn(r) => {
-                // The client builds the level anew, with a clear sky.
                 self.sky = Sky::default();
                 self.view.chunks.clear();
                 self.view.enter(r.spawn.dimension_type.0);
