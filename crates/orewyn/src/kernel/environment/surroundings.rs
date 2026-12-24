@@ -166,6 +166,8 @@ impl State {
                     let top = f64::from(pos[1]) + cells_of.height(pos, state);
                     at.lava |= body.min[1] < top;
                 }
+                // Its lava stands at 15 pixels.
+                "minecraft:lava_cauldron" => at.lava |= body.min[1] < f64::from(pos[1]) + 0.9375,
                 "minecraft:fire" => at.fire = at.fire.or(Some(1.0)),
                 "minecraft:soul_fire" => at.fire = Some(2.0),
                 "minecraft:cactus" => at.cactus = true,

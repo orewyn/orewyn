@@ -4,15 +4,15 @@ use std::time::{Duration, Instant};
 
 use orewyn::tools::testclient::protocol::generated::play::serverbound::UseItemOn;
 use orewyn::tools::testclient::protocol::generated::types::{
-    BlockFace, BlockHit, InteractionHand, PlayerActionKind,
+    BlockFace, BlockHit, DataComponent, InteractionHand, PlayerActionKind, PotionContents,
 };
-use orewyn::tools::testclient::protocol::{Position, VarInt};
+use orewyn::tools::testclient::protocol::{Position, PrefixedVec, VarInt};
 use orewyn::tools::testclient::{Seen as Heard, TestClient};
 use orewyn_shared::world::behaviour::BlockView;
 
 use super::case::{Pos, Use};
 use super::setup::{ORIGIN, world_pos};
-use crate::common::building::{HOTBAR, dig, item};
+use crate::common::building::{HOTBAR, dig, item, registry_id};
 
 /// The hotbar slot that stays empty.
 const EMPTY_HAND: i16 = 8;
@@ -46,8 +46,14 @@ impl Player {
         let slot = match name {
             Some(name) => {
                 let name = name.trim_start_matches("minecraft:");
+                // A potion of a case is a bottle of water, as in the recorder.
+                let components = if name == "potion" {
+                    vec![water()]
+                } else {
+                    Vec::new()
+                };
                 self.client
-                    .set_creative_slot(HOTBAR, item(name))
+                    .set_creative_stack(HOTBAR, item(name), 1, components)
                     .await
                     .unwrap();
                 0
@@ -108,6 +114,18 @@ impl Player {
     pub fn sees(&self, at: Pos) -> Option<u32> {
         let [x, y, z] = world_pos(at);
         self.client.block_at(x, y, z)
+    }
+}
+
+/// The component of a bottle of water.
+fn water() -> DataComponent {
+    DataComponent::PotionContents {
+        value: PotionContents {
+            potion: Some(VarInt(registry_id("potion", "water"))),
+            custom_color: None,
+            custom_effects: PrefixedVec::default(),
+            custom_name: None,
+        },
     }
 }
 
