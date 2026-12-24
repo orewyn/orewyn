@@ -1,7 +1,7 @@
 //! Neutral text as the network carries it.
 
 use crate::model::Text;
-use crate::protocol::{Nbt, NbtCompound, TextComponent};
+use crate::protocol::{Nbt, NbtCompound, NbtList, TextComponent};
 
 use super::setup;
 use crate::edge::error::EdgeError;
@@ -43,8 +43,7 @@ pub(crate) fn component(text: &Text) -> Result<TextComponent, EdgeError> {
     let nbt = match text.spans.as_slice() {
         [one] => span(one),
         spans => {
-            let list = crate::protocol::NbtList::new(spans.iter().map(span).collect())
-                .map_err(|e| setup(&e))?;
+            let list = NbtList::new(spans.iter().map(span).collect()).map_err(|e| setup(&e))?;
             Nbt::Compound(
                 NbtCompound::default()
                     .with("text", Nbt::String(String::new()))
@@ -53,4 +52,19 @@ pub(crate) fn component(text: &Text) -> Result<TextComponent, EdgeError> {
         }
     };
     TextComponent::from_nbt(nbt).map_err(|e| setup(&e))
+}
+
+/// A message of the management protocol: its translation key, else its text.
+pub(crate) fn translatable(message: &crate::model::Message) -> Result<TextComponent, EdgeError> {
+    let Some(key) = &message.translatable else {
+        let literal = message.literal.clone().unwrap_or_default();
+        return component(&Text::plain(literal));
+    };
+    let mut nbt = NbtCompound::default().with("translate", Nbt::String(key.clone()));
+    if !message.translatable_params.is_empty() {
+        let params = message.translatable_params.iter().cloned();
+        let with = NbtList::new(params.map(Nbt::String).collect()).map_err(|e| setup(&e))?;
+        nbt.insert("with", Nbt::List(with));
+    }
+    TextComponent::from_nbt(Nbt::Compound(nbt)).map_err(|e| setup(&e))
 }

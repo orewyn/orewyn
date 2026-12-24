@@ -24,7 +24,15 @@ pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(1);
+pub const VERSION: Version = Version(2);
+
+/// The first version with [`PlayerCommand::SystemMessage`].
+const SYSTEM_MESSAGES: Version = Version(2);
+
+/// Whether a proxy on a link of `version` can read `command`.
+pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
+    version >= SYSTEM_MESSAGES || !matches!(command, PlayerCommand::SystemMessage { .. })
+}
 
 /// The deepest nesting that a message is read to.
 const MAX_DEPTH: usize = 64;

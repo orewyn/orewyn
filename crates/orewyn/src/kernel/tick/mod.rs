@@ -189,6 +189,7 @@ impl State {
         self.tick_clocks();
         self.tick_borders();
         self.poll_locate();
+        let autosave = self.begin_autosave();
         let changed = self.tick_chunks();
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
@@ -211,6 +212,7 @@ impl State {
         self.tick_paths();
         self.track_entities();
         self.autosave_players();
+        self.end_autosave(autosave);
         self.periodic_saves();
         self.watch_saves();
         self.close_tap();

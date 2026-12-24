@@ -102,6 +102,15 @@ impl WorldChunks {
         }
     }
 
+    /// Whether the next tick of this world writes its changed chunks.
+    pub(crate) fn saves_next_tick(&self) -> bool {
+        let every = self.settings.save_interval;
+        self.providers.storage.is_some()
+            && !self.never_saves()
+            && every > 0
+            && (self.tick + 1).is_multiple_of(every)
+    }
+
     pub(super) fn unload_and_save(&mut self, pool: &Pool, report: &mut Report) {
         let s = &self.settings;
         if s.save_interval > 0 && self.tick.is_multiple_of(s.save_interval) {

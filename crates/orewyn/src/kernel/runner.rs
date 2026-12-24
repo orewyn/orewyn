@@ -138,11 +138,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
     }
     state.stow_all();
     state.count_leaves();
-    state.save_players();
-    state.flush_chunks();
-    let mut failed = state.save_clocks();
-    failed.extend(state.save_borders());
-    state.watch_saves();
+    let failed = state.save_all();
     state.report_unsaved(failed);
 }
 
