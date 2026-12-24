@@ -74,6 +74,12 @@ impl WorldChunks {
         }
     }
 
+    /// The chunks around a player that it holds tickets for.
+    #[must_use]
+    pub fn view_distance(&self) -> u32 {
+        self.settings.view_distance
+    }
+
     /// Moves the tickets of every viewer to a new view distance.
     pub(crate) fn set_view_distance(&mut self, view_distance: u32) {
         self.settings.view_distance = view_distance;
