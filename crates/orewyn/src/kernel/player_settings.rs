@@ -20,6 +20,8 @@ pub struct PlayerSettings {
     pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// Where players are kept between visits.
     pub store: Option<Arc<dyn PlayerStore>>,
+    /// The maps that a cartography table scales and locks; `None` where none are kept.
+    pub maps: Option<Arc<dyn crate::model::item::Maps>>,
     /// The items and recipes of the data.
     pub items: Arc<crate::model::item::ItemData>,
 }
@@ -31,6 +33,7 @@ impl Default for PlayerSettings {
             view_distance: 10,
             physics: BTreeMap::new(),
             store: None,
+            maps: None,
             items: Arc::default(),
         }
     }

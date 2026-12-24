@@ -136,6 +136,7 @@ fn start(
     let mut players = crate::instance::player_store::settings(config, chunked.physics, &items)
         .map_err(ReplayRunError::Data)?;
     players.store = players.store.map(super::detached::players);
+    players.maps = players.maps.map(super::detached::maps);
     let facts = crate::instance::facts::facts(&config.data_dir, &players.items);
     let headless = Host::headless(
         &config.plugins,
