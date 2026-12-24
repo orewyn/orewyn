@@ -10,6 +10,7 @@
 mod advancements;
 mod anvil_light;
 mod anvil_world;
+mod beacons;
 mod beds;
 mod bench;
 mod block_cases;

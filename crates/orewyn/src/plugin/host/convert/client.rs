@@ -117,6 +117,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerClosed(_)
         | ClientAction::UseEntity { .. }
         | ClientAction::ContainerButton { .. }
+        | ClientAction::SetBeacon { .. }
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)

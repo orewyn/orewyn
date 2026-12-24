@@ -21,7 +21,7 @@ BarrierBlock plain
 BaseCoralFanBlock BaseCoralFanBlock
 BaseCoralPlantBlock plain
 BaseCoralWallFanBlock BaseCoralFanBlock
-BeaconBlock plain 0.5.0 opening
+BeaconBlock plain
 BedBlock AbstractBedBlock
 BeehiveBlock plain 0.5.2 its own shapes and uses
 BeetrootBlock CropBlock
@@ -64,7 +64,7 @@ CommandBlock plain 0.5.2 its own shapes and uses
 ComparatorBlock DiodeBlock
 ComposterBlock ComposterBlock
 ConcretePowderBlock ConcretePowderBlock
-ConduitBlock plain 0.5.2 its own shapes and uses
+ConduitBlock plain 0.5.2 attacking hostile mobs
 CopperBulbBlock plain
 CopperChestBlock ChestBlock
 CopperGolemStatueBlock plain 0.5.2 its own shapes and uses

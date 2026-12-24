@@ -18,7 +18,8 @@ use super::pistons::Push;
 use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::inventory::transfer::Hoppers;
-use crate::model::item::ItemData;
+use crate::model::item::{ContainerData, ItemData};
+use orewyn_shared::world::{BlockEntity, BlockPos};
 
 /// What a world keeps for its live blocks.
 #[derive(Debug, Default)]
@@ -34,12 +35,37 @@ pub(crate) struct LiveState {
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     pub(crate) hoppers: Hoppers,
+    /// The beacons and conduits, with what they were at their last look.
+    pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.
     pub(crate) dispensing: Vec<Pos>,
     /// The crafters that show their craft, with the ticks that they still do.
     pub(crate) crafting: BTreeMap<Pos, u8>,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
+}
+
+impl LiveState {
+    /// Takes up what lives at `at`, where a block named `name` replaced another one. Returns
+    /// the block entity that it has from the start, as vanilla's hoppers, beacons and
+    /// conduits do: a loaded chunk finds them by it.
+    pub(crate) fn takes_up(&mut self, at: BlockPos, name: Option<&str>) -> Option<BlockEntity> {
+        let pos = [at.x, at.y, at.z];
+        let hopper = name == Some("minecraft:hopper");
+        if hopper {
+            self.hoppers.add(pos);
+        } else {
+            self.hoppers.remove(pos);
+        }
+        let source = name.and_then(crate::kernel::beacons::entity_of);
+        if source.is_some() {
+            self.sources.entry(pos).or_default();
+        }
+        let entity = source.or_else(|| hopper.then_some("minecraft:hopper"))?;
+        let format = self.items.as_ref().and_then(|d| d.format.clone())?;
+        let nbt = format.write(&[], entity, &ContainerData::default());
+        Some(BlockEntity { pos: at, nbt })
+    }
 }
 
 impl Editor<'_> {

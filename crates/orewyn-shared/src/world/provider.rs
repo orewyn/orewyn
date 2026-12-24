@@ -183,4 +183,10 @@ pub trait Lighting: Send + Sync {
     fn changes_light(&self, _old: u32, _new: u32) -> bool {
         true
     }
+
+    /// The light levels that the state takes from what passes it, 0 to 15. A beacon's beam
+    /// stops at 15.
+    fn dampening(&self, _state: u32) -> u8 {
+        0
+    }
 }

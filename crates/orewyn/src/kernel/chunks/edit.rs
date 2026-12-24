@@ -9,10 +9,9 @@ use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
 use orewyn_shared::world::spawning::SpawnView;
-use orewyn_shared::world::{BlockEntity, BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
-use crate::model::item::ContainerData;
 
 /// The heightmaps that the client reads, and what counts in each.
 const MAPS: [HeightmapKind; 4] = [
@@ -176,18 +175,8 @@ impl WorldChunks {
         let at = BlockPos { x, y, z };
         if !same_block {
             chunk.block_entities.remove(&at);
-            if registry.block_name(state) == Some("minecraft:hopper") {
-                self.live.hoppers.add([x, y, z]);
-                // As vanilla, a hopper has a block entity from the start: a loaded chunk
-                // finds its hoppers by them.
-                if let Some(format) = self.live.items.as_ref().and_then(|d| d.format.clone()) {
-                    let empty = ContainerData::default();
-                    let nbt = format.write(&[], "minecraft:hopper", &empty);
-                    let entity = BlockEntity { pos: at, nbt };
-                    chunk.block_entities.insert(at, entity);
-                }
-            } else {
-                self.live.hoppers.remove([x, y, z]);
+            if let Some(entity) = self.live.takes_up(at, registry.block_name(state)) {
+                chunk.block_entities.insert(at, entity);
             }
         }
         if !same_point {
