@@ -5,6 +5,7 @@
 #![deny(missing_docs)]
 
 mod admin;
+mod advancements;
 mod cluster;
 mod commands;
 pub mod convert;

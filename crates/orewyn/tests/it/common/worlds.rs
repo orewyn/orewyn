@@ -38,7 +38,14 @@ pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     let mut got = client.seen_for(Duration::from_millis(ms)).await.unwrap();
     // Every other player shows on the locator bar; `locator_bar` reads those itself.
-    got.retain(|s| !matches!(s, Seen::Waypoint(_)));
+    // Advancements and the recipes they reward follow from what a test gives a player or
+    // does with it; the tests of those read them themselves.
+    got.retain(|s| {
+        !matches!(
+            s,
+            Seen::Waypoint(_) | Seen::Advancements { .. } | Seen::Book(_)
+        )
+    });
     got
 }
 

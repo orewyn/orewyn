@@ -36,6 +36,8 @@ impl State {
         self.show_hurt(blow, kind.unwrap_or_default());
         self.react_to(blow, &hit, &outcome);
         if outcome.success {
+            let taken = outcome.resolved.health + outcome.resolved.absorbed;
+            self.hit_deeds(blow.target, blow.attacker, blow.amount, taken);
             self.after_hit(blow);
             for next in &blow.sweep {
                 self.strike(next.clone());
