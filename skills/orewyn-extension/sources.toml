@@ -64,11 +64,7 @@ sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewy
 "crates/orewyn-sdk/src/items.rs" = "c4636759077099d0"
 "crates/orewyn-sdk/src/items/text_tag.rs" = "401807531daa0b3a"
 "crates/orewyn-sdk/src/items/wire.rs" = "6c01a0cad3f22886"
-<<<<<<< HEAD
-"crates/orewyn-sdk/src/lib.rs" = "2c75705aa3e0516b"
-=======
-"crates/orewyn-sdk/src/lib.rs" = "ffb9eb7cdd019e20"
->>>>>>> origin/main
+"crates/orewyn-sdk/src/lib.rs" = "8402c7d306606296"
 "crates/orewyn-sdk/src/loot.rs" = "eb8a1ec3d85ad91e"
 "crates/orewyn-sdk/src/manifest.rs" = "a12a6c2d5c2926bc"
 "crates/orewyn-sdk/src/menus.rs" = "3e9c7020ab5f0905"
@@ -96,13 +92,8 @@ sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewy
 "crates/orewyn-sdk/src/world.rs" = "312571dbd00e78f7"
 "crates/orewyn/src/plugin/band.rs" = "b87be84c76356144"
 "crates/orewyn/src/plugin/permissions.rs" = "68c8f083d76fbc2d"
-<<<<<<< HEAD
 "docs/guides/sdk/data.md" = "bcc04e2d4124f814"
-"docs/guides/sdk/events.md" = "5ed6054a9d86621a"
-=======
-"docs/guides/sdk/data.md" = "ec17819b930957f7"
 "docs/guides/sdk/events.md" = "34367ec2481f857b"
->>>>>>> origin/main
 "skills/orewyn-extension/examples/visits/Cargo.toml" = "98ac70dffaff016c"
 "skills/orewyn-extension/examples/visits/README.md" = "f305e2f90c802756"
 "skills/orewyn-extension/examples/visits/clippy.toml" = "ed22a16db49a56e0"
