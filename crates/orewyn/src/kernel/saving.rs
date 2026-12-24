@@ -117,6 +117,7 @@ impl State {
         self.flush_chunks();
         let mut failed = self.save_clocks();
         failed.extend(self.save_borders());
+        failed.extend(self.save_weather());
         failed.extend(self.save_tickets());
         failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();

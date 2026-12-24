@@ -41,6 +41,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
+| `weather clear|rain|thunder [<time>]` | 2 | The [weather](#weather) of your world |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
@@ -136,6 +137,10 @@ Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla 
 The bar above the hotbar points to the other players of your world. `waypoint list` names who is on it. `waypoint modify <player> color <name>`, `color hex <RRGGBB or RGB>` and `color reset` change a player's colour, and `style set <id>` and `style reset` its shape, a waypoint style of the client's resource packs. The change is saved with the player. `/gamerule locator_bar false` turns the bar off. [Who is on it and how precisely](../design/world-rules.md#locator-bar).
 
 As vanilla, but `modify` takes only a player who is online, and no other selector than a name or one that finds one player.
+
+## Weather
+
+`weather rain` makes it rain and `weather thunder` brings a thunderstorm; `weather clear` holds the sky clear. A time says for how long, in ticks or with the suffix `s` or `d`; without one, it is drawn from vanilla's ranges. The sky changes over five seconds. The weather is saved in the save's `weather.dat`, and the game rule `advance_weather` stops it from changing by itself.
 
 ## World border
 

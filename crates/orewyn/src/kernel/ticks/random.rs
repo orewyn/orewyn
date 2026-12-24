@@ -40,6 +40,22 @@ pub(super) fn picks(
     out
 }
 
+/// The columns of a chunk that a weather tick picks: one chance in 48 for each
+/// random tick (`ServerLevel.tickChunk`).
+pub(super) fn columns(chunk: ChunkPos, speed: u32, random: &mut TickRandom) -> Vec<(i32, i32)> {
+    let (x, z) = (chunk.x << 4, chunk.z << 4);
+    let mut out = Vec::new();
+    for _ in 0..speed {
+        if random.next_below(48) != 0 {
+            continue;
+        }
+        let at = random.next_u64();
+        let part = |shift: u32| i32::try_from((at >> shift) & 15).unwrap_or(0);
+        out.push((x + part(0), z + part(8)));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use orewyn_shared::world::{Dimension, Formats, Strategy};

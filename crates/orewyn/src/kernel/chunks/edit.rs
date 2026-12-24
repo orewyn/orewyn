@@ -55,6 +55,14 @@ impl BlockView for WorldChunks {
         self.sky_darken
     }
 
+    fn raining(&self) -> bool {
+        self.weather.is_raining()
+    }
+
+    fn motion_surface(&self, x: i32, z: i32) -> Option<i32> {
+        self.rain_surface(x, z)
+    }
+
     fn dimension_type(&self) -> &str {
         &self.settings.dimension_type
     }
@@ -88,7 +96,7 @@ impl WorldChunks {
         // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
         // does not know its dimension type here. Upgrade path: the timeline of the type.
         if self.settings.dimension.sky_light {
-            self.sky_darken = darkening(day_time);
+            self.sky_darken = darkening(day_time, self.weather);
         }
     }
 
