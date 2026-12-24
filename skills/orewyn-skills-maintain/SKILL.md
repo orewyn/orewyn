@@ -23,6 +23,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 | a manifest key, the plugin kind | `orewyn-plugin-start`, `orewyn-foundation`, the skill of the key |
 | an event or a decision | `orewyn-extension` |
 | commands, named permissions | `orewyn-commands` |
+| mobs: `orewyn::mobs`, `templates/mob` | `orewyn-mob` |
 | an engine contract in `wit/` | `orewyn-foundation` |
 | plugin contracts, `orewyn::contract!`, `provides` | `orewyn-contracts` |
 | scopes, hooks, the message bus | `orewyn-scopes`, `orewyn-reload` |

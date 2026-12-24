@@ -31,6 +31,7 @@ runtime = ["dep:dlmalloc"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive"], optional = true }
+libm = { workspace = true }
 serde_json = { workspace = true, optional = true }
 thiserror = { workspace = true }
 wit-bindgen = { workspace = true, features = ["macros", "bitflags"], optional = true }

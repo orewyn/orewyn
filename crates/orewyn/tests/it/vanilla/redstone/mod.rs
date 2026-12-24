@@ -4,4 +4,5 @@ mod carts;
 mod circuits;
 mod common;
 mod kernel;
+mod rig;
 mod world;
