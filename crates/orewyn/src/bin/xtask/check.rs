@@ -58,7 +58,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection) -> Result<(
         args.extend(["--all-targets", "--all-features", "--", "-D", "warnings"]);
         cargo(root, "clippy", &args)?;
     }
-    if scope.touches(&["crates/orewyn/", "Cargo."]) {
+    if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
         game::check(root)?;
     }
     // These two take tens of seconds, so they run only after a change to their

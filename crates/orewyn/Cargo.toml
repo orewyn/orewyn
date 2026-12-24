@@ -58,7 +58,7 @@ harness = ["instance", "testclient"]
 # The contract generator.
 witgen = ["dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
-xtask = ["witgen", "java", "dep:sha1", "dep:ureq"]
+xtask = ["witgen", "dep:sha1", "dep:ureq"]
 # Packet and byte counters and the counting allocator (ADR 0062).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
