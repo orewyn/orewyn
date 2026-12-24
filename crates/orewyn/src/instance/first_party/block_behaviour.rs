@@ -29,8 +29,10 @@ pub(super) fn vanilla(
             conductor,
             sturdy,
             pushing: vanilla.pushing(state),
+            instrument: vanilla.instrument(state),
         }
     })
-    .with_pistons(vanilla.pistons());
+    .with_pistons(vanilla.pistons())
+    .with_signals(vanilla.signals());
     Ok(vanilla.with_live(Arc::new(live)))
 }

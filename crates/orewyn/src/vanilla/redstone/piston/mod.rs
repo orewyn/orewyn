@@ -78,12 +78,12 @@ impl Redstone {
     ) -> bool {
         let state = h.state(pos);
         let i = self.table.info(state);
-        let Kind::Piston { sticky } = i.kind else {
-            return false;
-        };
         if i.block != block {
             return false;
         }
+        let Kind::Piston { sticky } = i.kind else {
+            return self.signal_event(h, pos, id);
+        };
         let extended = self.table.with_bool(state, Prop::Extended, true);
         let powered = self.piston_signal(h, pos, i.facing);
         if powered && id != EXTEND {

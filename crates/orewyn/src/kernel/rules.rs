@@ -15,7 +15,10 @@ use crate::kernel::tick::State;
 
 /// The rules that were read, by the ID of what keeps them: a world's own, or its save's.
 #[derive(Debug, Default)]
-pub(crate) struct WorldRules(BTreeMap<String, GameRules>);
+pub(crate) struct WorldRules(
+    BTreeMap<String, GameRules>,
+    pub(crate) crate::kernel::difficulty::Difficulties,
+);
 
 fn id_of<'a>(slots: &'a BTreeMap<String, RulesSlot>, world: &'a str) -> &'a str {
     slots.get(world).map_or(world, |s| s.id.as_str())

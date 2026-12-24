@@ -68,6 +68,9 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A chest, ender chest or shulker box gets or loses a viewer | A block event with the number of viewers, and a sound for the first and the last |
 | A barrel gets its first or loses its last viewer | Its sound, and its `open` state |
 | Flint and steel or a fire charge lights something | Its sound |
+| A note block plays | A block event, and its instrument's sound in the records category, volume 3 |
+| A bell rings | A block event with the side that it swings to, and its sound, volume 2 |
+| A copper bulb lights or goes out | Its sound |
 | A bucket is emptied | Its sound; level event 2001 for a block that the fluid washes away |
 | A bucket is filled | Its sound, from where the player stands, in the players category; powder snow also sends level event 2001 |
 | Water is poured in the Nether | The fire extinguish sound |

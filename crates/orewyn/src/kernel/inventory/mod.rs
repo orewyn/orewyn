@@ -16,6 +16,7 @@ mod book;
 mod campfire;
 pub(crate) mod click;
 mod clicking;
+mod consume;
 pub(crate) mod container;
 mod enchanting;
 mod equip;
@@ -201,6 +202,7 @@ impl State {
                 self.container_button(player, *window, *button);
             }
             ClientAction::SwapHands => {
+                self.stop_eating(player);
                 let inventory = self.inventory(player);
                 let held = HOTBAR + usize::from(inventory.selected);
                 inventory.own.swap(held, OFF_HAND);

@@ -11,8 +11,8 @@ use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickPriority, TickRan
 use super::{SIDES, age, aged, beside_fuel, delay, odds};
 use crate::vanilla::blocks::level::World;
 
-// ponytail: every world burns as on normal difficulty, which orewyn has no setting for yet.
-// Upgrade path: read the world's difficulty through `BlockView` when 0.3.1 adds it.
+// ponytail: every world burns as on normal difficulty. Upgrade path: read the world's
+// difficulty through `BlockView` with issue 221.
 const DIFFICULTY: u32 = 2;
 
 /// The world as it will be once the changes of this tick are applied.
