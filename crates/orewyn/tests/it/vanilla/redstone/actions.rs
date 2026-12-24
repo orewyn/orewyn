@@ -11,6 +11,9 @@ pub fn act(w: &mut impl Rig, action: &Value) {
     if kind == "summon" {
         return w.summon(action);
     }
+    if kind == "time" {
+        return w.set_day_time(action["value"].as_u64().unwrap());
+    }
     let at = pos(&action["at"]);
     match kind {
         "set" => w.set(at, w.parse(action["state"].as_str().unwrap())),

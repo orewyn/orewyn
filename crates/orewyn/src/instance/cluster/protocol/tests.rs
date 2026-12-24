@@ -31,6 +31,13 @@ fn a_command_comes_back_as_it_left() {
         PlayerCommand::Forget(vec![(1, -1)]),
         PlayerCommand::ClearTitle,
         PlayerCommand::Vanished(true),
+        PlayerCommand::Outline(
+            5,
+            Some(crate::model::Outline {
+                name: "Ann".to_owned(),
+                color: 12,
+            }),
+        ),
     ] {
         let sent = ToProxy::Command {
             session: 7,

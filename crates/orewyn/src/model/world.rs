@@ -93,8 +93,7 @@ pub enum PlayerCommand {
     Kick(Text),
     /// End the connection with a reason that the client may translate.
     Disconnect(crate::model::Message),
-    /// Move the player within its world: a setback. The edge drops the
-    /// client's moves until the client confirms the teleport.
+    /// A setback within the world; the edge drops moves until the client confirms it.
     Teleport {
         /// `[x, y, z]`, finite.
         position: [f64; 3],
@@ -123,8 +122,7 @@ pub enum PlayerCommand {
     ChunkChanged(Box<ChunkChange>),
     /// Fake blocks of this player that change.
     FakeBlocks(Box<crate::model::FakeBlocks>),
-    /// The crack of digging on a block, or with a stage above 9 none. A crack has its own
-    /// ID, which is negative, so it belongs to no entity.
+    /// The crack of digging on a block (a stage above 9 is none), under its own negative ID.
     Crack {
         /// Which crack.
         id: i32,
@@ -167,30 +165,10 @@ pub enum PlayerCommand {
     Environment(crate::model::EnvironmentChange),
     /// Takes a boss bar away.
     RemoveBossBar(uuid::Uuid),
-    /// Shows the sidebar, or changes it: a title and at most 15 lines, top first.
-    Sidebar {
-        /// The line above the others.
-        title: Text,
-        /// The lines, top first.
-        lines: Vec<Text>,
-    },
-    /// Takes the sidebar away.
-    ClearSidebar,
-    /// Adds a team on the client, or changes it.
-    Team {
-        /// The team's name on the client; the host derives it from the plugin and its team name.
-        name: String,
-        /// Text before each member's name.
-        prefix: Text,
-        /// Text after each member's name.
-        suffix: Text,
-        /// A colour name such as `red` or `dark_blue`, or empty for none.
-        color: String,
-        /// The members' names.
-        members: Vec<String>,
-    },
-    /// Removes a team from the client.
-    RemoveTeam(String),
+    /// Changes the sidebar, a team or the numbers beside names.
+    Board(Box<crate::model::board::BoardCommand>),
+    /// Outlines the entity with this kernel ID, or ends it.
+    Outline(u64, Option<crate::model::Outline>),
     /// Open a menu, or change the one that is open.
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.

@@ -1,8 +1,8 @@
-//! What dispensers and droppers throw out.
+//! What blocks throw out: dispensers, droppers and jukeboxes.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
-use super::{Content, Loose, unit};
+use super::{BLOCK_DELAY, Content, Loose, unit};
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 
@@ -28,6 +28,25 @@ impl State {
             content: Content::Item(stack),
             age: 0,
             delay: 0,
+        };
+        self.spawn_loose(world, position, velocity, loose);
+    }
+
+    /// Pops a stack out of the top of the jukebox at `pos`, as vanilla's
+    /// `JukeboxBlockEntity` does.
+    pub(crate) fn pop_above(&mut self, world: &str, [x, y, z]: Pos, stack: ItemStack) {
+        let mut random = self.drop_random();
+        let mut spread = |width: f64| (unit(&mut random) - 0.5) * width;
+        let position = [
+            f64::from(x) + 0.5 + spread(0.7),
+            f64::from(y) + 1.01,
+            f64::from(z) + 0.5 + spread(0.7),
+        ];
+        let velocity = [spread(0.2), 0.2, spread(0.2)];
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: BLOCK_DELAY,
         };
         self.spawn_loose(world, position, velocity, loose);
     }

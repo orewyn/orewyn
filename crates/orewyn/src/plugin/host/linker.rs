@@ -69,6 +69,8 @@ pub fn build(
                 crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)
             } else if contract == host_api::IMAGES {
                 crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
+            } else if contract == host_api::PROFILES {
+                crate::plugin::host::host_profiles::link(&mut def, &f, services, worlds)
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
                 crate::plugin::host::host_bytes::link(&mut def, contract, &f, worlds)
                     .unwrap_or_else(|| link_host(&mut def, contract, &f, worlds))

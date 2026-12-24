@@ -1,6 +1,7 @@
-//! The entities of a template (`StructureTemplate.placeEntities`). Armour stands are the only
-//! ones of a type that orewyn has; the mobs are left out
-//! ([ADR i0882](../../../../../../../../docs/adr/i0882-template-armour-stands.md)).
+//! The entities of a template (`StructureTemplate.placeEntities`): armour stands
+//! ([ADR i0882](../../../../../../../../docs/adr/i0882-template-armour-stands.md)) and mobs
+//! ([ADR i0209](../../../../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)).
+//! Cushions are left out.
 
 use orewyn_shared::world::{Compound, Tag};
 use serde_json::Value;
@@ -19,18 +20,20 @@ pub(super) struct Entity {
     /// The block that decides which chunk places it.
     block: [i32; 3],
     nbt: Compound,
+    stand: bool,
 }
 
-/// The armour stands of the template `json`.
+/// The armour stands and mobs of the template `json`.
 pub(super) fn parse(json: &Value) -> Result<Vec<Entity>, DataError> {
     let mut out = Vec::new();
     for entry in json["entities"].as_array().into_iter().flatten() {
         let Some(Tag::Compound(nbt)) = Tag::from_json(&entry["nbt"]) else {
             return Err(bad("template entity data"));
         };
-        if !matches!(nbt.get("id"), Some(Tag::String(id)) if id == "minecraft:armor_stand") {
-            continue;
-        }
+        let stand = match nbt.get("id") {
+            Some(Tag::String(id)) if id != "minecraft:cushion" => id == "minecraft:armor_stand",
+            _ => continue,
+        };
         let at = |i: usize| entry["pos"][i].as_f64();
         let (Some(x), Some(y), Some(z)) = (at(0), at(1), at(2)) else {
             return Err(bad("template entity position"));
@@ -39,6 +42,7 @@ pub(super) fn parse(json: &Value) -> Result<Vec<Entity>, DataError> {
             pos: [x, y, z],
             block: triple(&entry["blockPos"])?,
             nbt,
+            stand,
         });
     }
     Ok(out)
@@ -62,8 +66,11 @@ pub(super) fn place(ctx: &mut Ctx, entities: &[Entity], at: [i32; 3], placement:
         {
             *yaw = turn(*yaw, placement);
         }
-        ctx.region
-            .add_entity(StructureEntity::ArmorStand { block, nbt });
+        ctx.region.add_entity(if entity.stand {
+            StructureEntity::ArmorStand { block, nbt }
+        } else {
+            StructureEntity::Mob { block, nbt }
+        });
     }
 }
 

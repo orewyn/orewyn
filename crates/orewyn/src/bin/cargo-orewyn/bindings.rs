@@ -48,6 +48,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:database/use",
         "host:structures/read",
         "host:images/render",
+        "host:profiles/read",
         "host:paths/find",
         "host:sensors/read",
         "host:rays/read",

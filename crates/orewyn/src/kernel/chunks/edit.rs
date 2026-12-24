@@ -1,14 +1,14 @@
 //! Reading and writing one block of the loaded chunks: the only place where the blocks of a
 //! running world change.
 
-use super::daylight::{darkening, eyeblossoms_open};
+use super::daylight::{eyeblossoms_open, sun_angle};
 use super::heights::{counts, update_heights};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, DimensionType, HeightmapKind, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
 
@@ -55,6 +55,11 @@ impl BlockView for WorldChunks {
         self.sky_darken
     }
 
+    fn sun_angle(&self) -> f32 {
+        let day = self.has_day().then_some(self.live.day_time);
+        day.map_or(0.0, sun_angle)
+    }
+
     fn raining(&self) -> bool {
         self.weather.is_raining()
     }
@@ -68,11 +73,7 @@ impl BlockView for WorldChunks {
     }
 
     fn eyeblossom_open(&self) -> Option<bool> {
-        // ponytail: vanilla's dimensions without the `day` timeline, by name. Upgrade path:
-        // the timelines of the dimension type.
-        let kind = self.dimension_type();
-        let timeless = kind == DimensionType::THE_NETHER || kind == DimensionType::THE_END;
-        (!timeless).then(|| eyeblossoms_open(self.live.day_time))
+        self.has_day().then(|| eyeblossoms_open(self.live.day_time))
     }
 
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
@@ -88,16 +89,6 @@ impl WorldChunks {
     /// Sets the rules that the behaviours of blocks follow.
     pub(crate) fn set_rules(&mut self, rules: GameRules) {
         self.rules = rules;
-    }
-
-    /// Sets the time of day that light is read at.
-    pub(crate) fn set_day_time(&mut self, day_time: u64) {
-        self.live.day_time = day_time;
-        // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
-        // does not know its dimension type here. Upgrade path: the timeline of the type.
-        if self.settings.dimension.sky_light {
-            self.sky_darken = darkening(day_time, self.weather);
-        }
     }
 
     /// Whether a block height is inside the world.

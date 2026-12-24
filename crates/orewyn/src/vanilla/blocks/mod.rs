@@ -1,10 +1,9 @@
 //! `vanilla:blocks`, the first-party provider of `orewyn:block-behaviour/api`: which state an item
 //! places, how a block reacts to its neighbours, and what it needs to stand on.
-//!
 //! The rules are one module for each family of blocks, chosen by the Java class of a block
-//! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and, where
-//! behaviour is still missing, the milestone that adds it; a test keeps the table complete.
-//! The support rules of plants are world generation's (`crate::vanilla::worldgen`): one source.
+//! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and any
+//! missing behaviour's milestone; a test keeps it complete. The support rules of plants are world
+//! generation's (`crate::vanilla::worldgen`): one source.
 
 mod biomes;
 mod data;
@@ -44,10 +43,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn place(&self, view: &dyn BlockView, p: &Placement<'_>) -> Placed {
-        let Some(blocks) = self.data.items.get(p.item) else {
-            return Placed::NotMine;
-        };
-        family::place(self.world(view), blocks, p).map_or(Placed::Refused, Placed::Blocks)
+        self.placed(view, p)
     }
 
     fn update_shape(
@@ -229,6 +225,10 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn place_sound(&self, state: u32) -> Option<Sound> {
         self.data.sounds.place(state)
+    }
+
+    fn forms(&self, old: u32, new: u32) -> bool {
+        self.forms_of(old, new)
     }
 
     fn change_effect(&self, old: u32, new: u32) -> Option<Effect> {

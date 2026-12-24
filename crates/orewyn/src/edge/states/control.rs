@@ -12,6 +12,7 @@ mod difficulty;
 mod leave;
 mod operator_level;
 mod teleport;
+mod tracked;
 
 use super::kick;
 use crate::edge::states::board::Board;
@@ -172,13 +173,9 @@ impl Control {
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
-            PlayerCommand::Others(changes) => {
-                self.others.apply(io, ctx, changes, self.entity_id).await
-            }
-            PlayerCommand::Vanished(vanished) => {
-                ctx.roster.set_vanished(player, vanished);
-                Ok(())
-            }
+            c @ (PlayerCommand::Others(_)
+            | PlayerCommand::Outline(..)
+            | PlayerCommand::Vanished(_)) => self.tracked(io, ctx, player, c).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
@@ -219,10 +216,7 @@ impl Control {
             c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
                 particles::show(io, c).await
             }
-            c @ (PlayerCommand::Sidebar { .. }
-            | PlayerCommand::ClearSidebar
-            | PlayerCommand::Team { .. }
-            | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
+            PlayerCommand::Board(c) => self.board.run(io, *c).await,
             PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)

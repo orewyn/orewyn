@@ -12,6 +12,9 @@ pub(crate) const STRUCTURES: &str = "host:structures/query";
 /// The contract that the linker answers with the render thread.
 pub(crate) const IMAGES: &str = "host:images/render";
 
+/// The contract that the linker answers with the profile service.
+pub(crate) const PROFILES: &str = "host:profiles/lookup";
+
 /// The contract that the linker answers with the facts of the instance.
 pub(crate) const INSTANCE: &str = "host:instance/read";
 
@@ -47,6 +50,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
     (IMAGES, "host:images/render"),
+    (PROFILES, "host:profiles/read"),
     ("host:paths/query", "host:paths/find"),
     ("host:sensors/query", "host:sensors/read"),
     ("host:rays/query", "host:rays/read"),

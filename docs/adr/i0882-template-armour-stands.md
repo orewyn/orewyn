@@ -15,4 +15,4 @@ Generation did not read the `entities` of structure templates. The only template
 
 ## Consequences
 
-A mob in a template is still left out; each needs its type first. The UUID differs from vanilla's, which is random. A generated stand keeps the old keys of the template (`ArmorItems`, `HandItems`, `Dimension`), which vanilla drops when it saves the entity.
+A mob in a template appears only as the plugin mob that looks like it ([ADR i0209](i0209-plugin-mobs-of-structure-templates.md)). The UUID differs from vanilla's, which is random. A generated stand keeps the old keys of the template (`ArmorItems`, `HandItems`, `Dimension`), which vanilla drops when it saves the entity.

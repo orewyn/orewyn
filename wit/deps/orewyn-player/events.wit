@@ -470,8 +470,7 @@ interface events {
     change: player-change,
   }
 
-  /// A block that is about to change by itself: the body of `orewyn:block/flow`,
-  /// `orewyn:block/spread` and `orewyn:block/grow`.
+  /// A block that is about to change by itself: the body of the `orewyn:block/*` events.
   record block-change {
     /// The block that causes the change.
     %from: block-position,

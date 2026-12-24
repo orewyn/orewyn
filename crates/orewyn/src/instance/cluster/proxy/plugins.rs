@@ -50,7 +50,7 @@ pub(super) fn start(config: &Config) -> anyhow::Result<(Host, EdgeLink)> {
             generators: Vec::new(),
             commands: commands(),
             players: PlayerSettings::default(),
-            services: settings::services(config, &link)?,
+            services: settings::services(config, &link, crate::instance::directory::of(config)?)?,
             loot: None,
             path_report: vanilla::path_report(&config.data_dir),
             facts: None,

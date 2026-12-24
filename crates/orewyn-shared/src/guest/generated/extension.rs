@@ -1211,8 +1211,7 @@ pub mod orewyn {
                         .finish()
                 }
             }
-            /// A block that is about to change by itself: the body of `orewyn:block/flow`,
-            /// `orewyn:block/spread` and `orewyn:block/grow`.
+            /// A block that is about to change by itself: the body of the `orewyn:block/*` events.
             #[repr(C)]
             #[derive(Clone, Copy)]
             pub struct BlockChange {
