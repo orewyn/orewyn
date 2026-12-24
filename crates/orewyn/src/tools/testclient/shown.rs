@@ -139,3 +139,5 @@ fn boss(op: &BossEventOperation) -> Option<Seen> {
         _ => return None,
     })
 }
+/// A respawn being read: the world, the position once seen, and the spawn flag.
+pub(crate) type Pending = (String, Option<(f64, f64, f64)>, bool);

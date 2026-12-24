@@ -9,7 +9,7 @@ use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAli
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::shown::simple;
+use crate::tools::testclient::shown::{Pending, simple};
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -247,6 +247,3 @@ impl TestClient {
         Ok(out)
     }
 }
-
-/// A respawn being read: the world, the position once seen, and the spawn flag.
-type Pending = (String, Option<(f64, f64, f64)>, bool);
