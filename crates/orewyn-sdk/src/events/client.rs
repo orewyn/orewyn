@@ -7,13 +7,12 @@ use super::command::{CommandCall, PlayerCommand};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
+use super::dialog::{DialogValue, PlayerDialogAnswer};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
 };
-use super::player::{
-    DialogValue, PlayerDialogAnswer, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
-};
+use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
 use crate::cmd::Arg;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;

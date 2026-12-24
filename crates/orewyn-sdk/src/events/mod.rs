@@ -27,6 +27,7 @@ mod command;
 mod containers;
 pub(crate) mod convert;
 mod decisions;
+mod dialog;
 mod interaction;
 mod loot;
 mod player;
@@ -49,16 +50,16 @@ pub use containers::{
 };
 pub use convert::{RawReaction, Reaction};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
+pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
 };
 pub use loot::LootLoad;
-pub use player::{
-    DialogValue, PlayerDialogAnswer, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
-    PlayerMove, PlayerPong,
-};
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
+pub use player::{
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
 pub use status::PING_FIELDS;

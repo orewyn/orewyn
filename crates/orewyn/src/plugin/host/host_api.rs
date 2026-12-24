@@ -176,7 +176,7 @@ pub fn call(
             crate::plugin::host::host_display::call(worlds, &by, f, *p, rest)
         }
         ("host:dialogs/write" | "host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
-            screen(worlds, &by, contract, f, *p, rest)
+            crate::plugin::host::host_dialogs::screen(worlds, &by, contract, f, *p, rest)
         }
         ("host:npcs/write", f, [Value::Handle(w), rest @ ..]) => {
             crate::plugin::host::host_npcs::call(worlds, &by, f, *w, rest)
@@ -185,22 +185,6 @@ pub fn call(
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
         (_, f, _) => Err(bad(f)),
-    }
-}
-
-/// A call that shows a player a screen: a menu or a dialog.
-fn screen(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    contract: &str,
-    function: &str,
-    player: Handle,
-    rest: &[Value],
-) -> Result<Value, ContractError> {
-    if contract == "host:dialogs/write" {
-        crate::plugin::host::host_dialogs::call(worlds, by, function, player, rest)
-    } else {
-        crate::plugin::host::host_menus::call(worlds, by, function, player, rest)
     }
 }
 

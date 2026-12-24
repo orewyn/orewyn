@@ -223,3 +223,19 @@ pub(crate) fn call(
         .map(|()| Value::Unit)
         .map_err(failed)
 }
+
+/// A call that shows a player a screen: a menu or a dialog.
+pub(crate) fn screen(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    player: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    if contract == "host:dialogs/write" {
+        call(worlds, by, function, player, rest)
+    } else {
+        crate::plugin::host::host_menus::call(worlds, by, function, player, rest)
+    }
+}

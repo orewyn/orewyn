@@ -6,12 +6,13 @@
 mod alloc_stats;
 mod cluster_certs;
 mod console;
+mod proxy;
 mod signals;
 
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
-use orewyn::config::Config;
+use orewyn::config::{Cluster, Config};
 
 mod convert_cli;
 
@@ -53,6 +54,9 @@ async fn main() -> anyhow::Result<()> {
         config.replay.path.clone_from(path);
     }
     let signals = signals::Signals::catch()?;
+    if matches!(config.cluster, Cluster::Proxy { .. }) {
+        return proxy::run(&config, signals).await;
+    }
     orewyn::instance::metrics::set_alloc_stats(alloc_stats);
     let crashes = CrashReporter::new(&config);
     crashes.install();
