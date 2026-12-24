@@ -28,6 +28,7 @@ mod anvil_structure_terrain_parity;
 mod anvil_terrain_parity;
 mod anvil_vanilla_reference;
 mod common;
+mod convert_resume;
 #[path = "reference/diff.rs"]
 mod diff;
 mod linear_reference;

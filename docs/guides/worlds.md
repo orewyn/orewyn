@@ -370,7 +370,7 @@ path    = "worlds/world"
 orewyn convert --from vanilla:anvil world --to vanilla:anvil world-copy
 ```
 
-`--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, run it again: chunks that the target has already are skipped.
+`--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, also because it was killed, run it again: chunks that the target has already are skipped. To or from Linear, the result then holds the same files and chunks as a run that never stopped.
 
 To and from Polar:
 
