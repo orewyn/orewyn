@@ -406,3 +406,38 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+# A player is about to break a block. A cancel keeps every block of it. `drops` starts as the
+# loot of the blocks, each element as `<item> <count>`; `experience` is given to the player.
+[event."orewyn:player/break-block"]
+world = true
+
+[event."orewyn:player/break-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/break-block".field.drops]
+type    = "string"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"
+
+[event."orewyn:player/break-block".field.experience]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 100000
+
+# A player is about to place a block. A cancel keeps the blocks and the item as they are.
+[event."orewyn:player/place-block"]
+world = true
+
+[event."orewyn:player/place-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

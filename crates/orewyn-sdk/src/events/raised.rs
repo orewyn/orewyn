@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
 use super::change::{
     PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
@@ -97,6 +98,10 @@ pub enum Raised {
     PlayerConsumeItem(PlayerConsumeItem),
     /// `orewyn:player/damage-item`.
     PlayerDamageItem(PlayerDamageItem),
+    /// `orewyn:player/break-block`.
+    PlayerBreakBlock(PlayerBreakBlock),
+    /// `orewyn:player/place-block`.
+    PlayerPlaceBlock(PlayerPlaceBlock),
     /// `orewyn:player/toggle-sneak`.
     PlayerToggleSneak(PlayerToggleSneak),
     /// `orewyn:player/toggle-sprint`.

@@ -63,6 +63,7 @@ impl Enchanted {
             passed: Vec::new(),
             loyalty: shooting.loyalty,
             returning: false,
+            channeling: shooting.channeling,
         }
     }
 

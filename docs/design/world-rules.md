@@ -41,7 +41,9 @@ Each chunk within the simulation distance gets a weather tick of one column with
 
 Vanilla draws these from unseeded generators, so there is no seed to match.
 
-Not built yet: lightning (the rules for where it strikes exist), monsters that spawn in a thunderstorm, riptide and conduits in rain, and channeling. The ice and snow of the weather raise no plugin event.
+In a thunderstorm the sky is as dark to monsters as at night, riptide and conduits take rain for water, and a channeling trident that hits under an open sky calls a bolt. Lightning strikes ticking chunks in vanilla's chance, is drawn to a lightning rod within 128 blocks or to an exposed living entity, and starts fire on normal and hard, powers rods and cleans copper. It harms players, turns pigs into zombified piglins and villagers into witches, charges creepers, recolours mooshrooms, removes turtles (leaving a bowl) and loose items, and damages carts. Now and then it leaves a skeleton horse whose trap springs when a player comes within 10 blocks ([ADR i0878](../adr/i0878-the-kernel-runs-lightning.md)). Cases of all of it are recorded from vanilla (`cargo xtask lightning-record`).
+
+Not built yet: lightning raises no plugin event and awards no advancement, bolts and traps are not saved, the skeletons of a trap carry no equipment, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
 
 ## Sleeping
 
