@@ -42,6 +42,12 @@ interface write {
   /// styled text, `item` as one packed item and `block_state` as a state ID.
   describe: func(target: world-handle, number: u32, data: list<u8>) -> result<_, string>;
 
+  /// Steers mobs that walk on `vanilla:physics`, many in one call. `drives` holds
+  /// one entry for each mob: its number, where it faces and the inputs of its
+  /// next ticks, which hold until the next call for it. A number with no entity
+  /// and an entity that does not walk are passed over.
+  drive: func(target: world-handle, drives: list<u8>) -> result<_, string>;
+
   /// Removes the entity. Does nothing when there is none.
   remove: func(target: world-handle, number: u32) -> result<_, string>;
 

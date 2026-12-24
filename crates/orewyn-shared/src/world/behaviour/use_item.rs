@@ -50,6 +50,32 @@ pub struct BlockUse<'a> {
     pub yaw: f32,
     /// Degrees up (negative) or down (positive).
     pub pitch: f32,
+    /// What the components of the held item say.
+    pub facts: ItemFacts,
+}
+
+/// The components of an item that a block cares about. A provider does not read item data.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ItemFacts {
+    /// A potion of water.
+    pub water_potion: bool,
+    /// It has a dye colour, `minecraft:dyed_color`.
+    pub dyed: bool,
+    /// It has a banner pattern, `minecraft:banner_patterns`.
+    pub patterned: bool,
+}
+
+/// A change of the components of one held item, which keeps the rest of them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ItemEdit {
+    /// Loses its dye colour. Vanilla does so in creative mode too.
+    Undye,
+    /// Loses the top pattern of a banner.
+    PopPattern,
+    /// Turns into another item, such as a dyed shulker box into a plain one.
+    Transmute(String),
+    /// Turns into a bottle of water.
+    WaterBottle,
 }
 
 /// What a use of an item, or a click on a block, does.
@@ -79,4 +105,6 @@ pub enum Held {
     Becomes(String),
     /// A tool loses durability.
     Damage(u32),
+    /// The components of one change.
+    Edited(ItemEdit),
 }

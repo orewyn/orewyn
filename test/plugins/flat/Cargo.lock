@@ -159,6 +159,7 @@ name = "orewyn-shared"
 version = "0.0.1"
 dependencies = [
  "dlmalloc",
+ "libm",
  "thiserror",
  "wit-bindgen",
 ]

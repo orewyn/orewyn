@@ -1,0 +1,31 @@
+{
+  "blocks": [
+    {"at": [-2, 0, 0], "state": "minecraft:cauldron"},
+    {"at": [0, 0, 0], "state": "minecraft:cauldron"},
+    {"at": [2, 0, 0], "state": "minecraft:cauldron"},
+    {"at": [2, 0, 2], "state": "minecraft:cauldron"},
+    {"at": [2, 1, 2], "state": "minecraft:water"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:water_bucket", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_bottle", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bucket", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_bottle", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_bottle", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:potion", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:potion", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:potion", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:red_shulker_box", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bucket", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:lava_bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:glass_bottle", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:powder_snow_bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:water_bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:lava_bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:powder_snow_bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bucket", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:lava_bucket", "against": [2, 0, 2], "face": "north", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:water_bucket", "against": [2, 0, 2], "face": "north", "yaw": 0, "pitch": 30}
+  ]
+}

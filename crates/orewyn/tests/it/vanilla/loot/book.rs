@@ -123,6 +123,7 @@ fn a_block_gives_its_own_drop_to_silk_touch() {
             properties: &[],
             tool: Some(&tool),
             by_player: true,
+            explosion_radius: None,
         };
         let drops = book.block_drops(loot).unwrap();
         drops.into_iter().map(|s| s.item).collect::<Vec<_>>()

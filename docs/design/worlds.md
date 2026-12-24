@@ -55,6 +55,8 @@ Plugins set blocks with `host:blocks/write`, at most 32768 for each plugin and t
 
 Not built: block entities of placed or written blocks, drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
+A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR i0711](../adr/i0711-blocks-edit-items-by-name.md)).
+
 ## Sounds and block effects
 
 Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
@@ -71,6 +73,8 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A note block plays | A block event, and its instrument's sound in the records category, volume 3 |
 | A bell rings | A block event with the side that it swings to, and its sound, volume 2 |
 | A copper bulb lights or goes out | Its sound |
+| TNT is primed by redstone, fire or a player | Its primed sound |
+| Something explodes within 64 blocks | An `explode` packet with the sound and particles, and the push of the player who gets it |
 | A bucket is emptied | Its sound; level event 2001 for a block that the fluid washes away |
 | A bucket is filled | Its sound, from where the player stands, in the players category; powder snow also sends level event 2001 |
 | Water is poured in the Nether | The fire extinguish sound |
@@ -96,8 +100,16 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks`, water and lava flow, mix and waterlog, buckets fill and empty, sponges soak up water and bubble columns form, as in vanilla ([ADR 0511](../adr/0511-vanilla-water-and-lava.md)).
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
 - `vanilla:blocks` grows and decays ([ADR 0530](../adr/0530-growth-and-decay.md)): crops, stems, saplings and propagules (with the tree features of world generation), sugar cane, cactus, bamboo, kelp and vines, berries, cocoa and nether wart, farmland moisture, grass, mycelium, nylium and mushrooms, leaf decay, ice and snow melting, copper ageing, amethyst, and the cracking of eggs. Not yet: hatching, the loot of decayed leaves, and rain on farmland.
-- `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty or rain yet, and `fire_spread_radius_around_player` only stops fire at 0 ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
+- `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. Fire that burns TNT primes it. There is no difficulty or rain yet, and `fire_spread_radius_around_player` only stops fire at 0 ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
 - Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR 0630](../adr/0630-falling-blocks.md)). A block that cannot be placed where it arrives is lost: it drops no item yet.
+
+## Explosions and TNT
+
+The kernel has one explosion service ([ADR i0202](../adr/i0202-explosions.md)). An explosion finds its blocks with rays as vanilla does, hurts and pushes what is near by the part of it that the center sees, then takes the blocks in a random order. A block's loot drops, decayed under the `tnt_explosion_drop_decay` rule, unless `block_drops` is off; containers spill. Each block is an `orewyn:block/explode` change that a plugin can cancel; a watched block goes one tick later. Players take the damage through `orewyn:player/damage`, so a cancelled block event does not protect them.
+
+TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
+
+Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players take damage, and every entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
@@ -146,7 +158,7 @@ Not as vanilla: a player that joins inside a portal has no cooldown, an End arri
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 
-Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Of the entities, only falling blocks and the placed ones are loaded into the running world yet.
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Of the entities, only falling blocks, primed TNT and the placed ones are loaded into the running world yet.
 
 Armour stands, item frames, glow item frames and paintings are chunk data in `Chunk::placed`, as block entities are ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
 

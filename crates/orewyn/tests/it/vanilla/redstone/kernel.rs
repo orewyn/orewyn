@@ -157,16 +157,7 @@ fn matches_vanilla(root: &Path) {
                 vanilla: &vanilla,
                 sim: vanilla.sim(&case),
             };
-            // A primed TNT is an entity that does not exist yet.
-            let tnt: Vec<&Value> = case["blocks"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter(|b| b["state"] == "minecraft:tnt")
-                .map(|b| &b["at"])
-                .collect();
-            let skip = |item: &Value| item.get("state").is_some_and(|at| tnt.contains(&at));
-            run(&mut rig, &case, &recording, &skip).map(|d| format!("{name}: {d}"))
+            run(&mut rig, &case, &recording, &|_| false).map(|d| format!("{name}: {d}"))
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));

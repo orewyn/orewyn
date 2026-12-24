@@ -27,6 +27,8 @@ pub trait Instance: Any {
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent);
     /// See [`Handlers::message`].
     fn message(&mut self, ctx: &mut Ctx, message: &Message);
+    /// See [`Handlers::timer`].
+    fn timer(&mut self, ctx: &mut Ctx, name: &str);
     /// See [`Handlers::database`].
     fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply);
     /// See [`Handlers::pathed`].
@@ -80,6 +82,9 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     }
     fn message(&mut self, ctx: &mut Ctx, message: &Message) {
         Handlers::message(self, ctx, message);
+    }
+    fn timer(&mut self, ctx: &mut Ctx, name: &str) {
+        Handlers::timer(self, ctx, name);
     }
     fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply) {
         Handlers::database(self, ctx, reply);

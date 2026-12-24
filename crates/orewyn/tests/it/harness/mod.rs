@@ -8,4 +8,5 @@ mod paths;
 mod scenarios;
 mod sensors;
 mod structures;
+mod timers;
 mod timing;
