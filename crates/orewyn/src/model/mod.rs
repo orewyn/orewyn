@@ -18,6 +18,7 @@ mod criteria;
 mod dialog;
 mod difficulty;
 mod directory;
+mod earned;
 mod effect;
 mod entity;
 mod experience;
@@ -62,8 +63,7 @@ mod world_set;
 pub use action::{Acted, ClientAction, CreativeItem};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    Advancements, Announcement, BlockDeed, Deed, DeedBlock, DeedItem, Doer, Earned,
-    PlayerAdvancements, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
@@ -75,6 +75,7 @@ pub use dialog::{
 };
 pub use difficulty::Difficulty;
 pub use directory::{Directory, Lookup, valid_name};
+pub use earned::{AdvancementBook, Advancements, Announcement, Earned, PlayerAdvancements};
 pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,

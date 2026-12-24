@@ -1,0 +1,111 @@
+//! `host:advancements`: a plugin adds an advancement, and a client earns it, sees its toast
+//! and gets its rewards.
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::plugins;
+use common::reload;
+use common::worlds::join;
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::{Seen, TestClient};
+use std::time::Duration;
+
+const PLUGIN: &str = "test:advancements";
+
+/// Advancements look at where a player is, so the world needs chunks.
+const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+    game-mode = \"survival\"\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
+
+#[derive(Debug, Default)]
+struct Told {
+    toasts: Vec<String>,
+    obtained: Vec<String>,
+    messages: Vec<String>,
+    experience: Option<i32>,
+}
+
+impl Told {
+    fn of(seen: Vec<Seen>) -> Self {
+        let mut told = Self::default();
+        for event in seen {
+            match event {
+                Seen::Advancements { toasts, obtained } => {
+                    told.toasts.extend(toasts);
+                    told.obtained.extend(obtained.into_iter().map(|(a, _)| a));
+                }
+                Seen::Message(message) => told.messages.push(message),
+                Seen::Experience { total, .. } => told.experience = Some(total),
+                _ => {}
+            }
+        }
+        told
+    }
+
+    fn earned(&self) -> bool {
+        self.obtained.iter().any(|a| a == "test:stick")
+    }
+
+    fn says(&self, part: &str) -> bool {
+        self.messages.iter().any(|m| m.contains(part))
+    }
+}
+
+/// Not `worlds::seen`, which leaves out what this test is about.
+async fn heard(client: &mut TestClient, ms: u64) -> Told {
+    let got = client.seen_for(Duration::from_millis(ms)).await;
+    Told::of(got.unwrap())
+}
+
+#[tokio::test]
+async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_advancements");
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let mut running = reload::start_on(dir, &extra, "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    let told = heard(&mut ann, 1000).await;
+    assert!(told.says("vanilla's"), "{told:?}");
+    assert!(told.says("the icon is not an item"), "{told:?}");
+    assert!(told.says("test:title: `title` is not"), "{told:?}");
+    assert!(told.says("test:air: the icon"), "{told:?}");
+
+    // Placed by Ann's own action, which the kernel takes while a tick's events run.
+    running.instance.command("give Ann cobblestone");
+    heard(&mut ann, 500).await;
+    ann.select_slot(0).await.unwrap();
+    ann.use_item_on([2, 62, 0], BlockFace::Up, 1).await.unwrap();
+    let told = heard(&mut ann, 1000).await;
+    assert!(told.says("reward: test:press"), "{told:?}");
+
+    running.instance.command("give Ann stick");
+    let told = heard(&mut ann, 2000).await;
+    assert!(told.earned(), "{told:?}");
+    assert!(told.toasts.iter().any(|t| t == "test:stick"), "{told:?}");
+    assert!(told.says("reward: test:cheer"), "{told:?}");
+    // The experience and the loot of the reward.
+    assert_eq!(told.experience, Some(7), "{told:?}");
+    running.instance.command("clear Ann diamond");
+    running.wait_for_log(&["Removed 1 item(s)"]).await;
+    assert!(common::logs::has_line(&["left out", "test:orphan"]));
+
+    // Turned off, its advancement goes from the screen.
+    let from = common::logs::lines().len();
+    running.dir.toggles.push((PLUGIN.to_owned(), false));
+    running.save_config();
+    assert!(running.reload_applied(from, PLUGIN).await);
+    let told = heard(&mut ann, 1000).await;
+    assert!(!told.earned(), "{told:?}");
+
+    // Turned on again, the player still has it, and it is not earned a second time.
+    let from = common::logs::lines().len();
+    running.dir.toggles.push((PLUGIN.to_owned(), true));
+    running.save_config();
+    assert!(running.reload_applied(from, PLUGIN).await);
+    let told = heard(&mut ann, 1000).await;
+    assert!(told.earned(), "{told:?}");
+    assert!(!told.says("chat.type.advancement"), "{told:?}");
+    assert!(!told.says("reward:"), "{told:?}");
+    running.shutdown().await;
+}

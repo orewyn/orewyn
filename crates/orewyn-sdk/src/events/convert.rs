@@ -3,6 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::client::client;
 use super::decisions::{Modifier, Op, Step, Value};
 use super::loot::LootLoad;
@@ -148,13 +149,25 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Wake(r) => super::rest::wake(r),
         t::Body::RespawnPoint(r) => super::rest::respawn_point(r),
         t::Body::Damage(d) => super::damage::damage(d),
-        t::Body::Custom(_) if event == LootLoad::NAME => Raised::LootLoad(LootLoad),
-        t::Body::Custom(_) if event == RecipeLoad::NAME => Raised::RecipeLoad(RecipeLoad),
-        t::Body::Custom(payload) => Raised::Custom {
-            event: event.into(),
-            payload,
-        },
+        t::Body::Custom(payload) => custom(event, payload),
     }
+}
+
+/// An event with a payload of bytes: one of the platform's, or a plugin's own.
+fn custom(event: &str, payload: Vec<u8>) -> Raised {
+    let known = match event {
+        LootLoad::NAME => Some(Raised::LootLoad(LootLoad)),
+        RecipeLoad::NAME => Some(Raised::RecipeLoad(RecipeLoad)),
+        AdvancementLoad::NAME => Some(Raised::AdvancementLoad(AdvancementLoad)),
+        AdvancementReward::NAME => {
+            AdvancementReward::from_payload(&payload).map(Raised::AdvancementReward)
+        }
+        _ => None,
+    };
+    known.unwrap_or_else(|| Raised::Custom {
+        event: event.into(),
+        payload,
+    })
 }
 
 fn value_in(v: t::Value) -> Value {

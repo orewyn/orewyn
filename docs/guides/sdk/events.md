@@ -98,6 +98,43 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
+## Advancements
+
+A `world-plugin` or `scoped-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
+
+```rust
+use orewyn::events::{AdvancementLoad, Reaction};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Error> {
+    let stick = r#"{
+        "display": {"icon": {"id": "minecraft:stick"}, "title": "A stick", "description": "Hold a stick"},
+        "criteria": {"stick": {"trigger": "minecraft:inventory_changed",
+                               "conditions": {"items": [{"items": "minecraft:stick"}]}}},
+        "rewards": {"experience": 5, "function": "example:cheer"}
+    }"#;
+    ctx.add_advancement("example:stick", stick)
+}
+# let _ = load;
+```
+
+The name must not be in the `minecraft` namespace. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
+
+`experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward raises `orewyn:advancement/reward`, because a function is plugin code here. React to it, and check the name, since each plugin that reacts gets every one:
+
+```rust
+use orewyn::events::{AdvancementReward, Reaction};
+use orewyn::prelude::*;
+
+fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), Error> {
+    if event.event.function == "example:cheer" {
+        ctx.tell(event.event.player, "Well done")?;
+    }
+    Ok(())
+}
+# let _ = reward;
+```
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:

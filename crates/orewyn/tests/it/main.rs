@@ -117,6 +117,7 @@ mod placed_entities;
 mod play;
 mod players;
 mod plugin;
+mod plugins_advancements;
 mod plugins_blocks;
 mod plugins_builds;
 mod plugins_cache;

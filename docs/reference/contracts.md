@@ -4,6 +4,12 @@
 
 The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `orewyn.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
 
+## `host:advancements/tree`
+
+Version 0.1.0; implemented by the host.
+
+- `add(name: String, json: String) -> ()`
+
 ## `host:blocks/read`
 
 Version 0.2.0; implemented by the host.
