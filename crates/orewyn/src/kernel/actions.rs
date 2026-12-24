@@ -116,15 +116,7 @@ impl State {
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
-                self.actions.seq += 1;
-                self.queued_hand(player, self.actions.seq, &action);
-                if matches!(action, ClientAction::Attack { .. }) {
-                    self.catch_up(&mut last, player);
-                    self.queued_attack(player, self.actions.seq);
-                }
-                self.actions
-                    .pending
-                    .push((player, self.actions.seq, action));
+                self.queue_watched(player, action, &mut last);
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
                 self.catch_up(&mut last, player);
@@ -164,6 +156,24 @@ impl State {
         for (player, m) in last {
             self.apply_movement(player, &m);
         }
+    }
+
+    /// Queues an action that a plugin watches, to be decided in this tick.
+    fn queue_watched(
+        &mut self,
+        player: EntityId,
+        action: ClientAction,
+        last: &mut BTreeMap<EntityId, Movement>,
+    ) {
+        self.actions.seq += 1;
+        self.queued_hand(player, self.actions.seq, &action);
+        if matches!(action, ClientAction::Attack { .. }) {
+            self.catch_up(last, player);
+            self.queued_attack(player, self.actions.seq);
+        }
+        self.actions
+            .pending
+            .push((player, self.actions.seq, action));
     }
 
     /// Queues an event that the kernel itself raises for a container screen, if a plugin
