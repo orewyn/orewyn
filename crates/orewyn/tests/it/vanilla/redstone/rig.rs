@@ -16,6 +16,10 @@ pub trait Rig {
     fn use_block(&mut self, at: BlockPos);
     fn entities(&mut self, at: BlockPos, count: u32);
     fn cart(&mut self, at: BlockPos);
+    /// Lets an entity stand on the big dripleaf leaf at `at`.
+    fn land(&mut self, _at: BlockPos) {
+        panic!("this host has no ground for entities");
+    }
     fn step(&mut self);
     /// Summons a minecart of any kind, as the action states it.
     fn summon(&mut self, _action: &Value) {
