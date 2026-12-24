@@ -70,6 +70,7 @@ pub struct Config {
     /// The players seen and looked up, for commands that name them.
     pub user_cache_file: PathBuf,
     pub white_list: bool,
+    pub sessions: crate::config::sessions::SessionRules,
     /// Whose commands outside the game the operators hear of.
     pub broadcast_to_ops: BroadcastToOps,
     pub commands: crate::config::commands::CommandsFile,
@@ -137,6 +138,7 @@ impl Config {
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
         let join = crate::config::join::settings(&f.join)?;
+        let sessions = crate::config::sessions::settings(&f)?;
         Ok(Self {
             cluster: crate::config::cluster::settings(&f)?,
             bind: SocketAddr::new(ip, f.port),
@@ -175,6 +177,7 @@ impl Config {
             pregenerate_file: PathBuf::from(f.pregenerate_file),
             user_cache_file: PathBuf::from(f.user_cache_file),
             white_list: f.white_list,
+            sessions,
             broadcast_to_ops: BroadcastToOps {
                 console: f.broadcast_console_to_ops,
                 rcon: f.broadcast_rcon_to_ops,

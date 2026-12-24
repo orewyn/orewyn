@@ -201,6 +201,7 @@ mod resource_pack;
 mod respawn_points;
 mod save_failures;
 mod selectors;
+mod session_rules;
 mod shutdown;
 mod signal_blocks;
 mod sounds;

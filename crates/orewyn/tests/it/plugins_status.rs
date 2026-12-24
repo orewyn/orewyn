@@ -138,7 +138,8 @@ async fn the_sample_lists_the_players_that_are_online() {
             "[queries.players]\nread = [\"host:player/profile\"]\n",
         )],
     )]);
-    let instance = plugins::start(&dir, "").await;
+    // Without the names that the instance itself puts in the sample.
+    let instance = plugins::start(&dir, "hide-online-players = true\n").await;
     let mut ann = join(&instance, "Ann").await;
     let bob = join(&instance, "Bob").await;
     assert_eq!(names(&instance).await, ["Ann", "Bob"]);
