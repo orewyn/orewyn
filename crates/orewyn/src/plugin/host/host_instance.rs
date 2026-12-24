@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use crate::model::Vitals;
+use crate::model::InstanceFacts;
 use crate::plugin::contracts::Value;
 use crate::version::VERSION_NAME;
 use wasmtime::component::LinkerInstance;
@@ -20,8 +20,8 @@ pub(crate) fn link(
     services: &HostServices,
 ) -> wasmtime::Result<()> {
     let offline = services.offline_mode;
-    let vitals = Arc::clone(&services.vitals);
-    let answer: fn(bool, &Vitals) -> Value = match function {
+    let facts = Arc::clone(&services.facts);
+    let answer: fn(bool, &InstanceFacts) -> Value = match function {
         "offline-mode" => |offline, _| Value::Bool(offline),
         "orewyn-version" => |_, _| Value::Str(env!("CARGO_PKG_VERSION").to_owned()),
         "minecraft-version" => |_, _| Value::Str(VERSION_NAME.to_owned()),
@@ -31,7 +31,7 @@ pub(crate) fn link(
         other => return Err(bad(other).into()),
     };
     def.func_new(function, move |_, _, _, r| {
-        r[0] = result_val(Ok(answer(offline, &vitals)));
+        r[0] = result_val(Ok(answer(offline, &facts)));
         Ok(())
     })
 }

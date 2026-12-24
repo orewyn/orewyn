@@ -139,7 +139,7 @@ pub(crate) fn prepare(
         registry: Arc::clone(&registry),
         handles,
         players: pipeline.players.clone(),
-        vitals: Arc::clone(&pipeline.services.vitals),
+        facts: Arc::clone(&pipeline.services.facts),
         config: kernel_config(limits, pipeline, tick),
         events_settings: kernel_settings(settings, pipeline.events)?,
         recording: None,

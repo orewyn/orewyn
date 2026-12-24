@@ -6,7 +6,9 @@
 //! are queued like every other request and applied after the plugin calls
 //! of a tick.
 
-use crate::model::{Abilities, ClientInfo, GameMode, NamedSound, PlayerCommand, Stance, Text};
+use crate::model::{
+    Abilities, BodyChange, ClientInfo, GameMode, NamedSound, PlayerCommand, Stance, Text, Vitals,
+};
 use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
@@ -27,6 +29,9 @@ pub struct ClientRow {
     pub operator: u8,
     /// What the body does, as of the start of this tick.
     pub stance: Stance,
+    /// Health, food, experience, effects and attributes, as of the start of
+    /// this tick.
+    pub vitals: Vitals,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -52,6 +57,8 @@ pub enum ClientOp {
     Show(PlayerCommand),
     /// Play a sound that comes from another entity; the kernel names it when it applies.
     Sound(SoundSource, NamedSound),
+    /// Change the player's body.
+    Body(BodyChange),
 }
 
 /// The entity a sound comes from.
@@ -106,6 +113,20 @@ impl Worlds {
             }
         }
         self.push(by, Op::Client { entity, op })
+    }
+
+    /// Says something to the command of the console or RCON with this number.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub fn console_answer(
+        &self,
+        by: &Sender<'_>,
+        console: u32,
+        text: String,
+    ) -> Result<(), String> {
+        self.push(by, Op::ConsoleAnswer { console, text })
     }
 
     /// The client row of a player entity.

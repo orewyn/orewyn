@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+mod body;
 mod chunk_bytes;
 mod client;
 mod client_info;
@@ -24,6 +25,7 @@ mod entity;
 mod experience;
 mod hash;
 mod http;
+mod instance_facts;
 mod interaction;
 pub mod item;
 mod link;
@@ -38,6 +40,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod png;
+pub mod pregen;
 mod profile;
 mod recorded;
 mod region;
@@ -57,7 +60,6 @@ pub mod tickets;
 pub mod time;
 mod tracking;
 mod travel;
-mod vitals;
 mod waypoint;
 mod world;
 mod world_set;
@@ -67,6 +69,7 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
+pub use body::{BodyChange, MAX_VELOCITY, SETTABLE, Settable, Vitals};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
@@ -85,6 +88,7 @@ pub use entity::{
 pub use experience::{Experience, points_for_next_level};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
+pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::{LiveSettings, Setting, SettingName};
@@ -98,7 +102,9 @@ pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use movement::Movement;
 pub use npc::{Npc, NpcLook, NpcSkin};
-pub use player_data::{PlayerStore, RespawnPoint, SavedFood, SavedItems, SavedPlayer};
+pub use player_data::{
+    PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
@@ -117,7 +123,6 @@ pub use tab::{TabEntry, TabListing};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
-pub use vitals::Vitals;
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };

@@ -7,14 +7,14 @@ use std::sync::{Mutex, PoisonError};
 /// The facts that change while the instance runs. The kernel writes them
 /// before it runs a tick's plugins, so they are stable within a tick.
 #[derive(Debug, Default)]
-pub struct Vitals {
+pub struct InstanceFacts {
     tick_micros: AtomicU32,
     max_players: AtomicU32,
     /// The IDs of the plugins that run, one on each line.
     plugins: Mutex<String>,
 }
 
-impl Vitals {
+impl InstanceFacts {
     /// The average time the last ticks took, in microseconds.
     #[must_use]
     pub fn tick_micros(&self) -> u32 {

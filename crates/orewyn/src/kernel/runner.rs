@@ -51,7 +51,7 @@ pub struct KernelParts {
     /// The rules of players.
     pub players: crate::kernel::PlayerSettings,
     /// Where the kernel writes what plugins read about the instance.
-    pub vitals: Arc<crate::model::Vitals>,
+    pub facts: Arc<crate::model::InstanceFacts>,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
@@ -151,8 +151,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
         pool: declared::pool(parts.config.workers),
-        vitals: parts.vitals,
-        tick_times: crate::kernel::vitals::TickTimes::default(),
+        facts: parts.facts,
+        tick_times: crate::kernel::instance_facts::TickTimes::default(),
         pace: pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
@@ -203,12 +203,13 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         commands: parts.commands,
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
-        console_answer: None,
+        consoles: crate::kernel::commands::Consoles::default(),
         locating: None,
         lookups: crate::kernel::commands::Lookups::default(),
         clocks: crate::kernel::clock::Clocks::default(),
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),
+        pregeneration: crate::kernel::pregen::Pregeneration::default(),
         health: crate::kernel::save_health::SaveHealth::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),

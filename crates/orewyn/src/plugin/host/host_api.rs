@@ -3,7 +3,6 @@
 //! each call knows which copy made it.
 
 use crate::kernel::{Sender, Worlds};
-use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::{host_data, host_storage};
 
@@ -80,10 +79,11 @@ pub fn call(
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
         }
-        ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
-            .message(&by, *p, Text::plain(text.clone()))
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        (
+            "host:players/message" | "host:players/state" | "host:players/change",
+            f,
+            [Value::Handle(p), rest @ ..],
+        ) => crate::plugin::host::host_players::call(worlds, &by, contract, f, *p, rest),
         ("host:bus/send", f, args) => crate::plugin::host::host_queued::bus(worlds, &by, f, args),
         ("host:schedule/timers", f, args) => {
             crate::plugin::host::host_queued::timers(worlds, &by, f, args)
@@ -115,7 +115,7 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
-        ("host:display/write", f, args) if f == "tab-header-all" || f.contains("server-links") => {
+        ("host:display/write", f, args) if unaddressed(f) => {
             crate::plugin::host::host_display::unaddressed(worlds, &by, f, args)
         }
         (
@@ -136,6 +136,11 @@ pub fn call(
         }
         (_, f, _) => Err(bad(f)),
     }
+}
+
+/// Whether a call of `host:display/write` names no player first.
+fn unaddressed(function: &str) -> bool {
+    matches!(function, "answer-console" | "tab-header-all") || function.contains("server-links")
 }
 
 /// The contracts about what players see: the first argument is the player or

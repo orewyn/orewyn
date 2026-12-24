@@ -43,7 +43,7 @@ impl State {
     pub(crate) fn begin_tick(&mut self) {
         self.apply_waiting_reload();
         let average = self.tick_times.average();
-        self.vitals.set_tick(average, self.max_players());
+        self.facts.set_tick(average, self.max_players());
         self.note_tick_time(average);
     }
 
@@ -55,7 +55,7 @@ impl State {
             .chain(worlds.map(|w| &w.manifest.id))
             .map(ToString::to_string)
             .collect();
-        self.vitals.set_plugins(Vec::from_iter(ids).join("\n"));
+        self.facts.set_plugins(Vec::from_iter(ids).join("\n"));
     }
 }
 

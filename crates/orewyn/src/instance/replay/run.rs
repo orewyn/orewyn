@@ -160,6 +160,8 @@ fn start(
                 // ponytail: nor the chunk tickets: a replay of a save with forced chunks
                 // does not tick them. Upgrade path: the header records them too.
                 tickets: std::collections::BTreeMap::new(),
+                // A replay runs no pre-generation of the file beside it.
+                pregeneration: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
                 ..crate::instance::commands::env(
@@ -222,8 +224,7 @@ pub fn run(
                 kept.push(fed);
             }
         }
-        headless.stepper.set_chunk_jobs(&record.jobs);
-        headless.stepper.set_tick_time(record.tick_micros);
+        headless.stepper.follow(record);
         for set in &record.reload {
             headless.reload(set).map_err(ReplayRunError::Reload)?;
         }

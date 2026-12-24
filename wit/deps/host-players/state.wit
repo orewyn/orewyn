@@ -1,0 +1,64 @@
+package host:players@0.3.0;
+
+/// Reads a player's body. Needs the permission `host:players/state`. A read
+/// sees the player as the last tick left it, and may be called in decide.
+///
+/// orewyn:contract host
+interface state {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// `key=value` lines: `health`, `max-health`, `absorption`, `food`,
+  /// `saturation`, `level`, `progress` (of the next level, 0 to below 1) and
+  /// `total` (experience points ever collected).
+  vitals: func(player: player-handle) -> result<string, string>;
+
+  /// The status effects, one `name amplifier duration` line each, such as
+  /// `speed 1 200`. The duration is in ticks, or -1 for one that never ends.
+  effects: func(player: player-handle) -> result<string, string>;
+
+  /// The base value of an attribute, without what effects and items add.
+  /// `name` is one that `change.set-attribute` accepts.
+  attribute: func(player: player-handle, name: string) -> result<string, string>;
+}
+
+/// Changes a player's body. Needs the permission `host:players/change`. Each
+/// change applies after the plugin calls of this tick, in the order asked,
+/// and does nothing to a player who is dead.
+///
+/// orewyn:contract host
+interface change {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Sets `health` (0 kills; more than the maximum gives the maximum), `food`
+  /// (0 to 20), `saturation` (at most the food), `level` and `progress` (0 to
+  /// below 1), as `key=value` lines. A key left out keeps its value.
+  set-vitals: func(player: player-handle, vitals: string) -> result<_, string>;
+
+  /// Gives experience points.
+  give-experience: func(player: player-handle, points: u32) -> result<_, string>;
+
+  /// Gives a status effect, combined with one that the player has as vanilla
+  /// does. `amplifier` is the level minus one, at most 255. `duration` is in
+  /// ticks, or -1 for one that never ends. `particles` shows its particles.
+  add-effect: func(player: player-handle, effect: string, amplifier: u32, duration: s32, particles: bool) -> result<_, string>;
+
+  /// Takes a status effect away. Does nothing when the player has none.
+  remove-effect: func(player: player-handle, effect: string) -> result<_, string>;
+
+  /// Takes every status effect away.
+  clear-effects: func(player: player-handle) -> result<_, string>;
+
+  /// Sets the base value of an attribute, until it is reset or the player
+  /// leaves: `max_health` (1 to 1024), `movement_speed` (0 to 1024),
+  /// `sneaking_speed`, `movement_efficiency` and `water_movement_efficiency`
+  /// (0 to 1), `jump_strength` (0 to 32), `gravity` (-1 to 1) or
+  /// `step_height` (0 to 10), with or without `minecraft:`.
+  set-attribute: func(player: player-handle, name: string, value: string) -> result<_, string>;
+
+  /// Gives an attribute its vanilla base value again.
+  reset-attribute: func(player: player-handle, name: string) -> result<_, string>;
+
+  /// Launches the player: replaces its velocity with `x y z`, in blocks per
+  /// tick, each from -3.9 to 3.9. Movement validation allows for it.
+  set-velocity: func(player: player-handle, velocity: string) -> result<_, string>;
+}

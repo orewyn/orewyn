@@ -97,6 +97,8 @@ pub mod messages;
 pub mod mobs;
 mod npcs;
 pub mod paths;
+#[cfg(orewyn_worlds)]
+pub mod players;
 pub mod plugin;
 pub mod random;
 pub mod recipe;
@@ -185,6 +187,8 @@ pub mod prelude {
     pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem};
     pub use crate::messages::Message;
+    #[cfg(orewyn_worlds)]
+    pub use crate::players::{StatusEffect, Vitals};
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
     pub use crate::registry::{BlockProperties, ItemProperties};

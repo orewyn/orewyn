@@ -83,6 +83,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `message(player: Handle, text: Vec<u8>) -> ()`
+- `answer-console(console: u32, text: Vec<u8>) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
 - `clear-title(player: Handle) -> ()`
@@ -204,11 +205,32 @@ Version 0.1.0; implemented by the host.
 
 - `find(target: Handle, queries: Vec<u8>) -> u64`
 
+## `host:players/change`
+
+Version 0.3.0; implemented by the host.
+
+- `set-vitals(player: Handle, vitals: String) -> ()`
+- `give-experience(player: Handle, points: u32) -> ()`
+- `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
+- `remove-effect(player: Handle, effect: String) -> ()`
+- `clear-effects(player: Handle) -> ()`
+- `set-attribute(player: Handle, name: String, value: String) -> ()`
+- `reset-attribute(player: Handle, name: String) -> ()`
+- `set-velocity(player: Handle, velocity: String) -> ()`
+
 ## `host:players/message`
 
 Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
+
+## `host:players/state`
+
+Version 0.3.0; implemented by the host.
+
+- `vitals(player: Handle) -> String`
+- `effects(player: Handle) -> String`
+- `attribute(player: Handle, name: String) -> String`
 
 ## `host:recipes/edit`
 

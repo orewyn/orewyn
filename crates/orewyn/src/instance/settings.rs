@@ -89,7 +89,7 @@ pub(crate) fn with_spawns(
 pub(crate) fn services(config: &Config, link: &EdgeLink) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
-        vitals: Arc::default(),
+        facts: Arc::default(),
         setting_read: Some(crate::instance::redact::protect_setting),
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,
