@@ -4,7 +4,7 @@
 //! `ponytail:` no charge while the spear is held up (its `kinetic_weapon`); upgrade
 //! path: the speed of both, which the instance does not follow yet.
 
-use super::hurt::{Blow, Push};
+use super::blow::{Blow, Push};
 use crate::kernel::combat::{self, AttackState, Cause, Source, cos, sin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -63,6 +63,7 @@ impl State {
         let Some(kind) = data.kind("spear") else {
             return;
         };
+        let wielded = self.wielded(attacker, Some(&spear));
         for target in self.along(attacker, from, look, mode) {
             let living = self.fighter(target).living.clone();
             let Some(swing) = combat::swing(&data, &state, &living) else {
@@ -80,6 +81,7 @@ impl State {
                 attacker: Some(attacker),
                 push,
                 exhausts: true,
+                weapon: wielded.clone(),
                 ..Blow::new(target, source, swing.damage)
             });
         }

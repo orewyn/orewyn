@@ -10,7 +10,7 @@ use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::hurt::Blow;
+use super::blow::Blow;
 use crate::kernel::inventory::enchantments::ARMOR;
 
 /// The part of a burning time that each level of fire protection takes away.

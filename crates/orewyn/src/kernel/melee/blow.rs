@@ -1,0 +1,73 @@
+//! A hit that may happen, and what it is made from.
+
+use crate::kernel::combat::Source;
+use crate::kernel::store::EntityId;
+
+/// What a projectile does to the player that it hits.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Projectile {
+    pub attacker: Option<EntityId>,
+    pub velocity: [f64; 3],
+    /// The damage type, such as `arrow`.
+    pub kind: &'static str,
+    pub amount: f32,
+    /// It knocks back also when it does no damage.
+    pub knocks_back: bool,
+    /// A push along the ground on top of the knockback.
+    pub shove: Option<[f64; 2]>,
+}
+
+/// Extra knockback along a yaw.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Push {
+    pub power: f64,
+    pub yaw: f32,
+}
+
+/// The weapon of a swing, which a hit that counts wears.
+#[derive(Debug, Clone)]
+pub(crate) struct Swung {
+    /// Where it was held at the swing: the attacker may have switched before the hit lands.
+    pub hotbar: u8,
+    pub item: String,
+    pub wear: u32,
+}
+
+/// One hit that may happen.
+#[derive(Debug, Clone)]
+pub(crate) struct Blow {
+    pub target: EntityId,
+    pub source: Source,
+    pub amount: f32,
+    pub attacker: Option<EntityId>,
+    pub push: Option<Push>,
+    /// A velocity along the ground that is added after the knockback.
+    pub shove: Option<[f64; 2]>,
+    /// A critical hit, of the magic kind when true.
+    pub critical: Option<bool>,
+    pub stops_sprint: bool,
+    /// The swing that costs the attacker food; its sweep blows do not cost again.
+    pub exhausts: bool,
+    /// What the attacker swung; sweep blows and projectiles wear nothing.
+    pub weapon: Option<Swung>,
+    /// The blows that follow when this one counts.
+    pub sweep: Vec<Blow>,
+}
+
+impl Blow {
+    pub(crate) fn new(target: EntityId, source: Source, amount: f32) -> Self {
+        Self {
+            target,
+            source,
+            amount,
+            attacker: None,
+            push: None,
+            shove: None,
+            critical: None,
+            stops_sprint: false,
+            exhausts: false,
+            weapon: None,
+            sweep: Vec::new(),
+        }
+    }
+}
