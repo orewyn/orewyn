@@ -290,6 +290,8 @@ world world-plugin {
   import host:worlds/read@0.4.0;
   import host:worlds/manage@0.4.0;
   import host:players/message@0.3.0;
+  import host:players/state@0.3.0;
+  import host:players/change@0.3.0;
   import host:bus/send@0.3.0;
   import host:schedule/timers@0.1.0;
   import host:clients/read@0.1.0;

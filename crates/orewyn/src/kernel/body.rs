@@ -1,0 +1,139 @@
+//! Applies the changes of players' bodies that plugins asked for, and tells
+//! plugins how the bodies are
+//! ([ADR i0441](../../../docs/adr/i0441-plugins-change-the-player-s-body.md)).
+
+use crate::model::{BodyChange, CombatCommand, PlayerCommand, Settable, Vitals};
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// Applies one change; the dead are left as they are.
+    pub(crate) fn change_body(&mut self, player: EntityId, change: BodyChange) {
+        if self.deaths.is_dead(player) {
+            return;
+        }
+        match change {
+            BodyChange::Vitals {
+                health,
+                food,
+                saturation,
+                level,
+                progress,
+            } => {
+                if level.is_some() || progress.is_some() {
+                    self.set_experience(player, level, progress);
+                }
+                self.set_food(player, food, saturation);
+                if let Some(health) = health {
+                    self.set_health(player, health);
+                }
+            }
+            BodyChange::Experience(points) => {
+                self.inventory(player).experience.give(points);
+                self.show_experience(player);
+            }
+            BodyChange::AddEffect(effect) => {
+                self.living(player).add_effect(effect);
+            }
+            BodyChange::RemoveEffect(effect) => {
+                self.living(player).remove_effect(effect);
+            }
+            BodyChange::ClearEffects => self.end_effects(player),
+            BodyChange::Attribute(name, value) => self.set_attribute_base(player, name, value),
+            BodyChange::Velocity(velocity) => {
+                let command = CombatCommand::Velocity(velocity);
+                self.send_command(player, PlayerCommand::Combat(command));
+            }
+        }
+    }
+
+    fn set_experience(&mut self, player: EntityId, level: Option<u32>, progress: Option<f32>) {
+        let experience = &mut self.inventory(player).experience;
+        experience.level = level.unwrap_or(experience.level);
+        experience.progress = progress.unwrap_or(experience.progress);
+        self.show_experience(player);
+    }
+
+    /// Sends the bar, also an empty one.
+    fn show_experience(&mut self, player: EntityId) {
+        let experience = self.experience(player);
+        self.send_command(player, PlayerCommand::Experience(experience));
+    }
+
+    fn set_food(&mut self, player: EntityId, food: Option<u32>, saturation: Option<f32>) {
+        if food.is_none() && saturation.is_none() {
+            return;
+        }
+        let data = &mut self.fighter(player).hunger.food;
+        data.food = food.unwrap_or(data.food);
+        #[expect(clippy::cast_precision_loss, reason = "food is 0 to 20")]
+        let most = data.food as f32;
+        data.saturation = saturation.unwrap_or(data.saturation).min(most);
+        self.send_vitals(player);
+    }
+
+    fn set_health(&mut self, player: EntityId, health: f32) {
+        let living = self.living(player);
+        living.health = health.clamp(0.0, living.max_health());
+        let died = living.is_dead();
+        self.send_vitals(player);
+        let data = self.player_settings.combat.as_ref();
+        if let Some(kind) = data.and_then(|d| d.kind("generic_kill")).filter(|_| died) {
+            self.die(player, kind, None);
+        }
+    }
+
+    fn set_attribute_base(&mut self, player: EntityId, name: &'static str, value: Option<f64>) {
+        let bases = &mut self.inventory(player).bases;
+        match value {
+            Some(value) => bases.insert(name, value),
+            None => bases.remove(name),
+        };
+        // The client is told by the next sync of attributes.
+        self.keep_max_health(player);
+    }
+
+    /// Gives the living entity the maximum that a plugin set, as after a respawn.
+    pub(crate) fn keep_max_health(&mut self, player: EntityId) {
+        #[expect(clippy::cast_possible_truncation, reason = "1 to 1024")]
+        let max = self.attribute_base(player, "max_health", 20.0) as f32;
+        self.living(player).set_base_max_health(max);
+    }
+
+    /// The base value of an attribute: what a plugin set, or else `vanilla`.
+    pub(crate) fn attribute_base(&self, player: EntityId, name: &str, vanilla: f64) -> f64 {
+        let set = Settable::named(name).and_then(|a| {
+            let inventory = self.inventories.players.get(&player)?;
+            inventory.bases.get(a.name).copied()
+        });
+        set.unwrap_or(vanilla)
+    }
+
+    /// How a player's body is, for plugins to read.
+    pub(crate) fn vitals_of(&self, player: EntityId) -> Vitals {
+        let experience = self.experience(player);
+        let inventory = self.inventories.players.get(&player);
+        let mut vitals = Vitals {
+            level: experience.level,
+            progress: experience.progress,
+            total: experience.total,
+            bases: inventory.map(|i| i.bases.clone()).unwrap_or_default(),
+            ..Vitals::default()
+        };
+        let Some(fighter) = self.melee.fighters.get(&player) else {
+            return vitals;
+        };
+        let living = &fighter.living;
+        vitals.health = living.health.max(0.0);
+        vitals.max_health = living.max_health();
+        vitals.absorption = living.absorption;
+        vitals.food = fighter.hunger.food.food;
+        vitals.saturation = fighter.hunger.food.saturation;
+        let effects = living.effects.iter();
+        vitals.effects = effects
+            .map(|e| (e.effect, e.amplifier, e.duration))
+            .collect();
+        vitals
+    }
+}

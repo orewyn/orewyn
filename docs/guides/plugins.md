@@ -187,6 +187,10 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
+| `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
+| `orewyn:player/pickup-item` | none | A player is about to pick up an item. Cancel it and the item stays on the ground |
+| `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
+| `orewyn:player/damage-item` | none | An item is about to lose durability, or with `breaks` to break. Cancel it and the item stays as it is |
 | `host:dialogs/write` | `host:dialogs/write` | `show` a form with a title, text, inputs (text, checkbox, one of several options, slider) and buttons, and `close` it. A click on a button is the event `orewyn:player/dialog-answer`, with the ID of the plugin and the value of each input; the host takes one answer to each dialog it showed, and only values that fit |
 | `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and items (any component: name, lore, head, model data) or change the open one, and `close` it. A click moves no item. Clicks and closing are the events `orewyn:player/menu-click` and `orewyn:player/menu-closed`, with the ID of the plugin that opened the menu |
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |
@@ -203,10 +207,8 @@ The instance does not start, and the message names the plugin, when:
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes), `store-cookie` (a `namespace:path` name and at most 5120 bytes), `transfer` (a host and a port) and `send-to-instance` (a game instance of the proxy, on the same connection) |
-| `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
-| `orewyn:player/pickup-item` | none | A player is about to pick up an item. Cancel it and the item stays on the ground |
-| `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
-| `orewyn:player/damage-item` | none | An item is about to lose durability, or with `breaks` to break. Cancel it and the item stays as it is |
+| `host:players/state` | `host:players/state` | `vitals` (`health`, `max-health`, `absorption`, `food`, `saturation`, `level`, `progress`, `total`), `effects` and the base value of an `attribute` of a player, as the last tick left them; decide may call them |
+| `host:players/change` | `host:players/change` | `set-vitals` (health, food, saturation, level, progress; health 0 kills), `give-experience`, `add-effect`, `remove-effect`, `clear-effects`, `set-attribute` and `reset-attribute` (`max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity`, `step_height`; kept through a death, not through a rejoin) and `set-velocity` (at most 3.9 blocks per tick on each axis, which movement validation allows); the dead are left as they are |
 
 Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).
 

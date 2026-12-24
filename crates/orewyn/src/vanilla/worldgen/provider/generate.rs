@@ -1,9 +1,10 @@
 //! [`VanillaGenerator`] as `orewyn:world-gen/api`.
 
 use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{Chunk, Preset, Status, StatusPlan};
 
 use super::{LOCAL, VanillaGenerator, spawn};
+use crate::vanilla::worldgen::stem::Stem;
 
 impl WorldGenerator for VanillaGenerator {
     fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
@@ -16,6 +17,11 @@ impl WorldGenerator for VanillaGenerator {
         // chunks around. Upgrade path: a `carvers` step, then a `features` step with radius 2,
         // when recomputing terrain across workers costs too much.
         StatusPlan::single(Status::Features)
+    }
+
+    fn animals(&self, world: &WorldCtx) -> bool {
+        // `FlatLevelSource` places none, and the noise settings of the End disable it.
+        !matches!(world.preset, Preset::Flat(_)) && self.stem.id != Stem::END.id
     }
 
     fn generate(
