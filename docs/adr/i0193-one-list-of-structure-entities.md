@@ -15,4 +15,4 @@ An end city ship hangs an item frame with an elytra ([issue 193](https://github.
 
 ## Consequences
 
-A new kind of structure entity is a variant and one conversion. Mobs still need their types first. The armour stands of village templates need template entities, which generation does not read yet. The UUID of a frame differs from vanilla's, which is random.
+A new kind of structure entity is a variant and one conversion. Mobs still need their types first. The armour stands of village templates need template entities, which generation read later ([ADR i0882](i0882-template-armour-stands.md)). The UUID of a frame differs from vanilla's, which is random.

@@ -63,19 +63,18 @@ fn convert(gzipped: &[u8]) -> Result<String> {
     Ok(serde_json::to_string(&template(&root))?)
 }
 
-/// A template: the data of each block keeps its tag types, which block entities need.
+/// A template: the data of each block and entity keeps its tag types, which block entities
+/// and placed entities need.
 fn template(root: &NbtCompound) -> Value {
     let mut out = compound(root);
-    let blocks = root.get("blocks").and_then(|b| match b {
-        Nbt::List(list) => Some(list.items()),
-        _ => None,
-    });
-    for (at, block) in blocks.into_iter().flatten().enumerate() {
-        let Nbt::Compound(block) = block else {
+    for key in ["blocks", "entities"] {
+        let Some(Nbt::List(list)) = root.get(key) else {
             continue;
         };
-        if let Some(nbt) = block.get("nbt") {
-            out["blocks"][at]["nbt"] = typed::value(nbt);
+        for (at, entry) in list.items().iter().enumerate() {
+            if let Some(nbt) = entry.as_compound().and_then(|e| e.get("nbt")) {
+                out[key][at]["nbt"] = typed::value(nbt);
+            }
         }
     }
     out
@@ -125,5 +124,18 @@ mod tests {
         gz.write_all(&raw).unwrap();
         let text = convert(&gz.finish().unwrap()).unwrap();
         assert_eq!(text, r#"{"size":[1,2,3]}"#);
+    }
+
+    #[test]
+    fn the_data_of_a_template_entity_keeps_its_tag_types() {
+        let nbt = NbtCompound::new().with("Small", Nbt::Byte(1));
+        let entity = NbtCompound::new().with("nbt", Nbt::Compound(nbt));
+        let entities = NbtList::new(vec![Nbt::Compound(entity)]).unwrap();
+        let root = NbtCompound::new().with("entities", Nbt::List(entities));
+        let out = template(&root);
+        assert_eq!(
+            out["entities"][0]["nbt"],
+            serde_json::json!({ "compound": { "Small": { "byte": 1 } } })
+        );
     }
 }

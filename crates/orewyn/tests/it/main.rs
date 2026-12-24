@@ -142,6 +142,7 @@ mod plugins_dialogs;
 mod plugins_display;
 mod plugins_displays;
 mod plugins_entities;
+mod plugins_environment;
 mod plugins_events;
 mod plugins_facts;
 mod plugins_fake_blocks;
