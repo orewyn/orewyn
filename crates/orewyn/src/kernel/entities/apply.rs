@@ -2,7 +2,7 @@
 
 use uuid::Uuid;
 
-use super::{Entities, Entity, EntityOp, walker};
+use super::{Entities, Entity, EntityOp, REMOVED, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::runner::Kernel;
 use crate::kernel::store::EntityId;
@@ -86,6 +86,9 @@ impl Entities {
         self.get_off(id);
         if let Some(e) = self.all.remove(&id) {
             self.by_uuid.remove(&e.uuid);
+            if let Some(key) = &e.owner {
+                self.owned.remove(key);
+            }
         }
     }
 }
@@ -100,7 +103,21 @@ impl State {
                 kind,
                 data,
                 position,
-            } => self.spawn_entity(world, uuid, &kind, data, position),
+            } => {
+                let loaded = self.worlds.row(&world).is_some();
+                let finite = position.iter().all(|v| v.is_finite());
+                let Some(kind) = EntityKind::by_name(&kind).filter(|_| loaded && finite) else {
+                    return;
+                };
+                if self.entities.by_uuid.contains_key(&uuid) {
+                    return;
+                }
+                let id = self.store.spawn();
+                let mut entity = Entity::new(world, uuid, kind, position);
+                entity.data = data;
+                self.entities.add(id, entity);
+                self.raise_entity(SPAWNED, id);
+            }
             EntityOp::Move {
                 uuid,
                 position,
@@ -148,50 +165,14 @@ impl State {
         }
     }
 
-    fn spawn_entity(
-        &mut self,
-        world: String,
-        uuid: Uuid,
-        kind: &str,
-        data: i32,
-        position: [f64; 3],
-    ) {
-        let loaded = self.worlds.row(&world).is_some();
-        let finite = position.iter().all(|v| v.is_finite());
-        let Some(kind) = EntityKind::by_name(kind).filter(|_| loaded && finite) else {
-            return;
-        };
-        if self.entities.by_uuid.contains_key(&uuid) {
-            return;
-        }
-        let id = self.store.spawn();
-        self.entities.by_uuid.insert(uuid, id);
-        let entity = Entity {
-            world,
-            uuid,
-            kind,
-            data,
-            position,
-            rotation: [0.0; 2],
-            velocity: [0.0; 3],
-            on_ground: false,
-            metadata: Vec::new(),
-            changed: Vec::new(),
-            pushed: false,
-            vehicle: None,
-            riders: Vec::new(),
-            loose: None,
-            living: kind
-                .info()
-                .and_then(|k| walker(k.name, position))
-                .map(Box::new),
-        };
-        self.entities.all.insert(id, entity);
-    }
-
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.raise_entity(REMOVED, id);
+        if let Some(key) = self.entities.all.get(&id).and_then(|e| e.owner.clone()) {
+            self.worlds.forget_entities(|k| *k == key);
+        }
         self.entities.remove(id);
         self.store.despawn(id);
+        self.handles.release(id);
     }
 
     /// Takes away the entities of a world that unloads.

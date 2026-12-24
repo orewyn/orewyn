@@ -20,6 +20,7 @@ fn world() -> WorldCtx {
         world: "minecraft:overworld".into(),
         seed: SEED,
         structures: false,
+        preset: orewyn_shared::world::Preset::Normal,
     }
 }
 

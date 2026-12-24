@@ -23,7 +23,10 @@ impl State {
             // A player that left has its region from the raise; one that
             // entered gets the region that this tick's map gave it.
             if w.region.is_none() {
-                w.region = self.region_of_handle(w.player);
+                w.region = match &w.entity {
+                    Some(e) => self.region_at_point(&w.world, e.position),
+                    None => self.region_of_handle(w.player),
+                };
             }
             first.push(New {
                 event: w.event.to_owned(),
@@ -52,6 +55,7 @@ impl State {
         }
         first.extend(self.block_events());
         first.extend(self.portal_events());
+        first.extend(self.damage_events());
         first.extend(self.action_events());
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {

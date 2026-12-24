@@ -22,6 +22,7 @@ pub(super) fn edge_settings(
         favicon: greeting.favicon,
         server_links: config.join.links.clone(),
         code_of_conduct: greeting.code_of_conduct,
+        resource_pack: greeting.resource_pack,
         max_players: config.max_players,
         handshake_timeout: config.login_timeout,
         pre_play_timeout: config.pre_play_timeout,

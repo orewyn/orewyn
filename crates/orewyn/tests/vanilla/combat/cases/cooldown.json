@@ -1,0 +1,18 @@
+{
+"fights": [
+ {"name": "diamond_sword after 0 ticks", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 0}]},
+ {"name": "diamond_sword after 3 ticks", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 3}]},
+ {"name": "diamond_sword after 9 ticks", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 9}]},
+ {"name": "diamond_sword after 11 ticks", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 11}]},
+ {"name": "diamond_sword after 12 ticks", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 12}]},
+ {"name": "diamond_sword after 13 ticks", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 13}]},
+ {"name": "netherite_axe after 10 ticks", "attacker": {"weapon": "netherite_axe"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 10}]},
+ {"name": "netherite_axe after 17 ticks", "attacker": {"weapon": "netherite_axe"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 17}]},
+ {"name": "netherite_axe after 19 ticks", "attacker": {"weapon": "netherite_axe"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 19}]},
+ {"name": "netherite_axe after 20 ticks", "attacker": {"weapon": "netherite_axe"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 20}]},
+ {"name": "bare hand spam", "attacker": {}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 1}, {"ticks": 2}, {"ticks": 3}, {"ticks": 4}, {"ticks": 5}]},
+ {"name": "sharpness scales with the cooldown, not its square", "attacker": {"weapon": "diamond_sword", "enchantments": {"sharpness": 5}}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 11}]},
+ {"name": "haste", "attacker": {"weapon": "diamond_sword", "effects": {"haste": 1}}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 10}]},
+ {"name": "mining fatigue", "attacker": {"weapon": "diamond_sword", "effects": {"mining_fatigue": 0}}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 12}]}
+]
+}

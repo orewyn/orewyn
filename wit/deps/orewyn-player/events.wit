@@ -252,6 +252,8 @@ interface events {
     pong(s32),
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     swing,
+    /// `orewyn:player/attack`: the player who is hit.
+    attack(player-handle),
     /// `orewyn:player/dig`.
     dig(dig),
     /// `orewyn:player/use-on-block`.
@@ -309,6 +311,25 @@ interface events {
     block: block-position,
     /// The ID of the linked world, which the player travels to unless a plugin sets another.
     to: string,
+  }
+
+  /// A player about to be hurt: the body of `orewyn:player/damage`. The amounts are in
+  /// thousandths.
+  record damage-request {
+    player: player-handle,
+    /// The player who did it, if one did.
+    attacker: option<player-handle>,
+    /// The damage type, such as `minecraft:player_attack`.
+    kind: string,
+    /// Damage that enters the armour stage.
+    damage: s64,
+    armor: s64,
+    toughness: s64,
+    armor-effectiveness: s64,
+    /// A level, not thousandths.
+    resistance: s64,
+    protection: s64,
+    absorption: s64,
   }
 
   /// The body of every client event.

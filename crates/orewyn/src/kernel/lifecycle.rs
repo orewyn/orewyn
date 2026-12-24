@@ -33,6 +33,7 @@ impl State {
             world: world.to_owned(),
             region,
             other: other.to_owned(),
+            entity: None,
         });
     }
 

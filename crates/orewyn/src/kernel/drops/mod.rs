@@ -9,6 +9,8 @@ mod merge;
 mod pickup;
 mod step;
 
+pub(crate) use step::size_of;
+
 use crate::model::MetadataValue;
 use crate::model::item::ItemStack;
 use orewyn_shared::world::behaviour::Pos;
@@ -121,24 +123,12 @@ impl State {
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, self.entities.drops.made);
         let id = self.store.spawn();
-        let entity = Entity {
-            world: world.to_owned(),
-            uuid,
-            kind,
-            data: 0,
-            position,
-            rotation: [0.0; 2],
-            velocity,
-            on_ground: false,
-            metadata: vec![(CONTENT, value)],
-            changed: Vec::new(),
-            pushed: false,
-            vehicle: None,
-            riders: Vec::new(),
-            loose: Some(loose),
-            living: None,
-        };
+        let mut entity = Entity::new(world.to_owned(), uuid, kind, position);
+        entity.velocity = velocity;
+        entity.metadata = vec![(CONTENT, value)];
+        entity.loose = Some(loose);
         self.entities.add(id, entity);
+        self.raise_entity(crate::kernel::entities::SPAWNED, id);
     }
 
     /// Throws a stack from a player's hands, the way the player looks.

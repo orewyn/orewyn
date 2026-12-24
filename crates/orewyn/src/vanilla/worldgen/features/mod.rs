@@ -10,6 +10,7 @@ mod blockset;
 mod column_scan;
 mod decorate;
 pub mod feature;
+mod flat;
 pub(crate) mod fossil_piece;
 mod heightmap;
 mod java_set;

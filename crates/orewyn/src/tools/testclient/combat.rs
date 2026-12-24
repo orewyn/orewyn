@@ -1,0 +1,100 @@
+//! What a client sees and does in a fight.
+
+use std::time::Duration;
+
+use crate::protocol::VarInt;
+use crate::protocol::generated::play::Clientbound;
+use crate::protocol::generated::play::serverbound::{Attack, KeepAlive};
+
+use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::error::ClientError;
+
+/// Something that a fight showed.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Fought {
+    /// The client's own health.
+    Health(f32),
+    /// An entity took damage: its ID, the damage type ID and who caused it.
+    Damaged {
+        /// The entity.
+        id: i32,
+        /// The position in the damage type registry.
+        kind: i32,
+        /// The attacker's entity ID, if it named one.
+        cause: Option<i32>,
+    },
+    /// The client's own entity flinched.
+    Flinched(i32),
+    /// An entity got a velocity.
+    Velocity {
+        /// The entity.
+        id: i32,
+        /// Blocks per tick.
+        velocity: (f64, f64, f64),
+    },
+    /// An entity played an animation: 1 is a critical hit.
+    Animated {
+        /// The entity.
+        id: i32,
+        /// Which.
+        action: u8,
+    },
+}
+
+fn fought(packet: &Clientbound) -> Option<Fought> {
+    Some(match packet {
+        Clientbound::SetHealth(h) => Fought::Health(h.health),
+        Clientbound::DamageEvent(d) => Fought::Damaged {
+            id: d.entity_id.0,
+            kind: d.source_type.0,
+            cause: (d.source_cause_id.0 > 0).then(|| d.source_cause_id.0 - 1),
+        },
+        Clientbound::HurtAnimation(h) => Fought::Flinched(h.id.0),
+        Clientbound::SetEntityMotion(m) => Fought::Velocity {
+            id: m.id.0,
+            velocity: m.movement.to_xyz(),
+        },
+        Clientbound::Animate(a) => Fought::Animated {
+            id: a.id.0,
+            action: a.action,
+        },
+        _ => return None,
+    })
+}
+
+impl TestClient {
+    /// Attacks an entity, and swings the arm as a client does after it.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn attack(&mut self, entity: i32) -> Result<(), ClientError> {
+        self.send_packet(&Attack {
+            entity: VarInt(entity),
+        })
+        .await?;
+        self.swing().await
+    }
+
+    /// What the fight shows within `time`. Keep-alives are answered; other packets are
+    /// dropped.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection or a bad packet.
+    pub async fn fought_for(&mut self, time: Duration) -> Result<Vec<Fought>, ClientError> {
+        let deadline = tokio::time::Instant::now() + time;
+        let mut out = Vec::new();
+        loop {
+            let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
+                Err(_) => return Ok(out),
+                Ok(p) => p?,
+            };
+            if let Clientbound::KeepAlive(k) = packet {
+                self.send_packet(&KeepAlive { id: k.id }).await?;
+            } else if let Some(f) = fought(&packet) {
+                out.push(f);
+            }
+        }
+    }
+}

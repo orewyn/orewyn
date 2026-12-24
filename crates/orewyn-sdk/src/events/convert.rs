@@ -143,6 +143,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             payload: Vec::new(),
         }),
         t::Body::Portal(t) => super::portal::portal(t),
+        t::Body::Damage(d) => super::damage::damage(d),
         t::Body::Custom(_) if event == LootLoad::NAME => Raised::LootLoad(LootLoad),
         t::Body::Custom(payload) => Raised::Custom {
             event: event.into(),

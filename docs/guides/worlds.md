@@ -25,6 +25,9 @@ spawn = [0.5, 100.0, 0.5]
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `orewyn:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
   | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Generated chunks hold no entities, so mineshafts have no chest minecarts, monuments no elder guardians and ocean ruins no drowned. |
+  | `preset` | The vanilla [world preset](#world-presets) of `vanilla:overworld`: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
+  | `biome` | The biome of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
+  | `flat` | The settings of the `flat` preset, a table. |
   | `lighting` | A plugin ID that provides `orewyn:lighting/api`. Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept, and players join as spectators. |
@@ -43,6 +46,35 @@ spawn = [0.5, 100.0, 0.5]
 - `default` must name a configured world. It can stay empty when only one world is configured.
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
+
+## World presets
+
+`preset` is vanilla's `level-type` for a world with `generator = "vanilla:overworld"`. The Nether and the End have none. Each preset makes the same terrain as vanilla for the seed.
+
+```toml
+[worlds."orewyn:flat"]
+generator = "vanilla:overworld"
+preset    = "flat"                  # superflat
+biome     = "minecraft:desert"      # default: minecraft:plains
+
+[worlds."orewyn:flat".flat]         # vanilla's generator-settings; every key is optional
+layers         = ["minecraft:bedrock", "3*minecraft:sandstone", "minecraft:sand"]
+features       = true               # the trees, grass and ores of the biome; default false
+lakes          = false              # lava lakes; default false
+structure-sets = ["minecraft:villages"]   # default: strongholds and villages; [] for none
+
+[worlds."orewyn:desert"]
+generator = "vanilla:overworld"
+preset    = "single_biome_surface"
+biome     = "minecraft:desert"
+```
+
+- `flat.layers` go from the bottom of the world up, as `block` or `count*block`, at most 384 blocks together. Without the key the layers are vanilla's: bedrock, two dirt and grass. `[]` is a void world. A block is placed in its default state.
+- A layer that does not block motion, such as snow, is placed with the other layers. Vanilla places it after the features.
+- A block, biome or structure set that does not exist stops the start.
+- A world that storage holds with another preset than `normal` keeps it: the `preset` key is then ignored, with a warning when they differ. So a superflat, large biomes, amplified or single biome world saved by vanilla goes on generating the same terrain with no `preset`. Anvil and Linear worlds keep the preset in `data/minecraft/world_gen_settings.dat`. Slime and Polar files keep none, so set `preset` for them.
+- A stored `normal` leaves the config's `preset` to apply, also to the new chunks of an old normal world. So does a preset that orewyn does not make (debug, or a generator of a data pack) or that names a block, biome or structure set that only a data pack has.
+- A copy of a template takes the template's preset.
 
 ## Read-only worlds
 

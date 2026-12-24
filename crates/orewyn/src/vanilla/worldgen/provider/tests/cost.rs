@@ -16,6 +16,7 @@ fn chunk_cost() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: true,
+        preset: orewyn_shared::world::Preset::Normal,
     };
     // A block of neighbouring chunks, as a player's view is.
     let positions: Vec<(i32, i32)> = (0..8)

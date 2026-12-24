@@ -1,0 +1,130 @@
+//! A player hits another: health, knockback and what both clients are shown, and the
+//! `orewyn:player/attack` and `orewyn:player/damage` events (issue #196).
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Fought, Other, TestClient};
+
+use crate::common;
+use common::clients::{SCOPES, only};
+use common::worlds::join;
+
+const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+    [worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 4\n\
+    [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"survival\"\n\
+    [worlds.\"orewyn:arena\"]\nspawn = [0.5, 64.0, 0.5]\n";
+
+struct Duel {
+    instance: Instance,
+    ann: TestClient,
+    ann_id: i32,
+    bob: TestClient,
+    bob_id: i32,
+    /// Bob as Ann's client numbers it.
+    bob_seen: i32,
+}
+
+/// Ann and Bob a step apart, each standing on the ground and seeing the other.
+async fn duel(on: &str, scope: &str) -> Duel {
+    let instance = common::plugins::start(&only(on, scope), SURVIVAL).await;
+    let (mut ann, ann_joined) = join(&instance, "Ann").await;
+    let (mut bob, bob_joined) = join(&instance, "Bob").await;
+    ann.move_to(0.5, 64.0, 0.5).await.unwrap();
+    bob.move_to(2.0, 64.0, 0.5).await.unwrap();
+    let got = ann.others_for(Duration::from_millis(800)).await.unwrap();
+    let bob_seen = got
+        .iter()
+        .find_map(|o| match o {
+            Other::Spawned { id, .. } => Some(*id),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("Ann does not see Bob: {got:?}"));
+    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    Duel {
+        instance,
+        ann,
+        ann_id: ann_joined.entity_id,
+        bob,
+        bob_id: bob_joined.entity_id,
+        bob_seen,
+    }
+}
+
+async fn fought(client: &mut TestClient) -> Vec<Fought> {
+    client.fought_for(Duration::from_millis(600)).await.unwrap()
+}
+
+fn health(got: &[Fought]) -> Vec<f32> {
+    got.iter()
+        .filter_map(|f| match f {
+            Fought::Health(h) => Some(*h),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
+    let mut d = duel("", "").await;
+    // Twice at once: the second swing finds Bob invulnerable.
+    d.ann.attack(d.bob_seen).await.unwrap();
+    d.ann.attack(d.bob_seen).await.unwrap();
+    let got = fought(&mut d.bob).await;
+    assert_eq!(health(&got), [19.0], "{got:?}");
+    let ann = got.iter().find_map(|f| match f {
+        Fought::Damaged { id, cause, .. } if *id == d.bob_id => *cause,
+        _ => None,
+    });
+    assert!(ann.is_some_and(|id| id != d.bob_id), "{got:?} {}", d.ann_id);
+    assert!(got.contains(&Fought::Flinched(d.bob_id)), "{got:?}");
+    let pushed = got.iter().find_map(|f| match f {
+        Fought::Velocity { id, velocity } if *id == d.bob_id => Some(*velocity),
+        _ => None,
+    });
+    // Away from Ann, who is towards negative x, and up.
+    let (x, y, _) = pushed.unwrap_or_else(|| panic!("no knockback: {got:?}"));
+    assert!(x > 0.3 && y > 0.3, "{pushed:?}");
+    let shown = fought(&mut d.ann).await;
+    assert!(
+        shown
+            .iter()
+            .any(|f| matches!(f, Fought::Damaged { id, .. } if *id == d.bob_seen)),
+        "{shown:?}"
+    );
+    d.instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_player_out_of_reach_is_not_hit() {
+    let mut d = duel("", "").await;
+    d.bob.move_to(9.0, 64.0, 0.5).await.unwrap();
+    d.ann.others_for(Duration::from_millis(300)).await.unwrap();
+    d.ann.attack(d.bob_seen).await.unwrap();
+    assert!(health(&fought(&mut d.bob).await).is_empty());
+    d.instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_cancels_an_attack() {
+    for scope in SCOPES {
+        let mut d = duel("test:pacifist", scope).await;
+        d.ann.attack(d.bob_seen).await.unwrap();
+        let got = fought(&mut d.bob).await;
+        assert_eq!(got, [], "{scope}");
+        d.instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_changes_the_damage_stage() {
+    for scope in SCOPES {
+        let mut d = duel("test:sturdy", scope).await;
+        d.ann.attack(d.bob_seen).await.unwrap();
+        // Five times the bare hand's 1.
+        assert_eq!(health(&fought(&mut d.bob).await), [15.0], "{scope}");
+        d.instance.shutdown().await;
+    }
+}

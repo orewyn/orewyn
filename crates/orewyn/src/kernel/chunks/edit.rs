@@ -167,6 +167,7 @@ impl WorldChunks {
         update_heights(chunk, [x, y, z], &kinds, &found);
         entry.version += 1;
         entry.written = true;
+        self.circuits.swap(cp, old, state);
         self.mark_relight([x, y, z], old, state);
         Some(old)
     }

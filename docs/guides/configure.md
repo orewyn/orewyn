@@ -13,7 +13,7 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 
 Operators, bans and the whitelist are vanilla's four JSON files ([commands](commands.md#operators-bans-and-the-whitelist)).
 
-## Links and the code of conduct
+## Links, the code of conduct and the resource pack
 
 ```toml
 [join]
@@ -24,6 +24,18 @@ enable-code-of-conduct = true
 The links show in the pause menu. The labels `bug-report`, `community-guidelines`, `support`, `status`, `feedback`, `community`, `website`, `forums`, `news` and `announcements` are shown in the player's language; any other label is shown as written.
 
 With the code of conduct on, write it as plain text in `codeofconduct/<language>.txt`, such as `en_us.txt` and `de_de.txt` (`join.code-of-conduct-dir` names the folder). A player gets the text of their language, else `en_us`, else the first file, and is let in after they accept it. They have `join.code-of-conduct-timeout-ms` to do so. Restart after a change to the files.
+
+To offer every player a resource pack, name where the client downloads it and the SHA-1 of the file (`sha1sum pack.zip`):
+
+```toml
+[join.resource-pack]
+url = "https://example.com/pack.zip"
+sha1 = "0123456789abcdef0123456789abcdef01234567"
+prompt = "Our blocks and sounds"
+required = true
+```
+
+The URL must be `https`. A player is asked before they play and is let in once their client has loaded the pack, has failed to, or has declined an optional one; with `required`, declining disconnects. They have `join.resource-pack.timeout-ms` for all of it. The instance does not host the file. These are vanilla's `resource-pack`, `resource-pack-sha1`, `resource-pack-id` (`id`), `resource-pack-prompt` (plain text here) and `require-resource-pack`.
 
 ## Worlds
 

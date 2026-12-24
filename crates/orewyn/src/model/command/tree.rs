@@ -4,7 +4,7 @@ use super::matching::fits;
 use super::{ArgKind, CommandSpec, Part, words};
 
 /// What a node of the tree is.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum NodeKind {
     /// A fixed word, a command name among them.
     Literal(String),
@@ -18,7 +18,7 @@ pub enum NodeKind {
 }
 
 /// A node of the command tree.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Node {
     /// What it is.
     pub kind: NodeKind,
@@ -77,7 +77,7 @@ pub fn tree(specs: &[CommandSpec]) -> Vec<Node> {
 }
 
 /// Completions of the last word of a line.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Suggestions {
     /// The character at which the replaced word starts.
     pub start: usize,

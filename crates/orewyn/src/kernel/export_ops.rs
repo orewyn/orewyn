@@ -63,6 +63,7 @@ impl State {
             region: request.region,
             dimension: chunks.storage_dimension(),
             seed: chunks.seed(),
+            preset: chunks.preset().clone(),
             spawn: (block(spawn.0), block(spawn.1), block(spawn.2)),
         };
         Ok((exporter, job))

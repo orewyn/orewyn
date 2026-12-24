@@ -36,7 +36,10 @@ pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
 
 /// What the client sees in the next `ms` milliseconds.
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
-    client.seen_for(Duration::from_millis(ms)).await.unwrap()
+    let mut got = client.seen_for(Duration::from_millis(ms)).await.unwrap();
+    // Every other player shows on the locator bar; `locator_bar` reads those itself.
+    got.retain(|s| !matches!(s, Seen::Waypoint(_)));
+    got
 }
 
 pub fn message(text: &str) -> Seen {

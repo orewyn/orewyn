@@ -1,11 +1,15 @@
-//! What the instance shows a player in configuration: the server links and
+//! What the instance shows a player in configuration: the server links,
 //! the code of conduct
-//! ([ADR i0432](../../../docs/adr/i0432-server-links-and-code-of-conduct.md)).
+//! ([ADR i0432](../../../docs/adr/i0432-server-links-and-code-of-conduct.md))
+//! and the resource pack
+//! ([ADR i0289](../../../docs/adr/i0289-the-resource-pack-of-an-instance.md)).
 
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use crate::protocol::BoundedString;
+use crate::net::auth::name_uuid;
+use crate::protocol::{BoundedString, TextComponent};
+use uuid::Uuid;
 
 use crate::edge::error::EdgeError;
 
@@ -52,6 +56,57 @@ impl CodeOfConduct {
             .get(&locale.to_lowercase())
             .or_else(|| self.texts.get(FALLBACK))
             .or_else(|| self.texts.values().next())
+    }
+}
+
+/// The resource pack that every player is offered.
+#[derive(Debug, Clone)]
+pub struct ResourcePack {
+    pub(crate) id: Uuid,
+    pub(crate) url: BoundedString<32_767>,
+    pub(crate) hash: BoundedString<40>,
+    pub(crate) required: bool,
+    pub(crate) prompt: Option<TextComponent>,
+    /// How long a player has to answer, download and load it.
+    pub(crate) timeout: Duration,
+}
+
+impl ResourcePack {
+    /// The pack at `url` with the SHA-1 `hash`. Without an `id` it gets the one
+    /// that vanilla derives from the URL.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the URL or the hash is too long for the client.
+    pub fn new(
+        url: &str,
+        hash: &str,
+        id: Option<Uuid>,
+        timeout: Duration,
+    ) -> Result<Self, EdgeError> {
+        let refused = |e| EdgeError::Setup(format!("the resource pack: {e}"));
+        Ok(Self {
+            id: id.unwrap_or_else(|| name_uuid(url)),
+            url: BoundedString::new(url.to_owned()).map_err(refused)?,
+            hash: BoundedString::new(hash.to_owned()).map_err(refused)?,
+            required: false,
+            prompt: None,
+            timeout,
+        })
+    }
+
+    /// Disconnects a player who declines the pack.
+    #[must_use]
+    pub fn required(mut self, required: bool) -> Self {
+        self.required = required;
+        self
+    }
+
+    /// The text the client shows when it asks the player.
+    #[must_use]
+    pub fn prompt(mut self, prompt: Option<&str>) -> Self {
+        self.prompt = prompt.map(TextComponent::plain);
+        self
     }
 }
 

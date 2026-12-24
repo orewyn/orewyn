@@ -24,6 +24,8 @@ pub struct PlayerSettings {
     pub maps: Option<Arc<dyn crate::model::item::Maps>>,
     /// The items and recipes of the data.
     pub items: Arc<crate::model::item::ItemData>,
+    /// The damage types and enchantment values of the data; without them nobody is hurt.
+    pub combat: Option<Arc<crate::kernel::combat::CombatData>>,
 }
 
 impl Default for PlayerSettings {
@@ -35,6 +37,7 @@ impl Default for PlayerSettings {
             store: None,
             maps: None,
             items: Arc::default(),
+            combat: None,
         }
     }
 }

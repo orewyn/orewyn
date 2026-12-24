@@ -212,6 +212,7 @@ fn one_world(
         world: w.id.clone(),
         seed,
         structures: w.structures,
+        preset: crate::instance::world_preset::preset_of(&providers, w)?,
     };
     // A plugin generator is checked by the host, once the plugins have loaded.
     if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {
@@ -230,7 +231,7 @@ fn one_world(
         spawn = found.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
     }
     if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
-        s.world_ready(&w.id, seed, found_spawn)
+        s.world_ready(&w.id, seed, found_spawn, &ctx.preset)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
     let mut settings = crate::instance::templates::settings(sh, &dimension)?;
@@ -241,6 +242,7 @@ fn one_world(
             providers,
             seed,
             structures: w.structures,
+            preset: ctx.preset,
             settings,
         },
         spawn,

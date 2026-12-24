@@ -13,6 +13,7 @@ pub(crate) mod column;
 mod fill_chunk;
 #[cfg(test)]
 mod fill_tests;
+mod flat;
 mod generator;
 mod load_carvers;
 pub mod material;

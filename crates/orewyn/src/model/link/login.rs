@@ -32,6 +32,7 @@ impl EdgeLink {
             }
             Err(TrySendError::Disconnected(_)) => return busy(),
         }
+        self.bell.notify_one();
         // A login waits longer than a status ping: it fails closed, so a tick that is late must
         // not refuse the player.
         let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);

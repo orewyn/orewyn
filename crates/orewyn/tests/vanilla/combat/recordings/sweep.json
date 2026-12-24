@@ -1,0 +1,14 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask combat-record --accept-eula",
+"fights": [
+ {"spec":{"name":"sweep","attacker":{"weapon":"diamond_sword"},"victim":{"type":"zombie"},"hits":[{"ticks":0}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":13.1119995,"absorption":0.0,"blocking":false,"others":[9.0,9.0,10.0,10.0,10.0]}]},
+ {"spec":{"name":"sweeping edge","attacker":{"weapon":"diamond_sword","enchantments":{"sweeping_edge":3}},"victim":{"type":"zombie"},"hits":[{"ticks":0}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":13.1119995,"absorption":0.0,"blocking":false,"others":[3.75,3.75,10.0,10.0,10.0]}]},
+ {"spec":{"name":"sweep with sharpness","attacker":{"weapon":"diamond_sword","enchantments":{"sharpness":5,"sweeping_edge":1}},"victim":{"type":"zombie"},"hits":[{"ticks":0}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":10.16,"absorption":0.0,"blocking":false,"others":[2.5,2.5,10.0,10.0,10.0]}]},
+ {"spec":{"name":"no sweep on a critical","attacker":{"weapon":"diamond_sword"},"victim":{"type":"zombie"},"hits":[{"ticks":0,"falling":true}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":9.667999,"absorption":0.0,"blocking":false,"others":[10.0,10.0,10.0,10.0,10.0]}]},
+ {"spec":{"name":"no sweep while sprinting","attacker":{"weapon":"diamond_sword"},"victim":{"type":"zombie"},"hits":[{"ticks":0,"sprinting":true}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":13.1119995,"absorption":0.0,"blocking":false,"others":[10.0,10.0,10.0,10.0,10.0]}]},
+ {"spec":{"name":"no sweep without cooldown","attacker":{"weapon":"diamond_sword"},"victim":{"type":"zombie"},"hits":[{"ticks":0},{"ticks":8}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":13.1119995,"absorption":0.0,"blocking":false,"others":[9.0,9.0,10.0,10.0,10.0]},{"health":13.1119995,"absorption":0.0,"blocking":false,"others":[9.0,9.0,10.0,10.0,10.0]}]},
+ {"spec":{"name":"no sweep with an axe","attacker":{"weapon":"netherite_axe"},"victim":{"type":"zombie"},"hits":[{"ticks":0}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":10.16,"absorption":0.0,"blocking":false,"others":[10.0,10.0,10.0,10.0,10.0]}]},
+ {"spec":{"name":"a hit inside the cooldown sweeps only when it hurts","attacker":{"weapon":"diamond_sword"},"victim":{"type":"zombie"},"hits":[{"ticks":0,"falling":true},{"ticks":15},{"ticks":0}],"bystanders":[[1,2],[-1,2],[0,3],[2,2],[0,4]]},"hits":[{"health":9.667999,"absorption":0.0,"blocking":false,"others":[10.0,10.0,10.0,10.0,10.0]},{"health":2.7799993,"absorption":0.0,"blocking":false,"others":[9.0,9.0,10.0,10.0,10.0]},{"health":2.7799993,"absorption":0.0,"blocking":false,"others":[9.0,9.0,10.0,10.0,10.0]}]}
+]
+}

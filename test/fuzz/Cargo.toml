@@ -230,6 +230,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "link_messages"
+path = "fuzz_targets/link_messages.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "forwarding"
 path = "fuzz_targets/forwarding.rs"
 test = false

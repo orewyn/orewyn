@@ -10,9 +10,12 @@ use std::path::Path;
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use flate2::Compression as Level;
 use flate2::write::GzEncoder;
+use orewyn_shared::world::Preset;
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
+
+mod preset;
 
 /// The `version` int of `level.dat`, the version of the level storage format.
 const LEVEL_STORAGE_VERSION: i32 = 19_133;
@@ -76,8 +79,27 @@ impl WorldFolder {
         Ok(info)
     }
 
+    /// The preset of the overworld in `world_gen_settings.dat`; `None` without the file or
+    /// for a generator that orewyn does not make.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file exists but is not valid.
+    pub fn read_preset(&self) -> Result<Option<Preset>, AnvilError> {
+        let path = self.root().join(WORLD_GEN_SETTINGS);
+        if !path.exists() {
+            return Ok(None);
+        }
+        let root = read_gzip_nbt(&path)?;
+        let generator = ["data", "dimensions", "minecraft:overworld", "generator"]
+            .into_iter()
+            .try_fold(&root, |of, key| of.get(key).and_then(Nbt::as_compound));
+        Ok(generator.and_then(preset::read))
+    }
+
     /// Creates `level.dat` and `world_gen_settings.dat` for a new world, or updates the seed
-    /// and the spawn of existing ones and leaves every other key as it is.
+    /// and the spawn of existing ones and leaves every other key as it is. `preset` is the
+    /// overworld of a new world.
     ///
     /// # Errors
     ///
@@ -88,6 +110,7 @@ impl WorldFolder {
         seed: i64,
         spawn: (i32, i32, i32),
         data_version: i32,
+        preset: &Preset,
     ) -> Result<(), AnvilError> {
         let mut level = if self.level_dat().exists() {
             self.read_level_dat()?
@@ -102,7 +125,7 @@ impl WorldFolder {
         let mut settings = if path.exists() {
             read_gzip_nbt(&path)?
         } else {
-            new_settings(data_version)
+            new_settings(data_version, preset)
         };
         let mut d = settings
             .get("data")
@@ -159,8 +182,15 @@ fn new_level(name: &str, data_version: i32) -> NbtCompound {
     NbtCompound::new().with("Data", Nbt::Compound(d))
 }
 
-/// A `world_gen_settings.dat` with the vanilla overworld, Nether and End.
-fn new_settings(data_version: i32) -> NbtCompound {
+/// A `world_gen_settings.dat` with the overworld of `overworld` and the vanilla Nether and End.
+fn new_settings(data_version: i32, overworld: &Preset) -> NbtCompound {
+    let of_type = |generator: NbtCompound, kind: &str| {
+        Nbt::Compound(
+            NbtCompound::new()
+                .with("generator", Nbt::Compound(generator))
+                .with("type", Nbt::String(format!("minecraft:{kind}"))),
+        )
+    };
     let dimension = |settings: &str, preset: Option<&str>, kind: &str| {
         let mut source = NbtCompound::new();
         if let Some(p) = preset {
@@ -173,16 +203,12 @@ fn new_settings(data_version: i32) -> NbtCompound {
             .with("settings", Nbt::String(format!("minecraft:{settings}")))
             .with("biome_source", Nbt::Compound(source))
             .with("type", Nbt::String("minecraft:noise".into()));
-        Nbt::Compound(
-            NbtCompound::new()
-                .with("generator", Nbt::Compound(generator))
-                .with("type", Nbt::String(format!("minecraft:{kind}"))),
-        )
+        of_type(generator, kind)
     };
     let dimensions = NbtCompound::new()
         .with(
             "minecraft:overworld",
-            dimension("overworld", Some("overworld"), "overworld"),
+            of_type(preset::write(overworld), "overworld"),
         )
         .with(
             "minecraft:the_nether",

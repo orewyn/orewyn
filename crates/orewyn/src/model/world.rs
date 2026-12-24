@@ -4,7 +4,7 @@ use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
 
 /// A world as the edge needs it: the dimension name and the spawn point.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct WorldInfo {
     /// The world ID, `namespace:name`. It is the dimension name that the client sees.
     pub id: String,
@@ -13,9 +13,10 @@ pub struct WorldInfo {
 }
 
 /// What changed in a chunk that the client has, to show it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ChunkChange {
     /// The chunk as it is now, for a client that has not been sent it yet.
+    #[serde(with = "crate::model::chunk_bytes::one")]
     pub chunk: std::sync::Arc<orewyn_shared::world::Chunk>,
     /// The new state of each changed block, in position order.
     pub blocks: Vec<([i32; 3], u32)>,
@@ -28,7 +29,7 @@ pub struct ChunkChange {
 }
 
 /// What the kernel asks the edge to do for one player.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
     /// The disk is nearly full or a save failed: an operator is warned.
     LowDiskSpace,
@@ -84,6 +85,8 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
+    /// What a fight does to the player's own entity.
+    Combat(super::CombatCommand),
     /// End the connection with this reason.
     Kick(Text),
     /// End the connection with a reason that the client may translate.
@@ -108,7 +111,10 @@ pub enum PlayerCommand {
         z: i32,
     },
     /// Chunks to show, nearest first. The edge paces them by the client's rate.
-    Chunks(Vec<std::sync::Arc<orewyn_shared::world::Chunk>>),
+    Chunks(
+        #[serde(with = "crate::model::chunk_bytes::many")]
+        Vec<std::sync::Arc<orewyn_shared::world::Chunk>>,
+    ),
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
     /// Blocks changed in a chunk that the client has.

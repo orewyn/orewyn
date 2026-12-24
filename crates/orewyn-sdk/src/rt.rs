@@ -156,6 +156,10 @@ fn run_systems(
             inst.database(ctx, &crate::db::reply(m.seq, &m.payload));
         } else if m.from_world == crate::structures::SENDER {
             inst.located(ctx, &crate::structures::reply(m.seq, &m.payload));
+        } else if m.from_world == crate::paths::SENDER {
+            if let Some(reply) = crate::paths::reply(m.seq, &m.payload) {
+                inst.pathed(ctx, &reply);
+            }
         } else if m.from_world == crate::images::SENDER {
             inst.rendered(ctx, &crate::images::reply(m.seq, &m.payload));
         } else if m.from_world == crate::http::SENDER {

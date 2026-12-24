@@ -116,6 +116,7 @@ fn main() {
             commands: orewyn::kernel::CommandEnv::default(),
             players: orewyn::kernel::PlayerSettings::default(),
             loot: None,
+            path_report: std::path::PathBuf::new(),
             facts: None,
         },
     )

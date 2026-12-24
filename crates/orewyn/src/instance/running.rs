@@ -105,8 +105,8 @@ impl Instance {
         let admin = admin::listen(config).await?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
-        let status_wait = TICK + longest_call(config) + STATUS_SLACK;
-        let (link, events) = crate::model::edge_channel(4096, 256, status_wait);
+        let (link, events) =
+            crate::model::edge_channel(4096, 256, TICK + longest_call(config) + STATUS_SLACK);
         let items = Arc::new(vanilla::items(&config.data_dir)?);
         let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
         let recording = replay::record::with_seeds(recording, &chunked.seeds);
@@ -138,13 +138,12 @@ impl Instance {
                 commands,
                 players,
                 loot: Some(vanilla::loot(&config.data_dir)),
+                path_report: vanilla::path_report(&config.data_dir),
                 facts: Some(facts),
                 services,
             },
         )?;
-        for (plugin, why) in &host.report().disabled {
-            tracing::info!(%plugin, "plugin is off: {why}");
-        }
+        log_disabled(&host);
         let console = link.clone();
         let tasks = TaskTracker::new();
         let parts = Parts {
@@ -222,5 +221,12 @@ impl Instance {
             tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
         }
         self.host.shutdown();
+    }
+}
+
+/// Says why each plugin that is off is off.
+fn log_disabled(host: &Host) {
+    for (plugin, why) in &host.report().disabled {
+        tracing::info!(%plugin, "plugin is off: {why}");
     }
 }
