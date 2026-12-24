@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use super::node::{Id, Node};
+use super::node::{Blend, Id, Node};
 
 #[derive(Default)]
 pub(super) struct Graph {
@@ -49,6 +49,7 @@ impl Graph {
         let free = |id: &Id| self.y_free[*id];
         match node {
             Node::Constant(_) | Node::ShiftB(_) | Node::SliceY(..) | Node::EndIslands(_) => true,
+            Node::Blend(blend) => !matches!(blend, Blend::Density(_)),
             Node::Noise {
                 y_scale, shifts, ..
             } => *y_scale == 0.0 && shifts[1].is_none() && shifts.iter().flatten().all(free),

@@ -1,0 +1,73 @@
+//! Reading the chunks of an older version, which new terrain blends with.
+
+use orewyn_shared::world::provider::OldChunk;
+use orewyn_shared::world::{ChunkPos, Status};
+
+use super::Open;
+use crate::storage::anvil::error::AnvilError;
+use crate::storage::anvil::upgrade::{Source, Upgrade};
+use crate::wire::{Nbt, NbtCompound};
+
+impl Open {
+    /// What a load needs of the world.
+    pub(super) fn source<'a>(&'a mut self, upgrade: Option<&'a Upgrade>) -> Source<'a> {
+        Source {
+            codec: &self.codec,
+            // A read-only world is not upgraded: an older chunk is an error.
+            upgrade: upgrade.filter(|_| self.lock.is_some()),
+            folder: &self.folder,
+            regions: &mut self.regions,
+            sidecars: &mut self.sidecars,
+            seed: self.seed,
+        }
+    }
+
+    /// The chunk at `pos` if it holds `blending_data` once it is upgraded, as every chunk
+    /// that an older version generated does, and is generated whole.
+    // ponytail: vanilla also blends with chunks that stopped at `noise_biomes` or later,
+    // whose terrain it keeps; orewyn generates those again. Upgrade path: keep it too.
+    pub(super) fn old_chunk(
+        &mut self,
+        upgrade: Option<&Upgrade>,
+        pos: ChunkPos,
+    ) -> Result<Option<OldChunk>, AnvilError> {
+        let mut source = self.source(upgrade);
+        let Some(data) = source.blending_data(pos)? else {
+            return Ok(None);
+        };
+        let Some(chunk) = source.load(pos)? else {
+            return Ok(None);
+        };
+        if chunk.status < Status::Features {
+            return Ok(None);
+        }
+        Ok(Some(OldChunk {
+            chunk,
+            min_section: int(&data, "min_section")?,
+            max_section: int(&data, "max_section")?,
+            heights: heights(&data),
+        }))
+    }
+}
+
+fn int(data: &NbtCompound, key: &str) -> Result<i32, AnvilError> {
+    match data.get(key) {
+        Some(Nbt::Int(v)) => Ok(*v),
+        _ => Err(AnvilError::Invalid(format!("blending_data: no {key}"))),
+    }
+}
+
+fn heights(data: &NbtCompound) -> Option<Vec<f32>> {
+    let Some(Nbt::List(list)) = data.get("heights") else {
+        return None;
+    };
+    list.items()
+        .iter()
+        .map(|item| match item {
+            #[expect(clippy::cast_possible_truncation, reason = "vanilla reads floats")]
+            Nbt::Double(v) => Some(*v as f32),
+            Nbt::Float(v) => Some(*v),
+            _ => None,
+        })
+        .collect()
+}

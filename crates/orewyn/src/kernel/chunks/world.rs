@@ -130,6 +130,9 @@ impl WorldChunks {
     /// Chunks for a world. The generator's plan is read once, here.
     #[must_use]
     pub fn new(ctx: WorldCtx, providers: Providers, settings: Settings) -> Self {
+        if let (Some(generator), Some(storage)) = (&providers.generator, &providers.storage) {
+            generator.use_storage(&ctx, Arc::clone(storage));
+        }
         let plan = providers.generator.as_ref().map(|g| g.plan(&ctx));
         let pipeline = Pipeline {
             plan,

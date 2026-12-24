@@ -4,13 +4,12 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use orewyn_shared::world::{Chunk, HeightmapKind};
+use orewyn_shared::world::Chunk;
 
+use super::convert::MAPS;
 use super::memo::State;
 use super::{Local, VanillaGenerator, convert, order};
-use crate::vanilla::worldgen::features::{
-    ChunkChanges, ChunkData, Decoration, Heightmap, PackedChunk,
-};
+use crate::vanilla::worldgen::features::{ChunkChanges, ChunkData, Decoration, PackedChunk};
 
 /// Decorations by the chunk that each decorated.
 type Decorations = Vec<((i32, i32), Arc<Decoration>)>;
@@ -61,6 +60,9 @@ impl VanillaGenerator {
         structures: bool,
         pos: (i32, i32),
     ) -> Result<ChunkData, String> {
+        if let Some(old) = self.old_chunk(pos)? {
+            return Ok(local.world.borrow().stored(&old.chunk));
+        }
         let key = (local.seed, structures, pos);
         let packed = self.terrain.get_or_make(key, || {
             let world = local.world.borrow();
@@ -140,6 +142,9 @@ impl VanillaGenerator {
     ) -> Result<Arc<Decoration>, String> {
         let key = (local.seed, structures, pos);
         self.decorations.get_or_make(key, || {
+            if self.old_chunk(pos)?.is_some() {
+                return Ok(Decoration::none());
+            }
             let earlier = self.decorations(local, structures, order::before(pos))?;
             let around = order::writers(pos)
                 .into_iter()
@@ -211,19 +216,6 @@ impl VanillaGenerator {
         Ok(())
     }
 }
-
-/// The chunk model's heightmaps and the vanilla predicate of each.
-const MAPS: [(HeightmapKind, Heightmap); 6] = [
-    (HeightmapKind::WorldSurfaceWg, Heightmap::WorldSurfaceWg),
-    (HeightmapKind::WorldSurface, Heightmap::WorldSurface),
-    (HeightmapKind::OceanFloorWg, Heightmap::OceanFloorWg),
-    (HeightmapKind::OceanFloor, Heightmap::OceanFloor),
-    (HeightmapKind::MotionBlocking, Heightmap::MotionBlocking),
-    (
-        HeightmapKind::MotionBlockingNoLeaves,
-        Heightmap::MotionBlockingNoLeaves,
-    ),
-];
 
 #[cfg(test)]
 mod tests {

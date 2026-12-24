@@ -26,6 +26,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use orewyn_shared::world::structures::ChunkStructures;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Compound, Preset};
 
+use crate::vanilla::worldgen::blending::OldTerrain;
 use crate::vanilla::worldgen::features::{Decoration, FeatureWorld, PackedChunk};
 use crate::vanilla::worldgen::stem::Stem;
 use crate::vanilla::worldgen::structure::{Catalog, WorldStructures};
@@ -40,8 +41,9 @@ const KEPT_TERRAIN: usize = 1024;
 /// that was dropped is made again, the same, when it is needed.
 const KEPT_DECORATIONS: usize = 2048;
 
-/// Data directory, stem ID, preset, seed and whether structures shape the terrain.
-type Key = (PathBuf, &'static str, Preset, i64, bool);
+/// Data directory, stem ID, preset, seed, whether structures shape the terrain, and the
+/// world whose old chunks it blends with.
+type Key = (PathBuf, &'static str, Preset, i64, bool, Option<String>);
 
 thread_local! {
     /// The generators of this worker, by [`Key`]. Each worker owns its own, so
@@ -81,6 +83,11 @@ pub struct VanillaGenerator {
     preset: Preset,
     /// The generators of the other presets, made on first use.
     presets: Mutex<BTreeMap<Preset, Arc<VanillaGenerator>>>,
+    /// The generators of the worlds that keep their chunks in a storage, by world ID, which
+    /// blend new terrain with the old chunks there.
+    blended: Mutex<BTreeMap<String, Arc<VanillaGenerator>>>,
+    /// The old chunks that this generator blends with.
+    old: Option<Arc<OldTerrain>>,
 }
 
 /// Turns a chunk's structure data into the opaque part that storage writes back.
@@ -120,6 +127,8 @@ impl VanillaGenerator {
             decorations: memo::Memo::new(KEPT_DECORATIONS),
             preset: Preset::Normal,
             presets: Mutex::default(),
+            blended: Mutex::default(),
+            old: None,
         }
     }
 
@@ -160,12 +169,20 @@ impl VanillaGenerator {
         f: impl FnOnce(&Local) -> T,
     ) -> Result<T, String> {
         let id = self.stem.id;
-        let key = (self.dir.clone(), id, self.preset.clone(), seed, structures);
+        let key = (
+            self.dir.clone(),
+            id,
+            self.preset.clone(),
+            seed,
+            structures,
+            self.old.as_ref().map(|old| old.world().to_owned()),
+        );
         let found = LOCAL.with(|local| -> Result<Rc<Local>, String> {
             if let Some(t) = local.borrow().get(&key) {
                 return Ok(Rc::clone(t));
             }
-            let mut world = FeatureWorld::for_preset(&self.dir, self.stem, seed, &self.preset)
+            let old = self.old.clone();
+            let mut world = FeatureWorld::for_world(&self.dir, self.stem, seed, &self.preset, old)
                 .map_err(|e| format!("{id}: {e}"))?;
             let structures = self.structures_of(&mut world, structures)?;
             let made = Rc::new(Local {
