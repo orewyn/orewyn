@@ -132,6 +132,9 @@ impl State {
                 (false, _) if shot.kind == Thrown::WindCharge => {
                     return self.wind_charge_hit(id, &shot, hit, target);
                 }
+                (false, _) if shot.kind == Thrown::ExperienceBottle => {
+                    return self.break_bottle(id, &shot, hit);
+                }
                 (false, _) => return self.hit(id, &shot, before, target),
                 (true, Some(target)) => return self.arrow_hit(id, shot, target),
                 (true, None) => self.arrow_stuck(&world, &mut shot),

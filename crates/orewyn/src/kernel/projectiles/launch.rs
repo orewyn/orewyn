@@ -4,7 +4,7 @@
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
-use super::{Arrow, Flight, Shot, Thrown};
+use super::{Arrow, Shot, Thrown};
 use crate::kernel::combat::{cos, sin};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
@@ -15,12 +15,8 @@ use crate::model::{GameMode, Hand, Metadata, MetadataValue, SoundCategory};
 
 /// The metadata index of the item that a thrown thing shows.
 const ITEM: u8 = 8;
-/// The speed of a throw in blocks per tick, and vanilla's scatter at an inaccuracy of 1.
-const THROW_SPEED: f64 = 1.5;
+/// Vanilla's scatter of a throw at an inaccuracy of 1.
 pub(super) const SCATTER: f64 = 0.017_227_5;
-/// The speed of a thrown potion, and how much higher than the look it goes.
-const POTION_SPEED: f64 = 0.5;
-const POTION_LIFT: f32 = -20.0;
 /// How far below the eyes a throw starts.
 const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
 /// How far below the eyes a crossbow shoots a rocket from.
@@ -115,12 +111,7 @@ impl State {
         }
         let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
             .then(|| Box::new(self.potion_of(&stack)));
-        let lift = if potion.is_some() { POTION_LIFT } else { 0.0 };
-        let speed = if potion.is_some() {
-            POTION_SPEED
-        } else {
-            THROW_SPEED
-        };
+        let (speed, lift) = kind.thrown_at();
         let category = if kind == Thrown::SplashPotion {
             SoundCategory::Player
         } else {
@@ -193,14 +184,7 @@ impl State {
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
         entity.metadata = launch.metadata;
-        let flight = match launch.kind {
-            Thrown::Arrow => Flight::arrow(start, velocity),
-            Thrown::Trident => Flight::trident(start, velocity),
-            Thrown::WindCharge => Flight::wind(start, velocity),
-            Thrown::Rocket => Flight::rocket(start, velocity, true),
-            Thrown::SplashPotion | Thrown::LingeringPotion => Flight::potion(start, velocity),
-            _ => Flight::thrown(start, velocity),
-        };
+        let flight = launch.kind.flight(start, velocity);
         entity.shot = Some(Box::new(Shot {
             kind: launch.kind,
             flight,

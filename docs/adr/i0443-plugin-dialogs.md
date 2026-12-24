@@ -1,6 +1,6 @@
 # i0443. Plugin dialogs
 
-Status: accepted
+Status: accepted; its contract, its one type and its buttons are replaced by [ADR i0561](i0561-every-kind-of-dialog.md)
 
 ## Context
 

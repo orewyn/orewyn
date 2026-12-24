@@ -1,0 +1,103 @@
+//! The kinds of thrown things and what sets each apart.
+
+use super::Flight;
+
+/// What a thrown thing is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Thrown {
+    Snowball,
+    Egg,
+    EnderPearl,
+    Arrow,
+    Trident,
+    WindCharge,
+    Rocket,
+    SplashPotion,
+    LingeringPotion,
+    ExperienceBottle,
+}
+
+impl Thrown {
+    /// The thing that a player throws with an item.
+    pub(super) fn of_item(item: &str) -> Option<Self> {
+        match item {
+            "minecraft:snowball" => Some(Self::Snowball),
+            "minecraft:egg" => Some(Self::Egg),
+            "minecraft:ender_pearl" => Some(Self::EnderPearl),
+            "minecraft:wind_charge" => Some(Self::WindCharge),
+            "minecraft:splash_potion" => Some(Self::SplashPotion),
+            "minecraft:lingering_potion" => Some(Self::LingeringPotion),
+            "minecraft:experience_bottle" => Some(Self::ExperienceBottle),
+            _ => None,
+        }
+    }
+
+    /// Its entity type, without `minecraft:`.
+    pub(super) const fn entity(self) -> &'static str {
+        match self {
+            Self::Snowball => "snowball",
+            Self::Egg => "egg",
+            Self::EnderPearl => "ender_pearl",
+            Self::Arrow => "arrow",
+            Self::Trident => "trident",
+            Self::WindCharge => "wind_charge",
+            Self::Rocket => "firework_rocket",
+            Self::SplashPotion => "splash_potion",
+            Self::LingeringPotion => "lingering_potion",
+            Self::ExperienceBottle => "experience_bottle",
+        }
+    }
+
+    /// How fast a player throws it, and the degrees that it goes above the look.
+    pub(super) const fn thrown_at(self) -> (f64, f32) {
+        match self {
+            Self::SplashPotion | Self::LingeringPotion => (0.5, -20.0),
+            Self::ExperienceBottle => (0.7, -20.0),
+            _ => (1.5, 0.0),
+        }
+    }
+
+    /// How one that starts at `position` flies. A rocket goes straight the way it is shot.
+    pub(super) const fn flight(self, position: [f64; 3], velocity: [f64; 3]) -> Flight {
+        match self {
+            Self::Arrow => Flight::arrow(position, velocity),
+            Self::Trident => Flight::trident(position, velocity),
+            Self::WindCharge => Flight::wind(position, velocity),
+            Self::Rocket => Flight::rocket(position, velocity, true),
+            Self::SplashPotion | Self::LingeringPotion => Flight::potion(position, velocity),
+            Self::ExperienceBottle => Flight::bottle(position, velocity),
+            Self::Snowball | Self::Egg | Self::EnderPearl => Flight::thrown(position, velocity),
+        }
+    }
+
+    /// Ticks before the same player can throw one again: the item's `use_cooldown`.
+    pub(super) const fn cooldown(self) -> u64 {
+        match self {
+            Self::EnderPearl => 20,
+            Self::WindCharge => 10,
+            Self::Snowball
+            | Self::Egg
+            | Self::Arrow
+            | Self::Trident
+            | Self::Rocket
+            | Self::SplashPotion
+            | Self::LingeringPotion
+            | Self::ExperienceBottle => 0,
+        }
+    }
+
+    pub(super) const fn throw_sound(self) -> &'static str {
+        match self {
+            Self::Snowball => "entity.snowball.throw",
+            Self::Egg => "entity.egg.throw",
+            Self::EnderPearl => "entity.ender_pearl.throw",
+            Self::Arrow => "entity.arrow.shoot",
+            Self::Trident => "item.trident.throw",
+            Self::WindCharge => "entity.wind_charge.throw",
+            Self::Rocket => "item.crossbow.shoot",
+            Self::SplashPotion => "entity.splash_potion.throw",
+            Self::LingeringPotion => "entity.lingering_potion.throw",
+            Self::ExperienceBottle => "entity.experience_bottle.throw",
+        }
+    }
+}
