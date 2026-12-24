@@ -172,6 +172,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),
+            maps: parts.players.maps.clone(),
             ..Default::default()
         },
         player_settings: parts.players,
