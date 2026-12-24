@@ -27,10 +27,12 @@ mod client;
 mod command;
 mod containers;
 pub(crate) mod convert;
+mod custom;
 mod damage;
 mod decisions;
 mod dialog;
 mod interaction;
+mod item;
 mod login;
 mod loot;
 mod player;
@@ -61,6 +63,9 @@ pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
+};
+pub use item::{
+    ITEM_FIELDS, PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem,
 };
 pub use loot::LootLoad;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};

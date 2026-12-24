@@ -12,12 +12,19 @@ pub(super) enum Allowed<'a> {
     Craft(&'a ContainerCraft),
     /// The slots of the drag.
     Drag(&'a [i16]),
+    /// What the click throws.
+    Drop {
+        item: &'a str,
+        count: u8,
+    },
 }
 
 /// What has to happen before the click counts.
 pub(super) enum Ask {
     /// An event, which counts only if a plugin watches it.
     Plugins(ClientAction),
+    /// The drop event, which counts only if a plugin watches it.
+    Drop(String, u8),
     /// The grid changed while the plugins decided.
     Refuse,
 }
@@ -25,7 +32,15 @@ pub(super) enum Ask {
 impl Allowed<'_> {
     pub(super) fn ask(&self, click: SlotClick, board: &Board<'_>) -> Option<Ask> {
         let made = board.taken.as_ref();
+        let thrown = board.thrown.first();
         match self {
+            Self::Drop { item, count } => {
+                let same = thrown.is_some_and(|t| t.kind.name == *item && t.count == *count);
+                (!same).then_some(Ask::Refuse)
+            }
+            Self::Nothing if thrown.is_some() => {
+                thrown.map(|t| Ask::Drop(t.kind.name.clone(), t.count))
+            }
             Self::Nothing => {
                 if let Some(made) = made {
                     return Some(Ask::Plugins(ClientAction::ContainerCraft(ContainerCraft {
