@@ -31,7 +31,7 @@ const LINGERING_SCALE: f32 = 0.25;
 
 impl State {
     /// What the potion that `stack` holds does.
-    pub(super) fn potion_of(&self, stack: &ItemStack) -> Potion {
+    pub(crate) fn potion_of(&self, stack: &ItemStack) -> Potion {
         let format = self.inventories.data.format.as_ref();
         let contents: PotionContents = format
             .filter(|_| !stack.components.is_empty())
@@ -83,7 +83,7 @@ impl State {
         self.play(world, cues);
     }
 
-    fn feet_of(&self, target: EntityId) -> Option<[f64; 3]> {
+    pub(crate) fn feet_of(&self, target: EntityId) -> Option<[f64; 3]> {
         let player = self.parts.positions.get(&target).map(Position::block);
         player.or_else(|| self.entities.all.get(&target).map(|e| e.position))
     }
@@ -131,7 +131,7 @@ impl State {
     }
 
     /// An instant effect of a potion at `from`, at `scale` of its strength.
-    pub(super) fn instant(
+    pub(crate) fn instant(
         &mut self,
         player: EntityId,
         owner: Option<EntityId>,

@@ -3,7 +3,7 @@
 use crate::model::statistics::StatType;
 use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 
-use crate::kernel::combat::{Food, food};
+use crate::kernel::combat::{Food, Potion, food};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -73,6 +73,10 @@ impl State {
 
     fn finish_eating(&mut self, player: EntityId, eating: Eating) {
         let roll = chance(self.tick, player);
+        // Read before it is used up.
+        let potion = (eating.food.name == "potion")
+            .then(|| self.held_potion(player, eating.slot))
+            .flatten();
         let fighter = self.fighter(player);
         let (food, living) = (&mut fighter.hunger.food, &mut fighter.living);
         eating.food.consume(food, living, roll);
@@ -82,7 +86,31 @@ impl State {
             self.use_up(player, eating.slot, &item);
         }
         self.send_command(player, PlayerCommand::Combat(CombatCommand::Consumed));
+        // Last: a drinker that dies of it has the bottle in what it drops.
+        if let Some(potion) = potion {
+            self.apply_drink(player, &potion);
+        }
         self.send_vitals(player);
+    }
+
+    fn held_potion(&self, player: EntityId, slot: usize) -> Option<Potion> {
+        let held = self.inventories.players.get(&player)?;
+        Some(self.potion_of(held.own.get(slot)?.as_ref()?))
+    }
+
+    /// The drinker gets all of the potion's effects.
+    fn apply_drink(&mut self, player: EntityId, potion: &Potion) {
+        let at = self.feet_of(player).unwrap_or_default();
+        for effect in potion.scaled_effects() {
+            if self.deaths.is_dead(player) {
+                break;
+            }
+            if effect.effect.is_instant() {
+                self.instant(player, Some(player), at, &effect, 1.0);
+            } else {
+                self.living(player).add_effect(effect);
+            }
+        }
     }
 }
 
