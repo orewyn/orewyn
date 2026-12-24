@@ -67,7 +67,7 @@ Not built: other entities that step on the ore, and a click with a held item tha
 
 ## Sounds and block effects
 
-Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
+Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, a particle 32, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
 
 | What happens | What others get |
 |---|---|
@@ -89,6 +89,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | Bone meal is used | Level event 1505, to the user too |
 | A tick breaks a cactus, sugar cane, bamboo, kelp or a vine | Level event 2001 with its state |
 | Lava turns to stone or washes a block away | Level event 1501 |
+| An eyeblossom opens or closes | A `trail` particle and its sound |
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
 

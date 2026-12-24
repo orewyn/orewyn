@@ -80,6 +80,10 @@ impl BlockView for Editor<'_> {
         self.chunks.dimension_type()
     }
 
+    fn eyeblossom_open(&self) -> Option<bool> {
+        self.chunks.eyeblossom_open()
+    }
+
     fn biome(&self, pos: Pos) -> Option<u32> {
         self.chunks.biome(pos)
     }

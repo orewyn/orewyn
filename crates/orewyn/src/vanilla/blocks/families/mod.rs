@@ -15,6 +15,7 @@ pub(crate) mod creaking;
 mod door;
 mod double;
 pub(crate) mod egg;
+pub(crate) mod eyeblossom;
 mod facing;
 pub(crate) mod falling;
 pub(crate) mod fire;
@@ -71,6 +72,7 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("AbstractBannerBlock", &torch::Sign),
     ("AbstractSkullBlock", &torch::Skull),
     ("FlowerPotBlock", &pots::FlowerPot),
+    ("EyeblossomBlock", &eyeblossom::Eyeblossom),
     ("DecoratedPotBlock", &pots::DecoratedPot),
     ("BaseCoralPlantTypeBlock", &plants::Coral),
     ("CoralBlock", &plants::Coral),
