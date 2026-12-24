@@ -1,0 +1,136 @@
+//! A hung tick and a panic of the kernel thread both end the process, with a
+//! crash report and a status that is not 0.
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use std::path::Path;
+use std::time::Duration;
+
+use orewyn::config::Config;
+use orewyn::instance::{CrashReporter, Instance};
+use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
+use orewyn::plugin::host::{NativeContext, NativeFoundation};
+use orewyn::tools::testclient::TestClient;
+
+use crate::crash::{ALONE, reports, run_alone, write_config};
+
+#[derive(Clone, Copy)]
+enum Fail {
+    Hang,
+    Panic,
+}
+
+/// A native plugin that fails on the first status ping it sees.
+struct Broken(Fail);
+
+impl NativeFoundation for Broken {
+    fn manifest(&self) -> &'static str {
+        "id = \"test:bomb\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+         [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
+         [events.\"orewyn:status/ping\"]\n"
+    }
+
+    fn start(self: Box<Self>, _: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {
+        Ok(self)
+    }
+}
+
+impl PluginInstance for Broken {
+    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+        if input.decide.is_empty() {
+            return Ok(TickOutput::default());
+        }
+        match self.0 {
+            Fail::Hang => loop {
+                std::thread::park();
+            },
+            Fail::Panic => panic!("planted panic"),
+        }
+    }
+
+    fn take_traps(&mut self) -> u32 {
+        0
+    }
+}
+
+/// Runs an instance as the binary does, until the watchdog ends the process.
+async fn run_until_ended(dir: &Path, fail: Fail) {
+    let file = write_config(dir, &dir.join("crash-reports"));
+    let text = std::fs::read_to_string(&file).unwrap();
+    // A stored world, so that there is something to save.
+    let world = format!(
+        "[worlds.\"orewyn:world\"]\nstorage = \"vanilla:anvil\"\npath = {:?}\n",
+        dir.join("world").display().to_string()
+    );
+    let text = text.replace("[worlds.\"orewyn:world\"]\n", &world);
+    std::fs::write(&file, format!("max-tick-time-ms = 1000\n{text}")).unwrap();
+    let config = Config::load(&file).unwrap();
+    let crashes = CrashReporter::new(&config);
+    crashes.install();
+    let instance = Instance::start_with(&config, vec![Box::new(Broken(fail))])
+        .await
+        .unwrap();
+    crashes.watch(&instance);
+    // Nobody listens, as a caller that is stuck: the process still ends.
+    let _dead = crashes.guard(&instance).unwrap();
+    let mut player = TestClient::connect(instance.local_addr()).await.unwrap();
+    player.login("Dee", |_, _| {}).await.unwrap();
+    player.configure(None).await.unwrap();
+    player.join().await.unwrap();
+    let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
+    let _ = ping.status().await;
+    tokio::time::sleep(Duration::from_secs(60)).await;
+}
+
+struct Ended {
+    report: String,
+    /// The players that the world's folder holds.
+    saved_players: usize,
+}
+
+/// What the process of `name` left, after it ended with status 1.
+async fn ended_with_a_report(name: &str, fail: Fail) -> Option<Ended> {
+    if let Some(dir) = std::env::var_os(ALONE) {
+        run_until_ended(Path::new(&dir), fail).await;
+        return None;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let status = run_alone(name, dir.path().as_os_str());
+    assert_eq!(status.code(), Some(1), "{status}");
+    let out = dir.path().join("crash-reports");
+    let report = reports(&out)
+        .into_iter()
+        .find(|n| Path::new(n).extension().is_some_and(|e| e == "txt"))
+        .expect("a report");
+    let players = std::fs::read_dir(dir.path().join("world/players/data"));
+    Some(Ended {
+        report: std::fs::read_to_string(out.join(report)).unwrap(),
+        saved_players: players.map_or(0, Iterator::count),
+    })
+}
+
+#[tokio::test]
+async fn a_hung_tick_ends_the_process() {
+    let name = "watchdog::a_hung_tick_ends_the_process";
+    let Some(end) = ended_with_a_report(name, Fail::Hang).await else {
+        return;
+    };
+    let report = end.report;
+    assert!(report.contains("over max-tick-time-ms"), "{report}");
+    assert!(report.contains("test:bomb"), "{report}");
+    assert_eq!(end.saved_players, 0, "nothing is saved from a stuck thread");
+}
+
+#[tokio::test]
+async fn a_panic_of_the_kernel_thread_ends_the_process() {
+    let name = "watchdog::a_panic_of_the_kernel_thread_ends_the_process";
+    let Some(end) = ended_with_a_report(name, Fail::Panic).await else {
+        return;
+    };
+    assert!(
+        end.report.contains("planted panic"),
+        "{report}",
+        report = end.report
+    );
+    assert_eq!(end.saved_players, 1, "the thread saves after its panic");
+}

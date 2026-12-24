@@ -206,5 +206,6 @@ mod together;
 mod upgrade_world;
 mod vanilla;
 mod vanilla_world;
+mod watchdog;
 mod witgen;
 mod world_border;

@@ -35,6 +35,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
 | `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |
 | `enforce-secure-chat` | `false` | Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start. |
+| `max-tick-time-ms` | `60000` | Milliseconds one tick may run (vanilla: `max-tick-time`). Past it the instance writes a crash report and the process exits with status 1, so that a service manager restarts it. At least 1000, or 0 for no limit. |
 | `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
 | `commands.permissions` | `{}` | The operator level, 0 to 4, that a named permission of a plugin needs, in place of the plugin's default: `"acme:arena/admin" = 3`. |
