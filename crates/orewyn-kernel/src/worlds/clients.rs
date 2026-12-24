@@ -34,6 +34,8 @@ pub struct ClientRow {
 pub enum ClientOp {
     /// End the connection with a reason.
     Kick(Text),
+    /// End the connection with a reason that the client may translate.
+    Disconnect(orewyn_model::Message),
     /// Move the player within its world.
     Teleport {
         /// `[x, y, z]`.

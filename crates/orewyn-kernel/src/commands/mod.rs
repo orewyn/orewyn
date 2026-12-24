@@ -26,7 +26,9 @@ use orewyn_model::{PlayerCommand, Text};
 use orewyn_plugin::Manifest;
 
 pub use env::CommandEnv;
+pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
+pub(crate) use moderation::REASON;
 
 use crate::store::EntityId;
 use crate::tick::State;

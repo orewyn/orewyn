@@ -8,15 +8,19 @@ use orewyn_model::{EdgeLink, ManagementCall, ManagementReply};
 use orewyn_net::jsonrpc::{Call, RpcError};
 use serde_json::{Map, Value, json};
 
+use super::lists::{self, Verb};
 use super::params;
-use super::schema::{SERVER_STATE, Schema, discover};
+use super::schema::{
+    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, Schema, USER_BAN,
+    discover,
+};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
 /// Not in the table: vanilla does not list it either.
 const DISCOVER: &str = "minecraft:rpc.discover";
 
-type Reply<'a> = Pin<Box<dyn Future<Output = Result<Value, RpcError>> + Send + 'a>>;
+pub(super) type Reply<'a> = Pin<Box<dyn Future<Output = Result<Value, RpcError>> + Send + 'a>>;
 
 /// One method.
 pub(super) struct Method {
@@ -27,16 +31,98 @@ pub(super) struct Method {
     handler: for<'a> fn(&'a EdgeLink, Option<Value>) -> Reply<'a>,
 }
 
-/// Every method that this build serves.
-pub(super) const METHODS: &[Method] = &[Method {
-    name: "minecraft:server/status",
-    description: "Get server status",
-    param: None,
-    result: ("status", SERVER_STATE),
-    handler: |kernel, _| Box::pin(status(kernel)),
-}];
+/// A row of the table: the name without `minecraft:`, the description, the
+/// parameter, the result and the handler, with the values of vanilla.
+macro_rules! methods {
+    ($(
+        $name:literal $description:literal
+        $param:expr => $result:literal $type:expr,
+        $handler:expr;
+    )+) => {
+        /// Every method that this build serves.
+        pub(super) const METHODS: &[Method] = &[$(
+            Method {
+                name: concat!("minecraft:", $name),
+                description: $description,
+                param: $param,
+                result: ($result, $type),
+                handler: $handler,
+            },
+        )+];
+    };
+}
 
-async fn ask(kernel: &EdgeLink, call: ManagementCall) -> Result<ManagementReply, RpcError> {
+const PLAYERS: Schema = Schema::Array(&PLAYER);
+const OPERATORS: Schema = Schema::Array(&OPERATOR);
+const BANS: Schema = Schema::Array(&USER_BAN);
+const IP_BANS: Schema = Schema::Array(&IP_BAN);
+const INCOMING_IP_BANS: Schema = Schema::Array(&INCOMING_IP_BAN);
+const KICKS: Schema = Schema::Array(&KICK_PLAYER);
+const ADDRESSES: Schema = Schema::Array(&Schema::String);
+
+/// The handler of one verb on one list.
+macro_rules! list {
+    ($list:ident, $verb:ident) => {
+        |kernel, param| Box::pin(lists::$list(kernel, Verb::$verb, param))
+    };
+}
+
+methods! {
+    "server/status" "Get server status"
+        None => "status" SERVER_STATE,
+        |kernel, _| Box::pin(status(kernel));
+    "players" "Get all connected players"
+        None => "players" PLAYERS,
+        |kernel, _| Box::pin(lists::players(kernel));
+    "players/kick" "Kick players"
+        Some(("kick", KICKS)) => "kicked" PLAYERS,
+        |kernel, param| Box::pin(lists::kick(kernel, param));
+    "allowlist" "Get the allowlist"
+        None => "allowlist" PLAYERS, list!(allowlist, Get);
+    "allowlist/set" "Set the allowlist"
+        Some(("players", PLAYERS)) => "allowlist" PLAYERS, list!(allowlist, Set);
+    "allowlist/add" "Add players to allowlist"
+        Some(("add", PLAYERS)) => "allowlist" PLAYERS, list!(allowlist, Add);
+    "allowlist/remove" "Remove players from allowlist"
+        Some(("remove", PLAYERS)) => "allowlist" PLAYERS, list!(allowlist, Remove);
+    "allowlist/clear" "Clear all players in allowlist"
+        None => "allowlist" PLAYERS, list!(allowlist, Clear);
+    "operators" "Get all oped players"
+        None => "operators" OPERATORS, list!(operators, Get);
+    "operators/set" "Set all oped players"
+        Some(("operators", OPERATORS)) => "operators" OPERATORS, list!(operators, Set);
+    "operators/add" "Op players"
+        Some(("add", OPERATORS)) => "operators" OPERATORS, list!(operators, Add);
+    "operators/remove" "Deop players"
+        Some(("remove", PLAYERS)) => "operators" OPERATORS, list!(operators, Remove);
+    "operators/clear" "Deop all players"
+        None => "operators" OPERATORS, list!(operators, Clear);
+    "bans" "Get the ban list"
+        None => "banlist" BANS, list!(bans, Get);
+    "bans/set" "Set the banlist"
+        Some(("bans", BANS)) => "banlist" BANS, list!(bans, Set);
+    "bans/add" "Add players to ban list"
+        Some(("add", BANS)) => "banlist" BANS, list!(bans, Add);
+    "bans/remove" "Remove players from ban list"
+        Some(("remove", PLAYERS)) => "banlist" BANS, list!(bans, Remove);
+    "bans/clear" "Clear all players in ban list"
+        None => "banlist" BANS, list!(bans, Clear);
+    "ip_bans" "Get the ip ban list"
+        None => "banlist" IP_BANS, list!(ip_bans, Get);
+    "ip_bans/set" "Set the ip banlist"
+        Some(("banlist", IP_BANS)) => "banlist" IP_BANS, list!(ip_bans, Set);
+    "ip_bans/add" "Add ip to ban list"
+        Some(("add", INCOMING_IP_BANS)) => "banlist" IP_BANS, list!(ip_bans, Add);
+    "ip_bans/remove" "Remove ip from ban list"
+        Some(("ip", ADDRESSES)) => "banlist" IP_BANS, list!(ip_bans, Remove);
+    "ip_bans/clear" "Clear all ips in ban list"
+        None => "banlist" IP_BANS, list!(ip_bans, Clear);
+}
+
+pub(super) async fn ask(
+    kernel: &EdgeLink,
+    call: ManagementCall,
+) -> Result<ManagementReply, RpcError> {
     match tokio::time::timeout(CALL_TIMEOUT, kernel.manage(call)).await {
         Ok(Ok(reply)) => Ok(reply),
         Ok(Err(_)) | Err(_) => Err(RpcError::internal("The instance did not answer")),
@@ -44,7 +130,9 @@ async fn ask(kernel: &EdgeLink, call: ManagementCall) -> Result<ManagementReply,
 }
 
 async fn status(kernel: &EdgeLink) -> Result<Value, RpcError> {
-    let ManagementReply::Status(players) = ask(kernel, ManagementCall::Status).await?;
+    let ManagementReply::Players(players) = ask(kernel, ManagementCall::Status).await? else {
+        return Err(lists::wrong_reply());
+    };
     let mut status = Map::new();
     status.insert("started".to_owned(), Value::Bool(true));
     // Vanilla leaves an empty list out.

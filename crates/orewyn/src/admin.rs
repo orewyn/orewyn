@@ -9,6 +9,7 @@ use anyhow::Context as _;
 use orewyn_config::Config;
 use orewyn_kernel::KernelStats;
 use orewyn_model::EdgeLink;
+use orewyn_model::access::Notices;
 use tokio::net::{TcpListener, UdpSocket};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -86,6 +87,7 @@ impl Listeners {
     pub(crate) fn serve(
         self,
         console: EdgeLink,
+        notices: Notices,
         stats: Arc<KernelStats>,
         game: query::Game,
     ) -> Admin {
@@ -116,7 +118,10 @@ impl Listeners {
             tasks.spawn(management::serve(
                 listener,
                 loaded,
-                console.clone(),
+                management::Links {
+                    kernel: console.clone(),
+                    notices,
+                },
                 stop.clone(),
                 tasks.clone(),
             ));

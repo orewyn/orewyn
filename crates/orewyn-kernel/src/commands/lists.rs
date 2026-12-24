@@ -9,7 +9,7 @@ use crate::store::EntityId;
 use crate::tick::State;
 
 /// The level that `op` gives, vanilla's `op-permission-level`.
-const OP_LEVEL: u8 = 4;
+pub(crate) const OP_LEVEL: u8 = 4;
 
 impl State {
     /// The players online that a word means, without a message when none.
@@ -26,13 +26,13 @@ impl State {
         }
     }
 
-    pub(super) fn player_id(&self, player: EntityId) -> Option<Uuid> {
+    pub(crate) fn player_id(&self, player: EntityId) -> Option<Uuid> {
         let row = self.store.get(player, PROFILE)?;
         Uuid::from_slice(row.get(..16)?).ok()
     }
 
     /// The ID of a player who is not online, if it can be known.
-    pub(super) fn offline_player(&self, name: &str) -> Option<Uuid> {
+    pub(crate) fn offline_player(&self, name: &str) -> Option<Uuid> {
         let valid = !name.is_empty() && name.len() <= 16 && !name.starts_with('@');
         self.commands
             .offline_id
@@ -55,7 +55,7 @@ impl State {
     }
 
     /// Tells plugins and the client that a player's level changed.
-    fn set_level(&mut self, player: EntityId, level: u8) {
+    pub(crate) fn set_level(&mut self, player: EntityId, level: u8) {
         self.worlds.set_client(player, |r| r.operator = level);
         self.send_tree(player);
     }

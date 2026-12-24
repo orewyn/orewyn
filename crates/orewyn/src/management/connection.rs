@@ -5,10 +5,11 @@ use std::time::Duration;
 
 use futures_util::{SinkExt as _, StreamExt as _};
 use orewyn_model::EdgeLink;
+use orewyn_model::access::Change;
 use orewyn_net::jsonrpc::{Item, Message as Rpc, read, response};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::mpsc;
+use tokio::sync::{broadcast, mpsc};
 use tokio::time::Instant;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::error::{CapacityError, Error};
@@ -16,7 +17,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Message};
 use tokio_util::sync::CancellationToken;
 
-use super::methods;
+use super::{Links, methods, notifications};
 
 /// Responses that wait for a client to read them.
 const QUEUE: usize = 4;
@@ -63,11 +64,36 @@ async fn handle(kernel: &EdgeLink, text: &str) -> (Option<Message>, bool) {
     (reply.map(|v| Message::text(v.to_string())), true)
 }
 
+/// Queues the notifications of one change; false for a client that does not
+/// keep up.
+async fn tell(
+    queue: &mpsc::Sender<Message>,
+    change: Result<Change, broadcast::error::RecvError>,
+) -> bool {
+    let Ok(change) = change else {
+        let why = close(CloseCode::Again, "Notifications were missed");
+        let _ = queue.try_send(why);
+        return false;
+    };
+    for notice in change.iter() {
+        let text = notifications::message(notice).to_string();
+        if queue
+            .send_timeout(Message::text(text), WRITE_TIMEOUT)
+            .await
+            .is_err()
+        {
+            return false;
+        }
+    }
+    true
+}
+
 /// Serves a client that has connected, until it leaves or `stop` is cancelled.
-pub(super) async fn serve<S>(socket: WebSocketStream<S>, kernel: EdgeLink, stop: CancellationToken)
+pub(super) async fn serve<S>(socket: WebSocketStream<S>, links: Links, stop: CancellationToken)
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
+    let mut notices = links.notices.subscribe();
     let (mut sink, mut source) = socket.split();
     let (queue, mut waiting) = mpsc::channel::<Message>(QUEUE);
     let writer = tokio::spawn(async move {
@@ -97,10 +123,16 @@ where
                 break;
             }
             () = queue.closed() => break,
+            change = notices.recv() => {
+                if !tell(&queue, change).await {
+                    break;
+                }
+                continue;
+            }
         };
         heard = Instant::now();
         let (reply, go_on) = match next {
-            Some(Ok(Message::Text(text))) => handle(&kernel, &text).await,
+            Some(Ok(Message::Text(text))) => handle(&links.kernel, &text).await,
             // Vanilla ignores binary messages; pings are answered below.
             Some(Ok(_)) => (None, true),
             Some(Err(Error::Capacity(CapacityError::MessageTooLong { .. }))) => {

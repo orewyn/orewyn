@@ -53,7 +53,10 @@ pub use http::{HttpAnswer, HttpCall};
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};
-pub use management::{ManagedPlayer, ManagementCall, ManagementReply};
+pub use management::{
+    BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
+    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
+};
 pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{PlayerStore, SavedItems, SavedPlayer};

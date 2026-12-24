@@ -94,8 +94,26 @@ async fn the_schema_of_each_served_method_is_vanillas() {
     assert_eq!(ours["openrpc"], vanilla["openrpc"]);
     assert_eq!(ours["info"], vanilla["info"]);
     let methods = ours["methods"].as_array().unwrap();
-    let names: Vec<&Value> = methods.iter().map(|m| &m["name"]).collect();
-    assert_eq!(names, [&json!("minecraft:server/status")]);
+    let lists = ["allowlist", "operators", "bans", "ip_bans"];
+    let verbs = ["", "/set", "/add", "/remove", "/clear"];
+    let mut served: Vec<String> = lists
+        .iter()
+        .flat_map(|l| verbs.map(|v| format!("{l}{v}")))
+        .chain(["server/status", "players", "players/kick"].map(str::to_owned))
+        .chain(
+            ["players/joined", "players/left"]
+                .into_iter()
+                .chain(["operators/added", "operators/removed", "allowlist/added"])
+                .chain(["allowlist/removed", "ip_bans/added", "ip_bans/removed"])
+                .chain(["bans/added", "bans/removed"])
+                .map(|n| format!("notification/{n}")),
+        )
+        .map(|n| format!("minecraft:{n}"))
+        .collect();
+    served.sort();
+    let mut names: Vec<&str> = methods.iter().filter_map(|m| m["name"].as_str()).collect();
+    names.sort_unstable();
+    assert_eq!(names, served);
     for method in methods {
         let theirs = vanilla["methods"].as_array().unwrap();
         assert!(theirs.contains(method), "not as vanilla: {method}");

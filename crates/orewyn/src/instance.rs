@@ -95,6 +95,7 @@ impl Instance {
         let favicon = config.favicon.as_deref().map(favicon::load).transpose()?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(crate::commands::access(config)?);
+        let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
@@ -160,7 +161,7 @@ impl Instance {
         let tasks = TaskTracker::new();
         let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
         tracing::info!(%addr, "listening");
-        let admin = admin.serve(console.clone(), host.stats(), game.listening(addr));
+        let admin = admin.serve(console.clone(), notices, host.stats(), game.listening(addr));
         Ok(Self {
             addr,
             shutdown,

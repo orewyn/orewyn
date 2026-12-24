@@ -6,6 +6,8 @@
 //! kernel. A change is written to its file at once.
 
 mod files;
+mod notices;
+mod records;
 mod time;
 
 use std::collections::BTreeMap;
@@ -16,6 +18,8 @@ use uuid::Uuid;
 
 pub use files::{AccessError, AccessFiles};
 use files::{Ban, IpBan, Operator, Player};
+pub use notices::{Change, Notices};
+pub use time::{iso_time, parse_iso_time};
 
 /// Who gave a ban.
 #[derive(Debug, Clone, Copy)]
@@ -51,6 +55,7 @@ struct Lists {
 pub struct Access {
     files: Option<AccessFiles>,
     lists: RwLock<Lists>,
+    notices: Notices,
 }
 
 impl Access {
@@ -65,6 +70,7 @@ impl Access {
         Ok(Self {
             files: Some(files),
             lists: RwLock::new(lists),
+            notices: Notices::default(),
         })
     }
 
@@ -80,6 +86,7 @@ impl Access {
         Self {
             files: None,
             lists: RwLock::new(self.read(Clone::clone)),
+            notices: Notices::default(),
         }
     }
 
@@ -89,13 +96,25 @@ impl Access {
 
     fn change<T>(&self, f: impl FnOnce(&mut Lists) -> T) -> T {
         let mut lists = self.lists.write().unwrap_or_else(PoisonError::into_inner);
+        // ponytail: a copy of all lists for each change. Upgrade path: each
+        // method names what it changed, when lists are too large to copy.
+        let before = self.notices.heard().then(|| lists.clone());
         let out = f(&mut lists);
+        if let Some(before) = before {
+            self.notices.send(notices::changes(&before, &lists));
+        }
         if let Some(files) = &self.files
             && let Err(e) = files.write(&lists)
         {
             tracing::warn!("an access list was not saved: {e}");
         }
         out
+    }
+
+    /// Where the changes are told.
+    #[must_use]
+    pub const fn notices(&self) -> &Notices {
+        &self.notices
     }
 
     /// The operator level, 0 for a player who is no operator.

@@ -18,7 +18,7 @@ use addresses::{scrub, v4, v6};
 pub use config::config;
 use orewyn_config::Config;
 use orewyn_kernel::replay::TickRecord;
-use orewyn_model::{ClientAction, ConnectionInfo, Input};
+use orewyn_model::{ClientAction, ConnectionInfo, Input, ListCall, ManagementCall};
 use tracing_subscriber::fmt::MakeWriter;
 
 /// What a secret is replaced with.
@@ -89,6 +89,20 @@ pub fn text(input: &str) -> String {
     scrub(&out, |c| c.is_ascii_hexdigit() || c == ':' || c == '.', v6)
 }
 
+/// An address of a ban that a client sent, in place of which a replay reads
+/// the unspecified one.
+fn anonymise_bans(call: &mut ListCall<orewyn_model::IpBanEdit, String>) {
+    let unknown = Ipv4Addr::UNSPECIFIED.to_string();
+    match call {
+        ListCall::Set(bans) | ListCall::Add(bans) => bans
+            .iter_mut()
+            .filter_map(|b| b.ip.as_mut())
+            .for_each(|ip| ip.clone_from(&unknown)),
+        ListCall::Remove(ips) => ips.iter_mut().for_each(|ip| ip.clone_from(&unknown)),
+        ListCall::Get | ListCall::Clear => {}
+    }
+}
+
 /// Hides what a recorded tick holds about players' addresses and secrets. The
 /// digest stays, so a replay differs only where a plugin used an address.
 pub fn replay(tick: &mut TickRecord) {
@@ -109,6 +123,11 @@ pub fn replay(tick: &mut TickRecord) {
                 {
                     *line = text(line);
                 }
+                continue;
+            }
+            // Bans of the management protocol name addresses.
+            Input::Management(ManagementCall::IpBans(call)) => {
+                anonymise_bans(call);
                 continue;
             }
             // Proxies name the client in headers.
@@ -181,6 +200,14 @@ mod tests {
             "peer=<ip>:5555 [<ip>]:80 \u{1b}[0m<ip> \
              at orewyn_net::add 12:34:56 26.4.1 local 127.0.0.1:25565 ::1"
         );
+    }
+
+    #[test]
+    fn a_recorded_ban_loses_its_address() {
+        let ips = vec!["203.0.113.7".to_owned()];
+        let mut call = ListCall::Remove(ips);
+        anonymise_bans(&mut call);
+        assert_eq!(call, ListCall::Remove(vec!["0.0.0.0".to_owned()]));
     }
 
     #[test]

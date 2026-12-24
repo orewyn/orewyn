@@ -82,11 +82,27 @@ The secret comes from `OREWYN_MANAGEMENT_SECRET`, `management.secret` or `manage
 
 A client sends `Authorization: Bearer <secret>`. A browser cannot set that header, so it sends `Sec-WebSocket-Protocol: minecraft-v1,<secret>`, and its `Origin` must be in `allowed-origins`. As in vanilla, an empty list lets no browser in, and a bearer client's `Origin` is not checked.
 
-These methods are served; `rpc.discover` returns their schema:
+These methods are served; `rpc.discover` returns their schema and that of the notifications:
 
-| Method | Result |
+| Method | What it does |
 |---|---|
-| `minecraft:server/status` | `started`, the players online and the version |
+| `minecraft:server/status` | Returns `started`, the players online and the version |
+| `minecraft:players` | Lists the players online |
+| `minecraft:players/kick` | Disconnects players, with a `literal` or `translatable` message |
+| `minecraft:allowlist` | The whitelist: get, and `/set`, `/add`, `/remove`, `/clear` |
+| `minecraft:operators` | The operators, with `permissionLevel` (0 to 4) and `bypassesPlayerLimit`: the same verbs |
+| `minecraft:bans` | Banned players, with `reason`, `source` and `expires`: the same verbs |
+| `minecraft:ip_bans` | Banned addresses: the same verbs; `/add` also takes a player online for their address |
+
+Each list method returns the list after the change. A change holds for the next login and is written to the vanilla list file, as when a command makes it. A ban of a player online, or of their address, disconnects them. `expires` is an ISO 8601 instant such as `2027-01-01T00:00:00Z`; without it a ban lasts until it is lifted.
+
+A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change.
+
+Differences from vanilla:
+
+- A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
+- Adding an entry that is already there sends no notification.
+- `bypassesPlayerLimit` is kept in `ops.json` and does not yet let a player into a full instance ([#425](https://github.com/orewyn/orewyn/issues/425)).
 
 `minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
 
