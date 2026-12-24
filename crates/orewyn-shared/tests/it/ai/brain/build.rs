@@ -1,7 +1,7 @@
 //! A brain from a case. Memories and activities are numbered as their names appear.
 
 use orewyn_shared::ai::brain::{
-    Behaviour, Brain, Control, Gate, Memories, MemoryStatus, Order, Policy, Schedule, Sensor,
+    Behaviour, Brain, Control, Gate, Memories, MemoryStatus, Mind, Order, Policy, Schedule, Sensor,
 };
 use serde_json::Value;
 
@@ -31,28 +31,33 @@ struct Scripted {
     name: String,
     requires: Vec<(usize, MemoryStatus)>,
     ticks: u32,
+    /// The activity it asks for when it starts.
+    switch: Option<usize>,
 }
 
-impl Behaviour<usize, (), Script> for Scripted {
+impl Behaviour<usize, (), usize, Script> for Scripted {
     fn requires(&self) -> &[(usize, MemoryStatus)] {
         &self.requires
     }
     fn duration(&self) -> (u32, u32) {
         (self.ticks, self.ticks)
     }
-    fn can_start(&mut self, script: &mut Script, _: &Memories<usize, ()>) -> bool {
+    fn can_start(&mut self, script: &mut Script, _: &Mind<usize, (), usize>) -> bool {
         !script.has("blocked", &self.name)
     }
-    fn start(&mut self, script: &mut Script, _: &mut Memories<usize, ()>) {
+    fn start(&mut self, script: &mut Script, mind: &mut Mind<usize, (), usize>) {
         script.note("start", &self.name);
+        if let Some(activity) = self.switch {
+            mind.set_active_activity_if_possible(activity);
+        }
     }
-    fn can_continue(&mut self, script: &mut Script, _: &Memories<usize, ()>) -> bool {
+    fn can_continue(&mut self, script: &mut Script, _: &Mind<usize, (), usize>) -> bool {
         script.has("keep", &self.name)
     }
-    fn tick(&mut self, script: &mut Script, _: &mut Memories<usize, ()>) {
+    fn tick(&mut self, script: &mut Script, _: &mut Mind<usize, (), usize>) {
         script.note("tick", &self.name);
     }
-    fn stop(&mut self, script: &mut Script, _: &mut Memories<usize, ()>) {
+    fn stop(&mut self, script: &mut Script, _: &mut Mind<usize, (), usize>) {
         script.note("stop", &self.name);
     }
 }
@@ -110,12 +115,13 @@ fn keys(all: &mut Vec<String>, value: &Value) -> Vec<usize> {
     names(value).iter().map(|n| intern(all, n)).collect()
 }
 
-fn control(all: &mut Vec<String>, spec: &Value) -> Control<usize, (), Script> {
+fn control(all: &mut Vec<String>, spec: &Value) -> Control<usize, (), usize, Script> {
     let Some(gate) = spec.get("gate") else {
         return Control::new(Scripted {
             name: text(&spec["name"]),
             requires: requires(all, spec),
             ticks: u32::try_from(spec["ticks"].as_u64().unwrap_or(60)).unwrap_or(60),
+            switch: spec["switch"].as_str().map(|a| intern(all, a)),
         });
     };
     let policy = match gate["policy"].as_str() {
@@ -141,7 +147,7 @@ pub fn mob(case: &Value) -> Mob {
     let mut brain = Brain::new(default);
     brain.set_core_activities(&keys(&mut all, &case["core"]));
     for key in keys(&mut all, &case["memories"]) {
-        brain.memories_mut().register(key);
+        brain.memories.register(key);
     }
     for spec in list(&case["sensors"]) {
         let writes: Vec<(usize, String)> = names(&spec["memories"])

@@ -11,6 +11,7 @@ mod memory;
 mod schedule;
 mod sensor;
 
+pub use activity::Mind;
 pub use behaviour::{Behaviour, Control};
 pub use engine::Brain;
 pub use gate::{Gate, Order, Policy};

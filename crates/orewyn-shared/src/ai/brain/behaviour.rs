@@ -2,11 +2,12 @@
 
 use alloc::boxed::Box;
 
-use super::{Gate, Memories, MemoryStatus};
+use super::{Gate, Memories, MemoryStatus, Mind};
 use crate::ai::AiRandom;
 
-/// One thing a mob with a brain does. `C` is what it sees and changes.
-pub trait Behaviour<K, V, C: ?Sized> {
+/// One thing a mob with a brain does. `C` is what it sees and changes of the world, and
+/// [`Mind`] what it sees and changes of its brain.
+pub trait Behaviour<K, V, A, C: ?Sized> {
     /// What the memories must be for the behaviour to start. Read when the behaviour is added.
     fn requires(&self) -> &[(K, MemoryStatus)] {
         &[]
@@ -16,46 +17,46 @@ pub trait Behaviour<K, V, C: ?Sized> {
         (60, 60)
     }
     /// What must hold besides the memories for it to start.
-    fn can_start(&mut self, _context: &mut C, _memories: &Memories<K, V>) -> bool {
+    fn can_start(&mut self, _context: &mut C, _mind: &Mind<K, V, A>) -> bool {
         true
     }
     /// Called when it starts.
-    fn start(&mut self, _context: &mut C, _memories: &mut Memories<K, V>) {}
+    fn start(&mut self, _context: &mut C, _mind: &mut Mind<K, V, A>) {}
     /// Whether it goes on. A behaviour that answers no runs for the one tick it started in.
-    fn can_continue(&mut self, _context: &mut C, _memories: &Memories<K, V>) -> bool {
+    fn can_continue(&mut self, _context: &mut C, _mind: &Mind<K, V, A>) -> bool {
         false
     }
     /// Called while it runs.
-    fn tick(&mut self, _context: &mut C, _memories: &mut Memories<K, V>) {}
+    fn tick(&mut self, _context: &mut C, _mind: &mut Mind<K, V, A>) {}
     /// Called when it stops.
-    fn stop(&mut self, _context: &mut C, _memories: &mut Memories<K, V>) {}
+    fn stop(&mut self, _context: &mut C, _mind: &mut Mind<K, V, A>) {}
 }
 
 /// What one tick of a brain hands to its behaviours.
-pub(crate) struct Pass<'a, K, V, C: ?Sized> {
+pub(crate) struct Pass<'a, K, V, A, C: ?Sized> {
     pub(crate) context: &'a mut C,
-    pub(crate) memories: &'a mut Memories<K, V>,
+    pub(crate) mind: &'a mut Mind<K, V, A>,
     pub(crate) random: &'a mut dyn AiRandom,
     pub(crate) time: i64,
 }
 
-enum Kind<K, V, C: ?Sized> {
+enum Kind<K, V, A, C: ?Sized> {
     Single {
-        behaviour: Box<dyn Behaviour<K, V, C>>,
+        behaviour: Box<dyn Behaviour<K, V, A, C>>,
         end: i64,
     },
-    Gate(Gate<K, V, C>),
+    Gate(Gate<K, V, A, C>),
 }
 
 /// A behaviour or a gate of behaviours, with its state.
-pub struct Control<K, V, C: ?Sized> {
-    kind: Kind<K, V, C>,
+pub struct Control<K, V, A, C: ?Sized> {
+    kind: Kind<K, V, A, C>,
     running: bool,
 }
 
-impl<K: Ord + Copy, V, C: ?Sized> Control<K, V, C> {
+impl<K: Ord + Copy, V, A: Copy + Eq, C: ?Sized> Control<K, V, A, C> {
     /// A single behaviour.
-    pub fn new(behaviour: impl Behaviour<K, V, C> + 'static) -> Self {
+    pub fn new(behaviour: impl Behaviour<K, V, A, C> + 'static) -> Self {
         Self {
             kind: Kind::Single {
                 behaviour: Box::new(behaviour),
@@ -82,19 +83,20 @@ impl<K: Ord + Copy, V, C: ?Sized> Control<K, V, C> {
         }
     }
 
-    pub(crate) fn try_start(&mut self, pass: &mut Pass<'_, K, V, C>) -> bool {
+    pub(crate) fn try_start(&mut self, pass: &mut Pass<'_, K, V, A, C>) -> bool {
         match &mut self.kind {
             Kind::Single { behaviour, end } => {
-                if !pass.memories.meets(behaviour.requires())
-                    || !behaviour.can_start(pass.context, pass.memories)
+                if !pass.mind.memories.meets(behaviour.requires())
+                    || !behaviour.can_start(pass.context, pass.mind)
                 {
                     return false;
                 }
                 self.running = true;
                 let (least, most) = behaviour.duration();
-                let extra = pass.random.below((most + 1).saturating_sub(least));
-                *end = pass.time + i64::from(least + extra);
-                behaviour.start(pass.context, pass.memories);
+                let span = most.saturating_sub(least).saturating_add(1);
+                let ticks = least.saturating_add(pass.random.below(span));
+                *end = pass.time.saturating_add(i64::from(ticks));
+                behaviour.start(pass.context, pass.mind);
             }
             Kind::Gate(gate) => {
                 if !gate.try_start(pass) {
@@ -106,11 +108,11 @@ impl<K: Ord + Copy, V, C: ?Sized> Control<K, V, C> {
         true
     }
 
-    pub(crate) fn tick_or_stop(&mut self, pass: &mut Pass<'_, K, V, C>) {
+    pub(crate) fn tick_or_stop(&mut self, pass: &mut Pass<'_, K, V, A, C>) {
         match &mut self.kind {
             Kind::Single { behaviour, end } => {
-                if pass.time <= *end && behaviour.can_continue(pass.context, pass.memories) {
-                    behaviour.tick(pass.context, pass.memories);
+                if pass.time <= *end && behaviour.can_continue(pass.context, pass.mind) {
+                    behaviour.tick(pass.context, pass.mind);
                 } else {
                     self.stop(pass);
                 }
@@ -123,17 +125,17 @@ impl<K: Ord + Copy, V, C: ?Sized> Control<K, V, C> {
         }
     }
 
-    pub(crate) fn stop(&mut self, pass: &mut Pass<'_, K, V, C>) {
+    pub(crate) fn stop(&mut self, pass: &mut Pass<'_, K, V, A, C>) {
         self.running = false;
         match &mut self.kind {
-            Kind::Single { behaviour, .. } => behaviour.stop(pass.context, pass.memories),
+            Kind::Single { behaviour, .. } => behaviour.stop(pass.context, pass.mind),
             Kind::Gate(gate) => gate.stop(pass),
         }
     }
 }
 
-impl<K, V, C: ?Sized> From<Gate<K, V, C>> for Control<K, V, C> {
-    fn from(gate: Gate<K, V, C>) -> Self {
+impl<K, V, A, C: ?Sized> From<Gate<K, V, A, C>> for Control<K, V, A, C> {
+    fn from(gate: Gate<K, V, A, C>) -> Self {
         Self {
             kind: Kind::Gate(gate),
             running: false,

@@ -14,13 +14,13 @@ fn play_step(mob: &mut Mob, script: &mut Script, step: &Value, time: i64) {
     for (name, ticks) in step["set"].as_object().into_iter().flatten() {
         let key = mob.key(name);
         match ticks.as_i64() {
-            Some(ticks) => mob.brain.memories_mut().set_for(key, (), ticks),
-            None => mob.brain.memories_mut().set(key, ()),
+            Some(ticks) => mob.brain.memories.set_for(key, (), ticks),
+            None => mob.brain.memories.set(key, ()),
         }
     }
     for name in names(&step["erase"]) {
         let key = mob.key(&name);
-        mob.brain.memories_mut().erase(key);
+        mob.brain.memories.erase(key);
     }
     if step["first_valid"].is_array() {
         let order: Vec<usize> = names(&step["first_valid"])
@@ -53,8 +53,8 @@ fn state(mob: &Mob, script: &Script) -> Value {
     active.sort_unstable();
     let mut memories = Map::new();
     for (key, name) in mob.names.iter().enumerate() {
-        if mob.brain.memories().has(key) {
-            memories.insert(name.clone(), json!(mob.brain.memories().expires_in(key)));
+        if mob.brain.memories.has(key) {
+            memories.insert(name.clone(), json!(mob.brain.memories.expires_in(key)));
         }
     }
     json!({ "active": active, "memories": memories, "log": script.log })

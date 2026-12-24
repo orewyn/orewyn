@@ -69,7 +69,7 @@ A goal takes a flag from another one only with a lower priority number, and only
 |---|---|
 | `Memories` | A value for each registered key, with an optional expiry in ticks |
 | `Sensor` | Writes memories every `scan_rate` ticks (20 by default), first at a random offset |
-| `Behaviour` | Starts when its memory conditions hold, runs until its duration ends or `can_continue` says no |
+| `Behaviour` | Starts when its memory conditions hold, runs until its duration ends or `can_continue` says no. It gets the brain's `Mind` (memories and activities), so it can switch the activity |
 | `Gate` | Behaviours that start and stop together: ordered or shuffled by weight, run one or try all |
 | Activity | Which behaviours may start: core activities always, one other chosen |
 | `Schedule` | The activity for each time of day, looked at most once in 20 ticks |

@@ -1,43 +1,53 @@
-//! Activities: which behaviours may start, and what an activity asks and forgets.
+//! The mind of a brain: its memories and activities, which its behaviours read and change.
 
 use alloc::vec::Vec;
 
-use super::{Brain, Control, Memories, MemoryStatus, Schedule};
+use super::{Memories, MemoryStatus, Schedule};
 
 /// The ticks that must pass between two looks at the schedule.
 const SCHEDULE_DELAY: i64 = 20;
 
-pub(crate) struct Activity<K, A> {
-    pub(crate) id: A,
+struct Activity<K, A> {
+    id: A,
     requires: Vec<(K, MemoryStatus)>,
     erase_when_stopped: Vec<K>,
 }
 
-impl<K: Ord + Copy, V, A: Copy + Eq, C: ?Sized> Brain<K, V, A, C> {
-    /// Declares an activity: what the memories must be to choose it, what it forgets when
-    /// another one takes over, and its behaviours with their priorities.
-    pub fn add_activity(
-        &mut self,
-        id: A,
-        requires: &[(K, MemoryStatus)],
-        erase_when_stopped: &[K],
-        behaviours: impl IntoIterator<Item = (i32, Control<K, V, C>)>,
-    ) {
+/// Memories, activities and the schedule of one brain: all of it but the sensors and
+/// behaviours. A behaviour gets it, so that it can switch the activity as it runs.
+pub struct Mind<K, V, A> {
+    /// The memories, to read and write.
+    pub memories: Memories<K, V>,
+    activities: Vec<Activity<K, A>>,
+    core: Vec<A>,
+    default: A,
+    active: Vec<A>,
+    schedule: Option<Schedule<A>>,
+    last_schedule_update: i64,
+}
+
+impl<K: Ord + Copy, V, A: Copy + Eq> Mind<K, V, A> {
+    pub(crate) fn new(default: A) -> Self {
+        Self {
+            memories: Memories::default(),
+            activities: Vec::new(),
+            core: Vec::new(),
+            default,
+            active: Vec::new(),
+            schedule: None,
+            last_schedule_update: -9999,
+        }
+    }
+
+    pub(crate) fn declare(&mut self, id: A, requires: &[(K, MemoryStatus)], erase: &[K]) {
         let activity = Activity {
             id,
             requires: requires.to_vec(),
-            erase_when_stopped: erase_when_stopped.to_vec(),
+            erase_when_stopped: erase.to_vec(),
         };
         match self.activities.iter_mut().find(|other| other.id == id) {
             Some(old) => *old = activity,
             None => self.activities.push(activity),
-        }
-        for (priority, control) in behaviours {
-            control.register(&mut self.memories);
-            // After every behaviour of the same priority: lower numbers start first.
-            let at = self.behaviours.partition_point(|b| b.priority <= priority);
-            self.behaviours
-                .insert(at, super::engine::Slot::new(priority, id, control));
         }
     }
 
@@ -103,11 +113,6 @@ impl<K: Ord + Copy, V, A: Copy + Eq, C: ?Sized> Brain<K, V, A, C> {
         if !self.is_active(wanted) {
             self.set_active_activity_if_possible(wanted);
         }
-    }
-
-    /// The memories, to read and write.
-    pub fn memories_mut(&mut self) -> &mut Memories<K, V> {
-        &mut self.memories
     }
 
     fn requirements_met(&self, id: A) -> bool {

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.ai.behavior.GateBehavior;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
+import net.minecraft.world.entity.schedule.Activity;
 
 /** The activities of one case of {@link BrainCases}, with their behaviours and gates. */
 @SuppressWarnings({"unchecked", "rawtypes"})
@@ -25,6 +26,9 @@ final class BrainBehaviours {
     private static final class Scripted extends Behavior<LivingEntity> {
         private final BrainCases cases;
         private final String name;
+
+        /** The activity it asks for when it starts, or null. */
+        private Activity wanted;
 
         Scripted(BrainCases cases, String name, Map<MemoryModuleType<?>, MemoryStatus> requires, int ticks) {
             super(requires, ticks, ticks);
@@ -40,6 +44,9 @@ final class BrainBehaviours {
         @Override
         protected void start(ServerLevel level, LivingEntity body, long time) {
             cases.log.add("start " + name);
+            if (wanted != null) {
+                body.getBrain().setActiveActivityIfPossible(wanted);
+            }
         }
 
         @Override
@@ -82,7 +89,11 @@ final class BrainBehaviours {
     private static BehaviorControl<LivingEntity> control(BrainCases cases, JsonObject spec) {
         if (!spec.has("gate")) {
             int ticks = spec.has("ticks") ? spec.get("ticks").getAsInt() : 60;
-            return new Scripted(cases, spec.get("name").getAsString(), requires(cases, spec), ticks);
+            Scripted one = new Scripted(cases, spec.get("name").getAsString(), requires(cases, spec), ticks);
+            if (spec.has("switch")) {
+                one.wanted = BrainCases.activity(spec.get("switch"));
+            }
+            return one;
         }
         JsonObject gate = spec.getAsJsonObject("gate");
         List<Pair<? extends BehaviorControl<? super LivingEntity>, Integer>> children = new ArrayList<>();

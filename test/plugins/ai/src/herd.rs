@@ -3,7 +3,7 @@
 
 use alloc::vec::Vec;
 
-use orewyn_shared::ai::brain::{Behaviour, Brain, Control, Memories, MemoryStatus, Sensor};
+use orewyn_shared::ai::brain::{Behaviour, Brain, Control, Memories, MemoryStatus, Mind, Sensor};
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, GoalSelector, is_full_tick};
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -76,14 +76,14 @@ impl Sensor<usize, (), Sight> for Eyes {
 
 struct Act(&'static [(usize, MemoryStatus)]);
 
-impl Behaviour<usize, (), Sight> for Act {
+impl Behaviour<usize, (), u8, Sight> for Act {
     fn requires(&self) -> &[(usize, MemoryStatus)] {
         self.0
     }
-    fn can_continue(&mut self, sight: &mut Sight, _: &Memories<usize, ()>) -> bool {
+    fn can_continue(&mut self, sight: &mut Sight, _: &Mind<usize, (), u8>) -> bool {
         sight.mood().is_multiple_of(2)
     }
-    fn tick(&mut self, sight: &mut Sight, _: &mut Memories<usize, ()>) {
+    fn tick(&mut self, sight: &mut Sight, _: &mut Mind<usize, (), u8>) {
         sight.done += 1;
     }
 }
@@ -92,12 +92,12 @@ const CORE: u8 = 0;
 const IDLE: u8 = 1;
 const FIGHT: u8 = 2;
 
-type Mind = Brain<usize, (), u8, Sight>;
+type Mob = Brain<usize, (), u8, Sight>;
 
-fn brain(random: &mut TickRandom) -> Mind {
+fn brain(random: &mut TickRandom) -> Mob {
     let mut brain = Brain::new(IDLE);
     brain.set_core_activities(&[CORE]);
-    brain.memories_mut().register(HOME);
+    brain.memories.register(HOME);
     brain.add_sensor(Eyes, random);
     let act = |requires| Control::new(Act(requires));
     brain.add_activity(CORE, &[], &[], [(0, act(&[])), (0, act(&[]))]);
@@ -114,7 +114,7 @@ pub enum Herd {
     /// Mobs that run goal selectors.
     Goals(Vec<GoalSelector<Sight>>),
     /// Mobs that run brains.
-    Brains(Vec<(Mind, TickRandom)>),
+    Brains(Vec<(Mob, TickRandom)>),
 }
 
 impl Herd {

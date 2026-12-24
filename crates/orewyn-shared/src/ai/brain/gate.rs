@@ -23,16 +23,19 @@ pub enum Policy {
     TryAll,
 }
 
+/// The most a behaviour may weigh, so that the weights of a gate add up.
+const MAX_WEIGHT: u32 = 1 << 16;
+
 /// Behaviours under one start condition. The gate runs while one of them runs.
-pub struct Gate<K, V, C: ?Sized> {
+pub struct Gate<K, V, A, C: ?Sized> {
     requires: Vec<(K, MemoryStatus)>,
     erase_on_exit: Vec<K>,
     order: Order,
     policy: Policy,
-    children: Vec<(u32, Control<K, V, C>)>,
+    children: Vec<(u32, Control<K, V, A, C>)>,
 }
 
-impl<K: Ord + Copy, V, C: ?Sized> Gate<K, V, C> {
+impl<K: Ord + Copy, V, A: Copy + Eq, C: ?Sized> Gate<K, V, A, C> {
     /// A gate with no behaviour and no condition.
     #[must_use]
     pub fn new(order: Order, policy: Policy) -> Self {
@@ -59,10 +62,11 @@ impl<K: Ord + Copy, V, C: ?Sized> Gate<K, V, C> {
         self
     }
 
-    /// Adds a behaviour. The weight matters for [`Order::Shuffled`]; 0 counts as 1.
+    /// Adds a behaviour. The weight matters for [`Order::Shuffled`]; it counts as 1 to 65,536.
     #[must_use]
-    pub fn with(mut self, weight: u32, control: impl Into<Control<K, V, C>>) -> Self {
-        self.children.push((weight.max(1), control.into()));
+    pub fn with(mut self, weight: u32, control: impl Into<Control<K, V, A, C>>) -> Self {
+        self.children
+            .push((weight.clamp(1, MAX_WEIGHT), control.into()));
         self
     }
 
@@ -75,8 +79,8 @@ impl<K: Ord + Copy, V, C: ?Sized> Gate<K, V, C> {
         }
     }
 
-    pub(crate) fn try_start(&mut self, pass: &mut Pass<'_, K, V, C>) -> bool {
-        if !pass.memories.meets(&self.requires) {
+    pub(crate) fn try_start(&mut self, pass: &mut Pass<'_, K, V, A, C>) -> bool {
+        if !pass.mind.memories.meets(&self.requires) {
             return false;
         }
         if self.order == Order::Shuffled {
@@ -91,7 +95,7 @@ impl<K: Ord + Copy, V, C: ?Sized> Gate<K, V, C> {
     }
 
     /// Ticks the running behaviours; answers whether one still runs.
-    pub(crate) fn tick(&mut self, pass: &mut Pass<'_, K, V, C>) -> bool {
+    pub(crate) fn tick(&mut self, pass: &mut Pass<'_, K, V, A, C>) -> bool {
         for (_, child) in &mut self.children {
             if child.is_running() {
                 child.tick_or_stop(pass);
@@ -100,22 +104,23 @@ impl<K: Ord + Copy, V, C: ?Sized> Gate<K, V, C> {
         self.children.iter().any(|(_, child)| child.is_running())
     }
 
-    pub(crate) fn stop(&mut self, pass: &mut Pass<'_, K, V, C>) {
+    pub(crate) fn stop(&mut self, pass: &mut Pass<'_, K, V, A, C>) {
         for (_, child) in &mut self.children {
             if child.is_running() {
                 child.stop(pass);
             }
         }
         for key in &self.erase_on_exit {
-            pass.memories.erase(*key);
+            pass.mind.memories.erase(*key);
         }
     }
 
     /// Draws the next behaviour with a chance of its weight among those left. This gives the
     /// same odds as vanilla's sort by `-random^(1/weight)`, with no floating point.
-    fn shuffle(&mut self, pass: &mut Pass<'_, K, V, C>) {
+    fn shuffle(&mut self, pass: &mut Pass<'_, K, V, A, C>) {
         for at in 0..self.children.len() {
-            let total: u32 = self.children[at..].iter().map(|(weight, _)| weight).sum();
+            let left = self.children[at..].iter().map(|(weight, _)| *weight);
+            let total = left.fold(0, u32::saturating_add);
             let mut ticket = pass.random.below(total);
             let mut pick = at;
             while ticket >= self.children[pick].0 {

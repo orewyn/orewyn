@@ -1636,6 +1636,100 @@
    ]
   },
   {
+   "name": "a behaviour switches the activity as it starts",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "is_panicking",
+    "home"
+   ],
+   "sensors": [],
+   "activities": [
+    {
+     "name": "core",
+     "behaviours": [
+      {
+       "name": "alarm",
+       "priority": 0,
+       "requires": {
+        "is_panicking": "present"
+       },
+       "switch": "panic",
+       "ticks": 1
+      },
+      {
+       "name": "after",
+       "priority": 3
+      }
+     ]
+    },
+    {
+     "name": "idle",
+     "erase": [
+      "home"
+     ],
+     "behaviours": [
+      {
+       "name": "stroll",
+       "priority": 2
+      }
+     ]
+    },
+    {
+     "name": "panic",
+     "requires": {
+      "is_panicking": "present"
+     },
+     "behaviours": [
+      {
+       "name": "run",
+       "priority": 1
+      },
+      {
+       "name": "hide",
+       "priority": 5
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "keep": [
+      "stroll"
+     ],
+     "set": {
+      "home": null
+     }
+    },
+    {
+     "keep": [
+      "stroll",
+      "run"
+     ],
+     "set": {
+      "is_panicking": null
+     }
+    },
+    {
+     "keep": [
+      "run",
+      "hide"
+     ]
+    },
+    {
+     "erase": [
+      "is_panicking"
+     ],
+     "first_valid": [
+      "panic",
+      "idle"
+     ]
+    }
+   ]
+  },
+  {
    "name": "a villager follows its schedule",
    "core": [
     "core"
