@@ -26,6 +26,7 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "lever" => Kind::Lever,
         "hopper" => Kind::Hopper,
         "dispenser" | "dropper" => Kind::Dispenser,
+        "crafter" => Kind::Crafter,
         "tnt" => Kind::Tnt,
         "piston" => Kind::Piston { sticky: false },
         "sticky_piston" => Kind::Piston { sticky: true },

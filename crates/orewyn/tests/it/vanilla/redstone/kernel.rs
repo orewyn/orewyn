@@ -110,6 +110,12 @@ impl Rig for Kernel<'_> {
         self.sim.tick();
     }
 
+    fn disable(&mut self, at: BlockPos, slots: &Value) {
+        let slots = slots.as_array().unwrap().iter();
+        let mask = slots.fold(0, |mask, s| mask | 1 << s.as_u64().unwrap());
+        self.sim.disable(array(at), mask);
+    }
+
     fn fill(&mut self, at: BlockPos, items: &Value) {
         let items = items
             .as_array()

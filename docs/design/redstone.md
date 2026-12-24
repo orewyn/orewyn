@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
@@ -29,6 +29,15 @@ with bone meal, asking the block providers (`BlockProvider::dispense`); it throw
 item. The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680),
 and a test lists them. Players hear and see vanilla's level events. Cases:
 `tests/vanilla/transfer`.
+
+## The crafter
+
+A signal at the block itself, not above it, makes a crafter craft 4 ticks later. It makes what its
+nine slots hold, with the recipes of the crafting table, and takes one of each. The result and what
+stays, such as buckets, go into the container that it faces, one item at a time, and what does not
+fit is thrown out. It shows the craft for 6 ticks. Its comparator signal is the number of slots that
+are filled or disabled. A hopper fills the enabled slots evenly. Its screen shows the switches, the
+signal and the result. Cases: `tests/vanilla/transfer`.
 
 ## Entities
 

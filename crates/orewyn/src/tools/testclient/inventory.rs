@@ -2,7 +2,7 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{
-    ContainerButtonClick, ContainerClick, ContainerClose,
+    ContainerButtonClick, ContainerClick, ContainerClose, ContainerSlotStateChanged,
 };
 use crate::protocol::generated::types::{
     ContainerInput, DataComponent, EntityDataValue, ItemStack,
@@ -177,6 +177,25 @@ impl TestClient {
         self.send_packet(&ContainerButtonClick {
             container: VarInt(window),
             button: VarInt(button),
+        })
+        .await
+    }
+
+    /// Switches a slot of a crafter on or off.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn set_slot_state(
+        &mut self,
+        window: i32,
+        slot: i32,
+        enabled: bool,
+    ) -> Result<(), ClientError> {
+        self.send_packet(&ContainerSlotStateChanged {
+            slot: VarInt(slot),
+            container: VarInt(window),
+            enabled,
         })
         .await
     }

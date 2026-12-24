@@ -114,6 +114,15 @@ pub enum ClientAction {
         /// Which button.
         button: i32,
     },
+    /// A slot of a crafter's screen was switched on or off. Not an event.
+    ContainerSlotState {
+        /// The window.
+        window: i32,
+        /// Which of the nine slots.
+        slot: i32,
+        /// Whether it takes items again.
+        enabled: bool,
+    },
     /// The client closed an inventory screen. Not an event.
     ContainerClosed(i32),
     /// The off hand key with no screen open. Not an event.
@@ -188,6 +197,7 @@ impl ClientAction {
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
+            | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)
             | Self::SwapHands

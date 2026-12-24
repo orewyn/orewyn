@@ -32,6 +32,24 @@ pub struct Stance {
     /// Shows flames.
     #[serde(default)]
     pub burning: bool,
+    /// What status effects show on it.
+    #[serde(default)]
+    pub effects: EffectLook,
+}
+
+/// What others see of the status effects of an entity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct EffectLook {
+    /// The effects that show particles, as [`crate::model::Effect::bit`]s.
+    pub particles: u64,
+    /// Those of them that are ambient, whose particles are fainter.
+    pub faint: u64,
+    /// Every active effect is ambient.
+    pub ambient: bool,
+    /// Invisibility.
+    pub invisible: bool,
+    /// Glowing.
+    pub glowing: bool,
 }
 
 impl Stance {
@@ -42,6 +60,8 @@ impl Stance {
             | i8::from(self.sneaking) << 1
             | i8::from(self.sprinting) << 3
             | i8::from(self.swimming) << 4
+            | i8::from(self.effects.invisible) << 5
+            | i8::from(self.effects.glowing) << 6
             | if self.gliding { i8::MIN } else { 0 };
         let pose = if self.gliding {
             Pose::FallFlying
@@ -55,6 +75,14 @@ impl Stance {
         vec![
             (0, MetadataValue::Byte(flags)),
             (6, MetadataValue::Pose(pose)),
+            (
+                10,
+                MetadataValue::EffectParticles {
+                    shown: self.effects.particles,
+                    faint: self.effects.faint,
+                },
+            ),
+            (11, MetadataValue::Bool(self.effects.ambient)),
         ]
     }
 

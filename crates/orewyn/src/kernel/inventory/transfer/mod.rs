@@ -1,10 +1,11 @@
-//! The one way that items move between containers without a player: hoppers now, and droppers
-//! and the crafter later
+//! The one way that items move between containers without a player: hoppers, droppers,
+//! dispensers and the crafter
 //! ([ADR i0612](../../../../../../docs/adr/i0612-one-item-transfer-module.md)).
 //!
 //! It reaches the world through [`Store`], so a running instance and the simulation that the
 //! recorded cases run on move items with the same code.
 
+mod craft;
 mod dispense;
 mod holder;
 mod hopper;
@@ -21,7 +22,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 pub(crate) use hopper::Hoppers;
-pub(crate) use sim::{contents, fill, tick as tick_simulated};
+pub(crate) use sim::{contents, disable, fill, tick as tick_simulated};
 
 /// Keeps the random source of a dispensed item apart from those of ticks.
 const USE: u64 = 0xD15F;
@@ -56,6 +57,9 @@ pub(crate) trait Store {
 
     /// Throws a stack out of the front of the dispenser at `pos`.
     fn throw(&mut self, _pos: Pos, _facing: Side, _stack: ItemStack) {}
+
+    /// Sets the state of a block without telling its neighbours.
+    fn set_state(&mut self, pos: Pos, state: u32);
 
     /// Lets players hear and see what happens at `pos`.
     fn effect(&mut self, _pos: Pos, _effect: Effect) {}

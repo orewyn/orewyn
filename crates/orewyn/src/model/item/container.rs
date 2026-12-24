@@ -37,6 +37,8 @@ pub struct ContainerData {
     pub recipes_used: BTreeMap<String, u32>,
     /// The places of a campfire; all zero for other containers.
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
+    /// The disabled slots of a crafter, one bit for each; zero for other containers.
+    pub disabled: u16,
 }
 
 /// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].
@@ -145,6 +147,10 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         stack: &ItemStack,
         levels: &[(String, i32)],
     ) -> Option<ItemStack>;
+
+    /// The enchantments of an item with these components, by ID with their levels.
+    /// What an enchanted book stores is not among them.
+    fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)>;
 
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;

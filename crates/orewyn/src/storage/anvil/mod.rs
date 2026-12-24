@@ -12,6 +12,7 @@ mod container;
 mod convert;
 pub mod coverage;
 pub mod crafting;
+mod effects;
 pub mod entity;
 mod error;
 mod experience;

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 
-use super::{Hit, Shot, Struck};
+use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Entity;
@@ -13,6 +13,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
 use crate::model::statistics::StatType;
+use crate::model::tickets::TicketKind;
 
 /// The width and height of a player, standing and sneaking.
 const PLAYER: f64 = 0.6;
@@ -51,6 +52,26 @@ impl State {
             .collect();
         for id in flying {
             self.step_shot(id);
+        }
+        self.keep_pearls();
+    }
+
+    /// Renews the ticket of the chunk of each ender pearl in the air, as vanilla does, so that
+    /// it flies on with no player near. One whose chunk is still loading keeps its ticket too.
+    fn keep_pearls(&mut self) {
+        let pearls: Vec<(String, [f64; 3])> = self
+            .entities
+            .all
+            .values()
+            .filter(|e| {
+                e.shot
+                    .as_ref()
+                    .is_some_and(|s| s.kind == Thrown::EnderPearl)
+            })
+            .map(|e| (e.world.clone(), e.position))
+            .collect();
+        for (world, position) in pearls {
+            self.keep_at(&world, TicketKind::EnderPearl, position);
         }
     }
 

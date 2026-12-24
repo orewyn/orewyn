@@ -67,6 +67,7 @@ pub(crate) enum Kind {
     DetectorRail,
     /// A dispenser or a dropper.
     Dispenser,
+    Crafter,
 }
 
 impl Kind {
@@ -178,8 +179,10 @@ pub(crate) struct Info {
     pub powered: bool,
     /// A hopper that no signal holds.
     pub enabled: bool,
-    /// A dispenser that has seen its signal.
+    /// A dispenser or crafter that has seen its signal.
     pub triggered: bool,
+    /// A crafter that shows a craft.
+    pub crafting: bool,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,
