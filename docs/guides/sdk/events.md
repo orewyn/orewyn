@@ -477,8 +477,38 @@ The instance does the rest for each command:
 | `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
 | `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
 | `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
+| `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
+| `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
+| `<x:item>` (an item ID, without components) | `&str` or `String`, with its namespace |
+| `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
+| `<x:world>` (a world ID) | `&str` or `String` |
+| `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
+| `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
 
-A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
+A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found", and other wrong values with vanilla's words; the method is not called. An `Entity` is what the entity was when the command ran: UUID, type, position and, for a player, its handle.
+
+**Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::command("back [spot:position]")]
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+        text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
+    }
+```
+
+**Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::suggests("home <name:word>", "name")]
+    fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        // A real plugin lists the homes of `at.player`.
+        Vec::from([String::from("base")])
+    }
+```
+
+`at.line` is the line so far, so the words can depend on the arguments before.
 
 **The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
 

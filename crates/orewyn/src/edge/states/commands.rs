@@ -3,7 +3,7 @@
 use crate::model::command::{ArgKind, Node, NodeKind, Redirect, Suggestions};
 use crate::protocol::generated::play::clientbound::{CommandSuggestions, Commands};
 use crate::protocol::generated::types::{
-    ArgumentParser, CommandArgument, CommandNode, EntityArgumentOptions, IntBounds,
+    ArgumentParser, CommandArgument, CommandNode, DoubleBounds, EntityArgumentOptions, IntBounds,
     SuggestionEntry, SuggestionProvider,
 };
 use crate::protocol::{BoundedString, Identifier, PrefixedVec, VarInt, marker};
@@ -56,6 +56,25 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
         ArgKind::Structure => plain(tagged("worldgen/structure")),
         ArgKind::Biome => plain(tagged("worldgen/biome")),
         ArgKind::Poi => plain(tagged("point_of_interest_type")),
+        ArgKind::Decimal { min, max } => plain(ArgumentParser::Double {
+            bounds: DoubleBounds {
+                min: (*min > f64::MIN).then_some(*min),
+                max: (*max < f64::MAX).then_some(*max),
+            },
+        }),
+        ArgKind::Duration => plain(ArgumentParser::Time {
+            bounds: IntBounds {
+                min: Some(0),
+                max: None,
+            },
+        }),
+        ArgKind::Item => plain(ArgumentParser::ItemStack),
+        // The client knows the dimensions, not the worlds that plugins make.
+        ArgKind::World => (
+            ArgumentParser::Dimension,
+            Some(SuggestionProvider::AskServer),
+        ),
+        ArgKind::OfflinePlayer => plain(ArgumentParser::GameProfile),
         ArgKind::Choice(c) => {
             let values = c.iter().map(|v| BoundedString::truncated(v)).collect();
             let provider = PrefixedVec::new(values)
@@ -83,8 +102,11 @@ impl Numbered {
         let index = VarInt(i32::try_from(at).map_err(|e| setup(&e))?);
         let (literal, argument, suggestions) = match &node.kind {
             NodeKind::Literal(l) => (Some(BoundedString::truncated(l)), None, None),
-            NodeKind::Arg { name, kind } => {
-                let (parser, suggestions) = parser(kind);
+            NodeKind::Arg { name, kind, asks } => {
+                let (parser, mut suggestions) = parser(kind);
+                if *asks {
+                    suggestions = Some(SuggestionProvider::AskServer);
+                }
                 let argument = CommandArgument {
                     name: BoundedString::truncated(name),
                     parser,

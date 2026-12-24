@@ -2,26 +2,90 @@
 //! value of each argument, with players and positions resolved, so that no
 //! plugin parses a line.
 
-use crate::model::command::{ArgKind, CommandSpec, Invocation, Part};
+use crate::model::command::{ArgKind, CommandSpec, Invocation, Part, ticks};
 
 use super::Source;
-use crate::kernel::events::wire::{CommandCall, CommandValue};
+use super::block_arg;
+use super::lookup::Away;
+use crate::kernel::events::wire::{CommandCall, CommandEntity, CommandProfile, CommandValue};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
-    /// The declaration of a plugin that wrote the syntax that matched.
-    fn pattern_of(&self, spec: &CommandSpec, i: &Invocation) -> Option<String> {
+    /// The declaration of a plugin that wrote the syntax that matched, and how many of
+    /// its optional arguments the syntax leaves out.
+    pub(super) fn pattern_of(&self, spec: &CommandSpec, i: &Invocation) -> Option<(String, usize)> {
         let matched = spec.syntaxes.get(i.syntax)?;
         self.manifests()
             .find_map(|m| m.commands.get(&spec.name))?
             .syntaxes
             .iter()
             .find(|s| s.syntax == *matched)
-            .map(|s| s.pattern.clone())
+            .map(|s| (s.pattern.clone(), s.omitted))
     }
 
-    fn value(&self, by: &Source, kind: &ArgKind, text: &str) -> Result<CommandValue, String> {
+    /// The entities that a word means.
+    fn command_entities(
+        &self,
+        by: &Source,
+        kind: &ArgKind,
+        word: &str,
+    ) -> Result<CommandValue, String> {
+        let found = self.find(by, kind, word)?;
+        let entity = |id: EntityId| {
+            let position = self.feet_of(id)?;
+            if let Some(uuid) = self.player_id(id) {
+                return Some(CommandEntity {
+                    uuid: uuid.to_string(),
+                    kind: "minecraft:player".to_owned(),
+                    position,
+                    player: Some(self.handles.ensure(id)),
+                });
+            }
+            let e = self.entities.all.get(&id)?;
+            Some(CommandEntity {
+                uuid: e.uuid.to_string(),
+                kind: format!("minecraft:{}", e.kind.info()?.name),
+                position,
+                player: None,
+            })
+        };
+        let found: Vec<_> = found.into_iter().filter_map(entity).collect();
+        if found.is_empty() {
+            return Err("No entity was found".to_owned());
+        }
+        Ok(CommandValue::Entities(found))
+    }
+
+    /// The player that a word names, online or not. An empty error says nothing: the
+    /// line waits for the name and runs again.
+    fn command_profile(&mut self, word: &str) -> Result<CommandValue, String> {
+        let online = self
+            .players
+            .values()
+            .copied()
+            .find(|p| self.player_name(*p).eq_ignore_ascii_case(word));
+        let profile = if let Some(p) = online {
+            CommandProfile {
+                uuid: self.player_id(p).unwrap_or_default().to_string(),
+                name: self.player_name(p),
+                player: Some(self.handles.ensure(p)),
+            }
+        } else {
+            match self.away(word) {
+                Away::Known(uuid, name) => CommandProfile {
+                    uuid: uuid.to_string(),
+                    name,
+                    player: None,
+                },
+                Away::Asked => return Err(String::new()),
+                Away::Refused(why) => return Err(why),
+            }
+        };
+        Ok(CommandValue::Profile(profile))
+    }
+
+    fn value(&mut self, by: &Source, kind: &ArgKind, text: &str) -> Result<CommandValue, String> {
         let not = |what: &str| format!("Not {what}: {text}");
         Ok(match kind {
             ArgKind::Int { .. } => {
@@ -41,14 +105,37 @@ impl State {
                 let handle = |p: EntityId| self.handles.ensure(p);
                 CommandValue::Players(found.into_iter().map(handle).collect())
             }
-            // A plugin's syntax takes players only.
+            ArgKind::Decimal { .. } => {
+                CommandValue::Decimal(text.parse().map_err(|_| not("a number"))?)
+            }
+            ArgKind::Duration => CommandValue::Duration(ticks(text)?),
+            ArgKind::Entity | ArgKind::Entities => self.command_entities(by, kind, text)?,
+            ArgKind::OfflinePlayer => self.command_profile(text)?,
+            ArgKind::Item => {
+                let item = self.inventories.data.table.get(text);
+                let item = item.ok_or_else(|| format!("Unknown item '{text}'"))?;
+                CommandValue::Text(item.name.clone())
+            }
+            ArgKind::World => {
+                let id = text.strip_prefix("minecraft:").unwrap_or(text);
+                let found = self
+                    .worlds
+                    .list()
+                    .into_iter()
+                    .find(|w| w == text || w == id);
+                CommandValue::Text(found.ok_or_else(|| format!("Unknown dimension '{text}'"))?)
+            }
+            ArgKind::Block => {
+                let registry = self.worlds.block_registry();
+                let registry = registry.ok_or("This instance has no block registry")?;
+                block_arg::state(&registry, text)?;
+                CommandValue::Text(text.to_owned())
+            }
+            // A plugin's syntax takes no rotation.
             ArgKind::Word
-            | ArgKind::Entity
-            | ArgKind::Entities
             | ArgKind::Rotation
             | ArgKind::Text
             | ArgKind::Choice(_)
-            | ArgKind::Block
             | ArgKind::BlockPredicate
             | ArgKind::Structure
             | ArgKind::Biome
@@ -62,24 +149,21 @@ impl State {
     ///
     /// What the sender is told when an argument names nothing.
     pub(super) fn call_of(
-        &self,
+        &mut self,
         by: &Source,
         spec: &CommandSpec,
         i: &Invocation,
     ) -> Result<Option<CommandCall>, String> {
-        let Some(pattern) = self.pattern_of(spec, i) else {
+        let Some((pattern, omitted)) = self.pattern_of(spec, i) else {
             return Ok(None);
         };
-        let args = spec
-            .syntaxes
-            .get(i.syntax)
-            .into_iter()
-            .flatten()
-            .filter_map(|p| match p {
-                Part::Arg { name, kind } => Some(self.value(by, kind, i.arg(name))),
-                Part::Literal(_) => None,
-            })
-            .collect::<Result<_, _>>()?;
+        let mut args = Vec::new();
+        for part in spec.syntaxes.get(i.syntax).into_iter().flatten() {
+            if let Part::Arg { name, kind, .. } = part {
+                args.push(self.value(by, kind, i.arg(name))?);
+            }
+        }
+        args.extend(std::iter::repeat_n(CommandValue::Absent, omitted));
         Ok(Some(CommandCall { pattern, args }))
     }
 
@@ -88,8 +172,9 @@ impl State {
     pub(crate) fn command_call(&mut self, player: EntityId, line: &str) -> Option<CommandCall> {
         let source = self.source(Some(player));
         let found = self.parse_command(&source, line).ok()?;
-        self.call_of(&source, &found.spec, &found.invocation)
-            .ok()
-            .flatten()
+        let call = self.call_of(&source, &found.spec, &found.invocation);
+        // A name to look up is asked for when the line runs.
+        self.forget_wanted_name();
+        call.ok().flatten()
     }
 }

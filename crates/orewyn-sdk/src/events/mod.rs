@@ -57,7 +57,7 @@ pub use change::{
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, TeleportCause,
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
-pub use command::{COMMAND_FIELDS, PlayerCommand};
+pub use command::{COMMAND_FIELDS, PlayerCommand, PlayerCommandSuggest};
 pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };

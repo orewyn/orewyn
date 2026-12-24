@@ -129,6 +129,23 @@ impl Worlds {
         self.push(by, Op::ConsoleAnswer { console, text })
     }
 
+    /// Completes what a player types, with the words that a plugin has, one a line.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub fn suggest(&self, by: &Sender<'_>, ticket: u32, words: String) -> Result<(), String> {
+        let plugin = by.plugin.to_owned();
+        self.push(
+            by,
+            Op::Suggest {
+                plugin,
+                ticket,
+                words,
+            },
+        )
+    }
+
     /// The client row of a player entity.
     pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
         self.dir.read().ok()?.player_client.get(&entity).cloned()

@@ -1,10 +1,14 @@
-//! Commands that a plugin declares in code: typed arguments and the answer.
+//! Commands that a plugin declares in code: typed arguments, the answer and the
+//! completions that the plugin itself has.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+use orewyn::tools::testclient::protocol::Uuid;
+use orewyn::tools::testclient::{Seen, StubSessionService, TestClient};
+
 use crate::common;
 
-use common::clients::only;
+use common::clients::{SCOPES, only};
 use common::lists::{Lists, may, run};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
@@ -38,5 +42,127 @@ async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
     // A whole x or z is the middle of the block; written with a point, it stays.
     let at = format!("{:?}", run(&mut bob, "kit at 10 71 5.0 x").await);
     assert!(at.contains("at 10.5 71 5: x"), "{at}");
+    instance.shutdown().await;
+}
+
+/// What the client is offered for `line`.
+async fn completions(client: &mut TestClient, line: &str) -> Vec<String> {
+    client.complete(line).await.unwrap();
+    let found = seen(client, 800).await;
+    found
+        .into_iter()
+        .find_map(|s| match s {
+            Seen::Suggestions(_, _, words) => Some(words),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no completions for {line}"))
+}
+
+#[tokio::test]
+async fn a_plugin_completes_words_that_it_added_a_moment_ago() {
+    for scope in SCOPES {
+        let lists = Lists::new("suggest");
+        let toml = format!("{}{TWO_WORLDS}", lists.toml());
+        let dir = only("test:commands", scope);
+        let instance = plugins::start(&dir, &toml).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        seen(&mut ann, 400).await;
+        assert_eq!(
+            run(&mut ann, "base add north").await,
+            [message("added north")]
+        );
+        run(&mut ann, "base add south").await;
+        assert_eq!(
+            completions(&mut ann, "/base go ").await,
+            ["north", "south"],
+            "{scope}"
+        );
+        assert_eq!(
+            completions(&mut ann, "/base go s").await,
+            ["south"],
+            "{scope}"
+        );
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn each_kind_of_argument_is_read_as_vanilla_reads_it() {
+    let lists = Lists::new("values");
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    let dir = only("test:commands", "");
+    let instance = plugins::start(&dir, &toml).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    seen(&mut ann, 400).await;
+    for (line, answer) in [
+        ("measure 2.5 4.5s", "measured 2.5 for 4500ms"),
+        ("measure 0 2d", "measured 0 for 2400000ms"),
+        (
+            "name stone oak_stairs[facing=east] orewyn:lobby",
+            "named minecraft:stone oak_stairs[facing=east] orewyn:lobby",
+        ),
+        ("who @a Ann", "who [\"minecraft:player\"] Ann true"),
+        ("who Ann Zed", "who [\"minecraft:player\"] Zed false"),
+        ("maybe", "maybe None None"),
+        ("maybe 3", "maybe Some(3) None"),
+        ("maybe 3 x", "maybe Some(3) Some(\"x\")"),
+    ] {
+        assert_eq!(run(&mut ann, line).await, [message(answer)], "{line}");
+    }
+    // Vanilla's words, and the line up to the word that is wrong.
+    for (line, answer) in [
+        (
+            "measure 11 1s",
+            "Double must not be more than 10, found 11: measure <--[HERE]",
+        ),
+        ("measure 1 1h", "Invalid unit: measure 1 <--[HERE]"),
+        ("name dirtt stone orewyn:lobby", "Unknown item 'dirtt'"),
+        (
+            "name stone stonee orewyn:lobby",
+            "Unknown block type 'minecraft:stonee'",
+        ),
+        ("name stone stone nowhere", "Unknown dimension 'nowhere'"),
+        ("who @e[type=cow] Ann", "No entity was found"),
+    ] {
+        assert_eq!(run(&mut ann, line).await, [message(answer)], "{line}");
+    }
+    assert!(
+        completions(&mut ann, "/name stone stone ")
+            .await
+            .contains(&"orewyn:lobby".to_owned())
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_command_waits_for_the_profile_of_a_player_who_was_never_here() {
+    let stub = StubSessionService::start().await.unwrap();
+    stub.register("Zed", Uuid::from_u128(7));
+    let lists = Lists::new("profile");
+    let toml = format!(
+        "services-discovery-url = {:?}\nuser-cache-file = {:?}\n{}{TWO_WORLDS}",
+        stub.discovery_url(),
+        lists.path("usercache.json"),
+        lists.toml(),
+    );
+    let dir = only("test:commands", "");
+    let instance = plugins::start(&dir, &toml).await;
+    let mut ann = TestClient::connect(instance.local_addr()).await.unwrap();
+    ann.login("Ann", |name, server| {
+        stub.join(name, server, Uuid::from_u128(1));
+    })
+    .await
+    .unwrap();
+    ann.configure(None).await.unwrap();
+    ann.join().await.unwrap();
+    seen(&mut ann, 400).await;
+    assert_eq!(
+        run(&mut ann, "who Ann zed").await,
+        [message("who [\"minecraft:player\"] Zed false")]
+    );
+    assert_eq!(
+        run(&mut ann, "who Ann Nobody").await,
+        [message("That player does not exist")]
+    );
     instance.shutdown().await;
 }
