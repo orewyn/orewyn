@@ -39,6 +39,8 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 .map(|e| e.text.as_str().to_owned())
                 .collect(),
         ),
+        Clientbound::StoreCookie(c) => Seen::Cookie(c.key.to_string(), c.payload.to_vec()),
+        Clientbound::Transfer(t) => Seen::Transfer(t.host.as_str().to_owned(), t.port.0),
         Clientbound::CustomPayload(p) => {
             Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())
         }

@@ -147,6 +147,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
         Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
+        Seen::Cookie(key, data) => ("cookie", payload(&key, &data)),
+        Seen::Transfer(host, port) => ("transfer", format!("{host}:{port}")),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {

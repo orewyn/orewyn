@@ -104,6 +104,7 @@ mod plugins_regions_merge;
 mod plugins_regions_scope;
 mod plugins_server_list;
 mod plugins_status;
+mod plugins_travel;
 mod plugins_wasm_events;
 mod plugins_worlds;
 mod plugins_worlds_bus;

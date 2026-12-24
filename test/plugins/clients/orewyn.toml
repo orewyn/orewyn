@@ -407,3 +407,19 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [plugin.events."orewyn:player/portal"]
 decide = { to = ["set"] }
 react = true
+
+# Cookies and transfers. Instance scope only: a login has no world.
+[[plugin]]
+id = "test:traveller"
+version = "0.4.0"
+kind = "extension"
+roles = ["game"]
+cookies = ["test:ticket", "test:unset"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:npcs/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:players/read"]
+
+[plugin.events."orewyn:player/login"]
+decide = { cancel = ["cancel"], reason = ["set"] }
+
+[plugin.events."orewyn:world/player-entered"]

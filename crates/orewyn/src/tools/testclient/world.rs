@@ -23,11 +23,14 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
-    /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
-    /// before a coloured span and `*` around a bold one.
+    /// A system message, as [`crate::tools::testclient::markup`].
     Message(String),
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
+    /// A cookie to keep: name and bytes.
+    Cookie(String, Vec<u8>),
+    /// Go to the instance at this host and port.
+    Transfer(String, i32),
     /// The action bar, as markup.
     ActionBar(String),
     /// A title: the title and the subtitle, as markup, and the times in ticks.
@@ -41,8 +44,7 @@ pub enum Seen {
     },
     /// The instance disconnected the client.
     Disconnected(String),
-    /// A teleport outside a world change: a setback. The client does not
-    /// confirm it; call [`TestClient::confirm_teleport`].
+    /// A setback, which the client confirms with [`TestClient::confirm_teleport`].
     Teleport {
         /// The teleport ID.
         id: i32,

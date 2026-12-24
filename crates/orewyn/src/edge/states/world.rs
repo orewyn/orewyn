@@ -35,7 +35,7 @@ fn block(v: f64) -> i32 {
     v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32
 }
 
-fn identifier(id: &str) -> Result<Identifier, EdgeError> {
+pub(super) fn identifier(id: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(id).map_err(|e| setup(&e))
 }
 

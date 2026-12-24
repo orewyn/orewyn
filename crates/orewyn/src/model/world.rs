@@ -1,5 +1,6 @@
 //! Worlds and what the kernel tells the edge about a player.
 
+use crate::model::chunk_change::ChunkChange;
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
 
@@ -32,21 +33,6 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
-/// What changed in a chunk that the client has, to show it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ChunkChange {
-    /// The chunk as it is now, for a client that has not been sent it yet.
-    pub chunk: std::sync::Arc<orewyn_shared::world::Chunk>,
-    /// The new state of each changed block, in position order.
-    pub blocks: Vec<([i32; 3], u32)>,
-    /// The blocks whose block entity changed; `chunk` holds the new data.
-    pub entities: Vec<[i32; 3]>,
-    /// The light sections that changed, as bits: 0 is the section below the world.
-    pub sky_light: u64,
-    /// The same for block light.
-    pub block_light: u64,
-}
-
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
@@ -63,6 +49,8 @@ pub enum PlayerCommand {
         /// Ticks of day time for each tick, 0 when the clock is paused.
         rate: f32,
     },
+    /// Stores a cookie on the client, or sends it to another instance.
+    Travel(crate::model::Travel),
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),
     /// A custom payload for the client: a channel and at most 32767 bytes.

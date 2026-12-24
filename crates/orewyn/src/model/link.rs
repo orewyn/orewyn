@@ -4,11 +4,11 @@
 //! with its defaults. The kernel drains the queues once for each tick.
 
 mod console;
+mod cookies;
 mod events;
 
 pub use events::{LoginEvent, StatusEvent};
-
-use crate::model::command::Suggestions;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
+use crate::model::command::Suggestions;
 use crate::model::login::{LoginDecision, LoginRequest};
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::status::{StatusDecision, StatusRequest};
@@ -105,6 +106,7 @@ pub struct EdgeLink {
     pub(crate) login: SyncSender<LoginEvent>,
     actions: SyncSender<Acted>,
     status_wait: Duration,
+    cookies: cookies::Wanted,
 }
 
 /// The kernel's end of the channels.
@@ -114,6 +116,7 @@ pub struct EdgeEvents {
     status: Receiver<StatusEvent>,
     login: Receiver<LoginEvent>,
     actions: Receiver<Acted>,
+    cookies: cookies::Wanted,
 }
 
 /// Makes both ends. `status_wait` is how long the edge waits for decisions.
@@ -128,6 +131,7 @@ pub fn edge_channel(
     let (login_tx, login_rx) = sync_channel(status_capacity);
     let (actions_tx, actions_rx) =
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
+    let cookies = cookies::Wanted::default();
     (
         EdgeLink {
             presence: presence_tx,
@@ -135,12 +139,14 @@ pub fn edge_channel(
             login: login_tx,
             actions: actions_tx,
             status_wait,
+            cookies: Arc::clone(&cookies),
         },
         EdgeEvents {
             presence: presence_rx,
             status: status_rx,
             login: login_rx,
             actions: actions_rx,
+            cookies,
         },
     )
 }

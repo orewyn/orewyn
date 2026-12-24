@@ -8,6 +8,7 @@
 
 pub mod access;
 mod action;
+mod chunk_change;
 mod client;
 mod client_info;
 pub mod command;
@@ -38,9 +39,11 @@ mod status;
 mod text;
 pub mod time;
 mod tracking;
+mod travel;
 mod world;
 
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
+pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use effect::WorldEffect;
@@ -67,4 +70,5 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
-pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};
+pub use travel::{MAX_COOKIE, Travel};
+pub use world::{PlayerCommand, WorldInfo, WorldSet, marked_tick, tick_mark};

@@ -12,17 +12,19 @@ use crate::plugin::id::PluginId;
 
 mod check;
 mod commands;
+mod cookies;
 mod kinds;
 mod parts;
 mod subscription;
 
 pub(crate) use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
+pub use cookies::is_identifier;
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
 pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
-    Query, Scaling,
+    Query, Scaling, parse_version_loose,
 };
 pub use subscription::EventSub;
 use subscription::RawEvents;
@@ -83,6 +85,8 @@ struct Raw {
     named_permissions: BTreeMap<String, u8>,
     #[serde(default)]
     files: BTreeMap<String, String>,
+    #[serde(default)]
+    cookies: Vec<String>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -133,20 +137,8 @@ pub struct Manifest {
     /// The files that the instance writes into the plugin's folder when they
     /// are missing, by relative path (`[plugin.files]`).
     pub files: BTreeMap<String, String>,
-}
-
-/// Parses `1`, `1.4` or `1.4.0` as a version.
-///
-/// # Errors
-///
-/// Fails if the text is not a version.
-pub fn parse_version_loose(s: &str) -> Result<Version, semver::Error> {
-    let dots = s.matches('.').count();
-    match dots {
-        0 => Version::parse(&format!("{s}.0.0")),
-        1 => Version::parse(&format!("{s}.0")),
-        _ => Version::parse(s),
-    }
+    /// The cookies that the plugin reads from a client at its login.
+    pub cookies: Vec<String>,
 }
 
 impl Manifest {
@@ -159,6 +151,7 @@ impl Manifest {
         let raw: Raw = toml::from_str(text).map_err(|e| ManifestError::Toml(e.to_string()))?;
         let manifest = Self::from_raw(raw)?;
         check::run(&manifest)?;
+        cookies::check(&manifest)?;
         Ok(manifest)
     }
 
@@ -209,6 +202,7 @@ impl Manifest {
             commands: BTreeMap::new(),
             named_permissions: raw.named_permissions,
             files: raw.files,
+            cookies: raw.cookies,
             id,
             version,
             kind: raw.kind.checked(&plugin)?,

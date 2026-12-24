@@ -36,5 +36,6 @@ pub(crate) mod particles;
 pub(crate) mod play;
 pub(crate) mod status;
 mod time;
+mod travel;
 mod window;
 pub(crate) mod world;
