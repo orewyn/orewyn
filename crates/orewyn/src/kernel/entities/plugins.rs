@@ -98,6 +98,13 @@ impl State {
                 }
             }
             EntityChange::Remove => self.remove_entity(id),
+            EntityChange::Describe { kind, metadata } => {
+                // Another region may have put another type under the number.
+                let same = |e: &&mut Entity| e.kind.info().is_some_and(|k| k.name == kind);
+                if let Some(e) = self.entities.all.get_mut(&id).filter(same) {
+                    e.describe(metadata);
+                }
+            }
             EntityChange::Attach { component, data } => {
                 if let Err(e) = self.store.set(id, &component, &data) {
                     tracing::warn!(plugin = %key.plugin, "attach refused: {e}");

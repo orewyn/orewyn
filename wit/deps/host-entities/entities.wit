@@ -34,6 +34,14 @@ interface write {
   /// Puts the entity at `x y z yaw pitch`.
   teleport: func(target: world-handle, number: u32, pose: string) -> result<_, string>;
 
+  /// Changes how a display or interaction entity looks and how big it is,
+  /// or whether any entity glows. `data` is a binary NBT compound of the
+  /// values to set; the others keep what they have. Fails when a value does
+  /// not fit the type of the entity. The keys are those of the SDK's
+  /// `EntityData`: vanilla's entity data names, with `text` as the bytes of a
+  /// styled text, `item` as one packed item and `block_state` as a state ID.
+  describe: func(target: world-handle, number: u32, data: list<u8>) -> result<_, string>;
+
   /// Removes the entity. Does nothing when there is none.
   remove: func(target: world-handle, number: u32) -> result<_, string>;
 

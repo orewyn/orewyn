@@ -140,7 +140,7 @@ impl Sim {
             watched: Watched::default(),
             deferred: &mut deferred,
         }
-        .step(&self.active, 0);
+        .step(&self.active, &self.active, 0);
         Editor::new(&mut self.chunks, &mut self.changed).entities_inside();
         self.changed = Changed::default();
     }

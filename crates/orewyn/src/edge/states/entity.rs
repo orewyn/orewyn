@@ -5,7 +5,9 @@ use crate::protocol::generated::play::clientbound::{
     AddEntity, EntityPositionSync, MoveEntityPos, MoveEntityPosRot, MoveEntityRot, RotateHead,
     SetEntityData, SetEntityMotion,
 };
-use crate::protocol::generated::types::{EntityDataValue, Pose, PositionPath, Vec3d};
+use crate::protocol::generated::types::{
+    EntityDataValue, Pose, PositionPath, Quaternion, Vec3d, Vec3f,
+};
 use crate::protocol::{
     Angle, Delta, Encode, LpVec3, MoveDelta, Movement, Packet, Terminated, Uuid, VarInt, marker,
 };
@@ -14,6 +16,7 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::items::wire;
+use crate::edge::states::world::component;
 
 /// The entity data index of the visible skin parts of a player.
 const SKIN_PARTS: u8 = 16;
@@ -28,8 +31,8 @@ pub(super) fn object_id(id: u64) -> i32 {
     OBJECT_IDS | (i32::from_le_bytes([low[0], low[1], low[2], low[3]]) & (OBJECT_IDS - 1))
 }
 
-fn value(ctx: &EdgeContext, value: &MetadataValue) -> EntityDataValue {
-    match *value {
+fn value(ctx: &EdgeContext, value: &MetadataValue) -> Result<EntityDataValue, EdgeError> {
+    Ok(match *value {
         MetadataValue::Byte(value) => EntityDataValue::Byte { value },
         MetadataValue::Int(value) => EntityDataValue::Int {
             value: VarInt(value),
@@ -47,7 +50,19 @@ fn value(ctx: &EdgeContext, value: &MetadataValue) -> EntityDataValue {
                 ModelPose::Crouching => Pose::Crouching,
             },
         },
-    }
+        MetadataValue::Text(ref text) => EntityDataValue::Component {
+            value: component(text)?,
+        },
+        MetadataValue::BlockState(state) => EntityDataValue::BlockState {
+            value: VarInt(state),
+        },
+        MetadataValue::Vector([x, y, z]) => EntityDataValue::Vector3 {
+            value: Vec3f { x, y, z },
+        },
+        MetadataValue::Quaternion([x, y, z, w]) => EntityDataValue::Quaternion {
+            value: Quaternion { x, y, z, w },
+        },
+    })
 }
 
 pub(super) fn data(
@@ -55,7 +70,10 @@ pub(super) fn data(
     id: i32,
     entries: &[Metadata],
 ) -> Result<SetEntityData, EdgeError> {
-    let values = entries.iter().map(|(i, v)| (*i, value(ctx, v))).collect();
+    let values = entries
+        .iter()
+        .map(|(i, v)| Ok((*i, value(ctx, v)?)))
+        .collect::<Result<_, EdgeError>>()?;
     Ok(SetEntityData {
         id: VarInt(id),
         values: Terminated::new(values).ok_or_else(|| EdgeError::Setup("entity data".into()))?,

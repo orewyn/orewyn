@@ -2,6 +2,8 @@
 //! call and event did, while the first watches.
 #![no_std]
 
+mod displays;
+
 use orewyn::prelude::*;
 
 const AT: [f64; 3] = [2.5, 64.0, 0.5];
@@ -17,6 +19,8 @@ type Scene = (PlayerHandle, WorldHandle, u64);
 pub struct Stand {
     joined: u32,
     scene: Option<Scene>,
+    /// The third player, who sees the displays.
+    displays: Option<Scene>,
     seen_in_query: bool,
 }
 
@@ -83,11 +87,13 @@ impl Stand {
             return;
         }
         self.joined += 1;
-        if self.joined != 2 {
-            return;
-        }
-        if let Ok(world) = ctx.world(&event.world) {
-            self.start(ctx, event.player, world);
+        match (self.joined, ctx.world(&event.world)) {
+            (2, Ok(world)) => self.start(ctx, event.player, world),
+            (3, Ok(world)) => {
+                displays::show(ctx, event.player, world);
+                self.displays = Some((event.player, world, ctx.tick()));
+            }
+            _ => {}
         }
     }
 
@@ -103,6 +109,11 @@ impl Stand {
 
     #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
+        if let Some((player, world, at)) = self.displays
+            && ctx.tick().saturating_sub(at) == 10
+        {
+            displays::change(ctx, player, world);
+        }
         let Some((player, world, at)) = self.scene else {
             return;
         };
