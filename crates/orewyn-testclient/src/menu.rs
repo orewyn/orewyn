@@ -8,7 +8,7 @@ use orewyn_protocol::{PrefixedVec, VarInt};
 use crate::client::TestClient;
 use crate::error::ClientError;
 use crate::markup::markup;
-use crate::world::Seen;
+use crate::seen::Seen;
 
 /// The slots of the player's own inventory below a menu's slots.
 const PLAYER_SLOTS: usize = 36;

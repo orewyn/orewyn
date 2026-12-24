@@ -1,5 +1,5 @@
 //! The sounds that plugins play and stop
-//! ([ADR 0711](../../../../docs/adr/0711-plugin-sounds.md)).
+//! ([ADR 0712](../../../../docs/adr/0712-plugin-sounds.md)).
 
 use orewyn_model::{NamedSound, SoundCategory, SoundFrom};
 use orewyn_protocol::generated::play::clientbound::{Sound, SoundEntity, StopSound};

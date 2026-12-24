@@ -43,6 +43,10 @@ pub const INFO: ContractInfo = ContractInfo {
 };
 
 /// The contract `host:display/write`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the parameters of the WIT function"
+)]
 pub trait DisplayWrite: Send + Sync {
     /// `message`.
     ///

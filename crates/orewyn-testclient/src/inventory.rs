@@ -9,7 +9,7 @@ use orewyn_protocol::{PrefixedVec, VarInt};
 
 use crate::client::TestClient;
 use crate::error::ClientError;
-use crate::world::Seen;
+use crate::seen::Seen;
 
 /// The container IDs from here up are real containers; those below are plugin menus.
 pub const FIRST_CONTAINER: i32 = 101;

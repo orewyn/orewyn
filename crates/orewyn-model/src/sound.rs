@@ -1,5 +1,5 @@
 //! A sound that a plugin plays or stops
-//! ([ADR 0711](../../../docs/adr/0711-plugin-sounds.md)).
+//! ([ADR 0712](../../../docs/adr/0712-plugin-sounds.md)).
 
 use uuid::Uuid;
 
