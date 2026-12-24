@@ -7,6 +7,7 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod completion;
 mod console;
 mod dialog;
 mod difficulty;
@@ -25,9 +26,11 @@ mod lookup;
 mod moderation;
 mod players;
 mod pregenerate;
+mod profiler;
 mod recipes;
 mod selector;
 mod source;
+mod specs;
 mod switch;
 mod talk;
 mod transfer;
@@ -37,11 +40,9 @@ mod weather;
 mod world;
 mod worldborder;
 
-use std::collections::BTreeMap;
-
 use crate::model::command::{self, CommandSpec, Invocation};
-use crate::plugin::Manifest;
 
+pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
 pub use env::CommandEnv;
 pub(crate) use locate::Locating;
@@ -65,77 +66,6 @@ struct Parsed {
 pub(crate) type Run = fn(&mut State, &Source, &Invocation);
 
 impl State {
-    fn manifests(&self) -> impl Iterator<Item = &Manifest> {
-        self.slots
-            .iter()
-            .filter(|s| s.on)
-            .map(|s| &s.manifest)
-            .chain(self.world_plugins.iter().map(|w| &w.manifest))
-    }
-
-    /// The level that each named permission needs: what the config says, or
-    /// else the plugin's own default.
-    pub(crate) fn permission_levels(&self) -> BTreeMap<String, u8> {
-        let mut out: BTreeMap<String, u8> = self
-            .manifests()
-            .flat_map(|m| m.named_permissions.clone())
-            .collect();
-        for (name, level) in &self.commands.permissions {
-            if let Some(l) = out.get_mut(name) {
-                *l = *level;
-            }
-        }
-        out
-    }
-
-    /// The commands that plugins add: one spec for each syntax, with the
-    /// level that its sender needs now.
-    fn plugin_specs(&self) -> Vec<CommandSpec> {
-        let levels = self.permission_levels();
-        let mut out = Vec::new();
-        for m in self.manifests() {
-            for (name, c) in &m.commands {
-                for s in &c.syntaxes {
-                    let needed = s
-                        .permission
-                        .as_ref()
-                        .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
-                    out.push(CommandSpec {
-                        name: name.clone(),
-                        aliases: Vec::new(),
-                        level: needed,
-                        description: c.description.clone(),
-                        syntaxes: vec![s.syntax.clone()],
-                    });
-                }
-            }
-        }
-        out
-    }
-
-    /// The commands that a sender of a level may run, by name, each with the
-    /// syntaxes that the level allows.
-    pub(crate) fn specs(&self, level: u8) -> Vec<CommandSpec> {
-        let builtins = builtin::ALL
-            .iter()
-            .filter(|b| !self.commands.disabled.contains(b.name))
-            .map(builtin::Builtin::spec);
-        let mut out: Vec<CommandSpec> = builtins
-            .chain(self.plugin_commands.iter().cloned())
-            .filter(|s| s.level <= level)
-            .collect();
-        // Stable, so the syntaxes of a command keep their order.
-        out.sort_by(|a, b| a.name.cmp(&b.name));
-        out.dedup_by(|next, first| {
-            let same = next.name == first.name;
-            if same {
-                first.syntaxes.append(&mut next.syntaxes);
-            }
-            same
-        });
-        out
-    }
-
     /// The operator level of a player.
     pub(crate) fn level_of(&self, player: EntityId) -> u8 {
         let handle = self.handles.ensure(player);
@@ -173,7 +103,10 @@ impl State {
             .ok_or_else(|| format!("Unknown or incomplete command: {name}"))?;
         let invocation = command::matches(&spec, args).map_err(|m| {
             let head = args.get(..m.at).unwrap_or(args);
-            format!("Incorrect argument for command: {name} {head}<--[HERE]")
+            let why = m
+                .why
+                .unwrap_or_else(|| "Incorrect argument for command".to_owned());
+            format!("{why}: {name} {head}<--[HERE]")
         })?;
         Ok(Parsed { spec, invocation })
     }
@@ -206,7 +139,9 @@ impl State {
     /// Runs a command that is a line or the end of one.
     fn run_part(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let ran = self.try_command(source, line);
-        if let Err(why) = &ran {
+        if let Err(why) = ran.as_ref()
+            && !why.is_empty()
+        {
             self.reply(source, why);
         }
         ran

@@ -20,6 +20,11 @@ interface write {
   /// in the tick of the command; later answers reach the log only.
   answer-console: func(console: u32, text: list<u8>) -> result<_, string>;
 
+  /// Answers `orewyn:player/command-suggest`: `ticket` is the number that the event
+  /// carries and `words` the completions, one a line. The player sees the first 100 that
+  /// start with what is typed. An answer for another plugin's command, or a second one, is dropped.
+  suggest: func(ticket: u32, words: string) -> result<_, string>;
+
   /// Text above the hotbar.
   action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
 

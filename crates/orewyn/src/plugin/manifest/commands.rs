@@ -2,10 +2,13 @@
 //! `[named-permissions]` table of its manifest
 //! ([ADR 0280](../../../../docs/adr/0280-commands-are-declared-in-code.md)).
 
-use std::collections::BTreeMap;
-
-use crate::model::command::{Part, RESERVED, Syntax, parse_syntax};
+use crate::model::command::{ArgKind, Part, RESERVED, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;
+
+mod permissions;
+
+pub(super) use permissions::check_permissions;
+use permissions::permission;
 
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
@@ -13,6 +16,8 @@ use crate::plugin::manifest::Manifest;
 
 /// The event that a plugin with commands reacts to.
 const COMMAND_EVENT: &str = "orewyn:player/command";
+/// The event that a plugin which completes arguments reacts to.
+const SUGGEST_EVENT: &str = "orewyn:player/command-suggest";
 /// The greatest operator level.
 const MAX_LEVEL: u8 = 4;
 
@@ -24,6 +29,8 @@ pub struct CommandSyntax {
     pub pattern: String,
     /// What follows the name.
     pub syntax: Syntax,
+    /// How many optional arguments of the declaration this way leaves out.
+    pub omitted: usize,
     /// The named permission that the sender needs; `None` for everyone.
     pub permission: Option<String>,
     /// Whether standard input and RCON are refused.
@@ -53,6 +60,9 @@ pub(crate) struct CodeCommand {
     description: String,
     #[serde(default)]
     needs_player: bool,
+    /// The arguments that the plugin completes itself.
+    #[serde(default)]
+    suggests: Vec<String>,
 }
 
 fn invalid(id: &PluginId, reason: String) -> ManifestError {
@@ -60,37 +70,6 @@ fn invalid(id: &PluginId, reason: String) -> ManifestError {
         plugin: id.to_string(),
         reason,
     }
-}
-
-fn vendor(id: &PluginId) -> String {
-    let id = id.to_string();
-    id.split(':').next().unwrap_or_default().to_owned()
-}
-
-/// Checks the `[named-permissions]` table of one plugin.
-pub(super) fn check_permissions(
-    id: &PluginId,
-    levels: &BTreeMap<String, u8>,
-) -> Result<(), ManifestError> {
-    let vendor = vendor(id);
-    for (name, level) in levels {
-        if name
-            .split_once(':')
-            .is_none_or(|(v, p)| v != vendor || p.is_empty())
-        {
-            return Err(invalid(
-                id,
-                format!("the permission `{name}` must be `{vendor}:name`"),
-            ));
-        }
-        if *level > MAX_LEVEL {
-            return Err(invalid(
-                id,
-                format!("`{name}` needs level {level}; a level is 0 to 4"),
-            ));
-        }
-    }
-    Ok(())
 }
 
 /// The more specific of two syntaxes sorts first, so that `set <n:word>` wins
@@ -101,52 +80,93 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
         Part::Literal(_) => 0,
         Part::Arg { kind, .. } => match kind {
             K::Choice(_) => 1,
-            K::Int { .. } | K::Bool => 2,
+            K::Int { .. } | K::Decimal { .. } | K::Duration | K::Bool => 2,
             K::Position | K::BlockPos | K::Rotation => 3,
             K::Player | K::Players | K::Entity | K::Entities => 4,
-            K::Word | K::Block | K::BlockPredicate | K::Structure | K::Biome | K::Poi => 5,
+            K::Word
+            | K::Block
+            | K::BlockPredicate
+            | K::Structure
+            | K::Biome
+            | K::Poi
+            | K::Item
+            | K::World
+            | K::OfflinePlayer => 5,
             K::Text => 6,
         },
     };
     (s.syntax.iter().map(rank).collect(), &s.pattern)
 }
 
-/// The named permission of a command: the declared one, or one made from the
-/// words of the command when it names only a level.
-fn permission(
+/// Marks the arguments that the plugin completes; gives back one that there is not.
+fn mark_suggested<'a>(syntax: &mut Syntax, suggests: &'a [String]) -> Result<(), &'a str> {
+    for wanted in suggests {
+        let found = syntax.iter_mut().find_map(|p| match p {
+            Part::Arg { name, asks, .. } if name == wanted => Some(asks),
+            _ => None,
+        });
+        *found.ok_or(wanted.as_str())? = true;
+    }
+    Ok(())
+}
+
+/// What follows the name in a declaration, and how many of its parts must be typed.
+fn syntax_of(
+    manifest: &Manifest,
+    pattern: &str,
+    rest: &str,
+    suggests: &[String],
+) -> Result<(Syntax, usize), ManifestError> {
+    let fail = |why: String| invalid(&manifest.id, format!("command `{pattern}`{why}"));
+    let (mut syntax, required) = parse_optional(rest).map_err(|e| fail(format!(": {e}")))?;
+    let rotation = |p: &Part| {
+        matches!(
+            p,
+            Part::Arg {
+                kind: ArgKind::Rotation,
+                ..
+            }
+        )
+    };
+    if syntax.iter().any(rotation) {
+        return Err(fail(": a plugin takes no rotation".to_owned()));
+    }
+    mark_suggested(&mut syntax, suggests)
+        .map_err(|arg| fail(format!(" has no argument `{arg}` to complete")))?;
+    Ok((syntax, required))
+}
+
+/// Adds a way to write a command for each number of optional arguments that a sender may
+/// give; `whole` has all of them.
+fn add_ways(
     manifest: &mut Manifest,
-    command: &CodeCommand,
-    words: &[&str],
-) -> Result<Option<String>, ManifestError> {
-    let fail = |reason| invalid(&manifest.id, reason);
-    let syntax = &command.syntax;
-    if command.level > MAX_LEVEL {
-        return Err(fail(format!("`{syntax}`: a level is 0 to 4")));
+    name: &str,
+    description: &str,
+    whole: &CommandSyntax,
+    required: usize,
+) -> Result<(), ManifestError> {
+    let decl = manifest.commands.entry(name.to_owned()).or_default();
+    if decl.description.is_empty() {
+        description.clone_into(&mut decl.description);
     }
-    if let Some(name) = &command.permission {
-        if command.level > 0 {
-            return Err(fail(format!(
-                "`{syntax}`: give `level` or `permission`, not both"
-            )));
+    for length in required..=whole.syntax.len() {
+        let syntax = whole.syntax.get(..length).unwrap_or_default().to_vec();
+        if decl.syntaxes.iter().any(|s| s.syntax == syntax) {
+            let pattern = &whole.pattern;
+            return Err(invalid(
+                &manifest.id,
+                format!("the command `{pattern}` is declared twice"),
+            ));
         }
-        if !manifest.named_permissions.contains_key(name) {
-            return Err(fail(format!(
-                "`{syntax}` needs `{name}`, which `named-permissions` does not list"
-            )));
-        }
-        return Ok(Some(name.clone()));
+        decl.syntaxes.push(CommandSyntax {
+            omitted: whole.syntax.len() - length,
+            syntax,
+            ..whole.clone()
+        });
     }
-    if command.level == 0 {
-        return Ok(None);
-    }
-    let name = format!("{}:command.{}", vendor(&manifest.id), words.join("."));
-    let level = manifest
-        .named_permissions
-        .entry(name.clone())
-        .or_insert(command.level);
-    // Syntaxes that share their words share a permission, at the stricter level.
-    *level = (*level).max(command.level);
-    Ok(Some(name))
+    decl.syntaxes
+        .sort_by(|a, b| specificity(a).cmp(&specificity(b)));
+    Ok(())
 }
 
 /// Adds one command of the code to its manifest.
@@ -164,25 +184,7 @@ pub(crate) fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<
             format!("`{name}` cannot be the name of a command"),
         ));
     }
-    let syntax = parse_syntax(rest)
-        .map_err(|e| invalid(&manifest.id, format!("command `{pattern}`: {e}")))?;
-    let entities = |p: &Part| {
-        use crate::model::command::ArgKind as K;
-        matches!(
-            p,
-            Part::Arg {
-                kind: K::Entity | K::Entities | K::Rotation,
-                ..
-            }
-        )
-    };
-    if syntax.iter().any(entities) {
-        // Issue 526 gives plugins these, with the values they arrive as.
-        return Err(invalid(
-            &manifest.id,
-            format!("command `{pattern}`: a plugin takes no entity or rotation yet"),
-        ));
-    }
+    let (syntax, required) = syntax_of(manifest, &pattern, rest, &command.suggests)?;
     let args: Vec<&String> = syntax
         .iter()
         .filter_map(|p| match p {
@@ -207,24 +209,18 @@ pub(crate) fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<
         }))
         .collect();
     let permission = permission(manifest, command, &words)?;
-    let decl = manifest.commands.entry(name.to_owned()).or_default();
-    if decl.description.is_empty() {
-        decl.description.clone_from(&command.description);
-    }
-    if decl.syntaxes.iter().any(|s| s.syntax == syntax) {
-        return Err(invalid(
-            &manifest.id,
-            format!("the command `{pattern}` is declared twice"),
-        ));
-    }
-    decl.syntaxes.push(CommandSyntax {
+    let way = CommandSyntax {
         pattern: pattern.clone(),
         syntax,
+        omitted: 0,
         permission,
         needs_player: command.needs_player,
-    });
-    decl.syntaxes
-        .sort_by(|a, b| specificity(a).cmp(&specificity(b)));
+    };
+    add_ways(manifest, name, &command.description, &way, required)?;
+    if !command.suggests.is_empty() {
+        let events = &mut manifest.events;
+        events.entry(SUGGEST_EVENT.to_owned()).or_default().react = true;
+    }
     manifest
         .events
         .entry(COMMAND_EVENT.to_owned())

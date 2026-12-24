@@ -71,21 +71,30 @@ pub(crate) async fn cluster_with(
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
         games.push(game);
     }
-    let proxy = Proxy::start(
-        &Config::from_toml(&format!(
-            "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{proxy_extra}mode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
-             [cluster.games]\n{addresses}"
-        ))
-        .unwrap(),
-    )
-    .await
-    .unwrap();
+    let proxy = start_proxy(dir, "proxy-1", &addresses, proxy_extra).await;
     let mut linked = proxy.linked();
     tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == games.len()))
         .await
         .unwrap()
         .unwrap();
     (games, proxy)
+}
+
+/// A proxy whose certificate is in `dir`, with `games` as the lines of
+/// `cluster.games`.
+pub(crate) async fn start_proxy(
+    dir: &std::path::Path,
+    name: &str,
+    games: &str,
+    extra: &str,
+) -> Proxy {
+    let certificates = dir.display();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let config = Config::from_toml(&format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}mode = \"proxy\"\n\
+         [cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n[cluster.games]\n{games}"
+    ));
+    Proxy::start(&config.unwrap()).await.unwrap()
 }
 
 pub(crate) fn profile(name: &str) -> PlayerProfile {

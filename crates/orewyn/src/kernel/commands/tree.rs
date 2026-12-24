@@ -33,13 +33,6 @@ impl State {
         }
     }
 
-    /// Completes what a player types.
-    pub(crate) fn suggest(&mut self, player: EntityId, id: i32, line: &str) {
-        let specs = self.specs(self.level_of(player));
-        let found = command::suggest(&specs, &self.online_names(Some(player)), line);
-        self.send_command(player, PlayerCommand::Suggestions { id, found });
-    }
-
     /// Completes a console line. Only what the console can run is offered: no
     /// plugin command, which needs a player, and no `@s` or `@p`, which name
     /// the sender.

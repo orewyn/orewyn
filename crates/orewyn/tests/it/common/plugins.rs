@@ -182,8 +182,14 @@ pub fn config_text(dir: &Dir, extra: &str) -> String {
     } else {
         "\n[worlds.\"orewyn:world\"]\n"
     };
+    // A test with a stand-in for Mojang's services runs in online mode.
+    let offline = if extra.contains("services-discovery-url") {
+        ""
+    } else {
+        "online-mode = false\n"
+    };
     format!(
-        "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\nonline-mode = false\n\
+        "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{offline}\
          {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{preset}{cache}{}{void}",
         dir.path.display().to_string(),
         dir.plugin_tables()

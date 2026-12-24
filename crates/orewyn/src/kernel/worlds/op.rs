@@ -31,6 +31,15 @@ pub struct Fetch {
 /// plugin calls of a tick, in the order asked.
 #[derive(Debug)]
 pub enum Op {
+    /// The completions that a plugin has for an argument of its command.
+    Suggest {
+        /// The plugin that answers.
+        plugin: String,
+        /// The number of the request.
+        ticket: u32,
+        /// One completion a line.
+        words: String,
+    },
     /// What a plugin says to a command of standard input or RCON.
     ConsoleAnswer {
         /// The number of the command.

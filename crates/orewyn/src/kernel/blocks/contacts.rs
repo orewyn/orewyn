@@ -2,9 +2,9 @@
 //! tripwires (`Entity.checkInsideBlocks`). The blocks hear of them after the entities moved; the
 //! block ticks look again before they run, as vanilla's ask where entities are then.
 //!
-//! `ponytail:` players, item entities, experience orbs, minecarts, falling blocks and arrows only, each where it
-//! is at the end of the tick and not along its path. Entities that plugins spawn press nothing.
-//! Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
+//! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
+//! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
+//! adult. Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
 
 use std::collections::BTreeMap;
 
@@ -13,6 +13,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::drops::size_of;
+use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -44,6 +45,21 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool, on_ground:
 )]
 fn floor(v: f64) -> i32 {
     v.floor() as i32
+}
+
+/// The box of a mob, or nothing for what is no mob and for a bat, which sets off no block
+/// (`isIgnoringBlockTriggers`).
+fn mob_toucher(e: &Entity) -> Option<Toucher> {
+    let name = e.kind.info()?.name;
+    let (width, height, _) = living_size(name).filter(|_| name != "bat")?;
+    let half = f64::from(width) / 2.0;
+    Some(toucher(
+        e.position,
+        half,
+        f64::from(height),
+        true,
+        e.on_ground,
+    ))
 }
 
 /// The box of a minecart, with the signal of its slots.
@@ -125,6 +141,11 @@ impl State {
                 && self.simulates(e)
             {
                 all.entry(&e.world).or_default().push(arrow);
+            }
+            if let Some(mob) = mob_toucher(e)
+                && self.simulates(e)
+            {
+                all.entry(&e.world).or_default().push(mob);
             }
             let Some(loose) = &e.loose else { continue };
             // An entity that does not tick touches nothing.

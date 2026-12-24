@@ -27,7 +27,7 @@ struct Edit {
     pools: BTreeMap<String, Value>,
 }
 
-/// A [`LootBook`] over vanilla's tables. It reads them on the first use.
+/// A [`LootBook`] over vanilla's tables. It reads them on the first use or at `load`.
 #[derive(Debug)]
 pub struct Book {
     dir: PathBuf,

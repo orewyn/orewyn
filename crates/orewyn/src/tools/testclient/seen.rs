@@ -173,6 +173,9 @@ pub enum Seen {
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
     /// asks (`crate::model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
+    /// What a test instance block says of the typed test, as markup, and the size of its
+    /// structure.
+    TestStatus(String, Option<[i32; 3]>),
     /// The instance answered a dig or a use with this sequence number.
     BlockAck(i32),
     /// The client views through the entity with this ID; its own ID gives its view back.
