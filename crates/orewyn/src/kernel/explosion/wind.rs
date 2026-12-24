@@ -1,28 +1,41 @@
 //! A wind burst: the push of an explosion without its harm.
 
+use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::physics::Aabb;
 
 use super::Blast;
 use super::entities::{PLAYER, impact};
+use super::rays::{Met, exploded};
+use crate::kernel::blocks::react::Reactor;
+use crate::kernel::blocks::write::Editor;
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::path::JavaRandom;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{CombatCommand, PlayerCommand, SoundCategory};
+use crate::model::{CombatCommand, GameMode, PlayerCommand, SoundCategory};
+
+/// The ticks after a burst in which a landing does not end its hold on the fall.
+const GRACE: u64 = 40;
+/// The blast resistance of what stops a gust.
+const IMMUNE: f32 = 3_600_000.0;
 
 impl State {
     /// A wind burst at `center`: it pushes as an explosion of `radius` does, times
-    /// `multiplier`, and hurts nobody and no block.
+    /// `multiplier`, hurts nobody, and sets off the blocks that a gust can: doors, gates,
+    /// trapdoors, buttons, levers, bells and candles. `owner` is who caused it.
     pub(crate) fn wind_burst(
         &mut self,
         world: &str,
         center: [f64; 3],
         radius: f32,
         multiplier: f64,
+        owner: Option<EntityId>,
     ) {
         let blast = Blast {
             center,
             radius,
             decay: false,
-            owner: None,
+            owner,
             respawn_point: false,
             spares_rails: false,
         };
@@ -37,6 +50,9 @@ impl State {
             .iter()
             .filter(|(_, w)| *w == world)
             .filter_map(|(&player, _)| {
+                if self.deaths.is_dead(player) || self.flies(player) {
+                    return None;
+                }
                 let feet = self.parts.positions.get(&player)?.block();
                 let body = Aabb::of_entity(feet, PLAYER.0, PLAYER.1);
                 let hit = impact(blast, chunks, physics.as_ref(), feet, PLAYER.2, body)?;
@@ -44,10 +60,82 @@ impl State {
             })
             .collect();
         for (player, push) in pushed {
+            // A fall counts only below the burst that threw the player.
+            if let Some(at) = self.parts.positions.get(&player) {
+                let (y, until) = (at.block()[1], self.tick + GRACE);
+                self.exposure(player).blown_from = Some((y, until));
+            }
             let push = CombatCommand::Impulse(push);
             self.send_command(player, PlayerCommand::Combat(push));
         }
+        self.blow_loose(world, blast, multiplier);
+        self.blow_blocks(world, blast);
         let sound = "entity.wind_charge.wind_burst";
         self.sound_near(world, center, sound, SoundCategory::Block, (1.0, 1.0));
     }
+
+    /// Vanilla does not push a player who flies in creative mode or spectates.
+    fn flies(&self, player: EntityId) -> bool {
+        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        match mode {
+            Some(GameMode::Spectator) => true,
+            Some(GameMode::Creative) => self.bodies.get(&player).is_some_and(|b| !b.on_ground),
+            _ => false,
+        }
+    }
+
+    /// Sets off the blocks that the gust reaches. Only barriers and bedrock stop it.
+    fn blow_blocks(&mut self, world: &str, blast: Blast) {
+        let watched = self.watched_changes();
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        for pos in reached(chunks, blast) {
+            let Some(chunks) = self.chunks.get_mut(world) else {
+                return;
+            };
+            let Some(state) = chunks.state(pos) else {
+                continue;
+            };
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            let mut editor = Editor::new(chunks, changed);
+            editor.live(state, |live, level| live.blown(level, pos));
+            let behaviour = editor.chunks.behaviour(state);
+            let reaction = behaviour.map(|b| b.blown(&editor, pos, state));
+            if let Some(reaction) = reaction {
+                Reactor {
+                    editor,
+                    world,
+                    actor: None,
+                    watched,
+                    deferred: &mut self.blocks.deferred,
+                }
+                .react(reaction);
+            }
+        }
+    }
+}
+
+/// The positions that the rays of the gust reach.
+fn reached(chunks: &mut WorldChunks, blast: Blast) -> Vec<Pos> {
+    let mut random = std::mem::replace(&mut chunks.blasts, JavaRandom::new(0));
+    let found = exploded(
+        blast.center,
+        blast.radius,
+        || random.next_float(),
+        |pos| {
+            if !chunks.inside_height(pos[1]) {
+                return Met::Outside;
+            }
+            let name = chunks
+                .state(pos)
+                .and_then(|s| chunks.registry()?.block_name(s));
+            match name {
+                Some("minecraft:barrier" | "minecraft:bedrock") => Met::Block(IMMUNE),
+                _ => Met::Air,
+            }
+        },
+    );
+    chunks.blasts = random;
+    found
 }

@@ -177,6 +177,10 @@ impl ContainerFormat for VanillaContainers {
         held::enchant(table, stack, levels)
     }
 
+    fn fireworks(&self, components: &[u8]) -> (u8, usize) {
+        crossbow::fireworks(components)
+    }
+
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {
         held::enchantments(components)
     }
