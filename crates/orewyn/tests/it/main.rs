@@ -228,6 +228,7 @@ mod status;
 mod status_effects;
 mod storage;
 mod storms;
+mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;
@@ -244,5 +245,6 @@ mod weather;
 mod wind_and_fireworks;
 mod witgen;
 mod world_border;
+mod world_changes;
 mod world_settings;
 mod world_settings_ticks;

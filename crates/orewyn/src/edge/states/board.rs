@@ -27,7 +27,7 @@ const SIDEBAR: i32 = 1;
 pub(crate) struct Board {
     /// The sidebar's line count, if the client shows it.
     sidebar: Option<usize>,
-    /// The teams the client knows, with their members.
+    /// The teams the client knows, with their members: each name on one team.
     teams: BTreeMap<String, Vec<String>>,
 }
 
@@ -125,6 +125,13 @@ impl Board {
         let mut seen = BTreeSet::new();
         let mut members = members.to_vec();
         members.retain(|m| seen.insert(m.clone()));
+        // The client keeps a name on one team and moves it to the newest, and
+        // disconnects when told that it left a team it is not on.
+        for (other, names) in &mut self.teams {
+            if other != team {
+                names.retain(|m| !seen.contains(m));
+            }
+        }
         let parameters = TeamParameters {
             display_name: component(&Text::plain(team))?,
             prefix: component(prefix)?,

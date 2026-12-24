@@ -33,6 +33,13 @@ pub enum StructureEntity {
         /// Its saved data, with its position and rotation in the world and no UUID.
         nbt: Compound,
     },
+    /// A mob of a structure template.
+    Mob {
+        /// The block it stands in.
+        block: [i32; 3],
+        /// Its saved data, with its position and rotation in the world.
+        nbt: Compound,
+    },
 }
 
 impl StructureEntity {
@@ -40,7 +47,9 @@ impl StructureEntity {
     const fn block(&self) -> [i32; 3] {
         match self {
             Self::ChestCart { at, .. } => *at,
-            Self::ItemFrame { block, .. } | Self::ArmorStand { block, .. } => *block,
+            Self::ItemFrame { block, .. }
+            | Self::ArmorStand { block, .. }
+            | Self::Mob { block, .. } => *block,
         }
     }
 }

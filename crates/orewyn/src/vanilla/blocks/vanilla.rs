@@ -4,12 +4,15 @@ use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::BiomeRegistry;
-use orewyn_shared::world::behaviour::{BlockView, LiveBlocks};
+use orewyn_shared::world::behaviour::{BlockView, LiveBlocks, Placed, Placement};
 use orewyn_shared::world::behaviour::{Pistons, Pushing, Signals};
 
 use crate::vanilla::blocks::data::{Data, LoadError};
+use crate::vanilla::blocks::families;
 use crate::vanilla::blocks::families::growth::Trees;
+use crate::vanilla::blocks::family;
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::ticking::Nowhere;
 use crate::vanilla::worldgen::features::flag;
 
 /// The vanilla blocks.
@@ -111,6 +114,18 @@ impl VanillaBlocks {
             })
             .collect();
         self
+    }
+
+    pub(super) fn placed(&self, view: &dyn BlockView, p: &Placement<'_>) -> Placed {
+        let Some(blocks) = self.data.items.get(p.item) else {
+            return Placed::NotMine;
+        };
+        family::place(self.world(view), blocks, p).map_or(Placed::Refused, Placed::Blocks)
+    }
+
+    pub(super) fn forms_of(&self, old: u32, new: u32) -> bool {
+        let w = self.world(&Nowhere);
+        self.known(old) && self.known(new) && families::forms(&w, old, new)
     }
 
     pub(super) fn world<'a>(&'a self, view: &'a dyn BlockView) -> World<'a> {
