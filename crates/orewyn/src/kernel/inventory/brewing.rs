@@ -2,8 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::SoundCategory;
+use crate::kernel::store::EntityId;
 use crate::model::item::{BrewingTimes, ContainerData, ItemStack, Timers};
+use crate::model::{Deed, SoundCategory};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::container::Kind;
@@ -66,6 +67,27 @@ impl Stands {
 }
 
 impl State {
+    /// Tells of each potion that a click took out of a bottle slot, as vanilla's
+    /// `PotionSlot`. `data` is the stand before `changes`.
+    pub(super) fn brewed_deeds(
+        &mut self,
+        player: EntityId,
+        data: &ContainerData,
+        changes: &[(usize, Option<ItemStack>)],
+    ) {
+        for (slot, left) in changes.iter().filter(|c| c.0 < BOTTLES) {
+            let had = data.items.iter().find(|s| usize::from(s.0) == *slot);
+            let Some((_, had)) = had.filter(|had| left.as_ref() != Some(&had.1)) else {
+                continue;
+            };
+            let format = self.inventories.data.format.as_ref();
+            let potion = format.and_then(|f| f.potion(&had.components).potion);
+            if let Some(potion) = potion {
+                self.deed(player, || Deed::BrewedPotion(potion));
+            }
+        }
+    }
+
     /// The timers that an open screen shows.
     pub(super) fn screen_timers(&self, open: &Open) -> Option<Timers> {
         let read = || Some(self.read_container(&open.world, *open.at.first()?));

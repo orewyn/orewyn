@@ -56,11 +56,14 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item`, `using_item` | Eating and using an item over time |
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
-| `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `effects_changed`, `levitation` | Telling advancements of a kill or death, effects and mobs |
-| `shot_crossbow`, `target_hit`, `used_ender_eye`, `channeled_lightning`, `lightning_strike`, `fall_after_explosion`, `avoid_vibration` | Projectiles, lightning, explosions and vibrations |
+| `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `levitation` | Telling advancements of a kill or death, effects and mobs |
+| `shot_crossbow` | Shooting a loaded crossbow |
+| `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
+| `target_hit`, `used_ender_eye`, `channeled_lightning`, `lightning_strike`, `fall_after_explosion`, `avoid_vibration` | Projectiles, lightning, explosions and vibrations |
 | `bred_animals`, `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `fishing_rod_hooked`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
-| `brewed_potion`, `enchanted_item` | Brewing and enchanting |
+| `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
+| `enchanted_item` | A press of an enchanting table's button |
 | `started_riding`, `ride_entity_in_lava` | Riding |
 | `slept_in_bed`, `slide_down_block`, `fall_from_height` | Sleeping, sliding and fall distance |
 | `impossible` | Never fires, as in vanilla |

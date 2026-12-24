@@ -10,8 +10,8 @@ use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
-    AttributeState, CombatCommand, Effect, EffectCommand, EffectInstance, EffectLook, INFINITE,
-    PlayerCommand,
+    AttributeState, CombatCommand, Deed, Effect, EffectCommand, EffectInstance, EffectLook,
+    INFINITE, PlayerCommand,
 };
 
 mod attributes;
@@ -100,6 +100,16 @@ impl State {
         }
     }
 
+    fn effects_deed(&mut self, player: EntityId) {
+        let living = self.living_of(player);
+        let active: Vec<_> = living
+            .into_iter()
+            .flat_map(|living| living.effects.iter())
+            .map(|e| (e.effect.name().to_owned(), e.amplifier, e.duration))
+            .collect();
+        self.deed(player, || Deed::EffectsChanged(active));
+    }
+
     /// Sends what changed about the effects of a player since the last call.
     fn sync_effects(&mut self, player: EntityId) {
         let sprinting = self.body(player).stance.sprinting;
@@ -117,6 +127,8 @@ impl State {
             .collect();
         let new = now.values().filter(|e| shown.stale(e));
         news.extend(new.map(|e| EffectCommand::Show(e.clone())));
+        // Vanilla tells the advancements whenever it tells the client of an effect.
+        let changed_effects = !news.is_empty();
         let changed = attributes::changed(&shown.effects, &now);
         let mut states = attributes::states(living, &changed, sprinting);
         if living.absorption.to_bits() != shown.absorption.to_bits() {
@@ -125,6 +137,9 @@ impl State {
         }
         shown.effects = now;
         let look = look(living);
+        if changed_effects {
+            self.effects_deed(player);
+        }
         if !states.is_empty() {
             // An update replaces all modifiers, also those of the items.
             for state in &mut states {
