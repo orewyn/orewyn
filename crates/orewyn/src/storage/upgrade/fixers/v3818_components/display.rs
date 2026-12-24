@@ -1,6 +1,6 @@
 //! `display`, `BlockStateTag`, `CanDestroy` and `CanPlaceOn`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text::translatable_json;
 use crate::storage::upgrade::block_entities::util::{

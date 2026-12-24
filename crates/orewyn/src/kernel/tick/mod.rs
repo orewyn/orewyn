@@ -81,6 +81,8 @@ pub(crate) struct State {
     pub player_settings: crate::kernel::PlayerSettings,
     /// The moves of each player in this tick.
     pub moves: crate::kernel::movement::Moves,
+    /// What each player has done, counted.
+    pub statistics: BTreeMap<EntityId, crate::model::statistics::Statistics>,
     /// The pose of each player.
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
@@ -192,6 +194,7 @@ impl State {
         self.tick_blocks();
         self.tick_furnaces();
         self.tick_drops();
+        self.count_time();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();

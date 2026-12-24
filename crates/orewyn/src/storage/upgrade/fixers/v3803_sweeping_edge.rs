@@ -1,6 +1,6 @@
 //! 1.20.5: the `sweeping` enchantment is renamed to `sweeping_edge`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::rename_at;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

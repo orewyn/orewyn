@@ -10,10 +10,10 @@ use std::sync::{Arc, OnceLock};
 
 use orewyn_shared::world::facts::Facts;
 
-use crate::edge::VERSION_NAME;
 use crate::model::item::{ItemData, ItemKind};
 use crate::vanilla::blocks::Data;
 use crate::vanilla::worldgen::features::{Tags, flag};
+use crate::version::VERSION_NAME;
 
 /// The facts, read on the first use.
 pub(crate) fn facts(data_dir: &Path, items: &Arc<ItemData>) -> Arc<dyn Facts> {

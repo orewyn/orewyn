@@ -1,6 +1,6 @@
 //! Item frames, plain and glowing.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 nbt_fields! {
     /// An item frame.

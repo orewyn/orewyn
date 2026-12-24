@@ -1,6 +1,6 @@
 //! 4658: game rules are typed values under `game_rules`, with new names.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::game_rule_names::{self, Kind};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

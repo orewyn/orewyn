@@ -48,7 +48,7 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
 pub fn header(config: &Config) -> Header {
     Header {
         orewyn: env!("CARGO_PKG_VERSION").to_owned(),
-        protocol: crate::edge::PROTOCOL_VERSION,
+        protocol: crate::version::PROTOCOL_VERSION,
         tick_ms: crate::instance::running::TICK
             .as_millis()
             .try_into()

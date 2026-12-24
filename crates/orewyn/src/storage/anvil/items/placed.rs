@@ -3,7 +3,7 @@
 //! stays in the block entity's `components`. It is the reverse of `held::picked`.
 
 use crate::model::item::{ItemTable, PlacedBlock};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::held::{CONTAINER, CUSTOM_NAME, encoded};
 use super::{decode, int, read_stack, write_slots};

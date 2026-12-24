@@ -1,7 +1,7 @@
 //! 1.21.5: old hover events get `contents`; style flags written as strings become
 //! booleans.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text;
 use crate::storage::upgrade::block_entities::util::{bool_tag, rename_key, str_at};

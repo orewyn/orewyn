@@ -1,6 +1,6 @@
 //! 3450: the statuses `liquid_carvers` and `heightmaps` are gone.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;

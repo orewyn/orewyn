@@ -1,7 +1,7 @@
 //! NBT as JSON that keeps the tag types, which `orewyn_shared::world::Tag::from_json` reads: each value
 //! is an object with its type name as the one key, such as `{"long": 5}`.
 
-use orewyn::protocol::{Nbt, NbtCompound};
+use orewyn::wire::{Nbt, NbtCompound};
 use serde_json::{Map, Value, json};
 
 /// One value as typed JSON.

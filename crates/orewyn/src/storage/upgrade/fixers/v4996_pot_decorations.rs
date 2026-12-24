@@ -1,6 +1,6 @@
 //! A decorated pot's sides are named, not listed.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, list_at, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

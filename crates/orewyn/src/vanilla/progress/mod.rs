@@ -1,10 +1,10 @@
-//! Advancements and statistics.
+//! Advancements.
 //!
 //! A [`Catalogue`] holds every advancement, vanilla's and those of plugins, with
 //! an index from trigger subjects to criteria. A [`Progress`] is one player's
 //! state: it takes [`TriggerEvent`]s, grants criteria, and produces the changes a
-//! client has to hear about as neutral data. [`Stats`] is the counter store.
-//! Both read and write the per-player JSON files that vanilla writes.
+//! client has to hear about as neutral data.
+//! It reads and writes the per-player advancement file that vanilla writes.
 
 pub mod catalogue;
 mod error;
@@ -12,7 +12,6 @@ mod fact;
 mod id;
 pub mod player;
 pub mod predicate;
-pub mod stats;
 mod tags;
 mod time;
 pub mod trigger;
@@ -22,7 +21,6 @@ pub use error::Error;
 pub use fact::Fact;
 pub use id::Id;
 pub use player::{Outcome, Progress, Update};
-pub use stats::{StatType, Stats};
 pub use tags::{TagKind, Tags};
 pub use time::Timestamp;
 pub use trigger::{Trigger, TriggerEvent};

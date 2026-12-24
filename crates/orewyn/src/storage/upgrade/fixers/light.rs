@@ -1,6 +1,6 @@
 //! Deleting the stored light, so that it is computed again.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::each;

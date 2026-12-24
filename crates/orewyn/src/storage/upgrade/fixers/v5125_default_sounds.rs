@@ -1,6 +1,6 @@
 //! Components that relied on a default sound now name it.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::text_tag;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

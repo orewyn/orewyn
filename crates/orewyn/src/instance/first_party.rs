@@ -46,7 +46,7 @@ pub(crate) fn add(
     if wants && !p.lightings.contains_key(LIGHT) {
         let path = config
             .data_dir
-            .join(crate::edge::VERSION_NAME)
+            .join(crate::version::VERSION_NAME)
             .join("reports/light.json");
         let text = std::fs::read_to_string(&path).with_context(|| {
             format!("reading {}: run `cargo xtask extract-data`", path.display())
@@ -91,7 +91,7 @@ fn worldgen(
             world.id,
             stem.id
         );
-        let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+        let dir = config.data_dir.join(crate::version::VERSION_NAME);
         p.generators.insert(
             stem.id.to_owned(),
             Arc::new(
@@ -212,7 +212,7 @@ fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> a
     }
     let path = config
         .data_dir
-        .join(crate::edge::VERSION_NAME)
+        .join(crate::version::VERSION_NAME)
         .join("reports/collision.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
@@ -225,7 +225,7 @@ fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> a
 /// The `DataVersion` of the release that the vanilla data is of.
 pub(crate) fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
     let path = data_dir
-        .join(crate::edge::VERSION_NAME)
+        .join(crate::version::VERSION_NAME)
         .join("version.json");
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;

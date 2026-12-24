@@ -1,7 +1,7 @@
 //! Old data versions. The names of a chunk go to `orewyn:world-upgrade/api` as chunk NBT, as the
 //! reference hands its data converter the palettes and block entities.
 
-use crate::protocol::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::provider::UPGRADE_CHUNK;
 
 use super::Polar;

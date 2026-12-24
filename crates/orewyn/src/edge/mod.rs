@@ -26,13 +26,13 @@ mod states;
 mod text;
 mod throttle;
 
+pub use crate::model::RegistrySync;
 pub use chunk_wire::chunk_payload;
 pub use components::ComponentCodec;
 pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
 pub use join::CodeOfConduct;
-pub use registries::RegistrySync;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
 pub use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME};

@@ -3,7 +3,7 @@
 //! it has a row.
 
 use crate::protocol::generated::types::DataComponent;
-use crate::protocol::{Nbt, NbtCompound};
+use crate::protocol::{Nbt, NbtCompound, VarInt};
 
 use super::form::{Form, Std};
 use super::kinds::contents::Typed;
@@ -28,6 +28,11 @@ macro_rules! components {
                     value: Form::load(&$form, nbt, regs)?,
                 }),)+
                 $($flag_name => Some(DataComponent::$flag),)+
+                // Sent, for the preview of a cartography table, and never saved.
+                "minecraft:map_post_processing" => match nbt {
+                    Nbt::Int(v) => Some(DataComponent::MapPostProcessing { value: VarInt(*v) }),
+                    _ => None,
+                },
                 _ => None,
             }
         }

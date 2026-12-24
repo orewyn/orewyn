@@ -5,9 +5,10 @@
 
 use crate::model::{Abilities, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;
-use crate::protocol::generated::play::clientbound::{LowDiskSpaceWarning, PlayerPosition};
-use crate::protocol::generated::types::{PositionMoveRotation, Vec3d};
-use crate::protocol::{VarInt, marker};
+use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
+use crate::protocol::marker;
+
+mod teleport;
 
 use super::kick;
 use crate::edge::states::board::Board;
@@ -115,6 +116,7 @@ impl Control {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
+            PlayerCommand::Statistics(s) => super::statistics::send(io, ctx, &s).await,
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
@@ -190,30 +192,5 @@ impl Control {
             | PlayerCommand::ShowRegistryDialog(_)
             | PlayerCommand::CloseDialog(_)) => self.dialog.run(io, c).await,
         }
-    }
-
-    async fn teleport(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        [x, y, z]: [f64; 3],
-        [y_rot, x_rot]: [f32; 2],
-    ) -> Result<(), EdgeError> {
-        self.teleports += 1;
-        self.awaiting = Some(self.teleports);
-        io.send(&PlayerPosition {
-            id: VarInt(self.teleports),
-            change: PositionMoveRotation {
-                position: Vec3d { x, y, z },
-                delta_movement: Vec3d {
-                    x: 0.0,
-                    y: 0.0,
-                    z: 0.0,
-                },
-                y_rot,
-                x_rot,
-            },
-            relatives: 0,
-        })
-        .await
     }
 }

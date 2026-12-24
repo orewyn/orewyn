@@ -13,7 +13,8 @@ use crate::edge::components::ComponentCodec;
 use crate::edge::error::EdgeError;
 use crate::edge::forwarding::ForwardingSecret;
 use crate::edge::frame_cache::FrameCache;
-use crate::edge::registries::{RegistrySync, SyncPackets};
+use crate::edge::registries::SyncPackets;
+use crate::model::RegistrySync;
 
 /// The edge's settings, mapped from the config by the instance.
 #[derive(Debug, Clone)]
@@ -60,6 +61,8 @@ pub struct EdgeSettings {
     pub spawns: crate::model::Spawns,
     /// The ID of `minecraft:player` in the entity type registry.
     pub player_type: i32,
+    /// The registry IDs of the statistics.
+    pub statistics: Arc<crate::model::statistics::StatIds>,
 }
 
 /// How players are checked.

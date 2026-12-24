@@ -1,6 +1,6 @@
 //! 1.21.4: drops the lock that the 1.21.2 conversion made from an empty key name.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{compound_at, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

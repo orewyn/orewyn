@@ -1,7 +1,7 @@
 //! One case for each step, written as JSON. Number types are not compared here; the
 //! reference worlds and the componentization tests check them.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use serde_json::{Value, json};
 
 use super::apply;

@@ -1,6 +1,6 @@
 //! Item displays.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use super::Display;
 use super::fields::{Fields, put};

@@ -107,8 +107,8 @@ impl CrashReporter {
         let mut out = format!(
             "orewyn crash report\nversion: {} (Minecraft {}, protocol {})\ntime: {unix_ms} ms since 1970\n\n{what}\n\nbacktrace:\n{}\n",
             env!("CARGO_PKG_VERSION"),
-            crate::edge::VERSION_NAME,
-            crate::edge::PROTOCOL_VERSION,
+            crate::version::VERSION_NAME,
+            crate::version::PROTOCOL_VERSION,
             redact::text(&std::backtrace::Backtrace::force_capture().to_string()),
         );
         self.plugins(&mut out);

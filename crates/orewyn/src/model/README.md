@@ -18,4 +18,4 @@ Since 0.0.6: `PlayerMoved` (a position and rotation from the edge; non-finite va
 
 Since 0.2.2: `item` (the item stack, item table, recipes, the screen and click types, and the `ContainerFormat` trait).
 
-Since 0.2.0: `SavedPlayer` and `PlayerStore` (player data), `Tracked` and `Stance` (what a client learns about other players) and `PlayerCommand::Payload`.
+Since 0.2.0: `SavedPlayer` and `PlayerStore` (player data), `Tracked` and `Stance` (what a client learns about other players) and `PlayerCommand::Payload`. `statistics` holds the counter store of a player and its `stats/<uuid>.json` form; `SavedPlayer` carries it.

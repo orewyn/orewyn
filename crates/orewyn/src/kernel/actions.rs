@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::kernel::statistics::movement::Step;
 use crate::model::{ClientAction, Hand, Input, Movement};
 
 use crate::kernel::blocks::uses_item;
@@ -95,8 +96,15 @@ impl State {
                 continue;
             }
             if let ClientAction::PickBlock { pos, data } = a.action {
-                self.apply_pending(player, &mut last);
+                // The reach check needs the position of the moves before the action.
+                self.catch_up(&mut last, player);
                 self.pick_block(player, pos, data);
+                continue;
+            }
+            if matches!(a.action, ClientAction::RequestStatistics) {
+                // The distances include the moves before the request.
+                self.catch_up(&mut last, player);
+                self.send_statistics(player);
                 continue;
             }
             let mut action = a.action;
@@ -111,20 +119,21 @@ impl State {
                 self.actions.seq += 1;
                 self.queued_hand(player, self.actions.seq, &action);
                 if matches!(action, ClientAction::Attack { .. }) {
-                    self.apply_pending(player, &mut last);
+                    self.catch_up(&mut last, player);
                     self.queued_attack(player, self.actions.seq);
                 }
                 self.actions
                     .pending
                     .push((player, self.actions.seq, action));
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
-                self.apply_pending(player, &mut last);
+                // The reach check needs the position of the moves before the action.
+                self.catch_up(&mut last, player);
                 if let ClientAction::UseItem(u) = action {
                     self.raise_shield(player, u.hand);
                 }
                 let _ = self.block_action(player, None, &action);
             } else if let ClientAction::ContainerClick(click) = action {
-                self.apply_pending(player, &mut last);
+                self.catch_up(&mut last, player);
                 self.container_click(player, click);
             } else if let ClientAction::Move(m) = action {
                 let checked = self.physics_of(player).is_some()
@@ -132,7 +141,7 @@ impl State {
                 if checked {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
-                    self.apply_pending(player, &mut last);
+                    self.catch_up(&mut last, player);
                     if let Err(why) = self.checked_move(player, &m) {
                         tracing::debug!("a move was refused: {why}");
                     }
@@ -141,7 +150,7 @@ impl State {
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
             } else if let ClientAction::Attack { target } = action {
-                self.apply_pending(player, &mut last);
+                self.catch_up(&mut last, player);
                 self.melee_attack(player, target, None);
             } else if action == ClientAction::Swing {
                 self.swing(player, Hand::Main);
@@ -171,9 +180,8 @@ impl State {
         true
     }
 
-    /// Applies the last move of a player that waits. An action that checks reach needs the
-    /// position of the moves before it.
-    fn apply_pending(&mut self, player: EntityId, last: &mut BTreeMap<EntityId, Movement>) {
+    /// Applies the merged move of a player before what depends on its position.
+    fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
         if let Some(m) = last.remove(&player) {
             self.apply_movement(player, &m);
         }
@@ -182,6 +190,7 @@ impl State {
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
+        let (stance, was_on_ground) = (body.stance, body.on_ground);
         body.on_ground = m.on_ground;
         // Landing ends a glide.
         let landed = m.on_ground && body.stance.gliding;
@@ -190,6 +199,16 @@ impl State {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
+            self.count_move(
+                player,
+                &Step {
+                    from: old,
+                    to: new,
+                    stance,
+                    was_on_ground,
+                    on_ground: m.on_ground,
+                },
+            );
         }
         if landed {
             self.resend_stance(player);

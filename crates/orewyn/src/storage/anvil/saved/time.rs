@@ -7,7 +7,7 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::model::time::{SavedClock, WorldTime};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use serde::{Deserialize, Serialize};
 
 use super::{byte, read_data, write_data};

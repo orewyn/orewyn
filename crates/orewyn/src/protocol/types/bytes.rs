@@ -3,8 +3,8 @@
 use std::fmt;
 use std::ops::Deref;
 
-use crate::protocol::codec::{Decode, Encode, read_len, take, write_len};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::{Decode, Encode, read_len, take, write_len};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 use super::BoundsError;
 
