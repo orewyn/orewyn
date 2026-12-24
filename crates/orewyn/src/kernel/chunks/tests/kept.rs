@@ -1,0 +1,61 @@
+//! Chunks that tickets keep: how far each kind reaches and when a portal's goes.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use orewyn_shared::world::ChunkPos;
+
+use super::mock::{Memory, Test};
+use super::{Pool, providers, run, settings, world};
+use crate::model::tickets::{Ticket, TicketKind};
+
+fn ticket(kind: TicketKind) -> Ticket {
+    Ticket {
+        kind,
+        chunk: ChunkPos { x: 20, z: 20 },
+        ticks_left: kind.timeout().unwrap_or(0),
+    }
+}
+
+#[test]
+fn a_ticket_loads_and_ticks_as_far_as_vanillas_level_says() {
+    for (kind, loaded, block, random) in
+        [(TicketKind::Forced, 2, 1, 0), (TicketKind::Portal, 3, 2, 1)]
+    {
+        let (generator, mem) = (
+            Arc::new(Test { calls: 0.into() }),
+            Arc::new(Memory::default()),
+        );
+        let mut w = world(providers(&generator, &mem), settings());
+        let pool = Pool::single();
+        w.keep(ticket(kind));
+        run(&mut w, &pool, &[], 40);
+        let full = |dx: i32| w.full(ChunkPos { x: 20 + dx, z: 20 }).is_some();
+        assert!(full(loaded) && !full(loaded + 1), "{kind:?}");
+        let (mut blocks, mut randoms) = (BTreeSet::new(), BTreeSet::new());
+        w.kept.ticking(&mut blocks, &mut randoms);
+        let side = |r: usize| (2 * r + 1) * (2 * r + 1);
+        assert_eq!((blocks.len(), randoms.len()), (side(block), side(random)));
+    }
+}
+
+#[test]
+fn a_portal_ticket_goes_after_300_ticks_and_its_chunks_leave() {
+    let (generator, mem) = (
+        Arc::new(Test { calls: 0.into() }),
+        Arc::new(Memory::default()),
+    );
+    let mut w = world(providers(&generator, &mem), settings());
+    let pool = Pool::single();
+    w.keep(ticket(TicketKind::Portal));
+    w.keep(ticket(TicketKind::Forced));
+    for _ in 0..299 {
+        w.expire_tickets();
+    }
+    assert_eq!(w.kept.tickets().len(), 2);
+    w.expire_tickets();
+    assert_eq!(w.kept.tickets(), [ticket(TicketKind::Forced)]);
+    assert!(w.release(ChunkPos { x: 20, z: 20 }, TicketKind::Forced));
+    run(&mut w, &pool, &[], 40);
+    assert!(w.is_empty(), "{} chunks are left", w.len());
+}

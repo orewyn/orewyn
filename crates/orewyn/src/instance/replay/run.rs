@@ -153,6 +153,7 @@ fn start(
                 rules: std::collections::BTreeMap::new(),
                 // ponytail: nor the borders, which the header would record too.
                 borders: std::collections::BTreeMap::new(),
+                tickets: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
                 ..crate::instance::commands::env(
                     config,

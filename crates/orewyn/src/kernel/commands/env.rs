@@ -6,6 +6,7 @@ use std::sync::Arc;
 use crate::model::Spawns;
 use crate::model::access::Access;
 use crate::model::rules::{BorderSlot, RulesSlot};
+use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use uuid::Uuid;
 
@@ -26,6 +27,8 @@ pub struct CommandEnv {
     pub rules: BTreeMap<String, RulesSlot>,
     /// The world border of each world that is saved.
     pub borders: BTreeMap<String, BorderSlot>,
+    /// The chunk tickets of each world that is saved.
+    pub tickets: BTreeMap<String, Arc<dyn SavedTickets>>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
     pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The block entity type of each block that has one, for the data of `setblock`

@@ -142,6 +142,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
     state.flush_chunks();
     let mut failed = state.save_clocks();
     failed.extend(state.save_borders());
+    failed.extend(state.save_tickets());
     state.watch_saves();
     state.report_unsaved(failed);
 }

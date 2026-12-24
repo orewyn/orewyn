@@ -43,6 +43,7 @@ mod spawns;
 pub mod statistics;
 mod status;
 mod text;
+pub mod tickets;
 pub mod time;
 mod tracking;
 mod travel;

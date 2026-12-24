@@ -187,6 +187,7 @@ impl State {
         self.tick_clocks();
         self.tick_borders();
         self.poll_locate();
+        self.tick_tickets();
         let changed = self.tick_chunks();
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);

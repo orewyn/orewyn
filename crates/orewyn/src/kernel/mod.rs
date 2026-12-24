@@ -31,6 +31,7 @@ pub mod grid;
 mod handles;
 mod http;
 mod inventory;
+mod kept;
 mod lifecycle;
 mod management;
 mod melee;
