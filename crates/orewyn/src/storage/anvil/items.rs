@@ -17,11 +17,14 @@ pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
 pub(crate) use stack::{read_stack, write_stack};
 
+mod beacon;
+mod brewing;
 mod comparator;
 mod components;
 mod cooking;
 mod crafter;
 mod crossbow;
+mod display;
 mod held;
 mod loot;
 mod placed;
@@ -94,29 +97,44 @@ impl ContainerFormat for VanillaContainers {
         let [lit, lit_total, cooked, cook_total] =
             TIMERS.map(|k| u16::try_from(int(c.get(k)).unwrap_or(0)).unwrap_or(0));
         ContainerData {
-            items: read_slots(table, c.get("Items")),
+            items: display::read_items(table, &c),
             furnace: FurnaceTimes {
                 lit,
                 lit_total,
                 cooked,
                 cook_total,
             },
+            brewing: brewing::read(&c),
             recipes_used: read_used(&c),
             campfire: read_campfire(&c),
             disabled: read_disabled(c.get(DISABLED)),
+            beacon: beacon::read(&c),
         }
     }
 
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8> {
         let mut c = decode(old);
         c.insert("id", Nbt::String(block_entity.to_owned()));
-        let items = data.items.iter().map(|(slot, stack)| (*slot, stack));
-        c.insert("Items", write_slots(items));
+        // A beacon keeps no stacks: vanilla writes no list for it.
+        if block_entity == beacon::ID {
+            beacon::write(&mut c, data.beacon.unwrap_or_default());
+        } else if block_entity != "minecraft:conduit" {
+            display::write_items(&mut c, block_entity, data);
+        }
         write_cooking(&mut c, block_entity, data);
+        brewing::write(&mut c, block_entity, data);
         write_disabled(&mut c, block_entity, data.disabled);
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn last_slot(&self, nbt: &[u8]) -> u8 {
+        display::last_slot(&decode(nbt))
+    }
+
+    fn sherds(&self, nbt: &[u8]) -> Vec<String> {
+        display::sherds(&decode(nbt))
     }
 
     fn comparator_output(&self, nbt: &[u8]) -> u8 {
@@ -160,6 +178,10 @@ impl ContainerFormat for VanillaContainers {
         levels: &[(String, i32)],
     ) -> Option<ItemStack> {
         held::enchant(table, stack, levels)
+    }
+
+    fn fireworks(&self, components: &[u8]) -> (u8, usize) {
+        crossbow::fireworks(components)
     }
 
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {

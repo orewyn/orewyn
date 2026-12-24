@@ -2,10 +2,13 @@
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
 mod gauges;
+mod names;
 mod phases;
 pub mod pool;
 mod raise;
 mod world;
+
+pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -29,17 +32,6 @@ use crate::kernel::stats::KernelStats;
 use crate::kernel::store::{EntityId, Store};
 use crate::kernel::world_plugin::WorldPlugin;
 use crate::kernel::worlds::Worlds;
-
-/// The status ping event.
-pub const PING: &str = "orewyn:status/ping";
-/// The login event.
-pub const LOGIN: &str = "orewyn:player/login";
-/// The join event.
-pub const JOIN: &str = "orewyn:player/join";
-/// The event that asks plugins for their loot table edits.
-pub const LOOT_LOAD: &str = "orewyn:loot/load";
-/// Raised when the recipes are ready for edits.
-pub const RECIPE_LOAD: &str = "orewyn:recipe/load";
 
 /// Everything the tick loop owns.
 pub(crate) struct State {
@@ -116,16 +108,12 @@ pub(crate) struct State {
     pub paths: crate::kernel::paths::Paths,
     pub trap_totals: BTreeMap<PluginId, u32>,
     pub tick: u64,
-    /// Ticks since a player was last online.
-    pub empty_ticks: u64,
-    /// Whether the worlds stood still in the last tick.
-    pub paused: bool,
-    /// Whether the simulation distance changed since the start.
-    pub distance_changed: bool,
-    /// The players who float, and for how many ticks.
-    pub floating: BTreeMap<EntityId, u32>,
+    /// What the settings of the worlds keep between ticks.
+    pub play: crate::kernel::pause::PlayState,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
+    pub facts: Arc<crate::model::InstanceFacts>,
+    pub tick_times: crate::kernel::instance_facts::TickTimes,
     pub catalog: Arc<Catalog>,
     pub inspector: Arc<Inspector>,
     pub next_event: u64,
@@ -174,7 +162,7 @@ impl State {
     }
 
     pub(crate) fn run_tick(&mut self) {
-        self.apply_waiting_reload();
+        self.begin_tick();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
@@ -214,7 +202,7 @@ impl State {
         self.apply_requests();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
-        self.publish_entities();
+        self.publish_reads();
         self.flush_blocks();
         self.tick_senses();
         self.track_entities();

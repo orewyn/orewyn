@@ -190,6 +190,22 @@ public final class BehaviourReport {
         return ",\"" + key + "\":" + sound(event);
     }
 
+    /** The sounds of shelves, chiseled bookshelves and decorated pots. */
+    private static String displaySounds() {
+        return named("block.shelf.activate", SoundEvents.SHELF_ACTIVATE)
+            + named("block.shelf.deactivate", SoundEvents.SHELF_DEACTIVATE)
+            + named("block.shelf.place_item", SoundEvents.SHELF_PLACE_ITEM)
+            + named("block.shelf.take_item", SoundEvents.SHELF_TAKE_ITEM)
+            + named("block.shelf.single_swap", SoundEvents.SHELF_SINGLE_SWAP)
+            + named("block.shelf.multi_swap", SoundEvents.SHELF_MULTI_SWAP)
+            + named("block.chiseled_bookshelf.insert", SoundEvents.CHISELED_BOOKSHELF_INSERT)
+            + named("block.chiseled_bookshelf.insert.enchanted", SoundEvents.CHISELED_BOOKSHELF_INSERT_ENCHANTED)
+            + named("block.chiseled_bookshelf.pickup", SoundEvents.CHISELED_BOOKSHELF_PICKUP)
+            + named("block.chiseled_bookshelf.pickup.enchanted", SoundEvents.CHISELED_BOOKSHELF_PICKUP_ENCHANTED)
+            + named("block.decorated_pot.insert", SoundEvents.DECORATED_POT_INSERT)
+            + named("block.decorated_pot.insert_fail", SoundEvents.DECORATED_POT_INSERT_FAIL);
+    }
+
     /** The sounds of note blocks by instrument, of bells and of copper bulbs, and the block IDs
      * that the block events of note blocks and bells name. */
     private static String signalSounds() {
@@ -203,6 +219,7 @@ public final class BehaviourReport {
         return out.append(named("block.bell.use", SoundEvents.BELL_BLOCK))
             .append(named("block.copper_bulb.turn_on", SoundEvents.COPPER_BULB_TURN_ON))
             .append(named("block.copper_bulb.turn_off", SoundEvents.COPPER_BULB_TURN_OFF))
+            .append(displaySounds())
             .append(",\"id.note_block\":").append(BuiltInRegistries.BLOCK.getId(Blocks.NOTE_BLOCK))
             .append(",\"id.bell\":").append(BuiltInRegistries.BLOCK.getId(Blocks.BELL))
             .toString();

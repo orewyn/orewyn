@@ -1,12 +1,17 @@
 //! Loading a crossbow and shooting it, as vanilla's `CrossbowItem`. The arrow stays in the
 //! item's `charged_projectiles` component in between.
 //!
-//! ponytail: only plain arrows, not fireworks; and the sounds while the string is drawn
-//! are not played.
+//! A firework rocket is taken from a hand only, as in vanilla.
+//!
+//! ponytail: only plain arrows and rockets; and the sounds while the string is drawn are not
+//! played.
+
+use std::sync::Arc;
 
 use super::bow::{Draw, FLAGS};
 use super::enchanted::turns;
 use super::launch::{Launch, narrow, unit};
+use super::rocket::ROCKET;
 use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
@@ -19,6 +24,9 @@ use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 const SPEED: f64 = 3.15;
 const ARROW: &str = "minecraft:arrow";
 const CRITICAL: i8 = 1;
+/// The speed of a rocket, and the wear of each one that leaves.
+const ROCKET_SPEED: f64 = 1.6;
+const ROCKET_WEAR: u32 = 3;
 
 impl State {
     /// Shoots what a crossbow is loaded with. Returns whether it was loaded.
@@ -38,7 +46,8 @@ impl State {
             return false;
         };
         let mode = self.game_mode(player);
-        if mode == GameMode::Spectator || loaded.name != ARROW {
+        let rocket = loaded.name == ROCKET;
+        if mode == GameMode::Spectator || (loaded.name != ARROW && !rocket) {
             return true;
         }
         let arrow = self.inventories.data.table.get(ARROW);
@@ -52,6 +61,10 @@ impl State {
         for turn in turns(loaded_arrows, shooting.spread) {
             // Only the arrow in the middle was taken from the inventory.
             let own = turn == 0.0 && !loaded.intangible;
+            if rocket {
+                shot += u32::from(self.shoot_rocket(player, &loaded, look, turn).is_some());
+                continue;
+            }
             let launch = Launch {
                 kind: Thrown::Arrow,
                 look,
@@ -59,6 +72,7 @@ impl State {
                 inherits: false,
                 speed: SPEED,
                 metadata: metadata.clone(),
+                rocket: None,
                 arrow: Some(Arrow {
                     item: item.clone().filter(|_| own),
                     critical: true,
@@ -79,15 +93,11 @@ impl State {
         }
         self.count(player, StatType::Used, "minecraft:crossbow", 1);
         held.components = format.load(&held.components, None).into();
-        if mode != GameMode::Creative && held.kind.max_damage > 0 {
-            held.damage += self.unspared(player, &held, shot);
+        self.inventory(player).set_held(hand, hotbar, Some(held));
+        if mode != GameMode::Creative {
+            let wear = if rocket { shot * ROCKET_WEAR } else { shot };
+            self.wear_hand(player, hand, hotbar, wear);
         }
-        let broken = held.kind.max_damage > 0 && held.damage >= held.kind.max_damage;
-        if broken {
-            self.count_broken(player, Some(held.kind.name.clone()));
-        }
-        self.inventory(player)
-            .set_held(hand, hotbar, (!broken).then_some(held));
         self.show_window(player);
         true
     }
@@ -105,18 +115,25 @@ impl State {
             return;
         };
         let endless = self.game_mode(player) == GameMode::Creative;
-        let slot = self.inventory(player).arrow_slot();
-        let taken = match slot {
+        let rocket = self.held_rocket(player, draw.hotbar);
+        let taken = match &rocket {
             _ if endless => true,
-            Some(at) => self.inventory(player).take_one(at).is_some(),
-            None => false,
+            Some((hand, _)) => {
+                self.inventory(player).use_one_of(*hand, draw.hotbar);
+                true
+            }
+            None => {
+                let slot = self.inventory(player).arrow_slot();
+                slot.is_some_and(|at| self.inventory(player).take_one(at).is_some())
+            }
         };
         let held = self.held_in(player, draw.hand, draw.hotbar);
         let Some(mut held) = held.filter(|_| taken) else {
             return;
         };
         let projectile = LoadedProjectile {
-            name: ARROW.to_owned(),
+            name: rocket.as_ref().map_or(ARROW, |_| ROCKET).to_owned(),
+            components: rocket.map_or_else(Default::default, |(_, stack)| stack.components),
             intangible: endless,
             extra: shooting.projectiles.saturating_sub(1),
         };
@@ -135,5 +152,44 @@ impl State {
         let pitch = 1.0 / (narrow(unit(&mut random)) * 0.5 + 1.0) + 0.2;
         let name = "item.crossbow.loading_end";
         self.sound_near(&world, at, name, SoundCategory::Player, (1.0, pitch));
+    }
+
+    /// The rocket that a hand holds, the off hand first.
+    pub(super) fn held_rocket(
+        &mut self,
+        player: EntityId,
+        hotbar: u8,
+    ) -> Option<(Hand, ItemStack)> {
+        [Hand::Off, Hand::Main].into_iter().find_map(|hand| {
+            let held = self.held_in(player, hand, hotbar)?;
+            (held.kind.name == ROCKET).then_some((hand, held))
+        })
+    }
+
+    fn shoot_rocket(
+        &mut self,
+        player: EntityId,
+        loaded: &LoadedProjectile,
+        look: [f32; 2],
+        turn: f32,
+    ) -> Option<()> {
+        let kind = self.inventories.data.table.get(ROCKET)?;
+        let mut stack = ItemStack::new(kind, 1)?;
+        stack.components = Arc::clone(&loaded.components);
+        let (rocket, metadata) = self.angled_rocket(&stack);
+        let launch = Launch {
+            kind: Thrown::Rocket,
+            look,
+            turn,
+            inherits: false,
+            speed: ROCKET_SPEED,
+            metadata,
+            arrow: None,
+            rocket: Some(rocket),
+            potion: None,
+            lift: 0.0,
+            sound: (1.0, |_| 1.0, SoundCategory::Player),
+        };
+        self.launch(player, launch)
     }
 }

@@ -158,6 +158,8 @@ pub trait LiveBlocks: Send + Sync {
     fn tick(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// A player uses the block. False if nothing happened.
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, click: Click) -> bool;
+    /// A gust of wind reaches the block (`onExplosionHit` of a block that it triggers).
+    fn blown(&self, _level: &mut dyn BlockLevel, _pos: Pos) {}
     /// A player hits the block, as at the start of breaking it (`attack`).
     fn attack(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// The number of players who have the container at `pos` open changed.

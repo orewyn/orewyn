@@ -1,0 +1,56 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask projectile-record --accept-eula",
+"flights": [
+[
+ [4.5,100.12,66.5,0.0,-1.5,0.0],
+ [4.5,100.0,66.5]
+],
+[
+ [10.5,100.12,66.5,0.0,-1.5,0.0],
+ [10.5,100.0,66.5]
+],
+[
+ [16.5,100.12,66.5,0.0,-1.5,0.0],
+ [16.5,100.0,66.5]
+],
+[
+ [22.5,100.12,66.5,0.0,-1.5,0.0],
+ [22.5,100.0,66.5]
+],
+[
+ [28.5,100.12,66.5,0.0,-1.5,0.0],
+ [28.5,100.0,66.5]
+],
+[
+ [34.5,100.12,66.5,0.0,-1.5,0.0],
+ [34.5,100.0,66.5]
+],
+[
+ [40.5,100.12,66.5,0.0,-1.5,0.0],
+ [40.5,100.0,66.5]
+],
+[
+ [44.5,100.12,66.5,0.0,-1.5,0.0],
+ [44.5,100.0,66.5]
+],
+[
+ [2.5,100.12,80.5,0.0,-1.5,0.0],
+ [2.5,100.0,80.5]
+]
+],
+"watched": [
+ "Block{minecraft:oak_door}[facing\u003dnorth,half\u003dlower,hinge\u003dleft,open\u003dtrue,powered\u003dfalse]",
+ "Block{minecraft:oak_door}[facing\u003dnorth,half\u003dupper,hinge\u003dleft,open\u003dtrue,powered\u003dfalse]",
+ "Block{minecraft:iron_door}[facing\u003dnorth,half\u003dlower,hinge\u003dleft,open\u003dfalse,powered\u003dfalse]",
+ "Block{minecraft:oak_trapdoor}[facing\u003dnorth,half\u003dbottom,open\u003dtrue,powered\u003dfalse,waterlogged\u003dfalse]",
+ "Block{minecraft:oak_fence_gate}[facing\u003dnorth,in_wall\u003dfalse,open\u003dtrue,powered\u003dfalse]",
+ "Block{minecraft:stone_button}[face\u003dfloor,facing\u003dnorth,powered\u003dtrue]",
+ "Block{minecraft:lever}[face\u003dfloor,facing\u003dnorth,powered\u003dtrue]",
+ "Block{minecraft:candle}[candles\u003d1,lit\u003dfalse,waterlogged\u003dfalse]",
+ "Block{minecraft:bell}[attachment\u003dfloor,facing\u003dnorth,powered\u003dfalse]"
+],
+"victims": [
+ {"lost":0.0,"push":[0.4103558244730717,0.5621874814848373,0.0]}
+]
+}

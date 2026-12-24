@@ -23,6 +23,17 @@ pub enum CartKind {
         /// save keeps.
         push: [f64; 3],
     },
+    /// Explodes when its fuse runs out, when it lands hard or when it runs into something.
+    Tnt {
+        /// The ticks until it explodes; -1 while nothing has lit it.
+        fuse: i16,
+        /// The radius of the explosion of a cart at rest.
+        power: f32,
+        /// How much of the speed adds to the radius.
+        speed: f32,
+        /// How far it has fallen since it last stood.
+        fall: f64,
+    },
 }
 
 impl CartKind {
@@ -34,6 +45,7 @@ impl CartKind {
             Self::Chest => "minecraft:chest_minecart",
             Self::Hopper { .. } => "minecraft:hopper_minecart",
             Self::Furnace { .. } => "minecraft:furnace_minecart",
+            Self::Tnt { .. } => "minecraft:tnt_minecart",
         }
     }
 
@@ -48,6 +60,12 @@ impl CartKind {
                 fuel: 0,
                 push: [0.0; 3],
             },
+            Self::Tnt {
+                fuse: -1,
+                power: 4.0,
+                speed: 1.0,
+                fall: 0.0,
+            },
         ];
         new.into_iter().find(|kind| kind.id() == id)
     }
@@ -55,12 +73,20 @@ impl CartKind {
     /// The fields by their bits, so that a chunk stays `Eq`.
     #[must_use]
     pub fn bits(self) -> (&'static str, bool, i16, [u64; 3]) {
-        let (enabled, fuel, push) = match self {
+        // The second number is the fuel or the fuse, and the last three the push, or the
+        // fall, power and speed factor.
+        let (enabled, ticks, numbers) = match self {
             Self::Plain | Self::Chest => (false, 0, [0.0; 3]),
             Self::Hopper { enabled } => (enabled, 0, [0.0; 3]),
             Self::Furnace { fuel, push } => (false, fuel, push),
+            Self::Tnt {
+                fuse,
+                power,
+                speed,
+                fall,
+            } => (false, fuse, [fall, f64::from(power), f64::from(speed)]),
         };
-        (self.id(), enabled, fuel, push.map(f64::to_bits))
+        (self.id(), enabled, ticks, numbers.map(f64::to_bits))
     }
 }
 

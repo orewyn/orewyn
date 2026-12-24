@@ -50,7 +50,12 @@ impl State {
             let Some(tracker) = trackers.get(&c.world) else {
                 continue;
             };
+            // A client is not told that someone it does not see took the item.
+            let collector = self.players.get(&c.collector);
             for &client in tracker.watchers(c.entity) {
+                if collector.is_some_and(|&e| self.tracking.hidden.hides(client, e)) {
+                    continue;
+                }
                 out.first(client).push(Tracked::Collect {
                     item: c.entity.0,
                     collector: c.collector,
@@ -97,6 +102,9 @@ impl State {
                 return false;
             }
             if scene.hidden.contains(&e.id) && !spectates(w) {
+                return false;
+            }
+            if self.tracking.hidden.hides(w.id, e.id) {
                 return false;
             }
             #[allow(

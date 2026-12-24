@@ -2,15 +2,17 @@
 //! ([ADR i0633](../../../docs/adr/i0633-minecarts.md)). The physics is vanilla's old minecart
 //! behaviour; the experimental one is not built.
 //!
-//! `ponytail:` no riders (#635) and no TNT minecart (#722). Plugins see no carts; upgrade path: the entity framework with sizes and movement.
+//! `ponytail:` no riders (#635). Plugins see no carts; upgrade path: the entity framework with sizes and movement.
 
 mod held;
 mod kind;
+mod lit;
 mod push;
-mod rail;
+pub(crate) mod rail;
 mod ride;
 mod saved;
 mod step;
+mod tnt;
 mod use_cart;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,6 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{CartKind, ChunkPos};
 use uuid::Uuid;
+
+use crate::kernel::store::EntityId;
 
 use crate::model::{Metadata, MetadataValue};
 
@@ -32,6 +36,15 @@ const HURT_DIR: u8 = 9;
 const DAMAGE: u8 = 10;
 /// Whether a furnace cart burns, after the two display fields of a cart.
 const HAS_FUEL: u8 = 13;
+
+/// What one move of a cart ran into.
+#[derive(Debug, Clone, Copy, Default)]
+struct Impact {
+    /// Whether something stopped it sideways.
+    sideways: bool,
+    /// The fall that ended on the ground.
+    landed: Option<f64>,
+}
 
 /// One minecart.
 #[derive(Debug, Clone)]
@@ -51,6 +64,10 @@ pub(crate) struct Cart {
     pub damage: f32,
     /// Whether the last tick changed what the clients show of the wobble.
     pub changed: bool,
+    /// What the last move ran into.
+    impact: Impact,
+    /// Who lit a TNT cart, for its explosion. No save keeps it.
+    owner: Option<EntityId>,
     /// What the saved entity had that the kernel does not read.
     nbt: Vec<u8>,
 }
@@ -70,6 +87,8 @@ impl Cart {
             hurt_dir: 1,
             damage: 0.0,
             changed: false,
+            impact: Impact::default(),
+            owner: None,
             nbt: Vec::new(),
         }
     }

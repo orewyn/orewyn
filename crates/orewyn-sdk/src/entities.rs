@@ -36,7 +36,7 @@ mod calls {
 
     use crate::ctx::Ctx;
     use crate::error::Error;
-    use crate::handles::WorldHandle;
+    use crate::handles::{PlayerHandle, WorldHandle};
     use crate::world::host::entities::{read, write};
 
     /// One of the plugin's entities, as the last tick left it.
@@ -123,6 +123,57 @@ mod calls {
         /// When the handle is stale.
         pub fn remove_entity(&mut self, world: WorldHandle, number: u32) -> Result<(), Error> {
             Ok(write::remove(world.to_wit(), number)?)
+        }
+
+        /// Hides the entity with this number from `viewer`, until this plugin shows
+        /// it again or stops.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale or the permission is missing.
+        pub fn hide_entity(
+            &mut self,
+            world: WorldHandle,
+            number: u32,
+            viewer: PlayerHandle,
+        ) -> Result<(), Error> {
+            Ok(write::hide(world.to_wit(), number, viewer.to_wit())?)
+        }
+
+        /// Shows it to `viewer` again, also one hidden from everyone.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale or the permission is missing.
+        pub fn show_entity(
+            &mut self,
+            world: WorldHandle,
+            number: u32,
+            viewer: PlayerHandle,
+        ) -> Result<(), Error> {
+            Ok(write::show(world.to_wit(), number, viewer.to_wit())?)
+        }
+
+        /// Hides it from everyone, also those who join later.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale or the permission is missing.
+        pub fn hide_entity_from_all(
+            &mut self,
+            world: WorldHandle,
+            number: u32,
+        ) -> Result<(), Error> {
+            Ok(write::hide_from_all(world.to_wit(), number)?)
+        }
+
+        /// Takes away all that this plugin hid of it.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale or the permission is missing.
+        pub fn show_entity_to_all(&mut self, world: WorldHandle, number: u32) -> Result<(), Error> {
+            Ok(write::show_to_all(world.to_wit(), number)?)
         }
 
         /// Reads an entity of this plugin, as the last tick left it: one spawned in

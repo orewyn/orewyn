@@ -33,8 +33,10 @@ pub mod neighbors;
 pub(crate) mod pistons;
 mod place;
 mod protect;
+pub(crate) use place::side;
 mod reach;
 pub(crate) mod react;
+mod takes_up;
 pub(crate) mod toucher;
 mod updates;
 mod use_item;
@@ -162,7 +164,7 @@ impl State {
     fn show_true_blocks(&mut self, player: EntityId, action: &ClientAction) {
         let at = match action {
             ClientAction::Dig(d) => vec![d.block],
-            ClientAction::UseOnBlock(u) => vec![u.block, place::side(u.face).from(u.block)],
+            ClientAction::UseOnBlock(u) => vec![u.block, side(u.face).from(u.block)],
             _ => return,
         };
         let Some(chunks) = self.members.get(&player).and_then(|w| self.chunks.get(w)) else {

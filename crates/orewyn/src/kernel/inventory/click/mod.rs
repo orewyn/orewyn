@@ -5,13 +5,16 @@
 //! makes an item: every click moves stacks, except a craft, which the recipe book pays for,
 //! and the middle button in creative mode.
 
-use crate::model::item::{ClickMode, Equip, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
+use crate::model::item::{ClickMode, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
 
 mod buttons;
 mod craft;
 mod drag;
 mod make;
 pub(super) mod moves;
+mod slot;
+
+pub(crate) use slot::{Rule, Slot};
 
 pub(crate) use make::Make;
 #[cfg(test)]
@@ -21,26 +24,6 @@ pub(crate) use drag::Drag;
 
 /// The slot number of a click outside the screen.
 const OUTSIDE: i16 = -999;
-
-/// What a slot takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Rule {
-    Any,
-    /// Only takes: the output of a furnace.
-    Output,
-    /// The output of the crafting grid.
-    Result,
-    /// An armour slot.
-    Wear(Equip),
-    /// The fuel of a furnace.
-    Fuel,
-    /// One of any item: what an enchanting table enchants.
-    Single,
-    /// A shulker box takes no shulker box.
-    NoShulker,
-    /// Only the items with these names, without `minecraft:`.
-    Only(&'static [&'static str]),
-}
 
 /// The items that the first slot of a cartography table takes: vanilla's `#clonable_maps`, the
 /// items that carry a map. The kernel reads no component, so it cannot ask for `map_id`.
@@ -68,46 +51,6 @@ pub(crate) const CHART_MAPS: [&str; 17] = [
 pub(crate) fn is_one_of(stack: &ItemStack, names: &[&str]) -> bool {
     let name = stack.kind.name.strip_prefix("minecraft:");
     name.is_some_and(|n| names.contains(&n))
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Slot {
-    pub stack: Option<ItemStack>,
-    pub rule: Rule,
-}
-
-impl Slot {
-    /// The most of `stack` that the slot takes; 0 for none.
-    pub(crate) fn limit(&self, stack: &ItemStack) -> u8 {
-        let max = stack.kind.max_stack;
-        match self.rule {
-            Rule::Any => max,
-            Rule::Single => 1,
-            Rule::Output | Rule::Result => 0,
-            Rule::Wear(at) => u8::from(stack.kind.equip == Some(at)),
-            Rule::Fuel => {
-                if stack.kind.fuel > 0 {
-                    max
-                } else {
-                    0
-                }
-            }
-            Rule::NoShulker => {
-                if stack.kind.name.ends_with("shulker_box") {
-                    0
-                } else {
-                    max
-                }
-            }
-            Rule::Only(names) => {
-                if is_one_of(stack, names) {
-                    max
-                } else {
-                    0
-                }
-            }
-        }
-    }
 }
 
 /// A crafting grid or a station on the screen.
@@ -171,7 +114,7 @@ impl Board<'_> {
             None => 0,
         };
         let moved = slot
-            .limit(stack)
+            .limit(stack, self.recipes)
             .saturating_sub(have)
             .min(count)
             .min(stack.count);

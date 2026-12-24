@@ -120,6 +120,7 @@ impl State {
         self.worlds.drop_timers(|(_, w)| w == id);
         self.worlds.remove_world(id);
         self.npcs.unload(id);
+        self.tracking.unload(id);
         self.drop_entities(id);
         self.worlds.forget_npcs(|k| k.world == id);
         self.unload_chunks(id);
@@ -178,7 +179,7 @@ impl State {
     /// Makes a player a member of a world.
     pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
         self.members.insert(entity, world.to_owned());
-        self.floating.remove(&entity);
+        self.play.floating.remove(&entity);
         // The client of a new world starts its attributes over.
         if let Some(inventory) = self.inventories.players.get_mut(&entity) {
             inventory.attributes.clear();

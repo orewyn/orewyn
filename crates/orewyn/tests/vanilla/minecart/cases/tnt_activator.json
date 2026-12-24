@@ -1,0 +1,87 @@
+{
+ "ticks": 100,
+ "blocks": [
+  {
+   "at": [
+    0,
+    99,
+    620
+   ],
+   "state": "minecraft:stone",
+   "count": 16,
+   "toward": "east"
+  },
+  {
+   "at": [
+    0,
+    100,
+    620
+   ],
+   "state": "minecraft:rail[shape=east_west]",
+   "count": 3,
+   "toward": "east"
+  },
+  {
+   "at": [
+    3,
+    99,
+    620
+   ],
+   "state": "minecraft:redstone_block"
+  },
+  {
+   "at": [
+    3,
+    100,
+    620
+   ],
+   "state": "minecraft:activator_rail[powered=true,shape=east_west]"
+  },
+  {
+   "at": [
+    4,
+    100,
+    620
+   ],
+   "state": "minecraft:rail[shape=east_west]",
+   "count": 12,
+   "toward": "east"
+  }
+ ],
+ "actions": [
+  {
+   "tick": 1,
+   "do": "summon",
+   "at": [
+    0.5,
+    100.0625,
+    620.5
+   ],
+   "motion": [
+    0.3,
+    0,
+    0
+   ],
+   "kind": "minecraft:tnt_minecart"
+  }
+ ],
+ "watch": [
+  {
+   "cart": 0
+  },
+  {
+   "state": [
+    3,
+    100,
+    620
+   ]
+  },
+  {
+   "state": [
+    15,
+    100,
+    620
+   ]
+  }
+ ]
+}

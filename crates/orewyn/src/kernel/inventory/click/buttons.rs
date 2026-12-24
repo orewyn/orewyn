@@ -76,7 +76,7 @@ impl Board<'_> {
             return;
         };
         match &held {
-            Some(h) if slot.limit(h) >= h.count => {
+            Some(h) if slot.limit(h, self.recipes) >= h.count => {
                 self.cursor = slot.stack.take();
                 slot.stack = held;
             }
@@ -125,8 +125,11 @@ impl Board<'_> {
             return;
         }
         let fits = |i: usize, s: &Option<ItemStack>| {
-            s.as_ref()
-                .is_none_or(|s| self.slots.get(i).is_some_and(|t| t.limit(s) >= s.count))
+            s.as_ref().is_none_or(|s| {
+                self.slots
+                    .get(i)
+                    .is_some_and(|t| t.limit(s, self.recipes) >= s.count)
+            })
         };
         // Taking from an output is always allowed, putting into it never.
         if fits(other, &there) && fits(at, &held) {

@@ -1,5 +1,5 @@
 //! The host contracts whose calls queue something for a later tick: `host:bus/send` and
-//! `host:schedule/timers`.
+//! `host:schedule/timers`, and those that ask about a world: paths, sensors and rays.
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
@@ -39,5 +39,65 @@ pub(crate) fn timers(
             worlds.unschedule(by, name).map(Value::Bool).map_err(failed)
         }
         (f, _) => Err(bad(f)),
+    }
+}
+
+/// Answers `host:rays/query`.
+fn rays(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("trace", [Value::Handle(world), Value::Bytes(rays)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let (world, _) = worlds
+        .row_of(*world)
+        .ok_or_else(|| failed("not a live world handle"))?;
+    let hits = worlds.trace(by.plugin, &world, rays).map_err(failed)?;
+    Ok(Value::Bytes(hits))
+}
+
+/// Answers `host:sensors/query`.
+fn sensors(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
+    Ok(Value::U64(ticket))
+}
+
+/// Answers `host:paths/query`.
+fn paths(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("find", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
+    Ok(Value::U64(ticket))
+}
+
+/// Answers the contracts that ask about a world.
+pub(crate) fn query(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match contract {
+        "host:paths/query" => paths(worlds, by, function, args),
+        "host:sensors/query" => sensors(worlds, by, function, args),
+        _ => rays(worlds, by, function, args),
     }
 }

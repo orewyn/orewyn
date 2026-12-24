@@ -27,7 +27,7 @@ impl Cart {
         match self.kind {
             CartKind::Chest => Some(Kind::Rows("minecraft:chest_minecart")),
             CartKind::Hopper { .. } => Some(Kind::Hopper),
-            CartKind::Plain | CartKind::Furnace { .. } => None,
+            CartKind::Plain | CartKind::Furnace { .. } | CartKind::Tnt { .. } => None,
         }
     }
 
@@ -77,7 +77,7 @@ impl Cart {
         };
         self.velocity = match self.kind {
             // An empty cart. A cart with a rider keeps 0.997 (#635).
-            CartKind::Plain => drag(SLOW),
+            CartKind::Plain | CartKind::Tnt { .. } => drag(SLOW),
             CartKind::Chest | CartKind::Hopper { .. } => {
                 let keep = f64::from(self.container_drag(water, items));
                 [vx * keep, 0.0, vz * keep]

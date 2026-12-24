@@ -198,7 +198,7 @@ impl State {
         }
         self.join_game_mode(entity, saved.is_some());
         // A proxy's login packet has the distance that its game instance started with.
-        if self.distance_changed {
+        if self.play.distance_changed {
             let distance = self.cfg.simulation_distance;
             self.send_command(entity, PlayerCommand::SimulationDistance(distance));
         }

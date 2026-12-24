@@ -92,6 +92,8 @@ pub struct WorldChunks {
     pub(super) ready: BTreeSet<ChunkPos>,
     /// Generated chunks that are `full` and have no animals yet.
     pub(crate) newborn: BTreeSet<ChunkPos>,
+    /// The structures that the spawn cycle has read.
+    pub(super) structures: super::structures::Structures,
     pub(crate) tick: u64,
     /// Blocks whose change of this tick may have changed light.
     pub(super) light_changes: Vec<Pos>,
@@ -151,6 +153,7 @@ impl WorldChunks {
             leaving: BTreeSet::new(),
             ready: BTreeSet::new(),
             newborn: BTreeSet::new(),
+            structures: super::structures::Structures::default(),
             tick: 0,
             light_changes: Vec::new(),
             relight: BTreeSet::new(),

@@ -4,6 +4,7 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_hidden;
 
 mod particles;
 mod sound;
@@ -167,6 +168,9 @@ pub(crate) fn call(
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
+    if let Some(done) = host_hidden::player(worlds, by, function, player, rest) {
+        return done;
+    }
     if let Some(done) = sound::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }

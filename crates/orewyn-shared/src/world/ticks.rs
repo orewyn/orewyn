@@ -161,6 +161,8 @@ pub struct Reaction {
     pub effects: Vec<(Pos, Effect)>,
     /// Items, by name, that drop one each above the position. Only a click drops them.
     pub spills: Vec<(Pos, String)>,
+    /// Items, by name, that the player who clicked gets, one each, as much as fits.
+    pub gives: Vec<String>,
     /// The food that the player who clicked eats, by its name without the namespace.
     pub eats: Option<&'static str>,
 }

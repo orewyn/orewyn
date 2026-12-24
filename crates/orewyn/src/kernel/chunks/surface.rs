@@ -1,6 +1,8 @@
 //! The loaded chunks as the spawn cycle reads them.
 
-use orewyn_shared::world::spawning::SpawnView;
+use std::sync::Arc;
+
+use orewyn_shared::world::spawning::{SpawnView, StructureBounds};
 use orewyn_shared::world::{ChunkPos, HeightmapKind};
 
 use super::world::WorldChunks;
@@ -24,5 +26,9 @@ impl SpawnView for WorldChunks {
     fn max_y(&self) -> i32 {
         let d = self.settings.dimension;
         d.min_y.saturating_add(d.height).saturating_sub(1)
+    }
+
+    fn structures_at(&self, chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
+        self.starts_at(chunk)
     }
 }

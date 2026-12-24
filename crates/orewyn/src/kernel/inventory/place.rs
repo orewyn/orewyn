@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use crate::model::item::{
-    BookKind, BookRecipe, BookUpdate, CookingKind, ItemStack, Look, PlaceRecipe,
+    BookKind, BookRecipe, BookUpdate, CookingKind, ItemStack, Look, PlaceRecipe, Recipes,
 };
 use crate::model::{ClientAction, GameMode, PlayerCommand};
 
@@ -111,12 +111,13 @@ fn fill_recipe(
     (inputs, output): (&[usize], Option<usize>),
     pool: &[usize],
     max: bool,
+    recipes: &Recipes,
 ) -> Option<(Vec<Slot>, bool)> {
     let again = placed(cells, &slots, inputs);
     // Vanilla takes a furnace's output back too.
     for &i in inputs.iter().chain(&output) {
         let mut stack = slots.get_mut(i)?.stack.take();
-        fill(&mut slots, pool, &mut stack);
+        fill(&mut slots, pool, &mut stack, recipes);
         if stack.is_some() {
             return None;
         }
@@ -190,6 +191,7 @@ impl State {
             (&inputs, (width == 1).then_some(FURNACE_OUTPUT)),
             &pool,
             place.max,
+            &data.recipes,
         );
         let Some((after, filled)) = done else {
             return self.show_window(player);

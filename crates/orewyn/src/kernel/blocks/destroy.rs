@@ -11,8 +11,17 @@ impl Editor<'_> {
         let Some(state) = self.chunks.state(pos) else {
             return;
         };
-        self.broke(pos, state);
         self.changed.broken.push((pos, state));
+        self.remove_broken(pos);
+    }
+
+    /// Takes the block at `pos` away with the sight and sound of its breaking; the caller
+    /// sees to its drops.
+    pub(crate) fn remove_broken(&mut self, pos: Pos) {
+        let Some(state) = self.chunks.state(pos) else {
+            return;
+        };
+        self.broke(pos, state);
         let left = self.left_behind(state, self.chunks.air());
         self.set(pos, left, true);
     }

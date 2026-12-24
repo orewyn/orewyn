@@ -9,6 +9,7 @@
 mod body;
 mod camera;
 mod deliver;
+mod hidden;
 mod loose_scene;
 mod placed;
 mod scene;
@@ -43,6 +44,7 @@ pub(crate) struct Tracking {
     /// The tracker of each world that has entities.
     trackers: BTreeMap<String, Tracker>,
     pub(crate) tab: tab_list::TabList,
+    hidden: hidden::Hidden,
     /// The spatial grid of each region.
     grids: Grids,
     /// The stance that watchers were last told, by entity.
@@ -63,9 +65,25 @@ pub(crate) struct Tracking {
 }
 
 impl Tracking {
+    /// Forgets what a plugin that stops had changed: the tab list and what it hid.
+    pub(crate) fn drop_plugin(&mut self, plugin: &str) {
+        self.tab.drop_plugin(plugin);
+        self.hidden.drop_plugin(plugin);
+    }
+
+    /// Forgets the hidden NPCs and entities of a world that goes.
+    pub(crate) fn unload(&mut self, world: &str) {
+        self.hidden.unload(world);
+    }
+
     /// The entity ID that an NPC is shown with.
     pub(crate) fn npc_id(&self, uuid: Uuid) -> Option<EntityId> {
         self.npcs.get(&uuid).map(|(id, _)| *id)
+    }
+
+    /// What clients know the minecart `number` of `world` as.
+    pub(crate) fn cart_id(&self, world: &str, number: u64) -> Option<EntityId> {
+        self.carts.get(&(world.to_owned(), number)).copied()
     }
 
     /// The number of the minecart of `world` that clients know as `target`.
@@ -93,8 +111,11 @@ impl State {
     pub(crate) fn track_entities(&mut self) {
         self.update_swimming();
         let players = self.tracked_players();
-        let mut outbox = self.tab_list_changes(&players);
         let scenes = self.scenes(&players);
+        // After the scenes, which give new NPCs their entities, and before all that a
+        // client is told.
+        self.resolve_hidden(&players);
+        let mut outbox = self.tab_list_changes(&players);
         self.fill_grids(&scenes);
         self.update_worn(&players);
         // The viewers are those of the last tick: who sees a miner that has only now come

@@ -24,9 +24,9 @@ impl State {
             return;
         };
         if to[1] - from[1] >= FALLS && !m.on_ground && self.floats(player, to) {
-            self.floating.entry(player).or_insert(0);
+            self.play.floating.entry(player).or_insert(0);
         } else {
-            self.floating.remove(&player);
+            self.play.floating.remove(&player);
         }
     }
 
@@ -74,6 +74,7 @@ impl State {
     /// Counts the ticks of those who float and sends away who did too long.
     pub(crate) fn tick_flight(&mut self) {
         let dead: Vec<EntityId> = self
+            .play
             .floating
             .keys()
             .copied()
@@ -82,17 +83,17 @@ impl State {
             })
             .collect();
         for player in dead {
-            self.floating.remove(&player);
+            self.play.floating.remove(&player);
         }
         let mut long = Vec::new();
-        for (player, ticks) in &mut self.floating {
+        for (player, ticks) in &mut self.play.floating {
             *ticks += 1;
             if *ticks > ALLOWED {
                 long.push(*player);
             }
         }
         for player in long {
-            self.floating.remove(&player);
+            self.play.floating.remove(&player);
             let why = Message::key("multiplayer.disconnect.flying");
             self.apply_client(player, ClientOp::Disconnect(why));
         }

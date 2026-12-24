@@ -21,7 +21,7 @@ BarrierBlock plain
 BaseCoralFanBlock BaseCoralPlantTypeBlock
 BaseCoralPlantBlock BaseCoralPlantTypeBlock
 BaseCoralWallFanBlock BaseCoralPlantTypeBlock
-BeaconBlock plain 0.5.0 opening
+BeaconBlock plain
 BedBlock AbstractBedBlock
 BeehiveBlock plain 0.5.2 its own shapes and uses
 BeetrootBlock CropBlock
@@ -31,7 +31,7 @@ BigDripleafStemBlock BigDripleafStemBlock
 BlastFurnaceBlock AbstractFurnaceBlock
 Block plain
 BonemealableFeaturePlacerBlock plain
-BrewingStandBlock plain 0.5.0 opening
+BrewingStandBlock plain
 BrittleIceBlock plain
 BrushableBlock BrushableBlock 0.5.2 brushing
 BubbleColumnBlock BubbleColumnBlock
@@ -55,7 +55,7 @@ CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
 ChainBlock RotatedPillarBlock
 ChestBlock ChestBlock
-ChiseledBookShelfBlock plain 0.5.2 opening
+ChiseledBookShelfBlock plain
 ChorusFlowerBlock ChorusFlowerBlock
 ChorusPlantBlock ChorusPlantBlock
 CocoaBlock CocoaBlock
@@ -64,7 +64,7 @@ CommandBlock plain 0.5.2 its own shapes and uses
 ComparatorBlock DiodeBlock
 ComposterBlock ComposterBlock
 ConcretePowderBlock ConcretePowderBlock
-ConduitBlock plain 0.5.2 its own shapes and uses
+ConduitBlock plain 0.5.2 attacking hostile mobs
 CopperBulbBlock plain
 CopperChestBlock ChestBlock
 CopperGolemStatueBlock plain 0.5.2 its own shapes and uses
@@ -78,7 +78,7 @@ CreakingHeartBlock plain 0.5.2 its own shapes and uses
 CropBlock CropBlock
 CryingObsidianBlock plain
 DaylightDetectorBlock plain 0.5.2 redstone signals, with the time of day
-DecoratedPotBlock plain 0.5.2 opening
+DecoratedPotBlock DecoratedPotBlock
 DetectorRailBlock BaseRailBlock
 DispenserBlock DispenserBlock 0.4.1 moving and powered parts
 DoorBlock DoorBlock
@@ -102,7 +102,7 @@ FireBlock FireBlock
 FireflyBushBlock plain
 FlowerBedBlock FlowerBedBlock
 FlowerBlock plain
-FlowerPotBlock plain 0.5.2 its own shapes and uses
+FlowerPotBlock FlowerPotBlock 0.5.2 eyeblossoms opening and closing (#784)
 FrogspawnBlock plain 0.3.3 hatching into tadpoles
 FrostedIceBlock plain
 FurnaceBlock AbstractFurnaceBlock
@@ -195,7 +195,7 @@ SculkShriekerBlock plain 0.4.0 redstone output, with vibrations
 SculkVeinBlock MultifaceBlock
 SeaPickleBlock SeaPickleBlock
 SeagrassBlock plain
-ShelfBlock plain 0.5.2 opening
+ShelfBlock plain
 ShelfMushroomBlock plain
 ShortDryGrassBlock plain
 ShulkerBoxBlock ShulkerBoxBlock

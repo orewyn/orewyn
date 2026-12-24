@@ -34,6 +34,7 @@ mod host_database;
 mod host_dialogs;
 mod host_display;
 mod host_entities;
+mod host_hidden;
 mod host_images;
 mod host_instance;
 mod host_inventory;

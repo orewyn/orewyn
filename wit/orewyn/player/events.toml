@@ -303,3 +303,43 @@ kinds   = ["override", "set", "modify"]
 timeout = "open"
 min     = 0
 max     = 2048000
+
+# A player is about to drop an item. A cancel keeps it where it was.
+[event."orewyn:player/drop-item"]
+world = true
+
+[event."orewyn:player/drop-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to pick up an item entity. A cancel leaves it on the ground.
+[event."orewyn:player/pickup-item"]
+world = true
+
+[event."orewyn:player/pickup-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player has finished eating or drinking. A cancel keeps the item and the food bar.
+[event."orewyn:player/consume-item"]
+world = true
+
+[event."orewyn:player/consume-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# An item is about to lose durability, or break. A cancel keeps it as it is.
+[event."orewyn:player/damage-item"]
+world = true
+
+[event."orewyn:player/damage-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

@@ -72,6 +72,9 @@ impl State {
         let spawn_point = self.worlds.row(world).map(|r| r.spawn.into());
         let chunks = self.spawn_chunks(world, players);
         let (mobs, bodies) = self.living_in(world, players);
+        if let Some(view) = self.chunks.get_mut(world) {
+            view.index_structures(&chunks);
+        }
         let Some(view) = self.chunks.get(world) else {
             return;
         };
