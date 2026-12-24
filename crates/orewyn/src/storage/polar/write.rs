@@ -180,6 +180,9 @@ pub(super) fn losses(chunk: &Chunk) -> Vec<&'static str> {
     if chunk.placed.iter().flatten().next().is_some() {
         lost.push("entities");
     }
+    if !chunk.data.is_empty() {
+        lost.push("plugin data");
+    }
     let Ok(extra) = opaque(chunk) else {
         return lost;
     };

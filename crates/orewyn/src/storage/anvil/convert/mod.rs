@@ -10,6 +10,7 @@ mod light;
 mod minecart;
 mod noise_biomes;
 mod placed;
+mod plugin_data;
 mod points;
 mod registries;
 mod sections;
@@ -112,6 +113,7 @@ impl ChunkCodec {
             minecarts,
             placed,
             claims,
+            data: plugin_data::read(nbt.get(plugin_data::KEY), &what)?,
             formats: self.registries.formats(),
         })
     }
@@ -146,6 +148,7 @@ impl ChunkCodec {
         minecart::write(chunk.minecarts.as_deref(), &mut out, &what)?;
         placed::write(chunk.placed.as_deref(), &mut out, &what)?;
         points::write(self, chunk, &mut out);
+        plugin_data::write(&chunk.data, &mut out, &what)?;
         out.insert("sections", sections::write(self, chunk, &what)?);
         out.insert("block_ticks", ticks::write(&chunk.ticks.blocks, &what)?);
         out.insert("fluid_ticks", ticks::write(&chunk.ticks.fluids, &what)?);
