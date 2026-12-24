@@ -71,6 +71,7 @@ impl State {
                 Change::Remove(id) => {
                     self.remove_plugin(&id);
                     self.worlds.drop_timers(|(p, _)| p == id.as_str());
+                    self.drop_chunk_tickets_of(id.as_str());
                 }
                 Change::Rescope { id, slot, world } => {
                     // The timers of the old scope have no copy. Those that the new

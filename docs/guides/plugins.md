@@ -177,7 +177,7 @@ The instance does not start, and the message names the plugin, when:
 | Contract | Permission | What it does |
 |---|---|---|
 | `host:worlds/read` | `host:worlds/read` | `all`, `lookup`, `id`, `kind`, `spawn`, `player-count`, `world-of` |
-| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player`, `move-player-to` |
+| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player`, `move-player-to`, `keep-chunk` and `release-chunk` (at most 256 chunks for each plugin, [ADR i0521](../adr/i0521-world-and-chunk-events.md)) |
 | `host:templates/write` | `host:templates/write` | `save-template`: write a copy of a template as a new template ([worlds guide](worlds.md#templates-and-copies)) |
 | `host:storage/write` | `host:storage/write` | `save-world`, `set-stored-blocks` and `export-world` ([worlds guide](worlds.md#save-and-export-a-world-from-a-plugin)) |
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
