@@ -22,7 +22,10 @@ import java.util.stream.Stream;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -48,7 +51,7 @@ import net.minecraft.world.phys.AABB;
  * time and writes what each watched block shows. Run by {@code cargo xtask behaviour-record}.
  *
  * <p>Arguments: the directory of the circuit cases, the directory of the block cases (played by
- * {@link BlockOracle}) and the version. Each directory holds {@code cases} and
+ * {@link BlockOracle}), further directories of circuit cases, and the version. Each directory holds {@code cases} and
  * {@code recordings}.
  */
 public final class BehaviourOracle {
@@ -83,8 +86,11 @@ public final class BehaviourOracle {
                 server.tickRateManager().setFrozen(true);
                 return null;
             });
-            String version = args[2];
+            String version = args[args.length - 1];
             each(Path.of(args[0]), (file, out) -> oracle.record(file, out, version));
+            for (int i = 2; i < args.length - 1; i++) {
+                each(Path.of(args[i]), (file, out) -> oracle.record(file, out, version));
+            }
             BlockOracle blocks = new BlockOracle(oracle);
             each(Path.of(args[1]), (file, out) -> blocks.record(file, out, version));
         } finally {
@@ -201,6 +207,33 @@ public final class BehaviourOracle {
         }
     }
 
+    /** Puts stacks, each as slot, item and count, into the container at {@code at}. */
+    private void fill(BlockPos at, JsonArray items) {
+        Container container = (Container) level.getBlockEntity(at);
+        for (JsonElement i : items) {
+            JsonArray item = i.getAsJsonArray();
+            ItemStack stack = new ItemStack(
+                    BuiltInRegistries.ITEM.getValue(Identifier.parse(item.get(1).getAsString())),
+                    item.get(2).getAsInt());
+            container.setItem(item.get(0).getAsInt(), stack);
+        }
+        container.setChanged();
+    }
+
+    /** The stacks of the container at {@code at}, each as "slot item count". */
+    private List<String> slots(BlockPos at) {
+        List<String> slots = new ArrayList<>();
+        if (level.getBlockEntity(at) instanceof Container container) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                ItemStack stack = container.getItem(i);
+                if (!stack.isEmpty()) {
+                    slots.add(i + " " + BuiltInRegistries.ITEM.getKey(stack.getItem()) + " " + stack.getCount());
+                }
+            }
+        }
+        return slots;
+    }
+
     private JsonElement observe(JsonObject watch) {
         Map.Entry<String, JsonElement> e = watch.entrySet().iterator().next();
         BlockPos at = pos(e.getValue());
@@ -209,6 +242,7 @@ public final class BehaviourOracle {
             case "state" -> gson.toJsonTree(describe(level.getBlockState(at)));
             case "output" -> gson.toJsonTree(
                     level.getBlockEntity(at) instanceof ComparatorBlockEntity c ? c.getOutputSignal() : 0);
+            case "slots" -> gson.toJsonTree(slots(at));
             case "signal" -> gson.toJsonTree(level.getBestNeighborSignal(at));
             case "quasi" -> gson.toJsonTree(level.hasNeighborSignal(at) || level.hasNeighborSignal(at.above()));
             default -> throw new IllegalArgumentException(watch.toString());
@@ -300,6 +334,9 @@ public final class BehaviourOracle {
                 BlockPos at = pos(block.get("at"));
                 for (int i = 0; i < count; i++) {
                     place(at, state);
+                    if (block.has("items")) {
+                        fill(at, block.getAsJsonArray("items"));
+                    }
                     at = at.relative(step);
                 }
             }

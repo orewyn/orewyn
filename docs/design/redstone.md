@@ -5,10 +5,20 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets and observers, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers and hoppers, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
 targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
+
+## Hoppers
+
+Hoppers move items as vanilla's do: one item each 8 ticks, out first and then in, from the
+container above or the item entities that lie on them, and not while a signal holds them.
+Comparators read them. The code is `kernel::inventory::transfer`
+([ADR i0612](../adr/i0612-one-item-transfer-module.md), which lists what it leaves out).
+
+The cases in `tests/vanilla/transfer` are recorded like circuit cases and also watch the slots of
+containers. The item sorter matches vanilla on each of 1,000 ticks.
 
 ## Entities
 

@@ -30,6 +30,7 @@ mod outside;
 mod pick;
 mod screen;
 mod signal;
+pub(crate) mod transfer;
 mod view;
 
 pub(crate) use furnace::Furnaces;

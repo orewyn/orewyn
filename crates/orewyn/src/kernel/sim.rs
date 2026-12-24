@@ -13,8 +13,9 @@ use orewyn_shared::world::provider::WorldCtx;
 use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::{Providers, Settings, WorldChunks};
+use crate::kernel::inventory::transfer;
 use crate::kernel::tick::pool::Pool;
-use crate::model::item::ItemData;
+use crate::model::item::{ContainerData, ItemData};
 
 /// A world of the given providers that the caller ticks.
 pub struct Sim {
@@ -70,6 +71,17 @@ impl Sim {
     /// Knows items and block entities, which containers and comparators need.
     pub fn set_items(&mut self, items: Arc<ItemData>) {
         self.chunks.live.items = Some(items);
+    }
+
+    /// Fills the slots of the container at `pos`.
+    pub fn fill(&mut self, pos: Pos, data: &ContainerData) {
+        transfer::fill(&mut self.chunks, &mut self.changed, pos, data);
+    }
+
+    /// What the container block at `pos` holds.
+    #[must_use]
+    pub fn contents(&mut self, pos: Pos) -> ContainerData {
+        transfer::contents(&mut self.chunks, &mut self.changed, pos)
     }
 
     /// Places a block as a player does.
@@ -129,7 +141,7 @@ impl Sim {
         self.chunks.falls.iter().count()
     }
 
-    /// One game tick: the chunks, then scheduled ticks and falling blocks.
+    /// One game tick: the chunks, then scheduled ticks, falling blocks and hoppers.
     pub fn tick(&mut self) {
         self.chunks.tick(&self.pool, &self.viewers);
         let mut deferred = Vec::new();
@@ -142,6 +154,7 @@ impl Sim {
         }
         .step(&self.active, 0);
         Editor::new(&mut self.chunks, &mut self.changed).entities_inside();
+        transfer::tick_simulated(&mut self.chunks, &mut self.changed);
         self.changed = Changed::default();
     }
 }

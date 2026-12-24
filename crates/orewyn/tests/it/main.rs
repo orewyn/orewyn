@@ -59,6 +59,7 @@ mod gate;
 mod gestures;
 mod growth;
 mod harness;
+mod hoppers;
 mod host;
 mod hostile;
 mod items;

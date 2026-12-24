@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use orewyn::kernel::sim::Sim;
 use orewyn::kernel::{Providers, Settings};
-use orewyn::model::item::ItemData;
+use orewyn::model::item::{ContainerData, ItemData, ItemKind, ItemStack, ItemTable};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
 use orewyn::vanilla::redstone::{RedstoneLive, Shape};
@@ -27,6 +27,8 @@ struct Vanilla {
     states: StateRegistry,
     blocks: Arc<VanillaBlocks>,
     live: Arc<RedstoneLive>,
+    /// The items that the cases name.
+    items: ItemTable,
 }
 
 impl Vanilla {
@@ -42,6 +44,12 @@ impl Vanilla {
             states: StateRegistry::load(data).unwrap(),
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
             live,
+            items: ItemTable::new(
+                ["cobblestone", "stone", "dirt", "paper"]
+                    .iter()
+                    .zip(1..)
+                    .map(|(name, id)| ItemKind::plain(format!("minecraft:{name}"), id, 64)),
+            ),
         }
     }
 
@@ -93,6 +101,7 @@ impl Vanilla {
             .collect();
         let mut sim = Sim::new(providers, settings, &area.into_iter().collect::<Vec<_>>()).unwrap();
         sim.set_items(Arc::new(ItemData {
+            table: self.items.clone(),
             format: Some(Arc::new(VanillaContainers)),
             ..ItemData::default()
         }));
@@ -132,6 +141,15 @@ impl Rig for Kernel<'_> {
                 }
             }
             "output" => self.sim.comparator_output(at).into(),
+            "slots" => {
+                let mut items = self.sim.contents(at).items;
+                items.sort_by_key(|i| i.0);
+                items
+                    .iter()
+                    .map(|(slot, s)| format!("{slot} {} {}", s.kind.name, s.count))
+                    .collect::<Vec<_>>()
+                    .into()
+            }
             "signal" => {
                 let live = &self.vanilla.live;
                 live.best_neighbor_signal(&mut self.sim.level(), at).into()
@@ -163,12 +181,32 @@ impl Rig for Kernel<'_> {
     fn step(&mut self) {
         self.sim.tick();
     }
+
+    fn fill(&mut self, at: BlockPos, items: &Value) {
+        let items = items
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| {
+                let slot = u8::try_from(item[0].as_u64().unwrap()).unwrap();
+                let count = u8::try_from(item[2].as_u64().unwrap()).unwrap();
+                let kind = self.vanilla.items.get(item[1].as_str().unwrap()).unwrap();
+                (slot, ItemStack::new(kind, count).unwrap())
+            })
+            .collect();
+        self.sim.fill(
+            array(at),
+            &ContainerData {
+                items,
+                ..ContainerData::default()
+            },
+        );
+    }
 }
 
-#[test]
-fn a_running_world_matches_vanilla_on_every_tick() {
+/// Runs every case of `root` and fails with the first difference of each.
+fn matches_vanilla(root: &Path) {
     let vanilla = Vanilla::load();
-    let root = root();
     let mut paths: Vec<_> = std::fs::read_dir(root.join("cases"))
         .unwrap()
         .map(|e| e.unwrap().path())
@@ -197,4 +235,14 @@ fn a_running_world_matches_vanilla_on_every_tick() {
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_running_world_matches_vanilla_on_every_tick() {
+    matches_vanilla(&root());
+}
+
+#[test]
+fn items_move_between_containers_as_in_vanilla() {
+    matches_vanilla(&root().with_file_name("transfer"));
 }

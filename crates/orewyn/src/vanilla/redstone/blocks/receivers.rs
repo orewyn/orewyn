@@ -9,6 +9,15 @@ use crate::vanilla::redstone::{Direction, Flags, Host, Redstone, TickPriority, o
 const LAMP_OFF: u32 = 4;
 
 impl Redstone {
+    /// A hopper moves nothing while it has a signal (`checkPoweredState`).
+    pub(crate) fn hopper_check<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let enabled = !self.has_neighbor_signal(h, pos);
+        if enabled != self.table.info(state).enabled {
+            let next = self.table.with_bool(state, Prop::Enabled, enabled);
+            h.set_state(pos, next, Flags::Shapes);
+        }
+    }
+
     pub(crate) fn lamp_neighbor_changed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         if i.lit == self.has_neighbor_signal(h, pos) {

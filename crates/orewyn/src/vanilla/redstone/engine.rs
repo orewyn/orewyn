@@ -35,7 +35,7 @@ impl Redstone {
     /// Whether this engine gives the block of the state a behaviour.
     #[must_use]
     pub fn handles(&self, state: u32) -> bool {
-        !matches!(self.table.info(state).kind, Kind::Other | Kind::Hopper)
+        self.table.info(state).kind != Kind::Other
     }
 
     /// Whether the state is a comparator, which reads the signals of the blocks next to it.
@@ -92,6 +92,7 @@ impl Redstone {
             Kind::Tripwire if !same_block => self.update_line(h, pos, state),
             Kind::Target if !same_block => self.target_placed(h, pos, state),
             Kind::Observer if !same_block => self.observer_placed(h, pos, state),
+            Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
             _ => {}
         }
     }
@@ -134,6 +135,7 @@ impl Redstone {
             Kind::Door { .. } if source != i.block => self.door_neighbor_changed(h, pos, state),
             Kind::Trapdoor { .. } | Kind::Gate => self.openable_neighbor_changed(h, pos, state),
             Kind::Tnt => self.tnt_check(h, pos),
+            Kind::Hopper => self.hopper_check(h, pos, state),
             _ => {}
         }
     }
