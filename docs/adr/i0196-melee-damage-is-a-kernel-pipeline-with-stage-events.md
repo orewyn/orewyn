@@ -17,6 +17,7 @@ The combat rules of [ADR 0220](0220-pure-combat-rules.md) had no caller. Milesto
 ## Consequences
 
 - Every later damage source calls the same `strike`, so it passes the same event and stages.
-- Until [#200](https://github.com/orewyn/orewyn/issues/200) adds death, a player who would die is healed in full. Health is not saved yet.
-- Enchantments of items and effects are not read yet, so `protection`, `resistance` and `absorption` start at 0 and only plugins set them.
+- Until [#200](https://github.com/orewyn/orewyn/issues/200) adds death, a player who would die is healed in full.
+- Health is not saved, item enchantments are not read and shields do not wear yet ([#578](https://github.com/orewyn/orewyn/issues/578)).
+- Effects are not read yet either, so `protection`, `resistance` and `absorption` start at 0 and only plugins set them.
 - Climbing and riding do not yet prevent a critical hit.

@@ -78,7 +78,7 @@ impl State {
             base_damage: 1.0,
             base_knockback: 0.0,
             weapon: weapon.as_ref(),
-            // ponytail: enchantments live in opaque item components; read them with #441.
+            // ponytail: enchantments live in opaque item components; read them with #578.
             enchantments: &[],
             ticks_since_reset: since.map_or(u32::MAX, |t| u32::try_from(t).unwrap_or(u32::MAX)),
             sprinting,
