@@ -21,6 +21,8 @@ use alloc::string::String;
 
 mod info;
 mod stance;
+#[cfg(orewyn_worlds)]
+mod travel;
 pub use info::ClientInfo;
 pub use stance::Stance;
 

@@ -11,7 +11,7 @@ use crate::protocol::generated::types::{
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
-use crate::tools::testclient::world::Seen;
+use crate::tools::testclient::seen::Seen;
 
 /// A recipe of the book, as far as tests read it.
 #[derive(Debug, Clone, PartialEq, Eq)]

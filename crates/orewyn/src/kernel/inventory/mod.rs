@@ -31,6 +31,7 @@ mod outside;
 mod pick;
 mod place;
 mod screen;
+mod signal;
 mod spots;
 mod view;
 

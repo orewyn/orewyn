@@ -5,6 +5,15 @@ package orewyn:player@0.1.0;
 interface events {
   use host:types/handles@0.2.0.{player-handle};
 
+  /// A cookie that the client gave back at its login.
+  record login-cookie {
+    /// `namespace:path`.
+    key: string,
+    /// At most 5120 bytes, as the client says them: unsigned data is no
+    /// proof of anything.
+    data: list<u8>,
+  }
+
   /// Raised after the session check and before login success.
   record login-request {
     /// The player's UUID, as text.
@@ -18,6 +27,8 @@ interface events {
     /// Players online or logging in, before this login.
     online: u32,
     max: u32,
+    /// The cookies that the manifests of the plugins list and the client has.
+    cookies: list<login-cookie>,
   }
 
   /// Raised when the player enters play.

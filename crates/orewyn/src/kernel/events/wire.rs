@@ -109,6 +109,8 @@ pub struct LoginInfo {
     pub online: u32,
     /// The player limit.
     pub max: u32,
+    /// The cookies of the client that plugins asked for.
+    pub cookies: Vec<(String, Vec<u8>)>,
 }
 
 /// What a join event carries.

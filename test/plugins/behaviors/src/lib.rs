@@ -14,7 +14,9 @@ use orewyn_shared::guest::logging_extension::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
 use orewyn_shared::guest::logging_extension::host::log::log as host_log;
-use orewyn_shared::guest::logging_extension::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_shared::guest::logging_extension::orewyn::plugin::types::{
+    Command, LogLine, WriteColumn,
+};
 use orewyn_shared::guest::logging_extension::orewyn::status::ping::{SampleEntry, Span};
 use orewyn_shared::guest::png::gradient_64;
 use orewyn_shared::guest::state::Single;

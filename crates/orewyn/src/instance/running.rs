@@ -22,7 +22,7 @@ use start::{longest_call, random_uuid};
 use crate::plugin::host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
 use crate::instance::world_providers::{self, WorldProviders};
-use crate::instance::{admin, vanilla};
+use crate::instance::{admin, facts, vanilla};
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -98,6 +98,7 @@ impl Instance {
         let greeting = crate::instance::greeting::load(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
+        let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
@@ -114,6 +115,8 @@ impl Instance {
         commands.seeds = chunked.seeds;
         let spawns = commands.spawns.clone();
         let services = settings::services(config, &link)?;
+        let players = player_store::settings(config, chunked.physics, &items)?;
+        let facts = facts::facts(&config.data_dir, &players.items);
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -132,8 +135,9 @@ impl Instance {
                 templates: chunked.templates,
                 generators: chunked.generators.into_values().collect(),
                 commands,
-                players: player_store::settings(config, chunked.physics, &items)?,
+                players,
                 loot: Some(vanilla::loot(&config.data_dir)),
+                facts: Some(facts),
                 services,
             },
         )?;
@@ -160,7 +164,7 @@ impl Instance {
         let game = crate::instance::query::Game::new(config, Arc::clone(&ctx));
         let tasks = TaskTracker::new();
         let (addr, accept) = start::listen(config, ctx, &shutdown, &tasks).await?;
-        let admin = admin.serve(console.clone(), host.stats(), game.listening(addr));
+        let admin = admin.serve(console.clone(), notices, host.stats(), game.listening(addr));
         Ok(Self {
             addr,
             shutdown,

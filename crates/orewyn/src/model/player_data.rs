@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::model::client::GameMode;
 use crate::model::experience::Experience;
 use crate::model::item::{ItemStack, RecipeBook};
+use crate::model::waypoint::WaypointIcon;
 
 /// A player as it was when it left.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,6 +31,9 @@ pub struct SavedPlayer {
     /// The recipe book of the player.
     #[serde(default)]
     pub recipes: RecipeBook,
+    /// How the player's waypoint is drawn.
+    #[serde(default)]
+    pub waypoint: WaypointIcon,
 }
 
 /// The items of a player.

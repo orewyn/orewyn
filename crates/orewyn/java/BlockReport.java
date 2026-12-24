@@ -19,7 +19,8 @@ import net.minecraft.world.level.material.Fluids;
  * <p>Bits: 0 air, 1 replaceable, 2 solid, 3 liquid, 4 unused, 5 can occlude, 6 solid render, 7 full
  * collision block, 8 no collision shape, 9 fluid is source (the fluid state of the block is a source), 10 fluid
  * non-empty, 11 fluid falling; bits 12 to 17: the face is sturdy for down, up, north, south, west, east; bits
- * 18 to 21: fluid level (1 to 8, as {@code FluidState.getAmount}); bit 22 is lava (otherwise water); bits 23 to 28: the face supports the centre.
+ * 18 to 21: fluid level (1 to 8, as {@code FluidState.getAmount}); bit 22 is lava (otherwise water); bits 23 to 28: the face supports the centre; bits 29 to 34: the face supports the rim
+ * ({@code SupportType.RIGID}); bit 35: redstone conductor.
  */
 public final class BlockReport {
     private static final Direction[] DIRS = {
@@ -60,7 +61,12 @@ public final class BlockReport {
                         net.minecraft.world.level.block.SupportType.CENTER)) {
                     f |= 1L << (23 + i);
                 }
+                if (s.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, DIRS[i],
+                        net.minecraft.world.level.block.SupportType.RIGID)) {
+                    f |= 1L << (29 + i);
+                }
             }
+            f |= s.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) ? 1L << 35 : 0;
             out.append(id > 0 ? "," : "").append(f);
         }
         out.append("]\n");

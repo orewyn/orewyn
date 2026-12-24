@@ -37,6 +37,11 @@ impl Redstone {
         !matches!(self.table.info(state).kind, Kind::Other | Kind::Hopper)
     }
 
+    /// Whether the state is a comparator, which reads the signals of the blocks next to it.
+    pub(crate) fn is_comparator(&self, state: u32) -> bool {
+        self.table.info(state).kind == Kind::Comparator
+    }
+
     /// The state that a player places for `state` (`getStateForPlacement`): dust takes its
     /// connections and a repeater its lock. Facing is the caller's work.
     #[must_use]

@@ -5,6 +5,9 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{Abilities, GameMode, PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::is_identifier;
+
+mod travel;
 
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
@@ -54,6 +57,12 @@ pub(crate) fn call(
         ("host:clients/manage", "send-payload", [Value::Str(channel), Value::Bytes(data)]) => {
             payload(channel, data)?
         }
+        ("host:clients/manage", "store-cookie", [Value::Str(key), Value::Bytes(data)]) => {
+            travel::store_cookie(key, data)?
+        }
+        ("host:clients/manage", "transfer", [Value::Str(host), Value::U32(port)]) => {
+            travel::transfer(host, *port)?
+        }
         ("host:clients/manage", "set-abilities", [Value::Str(text)]) => {
             ClientOp::Abilities(Abilities::from_text(text, row.abilities).map_err(failed)?)
         }
@@ -74,18 +83,7 @@ pub(crate) fn call(
 const MAX_PAYLOAD: usize = 32_767;
 
 fn payload(channel: &str, data: &[u8]) -> Result<ClientOp, ContractError> {
-    let fits = |part: &str, more: &str| {
-        !part.is_empty()
-            && part
-                .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || more.contains(c))
-    };
-    if !channel
-        .split_once(':')
-        .is_some_and(|(n, p)| fits(n, "_.-") && fits(p, "_.-/"))
-    {
-        return Err(failed(format!("`{channel}` is not a `namespace:path`")));
-    }
+    identifier(channel)?;
     if data.len() > MAX_PAYLOAD {
         return Err(failed(format!(
             "a payload is at most {MAX_PAYLOAD} bytes, not {}",
@@ -96,6 +94,14 @@ fn payload(channel: &str, data: &[u8]) -> Result<ClientOp, ContractError> {
         channel: channel.to_owned(),
         data: data.to_vec(),
     }))
+}
+
+fn identifier(name: &str) -> Result<(), ContractError> {
+    if is_identifier(name) {
+        Ok(())
+    } else {
+        Err(failed(format!("`{name}` is not a `namespace:path`")))
+    }
 }
 
 /// `x y z yaw pitch`, all finite.

@@ -98,6 +98,7 @@ async fn a_login_outlasts_the_status_wait() {
                 name: "Alex".to_owned(),
             },
             connection: request().connection,
+            cookies: Vec::new(),
         })
         .await
     });

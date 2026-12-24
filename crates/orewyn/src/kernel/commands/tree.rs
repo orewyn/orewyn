@@ -1,5 +1,7 @@
 //! What a client is told of the commands: its tree and its completions.
 
+use std::collections::BTreeSet;
+
 use crate::model::PlayerCommand;
 use crate::model::command;
 
@@ -22,6 +24,9 @@ impl State {
         // Kept here, because the plugins are away while their events run.
         self.plugin_commands = self.plugin_specs();
         self.worlds.set_permissions(self.permission_levels());
+        // The same plugins decide which cookies a login asks for.
+        let cookies: BTreeSet<String> = self.manifests().flat_map(|m| m.cookies.clone()).collect();
+        self.events.want_cookies(cookies.into_iter().collect());
         let players: Vec<_> = self.players.values().copied().collect();
         for p in players {
             self.send_tree(p);

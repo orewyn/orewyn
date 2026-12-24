@@ -18,8 +18,8 @@ mod vanilla;
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Effect, Fall, Held, ItemUse, Landing, Lid, Placed,
-    Placement, Pos, Side, Sound, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Effect, Fall, Held, ItemUse, Landing, Lid, LiveBlocks,
+    Placed, Placement, Pos, Side, Sound, Traits, Used,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -33,6 +33,10 @@ pub use vanilla::VanillaBlocks;
 impl BlockBehaviour for VanillaBlocks {
     fn claims(&self, block: &str) -> bool {
         block.starts_with("minecraft:")
+    }
+
+    fn live(&self) -> Option<&dyn LiveBlocks> {
+        self.live.as_deref()
     }
 
     fn place(&self, view: &dyn BlockView, p: &Placement<'_>) -> Placed {

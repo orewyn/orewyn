@@ -47,6 +47,7 @@ impl State {
             items: self.saved_items(entity),
             recipes: self.saved_book(entity),
             experience: self.experience(entity),
+            waypoint: self.waypoint_icon(entity),
         };
         if let Err(e) = store.save(uuid, &saved) {
             tracing::error!(%uuid, "cannot save the player data: {e}");
@@ -94,6 +95,7 @@ impl State {
             };
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
+        self.set_waypoint_icon(entity, saved.waypoint.clone());
         // A spectator is the mode a client starts in.
         if saved.mode != GameMode::Spectator {
             self.apply_client(entity, ClientOp::GameMode(saved.mode));

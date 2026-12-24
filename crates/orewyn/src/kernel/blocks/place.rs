@@ -135,9 +135,13 @@ impl State {
             }
         }
         let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
-        for (pos, state) in states {
-            editor.set(*pos, *state, true);
+        let mut editor = Editor::new(chunks, changed);
+        for &(pos, mut state) in states {
+            editor.live(state, |live, level| {
+                state = live.placement_state(level, pos, state);
+            });
+            editor.set(pos, state, true);
+            editor.live(state, |live, level| live.placed_by(level, pos));
         }
         // The first block is the one that the player placed; the placer's client has played it.
         if let Some(&(pos, state)) = states.first() {
