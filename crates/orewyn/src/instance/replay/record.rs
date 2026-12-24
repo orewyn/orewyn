@@ -4,10 +4,10 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::BufWriter;
 
-use anyhow::Context as _;
 use crate::config::Config;
 use crate::kernel::replay::{Header, RecordingRequest};
 use crate::model::hash_bytes;
+use anyhow::Context as _;
 
 /// A digest of each part of the config that a tick's output depends on.
 /// Paths and ports do not count: a replay runs elsewhere.

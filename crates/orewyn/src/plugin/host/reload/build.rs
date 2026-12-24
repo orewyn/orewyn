@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::kernel::CopyFactory;
 use crate::kernel::reload::{Change, ReloadPlan};
 use crate::plugin::{Manifest, PluginId, Scope};
 use wasmtime::component::Component;
@@ -13,7 +14,9 @@ use super::kinds::{Kind, hash_of, kinds, manifest_of, package_of, record_of};
 use super::live::Built;
 use super::{Context, Live};
 use crate::plugin::host::factory::{Started, WasmFactory};
-use crate::plugin::host::start::{Env, Provider};
+use crate::plugin::host::placement::Placement;
+use crate::plugin::host::start::{self, Env, Provider};
+use crate::plugin::host::{events, folders, load};
 
 /// The change that replaces the code of a running plugin.
 fn replace(
@@ -30,12 +33,12 @@ fn replace(
             .and_then(|m| m.components.get(name))
             .is_some_and(|was| def.version > was.version)
     });
-    if migrates && !crate::plugin::host::start::has_migrate(&ctx.engine, component) {
+    if migrates && !start::has_migrate(&ctx.engine, component) {
         return Err(format!(
             "{id} raises a component version but exports no orewyn:lifecycle/migrate"
         ));
     }
-    let shared = crate::plugin::host::start::code(env, component, manifest).map_err(|e| format!("{id}: {e}"))?;
+    let shared = start::code(env, component, manifest).map_err(|e| format!("{id}: {e}"))?;
     let provider = live
         .providers
         .get(id)
@@ -43,12 +46,12 @@ fn replace(
         .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?
         .reloaded(&shared, manifest)
         .map_err(|e| format!("{id}: {e}"))?;
-    let factory: Option<Box<dyn crate::kernel::CopyFactory>> = (provider.scope != Scope::Instance)
-        .then(|| -> Box<dyn crate::kernel::CopyFactory> {
+    let factory: Option<Box<dyn CopyFactory>> =
+        (provider.scope != Scope::Instance).then(|| -> Box<dyn CopyFactory> {
             Box::new(WasmFactory {
                 shared: Arc::clone(&shared),
                 routes: Arc::clone(&provider.routes),
-                hooks: crate::plugin::host::start::has_region_hooks(&ctx.engine, component),
+                hooks: start::has_region_hooks(&ctx.engine, component),
             })
         });
     let change = Change::Replace {
@@ -65,7 +68,7 @@ fn start_new(
     env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
-    placement: Option<&crate::plugin::host::placement::Placement>,
+    placement: Option<&Placement>,
     rescope: bool,
 ) -> Result<(Change, Provider), String> {
     let id = &manifest.id;
@@ -78,8 +81,7 @@ fn start_new(
             "{id} runs at region scope; adding it or changing its scope while running is not supported yet"
         ));
     }
-    let w = crate::plugin::host::start::wasm(env, component, manifest, placement)
-        .map_err(|e| format!("{id}: {e}"))?;
+    let w = start::wasm(env, component, manifest, placement).map_err(|e| format!("{id}: {e}"))?;
     let (slot, world) = match w.started {
         Started::Slot(s) => (Some(s), None),
         Started::World(wp) => (None, Some(wp)),
@@ -137,7 +139,7 @@ fn compile_set(
                     return Err(format!("{id} has no package"));
                 };
                 if !compiled.contains_key(&pkg.file) {
-                    compiled.insert(pkg.file.clone(), crate::plugin::host::load::compile(&ctx.engine, pkg)?);
+                    compiled.insert(pkg.file.clone(), load::compile(&ctx.engine, pkg)?);
                 }
                 let Some(component) = compiled.get(&pkg.file) else {
                     continue;
@@ -185,23 +187,20 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
         return Ok(None);
     }
     // ponytail: a changed folder needs a restart. Upgrade path: swap the values in a reload.
-    let folders = crate::plugin::host::folders::load(&c.inputs.settings.dir, &c.manifests, &added)
-        .map_err(|e| e.to_string())?;
+    let folders =
+        folders::load(&c.inputs.settings.dir, &c.manifests, &added).map_err(|e| e.to_string())?;
     ctx.services.settings_read(folders.values());
+    let packages = &c.inputs.packages;
     let next = Live {
         settings: c.inputs.settings.clone(),
         manifests: c.manifests.clone(),
         natives: live.natives.clone(),
-        files: c
-            .inputs
-            .packages
+        files: packages
             .iter()
             .map(|p| (p.file.clone(), p.clone()))
             .collect(),
         config_text: c.inputs.config_text.clone(),
-        hashes: c
-            .inputs
-            .packages
+        hashes: packages
             .iter()
             .flat_map(|p| p.manifests.iter().map(|m| (m.id.clone(), hash_of(p))))
             .collect(),
@@ -240,7 +239,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
     let plan = ReloadPlan {
         graph: c.graph,
         changes,
-        events: crate::plugin::host::events::kernel_settings(&c.inputs.settings, &c.inputs.events)
+        events: events::kernel_settings(&c.inputs.settings, &c.inputs.events)
             .map_err(|e| e.to_string())?,
         record,
         commit,

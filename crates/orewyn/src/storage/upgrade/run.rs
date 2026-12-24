@@ -41,7 +41,9 @@ fn step(fixer: &Fixer, kind: &str, data: &mut NbtCompound) -> Result<(), FixErro
     match kind {
         UPGRADE_CHUNK => {
             call(fixer.chunk, data)?;
-            crate::storage::upgrade::nbt::each(data, "block_entities", |e| block_entities::apply(fixer, e))
+            crate::storage::upgrade::nbt::each(data, "block_entities", |e| {
+                block_entities::apply(fixer, e)
+            })
         }
         UPGRADE_LEVEL => call(fixer.level, data),
         _ => block_entities::apply(fixer, data),

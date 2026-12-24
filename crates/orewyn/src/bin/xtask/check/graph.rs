@@ -136,11 +136,10 @@ mod tests {
         let graph = load(&crate::workspace_root()).unwrap_or_default();
         for (name, dir) in [
             ("orewyn", "test/plugins"),
-            ("orewyn-bench", "bench"),
-            ("orewyn-plugin", "wit"),
-            ("orewyn-host", "wit"),
+            ("orewyn", "bench"),
+            ("orewyn", "wit"),
+            ("orewyn", "templates"),
             ("orewyn-sdk", "docs"),
-            ("cargo-orewyn", "templates"),
         ] {
             let found = graph.get(name).is_some_and(|m| m.reads.contains(dir));
             assert!(found, "{name} should read {dir}/");

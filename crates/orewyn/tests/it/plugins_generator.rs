@@ -7,8 +7,8 @@ use crate::common;
 use std::time::Duration;
 
 use common::plugins;
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 const WORLDS: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\ngenerator = ";

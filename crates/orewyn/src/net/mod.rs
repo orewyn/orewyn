@@ -13,6 +13,8 @@ pub mod counters;
 mod error;
 pub mod frame;
 pub mod jsonrpc;
+#[cfg(feature = "instance")]
+pub mod link;
 mod listener;
 pub mod query;
 mod varint;

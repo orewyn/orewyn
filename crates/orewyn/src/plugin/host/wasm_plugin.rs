@@ -4,9 +4,9 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::reload::{Code, Prepared, StateEntry};
 use crate::kernel::{Hook, PluginFault, PluginInstance, TickInput, TickOutput};
+use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::cell::{Cell, HOOKS, HOOKS_VERSION, Pending, Routes, section_bytes};
 use crate::plugin::host::copy::{Copy, Shared};

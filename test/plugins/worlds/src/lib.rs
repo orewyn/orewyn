@@ -107,7 +107,7 @@ fn tell(player: PlayerHandle, text: &str) {
     }
 }
 
-orewyn_shared::guest::ping_decisions!(world_plugin);
+orewyn_shared::ping_decisions!(world_plugin);
 
 fn nothing() -> PingDecision {
     PingDecision {

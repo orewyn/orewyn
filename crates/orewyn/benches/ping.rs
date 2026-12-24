@@ -15,8 +15,8 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
 fn manifest(i: usize) -> String {

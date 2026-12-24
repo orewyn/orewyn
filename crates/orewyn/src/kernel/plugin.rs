@@ -7,7 +7,9 @@ use crate::model::{RegionKey, Section};
 
 use crate::kernel::reload::{Code, Prepared, StateEntry};
 
-pub use crate::kernel::plugin_input::{BusMessage, ColumnInput, QueryInput, ScopeContext, WorldEvent};
+pub use crate::kernel::plugin_input::{
+    BusMessage, ColumnInput, QueryInput, ScopeContext, WorldEvent,
+};
 
 /// Makes the copies of a world-scope plugin, one for each world.
 pub trait CopyFactory: Send {

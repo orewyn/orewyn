@@ -9,8 +9,8 @@ mod raise;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::plugin::contracts::Registry;
 use crate::model::{EdgeEvents, PlayerCommand};
+use crate::plugin::contracts::Registry;
 use crate::plugin::{Band, PluginId, Resolved};
 use tokio::sync::mpsc;
 use uuid::Uuid;

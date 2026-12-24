@@ -131,7 +131,9 @@ pub(crate) fn contract_of(
         return Ok(None);
     }
     let docs = iface.docs.contents.as_deref().unwrap_or_default();
-    let Some((engine, kind)) = crate::tools::witgen::mark::read(docs, &full, pkg == root, allow_engine)? else {
+    let Some((engine, kind)) =
+        crate::tools::witgen::mark::read(docs, &full, pkg == root, allow_engine)?
+    else {
         return Ok(None);
     };
     let mut funcs = Vec::new();

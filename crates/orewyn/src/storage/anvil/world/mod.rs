@@ -8,8 +8,8 @@ mod regions;
 
 use std::path::{Path, PathBuf};
 
-use flate2::read::GzDecoder;
 use crate::protocol::NbtCompound;
+use flate2::read::GzDecoder;
 use std::io::Read;
 
 use crate::storage::anvil::compression::MAX_DECOMPRESSED;

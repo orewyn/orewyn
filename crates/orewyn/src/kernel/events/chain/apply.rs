@@ -77,13 +77,12 @@ impl<D: Driver> Chain<'_, D> {
         let before = e.work.resolution.records.len();
         let again = resolve(def, &e.work.decided, &e.work.dropped, &e.work.defaults);
         e.work.resolution = again;
-        for r in e
-            .work
-            .resolution
-            .records
-            .iter()
-            .filter(|r| matches!(r.outcome, crate::kernel::events::decision::Outcome::Dropped(_)))
-        {
+        for r in e.work.resolution.records.iter().filter(|r| {
+            matches!(
+                r.outcome,
+                crate::kernel::events::decision::Outcome::Dropped(_)
+            )
+        }) {
             self.insp.decision(self.tick, &e.core, r);
         }
         let _ = before;

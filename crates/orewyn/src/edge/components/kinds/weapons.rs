@@ -88,7 +88,6 @@ impl Stored for AttributeDisplay {
             Self::Default => name("default"),
             Self::Hidden => name("hidden"),
             Self::Override { text } => name("override").with("value", text.save(regs)?),
-            _ => return None,
         }))
     }
 }

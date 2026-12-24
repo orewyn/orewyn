@@ -8,12 +8,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::{ClientAction, PlayerCommand};
+use crate::model::{ClientAction, GameMode, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
-use crate::kernel::chunks::Write;
-use crate::kernel::store::EntityId;
-use crate::kernel::tick::State;
+use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
 mod dig;
 pub(crate) mod effects;
@@ -119,7 +117,6 @@ impl State {
 
     /// Whether the player is in a game mode that builds, in a world that has blocks.
     fn builds(&mut self, player: EntityId) -> bool {
-        use crate::model::GameMode;
         matches!(
             self.game_mode(player),
             GameMode::Creative | GameMode::Survival
@@ -167,7 +164,12 @@ impl State {
         };
         let blocks: Vec<(Pos, u32)> = at
             .into_iter()
-            .filter_map(|p| Some((p, orewyn_shared::world::behaviour::BlockView::state(chunks, p)?)))
+            .filter_map(|p| {
+                Some((
+                    p,
+                    orewyn_shared::world::behaviour::BlockView::state(chunks, p)?,
+                ))
+            })
             .collect();
         if !blocks.is_empty() {
             self.send_command(player, PlayerCommand::Blocks(blocks));
@@ -196,7 +198,6 @@ impl State {
     /// Whether the player is close enough to the block and its game mode lets it build.
     /// Returns whether it builds in creative mode.
     fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {
-        use crate::model::GameMode;
         let creative = match self.game_mode(player) {
             GameMode::Creative => true,
             GameMode::Survival => false,
@@ -238,7 +239,7 @@ impl State {
         dx * dx + dy * dy + dz * dz <= REACH * REACH
     }
 
-    pub(crate) fn game_mode(&mut self, player: EntityId) -> crate::model::GameMode {
+    pub(crate) fn game_mode(&mut self, player: EntityId) -> GameMode {
         let handle = self.handles.ensure(player);
         self.worlds
             .client(handle)

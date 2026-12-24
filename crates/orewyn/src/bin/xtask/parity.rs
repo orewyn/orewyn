@@ -41,7 +41,7 @@ pub fn run(args: &[String]) -> Result<()> {
         "test",
         "--release",
         "-p",
-        "orewyn-storage",
+        "orewyn",
         "--test",
         "it",
         "--",
@@ -51,7 +51,7 @@ pub fn run(args: &[String]) -> Result<()> {
         None => *name != "structures",
     });
     for module in wanted.flat_map(|(_, modules)| *modules) {
-        test.arg(format!("{module}::"));
+        test.arg(format!("storage::{module}::"));
     }
     test.arg("--nocapture");
     if let Some(dimension) = flag_value(args, "--dimension") {

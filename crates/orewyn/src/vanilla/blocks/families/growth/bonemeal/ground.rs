@@ -82,14 +82,19 @@ fn meadow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
                 let ground = ctx.region.get(below[0], below[1], below[2]);
                 let here = ctx.region.get(pos[0], pos[1], pos[2]);
                 cx.w.same_block(ground, grass)
-                    && !cx
-                        .w
-                        .flag(here, crate::vanilla::worldgen::features::flag::FULL_COLLISION)
+                    && !cx.w.flag(
+                        here,
+                        crate::vanilla::worldgen::features::flag::FULL_COLLISION,
+                    )
             });
             // ponytail: vanilla puts a flower of the biome at one place in eight; a provider
             // gets the biome only as an ID. Upgrade path: the biome's key in `BlockView`.
             let here = ctx.region.get(pos[0], pos[1], pos[2]);
-            if on_grass && cx.w.flag(here, crate::vanilla::worldgen::features::flag::AIR) {
+            if on_grass
+                && cx
+                    .w
+                    .flag(here, crate::vanilla::worldgen::features::flag::AIR)
+            {
                 place_placed(ctx, &tuft, pos, None);
             }
         }

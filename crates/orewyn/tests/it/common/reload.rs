@@ -12,8 +12,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
 use super::plugins::{self, Dir};

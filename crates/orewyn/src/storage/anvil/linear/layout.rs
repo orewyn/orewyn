@@ -68,7 +68,8 @@ impl Layout {
         take::<8>(&mut input)?;
         let length = usize::try_from(length).map_err(|e| e.to_string())?;
         let data = take_slice(&mut input, length)?;
-        let data = crate::storage::zstd::decompress(data, bucket::MAX_REGION).map_err(|e| e.to_string())?;
+        let data = crate::storage::zstd::decompress(data, bucket::MAX_REGION)
+            .map_err(|e| e.to_string())?;
         let mut table = data.as_slice();
         let mut chunks = take_slice(&mut table, CHUNKS * 8)?;
         let mut entries = table_entries(&mut chunks)?;

@@ -1,7 +1,7 @@
 //! What plugins ask about NPCs, and how many each may have.
 
-use crate::plugin::contracts::Handle;
 use crate::model::Npc;
+use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
 

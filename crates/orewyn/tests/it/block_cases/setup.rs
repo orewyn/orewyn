@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Chunk, Status, StatusPlan};
 

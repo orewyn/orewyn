@@ -60,7 +60,11 @@ impl Host {
         let (mut parts, mut prepared) = prepare(
             settings, limits, world_set, natives, events, tick, &pipeline,
         )?;
-        crate::plugin::host::wasm_generator::bind_all(&pipeline.generators, &prepared.registry, &parts.handles)?;
+        crate::plugin::host::wasm_generator::bind_all(
+            &pipeline.generators,
+            &prepared.registry,
+            &parts.handles,
+        )?;
         parts.chunk_worlds = chunk_worlds;
         parts.templates = templates;
         parts.recording = recording
@@ -106,7 +110,11 @@ impl Host {
         let (mut parts, mut prepared) = prepare(
             settings, limits, world_set, natives, events, tick, &pipeline,
         )?;
-        crate::plugin::host::wasm_generator::bind_all(&pipeline.generators, &prepared.registry, &parts.handles)?;
+        crate::plugin::host::wasm_generator::bind_all(
+            &pipeline.generators,
+            &prepared.registry,
+            &parts.handles,
+        )?;
         parts.chunk_worlds = chunk_worlds;
         parts.templates = templates;
         // A replay has no clock to measure the budget against.

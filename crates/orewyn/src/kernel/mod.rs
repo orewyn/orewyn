@@ -30,7 +30,6 @@ pub mod grid;
 mod handles;
 mod http;
 mod inventory;
-mod kernel;
 mod lifecycle;
 mod management;
 mod movement;
@@ -48,6 +47,7 @@ pub mod region;
 pub mod reload;
 pub mod replay;
 mod rules;
+mod runner;
 mod saving;
 pub mod sim;
 mod slot;
@@ -83,6 +83,7 @@ pub const HTTP_PERMISSION: &str = "host:http/serve";
 
 pub use worlds::{Job, Scene, Searchable};
 
+pub use crate::plugin::contracts::Registry;
 pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
     Settings, Template, TemplateWorlds, WorldChunks, storage_key,
@@ -92,9 +93,7 @@ pub use config::KernelConfig;
 pub use entities::EntityOp;
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
-pub use kernel::{Kernel, KernelParts, Recording};
 pub use lifecycle::{ENTERED, LEFT};
-pub use crate::plugin::contracts::Registry;
 pub use pace::Pace;
 pub use player_settings::PlayerSettings;
 pub use plugin::{
@@ -102,6 +101,7 @@ pub use plugin::{
     ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
 };
 pub use query::{QueryState, matching_rows, pack_column};
+pub use runner::{Kernel, KernelParts, Recording};
 pub use slot::PluginSlot;
 pub use stats::{Gauges, KernelStats, PluginTime, TICK_BUCKETS_NS};
 pub use store::{ComponentArray, EntityId, Store, StoreError};

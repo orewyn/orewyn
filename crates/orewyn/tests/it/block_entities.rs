@@ -7,8 +7,8 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::protocol::Nbt;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 

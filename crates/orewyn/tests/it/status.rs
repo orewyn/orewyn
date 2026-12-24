@@ -46,7 +46,9 @@ async fn status_answers_any_protocol_version() {
         .await
         .unwrap();
     client
-        .send_packet(&orewyn::tools::testclient::protocol::generated::status::serverbound::StatusRequest)
+        .send_packet(
+            &orewyn::tools::testclient::protocol::generated::status::serverbound::StatusRequest,
+        )
         .await
         .unwrap();
     let response = client
@@ -87,7 +89,10 @@ async fn a_favicon_of_the_wrong_size_fails_at_start() {
         path.display().to_string()
     );
     let config = orewyn::config::Config::from_toml(&text).unwrap();
-    let err = orewyn::instance::Instance::start(&config).await.err().unwrap();
+    let err = orewyn::instance::Instance::start(&config)
+        .await
+        .err()
+        .unwrap();
     assert!(format!("{err:#}").contains("64x64"), "{err:#}");
 }
 

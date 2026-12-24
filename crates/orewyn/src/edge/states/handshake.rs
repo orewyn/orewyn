@@ -29,9 +29,7 @@ pub(crate) async fn run(
             Serverbound::decode,
         )
         .await?;
-    let Serverbound::Intention(hello) = packet else {
-        return Err(EdgeError::Unexpected("in handshake"));
-    };
+    let Serverbound::Intention(hello) = packet;
     Ok(match hello.intention {
         Intent::Status => Next::Status(io.into_state(frame_limit::BEFORE_CONFIGURATION), hello),
         _ => Next::Login(io.into_state(frame_limit::BEFORE_CONFIGURATION), hello),

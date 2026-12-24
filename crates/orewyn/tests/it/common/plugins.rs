@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::plugin::host::NativeFoundation;
 
 pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);

@@ -19,7 +19,6 @@ pub(crate) fn options(info: &mut ClientInfo, o: &ClientOptions) {
         ChatVisibility::Full => "full",
         ChatVisibility::System => "system",
         ChatVisibility::Hidden => "hidden",
-        _ => "unknown",
     }
     .clone_into(&mut info.chat_mode);
     info.chat_colors = o.chat_colors;
@@ -27,7 +26,6 @@ pub(crate) fn options(info: &mut ClientInfo, o: &ClientOptions) {
     match o.main_hand {
         HumanoidArm::Left => "left",
         HumanoidArm::Right => "right",
-        _ => "unknown",
     }
     .clone_into(&mut info.main_hand);
     info.text_filtering = o.text_filtering;
@@ -36,7 +34,6 @@ pub(crate) fn options(info: &mut ClientInfo, o: &ClientOptions) {
         ParticleStatus::All => "all",
         ParticleStatus::Decreased => "decreased",
         ParticleStatus::Minimal => "minimal",
-        _ => "unknown",
     }
     .clone_into(&mut info.particles);
 }

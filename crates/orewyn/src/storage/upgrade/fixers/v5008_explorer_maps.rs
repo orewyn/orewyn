@@ -2,7 +2,9 @@
 
 use crate::protocol::NbtCompound;
 
-use crate::storage::upgrade::block_entities::util::{compound_at, ensure_namespaced, str_at, text_tag};
+use crate::storage::upgrade::block_entities::util::{
+    compound_at, ensure_namespaced, str_at, text_tag,
+};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
 

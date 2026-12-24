@@ -5,6 +5,8 @@ mod operators;
 mod start;
 pub use operators::Completer;
 
+use crate::instance::{commands, player_store, replay, settings};
+use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
@@ -62,7 +64,7 @@ impl Instance {
         config: &Config,
         natives: Vec<Box<dyn NativeFoundation>>,
     ) -> anyhow::Result<Self> {
-        Self::start_recorded(config, natives, crate::instance::replay::request(config)?).await
+        Self::start_recorded(config, natives, replay::request(config)?).await
     }
 
     /// Like [`Instance::start_with`], recording the ticks to `recording`
@@ -75,7 +77,7 @@ impl Instance {
     pub async fn start_recorded(
         config: &Config,
         natives: Vec<Box<dyn NativeFoundation>>,
-        recording: Option<crate::kernel::replay::RecordingRequest>,
+        recording: Option<RecordingRequest>,
     ) -> anyhow::Result<Self> {
         Self::start_full(config, natives, recording, &WorldProviders::default()).await
     }
@@ -89,28 +91,28 @@ impl Instance {
     pub async fn start_full(
         config: &Config,
         natives: Vec<Box<dyn NativeFoundation>>,
-        recording: Option<crate::kernel::replay::RecordingRequest>,
+        recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
         let greeting = crate::instance::greeting::load(config)?;
         let registries = vanilla::load(&config.data_dir)?;
-        let access = Arc::new(crate::instance::commands::access(config)?);
+        let access = Arc::new(commands::access(config)?);
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
-        let auth = crate::instance::settings::auth(config)?;
+        let auth = settings::auth(config)?;
         // The edge waits for one tick, the hard deadline and a little slack,
         // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
         let status_wait = TICK + longest_call(config) + STATUS_SLACK;
         let (link, events) = crate::model::edge_channel(4096, 256, status_wait);
         let items = Arc::new(vanilla::items(&config.data_dir)?);
         let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
-        let recording = crate::instance::replay::record::with_seeds(recording, &chunked.seeds);
-        let worlds = crate::instance::settings::with_spawns(crate::instance::settings::world_set(config), &chunked);
-        let mut commands = crate::instance::commands::env(config, Arc::clone(&access));
+        let recording = replay::record::with_seeds(recording, &chunked.seeds);
+        let worlds = settings::with_spawns(settings::world_set(config), &chunked);
+        let mut commands = commands::env(config, Arc::clone(&access));
         commands.seeds = chunked.seeds;
         let spawns = commands.spawns.clone();
-        let services = crate::instance::settings::services(config, &link)?;
+        let services = settings::services(config, &link)?;
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -129,7 +131,7 @@ impl Instance {
                 templates: chunked.templates,
                 generators: chunked.generators.into_values().collect(),
                 commands,
-                players: crate::instance::player_store::settings(config, chunked.physics, &items)?,
+                players: player_store::settings(config, chunked.physics, &items)?,
                 items: Arc::clone(&items),
                 loot: Some(vanilla::loot(&config.data_dir)),
                 services,
@@ -140,7 +142,7 @@ impl Instance {
         }
         let console = link.clone();
         let ctx = Arc::new(EdgeContext::new(
-            crate::instance::settings::edge_settings(
+            settings::edge_settings(
                 config,
                 greeting,
                 worlds,

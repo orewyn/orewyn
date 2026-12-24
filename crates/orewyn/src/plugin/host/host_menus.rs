@@ -3,9 +3,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{MENU_ROWS, Menu, MenuId, MenuItem, PlayerCommand, Text};
+use crate::plugin::contracts::{ContractError, Handle, Value};
 
 /// The largest stack that the client draws.
 const MAX_COUNT: u8 = 99;

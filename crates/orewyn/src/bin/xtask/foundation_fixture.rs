@@ -12,11 +12,7 @@ use crate::cargo_orewyn::{deny_warnings, lock_like_workspace, nested, target_dir
 /// Copies the template with `cargo orewyn new`, builds it, and writes both packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     eprintln!("plugin: foundation template (engine and caller)");
-    let status = Command::new(env!("CARGO"))
-        .current_dir(root)
-        .args(["build", "--quiet", "-p", "cargo-orewyn"])
-        .status()?;
-    ensure!(status.success(), "building cargo-orewyn failed");
+    crate::cargo_orewyn::build(root)?;
     let work = root.join("target/foundation-fixture");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work)?;

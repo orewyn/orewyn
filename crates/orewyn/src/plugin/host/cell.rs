@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, RwLock, TryLockError};
 
-use crate::plugin::contracts::{ContractError, DynContract, Value};
 use crate::kernel::reload::StateEntry;
 use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
+use crate::plugin::contracts::{ContractError, DynContract, Value};
 
 use crate::plugin::host::copy::{Copy, Shared};
 use crate::plugin::host::spares::Spares;

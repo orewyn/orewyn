@@ -7584,7 +7584,7 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_stateful_plugin_impl {
-  ($ty:ident) => (crate::guest::stateful_plugin::export!($ty with_types_in crate::guest::stateful_plugin););
+  ($ty:ident) => (orewyn_shared::guest::stateful_plugin::export!($ty with_types_in orewyn_shared::guest::stateful_plugin););
   ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
   $($path_to_types_root)*::exports::orewyn::lifecycle::state::__export_orewyn_lifecycle_state_0_1_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::lifecycle::state);
   $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);

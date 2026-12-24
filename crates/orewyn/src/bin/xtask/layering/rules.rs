@@ -1,131 +1,144 @@
 //! The tables of the layering rules, kept apart from the code that checks them.
 
-/// Crates that may depend on `orewyn-protocol`, directly or not.
-pub(super) const PROTOCOL_USERS: [&str; 7] = [
-    // NBT only, for the world formats.
-    "orewyn-storage",
-    "orewyn-protocol",
-    "orewyn-edge",
-    "orewyn",
-    "orewyn-testclient",
-    "orewyn-sdk-test",
-    "xtask",
-];
-
-/// Crates that must not depend directly on each forbidden crate. `orewyn-bench`
-/// reaches the protocol only through `orewyn-testclient`
-/// ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
-pub(super) const DIRECT_FORBIDDEN: [(&str, &[&str]); 2] = [
-    (
-        "orewyn-bench",
-        &[
-            "orewyn-protocol",
-            "orewyn-edge",
-            "orewyn-kernel",
-            "orewyn-host",
-            "orewyn",
-        ],
-    ),
-    // The harness observes through the neutral methods of `orewyn-testclient`
-    // ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
-    ("orewyn-sdk-test", &["orewyn-protocol", "orewyn-edge"]),
-];
-
-/// The crates that a guest-side SDK crate must not reach.
-const HOST_CRATES: [&str; 12] = [
-    "orewyn-protocol",
-    "orewyn-net",
-    "orewyn-link",
-    "orewyn-edge",
-    "orewyn-config",
-    "orewyn",
-    "orewyn-model",
-    "orewyn-kernel",
-    "orewyn-plugin",
-    "orewyn-host",
-    "orewyn-contracts",
-    "wasmtime",
-];
-
-/// Crates that must not reach each forbidden crate, through any chain of dependencies.
-pub(super) const FORBIDDEN: [(&str, &[&str]); 13] = [
-    // The vanilla providers are pure game logic. They serve the kernel, rewards and
-    // commands, so they know none of them, and they never touch the network or a file
-    // ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
-    (
-        "orewyn-vanilla",
-        &[
-            "orewyn-protocol",
-            "orewyn-net",
-            "orewyn-edge",
-            "orewyn-storage",
-            "orewyn-kernel",
-            "orewyn-plugin",
-            "orewyn-host",
-            "wasmtime",
-        ],
-    ),
-    ("orewyn-sdk", &HOST_CRATES),
-    ("orewyn-sdk-macros", &HOST_CRATES),
-    ("cargo-orewyn", &["orewyn-protocol", "wasmtime"]),
-    (
-        "orewyn-bench",
-        &["orewyn-edge", "orewyn-kernel", "orewyn-host", "orewyn"],
-    ),
-    ("orewyn-model", &["orewyn-protocol", "wasmtime"]),
-    // The chunk model is neutral and has no I/O ([ADR 0111](../../../docs/adr/0105-the-chunk-model-and-its-crate.md)).
-    ("orewyn-world", &["orewyn-protocol", "wasmtime"]),
-    (
-        "orewyn-kernel",
-        &["orewyn-protocol", "orewyn-edge", "wasmtime"],
-    ),
-    ("orewyn-plugin", &["orewyn-protocol", "wasmtime"]),
-    ("orewyn-host", &["orewyn-protocol", "orewyn-edge"]),
-    ("orewyn-contracts", &["orewyn-protocol"]),
-    ("orewyn-config", &["orewyn-protocol", "wasmtime"]),
-    ("orewyn-net", &["orewyn-edge"]),
-];
-
-/// A module and the sibling modules it may use.
+/// A module of `orewyn` and the other modules it may use.
 pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 
-/// The modules of a crate that were crates of their own, with the sibling modules each may
-/// use. The compiler does not check a `use` between modules, so `cargo xtask check` does
-/// ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
-pub(super) const MODULES: [(&str, &[ModuleRule]); 3] = [
+/// Every module that has a direction of its own. A file belongs to the longest
+/// path here that it sits under, and may name under `crate::` its own module and
+/// those listed for it. The compiler does not check a `use` between modules, so
+/// `cargo xtask check` does
+/// ([ADR i0313](../../../docs/adr/i0313-four-crates.md)).
+///
+/// Only `edge`, `storage` (NBT, for the world formats) and `tools::testclient`
+/// know Java packet types
+/// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+pub(super) const MODULES: [ModuleRule; 31] = [
+    ("config", &[]),
+    ("edge", &["model", "net", "net::auth", "protocol"]),
     (
-        "orewyn-vanilla",
+        "instance",
         &[
-            // The Java random sources, the block state registry and the tags; the light
-            // properties of a state for growth, and its collision boxes for fluids.
-            ("blocks", &["light", "physics", "worldgen"]),
-            ("light", &[]),
-            // The Java random sources.
-            ("loot", &["worldgen"]),
-            ("physics", &[]),
-            // Advancements and statistics are neutral data
-            // ([ADR 0180](../../../docs/adr/0180-the-orewyn-progress-crate.md)).
-            ("progress", &[]),
-            // The redstone engine sits on its own host trait
-            // ([ADR 0175](../../../docs/adr/0175-the-redstone-engine-is-a-crate-on-a-host-trait.md)).
-            ("redstone", &[]),
-            // The Java random sources and the biome temperature.
-            ("rules", &["worldgen"]),
-            ("worldgen", &[]),
+            "config",
+            "edge",
+            "kernel",
+            "model",
+            "net",
+            "net::auth",
+            "net::link",
+            "plugin",
+            "plugin::host",
+            "storage",
+            "storage::anvil",
+            "storage::upgrade",
+            "vanilla",
+            "vanilla::loot",
+            "vanilla::blocks",
+            "vanilla::light",
+            "vanilla::physics",
+            "vanilla::rules",
+            "vanilla::worldgen",
         ],
     ),
-    // The container formats do not know each other or the upgrader; the converter and the
-    // whole-world storage at the root use all of them. Linear, in `anvil`, writes its
-    // files whole and compresses them with zstd, as the root's formats do. Both may use
-    // the JSON to NBT conversion.
+    ("kernel", &["model", "plugin", "plugin::contracts"]),
+    ("model", &[]),
+    // The transport moves bytes and does not know who the player is.
+    ("net", &[]),
+    ("net::auth", &[]),
+    // The link knows no message meaning
+    // ([ADR 0193](../../../docs/adr/0193-the-link-crate.md)).
+    ("net::link", &[]),
+    ("plugin", &["model"]),
+    ("plugin::contracts", &[]),
     (
-        "orewyn-storage",
-        &[("anvil", &["file", "json", "zstd"]), ("upgrade", &["json"])],
+        "plugin::host",
+        &["config", "kernel", "model", "plugin", "plugin::contracts"],
     ),
-    ("orewyn-net", &[("auth", &[])]),
+    ("protocol", &[]),
+    // The converter and the whole-world storage use every container format; the
+    // formats and the upgrader do not know each other.
+    (
+        "storage",
+        &[
+            "model",
+            "protocol",
+            "storage::anvil",
+            "storage::file",
+            "storage::json",
+            "storage::upgrade",
+            "storage::zstd",
+        ],
+    ),
+    (
+        "storage::anvil",
+        &[
+            "model",
+            "protocol",
+            // Linear writes its files whole and compresses them with zstd, as the
+            // formats at the root of `storage` do.
+            "storage::file",
+            "storage::json",
+            "storage::zstd",
+            "vanilla::progress",
+            "vanilla::rules",
+            "vanilla::worldgen",
+        ],
+    ),
+    ("storage::file", &[]),
+    ("storage::json", &["protocol", "storage::upgrade"]),
+    ("storage::upgrade", &["protocol", "storage::json"]),
+    ("storage::zstd", &[]),
+    // The benchmark tool and the harness observe through the neutral methods of
+    // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
+    (
+        "tools::bench",
+        &["model", "plugin", "storage::anvil", "tools::testclient"],
+    ),
+    (
+        "tools::harness",
+        &[
+            "config",
+            "instance",
+            "kernel",
+            "model",
+            "net",
+            "net::auth",
+            "plugin",
+            "tools::testclient",
+        ],
+    ),
+    ("tools::testclient", &["net", "net::auth", "protocol"]),
+    ("tools::witgen", &[]),
+    // The vanilla providers are pure game logic: no packet, socket, file, kernel
+    // or plugin ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
+    ("vanilla", &[]),
+    // The Java random sources, the block state registry and the tags.
+    (
+        "vanilla::blocks",
+        &["vanilla::light", "vanilla::physics", "vanilla::worldgen"],
+    ),
+    ("vanilla::light", &[]),
+    ("vanilla::loot", &["vanilla::worldgen"]),
+    ("vanilla::physics", &[]),
+    ("vanilla::progress", &[]),
+    ("vanilla::redstone", &[]),
+    ("vanilla::rules", &["vanilla::worldgen"]),
+    ("vanilla::worldgen", &[]),
 ];
 
-/// Modules that only the listed files of their crate may use. The transport of `orewyn-net`
-/// moves bytes and does not know who the player is.
-pub(super) const PRIVATE_MODULES: [(&str, &str, &[&str]); 1] =
-    [("orewyn-net", "auth", &["lib.rs"])];
+/// An external crate that only these modules may name.
+pub(super) const ONLY_IN: [(&str, &[&str]); 1] = [("wasmtime", &["plugin::host"])];
+
+/// Calls that the listed modules may not make, because a tick must give the same
+/// output every time it is replayed
+/// ([ADR 0059](../../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).
+/// A call under `#[allow(clippy::disallowed_methods, ..)]` is the sanctioned one.
+pub(super) const DETERMINISTIC: [&str; 2] = ["kernel", "plugin::host"];
+
+/// What breaks a replay.
+pub(super) const NONDETERMINISTIC: [&str; 5] = [
+    "Instant::now(",
+    "SystemTime::now(",
+    "RandomState::new(",
+    "thread::spawn(",
+    "thread::Builder::new(",
+];

@@ -22,8 +22,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::{headless, step, temp, wasm};
-use orewyn::plugin::host::Headless;
 use orewyn::model::{Acted, ClientAction, ConnectionInfo, Fed, Input, Movement, PlayerProfile};
+use orewyn::plugin::host::Headless;
 use uuid::Uuid;
 
 const TICKS: usize = 2_000;

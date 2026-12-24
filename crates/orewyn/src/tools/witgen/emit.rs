@@ -59,8 +59,8 @@ pub fn contract(c: &Contract) -> String {
         "{HEADER}//! The contract `{id}` version {version}.\n\n\
          #![allow(unused_imports, unused_mut, dead_code, clippy::pedantic, reason = \"generated code\")]\n\n\
          use std::sync::Arc;\n\n\
-         use crate::tools::witgen::args::{{Args, from_value}};\n\
-         use crate::tools::witgen::{{ContractError, ContractInfo, DynContract, Handle, HandleCheck, Registry, RegistryError, Value}};\n\n\
+         use crate::plugin::contracts::args::{{Args, from_value}};\n\
+         use crate::plugin::contracts::{{ContractError, ContractInfo, DynContract, Handle, HandleCheck, Registry, RegistryError, Value}};\n\n\
          /// What the registry knows about this contract.\n\
          pub const INFO: ContractInfo = ContractInfo {{ id: \"{id}\", version: \"{version}\", exclusive: {exclusive}, engine: {engine}, functions: &[{functions}] }};\n\n\
          /// The contract `{id}`.\n\
@@ -208,7 +208,7 @@ fn register(o: &mut String, c: &Contract) {
 /// The `mod.rs` that lists every contract.
 pub fn module(contracts: &[Contract]) -> String {
     let mut o = format!("{HEADER}//! One module for each contract in `wit/`.\n\n");
-    o.push_str("use std::sync::Arc;\n\nuse crate::tools::witgen::{ContractInfo, DynContract, Registry, RegistryError};\n\n");
+    o.push_str("use std::sync::Arc;\n\nuse crate::plugin::contracts::{ContractInfo, DynContract, Registry, RegistryError};\n\n");
     for c in contracts {
         let _ = writeln!(o, "pub mod {};", c.module);
     }

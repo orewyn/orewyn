@@ -9,11 +9,15 @@
 
 mod band;
 mod conflicts;
+#[cfg(feature = "instance")]
+pub mod contracts;
 mod crate_manifest;
 mod error;
 mod events;
 mod files;
 mod graph;
+#[cfg(feature = "instance")]
+pub mod host;
 mod id;
 mod manifest;
 mod permissions;

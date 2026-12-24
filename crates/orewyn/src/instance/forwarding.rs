@@ -4,8 +4,8 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use anyhow::Context as _;
 use crate::edge::forwarding::ForwardingSecret;
+use anyhow::Context as _;
 
 /// Wins over `forwarding.secret-file`.
 pub(crate) const SECRET_VARIABLE: &str = "OREWYN_FORWARDING_SECRET";

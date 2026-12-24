@@ -10,7 +10,7 @@ pub(crate) fn gesture(packet: &Clientbound) -> Option<Other> {
         Clientbound::SetEquipment(e) => {
             let item = |stack: &ItemStack| match stack {
                 ItemStack::Stack { item, .. } => Some(item.0),
-                ItemStack::Empty | _ => None,
+                ItemStack::Empty => None,
             };
             let slots = e.slots.items().iter();
             Other::Equipped {

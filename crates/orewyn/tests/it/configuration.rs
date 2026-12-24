@@ -104,7 +104,9 @@ async fn a_client_is_not_let_in_until_it_accepts() {
 }
 
 /// Expects configuration to still be running after two seconds.
-async fn client_waits(reading: impl Future<Output = Result<(), orewyn::tools::testclient::ClientError>>) {
+async fn client_waits(
+    reading: impl Future<Output = Result<(), orewyn::tools::testclient::ClientError>>,
+) {
     let ended = tokio::time::timeout(Duration::from_secs(2), reading).await;
     assert!(ended.is_err(), "configuration ended: {ended:?}");
 }

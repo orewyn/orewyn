@@ -3,8 +3,8 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use crate::plugin::contracts::{DynContract, Registry, Value};
 use crate::kernel::{ScopeContext, SharedHandles, WorldLimits, Worlds};
+use crate::plugin::contracts::{DynContract, Registry, Value};
 use orewyn_shared::world::codec::{encode_chunk, encode_neighbours};
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
 use wasmtime::component::Component;

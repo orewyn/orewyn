@@ -31,7 +31,11 @@ Rules:
 - Plugins do not send raw packets by default. Raw packet access is a privileged option for each edition.
 - With no plugins, a player can join an empty world and stay connected.
 
-## Crates in 0.0.1
+## Crates and modules
+
+The workspace has four crates: `orewyn` (the instance and the tools), `orewyn-sdk`, `orewyn-shared` and `orewyn-macros` ([ADR i0313](../adr/i0313-four-crates.md)). The names below with `::` are modules of `orewyn`.
+
+## Modules in 0.0.1
 
 In 0.0.1 there is one game instance with the edge inside it, one variant (Java 26.4.1) and no plugins.
 
@@ -41,7 +45,7 @@ orewyn ──> orewyn::config
      └────────> orewyn::edge ──> orewyn::protocol (Java packets, generated)
                      └──────> orewyn::net (and its module auth)
 orewyn::tools::testclient ──> orewyn::protocol, orewyn::net
-xtask ──> orewyn::config, orewyn::protocol (docs); schema/java (codegen)
+xtask (a binary of orewyn) ──> orewyn::config, orewyn::protocol (docs); schema/java (codegen)
 ```
 
 - `orewyn::protocol` knows Java packets. It has no I/O.
@@ -51,10 +55,10 @@ xtask ──> orewyn::config, orewyn::protocol (docs); schema/java (codegen)
 - `orewyn::config` parses the TOML config into typed values.
 - `orewyn` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 
-## Crates added in 0.0.2
+## Modules added in 0.0.2
 
 ```
-orewyn ──> orewyn::plugin::host ──> orewyn::kernel ──> orewyn-contracts
+orewyn ──> orewyn::plugin::host ──> orewyn::kernel ──> orewyn::plugin::contracts
                     │              ├────────> orewyn::model
                     ├────────> orewyn::plugin    └─> orewyn::plugin
                     └────────> Wasmtime
@@ -65,9 +69,9 @@ orewyn_shared::guest (generated bindings; plugins under test/plugins/ depend on 
 - `orewyn::model` holds neutral types. The edge turns Java packets into them and the kernel never sees anything else.
 - `orewyn::kernel` owns the store, the 20 TPS tick loop and the plugin scheduler. It talks to the edge through bounded channels and to plugins through the `PluginInstance` trait.
 - `orewyn::plugin` parses manifests, resolves toggles and the dependency graph.
-- `orewyn::plugin::host` is the only crate that uses Wasmtime.
-- `orewyn-contracts` holds the generated contract traits and the registry.
-- The layering rules are checked by `cargo xtask check` ([ADR 0024](../adr/0024-plugin-host-crate-layout.md)), between crates and between the modules that share a crate ([ADR 0222](../adr/0222-fewer-crates.md)).
+- `orewyn::plugin::host` is the only module that uses Wasmtime.
+- `orewyn::plugin::contracts` holds the generated contract traits and the registry.
+- The layering rules are checked by `cargo xtask check` ([ADR 0024](../adr/0024-plugin-host-crate-layout.md)), between crates and between the modules of `orewyn` ([ADR i0313](../adr/i0313-four-crates.md)).
 
 ## Data flow for one connection
 

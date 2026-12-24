@@ -89,6 +89,11 @@ pub mod settings;
 pub mod storage;
 pub mod structures;
 pub mod temporary;
+/// The plugin test harness: scenarios, observations and scope comparison.
+#[cfg(feature = "test")]
+pub mod test {
+    pub use instance::tools::harness::*;
+}
 pub mod text;
 #[doc(hidden)]
 // The allow list of `orewyn-guest`'s bindings: a plugin with its own WIT gets them here.

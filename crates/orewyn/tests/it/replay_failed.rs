@@ -6,8 +6,8 @@ use crate::common;
 
 use common::plugins;
 use common::replays::{motd_plugin, traffic};
-use orewyn::instance::replay::run;
 use orewyn::config::Config;
+use orewyn::instance::replay::run;
 use orewyn::kernel::replay::read;
 
 #[test]

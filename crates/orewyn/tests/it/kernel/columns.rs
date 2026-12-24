@@ -4,9 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::guest::columns::Column;
 use orewyn::kernel::{EntityId, Store, matching_rows, pack_column};
 use orewyn::plugin::Query;
+use orewyn_shared::guest::columns::Column;
 use proptest::prelude::*;
 
 /// One entity: which of the components `a` (4 bytes), `b` (2 bytes) and `c` (1 byte) it has.

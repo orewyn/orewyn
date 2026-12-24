@@ -17,7 +17,7 @@ use orewyn_shared::guest::world_api_caller::host::types::handles::PlayerHandle;
 use orewyn_shared::guest::world_api_caller::orewyn::status::ping::Span;
 use orewyn_shared::guest::world_api_caller::test::world_api::api;
 
-orewyn_shared::guest::ping_decisions!(world_api_caller);
+orewyn_shared::ping_decisions!(world_api_caller);
 
 /// What the host says to a contract call and to a writing host call in Decide.
 /// The handle points at nobody: the host refuses before it looks at it.

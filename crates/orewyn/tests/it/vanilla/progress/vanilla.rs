@@ -30,7 +30,9 @@ fn the_unsupported_parts_are_the_committed_list() {
         return;
     };
     let found: Vec<&str> = catalogue.unsupported().iter().map(String::as_str).collect();
-    let committed: Vec<&str> = include_str!("../../../vanilla/progress/unsupported.txt").lines().collect();
+    let committed: Vec<&str> = include_str!("../../../vanilla/progress/unsupported.txt")
+        .lines()
+        .collect();
     assert_eq!(found, committed);
 }
 

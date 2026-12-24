@@ -4,9 +4,9 @@
 use std::fmt;
 
 use crate::config::Config;
-use crate::plugin::host::{BootError, Headless, Host, NativeFoundation, PipelineSettings};
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
+use crate::plugin::host::{BootError, Headless, Host, NativeFoundation, PipelineSettings};
 
 use super::record::config_digests;
 
@@ -116,7 +116,8 @@ fn start(
     natives: Vec<Box<dyn NativeFoundation>>,
     full: bool,
 ) -> Result<Headless, ReplayRunError> {
-    let registries = crate::instance::vanilla::load(&config.data_dir).map_err(ReplayRunError::Data)?;
+    let registries =
+        crate::instance::vanilla::load(&config.data_dir).map_err(ReplayRunError::Data)?;
     let chunked = crate::instance::world_providers::chunked(
         config,
         &registries,
@@ -125,9 +126,13 @@ fn start(
         Some(&file.header.seeds),
     )
     .map_err(ReplayRunError::Data)?;
-    let worlds = crate::instance::settings::with_spawns(crate::instance::settings::world_set(config), &chunked);
-    let items =
-        std::sync::Arc::new(crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?);
+    let worlds = crate::instance::settings::with_spawns(
+        crate::instance::settings::world_set(config),
+        &chunked,
+    );
+    let items = std::sync::Arc::new(
+        crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
+    );
     let mut players = crate::instance::player_store::settings(config, chunked.physics, &items)
         .map_err(ReplayRunError::Data)?;
     players.store = players.store.map(super::detached::players);

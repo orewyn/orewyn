@@ -5,9 +5,9 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-use anyhow::Context as _;
 use crate::config::{ConductSettings, Config};
 use crate::edge::CodeOfConduct;
+use anyhow::Context as _;
 
 /// The most languages of the code of conduct.
 const MAX_LANGUAGES: usize = 256;

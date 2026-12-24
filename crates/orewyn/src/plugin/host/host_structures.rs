@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{Job, Sender, Worlds};
 use crate::model::HostReply;
+use crate::plugin::contracts::{ContractError, Value};
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;

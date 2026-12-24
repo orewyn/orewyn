@@ -3,7 +3,9 @@
 #![allow(clippy::unwrap_used, reason = "test helpers")]
 
 pub mod canonical;
-pub mod recordings;
+
+pub use crate::common::recordings;
+use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 
 use std::path::PathBuf;
 

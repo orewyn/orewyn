@@ -125,7 +125,8 @@ impl LinearRegion {
         let bytes = layout
             .encode(self.region, newest, &stored)
             .map_err(|e| corrupt(&self.path, e))?;
-        crate::storage::file::write_atomic(&self.path, &bytes).map_err(|e| AnvilError::io(&self.path, e))?;
+        crate::storage::file::write_atomic(&self.path, &bytes)
+            .map_err(|e| AnvilError::io(&self.path, e))?;
         tracing::debug!(path = %self.path.display(), bytes = bytes.len(), "wrote a Linear region");
         self.layout = layout;
         self.stored = Some(stored);

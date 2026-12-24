@@ -1,8 +1,8 @@
 //! The host contract `host:loot/tables`
 //! ([ADR 0681](../../../docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{Sender, Worlds};
+use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 

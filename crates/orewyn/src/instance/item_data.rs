@@ -11,10 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::Context as _;
 use crate::edge::VERSION_NAME;
 use crate::model::item::{ItemData, Pick};
 use crate::storage::anvil::VanillaContainers;
+use anyhow::Context as _;
 use serde_json::Value;
 
 fn json(path: &Path) -> anyhow::Result<Value> {

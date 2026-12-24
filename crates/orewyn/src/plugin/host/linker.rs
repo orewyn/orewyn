@@ -5,10 +5,10 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use crate::plugin::contracts::generated::CONTRACTS;
-use crate::plugin::contracts::{ContractError, Registry};
 use crate::kernel::Worlds;
 use crate::plugin::Manifest;
+use crate::plugin::contracts::generated::CONTRACTS;
+use crate::plugin::contracts::{ContractError, Registry};
 use wasmtime::Engine;
 use wasmtime::component::types::ComponentItem;
 use wasmtime::component::{Component, Linker, LinkerInstance, Val};

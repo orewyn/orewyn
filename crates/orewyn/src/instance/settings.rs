@@ -1,8 +1,8 @@
 //! The config as the edge and the kernel read it.
 
+use crate::model::EdgeLink;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
 use crate::plugin::host::{HostServices, Locator, Renderer};
-use crate::model::EdgeLink;
 use std::sync::Arc;
 
 use crate::config::{Compression, Config, Forwarding, Mode};

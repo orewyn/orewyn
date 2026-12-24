@@ -22,6 +22,10 @@ pub fn run(args: &[String]) -> Result<()> {
             "--profile",
             "bench",
             "--package",
+            "orewyn",
+            "--features",
+            "bench",
+            "--bin",
             "orewyn-bench",
             "--",
             "full",
@@ -40,8 +44,8 @@ fn gate() -> Result<()> {
     let built = Command::new(env!("CARGO"))
         .current_dir(&root)
         .args(["build", "--quiet", "--profile", "gate"])
-        .args(["-p", "orewyn-bench", "-p", "orewyn"])
-        .args(["--features", "orewyn/metrics"])
+        .args(["-p", "orewyn", "--bin", "orewyn", "--bin", "orewyn-bench"])
+        .args(["--features", "bench,metrics"])
         .args(["--target-dir", "target"])
         .status()?;
     ensure!(built.success(), "building the bench gate failed");

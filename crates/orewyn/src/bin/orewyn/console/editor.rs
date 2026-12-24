@@ -7,7 +7,7 @@
 use std::io::{IsTerminal as _, stdin, stdout};
 use std::time::Duration;
 
-use orewyn::Completer;
+use orewyn::instance::Completer;
 use rustyline::completion::{Completer as Completes, Pair};
 use rustyline::error::ReadlineError;
 use rustyline::highlight::Highlighter;

@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn_shared::world::behaviour::Pos;

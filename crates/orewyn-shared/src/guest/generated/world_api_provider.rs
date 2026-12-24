@@ -1969,7 +1969,7 @@ pub mod host {
 
             use super::super::super::_rt;
             #[allow(unused_unsafe, clippy::all)]
-            /// Queues a request, in the form of `crate::world::db`, and returns its number.
+            /// Queues a request, in the form of `orewyn_world::db`, and returns its number.
             #[allow(async_fn_in_trait)]
             pub fn submit(request: &[u8]) -> ::core::result::Result<u64, _rt::String> {
                 unsafe {
@@ -2883,7 +2883,7 @@ pub mod host {
         /// Serving HTTP. Needs the permission `host:http/serve` and the config key
         /// `http.enabled`. A request for `/<namespace>/<name>/...` arrives as a message
         /// from `host:http` whose sequence number is the request's number; its bytes are
-        /// an `crate::world::http::Request`.
+        /// an `orewyn_world::http::Request`.
         ///
         /// orewyn:contract host
         #[allow(dead_code, async_fn_in_trait, unused_imports, clippy::all)]
@@ -2896,7 +2896,7 @@ pub mod host {
             use super::super::super::_rt;
             #[allow(unused_unsafe, clippy::all)]
             /// Answers a request, in this tick or a later one, with the bytes of an
-            /// `crate::world::http::Response`. A number that waits for no answer (answered
+            /// `orewyn_world::http::Response`. A number that waits for no answer (answered
             /// already, or the client gave up) is ignored.
             #[allow(async_fn_in_trait)]
             pub fn respond(
@@ -12774,7 +12774,7 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_world_api_provider_impl {
-  ($ty:ident) => (crate::guest::world_api_provider::export!($ty with_types_in crate::guest::world_api_provider););
+  ($ty:ident) => (orewyn_shared::guest::world_api_provider::export!($ty with_types_in orewyn_shared::guest::world_api_provider););
   ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
   $($path_to_types_root)*::exports::test::world_api::api::__export_test_world_api_api_1_0_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::test::world_api::api);
   $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);

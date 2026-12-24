@@ -1,10 +1,10 @@
 //! The status state: the server list entry and the ping.
 
-use base64::Engine as _;
 use crate::model::{StatusRequest, StatusView, Text};
 use crate::protocol::generated::status::Serverbound;
 use crate::protocol::generated::status::clientbound::{PongResponse, StatusResponse};
 use crate::protocol::{JsonText, PROTOCOL_VERSION, VERSION_NAME, marker};
+use base64::Engine as _;
 use serde_json::{Value, json};
 
 use crate::edge::context::EdgeContext;

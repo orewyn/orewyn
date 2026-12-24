@@ -7726,7 +7726,7 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_migrating_plugin_impl {
-  ($ty:ident) => (crate::guest::migrating_plugin::export!($ty with_types_in crate::guest::migrating_plugin););
+  ($ty:ident) => (orewyn_shared::guest::migrating_plugin::export!($ty with_types_in orewyn_shared::guest::migrating_plugin););
   ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
   $($path_to_types_root)*::exports::orewyn::lifecycle::migrate::__export_orewyn_lifecycle_migrate_0_1_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::lifecycle::migrate);
   $($path_to_types_root)*::exports::orewyn::lifecycle::state::__export_orewyn_lifecycle_state_0_1_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::lifecycle::state);

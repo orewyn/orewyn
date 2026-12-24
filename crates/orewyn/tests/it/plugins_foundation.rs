@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use common::foundation::{CALLER, ENGINE, dir, engine_manifest, with_caller};
 use common::plugins::{self, Dir};
-use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
 use orewyn::kernel::PluginInstance;
+use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 async fn list(instance: &orewyn::instance::Instance) -> String {

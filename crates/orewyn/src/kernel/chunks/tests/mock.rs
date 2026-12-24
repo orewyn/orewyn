@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator, WorldStorage};
+use orewyn_shared::world::provider::{
+    Lighting, NeighbourRef, WorldCtx, WorldGenerator, WorldStorage,
+};
 use orewyn_shared::world::{
     Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status, StatusPlan,
     Step,

@@ -143,11 +143,12 @@ fn main() -> Result<()> {
     }
 }
 
-/// The workspace root, two levels above this crate's manifest.
+/// The workspace root, two levels above the manifest of `orewyn`.
 fn workspace_root() -> PathBuf {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     manifest
-        .parent()
+        .ancestors()
+        .nth(2)
         .map_or_else(|| manifest.clone(), PathBuf::from)
 }
 

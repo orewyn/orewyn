@@ -131,9 +131,10 @@ fn bucketize(nodes: &mut Vec<Node>, sorted: &[usize]) -> Vec<usize> {
     let mut buckets = Vec::new();
     let mut run = Vec::new();
     // `Math.pow(19, Math.floor(Math.log(n - 0.01) / Math.log(19)))`
-    let exponent = (crate::vanilla::worldgen::math::log(f64::from(java::count(sorted.len())) - 0.01)
-        / crate::vanilla::worldgen::math::log(f64::from(java::count(CHILDREN_PER_NODE))))
-    .floor();
+    let exponent =
+        (crate::vanilla::worldgen::math::log(f64::from(java::count(sorted.len())) - 0.01)
+            / crate::vanilla::worldgen::math::log(f64::from(java::count(CHILDREN_PER_NODE))))
+        .floor();
     let expected = java::index(java::d2i(
         f64::from(java::count(CHILDREN_PER_NODE)).powf(exponent),
     ));

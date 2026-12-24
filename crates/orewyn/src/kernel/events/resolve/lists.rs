@@ -5,7 +5,9 @@ use crate::plugin::FieldDef;
 
 use super::{Decided, Field, Record, describe};
 use crate::kernel::events::decision::{Entry, Outcome, Ranked};
-use crate::kernel::events::merge::{SetOp, Step as Tf, VetoOp, pipeline, set_ops, veto as merge_veto};
+use crate::kernel::events::merge::{
+    SetOp, Step as Tf, VetoOp, pipeline, set_ops, veto as merge_veto,
+};
 use crate::kernel::events::wire::{Datum, Op, Step};
 
 /// Most lines of the server list sample.

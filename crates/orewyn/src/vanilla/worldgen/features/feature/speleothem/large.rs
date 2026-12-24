@@ -13,7 +13,9 @@ use crate::vanilla::worldgen::features::column_scan::scan_end;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::{FloatProvider, IntProvider, bad, random_between};
+use crate::vanilla::worldgen::features::provider::{
+    FloatProvider, IntProvider, bad, random_between,
+};
 use crate::vanilla::worldgen::features::region::Region;
 use crate::vanilla::worldgen::features::registry::State;
 

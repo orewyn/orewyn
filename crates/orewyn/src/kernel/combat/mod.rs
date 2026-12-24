@@ -27,6 +27,7 @@ mod shield;
 mod source;
 mod stages;
 
+pub use crate::model::{Experience, points_for_next_level};
 pub use attack::{
     ATTACK_EXHAUSTION, Aabb, AttackState, Swing, in_sweep_range, sweep_damage, swing,
 };
@@ -41,7 +42,6 @@ pub use foods::{Food, FoodEffect, food};
 pub use items::{ArmorStats, WeaponStats, armor, weapon};
 pub use knockback::{ATTACK_DEFAULT, cos, knockback, sin};
 pub use living::{Equipment, Living, Traits, fall_damage};
-pub use crate::model::{Experience, points_for_next_level};
 pub use shield::{BLOCK_DELAY_TICKS, ShieldBlock};
 pub use source::{Cause, DamageKind, DamageTag, DamageType, Difficulty, Scaling, Source};
 pub use stages::{DamageStages, Resolved};

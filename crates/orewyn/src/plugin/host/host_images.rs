@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{Job, Sender, Worlds};
 use crate::model::HostReply;
+use crate::plugin::contracts::{ContractError, Value};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::images::{Projection, VIEW_BYTES, View};
 use wasmtime::component::LinkerInstance;

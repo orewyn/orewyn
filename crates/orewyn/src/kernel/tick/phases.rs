@@ -10,8 +10,8 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::Body;
 use crate::kernel::pipeline::jobs::Job;
 
-use crate::plugin::contracts::Handle;
 use crate::model::RegionKey;
+use crate::plugin::contracts::Handle;
 
 use crate::kernel::partition::Position;
 use crate::kernel::players::POSITION;
@@ -134,7 +134,11 @@ impl State {
     }
 
     /// Events that a system call raised run in the next tick.
-    pub(super) fn defer_raised(&mut self, i: usize, raised: Vec<crate::kernel::events::chain::Raise>) {
+    pub(super) fn defer_raised(
+        &mut self,
+        i: usize,
+        raised: Vec<crate::kernel::events::chain::Raise>,
+    ) {
         let world = self
             .slots
             .get(i)

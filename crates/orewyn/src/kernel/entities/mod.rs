@@ -10,9 +10,9 @@ mod grids;
 
 use std::collections::BTreeMap;
 
+use crate::model::Metadata;
 pub use apply::EntityOp;
 pub(crate) use grids::Grids;
-use crate::model::Metadata;
 use uuid::Uuid;
 
 use crate::kernel::entity_tracking::EntityKind;

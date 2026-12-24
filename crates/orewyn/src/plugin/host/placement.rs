@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 
 use crate::config::{PluginSettings, Preset};
-use crate::plugin::contracts::generated::CONTRACTS;
 use crate::model::WorldSet;
+use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::{Manifest, PluginId, Scope, ScopeSettings, WorldSelect, check_scope, declares};
 
 use crate::plugin::host::error::BootError;

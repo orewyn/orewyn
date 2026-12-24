@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use orewyn::config::{PluginLimits, PluginSettings};
-use orewyn::plugin::host::{Headless, Host, NativeFoundation, PipelineSettings};
 use orewyn::model::{WorldInfo, WorldSet};
+use orewyn::plugin::host::{Headless, Host, NativeFoundation, PipelineSettings};
 
 pub const PERMS: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";

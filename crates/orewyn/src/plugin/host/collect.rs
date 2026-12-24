@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use crate::plugin::{Manifest, PluginId};
 
+use crate::plugin::host::boot::LoadReport;
 use crate::plugin::host::error::BootError;
-use crate::plugin::host::host::LoadReport;
 use crate::plugin::host::load::Origin;
 use crate::plugin::host::native::NativeFoundation;
 

@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use crate::kernel::kernel::{KernelParts, build_state};
 use crate::kernel::replay::TickRecord;
+use crate::kernel::runner::{KernelParts, build_state};
 use crate::kernel::stats::KernelStats;
 use crate::kernel::tick::State;
 

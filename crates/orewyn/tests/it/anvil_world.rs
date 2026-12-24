@@ -9,8 +9,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 async fn start(world: &Path, generator: Option<Arc<common::flat::Flat>>) -> Instance {

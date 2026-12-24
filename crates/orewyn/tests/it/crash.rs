@@ -5,12 +5,12 @@
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::instance::{CrashReporter, Instance};
 use orewyn::config::Config;
-use orewyn::plugin::host::{NativeContext, NativeFoundation};
+use orewyn::instance::{CrashReporter, Instance};
 use orewyn::kernel::replay::read;
 use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
 use orewyn::model::Input;
+use orewyn::plugin::host::{NativeContext, NativeFoundation};
 use orewyn::tools::testclient::TestClient;
 
 /// A native plugin that panics on the first status ping it sees.

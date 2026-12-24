@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use anyhow::Context as _;
 use crate::model::item::{Equip, ItemKind, ItemTable, Tool, ToolRule};
+use anyhow::Context as _;
 use serde_json::Value;
 
 use super::{Tags, json};

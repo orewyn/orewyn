@@ -3,7 +3,9 @@
 
 use crate::protocol::{Nbt, NbtCompound};
 
-use crate::storage::upgrade::block_entities::util::{ensure_namespaced, rename_key, str_at, text_tag};
+use crate::storage::upgrade::block_entities::util::{
+    ensure_namespaced, rename_key, str_at, text_tag,
+};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::{child, each};
 

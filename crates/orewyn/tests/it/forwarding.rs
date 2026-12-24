@@ -7,8 +7,8 @@ use crate::common;
 
 use std::net::IpAddr;
 
-use orewyn::instance::Instance;
 use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret};
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};

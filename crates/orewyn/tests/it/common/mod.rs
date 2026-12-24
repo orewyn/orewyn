@@ -6,8 +6,8 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 
 /// Starts an instance on 127.0.0.1 with a free port and the given TOML
 /// on top of the defaults.
@@ -43,6 +43,7 @@ pub mod packages;
 pub mod plugins;
 pub mod portals;
 pub mod rcon;
+pub mod recordings;
 pub mod reference;
 pub mod regions;
 pub mod reload;

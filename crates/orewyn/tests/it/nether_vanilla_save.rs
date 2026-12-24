@@ -14,8 +14,8 @@ use std::time::Duration;
 
 use common::vanilla;
 use common::worlds::join;
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::storage::anvil::{ChunkCodec, Registries, WorldFolder};
 use orewyn_shared::world::{Chunk, Dimension};
 

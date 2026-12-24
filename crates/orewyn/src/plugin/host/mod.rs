@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 mod bindings;
+mod boot;
 mod byte_calls;
 mod cache;
 mod cell;
@@ -22,7 +23,6 @@ mod error;
 mod events;
 mod factory;
 mod folders;
-mod host;
 mod host_api;
 mod host_blocks;
 mod host_bytes;
@@ -59,9 +59,9 @@ mod val;
 mod wasm_generator;
 mod wasm_plugin;
 
+pub use boot::{Host, LoadReport};
 pub use error::BootError;
 pub use events::PipelineSettings;
-pub use host::{Host, LoadReport};
 pub use locate::Locator;
 pub use native::{Idle, NativeContext, NativeFoundation};
 pub use prepare::Headless;

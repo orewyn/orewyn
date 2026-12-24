@@ -176,7 +176,9 @@ pub fn json_text<const MAX: usize>() -> impl Strategy<Value = JsonText<MAX>> {
 pub const MAX_DEPTH: u32 = 3;
 
 /// An ID or an inline value.
-pub fn id_or<S: Strategy + 'static>(inline: S) -> impl Strategy<Value = crate::protocol::IdOr<S::Value>>
+pub fn id_or<S: Strategy + 'static>(
+    inline: S,
+) -> impl Strategy<Value = crate::protocol::IdOr<S::Value>>
 where
     S::Value: Clone + std::fmt::Debug,
 {

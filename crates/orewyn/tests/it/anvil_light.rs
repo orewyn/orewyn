@@ -7,8 +7,8 @@ use crate::common;
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn::storage::anvil::{Compression, WorldFolder};
 use orewyn::tools::testclient::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};

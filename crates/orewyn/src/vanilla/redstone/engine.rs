@@ -61,7 +61,12 @@ impl Redstone {
         let state = h.state(pos);
         let i = self.table.info(state);
         if i.is_diode() && self.should_turn_on(h, pos, &i) {
-            h.schedule_tick(pos, i.block, 1, crate::vanilla::redstone::TickPriority::Normal);
+            h.schedule_tick(
+                pos,
+                i.block,
+                1,
+                crate::vanilla::redstone::TickPriority::Normal,
+            );
         }
     }
 

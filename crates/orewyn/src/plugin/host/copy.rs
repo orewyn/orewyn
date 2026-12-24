@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::config::PluginLimits;
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
+use crate::plugin::contracts::{ContractError, Value};
 use wasmtime::component::{Component, Func, Instance, Linker, Val};
 use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
 

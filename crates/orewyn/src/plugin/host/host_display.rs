@@ -1,9 +1,9 @@
 //! The host contract `host:display`: styled messages, the action bar,
 //! titles, boss bars, the sidebar, teams and particles ([ADR 0118](../../../docs/adr/0118-host-display.md)).
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
+use crate::plugin::contracts::{ContractError, Handle, Value};
 
 mod particles;
 

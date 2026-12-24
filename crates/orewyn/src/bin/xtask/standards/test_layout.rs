@@ -14,7 +14,7 @@ use anyhow::{Context, Result};
 const OWN_BINARY: [(&str, &str); 3] = [
     // Each counts allocations with its own global allocator.
     ("crates/orewyn/", "memory_cost.rs"),
-    ("crates/orewyn/src/net/", "compression_alloc.rs"),
+    ("crates/orewyn/", "compression_alloc.rs"),
     // trybuild.
     ("crates/orewyn-sdk/", "compile_fail.rs"),
 ];

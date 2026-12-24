@@ -4,7 +4,7 @@
 mod files;
 mod shapes;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::protocol::{Nbt, NbtCompound, NbtList};
 
 use super::{Entity, Family};
 
@@ -51,10 +51,7 @@ fn a_known_name_with_another_type_is_kept_as_it_was() {
     let nbt = shapes::base("minecraft:item")
         .with("Age", Nbt::Int(70_000))
         .with("Silent", Nbt::Byte(2))
-        .with(
-            "Tags",
-            Nbt::List(crate::protocol::NbtList::new(Vec::new()).unwrap()),
-        )
+        .with("Tags", Nbt::List(NbtList::new(Vec::new()).unwrap()))
         .with("Passengers", Nbt::String("none".into()));
     let entity = round_trip(&nbt);
     let mut kept = extra_names(&entity);
@@ -91,7 +88,7 @@ fn riders_nest() {
     // Deeper than any vehicle stack, within the 512 levels NBT allows.
     for _ in 0..200 {
         let riders = vec![Nbt::Compound(nbt)];
-        let riders = crate::protocol::NbtList::new(riders).unwrap();
+        let riders = NbtList::new(riders).unwrap();
         nbt = shapes::base("minecraft:pig").with("Passengers", Nbt::List(riders));
     }
     let entity = round_trip(&nbt);

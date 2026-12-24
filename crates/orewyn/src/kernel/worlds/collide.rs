@@ -88,7 +88,10 @@ impl BlockReader for Published<'_> {
 
 impl Worlds {
     /// Sets the physics of the worlds that have one.
-    pub fn set_physics(&self, physics: BTreeMap<String, Arc<dyn orewyn_shared::world::physics::Physics>>) {
+    pub fn set_physics(
+        &self,
+        physics: BTreeMap<String, Arc<dyn orewyn_shared::world::physics::Physics>>,
+    ) {
         if let Ok(mut p) = self.physics.write() {
             *p = Physics(physics);
         }

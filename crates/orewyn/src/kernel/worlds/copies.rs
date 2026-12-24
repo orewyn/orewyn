@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path};
 
-use crate::plugin::contracts::Handle;
 use crate::plugin::PluginId;
+use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::chunks::CopyRequest;

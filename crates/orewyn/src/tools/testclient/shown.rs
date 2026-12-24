@@ -50,14 +50,13 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 Seen::Sidebar(markup(&display.display_name))
             }
             ObjectiveChange::Remove => Seen::SidebarRemoved,
-            _ => return None,
         },
         Clientbound::SetScore(s) => {
             let text = s.display.as_ref().map(markup).unwrap_or_default();
             Seen::SidebarLine(text, s.score.0)
         }
         Clientbound::ResetScore(_) => Seen::SidebarLineRemoved,
-        Clientbound::SetPlayerTeam(t) => team(t)?,
+        Clientbound::SetPlayerTeam(t) => team(t),
         Clientbound::LevelEvent(e) => Seen::LevelEvent(
             e.event_type,
             (e.pos.x(), e.pos.y(), e.pos.z()),
@@ -90,14 +89,14 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     })
 }
 
-fn team(t: &SetPlayerTeam) -> Option<Seen> {
+fn team(t: &SetPlayerTeam) -> Seen {
     let name = t.name.as_str().to_owned();
     let names = |p: &[_]| {
         p.iter()
             .map(|n: &crate::protocol::BoundedString<32_767>| n.as_str().to_owned())
             .collect()
     };
-    Some(match &t.change {
+    match &t.change {
         TeamChange::Add {
             parameters,
             players,
@@ -118,8 +117,7 @@ fn team(t: &SetPlayerTeam) -> Option<Seen> {
         TeamChange::Join { players } => Seen::TeamJoined(name, names(players)),
         TeamChange::Leave { players } => Seen::TeamLeft(name, names(players)),
         TeamChange::Remove => Seen::TeamRemoved(name),
-        _ => return None,
-    })
+    }
 }
 
 fn boss(op: &BossEventOperation) -> Option<Seen> {

@@ -213,7 +213,8 @@ impl TestClient {
                 }
                 other => {
                     let screen = crate::tools::testclient::inventory::seen(&other);
-                    let menu = screen.or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
+                    let menu = screen
+                        .or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
                     if let Some(seen) = menu.or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }

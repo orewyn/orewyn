@@ -4,8 +4,8 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 /// The chunks that the client sees, around chunk 0, 0. The references load -4..3, and the

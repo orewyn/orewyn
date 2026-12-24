@@ -16,7 +16,9 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn/src/edge` | Java connection state machine |
 | `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar, the converter, and the upgrade of old world data (module `upgrade`) |
 | `crates/orewyn/src/config` | Config file and defaults |
-| `crates/orewyn` | The binary; integration tests in `tests/` |
+| `crates/orewyn` | The instance and the tools, one crate ([ADR i0313](docs/adr/i0313-four-crates.md)); integration tests in `tests/` |
+| `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
+| `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
 | `crates/orewyn/src/tools/testclient` | Client on the generated codecs |
 | `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/orewyn/src/model` | Neutral types shared by the edge and the kernel |
@@ -27,7 +29,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn/src/plugin/host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
 | `crates/orewyn/src/plugin/contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
-| `crates/orewyn-sdk`, `orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
+| `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
 | [`satchel`](https://github.com/orewyn/satchel) | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
 | `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios, scope comparison |
 | `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
@@ -36,10 +38,10 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `test/plugins` | Test plugins, outside the workspace |
-| `xtask` | `codegen`, `extract-data`, `docs` |
+| `crates/orewyn/src/bin/xtask` | `codegen`, `extract-data`, `docs`, `check` |
 | `schema/java` | Packet schema, the source of truth for packets |
 | `data/vanilla` | Mojang data, not in git: create it with `cargo xtask extract-data` |
-| `fuzz` | cargo-fuzz targets |
+| `test/fuzz` | cargo-fuzz targets |
 | `skills` | The agent skills for building plugins; `.claude/skills/` and `.agent/skills/` hold one symlink for each |
 | `docs` | Design, ADRs, milestones, guides, generated reference ([index](docs/README.md)) |
 
@@ -98,7 +100,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
 - A new integration test is a module in `tests/it/` of its crate, never a file of its own at the top of `tests/` ([ADR 0282](docs/adr/0282-the-check-runs-its-tests-with-nextest.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
-- A new crate needs a reason that a module cannot meet: another compile target, a proc-macro, a binary, or a user that must not link the rest ([ADR 0222](docs/adr/0222-fewer-crates.md)). Otherwise add a module, and a row in `crates/orewyn/src/bin/xtask/layering/rules.rs` if it must stay apart from its siblings.
+- The workspace has four crates ([ADR i0313](docs/adr/i0313-four-crates.md)). A new one needs a reason that a module or a feature cannot meet: another compile target or a proc-macro. Otherwise add a module, and a row in `crates/orewyn/src/bin/xtask/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
 - Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Do not run the full check for your own change. Never use `--no-verify`.
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.

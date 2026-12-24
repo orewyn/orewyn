@@ -109,7 +109,6 @@ impl ChatGate {
                     GameType::Creative => "creative",
                     GameType::Adventure => "adventure",
                     GameType::Spectator => "spectator",
-                    _ => return None,
                 };
                 let line = format!("gamemode {mode}");
                 let kick = Self::check(&mut self.commands, &line, operator, Instant::now());

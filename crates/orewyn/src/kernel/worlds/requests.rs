@@ -1,7 +1,7 @@
 //! Requests that plugins make of the worlds: changes, messages and bus sends.
 
-use crate::plugin::contracts::Handle;
 use crate::model::Text;
+use crate::plugin::contracts::Handle;
 
 use super::{Op, Queue, Sender, Sent, Worlds, lock_err};
 

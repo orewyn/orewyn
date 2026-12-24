@@ -3,9 +3,9 @@
 
 use std::time::Duration;
 
-use futures_util::{SinkExt as _, StreamExt as _};
 use crate::model::EdgeLink;
 use crate::net::jsonrpc::{Item, Message as Rpc, read, response};
+use futures_util::{SinkExt as _, StreamExt as _};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;

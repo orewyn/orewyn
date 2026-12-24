@@ -1,102 +1,112 @@
-//! The layering of modules inside one crate.
-//!
-//! A module that used to be a crate keeps the dependencies it had: the paths it
-//! names under `crate::` are its own and those of the siblings that
-//! `rules::MODULES` allows ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
+//! The direction of the dependencies between the modules of `orewyn`, read from
+//! their source.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::rules::{MODULES, PRIVATE_MODULES};
+use super::paths::used_paths;
+use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, ONLY_IN};
 
-/// Errors for every module that names a sibling it may not use.
+/// Errors for every file that names a module or call that its module may not.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
+    let src = root.join("crates/orewyn/src");
     let mut errors = Vec::new();
-    for (krate, modules) in MODULES {
-        let src = root.join("crates").join(krate).join("src");
-        for (module, allowed) in modules {
-            for file in module_files(&src, module)? {
-                let text = read(&file)?;
-                // `super` in the root file of a module is the crate root.
-                let is_root = file.parent() == Some(&src)
-                    || file.ends_with("mod.rs") && {
-                        file.parent().and_then(Path::parent) == Some(&src)
-                    };
-                for used in used_modules(&text, is_root) {
-                    if used != *module && !allowed.contains(&used.as_str()) {
-                        errors.push(format!(
-                            "{}: the module {module} of {krate} must not use crate::{used}",
-                            file.display()
-                        ));
-                    }
-                }
-            }
+    for file in rust_files(&src)? {
+        let relative = file.strip_prefix(&src)?;
+        if relative.starts_with("bin") || is_test(relative) {
+            continue;
         }
-    }
-    for (krate, module, users) in PRIVATE_MODULES {
-        let src = root.join("crates").join(krate).join("src");
-        let inside = src.join(module);
-        for file in rust_files(&src)? {
-            let exempt = users.iter().any(|u| file == src.join(u));
-            if exempt || file.starts_with(&inside) {
-                continue;
-            }
-            if used_modules(&read(&file)?, true).contains(&(*module).to_owned()) {
-                errors.push(format!(
-                    "{}: only the module {module} of {krate} may use crate::{module}",
-                    file.display()
-                ));
-            }
-        }
+        let at = segments(relative);
+        let Some(module) = owner(&at) else {
+            continue;
+        };
+        let text = fs::read_to_string(&file).with_context(|| file.display().to_string())?;
+        let found = module_errors(module, &at, &text);
+        errors.extend(
+            found
+                .into_iter()
+                .map(|e| format!("{}: {e}", file.display())),
+        );
     }
     Ok(errors)
 }
 
-/// The first path segment after each `crate::`, and after each `super::` when
-/// `super_is_root` says that the file sits right under the crate root.
-///
-/// ponytail: a chain of `super::super::` out of a nested file is not followed.
-/// Upgrade path: resolve paths with `syn` if such a chain ever appears.
-fn used_modules(text: &str, super_is_root: bool) -> Vec<String> {
-    let mut out = Vec::new();
-    let prefixes: &[&str] = if super_is_root {
-        &["crate::", "super::"]
-    } else {
-        &["crate::"]
-    };
-    for prefix in prefixes {
-        for (at, _) in text.match_indices(prefix) {
-            let before = text[..at].chars().next_back();
-            if before.is_some_and(|c| c.is_alphanumeric() || c == '_' || c == ':') {
-                continue;
-            }
-            let name: String = text[at + prefix.len()..]
-                .chars()
-                .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_')
-                .collect();
-            if !name.is_empty() && name != "super" && !out.contains(&name) {
-                out.push(name);
+/// What is wrong with the file at `at`, which belongs to `module`.
+fn module_errors(module: &str, at: &[String], text: &str) -> Vec<String> {
+    let allowed = MODULES
+        .iter()
+        .find(|(name, _)| *name == module)
+        .map_or(&[][..], |rule| rule.1);
+    let mut errors: Vec<String> = used_paths(text, at)
+        .iter()
+        .filter_map(|path| owner(path))
+        .filter(|used| *used != module && !allowed.contains(used))
+        .map(|used| format!("the module {module} must not use crate::{used}"))
+        .collect();
+    errors.sort();
+    errors.dedup();
+    for (external, modules) in ONLY_IN {
+        if !modules.contains(&module) && text.contains(&format!("{external}::")) {
+            errors.push(format!("only {modules:?} may use {external}"));
+        }
+    }
+    if DETERMINISTIC.contains(&module) {
+        errors.extend(clock_errors(text));
+    }
+    errors
+}
+
+/// The calls that would make a replay differ, outside the sanctioned places.
+fn clock_errors(text: &str) -> Vec<String> {
+    // Tokio's clock is for timeouts of real I/O, which a replay does not run.
+    let tokio_clock = text
+        .lines()
+        .any(|l| l.starts_with("use tokio::time::") && l.contains("Instant"));
+    let lines: Vec<&str> = text.lines().collect();
+    let mut errors = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let comment = line.trim_start().starts_with("//");
+        let sanctioned = lines[i.saturating_sub(8)..i]
+            .iter()
+            .any(|l| l.contains("disallowed_methods"));
+        for call in NONDETERMINISTIC {
+            let tokio = tokio_clock && call == "Instant::now(";
+            if !comment && !sanctioned && !tokio && line.contains(call) {
+                errors.push(format!("line {}: a replay would differ: {call})", i + 1));
             }
         }
     }
-    out
+    errors
 }
 
-/// The files of the module `name`: `name.rs`, or everything under `name/`.
-fn module_files(src: &Path, name: &str) -> Result<Vec<PathBuf>> {
-    let file = src.join(format!("{name}.rs"));
-    let mut files = if file.exists() {
-        vec![file]
-    } else {
-        Vec::new()
-    };
-    let dir = src.join(name);
-    if dir.is_dir() {
-        files.extend(rust_files(&dir)?);
-    }
-    Ok(files)
+/// The rule that a module path falls under: the longest one that starts it.
+fn owner(path: &[String]) -> Option<&'static str> {
+    MODULES
+        .iter()
+        .map(|rule| rule.0)
+        .filter(|name| {
+            let parts: Vec<&str> = name.split("::").collect();
+            path.len() >= parts.len() && path.iter().zip(&parts).all(|(a, b)| a == b)
+        })
+        .max_by_key(|name| name.len())
+}
+
+/// The module path of a source file: `a/b.rs` and `a/b/mod.rs` are `a::b`.
+fn segments(file: &Path) -> Vec<String> {
+    file.with_extension("")
+        .iter()
+        .map(|part| part.to_string_lossy().into_owned())
+        .filter(|part| part != "mod")
+        .collect()
+}
+
+/// Unit tests may use what the code under test may not.
+fn is_test(file: &Path) -> bool {
+    segments(file)
+        .iter()
+        .any(|part| part == "tests" || part.ends_with("_tests"))
 }
 
 fn rust_files(dir: &Path) -> Result<Vec<PathBuf>> {
@@ -113,36 +123,31 @@ fn rust_files(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-fn read(file: &Path) -> Result<String> {
-    fs::read_to_string(file).with_context(|| file.display().to_string())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::used_modules;
+    use super::{errors, module_errors};
 
     #[test]
-    fn a_path_under_crate_names_the_module_it_uses() {
-        let text = "use crate::worldgen::random::RandomSource;\npub(crate) fn f() {}\n\
-                    fn g() { crate::loot::roll(); $crate::worldgen::x!(); }";
-        assert_eq!(used_modules(text, false), ["worldgen", "loot"]);
+    fn a_module_uses_only_what_its_rule_allows() {
+        let at = ["vanilla".to_owned(), "light".to_owned()];
+        let text = "use crate::vanilla::light::Grid;\nuse crate::kernel::tick::State;";
+        assert_eq!(
+            module_errors("vanilla::light", &at, text),
+            ["the module vanilla::light must not use crate::kernel"]
+        );
     }
 
     #[test]
-    fn super_counts_only_in_the_root_file_of_a_module() {
-        let text = "use super::light::Grid;\nuse super::super::x;";
-        assert_eq!(used_modules(text, true), ["light"]);
-        assert!(used_modules(text, false).is_empty());
-    }
-
-    #[test]
-    fn a_longer_name_that_ends_in_crate_is_not_a_path() {
-        assert!(used_modules("mycrate::auth::x", true).is_empty());
+    fn a_clock_read_in_the_kernel_is_refused_unless_it_is_allowed() {
+        let at = ["kernel".to_owned()];
+        assert_eq!(module_errors("kernel", &at, "Instant::now()").len(), 1);
+        let allowed = "#[allow(clippy::disallowed_methods, reason = \"r\")]\nInstant::now()";
+        assert!(module_errors("kernel", &at, allowed).is_empty());
     }
 
     #[test]
     fn the_rules_hold_for_this_workspace() {
-        let errors = super::errors(&crate::workspace_root()).unwrap_or_default();
-        assert!(errors.is_empty(), "{errors:#?}");
+        let found = errors(&crate::workspace_root()).unwrap_or_default();
+        assert!(found.is_empty(), "{found:#?}");
     }
 }

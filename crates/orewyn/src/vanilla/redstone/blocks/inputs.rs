@@ -3,7 +3,9 @@
 use orewyn_shared::world::BlockPos;
 
 use crate::vanilla::redstone::state::{Info, Kind, Prop};
-use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Redstone, TickPriority, offset};
+use crate::vanilla::redstone::{
+    BlockId, Direction, Entities, Flags, Host, Redstone, TickPriority, offset,
+};
 
 impl Redstone {
     /// The notifications of a lever or button: around itself and around its support.

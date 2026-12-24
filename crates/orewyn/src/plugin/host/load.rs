@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::config::PluginLimits;
-use crate::plugin::contracts::Registry;
 use crate::kernel::{PluginSlot, WorldPlugin, Worlds};
+use crate::plugin::contracts::Registry;
 use crate::plugin::{Manifest, PluginId, Resolved};
 use wasmtime::component::Component;
 
@@ -158,7 +158,10 @@ pub(crate) fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, S
     let c =
         Component::new(engine.engine(), &pkg.bytes).map_err(|e| format!("{}: {e:#}", pkg.file))?;
     let took = started.elapsed();
-    match (before, engine.cache_dir().map(crate::plugin::host::cache::entries)) {
+    match (
+        before,
+        engine.cache_dir().map(crate::plugin::host::cache::entries),
+    ) {
         (Some(a), Some(b)) if a == b => {
             tracing::info!(package = %pkg.file, cache = %dir, ?took, "package loaded from the cache, nothing compiled");
         }

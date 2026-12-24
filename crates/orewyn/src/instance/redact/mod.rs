@@ -14,11 +14,11 @@ use std::sync::{Mutex, PoisonError};
 mod addresses;
 mod config;
 
-use addresses::{scrub, v4, v6};
-pub use config::config;
 use crate::config::Config;
 use crate::kernel::replay::TickRecord;
 use crate::model::{ClientAction, ConnectionInfo, Input};
+use addresses::{scrub, v4, v6};
+pub use config::config;
 use tracing_subscriber::fmt::MakeWriter;
 
 /// What a secret is replaced with.

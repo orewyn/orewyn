@@ -1,7 +1,8 @@
 //! NBT with compound keys sorted: two values with the same meaning compare equal.
 //! The POI `Records` list is a set in vanilla (written in hash order), so it is sorted too.
 
-use orewyn::protocol::{Nbt, NbtCompound, NbtList};
+// The library's unit tests and the integration tests both include this file.
+use super::{Nbt, NbtCompound, NbtList};
 
 /// `nbt` with every compound's keys in order.
 pub fn canonical(nbt: &Nbt) -> Nbt {

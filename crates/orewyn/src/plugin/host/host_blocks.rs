@@ -2,8 +2,8 @@
 //! entities. A read never loads a chunk: it answers from the loaded and the fetched chunks as
 //! the phase began.
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::{BoxMove, Sender, Worlds};
+use crate::plugin::contracts::{ContractError, Handle, Value};
 use orewyn_shared::world::HeightmapKind;
 
 /// The answer for a position in a chunk that is not loaded.

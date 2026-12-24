@@ -1,7 +1,7 @@
 //! The engine contracts that `orewyn-plugin` knows are the ones the WIT marks.
 
-use orewyn::plugin::contracts::generated::CONTRACTS;
 use orewyn::plugin::ENGINE_CONTRACTS;
+use orewyn::plugin::contracts::generated::CONTRACTS;
 
 #[test]
 fn the_engine_list_matches_the_marks_in_wit() {

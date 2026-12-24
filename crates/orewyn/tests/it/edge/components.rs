@@ -56,7 +56,7 @@ fn hex(text: &str) -> Vec<u8> {
 
 /// Component name, saved compound and sent bytes of each recorded case.
 fn cases() -> Vec<(String, NbtCompound, Vec<u8>)> {
-    let path = root().join("tests/components/recorded.txt");
+    let path = root().join("tests/edge/components/recorded.txt");
     std::fs::read_to_string(path)
         .unwrap()
         .lines()

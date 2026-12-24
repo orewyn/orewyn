@@ -53,7 +53,7 @@ fn recorded_blocks() -> std::collections::BTreeSet<String> {
             _ => {}
         }
     }
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/blocks/recordings");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/vanilla/blocks/recordings");
     let mut blocks = std::collections::BTreeSet::new();
     for file in std::fs::read_dir(dir).unwrap() {
         let text = std::fs::read_to_string(file.unwrap().path()).unwrap();
@@ -74,11 +74,12 @@ fn every_family_has_a_recorded_case() {
         .iter()
         .filter_map(|block| rules.family_of(block))
         .collect();
-    let missing: std::collections::BTreeSet<&str> = include_str!("../../../../src/vanilla/blocks/coverage.txt")
-        .lines()
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .filter_map(|l| l.split(' ').nth(1))
-        .filter(|family| !recorded.contains(family))
-        .collect();
+    let missing: std::collections::BTreeSet<&str> =
+        include_str!("../../../../src/vanilla/blocks/coverage.txt")
+            .lines()
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| l.split(' ').nth(1))
+            .filter(|family| !recorded.contains(family))
+            .collect();
     assert!(missing.is_empty(), "no case places a block of {missing:?}");
 }

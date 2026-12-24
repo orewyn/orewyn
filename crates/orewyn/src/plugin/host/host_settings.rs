@@ -1,7 +1,7 @@
 //! The host contract `host:settings/read`: the values and files of a plugin's folder.
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::Worlds;
+use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 

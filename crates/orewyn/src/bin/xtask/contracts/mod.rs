@@ -78,15 +78,15 @@ fn write_dir(dir: &Path, files: &BTreeMap<String, String>) -> Result<()> {
     Ok(())
 }
 
-/// Each world needs a feature of the same name in `orewyn-guest`.
+/// Each world needs a feature of the same name in `orewyn-shared`.
 fn verify_guest_features(root: &Path, wit: &model::Wit) -> Result<()> {
-    let manifest = fs::read_to_string(root.join("crates/orewyn-guest/Cargo.toml"))?;
+    let manifest = fs::read_to_string(root.join("crates/orewyn-shared/Cargo.toml"))?;
     let doc: toml::Table = toml::from_str(&manifest)?;
     let features = doc.get("features").and_then(toml::Value::as_table);
     for (name, _) in &wit.worlds {
         ensure!(
             features.is_some_and(|f| f.contains_key(name)),
-            "crates/orewyn-guest/Cargo.toml needs the feature `{name}` for the world of that name"
+            "crates/orewyn-shared/Cargo.toml needs the feature `{name}` for the world of that name"
         );
     }
     Ok(())

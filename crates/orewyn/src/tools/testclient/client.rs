@@ -182,7 +182,8 @@ impl TestClient {
             });
         }
         if self.verify {
-            crate::tools::testclient::codec::check_frame(self.state, &frame).map_err(ClientError::Codec)?;
+            crate::tools::testclient::codec::check_frame(self.state, &frame)
+                .map_err(ClientError::Codec)?;
         }
         let mut body = frame.as_slice();
         let id = read_varint(&mut body)?;

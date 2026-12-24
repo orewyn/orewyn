@@ -46,11 +46,7 @@ fn replay(file: Option<&String>) -> Result<()> {
     run::cargo(
         root,
         &[
-            "run",
-            "--quiet",
-            "-p",
             "xtask",
-            "--",
             "replay",
             &std::path::absolute(file)?.display().to_string(),
             "--config",

@@ -5,8 +5,8 @@
 mod fetch;
 mod requests;
 
-use crate::plugin::contracts::Handle;
 use crate::model::{PlayerCommand, WorldInfo};
+use crate::plugin::contracts::Handle;
 use crate::plugin::{Scope, WorldSelect};
 
 use crate::kernel::plugin::{ScopeContext, WorldEvent};

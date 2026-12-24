@@ -1,6 +1,5 @@
 //! The provider against the terrain generator it wraps.
 
-use crate::vanilla::worldgen::math::java;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -11,7 +10,7 @@ use orewyn_shared::world::{
 };
 
 use super::VanillaGenerator;
-use crate::vanilla::worldgen::stem::Stem;
+use crate::vanilla::worldgen::{math::java, stem::Stem};
 
 mod cost;
 mod features;

@@ -1,9 +1,9 @@
 //! What crosses the plugin boundary for events, in neutral types. The
 //! plugin host maps them to the WIT records of `orewyn:plugin`.
 
-use crate::plugin::contracts::Handle;
 use crate::model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, StatusRequest, Text};
 use crate::plugin::DecisionKind;
+use crate::plugin::contracts::Handle;
 
 pub use super::command_call::{CommandCall, CommandValue};
 pub use super::portal_call::{PortalKind, PortalTravel};

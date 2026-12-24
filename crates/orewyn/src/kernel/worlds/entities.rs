@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::Handle;
 use crate::model::item::ContainerFormat;
+use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
 

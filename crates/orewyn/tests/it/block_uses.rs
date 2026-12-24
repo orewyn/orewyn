@@ -12,8 +12,8 @@ use common::clients::only;
 use common::logs;
 use common::plugins;
 use common::worlds::seen;
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Screen, Seen, TestClient};
 use orewyn_shared::world::behaviour::{

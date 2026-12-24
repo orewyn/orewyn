@@ -21,8 +21,8 @@ use std::path::Path;
 
 use crate::common::reference::{Differences, Reference, differences, find};
 use crate::common::worlds::join;
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Joined, TestClient};
 use orewyn_shared::world::DimensionType;
 

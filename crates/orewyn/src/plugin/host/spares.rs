@@ -10,9 +10,9 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use crate::kernel::ScopeContext;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::{ContractError, Value};
-use crate::kernel::ScopeContext;
 use crate::plugin::{Manifest, PluginId};
 
 use crate::plugin::host::copy::{Copy, Shared};

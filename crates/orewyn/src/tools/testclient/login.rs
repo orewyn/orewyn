@@ -116,7 +116,6 @@ impl TestClient {
                     })
                     .await?;
                 }
-                other => return Err(unexpected(other.name())),
             }
         }
     }

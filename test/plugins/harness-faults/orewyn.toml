@@ -1,4 +1,4 @@
-# The faults that the harness tests of orewyn::test must catch, in one plugin.
+# The faults that the harness tests of `orewyn::test` must catch, in one plugin.
 # The names of the players pick the fault (src/lib.rs).
 
 [[plugin]]

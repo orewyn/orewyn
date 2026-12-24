@@ -4,7 +4,9 @@
 use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;
 
-use orewyn_shared::world::{BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, Chunk, PaletteKind};
+use orewyn_shared::world::{
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, Chunk, PaletteKind,
+};
 
 use super::EncodeBlockEntity;
 use crate::vanilla::worldgen::biome::ChunkBiomes;

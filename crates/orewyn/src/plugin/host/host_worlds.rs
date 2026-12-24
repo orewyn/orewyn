@@ -1,7 +1,7 @@
 //! The host contracts that change worlds: `host:worlds/manage` and `host:templates/write`.
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{CopyRequest, Sender, Worlds};
+use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 

@@ -10,7 +10,9 @@ use crate::vanilla::progress::common;
 
 use common::{at, id};
 use orewyn::vanilla::progress::predicate::NoExternal;
-use orewyn::vanilla::progress::{AdvIdx, Catalogue, Fact, Outcome, Progress, Trigger, TriggerEvent};
+use orewyn::vanilla::progress::{
+    AdvIdx, Catalogue, Fact, Outcome, Progress, Trigger, TriggerEvent,
+};
 
 fn pickup(c: &Catalogue, p: &mut Progress, item: &str) -> Outcome {
     let stack = Fact::item(id(item), 1);

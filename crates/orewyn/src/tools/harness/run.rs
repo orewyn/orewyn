@@ -3,8 +3,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::instance::Instance;
 use crate::config::Config;
+use crate::instance::Instance;
 use crate::kernel::replay::{MemorySink, RecordingRequest};
 
 use crate::tools::harness::client::{Seen2, Shared};

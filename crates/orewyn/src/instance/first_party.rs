@@ -3,12 +3,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use anyhow::Context as _;
 use crate::config::Config;
 use crate::plugin::{PluginId, Toggles};
 use crate::storage::anvil::RegionFormat;
 use crate::vanilla::worldgen::provider::VanillaGenerator;
 use crate::vanilla::worldgen::stem::Stem;
+use anyhow::Context as _;
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension};
 

@@ -66,7 +66,8 @@ pub fn run(args: &[String]) -> Result<()> {
         .unwrap_or_else(|| "java".to_owned());
     let status = Command::new(env!("CARGO"))
         .current_dir(&root)
-        .args(["run", "--quiet", "--profile", "bench", "-p", "orewyn-bench"])
+        .args(["run", "--quiet", "--profile", "bench", "-p", "orewyn"])
+        .args(["--features", "bench", "--bin", "orewyn-bench"])
         .args(["--", "compare", "--java", &java])
         .arg("--jar")
         .arg(&jar)

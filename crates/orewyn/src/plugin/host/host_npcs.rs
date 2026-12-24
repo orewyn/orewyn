@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::{Sender, Worlds};
 use crate::model::{Npc, NpcLook, NpcSkin};
+use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 

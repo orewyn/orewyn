@@ -7,20 +7,21 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
-use crate::plugin::contracts::Registry;
 use crate::model::{EdgeEvents, WorldSet};
 use crate::plugin::Resolved;
+use crate::plugin::contracts::Registry;
 
 use crate::kernel::EventSettings;
 use crate::kernel::config::KernelConfig;
 use crate::kernel::events::inspector::Inspector;
+use crate::kernel::{actions, blocks, chunks, portals};
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::replay::{Recorder, clock};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
-use crate::kernel::tick::State;
+use crate::kernel::tick::{State, pool};
 use crate::kernel::world_plugin::WorldPlugin;
 use crate::kernel::worlds::Worlds;
 
@@ -43,9 +44,9 @@ pub struct KernelParts {
     /// The persistent worlds.
     pub world_set: WorldSet,
     /// The worlds that load chunks, by world ID. Other worlds send no chunks.
-    pub chunk_worlds: BTreeMap<String, crate::kernel::chunks::ChunkWorld>,
+    pub chunk_worlds: BTreeMap<String, chunks::ChunkWorld>,
     /// What temporary worlds are made from.
-    pub templates: crate::kernel::chunks::TemplateWorlds,
+    pub templates: chunks::TemplateWorlds,
     /// The rules of players.
     pub players: crate::kernel::PlayerSettings,
     /// Settings.
@@ -87,7 +88,7 @@ impl Kernel {
         let stats = Arc::new(KernelStats::default());
         let (worlds, mut st) = (Arc::clone(&parts.worlds), build_state(parts, &stats));
         let flag = Arc::clone(&stop);
-        let thread = crate::kernel::tick::pool::spawn_thread("orewyn-kernel", move || run(&mut st, &flag))?;
+        let thread = pool::spawn_thread("orewyn-kernel", move || run(&mut st, &flag))?;
         Ok(Self {
             stop,
             stats,
@@ -156,7 +157,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
         pool: declared::pool(parts.config.workers),
-        pace: crate::kernel::tick::pool::Pace::default(),
+        pace: pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
         catalog: Arc::new(catalog),
@@ -165,8 +166,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         deferred: Vec::new(),
         reserved: std::collections::BTreeSet::new(),
         pending_joins: Vec::new(),
-        actions: crate::kernel::actions::Actions::default(),
-        blocks: crate::kernel::blocks::Blocks::default(),
+        actions: actions::Actions::default(),
+        blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),
             ..Default::default()
@@ -198,10 +199,10 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         ),
         members: BTreeMap::new(),
         world_plugins: parts.world_plugins,
-        chunks: crate::kernel::chunks::build(parts.chunk_worlds, &parts.worlds),
+        chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,
         streams: BTreeMap::new(),
-        portals: crate::kernel::portals::Portals::default(),
+        portals: portals::Portals::default(),
         reload: parts.reload,
         commands: parts.commands,
         addresses: BTreeMap::new(),

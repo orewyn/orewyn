@@ -216,7 +216,9 @@ impl Config {
             templates: templates::settings(f.templates)?,
             plugins: plugins::settings(f.plugins)?,
             events: crate::config::events::settings(f.events)?,
-            database: crate::config::database::settings(f.database, |name| std::env::var(name).ok())?,
+            database: crate::config::database::settings(f.database, |name| {
+                std::env::var(name).ok()
+            })?,
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,

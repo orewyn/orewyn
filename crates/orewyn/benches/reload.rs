@@ -23,9 +23,9 @@ use common::{headless, ms, orewyn_plugin_manifest, step, temp, wasm};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use orewyn::plugin::host::Headless;
 use orewyn::kernel::replay::{ReloadFile, ReloadRecord};
 use orewyn::model::{ConnectionInfo, Input, PlayerProfile};
+use orewyn::plugin::host::Headless;
 
 fn pause_by_state() {
     println!("reload pause against the size of the state:");

@@ -9,13 +9,13 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::instance::seed::world_seed;
-use crate::instance::vanilla::read_dimension_type;
-use anyhow::Context as _;
 use crate::config::Config;
 use crate::edge::RegistrySync;
-use crate::plugin::host::WasmGenerator;
+use crate::instance::seed::world_seed;
+use crate::instance::vanilla::read_dimension_type;
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
+use crate::plugin::host::WasmGenerator;
+use anyhow::Context as _;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
@@ -185,13 +185,18 @@ fn one_world(
         // there too.
         physics: match w.physics.as_deref() {
             Some(id) => Some(pick(&p.physics, &w.id, "physics", id)?),
-            None => p.physics.get(crate::instance::first_party::PHYSICS).cloned(),
+            None => p
+                .physics
+                .get(crate::instance::first_party::PHYSICS)
+                .cloned(),
         },
     };
     // A replay reads the worlds and writes nothing to them.
     let mut providers = providers;
     if replay.is_some() {
-        providers.storage = providers.storage.map(crate::instance::replay::detached::worlds);
+        providers.storage = providers
+            .storage
+            .map(crate::instance::replay::detached::worlds);
     }
     let dimension = read_dimension_type(&config.data_dir, &w.dimension)?;
     let meta = match &providers.storage {

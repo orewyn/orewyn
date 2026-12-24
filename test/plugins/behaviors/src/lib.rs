@@ -19,7 +19,7 @@ use orewyn_shared::guest::logging_extension::orewyn::status::ping::{SampleEntry,
 use orewyn_shared::guest::png::gradient_64;
 use orewyn_shared::guest::state::Single;
 
-orewyn_shared::guest::ping_decisions!(logging_extension);
+orewyn_shared::ping_decisions!(logging_extension);
 
 mod events;
 

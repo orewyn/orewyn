@@ -19,6 +19,8 @@ pub fn run(args: &[String]) -> Result<()> {
             "--quiet",
             "--package",
             "orewyn",
+            "--bin",
+            "orewyn",
             "--",
             "replay",
             file,

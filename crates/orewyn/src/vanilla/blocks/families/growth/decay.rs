@@ -115,8 +115,11 @@ impl Growth for FrostedIce {
             out = set(vec![(cx.pos, cx.set_number(cx.state, "age", age + 1))]);
         }
         let delay = 20 + dice.below(21);
-        out.ticks
-            .push((cx.pos, delay, orewyn_shared::world::ticks::TickPriority::Normal));
+        out.ticks.push((
+            cx.pos,
+            delay,
+            orewyn_shared::world::ticks::TickPriority::Normal,
+        ));
         out
     }
 }

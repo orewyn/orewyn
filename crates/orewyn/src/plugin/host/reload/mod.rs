@@ -14,10 +14,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
 use crate::config::{PluginLimits, ReloadSettings};
-use crate::plugin::contracts::Registry;
 use crate::kernel::Worlds;
 use crate::kernel::reload::{ReloadRequest, ReloadSender};
 use crate::model::WorldSet;
+use crate::plugin::contracts::Registry;
 
 use crate::plugin::host::engine::HostEngine;
 

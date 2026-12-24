@@ -2,4 +2,4 @@
 //! A new test file is a module here (`cargo xtask check` enforces it).
 
 mod login_wait;
-mod model;
+mod types;

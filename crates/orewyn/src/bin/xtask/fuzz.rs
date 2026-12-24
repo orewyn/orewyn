@@ -26,7 +26,15 @@ pub fn run(args: &[String]) -> Result<()> {
         // `cargo` and not `env!("CARGO")`: only the rustup proxy knows `+nightly`.
         let status = Command::new("cargo")
             .current_dir(&root)
-            .args(["+nightly", "fuzz", "run", "--fuzz-dir", "test/fuzz", target, "--"])
+            .args([
+                "+nightly",
+                "fuzz",
+                "run",
+                "--fuzz-dir",
+                "test/fuzz",
+                target,
+                "--",
+            ])
             .arg(format!("-max_total_time={seconds}"))
             // Fails on one allocation over the limit: decoders must respect their length limits.
             .arg("-malloc_limit_mb=128")

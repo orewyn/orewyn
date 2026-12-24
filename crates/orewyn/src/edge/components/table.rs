@@ -41,8 +41,6 @@ macro_rules! components {
                 $(DataComponent::$variant { value } => ($name, Form::save(&$form, value, regs)?),)+
                 $(DataComponent::$flag => ($flag_name, Nbt::Compound(NbtCompound::new())),)+
                 $(DataComponent::$unsaved { .. })|+ => return None,
-                // The schema's union is non-exhaustive for other crates.
-                _ => return None,
             })
         }
     };

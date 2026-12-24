@@ -3,8 +3,8 @@
 
 use std::time::Duration;
 
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 
 pub fn config(worlds: &str) -> Config {

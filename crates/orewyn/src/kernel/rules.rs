@@ -5,7 +5,9 @@
 use std::collections::BTreeMap;
 
 use crate::model::rules::RulesSlot;
-use orewyn_shared::world::game_rules::{GameRule, GameRules, RANDOM_TICK_SPEED, RuleError, RuleValue};
+use orewyn_shared::world::game_rules::{
+    GameRule, GameRules, RANDOM_TICK_SPEED, RuleError, RuleValue,
+};
 
 use crate::kernel::config::KernelConfig;
 use crate::kernel::tick::State;

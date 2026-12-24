@@ -14,8 +14,8 @@ use crate::common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use orewyn::vanilla::worldgen::provider::VanillaOverworld;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};

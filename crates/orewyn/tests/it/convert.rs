@@ -8,9 +8,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use orewyn::config::Config;
 use orewyn::instance::convert::{End, convert};
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::config::Config;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use orewyn_shared::world::DimensionType;
 

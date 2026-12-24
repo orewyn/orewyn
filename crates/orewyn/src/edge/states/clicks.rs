@@ -38,7 +38,6 @@ pub(crate) async fn clicked(
         ContainerInput::Throw => ClickMode::Throw,
         ContainerInput::QuickCraft => ClickMode::QuickCraft,
         ContainerInput::PickupAll => ClickMode::PickupAll,
-        _ => return Ok(()),
     };
     let click = SlotClick {
         window: click.container.0,

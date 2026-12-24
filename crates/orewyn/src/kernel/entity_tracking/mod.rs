@@ -22,9 +22,9 @@ mod table;
 mod update;
 mod visibility;
 
+pub use crate::model::{Moved as Movement, pack_degrees};
 pub use input::{Flags, Tracked, Watcher};
 pub use kind::{EntityKind, KindInfo};
-pub use crate::model::{Moved as Movement, pack_degrees};
 pub use report::{Entry, Report};
 pub use update::{Sent, Update};
 

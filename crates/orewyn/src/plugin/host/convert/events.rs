@@ -1,11 +1,11 @@
 //! The event types of the pipeline, between the kernel and the WIT records.
 
-use crate::plugin::contracts::Handle;
 use crate::kernel::events::wire::{
     ApplyRequest, Batch, BatchDecisions, Body, Datum, Decision, FieldResult, Modifier, Op,
     Reaction, Step,
 };
 use crate::model::SampleEntry;
+use crate::plugin::contracts::Handle;
 use uuid::Uuid;
 
 use super::client::{block_to_wit, client_to_wit, portal_to_wit};

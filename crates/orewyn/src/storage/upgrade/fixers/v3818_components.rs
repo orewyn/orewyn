@@ -9,7 +9,9 @@ mod modifiers;
 
 use crate::protocol::{Nbt, NbtCompound};
 
-use crate::storage::upgrade::block_entities::util::{ensure_namespaced, int_at, rename_key, str_at};
+use crate::storage::upgrade::block_entities::util::{
+    ensure_namespaced, int_at, rename_key, str_at,
+};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {

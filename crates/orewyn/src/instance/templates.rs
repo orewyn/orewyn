@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use anyhow::Context as _;
 use crate::kernel::{Settings, Template, TemplateWorlds};
+use anyhow::Context as _;
 use orewyn_shared::world::DimensionType;
 
 use crate::instance::vanilla::read_dimension_type;
@@ -23,7 +23,10 @@ pub(crate) fn open(sh: &Shared<'_>, providers: &WorldProviders) -> anyhow::Resul
         lighting: providers.lightings.get("vanilla:lighting").cloned(),
         settings: Some(settings(sh, &dimension)?),
         blocks: providers.blocks.clone(),
-        physics: providers.physics.get(crate::instance::first_party::PHYSICS).cloned(),
+        physics: providers
+            .physics
+            .get(crate::instance::first_party::PHYSICS)
+            .cloned(),
         max_chunks: t.max_chunks,
         exporter: Some(Arc::new(crate::instance::export::FileExporter {
             data_dir: sh.config.data_dir.clone(),

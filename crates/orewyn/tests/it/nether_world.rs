@@ -11,8 +11,8 @@ use std::time::Duration;
 use common::dimensions::{chunks, providers, start};
 use common::plugins::{self, stage, world};
 use common::worlds::join;
-use orewyn::instance::Instance;
 use orewyn::config::Config;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
 const NETHER: &str = "minecraft:the_nether";

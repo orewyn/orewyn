@@ -4,7 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::Context as _;
 use crate::config::{Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
 use crate::model::Spawns;
@@ -13,6 +12,7 @@ use crate::model::rules::{BorderSlot, RulesSlot};
 use crate::model::time::ClockSlot;
 use crate::storage::anvil::{AnvilBorder, AnvilClock, AnvilRules, END_CLOCK, OVERWORLD_CLOCK};
 use crate::vanilla::worldgen::features::Tags;
+use anyhow::Context as _;
 
 /// Reads the access lists of the config.
 ///

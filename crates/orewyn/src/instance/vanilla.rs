@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use anyhow::{Context as _, bail};
 use crate::edge::{RegistrySync, VERSION_NAME};
+use anyhow::{Context as _, bail};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
 

@@ -7,7 +7,7 @@ mod editor;
 mod output;
 mod terminal;
 
-use orewyn::Completer;
+use orewyn::instance::Completer;
 use tokio::sync::mpsc;
 
 pub(crate) use output::Output;

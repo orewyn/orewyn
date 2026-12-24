@@ -12,12 +12,12 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio_rustls::{TlsAcceptor, TlsConnector, TlsStream};
 
+use crate::net::link::connection::Link;
 use crate::net::link::error::LinkError;
 use crate::net::link::frame;
 use crate::net::link::handshake::{self, MAX_HELLO, Reply, Version};
 use crate::net::link::identity::Identity;
 use crate::net::link::limits::Limits;
-use crate::net::link::link::Link;
 use crate::net::link::name::{InstanceName, Peer, Role, dns_name};
 
 /// Dials `addr` and opens a link to the instance `name` with `role`. The

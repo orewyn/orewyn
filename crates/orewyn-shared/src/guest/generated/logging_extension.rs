@@ -7151,7 +7151,7 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_logging_extension_impl {
-  ($ty:ident) => (crate::guest::logging_extension::export!($ty with_types_in crate::guest::logging_extension););
+  ($ty:ident) => (orewyn_shared::guest::logging_extension::export!($ty with_types_in orewyn_shared::guest::logging_extension););
   ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
   $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
   const _: () = {

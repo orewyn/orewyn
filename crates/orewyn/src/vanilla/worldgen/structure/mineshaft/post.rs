@@ -203,7 +203,10 @@ fn rail_line(brush: &mut Brush<'_, '_, '_>, length: i32) {
 fn solid_render(ctx: &Ctx<'_>, state: u32) -> bool {
     let registry = &ctx.region.shared.registry;
     !registry.has(state, crate::vanilla::worldgen::features::flag::AIR)
-        && registry.has(state, crate::vanilla::worldgen::features::flag::SOLID_RENDER)
+        && registry.has(
+            state,
+            crate::vanilla::worldgen::features::flag::SOLID_RENDER,
+        )
 }
 
 fn cobwebs(brush: &mut Brush<'_, '_, '_>, z: i32) {

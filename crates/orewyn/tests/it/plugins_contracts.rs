@@ -77,7 +77,10 @@ async fn an_optional_provider_that_is_off_gives_the_caller_an_error_value() {
     instance.shutdown().await;
 }
 
-async fn refused(dir: &Dir, natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>>) -> String {
+async fn refused(
+    dir: &Dir,
+    natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>>,
+) -> String {
     match plugins::try_start(dir, "", natives).await {
         Ok(_) => panic!("the instance should not start"),
         Err(e) => format!("{e:#}"),

@@ -6,8 +6,8 @@
 //! are queued like every other request and applied after the plugin calls
 //! of a tick.
 
-use crate::plugin::contracts::Handle;
 use crate::model::{Abilities, ClientInfo, GameMode, PlayerCommand, Stance, Text};
+use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::store::EntityId;

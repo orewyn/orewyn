@@ -10,7 +10,8 @@ use anyhow::{Context, Result, ensure};
 pub fn build(root: &Path) -> Result<()> {
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
-        .args(["build", "--quiet", "-p", "cargo-orewyn"])
+        .args(["build", "--quiet", "-p", "orewyn", "--no-default-features"])
+        .args(["--features", "cargo-orewyn", "--bin", "cargo-orewyn"])
         .status()?;
     ensure!(status.success(), "building cargo-orewyn failed");
     Ok(())

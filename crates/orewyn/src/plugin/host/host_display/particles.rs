@@ -1,9 +1,9 @@
 //! The particle calls of `host:display`.
 
-use crate::plugin::contracts::ContractError;
 use crate::kernel::Worlds;
 use crate::model::PlayerCommand;
 use crate::model::particles::{ParticleBatch, ParticleData};
+use crate::plugin::contracts::ContractError;
 
 use super::failed;
 

@@ -13,20 +13,20 @@
 #![deny(clippy::indexing_slicing)]
 
 pub mod certs;
+mod connection;
 mod endpoint;
 mod error;
 pub mod frame;
 pub mod handshake;
 mod identity;
 mod limits;
-mod link;
 mod name;
 pub mod token;
 
+pub use connection::{Link, LinkReceiver, LinkSender, TrySendError};
 pub use endpoint::{Incoming, Listener, connect};
 pub use error::LinkError;
 pub use handshake::Version;
 pub use identity::Identity;
 pub use limits::{HARD_MAX_FRAME, Limits};
-pub use link::{Link, LinkReceiver, LinkSender, TrySendError};
 pub use name::{InstanceName, NameError, Peer, Role};

@@ -17,7 +17,7 @@ use orewyn_shared::guest::migrating_plugin::exports::orewyn::plugin::entry::{
 use orewyn_shared::guest::migrating_plugin::orewyn::status::ping::Span;
 use orewyn_shared::guest::state::Single;
 
-orewyn_shared::guest::ping_decisions!(migrating_plugin);
+orewyn_shared::ping_decisions!(migrating_plugin);
 
 struct Scores;
 

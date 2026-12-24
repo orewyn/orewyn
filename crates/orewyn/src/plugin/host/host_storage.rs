@@ -1,7 +1,7 @@
 //! The host contract `host:storage/write`: save a world, write its stored chunks, export it.
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{ExportFormat, ExportRequest, Region, Sender, Worlds};
+use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_blocks::{blocks, ints};

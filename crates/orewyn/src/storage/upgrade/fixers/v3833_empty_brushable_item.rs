@@ -2,7 +2,9 @@
 
 use crate::protocol::NbtCompound;
 
-use crate::storage::upgrade::block_entities::util::{compound_at, ensure_namespaced, int_at, str_at};
+use crate::storage::upgrade::block_entities::util::{
+    compound_at, ensure_namespaced, int_at, str_at,
+};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {

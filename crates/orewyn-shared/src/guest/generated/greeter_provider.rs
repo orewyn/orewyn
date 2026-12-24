@@ -7350,7 +7350,7 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_greeter_provider_impl {
-  ($ty:ident) => (crate::guest::greeter_provider::export!($ty with_types_in crate::guest::greeter_provider););
+  ($ty:ident) => (orewyn_shared::guest::greeter_provider::export!($ty with_types_in orewyn_shared::guest::greeter_provider););
   ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
   $($path_to_types_root)*::exports::test::greeter::api::__export_test_greeter_api_1_0_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::test::greeter::api);
   $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);

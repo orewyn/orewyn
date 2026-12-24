@@ -52,9 +52,9 @@ mod verdict;
 mod view;
 mod wait;
 
+pub use crate::tools::testclient::protocol::generated::types::BlockFace as Face;
 pub use config::ScopeKind;
 pub use observe::{Difference, Observation, ObservationLog};
-pub use crate::tools::testclient::protocol::generated::types::BlockFace as Face;
 pub use scenario::Action;
 pub use scenario_api::Scenario;
 pub use view::View;

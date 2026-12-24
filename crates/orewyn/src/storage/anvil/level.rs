@@ -7,9 +7,9 @@
 use std::io::Write;
 use std::path::Path;
 
+use crate::protocol::{Nbt, NbtCompound, NbtList};
 use flate2::Compression as Level;
 use flate2::write::GzEncoder;
-use crate::protocol::{Nbt, NbtCompound, NbtList};
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};

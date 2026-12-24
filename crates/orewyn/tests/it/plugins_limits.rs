@@ -160,9 +160,11 @@ async fn a_trap_loses_the_plugins_memory_but_the_next_call_works() {
     let instance = plugins::start(&dir, "").await;
     let mut odd = TestClient::connect(instance.local_addr()).await.unwrap();
     odd.handshake_as(5, Intent::Status).await.unwrap();
-    odd.send_packet(&orewyn::tools::testclient::protocol::generated::status::serverbound::StatusRequest)
-        .await
-        .unwrap();
+    odd.send_packet(
+        &orewyn::tools::testclient::protocol::generated::status::serverbound::StatusRequest,
+    )
+    .await
+    .unwrap();
     let _ = odd
         .recv_packet(
             "status",

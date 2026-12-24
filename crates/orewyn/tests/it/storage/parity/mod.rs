@@ -13,7 +13,9 @@ use orewyn::vanilla::worldgen::stem::Stem;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
 mod washed;
 
-use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Formats, Status, Strategy};
+use orewyn_shared::world::{
+    BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Formats, Status, Strategy,
+};
 
 pub fn vanilla_dir() -> Option<PathBuf> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");

@@ -145,8 +145,12 @@ impl TemplateType for Igloo {
             return;
         }
         let [x, y, z] = at;
-        ctx.region
-            .set(x, y, z, crate::vanilla::worldgen::features::State::default());
+        ctx.region.set(
+            x,
+            y,
+            z,
+            crate::vanilla::worldgen::features::State::default(),
+        );
         let below = ctx.region.get(x, y - 1, z);
         if ctx.region.shared.registry.name(below) == "minecraft:chest" {
             let seed = ctx.random.next_long();
@@ -164,7 +168,8 @@ impl TemplateType for Igloo {
         let below = ctx.region.get(x, y - 1, z);
         let registry = &ctx.region.shared.registry;
         let name = registry.name(below);
-        if !registry.has(below, crate::vanilla::worldgen::features::flag::AIR) && name != "minecraft:ladder"
+        if !registry.has(below, crate::vanilla::worldgen::features::flag::AIR)
+            && name != "minecraft:ladder"
         {
             let snow = registry
                 .default_state("minecraft:snow_block")

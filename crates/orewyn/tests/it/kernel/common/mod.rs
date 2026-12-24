@@ -18,12 +18,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
-use orewyn::plugin::contracts::{HandleCheck, Registry};
 use orewyn::kernel::{
     EventSettings, Kernel, KernelConfig, KernelParts, PluginFault, PluginInstance, PluginSlot,
     SharedHandles, TickInput, TickOutput, WorldLimits, WorldPlugin, Worlds,
 };
 use orewyn::model::{EdgeLink, WorldSet, edge_channel};
+use orewyn::plugin::contracts::{HandleCheck, Registry};
 use orewyn::plugin::{ContractCatalog, Manifest, resolve};
 
 type Handler = Box<dyn FnMut(&TickInput) -> Result<TickOutput, PluginFault> + Send>;

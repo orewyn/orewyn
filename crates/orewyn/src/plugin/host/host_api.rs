@@ -2,9 +2,9 @@
 //! plugin imports them like any contract; the host answers them itself, so
 //! each call knows which copy made it.
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::{Sender, Worlds};
 use crate::model::Text;
+use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 
@@ -123,7 +123,9 @@ pub fn call(
         ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::plugin::host::host_worlds::call(worlds, &by, contract, f, args)
         }
-        ("host:storage/write", f, args) => crate::plugin::host::host_storage::call(worlds, &by, f, args),
+        ("host:storage/write", f, args) => {
+            crate::plugin::host::host_storage::call(worlds, &by, f, args)
+        }
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))

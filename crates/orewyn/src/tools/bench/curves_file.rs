@@ -85,7 +85,11 @@ impl Curves {
             return Err(BenchError::Format("format must be 1".into()));
         }
         for (id, e) in &c.scenario {
-            if let Some(bad) = e.metrics.keys().find(|m| crate::tools::bench::metric::find(m).is_none()) {
+            if let Some(bad) = e
+                .metrics
+                .keys()
+                .find(|m| crate::tools::bench::metric::find(m).is_none())
+            {
                 return Err(BenchError::Format(format!("{id}: unknown metric {bad:?}")));
             }
         }

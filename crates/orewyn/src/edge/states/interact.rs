@@ -22,15 +22,15 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
             }),
         },
         Serverbound::UseItemOn(u) => ClientAction::UseOnBlock(UseOnBlock {
-            hand: hand(u.hand)?,
+            hand: hand(u.hand),
             block: block(u.hit.pos),
-            face: face(u.hit.face)?,
+            face: face(u.hit.face),
             cursor: [u.hit.cursor_x, u.hit.cursor_y, u.hit.cursor_z],
             inside: u.hit.inside,
             sequence: u.sequence.0,
         }),
         Serverbound::UseItem(u) => ClientAction::UseItem(UseItem {
-            hand: hand(u.hand)?,
+            hand: hand(u.hand),
             rotation: [u.y_rot, u.x_rot],
             sequence: u.sequence.0,
         }),
@@ -64,23 +64,21 @@ fn stage(kind: PlayerActionKind) -> Option<DigStage> {
     }
 }
 
-fn hand(h: InteractionHand) -> Option<Hand> {
+fn hand(h: InteractionHand) -> Hand {
     match h {
-        InteractionHand::MainHand => Some(Hand::Main),
-        InteractionHand::OffHand => Some(Hand::Off),
-        _ => None,
+        InteractionHand::MainHand => Hand::Main,
+        InteractionHand::OffHand => Hand::Off,
     }
 }
 
-fn face(f: BlockFace) -> Option<Face> {
+fn face(f: BlockFace) -> Face {
     match f {
-        BlockFace::Down => Some(Face::Down),
-        BlockFace::Up => Some(Face::Up),
-        BlockFace::North => Some(Face::North),
-        BlockFace::South => Some(Face::South),
-        BlockFace::West => Some(Face::West),
-        BlockFace::East => Some(Face::East),
-        _ => None,
+        BlockFace::Down => Face::Down,
+        BlockFace::Up => Face::Up,
+        BlockFace::North => Face::North,
+        BlockFace::South => Face::South,
+        BlockFace::West => Face::West,
+        BlockFace::East => Face::East,
     }
 }
 

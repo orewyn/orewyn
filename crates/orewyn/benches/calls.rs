@@ -22,12 +22,12 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use common::{host, settings, temp, wasm};
+use orewyn::kernel::{PluginInstance, SharedHandles};
+use orewyn::model::WorldSet;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
 use orewyn::plugin::contracts::{ContractError, Handle};
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
-use orewyn::kernel::{PluginInstance, SharedHandles};
-use orewyn::model::WorldSet;
 
 struct Greeter;
 

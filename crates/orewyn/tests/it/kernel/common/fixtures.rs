@@ -3,11 +3,11 @@
 use std::sync::Arc;
 use std::sync::atomic::AtomicU32;
 
-use orewyn::plugin::contracts::Handle;
 use orewyn::kernel::{
     CopyFactory, CopyRequest, PluginFault, PluginInstance, ScopeContext, Sender, TickInput,
     TickOutput, Worlds,
 };
+use orewyn::plugin::contracts::Handle;
 
 use super::common::Native;
 

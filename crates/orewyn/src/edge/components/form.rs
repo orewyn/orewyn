@@ -186,8 +186,6 @@ macro_rules! names {
             ) -> Option<crate::protocol::Nbt> {
                 let name = match self {
                     $(Self::$variant => $name,)+
-                    // The schema enums are non-exhaustive for other crates.
-                    _ => return None,
                 };
                 Some(crate::protocol::Nbt::String(name.to_owned()))
             }

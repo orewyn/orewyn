@@ -46,7 +46,7 @@ pub use world::Seen;
 
 /// The protocol crate, so tests can name packets and types without
 /// depending on it directly.
-pub use crate::protocol as protocol;
+pub use crate::protocol;
 
 /// The auth crate, for offline IDs and the key exchange in tests.
 pub use crate::net::auth;

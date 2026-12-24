@@ -19,7 +19,9 @@ use super::pool::Library;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::flag;
-use crate::vanilla::worldgen::features::template_piece::{TemplatePiece, TemplateType, template_box};
+use crate::vanilla::worldgen::features::template_piece::{
+    TemplatePiece, TemplateType, template_box,
+};
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 const LOOT: &str = "minecraft:chests/woodland_mansion";

@@ -3,8 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::plugin::host::clock::Clock;
 use crate::plugin::MAX_MEMORY_MIB;
+use crate::plugin::host::clock::Clock;
 use wasmtime::{
     Cache, CacheConfig, Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig,
 };

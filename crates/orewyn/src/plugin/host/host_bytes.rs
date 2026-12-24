@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::Worlds;
+use crate::plugin::contracts::{ContractError, Handle, Value};
 use wasmtime::StoreContextMut;
 use wasmtime::component::LinkerInstance;
 

@@ -14,7 +14,7 @@ use orewyn_shared::guest::greeter_consumer::exports::orewyn::plugin::entry::{
 use orewyn_shared::guest::greeter_consumer::host::types::handles::PlayerHandle;
 use orewyn_shared::guest::greeter_consumer::orewyn::status::ping::Span;
 
-orewyn_shared::guest::ping_decisions!(greeter_consumer);
+orewyn_shared::ping_decisions!(greeter_consumer);
 use orewyn_shared::guest::greeter_consumer::test::greeter::api;
 
 /// The handle of the first player, kept while the query rows are unchanged.

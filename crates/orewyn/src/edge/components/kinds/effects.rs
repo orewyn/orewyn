@@ -5,7 +5,9 @@ use crate::protocol::generated::types::{
 };
 use crate::protocol::{Nbt, NbtCompound, VarInt};
 
-use crate::edge::components::form::{Field, Opt, Or, Record, Req, Std, Stored, record, stored_record};
+use crate::edge::components::form::{
+    Field, Opt, Or, Record, Req, Std, Stored, record, stored_record,
+};
 use crate::edge::components::refs::{Entry, Holder, Set};
 use crate::edge::components::registries::Registries;
 use crate::edge::components::values::Unsigned;
@@ -114,7 +116,6 @@ impl Stored for ConsumeEffect {
                 Req(Holder("sound_event")).put(&mut map, "sound", sound, regs)?;
                 "play_sound"
             }
-            _ => return None,
         };
         map.insert("type", Nbt::String(format!("minecraft:{kind}")));
         Some(Nbt::Compound(map))

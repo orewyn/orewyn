@@ -2,9 +2,9 @@
 //! kicks and teleports
 //! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{Abilities, GameMode, PlayerCommand, Text};
+use crate::plugin::contracts::{ContractError, Handle, Value};
 
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())

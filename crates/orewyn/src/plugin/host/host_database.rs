@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::{ContractError, Value};
 use crate::kernel::{Sender, Worlds};
+use crate::plugin::contracts::{ContractError, Value};
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;

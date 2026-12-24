@@ -81,9 +81,9 @@ impl Cherry {
     ) -> Vec<Attachment> {
         Trunk::place_below(p, [origin[0], origin[1] - 1, origin[2]]);
         let (lo, hi) = self.start;
-        let sample = |r: &mut crate::vanilla::worldgen::random::WorldgenRandom, lo: i32, hi: i32| {
-            r.next_int_bounded(hi - lo + 1) + lo
-        };
+        let sample = |r: &mut crate::vanilla::worldgen::random::WorldgenRandom,
+                      lo: i32,
+                      hi: i32| { r.next_int_bounded(hi - lo + 1) + lo };
         let first = 0.max(tree_height - 1 + sample(p.random, lo, hi));
         let mut second = 0.max(tree_height - 1 + sample(p.random, lo, hi - 1));
         if second >= first {

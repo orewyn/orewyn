@@ -5,9 +5,9 @@ use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
 use crate::config::PluginLimits;
-use crate::plugin::contracts::Registry;
 use crate::kernel::{PluginSlot, ScopeContext, WorldPlugin, Worlds};
 use crate::plugin::Manifest;
+use crate::plugin::contracts::Registry;
 use wasmtime::component::Component;
 
 use crate::plugin::host::cell::{Cell, Routes};

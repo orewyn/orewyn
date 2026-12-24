@@ -140,7 +140,9 @@ impl EdgeContext {
             components: ComponentCodec::new(
                 registries.builtin.iter().chain(&registries.registries),
             ),
-            logins: crate::edge::throttle::LoginThrottle::new(settings.max_logins_per_address_per_minute),
+            logins: crate::edge::throttle::LoginThrottle::new(
+                settings.max_logins_per_address_per_minute,
+            ),
             settings,
             auth,
             link,

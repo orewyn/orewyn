@@ -15,7 +15,7 @@ use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
 use orewyn_shared::guest::stateful_plugin::orewyn::plugin::types::WriteColumn;
 use orewyn_shared::guest::stateful_plugin::orewyn::status::ping::Span;
 
-orewyn_shared::guest::ping_decisions!(stateful_plugin);
+orewyn_shared::ping_decisions!(stateful_plugin);
 
 struct Scores;
 

@@ -21,9 +21,9 @@
 
 use std::net::IpAddr;
 
-use hmac::{Hmac, KeyInit as _, Mac as _};
 use crate::protocol::generated::types::GameProfile;
 use crate::protocol::{BoundedString, Decode, DecodeError, Encode, VarInt};
+use hmac::{Hmac, KeyInit as _, Mac as _};
 use sha2::Sha256;
 
 pub use crate::net::auth::session::{Profile, ProfileProperty};

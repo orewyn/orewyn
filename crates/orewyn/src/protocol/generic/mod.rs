@@ -7,7 +7,9 @@ mod prefixed;
 pub use lists::{Chained, Masked, MaskedVec, Terminated};
 pub use prefixed::{Delimited, LengthPrefixed, TaggedUnion};
 
-use crate::protocol::codec::{Decode, Encode, read_len, read_varint, reserve_for, write_len, write_varint};
+use crate::protocol::codec::{
+    Decode, Encode, read_len, read_varint, reserve_for, write_len, write_varint,
+};
 use crate::protocol::error::{DecodeError, DecodeResult};
 use crate::protocol::types::{DEFAULT_ARRAY_MAX, Identifier};
 

@@ -14,10 +14,12 @@
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
+use crate::kernel::SharedHandles;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::{ContractError, Handle, Registry};
-use crate::kernel::SharedHandles;
-use orewyn_shared::world::codec::{Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours};
+use orewyn_shared::world::codec::{
+    Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours,
+};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator, check_dimension};
 use orewyn_shared::world::{Chunk, Status, StatusPlan};
 

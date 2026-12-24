@@ -175,7 +175,9 @@ fn mega_pine(f: &Foliage, p: &mut Placer, a: &Args, h: i32) {
         let yo = pos[1] - yy;
         let smooth = a.leaf_radius
             + a.att.radius_offset
-            + crate::vanilla::worldgen::math::floor(f64::from(java::i2f(yo) / java::i2f(h) * 3.5_f32));
+            + crate::vanilla::worldgen::math::floor(f64::from(
+                java::i2f(yo) / java::i2f(h) * 3.5_f32,
+            ));
         let jagged = if yo > 0 && smooth == prev && (yy & 1) == 0 {
             smooth + 1
         } else {

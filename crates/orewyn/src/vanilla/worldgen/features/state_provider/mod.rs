@@ -1,36 +1,18 @@
 //! Block state providers.
 
-use crate::vanilla::worldgen::math::java;
+use crate::vanilla::worldgen::{data::DataError, math::java};
 use serde_json::Value;
 
 mod get;
+mod seeded;
+
+pub use seeded::SeededNoise;
 
 use super::blockset::parse_state;
 use super::library::Library;
 use super::predicate::{BlockPredicate, Dir};
 use super::provider::{IntProvider, Weighted, bad, float, type_of};
 use super::registry::State;
-use crate::vanilla::worldgen::data::DataError;
-use crate::vanilla::worldgen::noise::{Noise, NoiseStack};
-use crate::vanilla::worldgen::random::LegacyRandom;
-
-/// A noise made from a seed and a parameters object.
-pub struct SeededNoise {
-    noise: NoiseStack,
-}
-
-impl SeededNoise {
-    fn new(seed: i64, parameters: &Value) -> Result<Self, DataError> {
-        let params = crate::vanilla::worldgen::state::noise_parameters(parameters, "state provider")?;
-        Ok(Self {
-            noise: params.create(&mut LegacyRandom::new(seed)),
-        })
-    }
-
-    fn get(&self, x: f64, y: f64, z: f64) -> f32 {
-        self.noise.get3(x, y, z)
-    }
-}
 
 /// A `BlockStateProvider`.
 pub enum StateProvider {

@@ -49,9 +49,9 @@ impl<U: TaggedUnion> Decode for Delimited<U> {
         let mut body = take(input, len)?;
         let value = U::read_body(tag, &mut body)?;
         if !body.is_empty() {
-            return Err(DecodeError::new(crate::protocol::DecodeErrorKind::TrailingBytes(
-                body.len(),
-            )));
+            return Err(DecodeError::new(
+                crate::protocol::DecodeErrorKind::TrailingBytes(body.len()),
+            ));
         }
         Ok(Self(value))
     }

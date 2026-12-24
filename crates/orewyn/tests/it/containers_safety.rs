@@ -9,7 +9,9 @@ use common::building::{item, joined, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput, PlayerActionKind};
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, ContainerInput, PlayerActionKind,
+};
 
 const FLOOR: [i32; 3] = [2, 62, 0];
 const PLACED: [i32; 3] = [2, 63, 0];

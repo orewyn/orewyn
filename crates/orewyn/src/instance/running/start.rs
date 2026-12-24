@@ -3,9 +3,9 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use anyhow::Context as _;
 use crate::config::Config;
 use crate::net::{ConnectionConfig, Listener};
+use anyhow::Context as _;
 
 /// Binds the listener of the game and says where it listens.
 pub(super) async fn bind_game(config: &Config) -> anyhow::Result<(Listener, SocketAddr)> {

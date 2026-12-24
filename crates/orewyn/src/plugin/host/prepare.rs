@@ -1,5 +1,9 @@
 //! Loading the plugins and building the kernel parts, for a running host and for a headless one.
 
+use crate::kernel::{Registry, TemplateWorlds};
+use crate::plugin::host::events::kernel_settings;
+use crate::plugin::host::reload::watch;
+use crate::plugin::host::spares;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -9,26 +13,31 @@ use crate::kernel::{KernelParts, SharedHandles, WorldLimits, Worlds};
 use crate::model::{EdgeEvents, WorldSet};
 use crate::plugin::PluginId;
 
+use crate::plugin::host::boot::LoadReport;
 use crate::plugin::host::collect::collect;
 use crate::plugin::host::discover::discover;
 use crate::plugin::host::engine::HostEngine;
 use crate::plugin::host::error::BootError;
 use crate::plugin::host::events::PipelineSettings;
-use crate::plugin::host::host::LoadReport;
 use crate::plugin::host::load::{Origin, Sources, load};
 use crate::plugin::host::native::NativeFoundation;
 use crate::plugin::host::placement;
 use crate::plugin::host::plan::initial_off;
-use crate::plugin::host::setup::{Start, checked_plan, kernel_config, live_of, make_engine, reload_context};
+use crate::plugin::host::setup::{
+    Start, checked_plan, kernel_config, live_of, make_engine, reload_context,
+};
 
 /// What `start` and `headless` keep besides the kernel parts.
 pub(crate) struct Prepared {
-    pub(crate) registry: Arc<crate::kernel::Registry>,
+    pub(crate) registry: Arc<Registry>,
     pub(crate) report: LoadReport,
     pub(crate) engine: Arc<HostEngine>,
     pub(crate) packages: BTreeMap<String, u64>,
     /// What the watcher needs, and where it sends reload sets.
-    pub(crate) reload: Option<(crate::plugin::host::reload::Context, crate::plugin::host::reload::Live)>,
+    pub(crate) reload: Option<(
+        crate::plugin::host::reload::Context,
+        crate::plugin::host::reload::Live,
+    )>,
 }
 
 /// A kernel with no thread, for replays.
@@ -42,7 +51,10 @@ pub struct Headless {
     /// What loaded and what did not.
     pub report: LoadReport,
     pub(crate) _engine: Arc<HostEngine>,
-    pub(crate) reload: Option<(crate::plugin::host::reload::Context, crate::plugin::host::reload::Live)>,
+    pub(crate) reload: Option<(
+        crate::plugin::host::reload::Context,
+        crate::plugin::host::reload::Live,
+    )>,
 }
 
 impl Headless {
@@ -78,20 +90,20 @@ pub(crate) fn prepare(
     pipeline: &PipelineSettings<'_>,
 ) -> Result<(KernelParts, Prepared), BootError> {
     // Before any file is read: a change after this is a change to reload.
-    let initial = crate::plugin::host::reload::watch::fingerprint(pipeline.config_path.as_deref(), &settings.dir);
+    let initial = watch::fingerprint(pipeline.config_path.as_deref(), &settings.dir);
     let packages = discover(&settings.dir)?;
     let (manifests, origins, native_map) = collect(&packages, natives)?;
     let off = initial_off(&manifests, settings)?;
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
-    let spares = crate::plugin::host::spares::room(&manifests, &graph.enabled, pipeline.regions.workers);
+    let spares = spares::room(&manifests, &graph.enabled, pipeline.regions.workers);
     let engine = make_engine(settings, limits, world_set, &graph, &placements, spares)?;
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
     load_loot(&manifests, &graph.enabled, pipeline);
     let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
-    let registry = Arc::new(crate::kernel::Registry::new(Arc::new(handles.clone())));
+    let registry = Arc::new(Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
     let loaded = load(
         &graph,
@@ -122,13 +134,13 @@ pub(crate) fn prepare(
         worlds,
         world_set: world_set.clone(),
         chunk_worlds: BTreeMap::new(),
-        templates: crate::kernel::TemplateWorlds::default(),
+        templates: TemplateWorlds::default(),
         graph,
         registry: Arc::clone(&registry),
         handles,
         players: pipeline.players.clone(),
         config: kernel_config(limits, pipeline, tick),
-        events_settings: crate::plugin::host::events::kernel_settings(settings, pipeline.events)?,
+        events_settings: kernel_settings(settings, pipeline.events)?,
         recording: None,
         reload: Some(rx),
     };

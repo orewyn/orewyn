@@ -11,10 +11,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use orewyn::plugin::contracts::Handle;
 use orewyn::model::{
     ConnectionInfo, EdgeLink, PlayerProfile, StatusDecision, StatusRequest, StatusView, Text,
 };
+use orewyn::plugin::contracts::Handle;
 use uuid::Uuid;
 
 pub fn view() -> StatusView {

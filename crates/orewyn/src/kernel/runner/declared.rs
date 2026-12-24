@@ -1,12 +1,13 @@
 //! What a kernel needs before its state exists.
 
+use crate::plugin::PluginId;
 use std::collections::BTreeMap;
 
 use crate::kernel::events::Catalog;
-use crate::kernel::kernel::KernelParts;
+use crate::kernel::runner::KernelParts;
 
 /// What the manifests of all plugins declare: the events and the components.
-pub(super) fn declared(parts: &KernelParts) -> (Catalog, BTreeMap<crate::plugin::PluginId, usize>) {
+pub(super) fn declared(parts: &KernelParts) -> (Catalog, BTreeMap<PluginId, usize>) {
     let manifests: Vec<&crate::plugin::Manifest> = parts
         .slots
         .iter()
@@ -28,7 +29,7 @@ pub(super) fn pool(workers: usize) -> crate::kernel::tick::pool::Pool {
 }
 
 /// The rank of each plugin, by its place in the list of the config.
-pub(super) fn ranks(list: &[crate::plugin::PluginId]) -> BTreeMap<crate::plugin::PluginId, u32> {
+pub(super) fn ranks(list: &[PluginId]) -> BTreeMap<PluginId, u32> {
     list.iter()
         .enumerate()
         .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))

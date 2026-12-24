@@ -33,7 +33,10 @@ async fn offline_login_finishes_with_the_offline_id() {
             panic!("login did not finish");
         };
         assert_eq!(profile.name.as_str(), "Steve");
-        assert_eq!(profile.id, orewyn::tools::testclient::auth::offline_uuid("Steve"));
+        assert_eq!(
+            profile.id,
+            orewyn::tools::testclient::auth::offline_uuid("Steve")
+        );
         assert!(profile.properties.is_empty());
     }
 }

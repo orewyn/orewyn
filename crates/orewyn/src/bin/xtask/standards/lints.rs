@@ -1,6 +1,6 @@
 //! Every crate of the workspace is held to the same lints.
 //!
-//! A member inherits `[workspace.lints]`. `orewyn-guest` and `orewyn-sdk` cannot,
+//! A member inherits `[workspace.lints]`. `orewyn-shared` and `orewyn-sdk` cannot,
 //! because their generated bindings contain unsafe code, so the table of each
 //! must equal the workspace's apart from the lints named in [`OWN_TABLES`]. A
 //! crate with its own `clippy.toml` replaces the root file, so it must repeat
@@ -18,7 +18,7 @@ use crate::workspace::Member;
 /// The members that state their lints themselves, each with the `rust` lints
 /// in which it may differ from the workspace.
 const OWN_TABLES: [(&str, &[&str]); 2] = [
-    ("orewyn-guest", &["unsafe_code"]),
+    ("orewyn-shared", &["unsafe_code"]),
     ("orewyn-sdk", &["unsafe_code", "unexpected_cfgs"]),
 ];
 

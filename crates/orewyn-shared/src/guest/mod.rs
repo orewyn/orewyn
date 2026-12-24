@@ -7,7 +7,6 @@
 //!
 //! The crate is `no_std`, so a plugin has no WASI imports at all: it
 //! cannot open a file, a socket or a thread.
-#![no_std]
 
 extern crate alloc;
 #[doc(hidden)]

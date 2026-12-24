@@ -110,7 +110,7 @@ fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<
 }
 
 fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/redstone")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/vanilla/redstone")
 }
 
 fn read(path: &Path) -> Value {

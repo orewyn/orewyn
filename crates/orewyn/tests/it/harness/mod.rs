@@ -3,7 +3,7 @@
 
 mod common;
 mod faults;
-mod harness;
 mod images;
+mod scenarios;
 mod structures;
 mod timing;

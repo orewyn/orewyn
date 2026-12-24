@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use orewyn::config::{PluginLimits, PluginSettings};
-use orewyn::plugin::host::Host;
 use orewyn::model::{WorldInfo, WorldSet};
+use orewyn::plugin::host::Host;
 
 const ID: &str = "test:world-counter";
 

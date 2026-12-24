@@ -6,7 +6,9 @@ use super::data::StructureDef;
 use super::generate::{Made, nether_fossil};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::fossil_piece;
-use crate::vanilla::worldgen::features::template_piece::{igloo as pieces, ruined_portal as portal_piece};
+use crate::vanilla::worldgen::features::template_piece::{
+    igloo as pieces, ruined_portal as portal_piece,
+};
 use crate::vanilla::worldgen::random::LegacyRandom;
 
 /// The start of an igloo in `chunk`.

@@ -3,10 +3,10 @@
 use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
-use crate::plugin::contracts::Registry;
-use crate::plugin::contracts::generated::{CONTRACTS, provide_dynamic};
 use crate::kernel::{ScopeContext, Worlds};
 use crate::plugin::Manifest;
+use crate::plugin::contracts::Registry;
+use crate::plugin::contracts::generated::{CONTRACTS, provide_dynamic};
 
 use crate::plugin::host::cell::{Cell, Routes, WasmProvider};
 use crate::plugin::host::copy::Shared;
@@ -51,26 +51,27 @@ pub(super) fn provide_all(
             |c| c.version.to_owned(),
         );
         let own = from.own.as_ref().filter(|_| contract == OWN_COPY);
-        let provider: Arc<dyn crate::plugin::contracts::DynContract> = match from.cell.as_ref().or(own) {
-            Some(cell) => Arc::new(WasmProvider {
-                cell: Arc::clone(cell),
-                spares: Arc::clone(
-                    &cell
-                        .lock()
-                        .map_err(|_| "the plugin lock is poisoned".to_owned())?
-                        .spares,
-                ),
-                contract: contract.clone(),
-                version,
-            }),
-            None => Arc::new(RoutedProvider {
-                region: from.scope == crate::plugin::Scope::Region,
-                routes: Arc::clone(&from.routes),
-                worlds: Arc::clone(worlds),
-                contract: contract.clone(),
-                version,
-            }),
-        };
+        let provider: Arc<dyn crate::plugin::contracts::DynContract> =
+            match from.cell.as_ref().or(own) {
+                Some(cell) => Arc::new(WasmProvider {
+                    cell: Arc::clone(cell),
+                    spares: Arc::clone(
+                        &cell
+                            .lock()
+                            .map_err(|_| "the plugin lock is poisoned".to_owned())?
+                            .spares,
+                    ),
+                    contract: contract.clone(),
+                    version,
+                }),
+                None => Arc::new(RoutedProvider {
+                    region: from.scope == crate::plugin::Scope::Region,
+                    routes: Arc::clone(&from.routes),
+                    worlds: Arc::clone(worlds),
+                    contract: contract.clone(),
+                    version,
+                }),
+            };
         let plugin = manifest.id.to_string();
         if known.is_some() {
             provide_dynamic(registry, contract, &plugin, provider)

@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use crate::plugin::contracts::Registry;
 use crate::kernel::PluginInstance;
 use crate::plugin::PluginId;
+use crate::plugin::contracts::Registry;
 
 /// What a native foundation may use when it starts.
 pub struct NativeContext {

@@ -11,7 +11,9 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use orewyn::protocol::{Nbt, NbtCompound};
-use orewyn::storage::anvil::{Compression, LinearRegion, RegionContainer, RegionFile, RegionFormat};
+use orewyn::storage::anvil::{
+    Compression, LinearRegion, RegionContainer, RegionFile, RegionFormat,
+};
 
 fn nbt(fill: usize, tag: i32) -> Vec<u8> {
     let mut out = Vec::new();

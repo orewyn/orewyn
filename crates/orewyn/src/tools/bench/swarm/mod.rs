@@ -56,7 +56,12 @@ impl Swarm {
         size: u64,
     ) -> Result<Observed, BenchError> {
         Self::new()
-            .run_with(addr, scenario, &crate::tools::bench::builtin::behaviours(), size)
+            .run_with(
+                addr,
+                scenario,
+                &crate::tools::bench::builtin::behaviours(),
+                size,
+            )
             .await
     }
 

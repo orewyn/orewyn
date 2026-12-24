@@ -25,11 +25,11 @@ pub(super) fn mod_file(
         out,
         "/// The game version these codecs speak.\npub const VERSION_NAME: &str = \"{version_name}\";\n"
     );
-    out.push_str("/// Every packet: state, direction, ID and vanilla name, sorted.\npub static PACKETS: &[crate::PacketInfo] = &[\n");
+    out.push_str("/// Every packet: state, direction, ID and vanilla name, sorted.\npub static PACKETS: &[crate::protocol::PacketInfo] = &[\n");
     for p in &schema.packets {
         let _ = writeln!(
             out,
-            "crate::PacketInfo {{ state: crate::State::{}, direction: crate::Direction::{}, id: {:#04x}, name: \"{}\" }},",
+            "crate::protocol::PacketInfo {{ state: crate::protocol::State::{}, direction: crate::protocol::Direction::{}, id: {:#04x}, name: \"{}\" }},",
             camel(&p.state),
             camel(&p.direction),
             p.id,
@@ -95,10 +95,10 @@ pub(crate) mod prelude {{
     {allow}
     pub use super::types::*;
     {allow}
-    pub use crate::{{{}}};
+    pub use crate::protocol::{{{}}};
     #[cfg(feature = \"proptest\")]
     {allow}
-    pub use crate::arbitrary as arb;
+    pub use crate::protocol::arbitrary as arb;
     #[cfg(feature = \"proptest\")]
     {allow}
     pub use proptest::prelude::*;

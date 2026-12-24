@@ -34,7 +34,10 @@ impl WorldProviders {
 
     /// Adds a provider of block behaviour. It is asked before `vanilla:blocks`.
     #[must_use]
-    pub fn block_behaviour(mut self, b: Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>) -> Self {
+    pub fn block_behaviour(
+        mut self,
+        b: Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>,
+    ) -> Self {
         self.blocks.push(b);
         self
     }

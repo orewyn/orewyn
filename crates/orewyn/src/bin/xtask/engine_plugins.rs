@@ -16,11 +16,7 @@ const FIXTURES: &[(&str, &str)] = &[
 
 /// Builds each test fixture and writes its package to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
-    let status = Command::new(env!("CARGO"))
-        .current_dir(root)
-        .args(["build", "--quiet", "-p", "cargo-orewyn"])
-        .status()?;
-    ensure!(status.success(), "building cargo-orewyn failed");
+    crate::cargo_orewyn::build(root)?;
     for (dir, name) in FIXTURES {
         eprintln!("plugin: {name}");
         let mut command = Command::new(root.join("target/debug/cargo-orewyn"));

@@ -1,7 +1,7 @@
 //! The inputs that the kernel gives a plugin: query rows, columns, events, bus messages and scope.
 
-use crate::plugin::contracts::Handle;
 use crate::plugin::Scope;
+use crate::plugin::contracts::Handle;
 
 /// The rows of one query, as packed for one plugin.
 #[derive(Debug, Clone, PartialEq, Eq)]

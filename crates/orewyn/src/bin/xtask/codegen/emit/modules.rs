@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use super::{HEADER, camel, items, union};
 use crate::codegen::schema::{Packet, Schema, TypeDef};
 
-const PRELUDE: &str = "use crate::generated::prelude::*;\n\n";
+const PRELUDE: &str = "use crate::protocol::generated::prelude::*;\n\n";
 
 /// `minecraft:set_entity_data` or `CamelName` to a file name.
 fn snake(name: &str) -> String {

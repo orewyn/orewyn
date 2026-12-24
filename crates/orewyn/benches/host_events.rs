@@ -18,8 +18,8 @@ use std::hint::black_box;
 use std::time::Duration;
 
 use orewyn::config::{PluginLimits, PluginSettings};
-use orewyn::plugin::host::{Host, PipelineSettings};
 use orewyn::model::{ConnectionInfo, StatusRequest, StatusView, Text};
+use orewyn::plugin::host::{Host, PipelineSettings};
 
 const PINGS: usize = 1_000;
 

@@ -1,8 +1,8 @@
 //! `orewyn upgrade`: every chunk of a world, ahead of time, on the pool.
 
-use anyhow::{Context as _, bail};
 use crate::config::Config;
 use crate::kernel::Pool;
+use anyhow::{Context as _, bail};
 
 use crate::instance::{first_party, vanilla};
 

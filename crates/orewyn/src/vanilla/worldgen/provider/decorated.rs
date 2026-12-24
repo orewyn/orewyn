@@ -8,7 +8,9 @@ use orewyn_shared::world::{Chunk, HeightmapKind};
 
 use super::memo::State;
 use super::{Local, VanillaGenerator, convert, order};
-use crate::vanilla::worldgen::features::{ChunkChanges, ChunkData, Decoration, Heightmap, PackedChunk};
+use crate::vanilla::worldgen::features::{
+    ChunkChanges, ChunkData, Decoration, Heightmap, PackedChunk,
+};
 
 /// Decorations by the chunk that each decorated.
 type Decorations = Vec<((i32, i32), Arc<Decoration>)>;

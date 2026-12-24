@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::{Entities, Entity};
 use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::kernel::Kernel;
+use crate::kernel::runner::Kernel;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
