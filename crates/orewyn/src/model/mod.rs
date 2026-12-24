@@ -37,6 +37,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod png;
+pub mod pregen;
 mod profile;
 mod recorded;
 mod region;

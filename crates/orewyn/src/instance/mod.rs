@@ -25,6 +25,7 @@ mod places;
 mod player_store;
 mod plugin_http;
 mod portal_links;
+mod pregen_file;
 mod rcon;
 pub mod redact;
 pub mod replay;

@@ -112,6 +112,7 @@ impl State {
         let mut failed = self.save_clocks();
         failed.extend(self.save_borders());
         failed.extend(self.save_tickets());
+        failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
         self.notify(Notice::Saved);
         failed

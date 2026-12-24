@@ -97,6 +97,7 @@ pub struct Config {
     pub banned_players_file: PathBuf,
     pub banned_ips_file: PathBuf,
     /// The players seen and looked up, for commands that name them.
+    pub pregenerate_file: PathBuf,
     pub user_cache_file: PathBuf,
     pub white_list: bool,
     /// Whose commands outside the game the operators hear of.
@@ -206,6 +207,7 @@ impl Config {
             whitelist_file: PathBuf::from(f.whitelist_file),
             banned_players_file: PathBuf::from(f.banned_players_file),
             banned_ips_file: PathBuf::from(f.banned_ips_file),
+            pregenerate_file: PathBuf::from(f.pregenerate_file),
             user_cache_file: PathBuf::from(f.user_cache_file),
             white_list: f.white_list,
             broadcast_to_ops: BroadcastToOps {

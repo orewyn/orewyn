@@ -23,6 +23,7 @@ mod locate;
 mod lookup;
 mod moderation;
 mod players;
+mod pregenerate;
 mod recipes;
 mod selector;
 mod source;

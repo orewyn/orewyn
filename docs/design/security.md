@@ -108,6 +108,14 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
 
+### Pre-generation
+
+`pregenerate` and its file ([ADR i0431](../adr/i0431-pregeneration.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`crates/orewyn/tests/it/pregenerate.rs`): a run holds 64 chunks and their neighbours, whatever the area; the radius is at most 1,000,000 blocks.
+- **review**: it works in the job budget of a tick, behind the chunks of players, and only an operator of level 4 starts one. It fills the disk as far as the area reaches, which is the operator's choice; a failing save and low disk space are reported as for any chunk.
+- **review**: the file is the instance's own, read once; one that does not parse is logged and ignored.
+
 ### Names of players who are away
 
 In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for the ID of a name ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The [six questions](#before-you-merge-a-change):
