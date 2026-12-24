@@ -43,7 +43,7 @@ impl State {
         if creative {
             // The client of a creative player only starts.
             return match dig.stage {
-                DigStage::Start => self.break_block(player, dig.block, true),
+                DigStage::Start => self.break_block(player, dig.block, false),
                 _ => Ok(()),
             };
         }
@@ -111,7 +111,9 @@ impl State {
         pos: Pos,
         traits: Traits,
     ) -> Result<(), String> {
-        self.break_block(player, pos, false)?;
+        // Vanilla decides the drops with the tool as it was before the block wore it.
+        let harvests = !traits.needs_tool || self.mining(player, pos).1;
+        self.break_block(player, pos, harvests)?;
         if traits.hardness == 0.0 {
             return Ok(());
         }
@@ -143,8 +145,10 @@ impl State {
             .ok_or_else(|| "no behaviour is loaded for this block".to_owned())
     }
 
-    fn break_block(&mut self, player: EntityId, pos: Pos, creative: bool) -> Result<(), String> {
+    /// Breaks a block for a player. `harvests` is whether it drops loot: never in creative.
+    fn break_block(&mut self, player: EntityId, pos: Pos, harvests: bool) -> Result<(), String> {
         self.may_use_game_master(player, &[], Some(pos))?;
+        let creative = self.game_mode(player) == crate::model::GameMode::Creative;
         if let Some(world) = self.members.get(&player).cloned() {
             self.empty_container(&world, pos, creative);
         }
@@ -159,6 +163,7 @@ impl State {
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);
         let before = editor.changed.cues.len();
+        let broken_before = editor.changed.broken.len();
         editor.set(pos, left, true);
         // The other half of a door or a bed breaks with it; the digger's client has both.
         let block = |s: u32| editor.chunks.registry().and_then(|r| r.block_name(s));
@@ -170,10 +175,21 @@ impl State {
                 cue.except = Some(player);
             }
         }
+        // Without a harvest the other half drops nothing either.
+        if !harvests {
+            let others = editor.changed.broken.split_off(broken_before);
+            let others = others.into_iter().filter(|(_, s)| block(*s) != broken);
+            let others: Vec<_> = others.collect();
+            editor.changed.broken.extend(others);
+        }
         // The digger's client has broken the block itself.
         if let Some(effect) = Effect::broken(state) {
             let cue = Cue::new(pos, effect).except(Some(player));
             editor.changed.cues.push(cue);
+        }
+        if harvests {
+            let world = world.clone();
+            self.drop_block(&world, pos, state, Some(player));
         }
         Ok(())
     }

@@ -43,6 +43,7 @@ Rules:
 - A packet ID that is not valid in the current state disconnects the client with a reason.
 - Every length has a limit. Over a limit, the client is disconnected. A frame has a limit for each state: 8 KiB in handshake, status and login, 64 KiB in configuration, 2 MiB in play.
 - Every wait has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`).
+- From an accepted login until play, the login holds one of the `max-players` places. A login that ends before play gives up its own place and nothing else: a player in play stays ([ADR i0490](../adr/i0490-a-login-releases-only-its-own-place.md)).
 - An address has a budget of logins a minute (`max-logins-per-address-per-minute`). Over it, a login is refused with a reason before the key exchange.
 - A client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - A player has one connection. A second login ends the first with `multiplayer.disconnect.duplicate_login`; the kernel sees the new join and no leave of the old connection after it.

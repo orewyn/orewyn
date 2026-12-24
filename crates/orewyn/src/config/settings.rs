@@ -76,6 +76,8 @@ pub struct Config {
     pub favicon: Option<PathBuf>,
     pub max_players: u32,
     pub mode: Mode,
+    /// The `mode` key and the `[cluster]` table.
+    pub cluster: crate::config::cluster::Cluster,
     pub compression: Compression,
     pub allow_transfers: bool,
     pub join: crate::config::join::JoinSettings,
@@ -174,6 +176,7 @@ impl Config {
         crate::config::network::check(&f)?;
         let join = crate::config::join::settings(&f.join)?;
         Ok(Self {
+            cluster: crate::config::cluster::settings(&f)?,
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),

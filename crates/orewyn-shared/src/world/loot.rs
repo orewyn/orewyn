@@ -28,6 +28,23 @@ pub struct ContainerLoot<'a> {
     pub seed: i64,
 }
 
+/// A block that broke, for the loot it drops.
+#[derive(Debug, Clone, Copy)]
+pub struct BlockLoot<'a> {
+    /// The world of the block.
+    pub world: &'a str,
+    /// The seed of that world, which seeds the table's random sequence.
+    pub world_seed: i64,
+    /// The block, such as `minecraft:stone`.
+    pub block: &'a str,
+    /// Its property names with their values.
+    pub properties: &'a [(&'a str, &'a str)],
+    /// What a player broke it with; `None` for an empty hand or no player.
+    pub tool: Option<&'a LootStack>,
+    /// Whether a player broke it.
+    pub by_player: bool,
+}
+
 /// Loot tables that plugins read, edit and roll.
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
@@ -73,6 +90,12 @@ pub trait LootBook: core::fmt::Debug + Send + Sync {
         loot: ContainerLoot<'_>,
         free: alloc::vec::Vec<usize>,
     ) -> Result<alloc::vec::Vec<(usize, LootStack)>, Refused>;
+
+    /// What a broken block drops; nothing for a block without a table.
+    ///
+    /// # Errors
+    /// When the vanilla data cannot be read.
+    fn block_drops(&self, loot: BlockLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
     /// Drops every edit of `plugin`.
     fn forget(&self, plugin: &str);

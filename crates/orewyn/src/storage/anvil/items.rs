@@ -203,6 +203,10 @@ impl ContainerFormat for VanillaContainers {
         loot::stack(table, item, count, components)
     }
 
+    fn components_json(&self, stack: &ItemStack) -> String {
+        loot::components_json(stack)
+    }
+
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
         held::to_item(table, nbt)
     }
