@@ -4,6 +4,7 @@
 //! [`Io`]: crate::edge::io::Io
 
 mod abilities;
+mod advancements;
 pub(crate) mod block_view;
 pub(crate) mod board;
 mod board_commands;

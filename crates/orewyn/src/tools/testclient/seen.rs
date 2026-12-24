@@ -19,6 +19,13 @@ pub enum Seen {
     },
     /// The statistics screen's numbers: the ID of the type, of the key and the value.
     Statistics(Vec<(i32, i32, i32)>),
+    /// A change of the advancement screen.
+    Advancements {
+        /// The advancements that show a toast when done, of those that became visible.
+        toasts: Vec<String>,
+        /// The advancements and criteria that have been obtained.
+        obtained: Vec<(String, String)>,
+    },
     /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
     /// before a coloured span and `*` around a bold one.
     Message(String),

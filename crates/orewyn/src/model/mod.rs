@@ -8,11 +8,13 @@
 
 pub mod access;
 mod action;
+mod advancement;
 mod chunk_bytes;
 mod client;
 mod client_info;
 mod combat;
 pub mod command;
+mod criteria;
 mod dialog;
 mod difficulty;
 mod directory;
@@ -56,9 +58,15 @@ mod world;
 mod world_set;
 
 pub use action::{Acted, ClientAction, CreativeItem, Movement};
+pub use advancement::{
+    AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
+    Advancements, Announcement, BlockDeed, Deed, DeedBlock, DeedItem, Doer, Earned,
+    PlayerAdvancements, Whereabouts,
+};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
+pub use criteria::AdvancementCriteria;
 pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,

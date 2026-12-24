@@ -4,6 +4,7 @@
 //! This crate reads and writes the container. It does no I/O outside the
 //! world folder it is given.
 
+mod advancements;
 mod block_data;
 mod block_entity;
 mod book;

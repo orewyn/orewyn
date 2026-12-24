@@ -60,7 +60,8 @@ impl State {
             waypoint: self.waypoint_icon(entity),
             food: self.saved_food(entity),
         };
-        if let Err(e) = store.save(uuid, &saved) {
+        let kept = store.save(uuid, &saved);
+        if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
             tracing::error!(%uuid, "cannot save the player data: {e}");
             self.health.players.insert(uuid);
             self.save_failed(1);
