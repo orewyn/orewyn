@@ -15,9 +15,13 @@ use crate::plugin::contracts::Handle;
 
 use crate::kernel::partition::Position;
 use crate::kernel::players::POSITION;
+use crate::kernel::plugin_input::BusMessage;
 use crate::kernel::region::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+
+/// The sender of the message of a due timer.
+const TIMERS: &str = "host:schedule/timers";
 
 impl State {
     /// Prepare: presence, movements, then the region map and the partitions.
@@ -147,6 +151,38 @@ impl State {
         });
     }
 
+    /// Puts a message in the inbox of each copy that a due timer is for: the copy of the
+    /// instance or of the world, or every region copy of the world. A one-shot with no copy,
+    /// as in a world with no players at region scope, waits for one.
+    ///
+    /// `ponytail:` a scan of the copies for each due timer; upgrade path: index them by
+    /// plugin and world.
+    fn deliver_timers(&mut self) {
+        for (seq, ((plugin, world), name, last)) in (0..).zip(self.worlds.fire_timers()) {
+            let copies = self.slots.iter().filter(|s| {
+                s.on && s.id().as_str() == plugin && s.world.as_deref().unwrap_or_default() == world
+            });
+            let mut found = false;
+            for slot in copies {
+                found = true;
+                let key = (
+                    plugin.clone(),
+                    world.clone(),
+                    slot.region.map_or(0, |r| r.0),
+                );
+                self.inboxes.entry(key).or_default().push(BusMessage {
+                    from: TIMERS.to_owned(),
+                    from_region: None,
+                    seq,
+                    payload: name.clone().into_bytes(),
+                });
+            }
+            if last && !found {
+                self.worlds.retry_timer((plugin, world), name);
+            }
+        }
+    }
+
     /// Events that a system call raised run in the next tick.
     pub(super) fn defer_raised(
         &mut self,
@@ -171,8 +207,9 @@ impl State {
         }
     }
 
-    /// Calls each plugin copy that has queries or bus messages, once.
+    /// Calls each plugin copy that has queries, bus messages or a due timer, once.
     pub(crate) fn run_systems(&mut self) {
+        self.deliver_timers();
         let mut jobs = Vec::new();
         for i in 0..self.slots.len() {
             let Some(slot) = self.slots.get(i) else {
