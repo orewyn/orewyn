@@ -1,10 +1,11 @@
 //! The chunks of one world, and the tick that moves them forward.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::GameRules;
+use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
@@ -46,6 +47,9 @@ pub(super) struct Entry {
     pub reported: bool,
     /// Something in it changed: a copy and a read-only world keep it in memory.
     pub written: bool,
+    /// The index of its points of interest, made when a query first needs it, once the chunk
+    /// is at `full`. A change of a point or of a claim drops it.
+    pub points: OnceLock<Vec<Point>>,
 }
 
 impl Entry {

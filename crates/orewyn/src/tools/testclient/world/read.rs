@@ -69,7 +69,9 @@ impl TestClient {
                     let screen = crate::tools::testclient::inventory::seen(&other);
                     let menu = screen
                         .or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
-                    if let Some(seen) = menu.or_else(|| simple(&other)) {
+                    let dialog =
+                        || crate::tools::testclient::dialog::seen(&mut self.dialog, &other);
+                    if let Some(seen) = menu.or_else(dialog).or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }
                 }

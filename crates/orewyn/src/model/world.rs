@@ -173,6 +173,12 @@ pub enum PlayerCommand {
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.
     CloseMenu(crate::model::menu::MenuId),
+    /// Shows a plugin's dialog (`host:dialogs`).
+    ShowDialog(Box<crate::model::Dialog>),
+    /// Shows the dialog with this ID in the dialog registry (`/dialog show`).
+    ShowRegistryDialog(i32),
+    /// Closes the dialog: a plugin's own, or with `None` whatever is shown.
+    CloseDialog(Option<crate::model::menu::MenuId>),
     /// Show the player's inventory or an open container as it is now.
     Window(Box<crate::model::item::Window>),
     /// Close the container screen with this ID, if it is open.

@@ -158,6 +158,12 @@ pub enum Seen {
     MenuItems(Vec<crate::tools::testclient::menu::ShownItem>),
     /// The instance closed the menu.
     MenuClosed,
+    /// A dialog that the instance defines in the packet.
+    Dialog(crate::tools::testclient::dialog::ShownDialog),
+    /// A dialog of the dialog registry, by its ID.
+    RegistryDialog(i32),
+    /// The instance closed the dialog.
+    DialogCleared,
     /// A container screen opened: its window and its ID in the menu registry.
     ScreenOpened {
         /// The window.

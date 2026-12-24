@@ -66,23 +66,9 @@ pub(super) fn incoming(
                 acted(ctx, profile, ClientAction::Confirmed(n));
             }
         }
-        Serverbound::ContainerButtonClick(c) => {
-            let action = ClientAction::ContainerButton {
-                window: c.container.0,
-                button: c.button.0,
-            };
-            acted(ctx, profile, action);
-        }
-        Serverbound::ContainerClose(c) => {
-            if let Some(menu) = control.menu.closed(c.container.0) {
-                acted(ctx, profile, ClientAction::MenuClosed(menu));
-            } else {
-                if control.screens.open() == Some(c.container.0) {
-                    control.screens.forget();
-                }
-                acted(ctx, profile, ClientAction::ContainerClosed(c.container.0));
-            }
-        }
+        p @ (Serverbound::ContainerButtonClick(_)
+        | Serverbound::ContainerClose(_)
+        | Serverbound::CustomClickAction(_)) => screen(ctx, profile, control, p),
         Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
         Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
         Serverbound::MovePlayerPos(_)
@@ -130,6 +116,35 @@ pub(super) fn incoming(
                 tracing::trace!(packet = p.name(), "play packet");
             }
         }
+    }
+}
+
+/// What a client does on a screen: a container, a menu or a dialog.
+fn screen(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: Serverbound) {
+    match packet {
+        Serverbound::ContainerButtonClick(c) => {
+            let action = ClientAction::ContainerButton {
+                window: c.container.0,
+                button: c.button.0,
+            };
+            acted(ctx, profile, action);
+        }
+        Serverbound::ContainerClose(c) => {
+            if let Some(menu) = control.menu.closed(c.container.0) {
+                acted(ctx, profile, ClientAction::MenuClosed(menu));
+            } else {
+                if control.screens.open() == Some(c.container.0) {
+                    control.screens.forget();
+                }
+                acted(ctx, profile, ClientAction::ContainerClosed(c.container.0));
+            }
+        }
+        Serverbound::CustomClickAction(c) => {
+            if let Some(answer) = control.dialog.answered(&c) {
+                acted(ctx, profile, ClientAction::DialogAnswer(answer));
+            }
+        }
+        _ => {}
     }
 }
 

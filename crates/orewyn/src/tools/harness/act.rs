@@ -23,6 +23,13 @@ pub async fn act(
         Action::Command(line) => client.command(&line).await,
         Action::ClickMenu(slot) => client.click_menu(slot, 0).await,
         Action::CloseMenu => client.close_menu().await,
+        Action::ClickDialog(button, typed) => {
+            let typed: Vec<(&str, &str)> = typed
+                .iter()
+                .map(|(k, v)| (k.as_str(), v.as_str()))
+                .collect();
+            client.click_dialog(button, &typed).await
+        }
         Action::Swing => client.swing().await,
         Action::StartDig(x, y, z) => client.dig(dig, [x, y, z], BlockFace::Up, sequence).await,
         Action::FinishDig(x, y, z) => client.dig(finish, [x, y, z], BlockFace::Up, sequence).await,

@@ -1,4 +1,5 @@
 mod mock;
+mod points;
 mod read_only;
 mod tickets;
 
