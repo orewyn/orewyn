@@ -43,6 +43,7 @@ mod regions_bus;
 mod regions_calls;
 mod regions_merge;
 mod regions_scope;
+mod resource_packs;
 mod rest;
 mod server_list;
 mod sounds;

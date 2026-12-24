@@ -37,6 +37,7 @@ pub mod host_progress_write;
 pub mod host_rays_query;
 pub mod host_recipes_edit;
 pub mod host_registry_read;
+pub mod host_resource_packs_write;
 pub mod host_schedule_timers;
 pub mod host_scope_region_hooks;
 pub mod host_sensors_query;
@@ -90,6 +91,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_rays_query::INFO,
     host_recipes_edit::INFO,
     host_registry_read::INFO,
+    host_resource_packs_write::INFO,
     host_schedule_timers::INFO,
     host_scope_region_hooks::INFO,
     host_sensors_query::INFO,
@@ -154,6 +156,9 @@ pub fn provide_dynamic(
         "host:rays/query" => host_rays_query::provide_dynamic(reg, plugin, provider),
         "host:recipes/edit" => host_recipes_edit::provide_dynamic(reg, plugin, provider),
         "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
+        "host:resource-packs/write" => {
+            host_resource_packs_write::provide_dynamic(reg, plugin, provider)
+        }
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
