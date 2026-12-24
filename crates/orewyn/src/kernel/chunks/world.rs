@@ -109,6 +109,8 @@ pub struct WorldChunks {
     pub(crate) carts: Carts,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
+    /// Draws what vanilla draws from the random source of a level for explosions.
+    pub(crate) blasts: crate::kernel::path::JavaRandom,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
@@ -133,6 +135,7 @@ impl WorldChunks {
             plan,
             lighting: providers.lighting.is_some(),
         };
+        let seed = ctx.seed.cast_unsigned();
         let mut world = Self {
             shape: Arc::new(Shape::new(&pipeline, settings.view_distance)),
             ctx,
@@ -157,6 +160,7 @@ impl WorldChunks {
             falls: Fallers::default(),
             carts: Carts::default(),
             placed: BTreeSet::new(),
+            blasts: crate::kernel::path::JavaRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),
@@ -168,11 +172,6 @@ impl WorldChunks {
         world.find_random_states();
         world.find_circuit_states();
         world
-    }
-
-    /// Makes the next tick run `jobs` chunk jobs, whatever the clock says.
-    pub(crate) fn replay_jobs(&mut self, jobs: u32) {
-        self.counted = Some(jobs);
     }
 
     /// The chunk at `pos` if it is at `full`.

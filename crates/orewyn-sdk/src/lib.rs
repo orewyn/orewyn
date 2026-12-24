@@ -161,9 +161,9 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerAttack,
-        PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
+        BlockExplode, BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode,
+        Decisions, DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier,
+        PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
         PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,

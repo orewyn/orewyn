@@ -1,15 +1,18 @@
-//! The falling blocks in the entity list of a chunk, which travels under
+//! The falling blocks and primed TNT in the entity list of a chunk, which travels under
 //! [`ENTITIES_KEY`]. Every other entity stays in the opaque part.
 
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::SavedFall;
 
 use super::{ChunkCodec, bad};
+
+mod tnt;
 use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::entity::{Entity, Family};
 use crate::storage::anvil::error::AnvilError;
 
 const ID: &str = "minecraft:falling_block";
+const TNT: &str = "minecraft:tnt";
 
 /// Takes the falling blocks out of the entity list. An entity that cannot be read, such as one
 /// of an unknown block, stays where it is.
@@ -38,6 +41,9 @@ pub(super) fn read(
 }
 
 fn fall(codec: &ChunkCodec, nbt: &NbtCompound, what: &str) -> Option<SavedFall> {
+    if nbt.get("id").and_then(Nbt::as_str) == Some(TNT) {
+        return tnt::read(codec, nbt, what);
+    }
     let mut entity = Entity::decode(nbt);
     if entity.id.as_deref() != Some(ID) {
         return None;
@@ -57,6 +63,7 @@ fn fall(codec: &ChunkCodec, nbt: &NbtCompound, what: &str) -> Option<SavedFall> 
         position,
         motion,
         time,
+        fuse: None,
         nbt: encode_to_vec(&entity.encode()),
     })
 }
@@ -92,9 +99,12 @@ fn compound(codec: &ChunkCodec, fall: &SavedFall, what: &str) -> Result<NbtCompo
             .map_err(|e| bad(what, format!("a falling block: {e}")))?;
         Entity::decode(&nbt)
     };
-    entity.id = Some(ID.to_owned());
+    entity.id = Some(if fall.fuse.is_some() { TNT } else { ID }.to_owned());
     entity.base.pos = Some(fall.position);
     entity.base.motion = Some(fall.motion);
+    if let Some(fuse) = fall.fuse {
+        return tnt::write(codec, fall, fuse, entity.encode());
+    }
     if !matches!(entity.family, Family::FallingBlock(_)) {
         entity.family = Family::FallingBlock(Box::default());
     }

@@ -108,11 +108,11 @@ impl Vanilla {
             }
         }));
         Self {
+            physics: Arc::new(physics),
             registry: registry(),
             states: StateRegistry::load(data).unwrap(),
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
             live,
-            physics: Arc::new(physics),
             items: items(),
         }
     }
@@ -145,6 +145,7 @@ impl Vanilla {
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],
+            // Without physics there is no TNT entity, and TNT stays a block.
             physics: Some(Arc::<VanillaPhysics>::clone(&self.physics)),
             ..Providers::default()
         };

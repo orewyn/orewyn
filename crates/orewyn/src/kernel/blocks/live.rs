@@ -17,7 +17,6 @@ use super::pistons::PistonState;
 use super::pistons::Push;
 use super::toucher::Toucher;
 use super::write::Editor;
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::transfer::Hoppers;
 use crate::model::item::ItemData;
 
@@ -92,6 +91,10 @@ impl BlockLevel for Editor<'_> {
     fn set(&mut self, pos: Pos, state: u32, flags: Flags) {
         self.hear(pos, state, self.actor);
         self.change(pos, state, flags);
+    }
+
+    fn prime_tnt(&mut self, pos: Pos) -> bool {
+        self.prime(pos)
     }
 
     fn destroy(&mut self, pos: Pos) {
@@ -228,14 +231,5 @@ impl BlockLevel for Editor<'_> {
 
     fn play(&mut self, pos: Pos, effect: Effect) {
         self.changed.cues.push(Cue::new(pos, effect));
-    }
-}
-
-impl WorldChunks {
-    /// The registry index of the block of a state.
-    pub(crate) fn block_of(&self, state: u32) -> u32 {
-        self.registry()
-            .and_then(|r| r.state(state))
-            .map_or(0, |s| s.block)
     }
 }

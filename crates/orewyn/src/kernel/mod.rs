@@ -29,6 +29,7 @@ pub mod entity_tracking;
 mod environment;
 mod event_settings;
 pub mod events;
+mod explosion;
 mod export_ops;
 mod falling;
 pub mod grid;
