@@ -111,6 +111,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
 - **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
 - Tests may `unwrap`, `expect` and `panic` (`clippy.toml`); a test file states that with a reasoned `allow`.
+- **review**: a test writes only to temporary folders and `target/`, never into the checkout. A config default that names a relative file, such as `user-cache-file`, is set by the shared test setup (`tests/it/common`).
 
 ## Not enforced yet
 
