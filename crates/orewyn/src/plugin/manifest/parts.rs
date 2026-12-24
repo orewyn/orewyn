@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use semver::Version;
 use serde::Deserialize;
 
 /// The scopes a plugin is safe at. Only the instance scope runs in 0.0.2.
@@ -100,4 +101,18 @@ pub struct ComponentDef {
 
 const fn first_version() -> u32 {
     1
+}
+
+/// Parses `1`, `1.4` or `1.4.0` as a version.
+///
+/// # Errors
+///
+/// Fails if the text is not a version.
+pub fn parse_version_loose(s: &str) -> Result<Version, semver::Error> {
+    let dots = s.matches('.').count();
+    match dots {
+        0 => Version::parse(&format!("{s}.0.0")),
+        1 => Version::parse(&format!("{s}.0")),
+        _ => Version::parse(s),
+    }
 }

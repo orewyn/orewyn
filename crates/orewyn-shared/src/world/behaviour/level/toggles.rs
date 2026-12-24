@@ -1,8 +1,9 @@
 //! The recent toggles of redstone torches, for burnout.
 
-use std::collections::{BTreeMap, VecDeque};
+use alloc::collections::{BTreeMap, VecDeque};
 
-use orewyn_shared::world::BlockPos;
+use crate::world::BlockPos;
+use crate::world::prelude::*;
 
 /// Toggles of this age or younger count, in ticks.
 const WINDOW: u64 = 60;
@@ -20,7 +21,7 @@ pub struct TorchToggles {
 
 impl TorchToggles {
     /// Drops the toggles that are older than the window.
-    pub(crate) fn expire(&mut self, now: u64) {
+    pub fn expire(&mut self, now: u64) {
         while let Some(&(pos, when)) = self.order.front() {
             if now.saturating_sub(when) <= WINDOW {
                 return;
@@ -36,13 +37,14 @@ impl TorchToggles {
     }
 
     /// Records a toggle.
-    pub(crate) fn record(&mut self, pos: BlockPos, now: u64) {
+    pub fn record(&mut self, pos: BlockPos, now: u64) {
         self.order.push_back((pos, now));
         *self.count.entry(pos).or_default() += 1;
     }
 
     /// Whether the torch at `pos` toggled too often inside the window.
-    pub(crate) fn too_frequent(&self, pos: BlockPos) -> bool {
+    #[must_use]
+    pub fn too_frequent(&self, pos: BlockPos) -> bool {
         self.count.get(&pos).is_some_and(|n| *n >= LIMIT)
     }
 

@@ -21,6 +21,10 @@ pub enum Seen {
     LowDiskSpace,
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
+    /// A cookie to keep: name and bytes.
+    Cookie(String, Vec<u8>),
+    /// Go to the instance at this host and port.
+    Transfer(String, i32),
     /// The action bar, as markup.
     ActionBar(String),
     /// A title: the title and the subtitle, as markup, and the times in ticks.
@@ -59,6 +63,8 @@ pub enum Seen {
     BossBarProgress(f32),
     /// A boss bar went away.
     BossBarRemoved,
+    /// A waypoint of the locator bar started, moved or went away.
+    Waypoint(Box<crate::protocol::generated::play::clientbound::Waypoint>),
     /// The sidebar's title, as markup: when it appears or changes.
     Sidebar(String),
     /// A sidebar line, as markup, with its score: the highest is at the top.

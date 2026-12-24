@@ -10,6 +10,7 @@ mod commands;
 pub mod convert;
 mod crash;
 mod export;
+mod facts;
 mod first_party;
 mod guard;
 mod item_data;

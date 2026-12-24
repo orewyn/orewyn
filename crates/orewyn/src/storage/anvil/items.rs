@@ -76,6 +76,7 @@ pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
     c
 }
 
+mod comparator;
 mod components;
 mod cooking;
 mod held;
@@ -168,6 +169,14 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn comparator_output(&self, nbt: &[u8]) -> u8 {
+        comparator::output(&decode(nbt))
+    }
+
+    fn with_comparator_output(&self, old: &[u8], output: u8) -> Vec<u8> {
+        comparator::with_output(decode(old), output)
     }
 
     fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)> {

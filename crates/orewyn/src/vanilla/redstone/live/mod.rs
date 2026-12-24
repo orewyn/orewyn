@@ -1,0 +1,151 @@
+//! The engine as the [`LiveBlocks`] of `orewyn:block-behaviour/api`: the running world calls
+//! these hooks, and the engine acts on it through [`LevelHost`].
+
+mod analog;
+mod host;
+
+use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Side};
+use orewyn_shared::world::{BlockPos, BlockRegistry};
+
+use crate::vanilla::redstone::signal::Wires;
+use crate::vanilla::redstone::{BlockId, Direction, Redstone, offset};
+use analog::Analog;
+use host::{LevelHost, block_pos, side_of};
+
+/// What the engine needs to know of a state besides its properties.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Shape {
+    /// Carries power through itself (`isRedstoneConductor`).
+    pub conductor: bool,
+    /// Bit `6 * support + face`, with faces in the order of [`Direction::ALL`] and supports
+    /// full, rigid, centre.
+    pub sturdy: u32,
+}
+
+/// `vanilla:redstone` in a running world.
+#[derive(Debug)]
+pub struct RedstoneLive {
+    engine: Redstone,
+    shapes: Vec<Shape>,
+    analog: Vec<Analog>,
+}
+
+impl RedstoneLive {
+    /// The engine for `registry`; `shape` answers for each state.
+    #[must_use]
+    pub fn new(registry: &BlockRegistry, shape: impl Fn(u32) -> Shape) -> Self {
+        let count = u32::try_from(registry.state_count()).unwrap_or(u32::MAX);
+        Self {
+            engine: Redstone::new(registry),
+            shapes: (0..count).map(shape).collect(),
+            analog: (0..count).map(|s| Analog::of(registry, s)).collect(),
+        }
+    }
+
+    /// The strongest signal that a neighbour gives `pos` (`getBestNeighborSignal`).
+    pub fn best_neighbor_signal(&self, level: &mut dyn BlockLevel, pos: Pos) -> u8 {
+        self.engine
+            .best_neighbor_signal(&self.host(level), block_pos(pos), Wires::Signal)
+    }
+
+    /// Whether `pos` is quasi-powered: it or the block above it has a signal.
+    pub fn has_quasi_signal(&self, level: &mut dyn BlockLevel, pos: Pos) -> bool {
+        self.engine
+            .has_quasi_signal(&self.host(level), block_pos(pos))
+    }
+
+    fn host<'a>(&'a self, level: &'a mut dyn BlockLevel) -> LevelHost<'a> {
+        LevelHost { level, live: self }
+    }
+
+    fn shape(&self, state: u32) -> Shape {
+        self.shapes.get(state as usize).copied().unwrap_or_default()
+    }
+
+    fn analog(&self, state: u32) -> Analog {
+        self.analog.get(state as usize).copied().unwrap_or_default()
+    }
+
+    /// The block of the state at `pos`; air outside the loaded world.
+    fn block_at(&self, level: &dyn BlockLevel, pos: Pos) -> BlockId {
+        self.engine
+            .block_of(level.state(pos).unwrap_or(self.engine.air))
+    }
+
+    /// `updateNeighbourForOutputSignal`: tells the comparators that read `pos`.
+    fn tell_comparators(&self, level: &mut dyn BlockLevel, pos: BlockPos, source: BlockId) {
+        for dir in Direction::HORIZONTAL {
+            let mut near = offset(pos, dir);
+            let state = level.state(side_of(near)).unwrap_or(self.engine.air);
+            if self.shape(state).conductor {
+                near = offset(near, dir);
+            }
+            let at = side_of(near);
+            if level
+                .state(at)
+                .is_some_and(|s| self.engine.is_comparator(s))
+            {
+                level.notify(at, source.0);
+            }
+        }
+    }
+}
+
+impl LiveBlocks for RedstoneLive {
+    fn acts(&self, state: u32) -> bool {
+        self.engine.handles(state)
+    }
+
+    fn placement_state(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32) -> u32 {
+        self.engine
+            .placement_state(&self.host(level), block_pos(pos), state)
+    }
+
+    fn placed_by(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.placed_by(&mut self.host(level), block_pos(pos));
+    }
+
+    fn placed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32) {
+        self.engine
+            .placed(&mut self.host(level), block_pos(pos), old);
+    }
+
+    fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32) {
+        self.engine
+            .removed(&mut self.host(level), block_pos(pos), old, false);
+    }
+
+    fn neighbour_changed(&self, level: &mut dyn BlockLevel, pos: Pos, block: u32) {
+        self.engine
+            .neighbor_changed(&mut self.host(level), block_pos(pos), BlockId(block));
+    }
+
+    fn update_shape(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32, side: Side) -> u32 {
+        let dir = host::direction(side);
+        self.engine
+            .update_shape(&self.host(level), block_pos(pos), state, dir)
+    }
+
+    fn indirect_shapes(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32) {
+        self.engine
+            .indirect_shape_updates(&mut self.host(level), block_pos(pos), state);
+    }
+
+    fn tick(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.tick(&mut self.host(level), block_pos(pos));
+    }
+
+    fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool {
+        self.engine
+            .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
+    }
+
+    fn gives_output(&self, state: u32) -> bool {
+        self.analog(state).has()
+    }
+
+    fn output_changed(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        let source = self.block_at(level, pos);
+        self.tell_comparators(level, block_pos(pos), source);
+    }
+}

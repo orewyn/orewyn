@@ -39,6 +39,7 @@ pub(super) const MODULES: [ModuleRule; 33] = [
             "vanilla::blocks",
             "vanilla::light",
             "vanilla::physics",
+            "vanilla::redstone",
             "vanilla::rules",
             "vanilla::worldgen",
         ],
@@ -76,6 +77,7 @@ pub(super) const MODULES: [ModuleRule; 33] = [
     (
         "storage::anvil",
         &[
+            "storage",
             "model",
             "wire",
             // Linear writes its files whole and compresses them with zstd, as the

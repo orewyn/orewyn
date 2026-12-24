@@ -19,18 +19,17 @@ mod entities;
 mod flush;
 mod game_master;
 mod held;
+pub(crate) mod live;
 mod loot;
 pub mod neighbors;
 mod place;
+mod reach;
 pub(crate) mod react;
+mod updates;
 mod use_item;
 pub(crate) mod write;
 
-/// The farthest a player reaches from the eyes to a block: vanilla's 4.5 or 5 and its allowance
-/// of 1.
-const REACH: f64 = 6.0;
-/// The height of the eyes of a standing player.
-const EYES: f64 = 1.62;
+pub(crate) use held::uses_item;
 
 /// What the kernel keeps about digging and placing.
 #[derive(Debug, Default)]
@@ -55,14 +54,6 @@ impl Blocks {
         self.digging.remove(&player);
         self.acks.remove(&player);
     }
-}
-
-/// Whether the client may have used up an item on its own.
-pub(crate) const fn uses_item(action: &ClientAction) -> bool {
-    matches!(
-        action,
-        ClientAction::UseOnBlock(_) | ClientAction::UseItem(_)
-    )
 }
 
 impl State {
@@ -189,56 +180,12 @@ impl State {
             .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, updates)))
             .collect();
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        let mut editor = write::Editor { chunks, changed };
+        let mut editor = write::Editor::new(chunks, changed);
         for write in now {
             if let Write::Block(pos, state, updates) = write {
                 editor.set(pos, state, updates);
             }
         }
-    }
-
-    /// Whether the player is close enough to the block and its game mode lets it build.
-    /// Returns whether it builds in creative mode.
-    fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {
-        let creative = match self.game_mode(player) {
-            GameMode::Creative => true,
-            GameMode::Survival => false,
-            other => return Err(format!("no building in {} mode", other.name())),
-        };
-        if !self.reaches(player, [x, y, z]) {
-            return Err("out of reach".to_owned());
-        }
-        self.inside_border(player, [[x, y, z]])?;
-        Ok(creative)
-    }
-
-    /// Refuses a use of a block outside the world border, as vanilla does.
-    fn inside_border(
-        &mut self,
-        player: EntityId,
-        blocks: impl IntoIterator<Item = Pos>,
-    ) -> Result<(), String> {
-        let Some(bounds) = self.bounds_of(player) else {
-            return Ok(());
-        };
-        let inside = |[x, _, z]: Pos| bounds.contains(f64::from(x), f64::from(z), 0.0);
-        if blocks.into_iter().all(inside) {
-            Ok(())
-        } else {
-            Err("outside the world border".to_owned())
-        }
-    }
-
-    pub(crate) fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {
-        let Some(p) = self.parts.positions.get(&player) else {
-            return false;
-        };
-        let off = |eye: f64, low: i32| {
-            let low = f64::from(low);
-            (low - eye).max(eye - low - 1.0).max(0.0)
-        };
-        let (dx, dy, dz) = (off(p.x, x), off(p.y + EYES, y), off(p.z, z));
-        dx * dx + dy * dy + dz * dz <= REACH * REACH
     }
 
     pub(crate) fn game_mode(&mut self, player: EntityId) -> GameMode {

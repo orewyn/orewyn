@@ -116,6 +116,7 @@ fn main() {
             commands: orewyn::kernel::CommandEnv::default(),
             players: orewyn::kernel::PlayerSettings::default(),
             loot: None,
+            facts: None,
         },
     )
     .expect("host starts");

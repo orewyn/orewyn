@@ -14,6 +14,8 @@ use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::instance::world_providers::WorldProviders;
 
+mod block_behaviour;
+
 const ANVIL: &str = "vanilla:anvil";
 const LINEAR: &str = "linear:storage";
 const SLIME: &str = "slime:storage";
@@ -30,11 +32,8 @@ pub(crate) fn add(
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     storages(p, config, blocks, biomes)?;
-    // `vanilla:blocks`, the block behaviour of every world that loads chunks.
-    let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    p.blocks.push(Arc::new(
-        crate::vanilla::blocks::VanillaBlocks::load(&dir)?.with_biomes(biomes),
-    ));
+    p.blocks
+        .push(Arc::new(block_behaviour::vanilla(config, blocks, biomes)?));
     physics(p, config, blocks)?;
     worldgen(p, config, blocks, biomes)?;
     let wants = config

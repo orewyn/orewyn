@@ -29,6 +29,7 @@ fn a_login_survives_a_tick_that_is_later_than_the_status_wait() {
             client: orewyn::model::ClientInfo::default(),
             operator: 0,
         },
+        cookies: Vec::new(),
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_time()

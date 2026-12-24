@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use orewyn::vanilla::redstone::{Host, offset, signal::Wires};
-use orewyn_shared::world::{BlockPos, BlockRegistry};
+use orewyn_shared::world::BlockPos;
 use serde_json::Value;
 
 use common::{Facts, World, registry};
@@ -24,19 +24,57 @@ fn pos(v: &Value) -> BlockPos {
     }
 }
 
-fn observe(w: &World, watch: &Value) -> Value {
-    let (kind, at) = watch.as_object().unwrap().iter().next().unwrap();
-    let at = pos(at);
-    match kind.as_str() {
-        "state" => w.describe(w.state(at)).into(),
-        "output" => w.comparator_at(at).into(),
-        "signal" => w.engine.best_neighbor_signal(w, at, Wires::Signal).into(),
-        "quasi" => w.engine.has_quasi_signal(w, at).into(),
-        other => panic!("unknown watch {other}"),
+/// A host that a case runs on: the in-memory one here, or the kernel's in `kernel.rs`.
+pub trait Rig {
+    fn parse(&self, text: &str) -> u32;
+    fn observe(&mut self, kind: &str, at: BlockPos) -> Value;
+    fn place(&mut self, at: BlockPos, state: u32);
+    fn set(&mut self, at: BlockPos, state: u32);
+    fn use_block(&mut self, at: BlockPos);
+    fn entities(&mut self, at: BlockPos, count: u32);
+    fn step(&mut self);
+}
+
+impl Rig for World {
+    fn parse(&self, text: &str) -> u32 {
+        World::parse(self, text)
+    }
+
+    fn observe(&mut self, kind: &str, at: BlockPos) -> Value {
+        match kind {
+            "state" => self.describe(self.state(at)).into(),
+            "output" => self.comparator_at(at).into(),
+            "signal" => self
+                .engine
+                .best_neighbor_signal(self, at, Wires::Signal)
+                .into(),
+            "quasi" => self.engine.has_quasi_signal(self, at).into(),
+            other => panic!("unknown watch {other}"),
+        }
+    }
+
+    fn place(&mut self, at: BlockPos, state: u32) {
+        World::place(self, at, state);
+    }
+
+    fn set(&mut self, at: BlockPos, state: u32) {
+        World::set(self, at, state);
+    }
+
+    fn use_block(&mut self, at: BlockPos) {
+        World::use_block(self, at);
+    }
+
+    fn entities(&mut self, at: BlockPos, count: u32) {
+        World::entities(self, at, count);
+    }
+
+    fn step(&mut self) {
+        World::step(self);
     }
 }
 
-fn act(w: &mut World, action: &Value) {
+fn act(w: &mut impl Rig, action: &Value) {
     let at = pos(&action["at"]);
     match action["do"].as_str().unwrap() {
         "set" => w.set(at, w.parse(action["state"].as_str().unwrap())),
@@ -52,10 +90,13 @@ fn act(w: &mut World, action: &Value) {
     }
 }
 
-/// The first difference from the recording, if any.
-fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<String> {
-    let facts = Facts::from_json(&recording["facts"]);
-    let mut w = World::new(Rc::clone(registry), &facts);
+/// The first difference from the recording, if any. `skip` names watches to leave out.
+pub fn run(
+    w: &mut impl Rig,
+    case: &Value,
+    recording: &Value,
+    skip: &dyn Fn(&Value) -> bool,
+) -> Option<String> {
     for block in case["blocks"].as_array().unwrap() {
         let state = w.parse(block["state"].as_str().unwrap());
         let from = pos(&block["at"]);
@@ -86,7 +127,7 @@ fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<
         if tick > 0 {
             for action in case["actions"].as_array().unwrap() {
                 if action["tick"].as_u64().unwrap() == tick as u64 - 1 {
-                    act(&mut w, action);
+                    act(w, action);
                 }
             }
             w.step();
@@ -97,7 +138,11 @@ fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<
             "a stale recording"
         );
         for (i, item) in watch.iter().enumerate() {
-            let got = observe(&w, item);
+            if skip(item) {
+                continue;
+            }
+            let (kind, at) = item.as_object().unwrap().iter().next().unwrap();
+            let got = w.observe(kind, pos(at));
             if got != want[i] {
                 return Some(format!(
                     "tick {tick}, {item}: got {got}, vanilla {}",
@@ -109,11 +154,11 @@ fn run(registry: &Rc<BlockRegistry>, case: &Value, recording: &Value) -> Option<
     None
 }
 
-fn root() -> PathBuf {
+pub fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/vanilla/redstone")
 }
 
-fn read(path: &Path) -> Value {
+pub fn read(path: &Path) -> Value {
     let text = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&text).unwrap()
 }
@@ -123,7 +168,9 @@ fn a_case_fails_when_one_output_differs_on_one_tick() {
     let case = read(&root().join("cases/repeater_delays.json"));
     let mut recording = read(&root().join("recordings/repeater_delays.json"));
     recording["ticks"][7][3] = "another state".into();
-    let difference = run(&Rc::new(registry()), &case, &recording).unwrap();
+    let facts = Facts::from_json(&recording["facts"]);
+    let mut w = World::new(Rc::new(registry()), &facts);
+    let difference = run(&mut w, &case, &recording, &|_| false).unwrap();
     assert!(difference.starts_with("tick 7, "), "{difference}");
 }
 
@@ -142,7 +189,9 @@ fn every_case_matches_vanilla() {
         .filter_map(|path| {
             let name = path.file_name().unwrap();
             let recording = read(&root.join("recordings").join(name));
-            run(&registry, &read(path), &recording).map(|d| format!("{name:?}: {d}"))
+            let facts = Facts::from_json(&recording["facts"]);
+            let mut w = World::new(Rc::clone(&registry), &facts);
+            run(&mut w, &read(path), &recording, &|_| false).map(|d| format!("{name:?}: {d}"))
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
