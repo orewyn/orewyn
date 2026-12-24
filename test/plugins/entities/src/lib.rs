@@ -1,0 +1,139 @@
+//! The test plugin of `host:entities`: it says to the second player what each
+//! call and event did, while the first watches.
+#![no_std]
+
+use orewyn::prelude::*;
+
+const AT: [f64; 3] = [2.5, 64.0, 0.5];
+const MOVED: [f64; 3] = [2.5, 64.0, 3.5];
+
+/// The second player, their world and the tick of their arrival.
+type Scene = (PlayerHandle, WorldHandle, u64);
+
+/// Spawns an armour stand when the second player joins, then marks it, reads
+/// it, moves it, unmarks it and removes it.
+#[orewyn::plugin(id = "test:entities")]
+#[derive(Default)]
+pub struct Stand {
+    joined: u32,
+    scene: Option<Scene>,
+    seen_in_query: bool,
+}
+
+fn said<T>(result: Result<T, Error>) -> String {
+    result.map_or_else(|e| e.message().to_owned(), |_| "ok".to_owned())
+}
+
+fn read(ctx: &mut Ctx, world: WorldHandle) -> String {
+    let state = ctx.entity(world, 1);
+    let mark = ctx.entity_component(world, 1, "test:mark");
+    match (state, mark) {
+        (Ok(Some(s)), Ok(mark)) => {
+            format!("read {} {:?} {:?} {mark:?}", s.kind, s.position, s.rotation)
+        }
+        (Ok(None), Ok(mark)) => format!("read nothing {mark:?}"),
+        other => format!("read failed {other:?}"),
+    }
+}
+
+/// The calls that the host refuses.
+fn refused(ctx: &mut Ctx, world: WorldHandle) -> [String; 5] {
+    [
+        said(ctx.spawn_entity(world, 2, "player", AT, [0.0, 0.0])),
+        said(ctx.spawn_entity(world, 1, "pig", AT, [0.0, 0.0])),
+        said(ctx.teleport_entity(world, 9, AT, [0.0, 0.0])),
+        said(ctx.attach_component(world, 1, "test:other", &[0; 4])),
+        said(ctx.attach_component(world, 1, "test:mark", &[0; 3])),
+    ]
+}
+
+impl Stand {
+    fn start(&mut self, ctx: &mut Ctx, player: PlayerHandle, world: WorldHandle) {
+        let spawned = ctx.spawn_entity(world, 1, "minecraft:armor_stand", AT, [90.0, 0.0]);
+        let _ = ctx.tell(player, &format!("spawn {}", said(spawned)));
+        let marked = ctx.attach_component(world, 1, "test:mark", &[1, 2, 3, 4]);
+        let _ = ctx.tell(player, &format!("attach {}", said(marked)));
+        for why in refused(ctx, world) {
+            let _ = ctx.tell(player, &why);
+        }
+        self.scene = Some((player, world, ctx.tick()));
+    }
+
+    fn happened(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let (Some((player, ..)), Some(e)) = (self.scene, &event.entity) else {
+            return;
+        };
+        let line = format!(
+            "{} {} {} {} {:?}",
+            event.kind.event_name(),
+            e.kind,
+            e.plugin,
+            e.number,
+            e.position
+        );
+        let _ = ctx.tell(player, &line);
+    }
+}
+
+#[orewyn::handlers(id = "test:entities")]
+impl Stand {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !event.other_world.is_empty() {
+            return;
+        }
+        self.joined += 1;
+        if self.joined != 2 {
+            return;
+        }
+        if let Ok(world) = ctx.world(&event.world) {
+            self.start(ctx, event.player, world);
+        }
+    }
+
+    #[orewyn::on_world("orewyn:world/entity-spawned")]
+    fn spawned(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        self.happened(ctx, event);
+    }
+
+    #[orewyn::on_world("orewyn:world/entity-removed")]
+    fn removed(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        self.happened(ctx, event);
+    }
+
+    #[orewyn::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let Some((player, world, at)) = self.scene else {
+            return;
+        };
+        let marked = ctx.query("marked").map_or(0, |q| q.players().count());
+        if marked == 1 && !self.seen_in_query {
+            self.seen_in_query = true;
+            let _ = ctx.tell(player, "the query has the entity");
+        }
+        match ctx.tick().saturating_sub(at) {
+            10 => {
+                let line = read(ctx, world);
+                let _ = ctx.tell(player, &line);
+                let moved = ctx.teleport_entity(world, 1, MOVED, [180.0, 0.0]);
+                let _ = ctx.tell(player, &format!("teleport {}", said(moved)));
+            }
+            15 => {
+                let gone = ctx.detach_component(world, 1, "test:mark");
+                let _ = ctx.tell(player, &format!("detach {}", said(gone)));
+            }
+            20 => {
+                let line = read(ctx, world);
+                let _ = ctx.tell(player, &line);
+                let gone = ctx.remove_entity(world, 1);
+                let _ = ctx.tell(player, &format!("remove {}", said(gone)));
+            }
+            25 => {
+                let line = read(ctx, world);
+                let _ = ctx.tell(player, &line);
+            }
+            _ => {}
+        }
+    }
+}
+

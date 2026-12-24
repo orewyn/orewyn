@@ -1,6 +1,6 @@
 //! 1.20.5: skull owners become profiles; lodestone targets become trackers.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     compound, compound_at, list, list_at, str_at, text_tag,

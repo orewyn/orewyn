@@ -8,6 +8,7 @@ use orewyn::prelude::*;
 mod board;
 mod builds;
 mod chat;
+mod combat;
 mod commands;
 mod dialog;
 mod events;
@@ -21,6 +22,7 @@ mod travel;
 use board::{Board, Particles};
 use builds::Builds;
 use chat::Chat;
+use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
 use events::{Moves, Payloads, Pings};
@@ -254,7 +256,7 @@ orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send, Sounds,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
-    Traveller
+    Traveller, Pacifist, Sturdy
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

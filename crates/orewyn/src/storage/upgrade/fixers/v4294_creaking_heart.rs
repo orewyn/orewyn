@@ -1,6 +1,6 @@
 //! 4294: the creaking heart's `active` property is now `creaking_heart_state`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::block_property;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

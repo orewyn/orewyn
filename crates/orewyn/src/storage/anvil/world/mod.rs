@@ -8,7 +8,7 @@ mod regions;
 
 use std::path::{Path, PathBuf};
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 use flate2::read::GzDecoder;
 use std::io::Read;
 

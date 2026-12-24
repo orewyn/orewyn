@@ -1,6 +1,6 @@
 //! 3683: primed TNT names its block, and its fuse is `fuse`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{compound, is_id, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

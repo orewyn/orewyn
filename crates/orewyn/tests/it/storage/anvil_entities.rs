@@ -5,11 +5,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{AnvilStorage, Compression, Upgrade, WorldFolder};
 use orewyn::storage::upgrade::VanillaUpgrade;
-use orewyn_shared::world::ChunkPos;
+use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::{ChunkPos, Preset};
 
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
 
@@ -42,7 +42,9 @@ fn stored(path: &Path) -> Option<NbtCompound> {
 fn world(entry: &NbtCompound) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let storage = open(dir.path());
-    storage.world_ready(WORLD, 1, None).unwrap();
+    storage
+        .world_ready(WORLD, 1, None, &Preset::default())
+        .unwrap();
     let chunk = stone_chunk(&codec(VERSION), HERE.x, HERE.z);
     storage.save(WORLD, &[chunk]).unwrap();
     let mut bytes = Vec::new();

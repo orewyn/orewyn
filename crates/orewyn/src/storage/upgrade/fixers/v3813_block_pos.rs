@@ -1,7 +1,7 @@
 //! 1.20.5: block positions of beehives, end gateways, lodestone compasses, leashes and
 //! mob targets become int arrays.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     compound_at, int_at, is_id, rename_key, str_at,

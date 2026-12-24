@@ -1,6 +1,6 @@
 //! Which family module an entity type uses.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use super::fields::Fields;
 use super::{

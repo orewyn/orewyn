@@ -11,6 +11,7 @@ mod attacks;
 mod food;
 mod hits;
 mod living;
+mod recorded;
 mod table;
 
 use std::path::Path;

@@ -1,6 +1,6 @@
 //! 4305: the test block's `test_block_mode` property is now `mode`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use super::block_property;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

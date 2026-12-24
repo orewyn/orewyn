@@ -1,6 +1,6 @@
 //! 4187: the follow range of some mobs gets its right base value.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{ensure_namespaced, is_id, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

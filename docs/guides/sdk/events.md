@@ -33,7 +33,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered` and `player-left`. `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned` and `entity-removed`. The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
 ## Loot tables
 
@@ -101,6 +101,15 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 ```
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
+
+### Fights
+
+| Event | Type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:player/attack` | `PlayerAttack` | `player`, `seq`, `target` | yes |
+| `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
+
+`attack` is a swing at another player. `damage` is a hit that is about to land, with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Only melee between players raises it yet. Nobody dies yet: a player who would is healed in full.
 
 ### Hands, slot and payloads
 

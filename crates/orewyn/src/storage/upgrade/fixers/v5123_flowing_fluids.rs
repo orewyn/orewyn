@@ -1,6 +1,6 @@
 //! 5123: scheduled fluid ticks name the fluid, not its flowing form.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::{each, rename_value};

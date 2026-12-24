@@ -1,6 +1,6 @@
 //! 3097: the cat variant `british` is now `british_shorthair`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -18,6 +18,7 @@ cargo xtask reference-chunks --accept-eula
 | `--dimension nether` or `end` | Record the Nether or the End instead of the overworld, into `reference/the_nether/<set>/<seed>/` or `reference/the_end/<set>/<seed>/` |
 | `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
+| `--preset <name>` | Record an overworld of a [world preset](worlds.md#world-presets), into `reference/preset_<name>/<set>/<seed>/`: `flat`, `flat_features` (a flat world with features and lakes), `large_biomes`, `amplified` or `single_biome_surface` |
 | `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after orewyn rewrote them |
 | `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
@@ -57,6 +58,12 @@ cargo xtask reference-chunks --accept-eula --set structures
 cargo xtask reference-chunks --accept-eula --set structures --dimension nether
 cargo xtask reference-chunks --accept-eula --set structures --dimension end
 cargo xtask reference-chunks --accept-eula --entities
+cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset flat
+cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset flat_features
+cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset large_biomes
+cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset amplified
+cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset single_biome_surface
+cargo xtask reference-chunks --accept-eula --quick --set structures --seed 12345 --preset flat
 cargo xtask reference-upgrades --accept-eula
 ```
 
@@ -100,6 +107,8 @@ The common chunks of a seed hold almost no structure, so the overworld `structur
 | `OREWYN_PARITY_LIMIT=n` | Compare `n` targets of each seed (default 2), those far from spawn first because their replay is short |
 | `OREWYN_PARITY_ALL=1` | Compare all of them |
 | `OREWYN_PARITY_REQUIRE=1` | Fail when a recording is missing, with the command that records it |
+
+The test also replays the `features` set of each world preset, reading the preset from the recorded world, and checks the column of the world spawn. `anvil_structure_parity` compares the structure starts of the flat `structures` set.
 
 A single differing block fails the check ([ADR 0321](../adr/0321-features-parity-allows-no-difference.md)).
 

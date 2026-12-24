@@ -1,12 +1,12 @@
 //! Sky light of the chunk sections that a vanilla save leaves out.
 
-use crate::protocol::Nbt;
+use crate::wire::Nbt;
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension, SectionLight, Status};
 
 use super::tests::codec;
 
 /// Removes the `SkyLight` of the chunk sections `ys`, as vanilla leaves them out.
-fn without_sky(nbt: &mut crate::protocol::NbtCompound, ys: &[i8]) {
+fn without_sky(nbt: &mut crate::wire::NbtCompound, ys: &[i8]) {
     let Some(Nbt::List(list)) = nbt.get("sections").cloned() else {
         panic!("no sections");
     };
@@ -16,7 +16,7 @@ fn without_sky(nbt: &mut crate::protocol::NbtCompound, ys: &[i8]) {
         .map(|item| {
             let section = item.as_compound().unwrap();
             let left_out = matches!(section.get("Y"), Some(Nbt::Byte(y)) if ys.contains(y));
-            let mut kept = crate::protocol::NbtCompound::new();
+            let mut kept = crate::wire::NbtCompound::new();
             for (key, value) in section.iter() {
                 if !(left_out && key == "SkyLight") {
                     kept.insert(key, value.clone());
@@ -27,7 +27,7 @@ fn without_sky(nbt: &mut crate::protocol::NbtCompound, ys: &[i8]) {
         .collect();
     nbt.insert(
         "sections",
-        Nbt::List(crate::protocol::NbtList::new(items).unwrap()),
+        Nbt::List(crate::wire::NbtList::new(items).unwrap()),
     );
 }
 

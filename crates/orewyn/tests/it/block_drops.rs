@@ -4,7 +4,7 @@
 
 use crate::common;
 
-use common::building::{dig, item, joined, start, world};
+use common::building::{dig, item, joined, seen_until_ack, start, world};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
@@ -39,7 +39,7 @@ async fn mine(ann: &mut TestClient) -> Vec<i32> {
     dig(ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
     let mut got = seen(ann, 8_000).await;
     dig(ann, PlayerActionKind::StopDestroyBlock, AT, 2).await;
-    got.extend(seen(ann, 600).await);
+    got.extend(seen_until_ack(ann, 2).await);
     dropped(&got)
 }
 
@@ -77,7 +77,10 @@ async fn nothing_drops_in_creative_or_with_the_rule_off() {
     instance.command("setblock 2 63 0 dirt");
     seen(&mut ann, 300).await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
-    assert_eq!(dropped(&seen(&mut ann, 600).await), Vec::<i32>::new());
+    assert_eq!(
+        dropped(&seen_until_ack(&mut ann, 1).await),
+        Vec::<i32>::new()
+    );
     instance.shutdown().await;
 
     let (instance, mut ann) = with("survival", None).await;

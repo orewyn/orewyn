@@ -64,6 +64,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A block is placed | Its place sound |
 | A player breaks a block, or it loses its support | Level event 2001 with its state (none for fire that loses its support) |
 | A door, trapdoor, fence gate, button or lever switches | Its sound |
+| A pressure plate goes down or up, or a tripwire line attaches, detaches or switches | Its sound, from the plate or the hooks |
 | A chest, ender chest or shulker box gets or loses a viewer | A block event with the number of viewers, and a sound for the first and the last |
 | A barrel gets its first or loses its last viewer | Its sound, and its `open` state |
 | Flint and steel or a fire charge lights something | Its sound |
@@ -78,7 +79,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 
 Plugins play and stop sounds of their own through `host:display` ([ADR i0439](../adr/i0439-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
 
-Not built: pressure plates, note blocks, pistons and dispensers, steps and hits, and the smoke of water that boils away.
+Not built: note blocks, pistons and dispensers, steps and hits, and the smoke of water that boils away.
 
 ## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 

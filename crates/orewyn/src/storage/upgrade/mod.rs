@@ -11,7 +11,7 @@ mod nbt_values;
 mod run;
 mod walk;
 
-use crate::protocol::{Decode, Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::provider::{
     UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_LEVEL, WorldUpgrader,
 };

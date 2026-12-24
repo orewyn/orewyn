@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 use orewyn_shared::world::provider::UPGRADE_CHUNK;
 use orewyn_shared::world::{Chunk, ChunkPos, HeightmapKind, Status};
 

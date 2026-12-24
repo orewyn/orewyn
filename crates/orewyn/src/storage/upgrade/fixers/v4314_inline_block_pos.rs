@@ -1,6 +1,6 @@
 //! 4314: positions in three fields become one int array.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{int_at, is_id, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

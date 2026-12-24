@@ -33,7 +33,7 @@ Both are in `orewyn::kernel` and run in every tick, after the changes of the tic
 
 - `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
 - `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
-- Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove).
+- Players, NPCs, falling blocks and other entities all go through the tracker. An entity that is none of the first three is changed with `EntityOp` (spawn, move, push, describe, ride, remove), and a plugin spawns its own through `host:entities`, naming each by a number; a query for a component includes such an entity, and `orewyn:world/entity-spawned` and `entity-removed` tell of each ([ADR i0194](../adr/i0194-plugin-entities.md)).
 - The update of an entity is one value that every watcher gets; the edge builds its packets once.
 - The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR i0188](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
 
@@ -48,7 +48,7 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
 - Plugin messages and messages across regions apply in a fixed order.
 
-Advancements and statistics are player data outside the store, in [`orewyn::vanilla::progress`](progress.md).
+Advancements and [statistics](progress.md#statistics) are player data outside the store: advancements in [`orewyn::vanilla::progress`](progress.md), statistics in `orewyn::model::statistics`.
 
 ## Data access in 0.0.2
 

@@ -1,6 +1,6 @@
 //! 5138: drops the four heightmaps of a finished chunk; vanilla computes them again on load.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;

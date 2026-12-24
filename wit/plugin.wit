@@ -3,7 +3,7 @@ package orewyn:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.3.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, damage-request};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -60,7 +60,20 @@ interface types {
     region-key: u64,
   }
 
-  /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`.
+  /// The entity of an entity event. `plugin` is the ID of the plugin that
+  /// spawned it, or empty; `number` is that plugin's number for it.
+  record entity-info {
+    kind: string,
+    plugin: string,
+    number: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+  }
+
+  /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`,
+  /// or `orewyn:world/entity-spawned` or `orewyn:world/entity-removed`, which
+  /// carry `entity` and no valid `player`.
   /// `other-world` is the world the player came from (entered) or goes to (left),
   /// or empty at join and at disconnect. After a disconnect the player
   /// handle is stale.
@@ -69,6 +82,7 @@ interface types {
     player: player-handle,
     world-name: string,
     other-world: string,
+    entity: option<entity-info>,
   }
 
   /// A message from another copy of the same plugin.
@@ -137,6 +151,7 @@ interface types {
     client(client-event),
     block(block-change),
     portal(portal-travel),
+    damage(damage-request),
     /// The payload of an event that a plugin defines.
     custom(list<u8>),
   }
@@ -276,6 +291,8 @@ world world-plugin {
   import host:inventory/read@0.1.0;
   import host:inventory/write@0.1.0;
   import host:npcs/write@0.1.0;
+  import host:entities/read@0.1.0;
+  import host:entities/write@0.1.0;
   import host:blocks/read@0.2.0;
   import host:blocks/write@0.2.0;
   import host:loot/tables@0.1.0;
@@ -284,6 +301,7 @@ world world-plugin {
   import host:storage/write@0.1.0;
   import host:database/query@0.1.0;
   import host:structures/query@0.1.0;
+  import host:paths/query@0.1.0;
   import host:images/render@0.1.0;
   import host:http/serve@0.1.0;
   import host:instance/read@0.1.0;

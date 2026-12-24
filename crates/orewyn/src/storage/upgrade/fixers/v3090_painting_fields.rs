@@ -1,6 +1,6 @@
 //! 3090: a painting's `Motive` and `Facing` become `variant` and `facing`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -110,6 +110,7 @@ impl State {
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
                     self.stow(uuid);
+                    self.count_leave(uuid);
                     self.save_uuid(uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
                         self.notify_presence(entity, Notice::Left);
@@ -159,6 +160,7 @@ impl State {
     ) {
         // The old connection of the same player is saved before it is read.
         self.stow(profile.uuid);
+        self.count_leave(profile.uuid);
         self.save_uuid(profile.uuid);
         let saved = saved.or_else(|| self.load_player(profile.uuid));
         self.note(|| Input::Joined {
@@ -192,6 +194,7 @@ impl State {
             self.enter_game_mode(entity);
         }
         self.join_inventory(entity, saved.as_ref());
+        self.join_statistics(entity, profile.uuid, saved.as_ref());
         self.send_tree(entity);
         self.notify_presence(entity, Notice::Joined);
         let player = self.handles.ensure(entity);
@@ -208,8 +211,10 @@ impl State {
         self.actions.forget(entity);
         self.addresses.remove(&entity);
         self.blocks.forget(entity);
+        self.melee.forget(entity);
         self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
+        self.statistics.remove(&entity);
         self.forget_waypoints(entity);
         self.store.despawn(entity);
     }

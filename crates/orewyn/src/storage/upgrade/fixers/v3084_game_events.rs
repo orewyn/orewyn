@@ -1,6 +1,6 @@
 //! 3084: game events are renamed where sculk listeners name them.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, rename_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

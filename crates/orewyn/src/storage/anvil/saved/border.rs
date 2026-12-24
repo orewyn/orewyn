@@ -4,8 +4,8 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::model::rules::SavedBorder;
-use crate::protocol::Nbt;
 use crate::vanilla::rules::border::{Border, BorderSettings};
+use crate::wire::Nbt;
 
 use super::{DATA, Fields, read_data, write_data};
 use crate::storage::anvil::error::AnvilError;

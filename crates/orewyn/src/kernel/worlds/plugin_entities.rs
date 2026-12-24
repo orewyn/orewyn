@@ -1,0 +1,159 @@
+//! What plugins ask about their entities, what they read of them, and how
+//! many each may have ([ADR i0194](../../../../docs/adr/i0194-plugin-entities.md)).
+
+use std::collections::BTreeMap;
+
+use crate::plugin::contracts::Handle;
+
+use super::{Op, Sender, Worlds, lock_err};
+
+/// The most entities that one plugin has, over all worlds.
+pub const MAX_PLUGIN_ENTITIES: usize = 1024;
+
+/// Names an entity of a plugin.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct EntityKey {
+    /// The plugin that spawned it.
+    pub plugin: String,
+    /// The world it is in.
+    pub world: String,
+    /// The plugin's number for it, one for each entity of a world.
+    pub number: u32,
+}
+
+/// What happens to an entity of a plugin.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EntityChange {
+    /// It appears.
+    Spawn {
+        /// Its type, without `minecraft:`.
+        kind: String,
+        /// Where it is.
+        position: [f64; 3],
+        /// `[yaw, pitch]`.
+        rotation: [f32; 2],
+    },
+    /// It is somewhere else.
+    Teleport {
+        /// Where it is.
+        position: [f64; 3],
+        /// `[yaw, pitch]`.
+        rotation: [f32; 2],
+    },
+    /// It goes.
+    Remove,
+    /// A component of it is set.
+    Attach {
+        /// The component ID.
+        component: String,
+        /// Its row.
+        data: Vec<u8>,
+    },
+    /// A component of it goes.
+    Detach {
+        /// The component ID.
+        component: String,
+    },
+}
+
+/// What a plugin reads of one of its entities.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityView {
+    /// Its type, without `minecraft:`.
+    pub kind: String,
+    /// Where it is.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// Its components.
+    pub components: BTreeMap<String, Vec<u8>>,
+}
+
+impl Worlds {
+    fn entity_key(&self, by: &Sender<'_>, world: Handle, number: u32) -> Result<EntityKey, String> {
+        let world = self
+            .handles
+            .resolve_world(world)
+            .ok_or("not a live world handle")?;
+        Ok(EntityKey {
+            plugin: by.plugin.to_owned(),
+            world,
+            number,
+        })
+    }
+
+    /// Asks for a change of an entity of a plugin.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is not a world, a world that does not exist yet, a spawn
+    /// with a number in use or over [`MAX_PLUGIN_ENTITIES`], or a change of
+    /// an entity that is not there.
+    pub fn change_entity(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        number: u32,
+        change: EntityChange,
+    ) -> Result<(), String> {
+        let key = self.entity_key(by, world, number)?;
+        let loaded = self.row(&key.world).is_some();
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let there = q.entities.contains(&key);
+        match &change {
+            EntityChange::Spawn { .. } => {
+                if !loaded && !q.pending.contains_key(&key.world) {
+                    return Err("unavailable in this world: it is not loaded".to_owned());
+                }
+                if there {
+                    return Err(format!("entity {number} is in this world already"));
+                }
+                let owned = q.entities.iter().filter(|k| k.plugin == key.plugin).count();
+                if owned >= MAX_PLUGIN_ENTITIES {
+                    return Err(format!(
+                        "a plugin has at most {MAX_PLUGIN_ENTITIES} entities"
+                    ));
+                }
+                q.entities.insert(key.clone());
+            }
+            EntityChange::Remove => {
+                q.entities.remove(&key);
+            }
+            _ if !there => return Err(format!("no entity {number} in this world")),
+            _ => {}
+        }
+        Self::push_locked(&mut q, by, Op::PluginEntity { key, change });
+        Ok(())
+    }
+
+    /// What `read` makes of an entity of a plugin, as the last tick left it.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is not a world.
+    pub fn read_entity<T>(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        number: u32,
+        read: impl FnOnce(Option<&EntityView>) -> T,
+    ) -> Result<T, String> {
+        let key = self.entity_key(by, world, number)?;
+        let views = self.entity_views.read().map_err(|_| lock_err())?;
+        Ok(read(views.get(&key)))
+    }
+
+    /// Replaces what plugins read of their entities.
+    pub(crate) fn publish_entities(&self, views: BTreeMap<EntityKey, EntityView>) {
+        if let Ok(mut v) = self.entity_views.write() {
+            *v = views;
+        }
+    }
+
+    /// Stops counting the entities that are gone.
+    pub(crate) fn forget_entities(&self, gone: impl Fn(&EntityKey) -> bool) {
+        if let Ok(mut q) = self.queue.lock() {
+            q.entities.retain(|k| !gone(k));
+        }
+    }
+}

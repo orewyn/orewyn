@@ -1,7 +1,7 @@
 //! 1.21: attribute modifiers have an id instead of a UUID and a name; jukeboxes count
 //! the ticks of the song.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{list, list_at, number, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -1,6 +1,6 @@
 //! 4300: saddles are equipment.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     compound, compound_at, flag_at, is_id, text_tag,

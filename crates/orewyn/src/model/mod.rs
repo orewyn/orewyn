@@ -8,8 +8,10 @@
 
 pub mod access;
 mod action;
+mod chunk_bytes;
 mod client;
 mod client_info;
+mod combat;
 pub mod command;
 mod dialog;
 mod effect;
@@ -32,11 +34,13 @@ mod png;
 mod profile;
 mod recorded;
 mod region;
+mod registries;
 mod reply;
 pub mod rules;
 mod screen;
 mod sound;
 mod spawns;
+pub mod statistics;
 mod status;
 mod text;
 pub mod time;
@@ -49,6 +53,7 @@ mod world_set;
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
+pub use combat::{CombatCommand, Hurt};
 pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
@@ -75,6 +80,7 @@ pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
+pub use registries::{RegistrySync, Tag};
 pub use reply::HostReply;
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};

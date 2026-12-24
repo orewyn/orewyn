@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::Preset;
 use orewyn_shared::world::provider::WorldCtx;
 
 use super::Providers;
@@ -22,6 +23,8 @@ pub struct ChunkWorld {
     pub seed: i64,
     /// Whether the world has structures.
     pub structures: bool,
+    /// The overworld preset, after storage and config have agreed on it.
+    pub preset: Preset,
     /// How chunks load.
     pub settings: Settings,
     /// Where the portals of the world lead.
@@ -49,6 +52,7 @@ pub(crate) fn build(
                 world: id.clone(),
                 seed: w.seed,
                 structures: w.structures,
+                preset: w.preset,
             };
             let mut chunks = WorldChunks::new(ctx, w.providers, w.settings);
             chunks.link(w.portals);

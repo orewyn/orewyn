@@ -1,6 +1,6 @@
 //! 4296: area effect clouds scale their potion's duration.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::is_id;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

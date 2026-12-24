@@ -1,6 +1,6 @@
 //! The parts of step 4771 that reshape one group of `level.dat` keys each.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::{child, each};

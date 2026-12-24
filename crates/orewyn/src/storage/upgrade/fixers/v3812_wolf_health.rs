@@ -1,6 +1,6 @@
 //! 3812: a wolf with the old maximum health of 20 has 40.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{ensure_namespaced, is_id, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

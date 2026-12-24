@@ -44,8 +44,9 @@ pub fn convert(
     let (source, meta) = open(config, from, dimension)?;
     let (target, _) = open(config, to, dimension)?;
     if let Some(seed) = meta.seed {
+        let preset = source.preset(WORLD).map_err(anyhow::Error::msg)?;
         target
-            .world_ready(WORLD, seed, meta.spawn)
+            .world_ready(WORLD, seed, meta.spawn, &preset.unwrap_or_default())
             .map_err(anyhow::Error::msg)?;
     }
     let report = crate::storage::convert(source.as_ref(), target.as_ref(), WORLD, progress)?;

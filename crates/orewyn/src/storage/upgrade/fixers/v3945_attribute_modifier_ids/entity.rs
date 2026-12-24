@@ -1,6 +1,6 @@
 //! An entity's `Attributes` take the new field names, then their modifiers their ids.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{
     int_at, list_at, rename_key, str_at, text_tag,

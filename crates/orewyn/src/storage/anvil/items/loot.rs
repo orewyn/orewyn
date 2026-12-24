@@ -2,7 +2,7 @@
 //! stacks that a table gives, in NBT.
 
 use crate::model::item::{ItemStack, ItemTable};
-use crate::protocol::{Encode, Nbt, NbtCompound};
+use crate::wire::{Encode, Nbt, NbtCompound};
 use serde_json::Value;
 
 use super::{int, read_stack, write_stack};

@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::{UPGRADE_ENTITIES, UPGRADE_OLDEST};

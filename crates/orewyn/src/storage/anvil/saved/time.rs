@@ -7,7 +7,7 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::model::time::{SavedClock, WorldTime};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use serde::{Deserialize, Serialize};
 
 use super::{byte, read_data, write_data};
@@ -182,7 +182,15 @@ mod tests {
     fn a_written_time_is_in_vanillas_files_and_reads_back() {
         let dir = tempfile::tempdir().unwrap();
         let world = WorldFolder::new(dir.path());
-        world.write_level_info("w", 1, (0, 64, 0), 5141).unwrap();
+        world
+            .write_level_info(
+                "w",
+                1,
+                (0, 64, 0),
+                5141,
+                &orewyn_shared::world::Preset::Normal,
+            )
+            .unwrap();
         let time = WorldTime {
             game: 30,
             day: 24_005,

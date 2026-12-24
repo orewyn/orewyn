@@ -1,6 +1,6 @@
 //! 4424: locator bar icons name their style.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::text_tag;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

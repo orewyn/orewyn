@@ -1,6 +1,6 @@
 //! 3814: the attribute `horse.jump_strength` is now `generic.jump_strength`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::rename_at;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

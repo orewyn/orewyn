@@ -7,9 +7,9 @@ use orewyn_shared::world::poi::points_in;
 use orewyn_shared::world::{BlockPos, Chunk};
 
 use super::ChunkCodec;
-use crate::protocol::{Nbt, NbtCompound};
 use crate::storage::anvil::poi::PoiChunk;
 use crate::storage::anvil::sidecar::POI_KEY;
+use crate::wire::{Nbt, NbtCompound};
 
 /// The stored points of a chunk; `None` if it has none or orewyn cannot read them.
 fn stored(chunk: &NbtCompound) -> Option<PoiChunk> {

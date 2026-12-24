@@ -1,6 +1,6 @@
 //! 4173: the TNT minecart's `TNTFuse` is now `fuse`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

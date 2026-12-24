@@ -1,6 +1,6 @@
 //! 3828: a trade without a second price has no `buyB`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{
     compound_at, ensure_namespaced, int_at, str_at,

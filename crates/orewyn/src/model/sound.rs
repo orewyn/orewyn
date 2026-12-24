@@ -7,7 +7,7 @@ use uuid::Uuid;
 pub const MAX_SOUND_NAME: usize = 256;
 
 /// The volume slider a sound is under, in the client's settings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SoundCategory {
     /// Master.
     Master,
@@ -67,7 +67,7 @@ pub fn is_sound_name(name: &str) -> bool {
 }
 
 /// A sound by its name: a vanilla one or one of a resource pack.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct NamedSound {
     /// `namespace:path`, or a bare path of vanilla.
     pub name: String,
@@ -82,7 +82,7 @@ pub struct NamedSound {
 }
 
 /// Where a sound comes from.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum SoundFrom {
     /// A place.
     Place([f64; 3]),

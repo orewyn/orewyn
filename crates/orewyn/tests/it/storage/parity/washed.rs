@@ -34,7 +34,8 @@ fn formed(want: &Chunk, pos: ChunkPos, [x, y, z]: [i32; 3]) -> bool {
 }
 
 impl Case {
-    /// Whether the difference at `at` is the work of a flow: the fluid of a neighbour in air,
+    /// Whether the difference at `at` is the work of a flow: the fluid of a neighbour (or of a
+    /// waterlogged one) in air,
     /// a flow, or a source that flows made, where a plant
     /// stood, or what was left of a plant whose lower block it took.
     /// `ticked` holds the differences already known to be such work.
@@ -73,7 +74,10 @@ impl Case {
                 // A neighbour in another chunk cannot be checked: the fluid may have flowed
                 // in from there.
                 (next[0] >> 4, next[2] >> 4) != (pos.x, pos.z)
-                    || got(next).is_some_and(|b| self.name_of(b) == fluid)
+                    || got(next).is_some_and(|b| {
+                        self.name_of(b) == fluid
+                            || fluid == "minecraft:water" && self.holds_water(b)
+                    })
                     || ticked.contains(&next)
             })
         };
@@ -92,6 +96,15 @@ impl Case {
                 .zip(mine.pairs())
                 .all(|((k, a), (_, b))| a == b || k == "waterlogged" && a == "true" && b == "false")
             && theirs != mine
+    }
+
+    /// Whether a block holds a water source, which flows out of it.
+    fn holds_water(&self, state: u32) -> bool {
+        self.codec
+            .registries
+            .blocks
+            .state(state)
+            .is_some_and(|s| s.pairs().any(|(k, v)| k == "waterlogged" && v == "true"))
     }
 
     /// Whether a fluid state is flowing or falling rather than a source.

@@ -1,7 +1,7 @@
 //! Section light. Polar holds the sections of the build height; the chunk model also has one
 //! section below and one above.
 
-use crate::protocol::take;
+use crate::wire::take;
 use orewyn_shared::world::{ChunkLight, Dimension, LIGHT_BYTES, SectionLight};
 
 /// The content byte: no light, all 0, all 15, or 2048 bytes that follow.

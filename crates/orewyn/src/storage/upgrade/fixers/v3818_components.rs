@@ -7,7 +7,7 @@ mod display;
 mod items;
 mod modifiers;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     ensure_namespaced, int_at, rename_key, str_at,

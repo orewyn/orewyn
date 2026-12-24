@@ -1,10 +1,17 @@
 //! Levers, buttons and pressure plates.
 
 use orewyn_shared::world::BlockPos;
+use orewyn_shared::world::behaviour::TouchBox;
 
 use crate::vanilla::redstone::state::{Info, Kind, Prop};
 use crate::vanilla::redstone::{
     BlockId, Direction, Entities, Flags, Host, Redstone, TickPriority, offset,
+};
+
+/// Where an entity presses a plate (`TOUCH_AABB`).
+const PLATE: TouchBox = TouchBox {
+    min: [0.0625, 0.0, 0.0625],
+    max: [0.9375, 0.25, 0.9375],
 };
 
 impl Redstone {
@@ -49,7 +56,7 @@ impl Redstone {
         let Kind::Button { ticks, wooden } = i.kind else {
             return;
         };
-        let down = wooden && h.entity_count(pos, Entities::Arrows) > 0;
+        let down = wooden && h.entity_count(pos, PLATE, Entities::Arrows) > 0;
         if down != i.powered {
             let new = self.table.with_bool(state, Prop::Powered, down);
             h.set_state(pos, new, Flags::NeighborsAndShapes);
@@ -93,10 +100,10 @@ impl Redstone {
                 } else {
                     Entities::Living
                 };
-                (u8::from(h.entity_count(pos, kind) > 0) * 15, 20)
+                (u8::from(h.entity_count(pos, PLATE, kind) > 0) * 15, 20)
             }
             Kind::WeightedPlate { max } => {
-                let count = h.entity_count(pos, Entities::All).min(max);
+                let count = h.entity_count(pos, PLATE, Entities::All).min(max);
                 let level = (count * 15).div_ceil(max);
                 (u8::try_from(level).unwrap_or(15), 10)
             }

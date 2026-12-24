@@ -1,6 +1,6 @@
 //! 3808: horses and llamas wear their armor or carpet as `body_armor_item`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, is_id, list, list_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

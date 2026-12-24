@@ -1,6 +1,6 @@
 //! 4303: `FallDistance` is now the double `fall_distance`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt_values::double_or;

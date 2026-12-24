@@ -1,6 +1,6 @@
 //! 4293: drop chances are one compound by slot, without the default ones.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{list_at, number};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

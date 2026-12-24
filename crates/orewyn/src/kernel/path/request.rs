@@ -39,7 +39,8 @@ pub struct Mover {
     pub step_height: f32,
     /// `getMaxFallDistance`: 3 without an attack target.
     pub max_fall: i32,
-    /// The `follow_range` attribute.
+    /// The `follow_range` attribute, or the longer path length that the mob
+    /// requires (48 for a bee).
     pub follow_range: f32,
     /// Standing on a block.
     pub on_ground: bool,
@@ -97,6 +98,18 @@ impl Mover {
     /// `getMaxPathLength`: the follow range, at least 16.
     pub(super) fn max_length(&self) -> f32 {
         self.follow_range.max(16.0)
+    }
+
+    /// The most nodes that one search of this mob visits.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        clippy::cast_sign_loss,
+        reason = "vanilla's int times float, truncated"
+    )]
+    pub(super) fn max_visited(&self) -> u64 {
+        let nodes = super::ctx::floor(f64::from(self.max_length() * 16.0));
+        (nodes as f32 * self.visit_factor) as u64
     }
 }
 

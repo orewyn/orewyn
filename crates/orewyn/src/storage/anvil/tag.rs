@@ -1,6 +1,6 @@
 //! The neutral [`Tag`] of generated data as NBT.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::{Compound, Tag};
 
 /// The compound as NBT.

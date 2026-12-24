@@ -1,6 +1,6 @@
 //! 3685: arrows hold the stack that they were shot as, and a trident keeps it in `item`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, is_id, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -1,7 +1,7 @@
 //! Finds the item stacks, block entities and entities inside one another. It knows the
 //! places of every `DataVersion` from 1.18 on, so that each step sees every stack.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::{child, each};

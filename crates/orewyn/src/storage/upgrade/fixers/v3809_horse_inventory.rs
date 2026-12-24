@@ -1,6 +1,6 @@
 //! 3809: the slots of a chested llama, mule or donkey count from 0.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{int_at, is_id};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

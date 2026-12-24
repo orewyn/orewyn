@@ -32,6 +32,9 @@ pub(crate) enum Kind {
     Trapdoor { by_hand: bool },
     Gate,
     Tnt,
+    Tripwire,
+    TripwireHook,
+    Target,
 }
 
 /// The side of a face-attached block.
@@ -65,7 +68,11 @@ pub(crate) struct Info {
     pub facing: Direction,
     pub face: Face,
     pub upper: bool,
-    /// Wire and weighted plate power.
+    /// A tripwire or its hook that is part of a complete line.
+    pub attached: bool,
+    /// A tripwire that shears cut.
+    pub disarmed: bool,
+    /// Wire, weighted plate and target power.
     pub power: u8,
     /// Repeater delay setting, 1 to 4.
     pub delay: u8,
@@ -74,7 +81,7 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
-    /// Wire connections, in the order of [`Direction::HORIZONTAL`].
+    /// Wire and tripwire connections, in the order of [`Direction::HORIZONTAL`].
     pub sides: [Side; 4],
 }
 
@@ -103,7 +110,9 @@ impl Info {
             | Kind::Lever
             | Kind::Button { .. }
             | Kind::Plate { .. }
-            | Kind::WeightedPlate { .. } => dir.is_some(),
+            | Kind::WeightedPlate { .. }
+            | Kind::TripwireHook
+            | Kind::Target => dir.is_some(),
             _ => false,
         }
     }

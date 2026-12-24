@@ -1,6 +1,6 @@
 //! Renaming a property of one block, for the steps before 5006 (`Name`, `Properties`).
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::child;

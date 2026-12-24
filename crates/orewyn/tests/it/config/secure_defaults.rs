@@ -30,6 +30,8 @@ fn the_security_defaults_are_pinned() {
         ("http.bind", "\"127.0.0.1\""),
         ("query.enabled", "false"),
         ("query.bind", "\"127.0.0.1\""),
+        ("metrics.enabled", "false"),
+        ("metrics.bind", "\"127.0.0.1\""),
         ("replay.record", "false"),
         ("management.enabled", "false"),
         ("management.bind", "\"127.0.0.1\""),

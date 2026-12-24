@@ -1,6 +1,6 @@
 //! 3093: every goat has both horns.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{bool_tag, is_id};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

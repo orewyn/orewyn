@@ -1,6 +1,6 @@
 //! 3692: the block `grass` is now `short_grass`. The item is renamed by the item step.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::walk;

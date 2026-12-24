@@ -1,7 +1,7 @@
 //! What one `DataVersion` step changes. The walk over a chunk is shared
 //! ([`crate::storage::upgrade::run`]), so a step only says what it does to one thing.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 /// A change to one compound.
 pub type Apply = fn(&mut NbtCompound) -> Result<(), FixError>;

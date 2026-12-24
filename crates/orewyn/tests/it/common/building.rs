@@ -9,7 +9,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
@@ -109,6 +109,22 @@ pub async fn acked(client: &mut TestClient, ms: u64) -> Option<i32> {
             _ => None,
         })
         .max()
+}
+
+/// What the client sees until the instance acknowledges `sequence`, and 300 ms more for what
+/// the same tick shows. That tick can take long: the first use of a loot table reads them all.
+pub async fn seen_until_ack(client: &mut TestClient, sequence: i32) -> Vec<Seen> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut got = Vec::new();
+    while !got
+        .iter()
+        .any(|s| matches!(s, Seen::BlockAck(n) if *n >= sequence))
+    {
+        assert!(Instant::now() < deadline, "{got:?} {:#?}", logs::lines());
+        got.extend(seen(client, 100).await);
+    }
+    got.extend(seen(client, 300).await);
+    got
 }
 
 pub async fn dig(client: &mut TestClient, stage: PlayerActionKind, at: [i32; 3], sequence: i32) {

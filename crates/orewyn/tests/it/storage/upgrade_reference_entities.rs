@@ -14,9 +14,9 @@ use crate::storage::diff;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::RegionFile;
 use orewyn::storage::upgrade::VanillaUpgrade;
+use orewyn::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::provider::UPGRADE_ENTITIES;
 
 /// The entity directories of an old world, and the dimension of each.

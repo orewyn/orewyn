@@ -1,0 +1,155 @@
+//! Players of a proxy, on the kernel of a game instance, over the link.
+
+#![allow(clippy::unwrap_used, reason = "tests")]
+
+use std::net::IpAddr;
+use std::time::Duration;
+
+use orewyn::config::Config;
+use orewyn::instance::{Instance, Proxy, WorldProviders};
+use orewyn::model::{
+    ClientAction, ClientInfo, ConnectionInfo, EdgeLink, LoginDecision, LoginRequest, PlayerCommand,
+    PlayerProfile, StatusRequest, StatusView, Text,
+};
+use orewyn::net::link::{InstanceName, Role, certs};
+use tokio::sync::mpsc::Receiver;
+use uuid::Uuid;
+
+use crate::common;
+
+const WAIT: Duration = Duration::from_secs(30);
+
+/// A game instance and a proxy that has linked it.
+async fn cluster(dir: &std::path::Path) -> (Instance, Proxy, EdgeLink) {
+    certs::create_ca(dir).unwrap();
+    for (instance, role) in [("proxy-1", Role::Proxy), ("game-1", Role::Game)] {
+        let name: InstanceName = instance.parse().unwrap();
+        certs::issue(dir, &name, role, 1).unwrap();
+    }
+    let certificates = dir.display();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let config = Config::from_toml(&format!(
+        "data-dir = {data:?}\nmode = \"game\"\n[cluster]\nname = \"game-1\"\n\
+         certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n"
+    ))
+    .unwrap();
+    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
+    let game = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap();
+    let proxy = Proxy::start(
+        &Config::from_toml(&format!(
+            "mode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
+             [cluster.games]\ngame-1 = \"{}\"\n",
+            game.local_addr(),
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let mut linked = proxy.linked();
+    tokio::time::timeout(WAIT, linked.wait_for(|games| !games.is_empty()))
+        .await
+        .unwrap()
+        .unwrap();
+    let edge = proxy.game("game-1").unwrap();
+    (game, proxy, edge)
+}
+
+fn profile(name: &str) -> PlayerProfile {
+    PlayerProfile {
+        uuid: Uuid::from_u128(u128::from(name.len() as u64)),
+        name: name.to_owned(),
+    }
+}
+
+fn connection() -> ConnectionInfo {
+    ConnectionInfo {
+        protocol: 0,
+        host: "localhost".to_owned(),
+        port: 25565,
+        remote_ip: IpAddr::from([127, 0, 0, 1]),
+        client: ClientInfo::default(),
+        operator: 0,
+    }
+}
+
+/// Logs in and joins, as the edge does.
+async fn join(edge: &EdgeLink, name: &str) -> (PlayerProfile, Receiver<PlayerCommand>) {
+    let profile = profile(name);
+    let decision = edge
+        .login(LoginRequest {
+            profile: profile.clone(),
+            connection: connection(),
+            cookies: Vec::new(),
+        })
+        .await;
+    assert_eq!(decision, LoginDecision::Allow);
+    let commands = edge.joined(profile.clone(), connection());
+    (profile, commands)
+}
+
+/// The first command that `wanted` accepts.
+async fn until(
+    commands: &mut Receiver<PlayerCommand>,
+    wanted: impl Fn(&PlayerCommand) -> bool,
+) -> PlayerCommand {
+    tokio::time::timeout(WAIT, async {
+        loop {
+            let command = commands.recv().await.expect("the player is still there");
+            if wanted(&command) {
+                return command;
+            }
+        }
+    })
+    .await
+    .expect("the command arrives")
+}
+
+fn says(command: &PlayerCommand, words: &str) -> bool {
+    matches!(command, PlayerCommand::Message(text) if text.to_plain().contains(words))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_player_of_a_proxy_plays_on_a_game_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    let (game, proxy, edge) = cluster(dir.path()).await;
+    let status = edge
+        .status(StatusRequest {
+            connection: connection(),
+            online: 0,
+            defaults: StatusView {
+                motd: Text::plain("hello"),
+                version_name: "test".to_owned(),
+                protocol: 0,
+                online: 0,
+                max: 20,
+                sample: Vec::new(),
+                favicon: None,
+            },
+        })
+        .await;
+    assert!(status.motd.is_none(), "{status:?}");
+
+    let (first, mut one) = join(&edge, "first").await;
+    // The chunks of the view cross the link and are whole again.
+    let chunks = until(&mut one, |c| matches!(c, PlayerCommand::Chunks(_))).await;
+    assert!(matches!(chunks, PlayerCommand::Chunks(chunks) if !chunks.is_empty()));
+
+    let (second, mut two) = join(&edge, "second").await;
+    edge.acted(orewyn::model::Acted::new(second.uuid, ClientAction::Chat("hi".into())).unwrap());
+    until(&mut one, |c| says(c, "hi")).await;
+    edge.left(second.uuid);
+    // The game instance lets go of the player, so their queue ends.
+    tokio::time::timeout(WAIT, async { while two.recv().await.is_some() {} })
+        .await
+        .unwrap();
+
+    // A game instance that stops ends the connections of its players.
+    game.shutdown().await;
+    tokio::time::timeout(WAIT, async { while one.recv().await.is_some() {} })
+        .await
+        .unwrap();
+    edge.left(first.uuid);
+    proxy.shutdown().await;
+}

@@ -6,23 +6,7 @@ use crate::protocol::{Identifier, PrefixedVec, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Framed;
-
-/// One tag: its name and the IDs of its entries.
-pub type Tag = (String, Vec<i32>);
-
-/// The synchronized registries and the networked tags, as the instance
-/// reads them from the vanilla data.
-#[derive(Debug, Clone, Default)]
-pub struct RegistrySync {
-    /// Each synchronized registry with its entry names, in the order the
-    /// client numbers them.
-    pub registries: Vec<(String, Vec<String>)>,
-    /// Each registry that the client has built in, with its entry names in the order of
-    /// their IDs. Item components name entries of them.
-    pub builtin: Vec<(String, Vec<String>)>,
-    /// Each registry with tags, and each tag with its entry IDs.
-    pub tags: Vec<(String, Vec<Tag>)>,
-}
+use crate::model::RegistrySync;
 
 /// The packets, built once at start.
 #[derive(Debug)]
@@ -32,6 +16,8 @@ pub(crate) struct SyncPackets {
     pub packets: Vec<Framed<marker::Configuration>>,
     /// The dimension type names; a name's position is its registry ID.
     pub dimension_types: Vec<String>,
+    /// The damage type names; a name's position is its registry ID.
+    pub damage_types: Vec<String>,
 }
 
 fn id(s: &str) -> Result<Identifier, EdgeError> {
@@ -94,6 +80,12 @@ impl SyncPackets {
             .find(|(name, _)| name == "minecraft:dimension_type")
             .map(|(_, entries)| entries.clone())
             .ok_or_else(|| EdgeError::Setup("no dimension type registry".into()))?;
+        let damage_types = sync
+            .registries
+            .iter()
+            .find(|(name, _)| name == "minecraft:damage_type")
+            .map(|(_, entries)| entries.clone())
+            .unwrap_or_default();
         let tags = UpdateTags {
             registries: list(tags, "tag registries")?,
         };
@@ -105,6 +97,7 @@ impl SyncPackets {
         Ok(Self {
             packets,
             dimension_types,
+            damage_types,
         })
     }
 }

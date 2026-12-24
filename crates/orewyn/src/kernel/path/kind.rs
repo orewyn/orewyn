@@ -54,6 +54,16 @@ impl PathType {
         1 << (self as u32)
     }
 
+    /// The type that vanilla calls `name`, such as `DAMAGE_CAUTIOUS`, in any case
+    /// and with or without underscores.
+    #[must_use]
+    pub fn named(name: &str) -> Option<Self> {
+        let plain = name.replace('_', "");
+        Self::ALL
+            .into_iter()
+            .find(|kind| format!("{kind:?}").eq_ignore_ascii_case(&plain))
+    }
+
     /// The default cost; negative means impassable.
     #[must_use]
     pub const fn default_malus(self) -> f32 {

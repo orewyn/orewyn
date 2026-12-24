@@ -1,6 +1,6 @@
 //! 4067: each wood has its own boat and chest boat entity.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

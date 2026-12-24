@@ -67,6 +67,9 @@ pub trait Handlers {
     /// The database answered a request of this copy.
     fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::db::Reply) {}
 
+    /// Paths that this copy asked for were found.
+    fn pathed(&mut self, _ctx: &mut Ctx, _reply: &crate::paths::Pathed) {}
+
     /// A structure search of this copy ended.
     fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::structures::Located) {}
 

@@ -3,9 +3,9 @@
 use serde_json::{Value, json};
 
 use super::{nbt, sorted, tag};
-use crate::protocol::Nbt;
 use crate::storage::upgrade::block_entities::apply_entity;
 use crate::storage::upgrade::fixers::*;
+use crate::wire::Nbt;
 
 #[expect(clippy::needless_pass_by_value, reason = "`json!` makes values")]
 fn step(fixer: &Fixer, before: Value, after: Value) {

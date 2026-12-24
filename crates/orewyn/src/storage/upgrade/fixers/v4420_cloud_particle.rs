@@ -1,6 +1,6 @@
 //! 4420: the particle of an area effect cloud is `custom_particle`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

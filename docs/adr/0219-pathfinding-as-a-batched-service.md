@@ -17,7 +17,7 @@ Milestone 0.3.2 needs vanilla's pathfinding for many mobs: the same paths, run o
 
 ## Consequences
 
-- The tick can overshoot the budget by up to one wave.
+- The tick can overshoot the budget by less than one search ([ADR i0204](i0204-plugins-ask-for-paths.md)).
 - Whoever owns the world must call `invalidate` for every block change.
-- The kernel does not call the service yet; the mob engine will, and it must apply the outcomes in the order given.
+- The kernel calls the service for plugins ([ADR i0204](i0204-plugins-ask-for-paths.md)); the mob engine will too, and it must apply the outcomes in the order given.
 - Not ported: `AmphibiousNodeEvaluator`, striders standing on lava, mob-specific `onPathfindingStart` hooks, and path following (`trimPath`, stuck detection), which belongs to movement.

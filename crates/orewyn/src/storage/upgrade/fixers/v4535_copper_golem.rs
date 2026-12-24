@@ -1,6 +1,6 @@
 //! 4535: the copper golem's numbered `weather_state` is named.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{int_at, is_id, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

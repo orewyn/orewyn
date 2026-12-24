@@ -116,9 +116,11 @@ impl Board<'_> {
         let held = self.slots.get(other).and_then(|s| s.stack.clone());
         let rule = self.slots.get(at).map(|s| s.rule);
         if rule == Some(Rule::Result) {
-            if held.is_none() && there.is_some() {
+            if held.is_none()
+                && let Some(made) = there.and_then(|s| self.hand_out(s))
+            {
                 self.consume();
-                self.set(other, there);
+                self.set(other, Some(made));
             }
             return;
         }
@@ -140,7 +142,10 @@ impl Board<'_> {
     }
 
     pub(super) fn clone_stack(&mut self, at: usize) {
-        if !self.creative || self.cursor.is_some() {
+        let marked =
+            self.chart().is_some() && self.slots.get(at).is_some_and(|s| s.rule == Rule::Result);
+        // A marked output is no item of its own: it has to be taken.
+        if !self.creative || self.cursor.is_some() || marked {
             return;
         }
         let there = self.slots.get(at).and_then(|s| s.stack.as_ref());

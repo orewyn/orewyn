@@ -1,0 +1,9 @@
+{
+"fights": [
+ {"name": "zombie on easy", "attacker": {"type": "zombie"}, "victim": {"armor": {"chest": {"item": "iron_chestplate"}}}, "hits": [{"ticks": 0}], "difficulty": "easy"},
+ {"name": "zombie on normal", "attacker": {"type": "zombie"}, "victim": {"armor": {"chest": {"item": "iron_chestplate"}}}, "hits": [{"ticks": 0}], "difficulty": "normal"},
+ {"name": "zombie on hard", "attacker": {"type": "zombie"}, "victim": {"armor": {"chest": {"item": "iron_chestplate"}}}, "hits": [{"ticks": 0}], "difficulty": "hard"},
+ {"name": "player on hard", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}], "difficulty": "hard"},
+ {"name": "player on peaceful", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}], "difficulty": "peaceful"}
+]
+}

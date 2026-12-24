@@ -73,6 +73,7 @@ impl State {
                 .get_mut(held)
                 .and_then(|s| super::click::split(s, count))
             {
+                self.count_drop(player, &stack);
                 self.throw_item(player, stack);
             }
         }

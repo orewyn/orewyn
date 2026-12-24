@@ -1,6 +1,6 @@
 //! 3086: a cat's numbered `CatType` becomes the named `variant`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{is_id, number, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

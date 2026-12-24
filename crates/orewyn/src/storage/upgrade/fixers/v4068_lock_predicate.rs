@@ -1,6 +1,6 @@
 //! 1.21.2: a lock is an item predicate, not the key's name.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

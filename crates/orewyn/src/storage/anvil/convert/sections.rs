@@ -1,6 +1,6 @@
 //! The `sections` list: block states, biomes and light for each chunk section.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkSection, SectionLight};
 
 use super::{ChunkCodec, bad, container, light, noise_biomes};

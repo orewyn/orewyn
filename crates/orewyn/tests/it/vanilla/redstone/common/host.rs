@@ -7,6 +7,7 @@ use orewyn::vanilla::redstone::{
     BlockId, Direction, Entities, Flags, Host, Support, TickPriority, TorchToggles,
 };
 use orewyn_shared::world::BlockPos;
+use orewyn_shared::world::behaviour::TouchBox;
 
 use super::World;
 
@@ -51,6 +52,10 @@ impl Host for World {
         self.running.contains(&(pos, block))
     }
 
+    fn has_scheduled_tick(&self, pos: BlockPos, block: BlockId) -> bool {
+        self.scheduled.contains(&(pos, block))
+    }
+
     fn game_time(&self) -> u64 {
         self.time
     }
@@ -89,7 +94,7 @@ impl Host for World {
         self.comparators.insert(pos, output);
     }
 
-    fn entity_count(&self, pos: BlockPos, kind: Entities) -> u32 {
+    fn entity_count(&self, pos: BlockPos, _: TouchBox, kind: Entities) -> u32 {
         match kind {
             Entities::Arrows => 0,
             Entities::All | Entities::Living => self.entities.get(&pos).copied().unwrap_or(0),

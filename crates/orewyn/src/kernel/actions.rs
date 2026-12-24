@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::kernel::statistics::movement::Step;
 use crate::model::{ClientAction, Hand, Input, Movement};
 
 use crate::kernel::blocks::uses_item;
@@ -96,10 +97,14 @@ impl State {
             }
             if let ClientAction::PickBlock { pos, data } = a.action {
                 // The reach check needs the position of the moves before the action.
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.catch_up(&mut last, player);
                 self.pick_block(player, pos, data);
+                continue;
+            }
+            if matches!(a.action, ClientAction::RequestStatistics) {
+                // The distances include the moves before the request.
+                self.catch_up(&mut last, player);
+                self.send_statistics(player);
                 continue;
             }
             let mut action = a.action;
@@ -111,21 +116,16 @@ impl State {
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
             if seen {
-                self.actions.seq += 1;
-                self.queued_hand(player, self.actions.seq, &action);
-                self.actions
-                    .pending
-                    .push((player, self.actions.seq, action));
+                self.queue_watched(player, action, &mut last);
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
+                self.catch_up(&mut last, player);
+                if let ClientAction::UseItem(u) = action {
+                    self.raise_shield(player, u.hand);
                 }
                 let _ = self.block_action(player, None, &action);
             } else if let ClientAction::ContainerClick(click) = action {
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.catch_up(&mut last, player);
                 self.container_click(player, click);
             } else if let ClientAction::Move(m) = action {
                 let checked = self.physics_of(player).is_some()
@@ -133,9 +133,7 @@ impl State {
                 if checked {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
-                    if let Some(before) = last.remove(&player) {
-                        self.apply_movement(player, &before);
-                    }
+                    self.catch_up(&mut last, player);
                     if let Err(why) = self.checked_move(player, &m) {
                         tracing::debug!("a move was refused: {why}");
                     }
@@ -143,6 +141,9 @@ impl State {
                 }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if let ClientAction::Attack { target } = action {
+                self.catch_up(&mut last, player);
+                self.melee_attack(player, target, None);
             } else if action == ClientAction::Swing {
                 self.swing(player, Hand::Main);
             } else if let ClientAction::Chat(message) = action {
@@ -155,6 +156,24 @@ impl State {
         for (player, m) in last {
             self.apply_movement(player, &m);
         }
+    }
+
+    /// Queues an action that a plugin watches, to be decided in this tick.
+    fn queue_watched(
+        &mut self,
+        player: EntityId,
+        action: ClientAction,
+        last: &mut BTreeMap<EntityId, Movement>,
+    ) {
+        self.actions.seq += 1;
+        self.queued_hand(player, self.actions.seq, &action);
+        if matches!(action, ClientAction::Attack { .. }) {
+            self.catch_up(last, player);
+            self.queued_attack(player, self.actions.seq);
+        }
+        self.actions
+            .pending
+            .push((player, self.actions.seq, action));
     }
 
     /// Queues an event that the kernel itself raises for a container screen, if a plugin
@@ -171,15 +190,35 @@ impl State {
         true
     }
 
+    /// Applies the merged move of a player before what depends on its position.
+    fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
+        if let Some(m) = last.remove(&player) {
+            self.apply_movement(player, &m);
+        }
+    }
+
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
+        let (stance, was_on_ground) = (body.stance, body.on_ground);
         body.on_ground = m.on_ground;
         // Landing ends a glide.
         let landed = m.on_ground && body.stance.gliding;
         body.stance.gliding &= !m.on_ground;
         if let Some(old) = self.parts.positions.get(&player).copied() {
-            self.set_position(player, old.moved(m.position, m.rotation));
+            let new = old.moved(m.position, m.rotation);
+            self.set_position(player, new);
+            self.melee_moved(player, old.block(), new.block(), m.on_ground);
+            self.count_move(
+                player,
+                &Step {
+                    from: old,
+                    to: new,
+                    stance,
+                    was_on_ground,
+                    on_ground: m.on_ground,
+                },
+            );
         }
         if landed {
             self.resend_stance(player);

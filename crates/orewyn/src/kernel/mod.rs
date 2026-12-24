@@ -33,11 +33,13 @@ mod http;
 mod inventory;
 mod lifecycle;
 mod management;
+mod melee;
 mod movement;
 mod npcs;
 mod pace;
 mod partition;
 pub mod path;
+mod paths;
 mod pipeline;
 mod places;
 mod player_settings;
@@ -54,6 +56,7 @@ mod save_health;
 mod saving;
 pub mod sim;
 mod slot;
+mod statistics;
 mod stats;
 mod store;
 mod tick;
@@ -74,6 +77,8 @@ pub const DATABASE_SENDER: &str = "host:database";
 
 /// The sender of the message that carries the answer of a structure search.
 pub const STRUCTURES_SENDER: &str = "host:structures";
+/// The sender of the answers of `host:paths`.
+pub const PATHS_SENDER: &str = "host:paths";
 
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";
@@ -113,7 +118,8 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, ExportRequest, MAX_STORED_CHUNKS, PluginFolder, Sender,
-    Sent, WorldLimits, WorldRow, Worlds, check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, EntityChange, EntityKey, EntityView, ExportRequest,
+    MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits, WorldRow,
+    Worlds, check_template_path,
 };
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

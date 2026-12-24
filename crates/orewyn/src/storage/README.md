@@ -4,7 +4,7 @@ Purpose: the world formats on disk. Anvil is the module `anvil`; Polar, Slime, t
 
 Public API: `Polar` (`polar:storage`, [ADR 0191](../../../../docs/adr/0191-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR 0192](../../../../docs/adr/0192-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (an `orewyn:world-storage/api` provider for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
-Depends on `orewyn_shared::world`, `orewyn::model` (item stacks and saved items), `orewyn::protocol` (NBT only) and `orewyn::vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The module `upgrade` uses nothing else of this crate, and `anvil` only the atomic write and zstd; `cargo xtask check` enforces it.
+Depends on `orewyn_shared::world`, `orewyn::model` (item stacks and saved items), `orewyn::wire` (NBT), `orewyn::version` and `orewyn::vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The module `upgrade` uses nothing else of this crate, and `anvil` only the atomic write and zstd; `cargo xtask check` enforces it.
 
 Tests: unit tests of the Polar and Slime readers and writers, the atomic write, the zstd limit and the converter; `crates/orewyn/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p orewyn measure -- --ignored --nocapture`.
 
@@ -31,9 +31,9 @@ World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzi
 
 Entity and POI files ([ADR 0221](../../../../docs/adr/0221-entity-and-poi-files-and-the-coverage-table.md)): `WorldFolder::entities` and `WorldFolder::poi` open `dimensions/<namespace>/<path>/entities/` and `poi/`. `EntityChunk::load`/`save` and `PoiChunk::load`/`save` read and write one chunk; a chunk with no entities is removed. Unknown entities and fields are written back unchanged. `vanilla:anvil` carries both with their chunk. An entry is written only when it differs from the stored one, and an older entity chunk is upgraded as its chunk loads ([ADR i0191](../../../../docs/adr/i0191-entity-data-is-upgraded-as-it-loads.md)). The chunk converter reads the claims of the points into `Chunk::claims` and writes the records back as the blocks and claims say; the index that answers queries is the kernel's ([ADR i0228](../../../../docs/adr/i0228-one-index-of-points-of-interest.md)).
 
-Depends on `orewyn::vanilla::rules` for the state it saves and on `orewyn::protocol` for NBT only; it knows no packets. Must not depend on the kernel, the edge or the host.
+Depends on `orewyn::vanilla::rules` for the state it saves and on `orewyn::wire` for NBT; it knows no packets. Must not depend on the kernel, the edge or the host.
 
-Linear ([ADR 0695](../../../../docs/adr/0695-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(RegionFormat::Linear)` is `linear:storage`. `tests/fixtures/linear/` holds files that the tools of the format's author wrote (`make.py`).
+Linear ([ADR 0695](../../../../docs/adr/0695-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(RegionFormat::Linear)` is `linear:storage`. `tests/storage/fixtures/linear/` holds files that the tools of the format's author wrote (`make.py`).
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz targets `anvil_region` and `linear_region` in `fuzz/`.
 

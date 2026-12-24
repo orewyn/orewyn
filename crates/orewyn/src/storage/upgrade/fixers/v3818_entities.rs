@@ -3,7 +3,7 @@
 
 mod particle;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound_at, is_id, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

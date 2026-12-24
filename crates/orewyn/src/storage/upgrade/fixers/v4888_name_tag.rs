@@ -1,6 +1,6 @@
 //! The `nameplate_distance` attribute is renamed to `name_tag_distance`.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::ensure_namespaced;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

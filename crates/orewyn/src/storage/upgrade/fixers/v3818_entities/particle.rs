@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, ensure_namespaced, list, text_tag};
 

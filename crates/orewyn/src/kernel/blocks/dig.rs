@@ -113,7 +113,9 @@ impl State {
     ) -> Result<(), String> {
         // Vanilla decides the drops with the tool as it was before the block wore it.
         let harvests = !traits.needs_tool || self.mining(player, pos).1;
+        let block = self.block_name_at(player, pos);
         self.break_block(player, pos, harvests)?;
+        self.count_mining(player, block.as_deref(), harvests);
         if traits.hardness == 0.0 {
             return Ok(());
         }
@@ -125,7 +127,8 @@ impl State {
         if cost == 0 || held.is_none_or(|h| h.kind.max_damage == 0) {
             return Ok(());
         }
-        inventory.wear(inventory.selected, cost);
+        let broke = inventory.wear(inventory.selected, cost);
+        self.count_broken(player, broke);
         self.show_window(player);
         Ok(())
     }
@@ -152,6 +155,8 @@ impl State {
         if let Some(world) = self.members.get(&player).cloned() {
             self.empty_container(&world, pos, creative);
         }
+        let held = self.inventories.players.get(&player).and_then(|i| i.held());
+        let sheared = held.is_some_and(|h| h.kind.name == "minecraft:shears");
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let chunks = self
             .chunks
@@ -162,6 +167,9 @@ impl State {
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);
+        if sheared {
+            editor.live(state, |live, level| live.sheared(level, pos));
+        }
         let before = editor.changed.cues.len();
         let broken_before = editor.changed.broken.len();
         editor.set(pos, left, true);

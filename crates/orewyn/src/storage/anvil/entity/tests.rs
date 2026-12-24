@@ -4,7 +4,7 @@
 mod files;
 mod shapes;
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use super::{Entity, Family};
 
