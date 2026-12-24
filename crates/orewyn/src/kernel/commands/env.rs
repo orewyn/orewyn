@@ -31,6 +31,8 @@ pub struct CommandEnv {
     /// The block entity type of each block that has one, for the data of `setblock`
     /// and `fill`.
     pub block_entities: Arc<BTreeMap<String, String>>,
+    /// The names of the dialog registry in the order the client numbers them.
+    pub dialogs: Arc<[String]>,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online

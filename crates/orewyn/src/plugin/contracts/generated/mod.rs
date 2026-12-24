@@ -11,6 +11,7 @@ pub mod host_bus_send;
 pub mod host_clients_manage;
 pub mod host_clients_read;
 pub mod host_database_query;
+pub mod host_dialogs_write;
 pub mod host_display_write;
 pub mod host_http_serve;
 pub mod host_images_render;
@@ -45,6 +46,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_clients_manage::INFO,
     host_clients_read::INFO,
     host_database_query::INFO,
+    host_dialogs_write::INFO,
     host_display_write::INFO,
     host_http_serve::INFO,
     host_images_render::INFO,
@@ -90,6 +92,7 @@ pub fn provide_dynamic(
         "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
         "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),
+        "host:dialogs/write" => host_dialogs_write::provide_dynamic(reg, plugin, provider),
         "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
         "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),

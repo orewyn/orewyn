@@ -15,7 +15,8 @@ use super::interaction::{
 };
 use super::loot::LootLoad;
 use super::player::{
-    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+    PlayerDialogAnswer, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
+    PlayerPong,
 };
 use super::portal::PlayerPortal;
 use super::status::StatusPing;
@@ -59,6 +60,8 @@ pub enum Raised {
     PlayerMenuClick(PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
     PlayerMenuClosed(PlayerMenuClosed),
+    /// `orewyn:player/dialog-answer`.
+    PlayerDialogAnswer(PlayerDialogAnswer),
     /// A chat message.
     PlayerChat(PlayerChat),
     /// A command.

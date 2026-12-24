@@ -38,6 +38,8 @@ pub struct TestClient {
     pub(crate) placed: crate::tools::testclient::placed::Placed,
     /// The container ID of the last menu opened.
     pub(crate) menu: i32,
+    /// The inline dialog last shown.
+    pub(crate) dialog: Option<crate::protocol::Nbt>,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
     /// The entity ID that the instance gave this player.
@@ -78,6 +80,7 @@ impl TestClient {
             view: crate::tools::testclient::chunks::View::default(),
             placed: crate::tools::testclient::placed::Placed::default(),
             menu: 0,
+            dialog: None,
             entity_id: None,
             operator_level: None,
             tree: Vec::new(),

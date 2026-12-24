@@ -119,6 +119,12 @@ pub enum Seen {
     MenuItems(Vec<crate::tools::testclient::menu::ShownItem>),
     /// The instance closed the menu.
     MenuClosed,
+    /// A dialog that the instance defines in the packet.
+    Dialog(crate::tools::testclient::dialog::ShownDialog),
+    /// A dialog of the dialog registry, by its ID.
+    RegistryDialog(i32),
+    /// The instance closed the dialog.
+    DialogCleared,
     /// A container screen opened: its window and its ID in the menu registry.
     ScreenOpened {
         /// The window.
@@ -215,7 +221,9 @@ impl TestClient {
                     let screen = crate::tools::testclient::inventory::seen(&other);
                     let menu = screen
                         .or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
-                    if let Some(seen) = menu.or_else(|| simple(&other)) {
+                    let dialog =
+                        || crate::tools::testclient::dialog::seen(&mut self.dialog, &other);
+                    if let Some(seen) = menu.or_else(dialog).or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }
                 }

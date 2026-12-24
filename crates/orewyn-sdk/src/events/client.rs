@@ -11,7 +11,9 @@ use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
 };
-use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
+use super::player::{
+    DialogValue, PlayerDialogAnswer, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+};
 use crate::cmd::Arg;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -74,6 +76,18 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::ContainerClose(_)
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
+        pe::ClientAction::DialogAnswer(a) => Raised::PlayerDialogAnswer(PlayerDialogAnswer {
+            player,
+            seq: c.seq,
+            plugin: a.plugin,
+            dialog: a.dialog,
+            button: a.button,
+            values: a
+                .values
+                .into_iter()
+                .map(|(key, v)| (key, dialog_value(v)))
+                .collect(),
+        }),
         pe::ClientAction::Command(c2) => Raised::PlayerCommand(PlayerCommand {
             player,
             seq: c.seq,
@@ -85,6 +99,14 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             seq: c.seq,
             message,
         }),
+    }
+}
+
+fn dialog_value(v: pe::DialogValue) -> DialogValue {
+    match v {
+        pe::DialogValue::Text(t) => DialogValue::Text(t),
+        pe::DialogValue::Flag(b) => DialogValue::Flag(b),
+        pe::DialogValue::Number(n) => DialogValue::Number(n),
     }
 }
 

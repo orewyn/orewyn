@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::tools::testclient::{Seen, ShownItem};
+use crate::tools::testclient::{Seen, ShownDialog, ShownItem};
 use orewyn_shared::world::BlockRegistry;
 
 /// The name of each item ID.
@@ -31,6 +31,9 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
+        Seen::Dialog(d) => ("dialog", dialog(&d)),
+        Seen::RegistryDialog(id) => ("dialog", id.to_string()),
+        Seen::DialogCleared => ("dialog-cleared", String::new()),
         Seen::ScreenOpened { window, menu } => ("screen", format!("{window} {menu}")),
         Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
         Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
@@ -38,6 +41,18 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::Experience { level, total, .. } => ("experience", format!("{level} {total}")),
         other => ("screen", format!("{other:?}")),
     }
+}
+
+/// A dialog on one line: title, paragraphs, input keys and buttons.
+fn dialog(d: &ShownDialog) -> String {
+    let inputs: Vec<&str> = d.inputs.iter().map(|(key, _)| key.as_str()).collect();
+    format!(
+        "{}|{}|{}|{}",
+        d.title,
+        d.body.join(","),
+        inputs.join(","),
+        d.buttons.join(",")
+    )
 }
 
 /// What the sidebar and the teams show.
@@ -91,6 +106,9 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
+        | Seen::Dialog(_)
+        | Seen::RegistryDialog(_)
+        | Seen::DialogCleared
         | Seen::ScreenOpened { .. }
         | Seen::Screen(_)
         | Seen::ScreenData(..)

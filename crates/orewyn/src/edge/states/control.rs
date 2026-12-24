@@ -16,6 +16,7 @@ use crate::edge::io::Io;
 use crate::edge::states::board::Board;
 use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
+use crate::edge::states::dialog::DialogView;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::{self, Screens};
@@ -40,6 +41,8 @@ pub(crate) struct Control {
     board: Board,
     /// The menu that is open.
     pub menu: MenuView,
+    /// The plugin dialog that awaits an answer.
+    pub dialog: DialogView,
     /// The inventory and the container screen.
     pub screens: Screens,
     /// The other players the client knows.
@@ -87,6 +90,7 @@ impl Control {
             closed(ctx, player, menu);
         }
         self.screens.forget();
+        self.dialog.forget();
         world::respawn(io, ctx, to, &mut self.teleports).await?;
         self.screens.resend_own(io).await?;
         // The respawn packet makes the client a spectator again.
@@ -172,6 +176,9 @@ impl Control {
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
+            c @ (PlayerCommand::ShowDialog(_)
+            | PlayerCommand::ShowRegistryDialog(_)
+            | PlayerCommand::CloseDialog(_)) => self.dialog.run(io, c).await,
         }
     }
 
