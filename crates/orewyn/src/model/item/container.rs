@@ -118,6 +118,11 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// or an item that the table does not have.
     fn read_stack(&self, table: &ItemTable, nbt: &[u8]) -> Option<ItemStack>;
 
+    /// An armour stand with `stack` in `slot` of its equipment: the stack and, unless
+    /// `nbt` is empty, the entity. `None` where the stand keeps the slot shut.
+    fn dress_stand(&self, nbt: &[u8], slot: usize, stack: &ItemStack)
+    -> Option<(Vec<u8>, Vec<u8>)>;
+
     /// What a block entity holds. An item that the table does not have is left out.
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
 
