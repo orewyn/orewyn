@@ -6,6 +6,7 @@ use crate::model::statistics::StatType;
 
 use super::{Collected, Content};
 use crate::kernel::entities::Entity;
+use crate::kernel::item_events::PICKUP;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -49,6 +50,7 @@ impl State {
     }
 
     pub(super) fn pick_up(&mut self, active: &[EntityId]) {
+        let watched = self.watched(PICKUP);
         for &id in active {
             let Some(e) = self.entities.all.get(&id) else {
                 continue;
@@ -58,8 +60,21 @@ impl State {
             };
             let content = loose.content.clone();
             let world = e.world.clone();
+            let takers = self.takers(e);
+            if let Content::Item(stack) = &content
+                && watched
+            {
+                // Who was just refused leaves it to the next one.
+                let taker = takers
+                    .into_iter()
+                    .find(|&(_, p)| !self.refused_pickup(p, id) && self.fits(p, stack));
+                if let Some((_, player)) = taker {
+                    self.hold_pickup(player, id, stack);
+                }
+                continue;
+            }
             // The next one in reach takes what the first has no room for.
-            for (collector, player) in self.takers(e) {
+            for (collector, player) in takers {
                 let (amount, gone) = match &content {
                     Content::Item(stack) => self.take_item(id, player, stack.clone()),
                     Content::Orb(value) => {
@@ -73,21 +88,64 @@ impl State {
                         (1, true)
                     }
                 };
-                if amount == 0 {
-                    continue;
+                if self.collected(&world, id, collector, amount, gone) {
+                    break;
                 }
-                self.entities.drops.collected.push(Collected {
-                    world,
-                    entity: id,
-                    collector,
-                    amount,
-                });
-                if gone {
-                    self.remove_entity(id);
-                }
-                break;
             }
         }
+    }
+
+    /// Shows that a player took `amount` of an entity. Returns whether anything was taken.
+    fn collected(
+        &mut self,
+        world: &str,
+        id: EntityId,
+        collector: uuid::Uuid,
+        amount: u32,
+        gone: bool,
+    ) -> bool {
+        if amount == 0 {
+            return false;
+        }
+        self.entities.drops.collected.push(Collected {
+            world: world.to_owned(),
+            entity: id,
+            collector,
+            amount,
+        });
+        if gone {
+            self.remove_entity(id);
+        }
+        true
+    }
+
+    /// Takes an item whose pickup the plugins allowed, if it is still in reach.
+    pub(crate) fn apply_pickup(
+        &mut self,
+        player: EntityId,
+        id: EntityId,
+    ) -> Result<(), &'static str> {
+        let gone = "the item is out of reach";
+        let e = self.entities.all.get(&id).ok_or(gone)?;
+        let loose = e.loose.as_ref().filter(|l| l.delay == 0).ok_or(gone)?;
+        let Content::Item(stack) = &loose.content else {
+            return Err(gone);
+        };
+        let (stack, world) = (stack.clone(), e.world.clone());
+        let taker = self.takers(e).into_iter().find(|&(_, p)| p == player);
+        let (collector, _) = taker.ok_or(gone)?;
+        let (amount, all) = self.take_item(id, player, stack);
+        if !self.collected(&world, id, collector, amount, all) {
+            return Err("the inventory has no room");
+        }
+        Ok(())
+    }
+
+    fn fits(&self, player: EntityId, stack: &ItemStack) -> bool {
+        self.inventories
+            .players
+            .get(&player)
+            .is_none_or(|i| i.fits(stack))
     }
 
     /// Puts an item entity's stack into the inventory; what does not fit stays on the ground.

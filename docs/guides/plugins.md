@@ -187,6 +187,10 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
+| `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
+| `orewyn:player/pickup-item` | none | A player is about to pick up an item. Cancel it and the item stays on the ground |
+| `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
+| `orewyn:player/damage-item` | none | An item is about to lose durability, or with `breaks` to break. Cancel it and the item stays as it is |
 | `host:dialogs/write` | `host:dialogs/write` | `show` a form with a title, text, inputs (text, checkbox, one of several options, slider) and buttons, and `close` it. A click on a button is the event `orewyn:player/dialog-answer`, with the ID of the plugin and the value of each input; the host takes one answer to each dialog it showed, and only values that fit |
 | `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and items (any component: name, lore, head, model data) or change the open one, and `close` it. A click moves no item. Clicks and closing are the events `orewyn:player/menu-click` and `orewyn:player/menu-closed`, with the ID of the plugin that opened the menu |
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |

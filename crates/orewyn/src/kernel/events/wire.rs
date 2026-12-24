@@ -12,6 +12,7 @@ use crate::plugin::contracts::Handle;
 pub use super::apply_call::{ApplyRequest, Verdict};
 pub use super::command_call::{CommandCall, CommandValue, ConsoleCommand};
 pub use super::damage_call::DamageCall;
+pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};
 
@@ -164,6 +165,8 @@ pub enum Body {
     Portal(PortalTravel),
     /// A player about to lie down, get up or keep a respawn point.
     Rest(RestCall),
+    /// A player's item is about to be dropped, picked up, consumed or damaged.
+    Item(ItemCall),
     /// A player about to be hurt.
     Damage(DamageCall),
     /// The payload of an event that a plugin defines.

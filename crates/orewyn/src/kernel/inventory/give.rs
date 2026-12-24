@@ -6,13 +6,26 @@ use crate::model::item::ItemStack;
 
 use super::click::moves::fill;
 use super::click::{Rule, Slot};
-use super::{HOTBAR, OFF_HAND, OWN};
+use super::{HOTBAR, Inventory, OFF_HAND, OWN};
+use crate::kernel::item_events::{DROP, DropFrom};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The main part and the hotbar, in the order that vanilla fills them.
 pub(super) fn order() -> Vec<usize> {
     (HOTBAR..OFF_HAND).chain(9..HOTBAR).collect()
+}
+
+impl Inventory {
+    /// Whether [`State::store`] would take at least one item of `stack`.
+    pub(crate) fn fits(&self, stack: &ItemStack) -> bool {
+        let room = |at: usize| match self.own.get(at) {
+            Some(Some(there)) => there.same_as(stack) && there.count < there.kind.max_stack,
+            Some(None) => true,
+            None => false,
+        };
+        order().into_iter().any(room)
+    }
 }
 
 impl State {
@@ -62,21 +75,31 @@ impl State {
     /// The drop key: throws one item of the held stack, or all of it. The client took it out
     /// on its own, so the inventory is sent again.
     pub(super) fn drop_held(&mut self, player: EntityId, all: bool) {
-        if self.inventory(player).held().is_none() {
+        let inventory = self.inventory(player);
+        let Some(held) = inventory.held() else {
             return;
+        };
+        let item = held.kind.name.clone();
+        let count = if all { held.count } else { 1 };
+        let slot = HOTBAR + usize::from(inventory.selected);
+        if self.game_mode(player) == crate::model::GameMode::Spectator {
+            self.show_window(player);
+        } else if self.watched(DROP) {
+            self.hold_drop(player, &item, count, DropFrom::Key { slot, all });
+        } else {
+            self.drop_slot(player, slot, all);
         }
-        if self.game_mode(player) != crate::model::GameMode::Spectator {
-            let inventory = self.inventory(player);
-            let held = HOTBAR + usize::from(inventory.selected);
-            let count = if all { u8::MAX } else { 1 };
-            if let Some(stack) = inventory
-                .own
-                .get_mut(held)
-                .and_then(|s| super::click::split(s, count))
-            {
-                self.count_drop(player, &stack);
-                self.throw_item(player, stack);
-            }
+    }
+
+    pub(crate) fn drop_slot(&mut self, player: EntityId, slot: usize, all: bool) {
+        let count = if all { u8::MAX } else { 1 };
+        let own = &mut self.inventory(player).own;
+        if let Some(stack) = own
+            .get_mut(slot)
+            .and_then(|s| super::click::split(s, count))
+        {
+            self.count_drop(player, &stack);
+            self.throw_item(player, stack);
         }
         self.show_window(player);
     }
@@ -107,8 +130,13 @@ impl State {
             if let Some(stack) = stack
                 && self.entities.drops.allow_creative(player, self.tick)
             {
-                self.count_drop(player, &stack);
-                self.throw_item(player, stack);
+                if self.watched(DROP) {
+                    let (item, count) = (stack.kind.name.clone(), stack.count);
+                    self.hold_drop(player, &item, count, DropFrom::Creative(stack));
+                } else {
+                    self.count_drop(player, &stack);
+                    self.throw_item(player, stack);
+                }
             }
             return;
         }
