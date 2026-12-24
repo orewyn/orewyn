@@ -4,6 +4,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use crate::model::{EquipmentSlot, SavedExposure};
 
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::combat::{Enchant, Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -14,6 +15,37 @@ use super::surroundings::{DEFLATE, WIDTH, cells, floor};
 const STIRS: f64 = 0.003;
 
 impl State {
+    /// Takes away, without drops, the powder snow that a burning player is in, as
+    /// vanilla's `PowderSnowBlock` does; not where the player may not change blocks.
+    pub(super) fn melt_powder_snow(&mut self, player: EntityId) {
+        let Some(p) = self.parts.positions.get(&player) else {
+            return;
+        };
+        let height = self.player_height(player);
+        let body = Aabb::of_entity([p.x, p.y, p.z], WIDTH, height).shrunk(DEFLATE);
+        let Some(cells_of) = self.cells_of(player) else {
+            return;
+        };
+        let snow: Vec<_> = cells(body)
+            .filter(|&pos| {
+                let name = cells_of.name(pos);
+                name.is_some_and(|(_, name)| name == "minecraft:powder_snow")
+            })
+            .collect();
+        for pos in snow {
+            if self.may_change_all(player, [pos]).is_err() {
+                continue;
+            }
+            let Some(world) = self.members.get(&player) else {
+                return;
+            };
+            if let Some(chunks) = self.chunks.get_mut(world) {
+                let changed = self.blocks.changed.entry(world.clone()).or_default();
+                Editor::new(chunks, changed).remove_broken(pos);
+            }
+        }
+    }
+
     /// Sets whether magma burns the feet, and spares who wears Frost Walker from it and
     /// from campfires (`#burn_from_stepping`).
     ///

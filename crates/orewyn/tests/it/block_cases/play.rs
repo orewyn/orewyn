@@ -110,6 +110,7 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
                 let start = PlayerActionKind::StartDestroyBlock;
                 dig(&mut player.client, start, world_pos(*at), player.sequence).await;
             }
+            Step::Burn(at) => player.burn(&instance, *at).await,
             Step::Ticks(n) => {
                 for _ in 0..*n {
                     pace.step_block_ticks();

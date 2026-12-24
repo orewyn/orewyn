@@ -1,9 +1,13 @@
 //! What the enchantments of a bow or a crossbow give a shot.
 
+use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::game_rules::MOB_GRIEFING;
 use orewyn_shared::world::physics::Physics;
 
 use super::launch::RADIANS;
 use super::{Enchanted, Shot, step::Blocks};
+use crate::kernel::blocks::write::Editor;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::{Shooting, cos, sin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -93,20 +97,59 @@ impl State {
             .unwrap_or_default()
     }
 
-    /// Water puts a burning arrow out.
-    pub(super) fn douse(&mut self, id: EntityId, world: &str, shot: &mut Shot) {
+    /// Water and powder snow put a burning arrow out. It takes the powder snow that it
+    /// flew through since `from` away where mobs may change blocks.
+    pub(super) fn douse(&mut self, id: EntityId, world: &str, shot: &mut Shot, from: [f64; 3]) {
         let Some(arrow) = shot.arrow.as_mut().filter(|a| a.enchanted.burning) else {
             return;
         };
-        let Some(chunks) = self.chunks.get(world) else {
+        let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
         let physics: Option<&dyn Physics> = chunks.providers.physics.as_deref();
-        if physics.is_some_and(|p| p.wet(&Blocks(chunks), shot.flight.body())) {
+        let wet = physics.is_some_and(|p| p.wet(&Blocks(chunks), shot.flight.body()));
+        let snow = powder_snow(chunks, from, shot.flight.position);
+        if let Some(at) = snow
+            && chunks.game_rules().bool(MOB_GRIEFING)
+        {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            Editor::new(chunks, changed).remove_broken(at);
+        }
+        if wet || snow.is_some() {
             arrow.enchanted.burning = false;
             if let Some(e) = self.entities.all.get_mut(&id) {
                 e.describe(vec![(SHARED, MetadataValue::Byte(0))]);
             }
         }
     }
+}
+
+/// The first powder snow on the way from one point to another.
+///
+/// `ponytail:` points a quarter block apart, so a path that only cuts a corner is missed.
+/// Upgrade path: walk the cells of the line.
+fn powder_snow(chunks: &WorldChunks, from: [f64; 3], to: [f64; 3]) -> Option<Pos> {
+    let far = (0..3).map(|a| (to[a] - from[a]).abs()).fold(0.0, f64::max);
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a few blocks"
+    )]
+    let steps = (far * 4.0).ceil().max(1.0) as u32;
+    (0..=steps)
+        .map(|step| {
+            let part = f64::from(step) / f64::from(steps);
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a block coordinate; saturates"
+            )]
+            let at = [0, 1, 2].map(|a| (from[a] + (to[a] - from[a]) * part).floor() as i32);
+            at
+        })
+        .find(|&at| {
+            let name = chunks
+                .state(at)
+                .and_then(|s| chunks.registry()?.block_name(s).map(str::to_owned));
+            name.as_deref() == Some("minecraft:powder_snow")
+        })
 }

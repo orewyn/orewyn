@@ -170,7 +170,7 @@ PlayerWallHeadBlock AbstractSkullBlock
 PointedDripstoneBlock SpeleothemBlock
 PotatoBlock CropBlock
 PotentSulfurBlock PotentSulfurBlock
-PowderSnowBlock plain 0.2.3 flowing
+PowderSnowBlock plain
 PoweredBlock plain
 PoweredRailBlock BaseRailBlock
 PressurePlateBlock BasePressurePlateBlock

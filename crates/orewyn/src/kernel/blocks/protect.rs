@@ -8,7 +8,7 @@ use crate::kernel::{store::EntityId, tick::State};
 
 impl State {
     /// Refuses blocks outside the world border or under spawn protection.
-    pub(super) fn may_change_all(
+    pub(crate) fn may_change_all(
         &mut self,
         player: EntityId,
         blocks: impl IntoIterator<Item = Pos> + Clone,
