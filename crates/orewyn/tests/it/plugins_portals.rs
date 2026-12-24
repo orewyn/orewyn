@@ -3,10 +3,10 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use orewyn_testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use std::time::Duration;
 
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
 use common::building::{joined, state};

@@ -4,7 +4,7 @@ Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaD
 
 ## State
 
-Built: the drivers, namespaces and migrations (`orewyn_host::db`), the bytes of requests and replies (`orewyn_world::db`), the `[database]` config, the `host:database` contract and the SDK calls. Set up and use: [database guide](../guides/database.md).
+Built: the drivers, namespaces and migrations (`orewyn::plugin::host::db`), the bytes of requests and replies (`orewyn_shared::world::db`), the `[database]` config, the `host:database` contract and the SDK calls. Set up and use: [database guide](../guides/database.md).
 
 A reply reaches the copy that asked as a message from `host:database`, in the inbox of the message bus. The kernel records it as an input, so a replay needs no database; a replayed request gets its number and runs nothing.
 
@@ -24,4 +24,4 @@ See [ADR 0242](../adr/0242-plugin-migrations.md). Give a database its own SQL wh
 
 ## Tests
 
-`cargo test -p orewyn-host --test it databases` runs on SQLite. Set `OREWYN_TEST_MYSQL` and `OREWYN_TEST_POSTGRES` to the URL of an empty database to run the same scenario there.
+`cargo test -p orewyn --test it databases` runs on SQLite. Set `OREWYN_TEST_MYSQL` and `OREWYN_TEST_POSTGRES` to the URL of an empty database to run the same scenario there.

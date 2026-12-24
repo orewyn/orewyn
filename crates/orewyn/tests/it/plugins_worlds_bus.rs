@@ -33,7 +33,7 @@ async fn bus_messages_arrive_at_the_next_tick_from_the_sending_world() {
     let (_ann, _) = join(&instance, "Ann").await;
     let got = seen(&mut bob, 900).await;
     let text = got.iter().find_map(|s| match s {
-        orewyn_testclient::Seen::Message(t) if t.starts_with("bus from") => Some(t.clone()),
+        orewyn::tools::testclient::Seen::Message(t) if t.starts_with("bus from") => Some(t.clone()),
         _ => None,
     });
     let text = text.unwrap_or_else(|| panic!("no bus message in {got:?}"));
@@ -70,8 +70,8 @@ async fn a_match_maker_puts_two_players_in_a_temporary_world_that_unloads_when_b
     let b = seen(&mut bob, 1200).await;
     assert!(a.contains(&respawn("test:match-1", spawn)), "{a:?} {b:?}");
     assert!(b.contains(&respawn("test:match-1", spawn)), "{b:?}");
-    let in_match = |s: &[orewyn_testclient::Seen]| {
-        s.iter().any(|m| matches!(m, orewyn_testclient::Seen::Message(t) if t.ends_with("have entered test:match-1")))
+    let in_match = |s: &[orewyn::tools::testclient::Seen]| {
+        s.iter().any(|m| matches!(m, orewyn::tools::testclient::Seen::Message(t) if t.ends_with("have entered test:match-1")))
     };
     assert!(
         in_match(&a) && in_match(&b),

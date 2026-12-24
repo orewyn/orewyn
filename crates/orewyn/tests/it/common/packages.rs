@@ -35,7 +35,7 @@ pub fn packages_of(names: &[&str]) -> Dir {
         let bytes = std::fs::read(&from)
             .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", from.display()));
         requested.extend(
-            orewyn_plugin::manifests_from_wasm(&bytes)
+            orewyn::plugin::manifests_from_wasm(&bytes)
                 .expect("the package has manifests")
                 .iter()
                 .map(|m| {

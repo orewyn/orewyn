@@ -6,7 +6,7 @@ use crate::common;
 
 use common::plugins::{self, stage, world};
 use common::worlds::{BOTH_WORLDS, TWO_WORLDS, join, message, respawn, seen};
-use orewyn_testclient::TestClient;
+use orewyn::tools::testclient::TestClient;
 
 const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
 const API: &str = "\"test:world-api/api\" = ";

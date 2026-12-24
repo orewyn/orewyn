@@ -10,7 +10,7 @@ The 26.4.1 server decorates inside `ChunkStatusTasks.generateFeatures`, which ca
 
 ## Decision
 
-- A Java agent (`xtask/java/DecorationOrderAgent.java`) wraps `applyBiomeDecoration` while the recorder runs the server, and writes `order.txt` next to the manifest. It uses `java.lang.classfile` of JDK 25, so it needs no library. It writes a line `overlap` when two decorations run at once, and the recorder then fails, as it does when a chunk is decorated twice.
+- A Java agent (`crates/orewyn/java/DecorationOrderAgent.java`) wraps `applyBiomeDecoration` while the recorder runs the server, and writes `order.txt` next to the manifest. It uses `java.lang.classfile` of JDK 25, so it needs no library. It writes a line `overlap` when two decorations run at once, and the recorder then fails, as it does when a chunk is decorated twice.
 - The recorder freezes ticks (`tick freeze`) before it loads chunks, so block and fluid ticks do not change the reference after generation.
 - Parity means: given the order that vanilla used, orewyn writes the same blocks in every chunk. The features check decorates in the recorded order and compares each target once nothing can write into it any more. No chunk is skipped for its load order. The replay runs only the decorations that a compared chunk depends on.
 - `OREWYN_PARITY_REQUIRE=1`, which the full `cargo xtask check` sets on its tests and `cargo xtask parity --quick` sets, makes a missing recording a failure that names the command. `cargo test` without it skips and says so.

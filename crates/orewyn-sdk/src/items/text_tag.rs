@@ -3,7 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_world::tag::{Compound, Tag};
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::text::{Span, Text, style};
 

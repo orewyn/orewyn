@@ -8,7 +8,7 @@ use crate::common;
 use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
-use orewyn_testclient::protocol::generated::types::{
+use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
 };
 

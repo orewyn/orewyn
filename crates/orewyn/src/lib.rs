@@ -1,39 +1,22 @@
-//! One orewyn instance: the listener, one task per connection, and graceful
-//! shutdown. The binary in `main.rs` adds the config file, logging and
-//! signals; integration tests start an [`Instance`] in-process.
+//! orewyn: the instance, the libraries it is made of, and the developer tools.
+//!
+//! Each top-level module owns one concern. `cargo xtask check` holds the
+//! direction of the dependencies between them (docs/adr/i0313-four-crates.md).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-mod admin;
-mod commands;
-pub mod convert;
-mod crash;
-mod export;
-mod favicon;
-mod first_party;
-mod forwarding;
-mod greeting;
-mod guard;
-mod instance;
-mod item_data;
-mod management;
-pub mod metrics;
-mod player_store;
-mod plugin_http;
-mod portal_links;
-mod query;
-mod rcon;
-pub mod redact;
-pub mod replay;
-mod seed;
-mod settings;
-mod templates;
-mod upgrade;
-mod vanilla;
-mod world_providers;
-
-pub use crash::CrashReporter;
-pub use instance::{Completer, Instance};
-pub use orewyn_plugin::Report;
-pub use upgrade::{Upgraded, upgrade_world};
-pub use world_providers::WorldProviders;
+pub mod config;
+#[cfg(feature = "instance")]
+pub mod edge;
+#[cfg(feature = "instance")]
+pub mod instance;
+#[cfg(feature = "instance")]
+pub mod kernel;
+pub mod model;
+#[cfg(feature = "net")]
+pub mod net;
+pub mod plugin;
+pub mod protocol;
+pub mod storage;
+pub mod tools;
+pub mod vanilla;

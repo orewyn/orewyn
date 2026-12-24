@@ -1,0 +1,142 @@
+//! The changes that plugins ask for.
+
+use crate::model::Text;
+use crate::model::item::{InventoryOp, SlotWrite};
+
+use super::ClientOp;
+use crate::kernel::chunks::CopyRequest;
+use crate::kernel::store::EntityId;
+
+/// One `fetch`: what to read, and the copy that gets the answer.
+#[derive(Debug)]
+pub struct Fetch {
+    /// The world to read.
+    pub world: String,
+    /// The chunk positions, as (x, z).
+    pub columns: Vec<[i32; 2]>,
+    /// The plugin of the copy that asked.
+    pub plugin: String,
+    /// Its world; empty at instance scope.
+    pub from: String,
+    /// Its region key; 0 below region scope.
+    pub region: u64,
+    /// The number of the request.
+    pub ticket: u64,
+}
+
+/// A change that a plugin asked for. The kernel applies them after the
+/// plugin calls of a tick, in the order asked.
+#[derive(Debug)]
+pub enum Op {
+    /// A new temporary world.
+    Create {
+        /// Its ID.
+        id: String,
+        /// Its spawn point.
+        spawn: (f64, f64, f64),
+        /// What its chunks are made of.
+        from: CopyRequest,
+    },
+    /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
+    /// whether the neighbours react.
+    SetBlocks(String, Vec<([i32; 3], u32)>, bool),
+    /// Block entities to set, from `host:blocks/write`: the world, positions with NBT.
+    SetBlockEntities(String, Vec<([i32; 3], Vec<u8>)>),
+    /// A change of what a player carries, from `host:inventory/write`.
+    Inventory {
+        /// The player.
+        entity: EntityId,
+        /// The change.
+        op: InventoryOp,
+    },
+    /// A change of a container, from `host:inventory/write`.
+    Container {
+        /// The world ID.
+        world: String,
+        /// The block that was named.
+        pos: [i32; 3],
+        /// The slots to set; `None` empties every slot.
+        slots: Option<Vec<SlotWrite>>,
+    },
+    /// A copy to wake in the next tick: plugin ID, its world and region key.
+    Wake {
+        /// The plugin of the copy.
+        plugin: String,
+        /// Its world; empty at instance scope.
+        world: String,
+        /// Its region key; 0 below region scope.
+        region: u64,
+    },
+    /// Chunks to bring to the reads, from `host:blocks/read.fetch`.
+    Fetch(Fetch),
+    /// Put a copy back to its template.
+    Reset {
+        /// The world ID.
+        world: String,
+    },
+    /// Save a copy as a new template.
+    SaveTemplate {
+        /// The world ID.
+        world: String,
+        /// The new template ID.
+        id: String,
+        /// Its folder.
+        path: String,
+    },
+    /// Save the changed chunks of a world now.
+    SaveWorld {
+        /// The world ID.
+        world: String,
+    },
+    /// Load stored chunks for the write that follows.
+    LoadStored {
+        /// The world ID.
+        world: String,
+        /// The chunks.
+        chunks: Vec<orewyn_shared::world::ChunkPos>,
+    },
+    /// Write a world in another format.
+    Export {
+        /// The world ID.
+        world: String,
+        /// What to write.
+        request: super::ExportRequest,
+    },
+    /// End a temporary world.
+    Unload {
+        /// Its ID.
+        id: String,
+    },
+    /// Move a player.
+    Move {
+        /// The player.
+        entity: EntityId,
+        /// The world ID.
+        world: String,
+        /// Where in it; `None` for the spawn point.
+        at: Option<[f64; 3]>,
+    },
+    /// A system message for a player.
+    Message {
+        /// The player.
+        entity: EntityId,
+        /// The text.
+        text: Text,
+    },
+    /// A change of an entity that is no player, falling block or NPC.
+    Entity(crate::kernel::entities::EntityOp),
+    /// Spawn or change an NPC, or remove it.
+    Npc {
+        /// Which.
+        key: super::NpcKey,
+        /// The NPC; `None` removes it.
+        npc: Option<crate::model::Npc>,
+    },
+    /// A change of a player's client: kick, teleport, game mode, abilities.
+    Client {
+        /// The player.
+        entity: EntityId,
+        /// The change.
+        op: ClientOp,
+    },
+}

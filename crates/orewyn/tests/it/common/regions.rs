@@ -7,7 +7,7 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 /// One world, small merge buffer and a short split delay so that tests are fast.
 pub const REGIONS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\

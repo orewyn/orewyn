@@ -13,9 +13,9 @@
 use crate::recordings;
 use std::path::{Path, PathBuf};
 
-use orewyn_storage::anvil::{ChunkCodec, Compression, Registries, WorldFolder};
-use orewyn_testclient::TestClient;
-use orewyn_world::{Chunk, ChunkLight, Dimension};
+use orewyn::storage::anvil::{ChunkCodec, Compression, Registries, WorldFolder};
+use orewyn::tools::testclient::TestClient;
+use orewyn_shared::world::{Chunk, ChunkLight, Dimension};
 
 use super::vanilla;
 
@@ -31,7 +31,7 @@ pub struct Reference {
 /// with a message that names the command which records them, when there are none.
 pub fn find(dimension_type: &'static str, set: &str) -> Vec<Reference> {
     let folder = match dimension_type {
-        orewyn_world::DimensionType::OVERWORLD => "",
+        orewyn_shared::world::DimensionType::OVERWORLD => "",
         other => other.trim_start_matches("minecraft:"),
     };
     let data = vanilla::dir();
@@ -97,7 +97,7 @@ impl Reference {
                 let nbt = source.read_nbt(x, z).unwrap().unwrap();
                 let mut chunk = self.codec.decode(&nbt).unwrap();
                 chunk.light = ChunkLight::unlit(chunk.sections.len());
-                chunk.ticks = orewyn_world::ticks::ChunkTicks::default();
+                chunk.ticks = orewyn_shared::world::ticks::ChunkTicks::default();
                 let mut bytes = Vec::new();
                 self.codec
                     .encode(&chunk)
@@ -116,11 +116,11 @@ impl Reference {
         let level = WorldFolder::new(&self.dir).read_level_dat().unwrap();
         let pos = level
             .get("Data")
-            .and_then(orewyn_protocol::Nbt::as_compound)
+            .and_then(orewyn::protocol::Nbt::as_compound)
             .and_then(|d| d.get("spawn"))
-            .and_then(orewyn_protocol::Nbt::as_compound)
+            .and_then(orewyn::protocol::Nbt::as_compound)
             .and_then(|s| s.get("pos"));
-        let Some(orewyn_protocol::Nbt::IntArray(p)) = pos else {
+        let Some(orewyn::protocol::Nbt::IntArray(p)) = pos else {
             panic!("level.dat has no Data.spawn.pos");
         };
         (

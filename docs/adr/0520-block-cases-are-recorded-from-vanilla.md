@@ -8,8 +8,8 @@ Placement and neighbour rules of `vanilla:blocks` were checked against a table t
 
 ## Decision
 
-- A block case is one JSON file in `crates/orewyn-vanilla/tests/blocks/cases/`: blocks that are there at the start, then steps. A step is a click with an item or the empty hand on a face of a block (`use`), a creative break (`break`), ticks of scheduled block ticks (`step`), or one random tick tried many times (`random`).
-- `cargo xtask behaviour-record` plays them in vanilla with `xtask/java/BlockOracle.java` and commits, for each step, the blocks of the area that changed, or for `random` every outcome that one tick had.
+- A block case is one JSON file in `crates/orewyn/tests/vanilla/blocks/cases/`: blocks that are there at the start, then steps. A step is a click with an item or the empty hand on a face of a block (`use`), a creative break (`break`), ticks of scheduled block ticks (`step`), or one random tick tried many times (`random`).
+- `cargo xtask behaviour-record` plays them in vanilla with `crates/orewyn/java/BlockOracle.java` and commits, for each step, the blocks of the area that changed, or for `random` every outcome that one tick had.
 - One runner, `orewyn/tests/it/block_cases`, plays each case on an instance of its own with a creative test client and compares the whole area that the client sees after each step. For `random`, each of our outcomes must be among vanilla's: random positions and sources are not vanilla's ([ADR 0281](0281-scheduled-and-random-ticks.md)).
 - Scheduled and random block ticks can be frozen and run one at a time (`Pace::freeze_block_ticks`, `step_block_ticks`), like vanilla's `/tick freeze`. The recorder is frozen too, so a delay counts the same on both sides and no case depends on timing.
 - A case names in `ignore` the properties that vanilla draws at random, such as the age of a new vine head.

@@ -25,7 +25,7 @@ mod wire;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_world::tag::{Compound, Tag};
+use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::satchel::npc::Skin;
 use crate::text::Text;

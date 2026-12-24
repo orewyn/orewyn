@@ -6,9 +6,9 @@ use crate::common;
 
 use common::building::{HOTBAR, dig, joined, place, start, state, state_of, world};
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 const FLOOR: [i32; 3] = [2, 62, 0];
 const PLACED: [i32; 3] = [2, 63, 0];

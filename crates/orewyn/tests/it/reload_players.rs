@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use common::plugins::{pings, stage};
 use common::reload;
 use common::sets::join;
-use orewyn_testclient::TestClient;
+use orewyn::tools::testclient::TestClient;
 
 const V1: &str = "0-orewyn_test_reload_counter_v1.wasm";
 

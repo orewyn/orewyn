@@ -16,7 +16,7 @@ Vanilla serves the Minecraft Server Management Protocol: JSON-RPC 2.0 over WebSo
 - **Errors.** The codes, messages and `data` of vanilla. Two differ: the `data` of a parse error is the text of our parser, and single-quoted or unquoted keys, which vanilla's lenient parser reads and then refuses as a bad request, are a parse error.
 - **Limits.** Vanilla's 64 KiB for a message and 10 seconds for the handshake. Also 16 clients, 64 connections before the secret is shown, 64 requests in a batch, 4 waiting answers for each client, 10 seconds for a write, a ping every 30 seconds with a drop after 90 silent ones, and the guard of RCON for wrong secrets.
 - **Kernel.** A call is `Input::Management` of a tick, so a replay needs no network.
-- **Libraries.** `tokio-tungstenite` does the WebSocket. The message reader is `orewyn_net::jsonrpc`, so that it can be fuzzed without the instance.
+- **Libraries.** `tokio-tungstenite` does the WebSocket. The message reader is `orewyn::net::jsonrpc`, so that it can be fuzzed without the instance.
 
 ## Consequences
 

@@ -1,0 +1,86 @@
+//! Which chunks a set of tickets needs, and to which status.
+//!
+//! A ticketed chunk wants `full`. Each generation step may read the chunks around it at some
+//! status, so those chunks are required too, down the steps, as vanilla loads the chunks around
+//! a chunk that it generates. The kernel decides this from the plan that the generator gave; the
+//! generator never loads a chunk itself.
+
+use std::collections::BTreeMap;
+
+use orewyn_shared::world::{ChunkPos, Status, StatusPlan};
+
+/// How a chunk is brought up to `full`: the generator plan, and whether a lighting step follows.
+#[derive(Debug, Clone)]
+pub(crate) struct Pipeline {
+    /// The generator's plan; `None` for a world with no generator.
+    pub plan: Option<StatusPlan>,
+    /// Whether a lighting provider runs after generation; it reads the 3 by 3 chunks around.
+    pub lighting: bool,
+}
+
+impl Pipeline {
+    /// The highest status that generation reaches, `empty` with no generator.
+    pub fn generated(&self) -> Status {
+        self.plan.as_ref().map_or(Status::Empty, StatusPlan::last)
+    }
+
+    /// The status that a request for `wanted` really ends at: the status of the first step that
+    /// reaches it. Statuses above the last step (`light`, `full`) stay as they are.
+    pub fn round_up(&self, wanted: Status) -> Status {
+        let Some(plan) = &self.plan else {
+            return wanted;
+        };
+        plan.steps()
+            .iter()
+            .map(|s| s.status)
+            .find(|s| *s >= wanted)
+            .unwrap_or(wanted)
+    }
+
+    /// The neighbours that taking a chunk to `status` reads: radius and needed status.
+    fn reads(&self, status: Status) -> Vec<(u8, Status)> {
+        let mut out: Vec<(u8, Status)> = self
+            .plan
+            .iter()
+            .flat_map(|p| p.steps().iter())
+            .filter(|s| s.status <= status && s.radius > 0)
+            .map(|s| (s.radius, s.needs))
+            .collect();
+        if self.lighting && status > self.generated() && self.generated() > Status::Empty {
+            out.push((1, self.generated()));
+        }
+        out
+    }
+}
+
+/// The status that each chunk must reach, for these ticketed chunks.
+pub(crate) fn required(
+    pipeline: &Pipeline,
+    ticketed: impl IntoIterator<Item = ChunkPos>,
+) -> BTreeMap<ChunkPos, Status> {
+    let mut need: BTreeMap<ChunkPos, Status> = BTreeMap::new();
+    let mut work: Vec<(ChunkPos, Status)> =
+        ticketed.into_iter().map(|p| (p, Status::Full)).collect();
+    while let Some((pos, wanted)) = work.pop() {
+        let wanted = pipeline.round_up(wanted);
+        if need.get(&pos).is_some_and(|have| *have >= wanted) {
+            continue;
+        }
+        need.insert(pos, wanted);
+        for (radius, status) in pipeline.reads(wanted) {
+            let r = i32::from(radius);
+            for dz in -r..=r {
+                for dx in -r..=r {
+                    if (dx, dz) != (0, 0) {
+                        let q = ChunkPos {
+                            x: pos.x + dx,
+                            z: pos.z + dz,
+                        };
+                        work.push((q, status));
+                    }
+                }
+            }
+        }
+    }
+    need
+}

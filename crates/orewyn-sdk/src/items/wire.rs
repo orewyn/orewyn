@@ -2,8 +2,8 @@
 
 use alloc::vec::Vec;
 
-use orewyn_world::item_stacks::{self, Entry, Stack};
-use orewyn_world::tag::{Compound, binary};
+use orewyn_shared::world::item_stacks::{self, Entry, Stack};
+use orewyn_shared::world::tag::{Compound, binary};
 
 use super::Item;
 use crate::error::Error;

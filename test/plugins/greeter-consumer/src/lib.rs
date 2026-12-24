@@ -7,19 +7,19 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_guest::columns::handles;
-use orewyn_guest::greeter_consumer::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::columns::handles;
+use orewyn_shared::guest::greeter_consumer::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_guest::greeter_consumer::host::types::handles::PlayerHandle;
-use orewyn_guest::greeter_consumer::orewyn::status::ping::Span;
+use orewyn_shared::guest::greeter_consumer::host::types::handles::PlayerHandle;
+use orewyn_shared::guest::greeter_consumer::orewyn::status::ping::Span;
 
-orewyn_guest::ping_decisions!(greeter_consumer);
-use orewyn_guest::greeter_consumer::test::greeter::api;
+orewyn_shared::ping_decisions!(greeter_consumer);
+use orewyn_shared::guest::greeter_consumer::test::greeter::api;
 
 /// The handle of the first player, kept while the query rows are unchanged.
-static FIRST: orewyn_guest::state::Single<Option<orewyn_guest::columns::Handle>> =
-    orewyn_guest::state::Single::new();
+static FIRST: orewyn_shared::guest::state::Single<Option<orewyn_shared::guest::columns::Handle>> =
+    orewyn_shared::guest::state::Single::new();
 
 struct Consumer;
 
@@ -67,7 +67,7 @@ impl Guest for Consumer {
 }
 
 /// The greeting and the call count, or the fallback when a call fails.
-fn line(first: Option<orewyn_guest::columns::Handle>) -> String {
+fn line(first: Option<orewyn_shared::guest::columns::Handle>) -> String {
     let greeting = match first {
         Some(h) => api::greet(
             PlayerHandle {
@@ -84,4 +84,4 @@ fn line(first: Option<orewyn_guest::columns::Handle>) -> String {
     }
 }
 
-orewyn_guest::greeter_consumer::export!(Consumer with_types_in orewyn_guest::greeter_consumer);
+orewyn_shared::guest::greeter_consumer::export!(Consumer with_types_in orewyn_shared::guest::greeter_consumer);

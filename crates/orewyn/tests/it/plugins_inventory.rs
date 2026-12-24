@@ -9,8 +9,8 @@ use common::building::{item, providers};
 use common::inventory::{Player, some};
 use common::plugins::{self, Dir};
 use common::worlds::join;
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 /// A flat survival world with a floor under the chest.
 const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\

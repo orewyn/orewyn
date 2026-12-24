@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use orewyn_world::BiomeRegistry;
+use orewyn_shared::world::BiomeRegistry;
 
 /// `data/vanilla/<version>` of the version that the instance speaks.
 pub fn dir() -> PathBuf {

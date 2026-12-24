@@ -4,13 +4,13 @@
 
 Milestone 0.0.2 builds the plugin host at instance scope. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
 
-- `orewyn-host` runs WebAssembly components in Wasmtime 52 ([ADR 0287](../adr/0287-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
+- `orewyn::plugin::host` runs WebAssembly components in Wasmtime 52 ([ADR 0287](../adr/0287-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that runs only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md)), NaN canonicalisation on, relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
 - Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. At `traps-before-disable` the plugin and its hard dependents are turned off.
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
-- Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn-host`.
+- Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
 - Not yet (as of 0.0.2): hot reload, region scope, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
 
@@ -61,7 +61,7 @@ If an interface is an engine contract that the core defines, its implementation 
 
 An engine contract is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). The rules for the kind:
 
-- A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `orewyn-plugin` checks both when it parses the manifest.
+- A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `orewyn::plugin` checks both when it parses the manifest.
 - A plugin with `extension` in its kind can do what an extension does, and is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
 - A plugin with `foundation` in its kind and no `worlds` setting runs in all worlds.
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
@@ -216,7 +216,7 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 - Rust SDK: a preview exists since 0.0.8 (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before 0.7.3 ([ADR 0093](../adr/0093-preview-status.md)).
 - Java SDK: in v1 if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after v1. The Java plugin converter uses the same toolchain later.
-- The contract generator (`orewyn-witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-orewyn-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
+- The contract generator (`orewyn::tools::witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-orewyn-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
 
 ## Java plugin conversion (after v1)
 
