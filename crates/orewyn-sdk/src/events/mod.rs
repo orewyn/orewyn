@@ -40,6 +40,7 @@ mod player;
 mod portal;
 mod raised;
 mod recipe;
+mod resource_pack;
 mod rest;
 mod status;
 mod world_events;
@@ -80,6 +81,7 @@ pub use player::{
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
+pub use resource_pack::{PackState, PlayerResourcePack};
 pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};

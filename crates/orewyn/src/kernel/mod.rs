@@ -49,6 +49,8 @@ mod item_events;
 mod kept;
 mod lifecycle;
 mod links;
+mod packs;
+pub use packs::PackChange;
 mod liveness;
 mod management;
 mod melee;

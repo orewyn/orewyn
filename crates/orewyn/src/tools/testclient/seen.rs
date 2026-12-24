@@ -38,6 +38,21 @@ pub enum Seen {
     /// The links of the pause menu, as label and URL. A label that the client
     /// translates is its kind, such as `Website`.
     ServerLinks(Vec<(String, String)>),
+    /// A resource pack to load in play.
+    PackPush {
+        /// The pack's ID.
+        id: uuid::Uuid,
+        /// Where to get it.
+        url: String,
+        /// SHA-1 of the file.
+        hash: String,
+        /// Whether declining disconnects.
+        required: bool,
+        /// The plain text of the prompt, if any.
+        prompt: Option<String>,
+    },
+    /// Remove this resource pack, or all.
+    PackPop(Option<uuid::Uuid>),
     /// Go to the instance at this host and port.
     Transfer(String, i32),
     /// The action bar, as markup.

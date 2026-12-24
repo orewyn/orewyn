@@ -51,6 +51,14 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         ),
         Clientbound::StoreCookie(c) => Seen::Cookie(c.key.to_string(), c.payload.to_vec()),
         Clientbound::ServerLinks(l) => Seen::ServerLinks(l.links.iter().map(link).collect()),
+        Clientbound::ResourcePackPush(p) => Seen::PackPush {
+            id: p.id,
+            url: p.url.as_str().to_owned(),
+            hash: p.hash.as_str().to_owned(),
+            required: p.required,
+            prompt: p.prompt.as_ref().map(markup),
+        },
+        Clientbound::ResourcePackPop(p) => Seen::PackPop(p.id),
         Clientbound::Transfer(t) => Seen::Transfer(t.host.as_str().to_owned(), t.port.0),
         Clientbound::CustomPayload(p) => {
             Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())

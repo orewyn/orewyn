@@ -43,6 +43,7 @@ mod host_links;
 mod host_loot;
 mod host_menus;
 mod host_npcs;
+mod host_packs;
 mod host_players;
 mod host_plugin_data;
 mod host_queued;

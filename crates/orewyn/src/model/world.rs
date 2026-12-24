@@ -82,9 +82,10 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
-    /// The links of the pause menu, as label and URL, that plugins set for
-    /// this player; `None` shows those of the config again.
+    /// Plugin links of the pause menu as label and URL; `None`: the config's.
     ServerLinks(Option<Vec<(String, String)>>),
+    /// A plugin's resource pack to offer or take away.
+    ResourcePack(super::PackCommand),
     /// What a fight does to the player's own entity.
     Combat(super::CombatCommand),
     /// The difficulty of the world that the player is in.
@@ -93,8 +94,7 @@ pub enum PlayerCommand {
     Kick(Text),
     /// End the connection with a reason that the client may translate.
     Disconnect(crate::model::Message),
-    /// Move the player within its world: a setback. The edge drops the
-    /// client's moves until the client confirms the teleport.
+    /// A setback: the edge drops the client's moves until it confirms this.
     Teleport {
         /// `[x, y, z]`, finite.
         position: [f64; 3],

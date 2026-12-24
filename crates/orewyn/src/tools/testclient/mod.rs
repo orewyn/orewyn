@@ -26,6 +26,7 @@ mod login;
 mod markup;
 mod menu;
 mod others;
+mod packs;
 mod placed;
 mod play;
 mod seen;

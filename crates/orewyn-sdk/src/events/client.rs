@@ -16,6 +16,7 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
+use super::resource_pack;
 use crate::cmd::{Arg, Entity, Profile};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -103,6 +104,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
+        pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {
             player,

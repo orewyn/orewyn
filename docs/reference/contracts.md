@@ -294,6 +294,13 @@ Version 0.1.0; implemented by the host.
 - `correct-tool(item: String, state: u32) -> bool`
 - `with-property(state: u32, property: String, value: String) -> u32`
 
+## `host:resource-packs/write`
+
+Version 0.1.0; implemented by the host.
+
+- `offer(player: Handle, pack: u8, url: String, sha1: String, required: bool, prompt: Vec<u8>) -> ()`
+- `remove(player: Handle, pack: u8) -> ()`
+
 ## `host:schedule/timers`
 
 Version 0.1.0; implemented by the host.
