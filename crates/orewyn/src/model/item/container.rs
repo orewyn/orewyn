@@ -61,6 +61,8 @@ pub struct LoadedProjectile {
     pub name: String,
     /// Only a creative player picks it up.
     pub intangible: bool,
+    /// How many copies of it are loaded with it, as by Multishot; nobody picks them up.
+    pub extra: u8,
 }
 
 /// Reads and writes the NBT of a container block entity.

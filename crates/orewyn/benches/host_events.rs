@@ -61,6 +61,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
     let mut approved = approve(&["test:status", "test:status/frames"], &[]);
     approved.extend(approve(&["test:status/sample"], &["host:players/read"]));
     PluginSettings {
+        proxy: false,
         log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
         approve_all: false,

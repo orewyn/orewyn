@@ -5,11 +5,12 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::sessions::Sessions;
 use crate::edge::throttle::LoginThrottle;
+use crate::model::EdgeLink;
 
 /// The players of an instance and, on a proxy, where they can go.
 #[derive(Debug)]
@@ -24,6 +25,8 @@ pub(crate) struct Shared {
     next_entity_id: AtomicI32,
     /// The edge of each linked game instance, by its name.
     games: Mutex<BTreeMap<String, Arc<EdgeContext>>>,
+    /// On a proxy, the channel to the kernel of its own plugins.
+    proxy: OnceLock<EdgeLink>,
 }
 
 impl Shared {
@@ -34,7 +37,19 @@ impl Shared {
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             games: Mutex::default(),
+            proxy: OnceLock::new(),
         }
+    }
+
+    /// Sets the kernel that checks each new player of a proxy before a game
+    /// instance does. It is set once, before the first connection.
+    pub(crate) fn set_proxy(&self, link: EdgeLink) {
+        // A second call would be a bug of the caller; the first link stays.
+        let _ = self.proxy.set(link);
+    }
+
+    pub(crate) fn proxy(&self) -> Option<&EdgeLink> {
+        self.proxy.get()
     }
 
     fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {

@@ -5,7 +5,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::launch::{SCATTER, narrow, unit};
-use super::{Arrow, Flight, Shot, Thrown};
+use super::{Arrow, Enchanted, Flight, Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
@@ -73,6 +73,7 @@ impl State {
             shakes: 0,
             spent: false,
             crossbow: false,
+            enchanted: Enchanted::default(),
         });
         if arrow.is_none() {
             entity.metadata = vec![(ITEM, MetadataValue::Item(one))];

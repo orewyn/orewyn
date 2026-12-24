@@ -21,6 +21,17 @@ pub struct LoginRequest {
 pub enum LoginDecision {
     /// Let the player in.
     Allow,
+    /// Let the player in, to the game instance of this name. Only a proxy
+    /// acts on the name; a game instance lets the player in.
+    Route(String),
     /// Send a login disconnect with this reason.
     Refuse(Text),
+}
+
+impl LoginDecision {
+    /// Whether the player got in, whatever instance was named for them.
+    #[must_use]
+    pub const fn allows(&self) -> bool {
+        !matches!(self, Self::Refuse(_))
+    }
 }

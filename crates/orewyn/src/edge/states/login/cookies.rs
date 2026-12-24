@@ -8,14 +8,18 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
-/// One request and one answer for each name; a cookie that the client does
-/// not have is left out.
+/// One request and one answer for each name that `found` does not have yet;
+/// a cookie that the client does not have is left out.
 pub(super) async fn ask(
     io: &mut Io<marker::Login>,
     ctx: &EdgeContext,
-) -> Result<Vec<(String, Vec<u8>)>, EdgeError> {
-    let mut found = Vec::new();
-    for name in ctx.link.wanted_cookies().iter() {
+    names: &[String],
+    found: &mut Vec<(String, Vec<u8>)>,
+) -> Result<(), EdgeError> {
+    for name in names {
+        if found.iter().any(|(asked, _)| asked == name) {
+            continue;
+        }
         let Ok(key) = Identifier::new(name) else {
             continue;
         };
@@ -31,5 +35,5 @@ pub(super) async fn ask(
             _ => return Err(EdgeError::Unexpected("not the cookie that was asked for")),
         }
     }
-    Ok(found)
+    Ok(())
 }
