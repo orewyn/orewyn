@@ -4,7 +4,7 @@ use orewyn_shared::world::behaviour::{BlockView as _, Pos, Side};
 use orewyn_shared::world::game_rules::BLOCK_EXPLOSION_DROP_DECAY;
 
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::explosion::Blast;
+use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::tick::State;
 
 /// The radius of the explosion of a bed or an anchor.
@@ -82,6 +82,7 @@ impl State {
             owner: None,
             respawn_point: true,
             spares_rails: false,
+            to_blocks: ToBlocks::default(),
         };
         self.blocks.blasts.push_back((world.to_owned(), blast));
     }

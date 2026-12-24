@@ -1,0 +1,46 @@
+//! What a plugin causes through `host:blocks/write`: drops, bone meal, a tree, explosions and
+//! lightning, with the events of vanilla's causes
+//! (`cargo xtask plugins` builds the plugins; `cargo xtask extract-data` makes the data).
+
+use orewyn::tools::harness::prelude::*;
+
+use super::common::package;
+
+#[test]
+fn a_plugin_causes_what_vanilla_causes() {
+    Scenario::new()
+        .plugin(package("orewyn_test_flat"))
+        .plugin(package("orewyn_test_causes"))
+        .generator("test:flat")
+        .physics()
+        .player("alice")
+        .operator("alice", 2)
+        .steps(50)
+        .at(5, "alice", Action::Command("setup".into()))
+        .at(10, "alice", Action::Command("cause".into()))
+        .at(30, "alice", Action::Command("look".into()))
+        .assert(|view| {
+            // What one step tells is in the order of the texts.
+            assert_eq!(
+                view.messages("alice"),
+                [
+                    // The explosion of power 17.
+                    "a power is 0.01 to 16",
+                    // The lightning bolt and the item of the dirt.
+                    "bolt true, item true",
+                    // The events of the tree, the bone meal and the explosion.
+                    "grow true, explode true",
+                    // Bone meal.
+                    "grown wheat",
+                    // The broken dirt and the exploded planks.
+                    "minecraft:air",
+                    "minecraft:air",
+                    // No tree grows from glass.
+                    "minecraft:glass",
+                    "minecraft:oak_log[axis=y]",
+                    // The explosion that takes no blocks.
+                    "minecraft:oak_planks",
+                ]
+            );
+        });
+}

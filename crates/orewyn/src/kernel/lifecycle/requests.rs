@@ -33,11 +33,8 @@ impl State {
                     }
                 }
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
-                Op::SetBlocks(world, blocks, updates) => {
-                    self.write_blocks(&world, &blocks, updates);
-                }
-                Op::SetBlockEntities(world, entities) => {
-                    self.write_block_entities(&world, entities);
+                op @ (Op::SetBlocks(..) | Op::SetBlockEntities(..) | Op::Cause(..)) => {
+                    self.blocks_asked(op);
                 }
                 Op::Data(write) => self.write_data(write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),

@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, lecterns, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: item frames. A powered TNT is
 primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
@@ -201,6 +201,17 @@ the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
 
 Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
 sound of a custom head on a note block, and the game events that sculk sensors hear.
+
+## Lecterns
+
+A lectern keeps one book and the page at which it lies open in its block entity (`Book` and `Page`,
+as vanilla). Turning to another page powers it for 2 ticks, and it powers the block below it
+strongly. A comparator reads 1 on the first page to 15 on the last, or 15 for a book of one page.
+Its screen is a menu with the book alone: the kernel refuses every click on a slot, the edge sends
+only the book, and the buttons turn pages or take the book. A lectern is not a container, so
+hoppers and droppers leave the book. The case is
+`crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json`; only the running world's test runs
+it, because the engine's own test host has no block entities.
 
 ## Daylight detectors
 

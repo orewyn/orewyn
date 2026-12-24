@@ -22,7 +22,16 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &[("set", true), ("set-block-entities", true), ("wake", false)],
+    functions: &[
+        ("set", true),
+        ("set-block-entities", true),
+        ("wake", false),
+        ("explode", true),
+        ("strike-lightning", true),
+        ("break-naturally", true),
+        ("bone-meal", true),
+        ("grow-tree", true),
+    ],
 };
 
 /// The contract `host:blocks/write`.
@@ -45,6 +54,48 @@ pub trait BlocksWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn wake(&self) -> Result<(), ContractError>;
+    /// `explode`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn explode(
+        &self,
+        target: Handle,
+        at: String,
+        power: u32,
+        fire: bool,
+        breaks: bool,
+    ) -> Result<(), ContractError>;
+    /// `strike-lightning`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn strike_lightning(
+        &self,
+        target: Handle,
+        at: String,
+        harmless: bool,
+    ) -> Result<(), ContractError>;
+    /// `break-naturally`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn break_naturally(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError>;
+    /// `bone-meal`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn bone_meal(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError>;
+    /// `grow-tree`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn grow_tree(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -68,6 +119,48 @@ impl BlocksWrite for Guard {
     }
     fn wake(&self) -> Result<(), ContractError> {
         self.inner.wake()
+    }
+    fn explode(
+        &self,
+        target: Handle,
+        at: String,
+        power: u32,
+        fire: bool,
+        breaks: bool,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.explode(target, at, power, fire, breaks)
+    }
+    fn strike_lightning(
+        &self,
+        target: Handle,
+        at: String,
+        harmless: bool,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.strike_lightning(target, at, harmless)
+    }
+    fn break_naturally(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.break_naturally(target, x, y, z)
+    }
+    fn bone_meal(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.bone_meal(target, x, y, z)
+    }
+    fn grow_tree(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.grow_tree(target, x, y, z)
     }
 }
 
@@ -97,6 +190,55 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.wake().map(Value::from)
             }
+            "explode" => {
+                let mut a = Args::new("explode", args);
+                let target = a.handle()?;
+                let at = a.string()?;
+                let power = a.u32()?;
+                let fire = a.boolean()?;
+                let breaks = a.boolean()?;
+                a.done()?;
+                self.0
+                    .explode(target, at, power, fire, breaks)
+                    .map(Value::from)
+            }
+            "strike-lightning" => {
+                let mut a = Args::new("strike-lightning", args);
+                let target = a.handle()?;
+                let at = a.string()?;
+                let harmless = a.boolean()?;
+                a.done()?;
+                self.0
+                    .strike_lightning(target, at, harmless)
+                    .map(Value::from)
+            }
+            "break-naturally" => {
+                let mut a = Args::new("break-naturally", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                a.done()?;
+                self.0.break_naturally(target, x, y, z).map(Value::from)
+            }
+            "bone-meal" => {
+                let mut a = Args::new("bone-meal", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                a.done()?;
+                self.0.bone_meal(target, x, y, z).map(Value::from)
+            }
+            "grow-tree" => {
+                let mut a = Args::new("grow-tree", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                a.done()?;
+                self.0.grow_tree(target, x, y, z).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -124,6 +266,69 @@ impl BlocksWrite for Proxy {
     }
     fn wake(&self) -> Result<(), ContractError> {
         from_value(self.0.call("wake", vec![])?)
+    }
+    fn explode(
+        &self,
+        target: Handle,
+        at: String,
+        power: u32,
+        fire: bool,
+        breaks: bool,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "explode",
+            vec![
+                Value::from(target),
+                Value::from(at),
+                Value::from(power),
+                Value::from(fire),
+                Value::from(breaks),
+            ],
+        )?)
+    }
+    fn strike_lightning(
+        &self,
+        target: Handle,
+        at: String,
+        harmless: bool,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "strike-lightning",
+            vec![Value::from(target), Value::from(at), Value::from(harmless)],
+        )?)
+    }
+    fn break_naturally(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "break-naturally",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+            ],
+        )?)
+    }
+    fn bone_meal(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "bone-meal",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+            ],
+        )?)
+    }
+    fn grow_tree(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "grow-tree",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+            ],
+        )?)
     }
 }
 
