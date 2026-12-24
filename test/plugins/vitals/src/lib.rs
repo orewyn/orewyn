@@ -1,0 +1,102 @@
+//! The test plugin of `host:players/state` and `host:players/change`: each
+//! command changes the sender's body, and `/report` says what a plugin reads.
+#![no_std]
+
+use orewyn::prelude::*;
+
+#[orewyn::plugin(id = "test:vitals")]
+#[derive(Default)]
+struct Body;
+
+fn report(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
+    let v = ctx.vitals(player)?;
+    let effects: Vec<String> = ctx
+        .effects(player)?
+        .iter()
+        .map(|e| format!("{} {}", e.name, e.amplifier))
+        .collect();
+    Ok(format!(
+        "health {}/{} food {} saturation {} level {} progress {} total {} effects [{}] speed {}",
+        v.health,
+        v.max_health,
+        v.food,
+        v.saturation,
+        v.level,
+        v.progress,
+        v.total_experience,
+        effects.join(","),
+        ctx.attribute(player, "movement_speed")?,
+    ))
+}
+
+fn hurt(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.set_food(player, 6)?;
+    ctx.set_saturation(player, 0.0)?;
+    ctx.set_health(player, 5.0)
+}
+
+fn mend(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.set_health(player, 100.0)?;
+    ctx.set_food(player, 20)?;
+    ctx.set_saturation(player, 7.0)
+}
+
+fn levels(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.set_level(player, 5)?;
+    ctx.set_progress(player, 0.5)?;
+    ctx.give_experience(player, 2)
+}
+
+fn boost(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.add_effect(player, "speed", 1, 600, false)?;
+    ctx.add_effect(player, "minecraft:night_vision", 0, -1, false)?;
+    ctx.set_attribute(player, "movement_speed", 0.25)?;
+    ctx.set_attribute(player, "minecraft:max_health", 30.0)
+}
+
+fn calm(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.remove_effect(player, "speed")?;
+    ctx.clear_effects(player)?;
+    ctx.reset_attribute(player, "movement_speed")?;
+    ctx.reset_attribute(player, "max_health")
+}
+
+/// What the host says to calls that it refuses.
+fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
+    let said = [
+        ctx.set_health(player, -1.0),
+        ctx.set_food(player, 21),
+        ctx.set_progress(player, 1.0),
+        ctx.add_effect(player, "flying", 0, 20, true),
+        ctx.add_effect(player, "speed", 0, 0, true),
+        ctx.set_attribute(player, "attack_damage", 5.0),
+        ctx.set_attribute(player, "gravity", 2.0),
+        ctx.set_velocity(player, [0.0, 4.0, 0.0]),
+    ];
+    let said: Vec<String> = said
+        .into_iter()
+        .map(|r| r.map_or_else(|e| e.to_string(), |()| "ok".to_string()))
+        .collect();
+    said.join("; ")
+}
+
+#[orewyn::handlers(id = "test:vitals")]
+impl Body {
+    #[orewyn::command("body <what:word>")]
+    fn body(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<String, Error> {
+        let player = cmd.sender;
+        match what {
+            "report" => return report(ctx, player),
+            "refused" => return Ok(refused(ctx, player)),
+            "hurt" => hurt(ctx, player)?,
+            "mend" => mend(ctx, player)?,
+            "levels" => levels(ctx, player)?,
+            "boost" => boost(ctx, player)?,
+            "calm" => calm(ctx, player)?,
+            "launch" => ctx.set_velocity(player, [0.5, 1.5, 0.0])?,
+            "kill" => ctx.set_health(player, 0.0)?,
+            _ => return Ok("unknown".to_string()),
+        }
+        Ok(format!("done {what}"))
+    }
+}

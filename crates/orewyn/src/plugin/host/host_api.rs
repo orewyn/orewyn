@@ -3,7 +3,6 @@
 //! each call knows which copy made it.
 
 use crate::kernel::{Sender, Worlds};
-use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::{host_data, host_storage};
 
@@ -80,10 +79,11 @@ pub fn call(
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
         }
-        ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
-            .message(&by, *p, Text::plain(text.clone()))
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        (
+            "host:players/message" | "host:players/state" | "host:players/change",
+            f,
+            [Value::Handle(p), rest @ ..],
+        ) => crate::plugin::host::host_players::call(worlds, &by, contract, f, *p, rest),
         ("host:bus/send", f, args) => crate::plugin::host::host_queued::bus(worlds, &by, f, args),
         ("host:schedule/timers", f, args) => {
             crate::plugin::host::host_queued::timers(worlds, &by, f, args)

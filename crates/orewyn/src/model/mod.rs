@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+mod body;
 mod chunk_bytes;
 mod client;
 mod client_info;
@@ -66,6 +67,7 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
+pub use body::{BodyChange, MAX_VELOCITY, SETTABLE, Settable, Vitals};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};

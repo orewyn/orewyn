@@ -96,6 +96,12 @@ impl Living {
         narrow(value.clamp(1.0, 1024.0))
     }
 
+    /// Sets the maximum without effects and clamps what depends on it.
+    pub fn set_base_max_health(&mut self, max: f32) {
+        self.base_max_health = max;
+        self.clamp_to_maxima();
+    }
+
     /// Sets absorption, clamped to what the effects allow.
     pub fn set_absorption(&mut self, amount: f32) {
         let max = self.effects.modify(Attribute::MaxAbsorption, 0.0);

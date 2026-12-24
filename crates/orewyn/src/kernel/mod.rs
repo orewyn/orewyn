@@ -12,6 +12,7 @@ mod actions;
 mod advancements;
 mod after_moves;
 pub mod blocks;
+mod body;
 mod border;
 mod chat;
 mod chunks;
