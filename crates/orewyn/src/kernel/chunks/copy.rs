@@ -26,6 +26,7 @@ impl WorldChunks {
         self.behind.clear();
         self.leaving.clear();
         self.ready.clear();
+        self.generated.clear();
         self.light_changes.clear();
         self.relight.clear();
         self.held = super::held::Held::default();
