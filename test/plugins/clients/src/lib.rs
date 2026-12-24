@@ -256,9 +256,9 @@ impl Bossbar {
 
 orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send, Sounds,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
-    Traveller, Pacifist, Sturdy, Links
+    Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop,
+    Send, Traveller, Pacifist, Sturdy, Links
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

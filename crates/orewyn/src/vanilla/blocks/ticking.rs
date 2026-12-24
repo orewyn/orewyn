@@ -1,7 +1,7 @@
 //! What the block hooks take from the growth rules.
 
 use orewyn_shared::world::behaviour::{BONE_MEAL, BlockView, Effect, Held, ItemUse, Pos, Used};
-use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::VanillaBlocks;
 use super::families::fluid;
@@ -60,6 +60,23 @@ impl VanillaBlocks {
         Used::Done {
             reaction,
             held: Held::UseOne,
+        }
+    }
+
+    /// Whether the state is redstone ore that a touch lit, which a random tick puts out.
+    pub(super) fn lit_ore(&self, state: u32) -> bool {
+        let states = &self.data.states;
+        self.known(state)
+            && states.is_class(state, "RedStoneOreBlock")
+            && states.get(state, "lit") == Some("true")
+    }
+
+    /// The random tick of lit redstone ore at `pos`.
+    pub(super) fn put_out(&self, view: &dyn BlockView, pos: Pos, state: u32) -> Reaction {
+        let dark = self.world(view).with(state, "lit", "false");
+        Reaction {
+            blocks: vec![(pos, dark)],
+            ..Reaction::default()
         }
     }
 

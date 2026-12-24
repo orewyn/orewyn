@@ -68,6 +68,7 @@ pub(crate) enum Kind {
     /// A dispenser or a dropper.
     Dispenser,
     Crafter,
+    RedstoneOre,
 }
 
 impl Kind {
@@ -84,6 +85,7 @@ impl Kind {
                 | Self::Bell
                 | Self::CopperBulb
                 | Self::Hopper
+                | Self::RedstoneOre
                 | Self::Lamp
                 | Self::Door { .. }
                 | Self::Trapdoor { .. }

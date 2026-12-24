@@ -194,6 +194,13 @@ Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
 
+## `host:recipes/edit`
+
+Version 0.1.0; implemented by the host.
+
+- `add(recipe: String, json: String) -> ()`
+- `remove(recipe: String) -> ()`
+
 ## `host:registry/read`
 
 Version 0.1.0; implemented by the host.

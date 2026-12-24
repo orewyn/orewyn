@@ -34,7 +34,10 @@ impl Ai {
             self.herd = Some((ev.host.clone(), herd));
         }
         self.tick += 1;
-        let done = self.herd.as_mut().map_or(0, |(_, herd)| herd.tick(self.tick));
+        let done = self
+            .herd
+            .as_mut()
+            .map_or(0, |(_, herd)| herd.tick(self.tick));
         #[cfg(target_arch = "wasm32")]
         let pages = core::arch::wasm32::memory_size(0);
         #[cfg(not(target_arch = "wasm32"))]
