@@ -71,6 +71,10 @@ pub struct ItemKind {
     pub tool: Option<Tool>,
     /// How long it burns in a furnace, in ticks; 0 for no fuel.
     pub fuel: u32,
+    /// The chance in percent that a composter gains a layer from it; 0 for an item that does
+    /// not compost.
+    #[serde(default)]
+    pub compost: u8,
     /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
     #[serde(default)]
     pub dye: Option<u8>,
@@ -95,6 +99,7 @@ impl ItemKind {
             glider: false,
             tool: None,
             fuel: 0,
+            compost: 0,
             dye: None,
             food: None,
             remainder: None,

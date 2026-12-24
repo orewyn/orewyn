@@ -14,9 +14,13 @@ impl State {
     pub(super) fn held_facts(&mut self, player: EntityId, hotbar: u8) -> ItemFacts {
         let format = self.inventories.data.format.clone();
         let held = self.inventory(player).hotbar(hotbar);
-        match (format, held) {
-            (Some(format), Some(held)) => format.facts(&held.components),
-            _ => ItemFacts::default(),
+        let Some(held) = held else {
+            return ItemFacts::default();
+        };
+        let facts = format.map(|format| format.facts(&held.components));
+        ItemFacts {
+            compost: held.kind.compost,
+            ..facts.unwrap_or_default()
         }
     }
 
