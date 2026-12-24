@@ -72,6 +72,7 @@ impl State {
             .is_some_and(|b| b.stance.sprinting);
         let held = self.item_in(attacker, EquipmentSlot::MainHand);
         let weapon = held.as_deref().and_then(combat::weapon);
+        let enchantments = self.enchantments_in(attacker, EquipmentSlot::MainHand);
         let in_water = self.in_water(attacker);
         let fighter = self.fighter(attacker);
         let living = fighter.living.clone();
@@ -84,8 +85,7 @@ impl State {
             base_damage: 1.0,
             base_knockback: 0.0,
             weapon: weapon.as_ref(),
-            // ponytail: enchantments live in opaque item components; read them with #578.
-            enchantments: &[],
+            enchantments: &enchantments,
             ticks_since_reset: since.map_or(u32::MAX, |t| u32::try_from(t).unwrap_or(u32::MAX)),
             sprinting,
             on_ground,

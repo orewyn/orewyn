@@ -1,10 +1,12 @@
 //! The enchantment values that combat reads, from the data.
 
+mod parse;
+
 use std::path::Path;
 
-use serde_json::Value;
+use super::data::{DataError, read_json};
+use parse::parse;
 
-use super::data::{DataError, content, read_json};
 use super::source::{DamageTag, DamageType};
 
 /// An enchantment that changes a combat number.
@@ -32,6 +34,10 @@ pub enum Enchant {
     SweepingEdge,
     /// Breach.
     Breach,
+    /// Fire aspect.
+    FireAspect,
+    /// Thorns.
+    Thorns,
 }
 
 /// One enchantment on an item.
@@ -41,6 +47,17 @@ pub struct Enchantment {
     pub kind: Enchant,
     /// The level, from 1.
     pub level: u8,
+}
+
+impl Enchantment {
+    /// The one with the ID `id`, such as `minecraft:sharpness`, if a fight reads it.
+    #[must_use]
+    pub fn named(id: &str, level: i32) -> Option<Self> {
+        let name = id.strip_prefix("minecraft:")?;
+        let (kind, _) = FILES.iter().find(|(_, file)| *file == name)?;
+        let level = u8::try_from(level.clamp(0, 255)).ok().filter(|l| *l > 0)?;
+        Some(Self { kind: *kind, level })
+    }
 }
 
 /// `base + per_level * (level - 1)`.
@@ -56,7 +73,7 @@ impl Linear {
     }
 }
 
-const COUNT: usize = 11;
+const COUNT: usize = 13;
 
 const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -70,6 +87,8 @@ const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Knockback, "knockback"),
     (Enchant::SweepingEdge, "sweeping_edge"),
     (Enchant::Breach, "breach"),
+    (Enchant::FireAspect, "fire_aspect"),
+    (Enchant::Thorns, "thorns"),
 ];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -82,6 +101,11 @@ struct Entry {
     armor_effectiveness: Linear,
     sweep_numerator: Linear,
     sweep_denominator: Linear,
+    /// The seconds that a direct hit sets the victim alight for.
+    ignite: Linear,
+    /// The chance that a hit on the wearer is returned, and the damage it then does.
+    thorns_chance: Linear,
+    thorns_damage: (f32, f32),
 }
 
 /// The values of every [`Enchant`].
@@ -155,6 +179,26 @@ impl EnchantmentValues {
         }
     }
 
+    /// How long one enchantment sets the victim of a direct hit alight, in seconds.
+    #[must_use]
+    pub fn ignite_seconds(&self, on: Enchantment) -> f32 {
+        let value = self.entry(on.kind).ignite;
+        if value == Linear::default() {
+            0.0
+        } else {
+            value.at(on.level)
+        }
+    }
+
+    /// The chance that one worn enchantment hurts the attacker back, with the least and
+    /// the most damage it then does.
+    #[must_use]
+    pub fn thorns(&self, on: Enchantment) -> Option<(f32, (f32, f32))> {
+        let entry = self.entry(on.kind);
+        (entry.thorns_chance != Linear::default())
+            .then(|| (entry.thorns_chance.at(on.level), entry.thorns_damage))
+    }
+
     /// The sweeping damage ratio one enchantment adds.
     #[must_use]
     pub fn sweep_ratio(&self, on: Enchantment) -> f32 {
@@ -166,57 +210,4 @@ impl EnchantmentValues {
             0.0
         }
     }
-}
-
-fn parse(path: &Path, effects: &Value) -> Result<Entry, DataError> {
-    let mut entry = Entry::default();
-    let first = |key: &str| &effects[key][0];
-    let protection = first("minecraft:damage_protection");
-    if !protection.is_null() {
-        entry.protection = linear(path, &protection["effect"]["value"])?;
-        let tags = protection["requirements"]["predicate"]["tags"].as_array();
-        for required in tags.into_iter().flatten() {
-            if required["expected"] == Value::Bool(true) {
-                let id = required["id"].as_str().unwrap_or_default();
-                let name = id.strip_prefix("#minecraft:").unwrap_or(id);
-                let tag = DamageTag::ALL.iter().find(|(_, file)| *file == name);
-                entry.only = Some(tag.ok_or_else(|| content(path, format!("tag {id}")))?.0);
-            }
-        }
-    }
-    for (key, slot) in [
-        ("minecraft:damage", &mut entry.damage),
-        ("minecraft:knockback", &mut entry.knockback),
-        (
-            "minecraft:armor_effectiveness",
-            &mut entry.armor_effectiveness,
-        ),
-    ] {
-        if !first(key).is_null() {
-            *slot = linear(path, &first(key)["effect"]["value"])?;
-        }
-    }
-    let attribute = first("minecraft:attributes");
-    if attribute["attribute"] == "minecraft:sweeping_damage_ratio" {
-        entry.sweep_numerator = linear(path, &attribute["amount"]["numerator"])?;
-        entry.sweep_denominator = linear(path, &attribute["amount"]["denominator"])?;
-    }
-    Ok(entry)
-}
-
-fn linear(path: &Path, value: &Value) -> Result<Linear, DataError> {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "vanilla reads them as floats"
-    )]
-    let number = |key: &str| {
-        value[key]
-            .as_f64()
-            .map(|v| v as f32)
-            .ok_or_else(|| content(path, format!("no linear {key}")))
-    };
-    Ok(Linear {
-        base: number("base")?,
-        per_level: number("per_level_above_first")?,
-    })
 }
