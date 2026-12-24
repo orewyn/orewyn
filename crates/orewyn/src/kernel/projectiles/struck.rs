@@ -22,6 +22,26 @@ impl Struck {
         });
         Self { block, point }
     }
+
+    /// The block before the face that a way at `velocity` met.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a block coordinate; saturates"
+    )]
+    pub(super) fn before(&self, velocity: [f64; 3]) -> [i32; 3] {
+        let mut face =
+            [0, 1, 2].map(|a| (self.point[a] - velocity[a].signum() * 1.0e-7).floor() as i32);
+        // ponytail: a face inside its block, as the top of a campfire, is taken to be the
+        // one that the thing flew at most; upgrade path: the clip tells the face.
+        if face == self.block {
+            let axis = (0..3).max_by(|&a, &b| velocity[a].abs().total_cmp(&velocity[b].abs()));
+            let axis = axis.unwrap_or(1);
+            if let Some(v) = face.get_mut(axis) {
+                *v -= if velocity[axis] > 0.0 { 1 } else { -1 };
+            }
+        }
+        face
+    }
 }
 
 /// What a flight met. The flight's position is where that left it.

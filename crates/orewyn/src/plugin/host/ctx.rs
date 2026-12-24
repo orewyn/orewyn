@@ -11,6 +11,8 @@ pub struct Caller {
     pub world: Option<String>,
     /// The region key of the copy; 0 below region scope.
     pub region: u64,
+    /// Whether the manifest asks to let dialog buttons run commands.
+    pub dialog_commands: bool,
     /// The row size of each component that the plugin's manifest defines.
     pub components: std::collections::BTreeMap<String, usize>,
 }

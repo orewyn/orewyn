@@ -1,5 +1,5 @@
-//! What is in the air: thrown snowballs, eggs, ender pearls, potions and wind charges, firework
-//! rockets, the arrows of bows and crossbows, and tridents
+//! What is in the air: thrown snowballs, eggs, ender pearls, potions, bottles o' enchanting and
+//! wind charges, firework rockets, the arrows of bows and crossbows, and tridents
 //! ([ADR i0642](../../../../docs/adr/i0642-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
@@ -9,6 +9,7 @@
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
 
 mod arrow;
+mod bottle;
 mod bow;
 mod channeling;
 mod climb;
@@ -32,91 +33,20 @@ mod step;
 mod strike;
 mod struck;
 mod stuck;
+mod thrown;
 mod trident;
 mod wind;
 
 pub use flight::Flight;
 pub(crate) use step::Blocks;
 pub use struck::{Hit, Struck};
+pub(crate) use thrown::Thrown;
 
 use std::collections::BTreeMap;
 
 use crate::kernel::combat::Potion;
 use crate::kernel::store::EntityId;
 use crate::model::item::ItemStack;
-
-/// What a thrown thing is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Thrown {
-    Snowball,
-    Egg,
-    EnderPearl,
-    Arrow,
-    Trident,
-    WindCharge,
-    Rocket,
-    SplashPotion,
-    LingeringPotion,
-}
-
-impl Thrown {
-    /// The thing that a player throws with an item.
-    fn of_item(item: &str) -> Option<Self> {
-        match item {
-            "minecraft:snowball" => Some(Self::Snowball),
-            "minecraft:egg" => Some(Self::Egg),
-            "minecraft:ender_pearl" => Some(Self::EnderPearl),
-            "minecraft:wind_charge" => Some(Self::WindCharge),
-            "minecraft:splash_potion" => Some(Self::SplashPotion),
-            "minecraft:lingering_potion" => Some(Self::LingeringPotion),
-            _ => None,
-        }
-    }
-
-    /// Its entity type, without `minecraft:`.
-    const fn entity(self) -> &'static str {
-        match self {
-            Self::Snowball => "snowball",
-            Self::Egg => "egg",
-            Self::EnderPearl => "ender_pearl",
-            Self::Arrow => "arrow",
-            Self::Trident => "trident",
-            Self::WindCharge => "wind_charge",
-            Self::Rocket => "firework_rocket",
-            Self::SplashPotion => "splash_potion",
-            Self::LingeringPotion => "lingering_potion",
-        }
-    }
-
-    /// Ticks before the same player can throw one again: the item's `use_cooldown`.
-    const fn cooldown(self) -> u64 {
-        match self {
-            Self::EnderPearl => 20,
-            Self::WindCharge => 10,
-            Self::Snowball
-            | Self::Egg
-            | Self::Arrow
-            | Self::Trident
-            | Self::Rocket
-            | Self::SplashPotion
-            | Self::LingeringPotion => 0,
-        }
-    }
-
-    const fn throw_sound(self) -> &'static str {
-        match self {
-            Self::Snowball => "entity.snowball.throw",
-            Self::Egg => "entity.egg.throw",
-            Self::EnderPearl => "entity.ender_pearl.throw",
-            Self::Arrow => "entity.arrow.shoot",
-            Self::Trident => "item.trident.throw",
-            Self::WindCharge => "entity.wind_charge.throw",
-            Self::Rocket => "item.crossbow.shoot",
-            Self::SplashPotion => "entity.splash_potion.throw",
-            Self::LingeringPotion => "entity.lingering_potion.throw",
-        }
-    }
-}
 
 /// The part of an entity that flies.
 #[derive(Debug, Clone)]

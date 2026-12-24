@@ -104,6 +104,7 @@ fn flights_match_vanilla_tick_for_tick() {
                 Some("arrow") => Flight::arrow(position, velocity),
                 Some("trident") => Flight::trident(position, velocity),
                 Some("splash_potion" | "lingering_potion") => Flight::potion(position, velocity),
+                Some("experience_bottle") => Flight::bottle(position, velocity),
                 _ => Flight::thrown(position, velocity),
             };
             let ticks = flight.as_array().expect("ticks");
