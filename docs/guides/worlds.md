@@ -336,7 +336,7 @@ spawn   = [0.5, 64.0, 0.5]
 - A file that does not exist is an empty world. The first save creates it.
 - A Polar file has no seed and no spawn point. Set `spawn`, or name a generator that finds one.
 - A chunk that the file does not hold comes from the `generator`, as with Anvil.
-- Files of Polar versions 1 to 8 are read. Data written by an older Minecraft, back to 1.18, is upgraded as it is read.
+- Files of Polar versions 1 to 8 are read. Data written by an older Minecraft, back to 1.18, is upgraded as it is read. Files of Polar 1.0.x, from May 2023, numbered their version another way and are refused as version 256, as Polar itself now refuses them.
 - The dimension type must have the same height as the file.
 - Entities and scheduled ticks have no place in the format. User data of the world and of each chunk is kept.
 - A Polar file can be a template.
@@ -370,7 +370,7 @@ path    = "worlds/world"
 orewyn convert --from vanilla:anvil world --to vanilla:anvil world-copy
 ```
 
-`--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, run it again: chunks that the target has already are skipped.
+`--from` and `--to` each take a storage ID and the `path` of the world. `--dimension` picks the dimension type (default `minecraft:overworld`), and `--config` names the config file that says where the extracted data is. The command reports the chunks that it wrote and anything the target format cannot hold. If it stops, also because it was killed, run it again: chunks that the target has already are skipped. To or from Linear, the result then holds the same files and chunks as a run that never stopped.
 
 To and from Polar:
 

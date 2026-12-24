@@ -155,6 +155,11 @@ impl LiveBlocks for RedstoneLive {
             .indirect_shape_updates(&mut self.host(level), block_pos(pos), state);
     }
 
+    fn lightning(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine
+            .strike_rod(&mut self.host(level), block_pos(pos));
+    }
+
     fn tick(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine.tick(&mut self.host(level), block_pos(pos));
     }
@@ -193,6 +198,10 @@ impl LiveBlocks for RedstoneLive {
                 .block_event(&mut self.host(level), block_pos(pos), block, id, param);
         let sent = self.sent_block(level.state(pos)?, block)?;
         played.then_some(sent)
+    }
+
+    fn piston_reach(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8) -> Option<Pos> {
+        self.engine.piston_reach(&self.host(level), pos, id)
     }
 
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos) {

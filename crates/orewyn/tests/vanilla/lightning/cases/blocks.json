@@ -1,0 +1,390 @@
+[
+ {
+  "name": "a bolt lights fire where it stands",
+  "difficulty": "normal",
+  "strike": [
+   800,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     799,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     799,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     799,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     800,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     800,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     800,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     801,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     801,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     801,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    800,
+    -50,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2
+  ],
+  "fire": true
+ },
+ {
+  "name": "no fire on easy",
+  "difficulty": "easy",
+  "strike": [
+   840,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     839,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     839,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     839,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     840,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     840,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     840,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     841,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     841,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     841,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    840,
+    -50,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2
+  ],
+  "fire": true
+ },
+ {
+  "name": "a rod gives power for a moment",
+  "difficulty": "normal",
+  "strike": [
+   880,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     880,
+     -52,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     880,
+     -51,
+     0
+    ],
+    "state": "minecraft:lightning_rod"
+   },
+   {
+    "at": [
+     881,
+     -52,
+     0
+    ],
+    "state": "minecraft:redstone_lamp"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    880,
+    -51,
+    0
+   ],
+   [
+    881,
+    -52,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2,
+   6,
+   20
+  ]
+ },
+ {
+  "name": "a rod on a wall gives power",
+  "difficulty": "normal",
+  "strike": [
+   920,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     921,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     920,
+     -51,
+     0
+    ],
+    "state": "minecraft:lightning_rod[facing=west]"
+   },
+   {
+    "at": [
+     922,
+     -51,
+     0
+    ],
+    "state": "minecraft:redstone_lamp"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    920,
+    -51,
+    0
+   ],
+   [
+    922,
+    -51,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2,
+   20
+  ]
+ },
+ {
+  "name": "oxidized copper is cleaned",
+  "difficulty": "normal",
+  "strike": [
+   960,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     960,
+     -51,
+     0
+    ],
+    "state": "minecraft:oxidized_copper"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    960,
+    -51,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2,
+   20
+  ]
+ },
+ {
+  "name": "waxed copper keeps its age",
+  "difficulty": "normal",
+  "strike": [
+   1000,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     1000,
+     -51,
+     0
+    ],
+    "state": "minecraft:waxed_oxidized_copper"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    1000,
+    -51,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2,
+   20
+  ]
+ },
+ {
+  "name": "a weathered rod is cleaned and powered",
+  "difficulty": "normal",
+  "strike": [
+   1040,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     1040,
+     -51,
+     0
+    ],
+    "state": "minecraft:weathered_lightning_rod"
+   }
+  ],
+  "entities": [],
+  "watch": [
+   [
+    1040,
+    -51,
+    0
+   ]
+  ],
+  "watch_ticks": [
+   2,
+   20
+  ]
+ }
+]

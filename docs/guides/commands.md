@@ -42,6 +42,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `weather clear|rain|thunder [<time>]` | 2 | The [weather](#weather) of your world |
+| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse` |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `kick <players> [<reason>]` | 3 | Disconnects players |

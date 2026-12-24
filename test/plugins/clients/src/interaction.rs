@@ -3,7 +3,7 @@
 use orewyn::prelude::*;
 
 /// Says what the client did, with the order of the events. Cancels digs and
-/// uses of blocks past x = 50, items used looking up, and flows, spreading and explosions to x < 0.
+/// uses of blocks past x = 50, items used looking up, and changes of blocks west of x = 0.
 #[orewyn::plugin(id = "test:hands")]
 #[derive(Default)]
 pub(crate) struct Hands {
@@ -15,6 +15,15 @@ impl Hands {
         let order = if seq > self.last { "" } else { " out of order" };
         self.last = seq;
         let _ = ctx.tell(player, &format!("{what}{order}"));
+    }
+}
+
+/// Cancels a change of a block west of x = 0.
+fn west<E: Cancellable>([x, ..]: [i32; 3]) -> Decisions<E> {
+    if x < 0 {
+        Decisions::new().cancel()
+    } else {
+        Decisions::new()
     }
 }
 
@@ -30,26 +39,47 @@ impl Hands {
 
     #[orewyn::on("orewyn:block/flow")]
     fn flow(&mut self, _: &mut Ctx, ev: &BlockFlow) -> Decisions<BlockFlow> {
-        match ev.to {
-            [x, ..] if x < 0 => Decisions::new().cancel(),
-            _ => Decisions::new(),
-        }
+        west(ev.to)
     }
 
     #[orewyn::on("orewyn:block/spread")]
     fn spread(&mut self, _: &mut Ctx, ev: &BlockSpread) -> Decisions<BlockSpread> {
-        match ev.to {
-            [x, ..] if x < 0 => Decisions::new().cancel(),
-            _ => Decisions::new(),
-        }
+        west(ev.to)
     }
 
     #[orewyn::on("orewyn:block/explode")]
     fn explode(&mut self, _: &mut Ctx, ev: &BlockExplode) -> Decisions<BlockExplode> {
-        match ev.to {
-            [x, ..] if x < 0 => Decisions::new().cancel(),
-            _ => Decisions::new(),
-        }
+        west(ev.to)
+    }
+
+    #[orewyn::on("orewyn:block/burn")]
+    fn burn(&mut self, _: &mut Ctx, ev: &BlockBurn) -> Decisions<BlockBurn> {
+        west(ev.to)
+    }
+
+    #[orewyn::on("orewyn:block/ignite")]
+    fn ignite(&mut self, _: &mut Ctx, ev: &BlockIgnite) -> Decisions<BlockIgnite> {
+        west(ev.to)
+    }
+
+    #[orewyn::on("orewyn:block/fade")]
+    fn fade(&mut self, _: &mut Ctx, ev: &BlockFade) -> Decisions<BlockFade> {
+        west(ev.to)
+    }
+
+    #[orewyn::on("orewyn:block/form")]
+    fn form(&mut self, _: &mut Ctx, ev: &BlockForm) -> Decisions<BlockForm> {
+        west(ev.to)
+    }
+
+    #[orewyn::on("orewyn:block/decay")]
+    fn decay(&mut self, _: &mut Ctx, ev: &BlockDecay) -> Decisions<BlockDecay> {
+        west(ev.to)
+    }
+
+    #[orewyn::on("orewyn:block/piston")]
+    fn piston(&mut self, _: &mut Ctx, ev: &BlockPiston) -> Decisions<BlockPiston> {
+        west(ev.to)
     }
 
     #[orewyn::on("orewyn:player/dig")]

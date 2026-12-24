@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: item frames. A powered TNT is
 primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
@@ -15,7 +15,7 @@ primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics 
 Hoppers move items as vanilla's do: one item each 8 ticks, out first and then in, from the
 container above or the item entities that lie on them, and not while a signal holds them. A
 full block above keeps item entities from them, except a beehive or bee nest. They use every
-container, a jukebox among them, which plays the disc that goes in
+container, a jukebox among them, which plays the disc that goes in, whether a hopper or a player put it there
 ([ADR i0647](../adr/i0647-a-playing-jukebox-is-kept-in-the-world.md)).
 Comparators read them. The code is `kernel::inventory::transfer`
 ([ADR i0612](../adr/i0612-one-item-transfer-module.md), which lists what it leaves out).
@@ -44,6 +44,8 @@ behaviour is not built:
 | Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces | Stays |
+| Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
+| Saddle, carpets and what else only mobs wear | Thrown out: mobs take nothing yet | Thrown out |
 | Spawn egg | Its mob appears in front | Stays |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
@@ -52,7 +54,9 @@ behaviour is not built:
 | Firework rocket | Flies straight the way the dispenser faces and bursts when its time is over | Always flies |
 
 The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
-the item report of the vanilla data. Blocks are changed by the block providers
+the item report of the vanilla data. A stand keeps a slot shut that its `DisabledSlots` names. The
+recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
+Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and no effect of a tipped or spectral
 arrow yet, and a stand or a mob takes no name or data from its item. A mob that the spawn cycle
@@ -197,6 +201,15 @@ the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
 
 Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
 sound of a custom head on a note block, and the game events that sculk sensors hear.
+
+## Daylight detectors
+
+A detector gives the sky light above it less the darkening of the hour and the weather. By day
+the angle of the sun dims it towards morning and evening; a click by a player who may build
+inverts it, to 15 less that sky light. As vanilla's block entity, it reads the sky every 20
+ticks, in a dimension with sky light and in loaded chunks that a player keeps active
+([ADR i0935](../adr/i0935-the-kernel-clocks-daylight-detectors.md)). The case is in
+`crates/orewyn/tests/vanilla/daylight/`.
 
 ## Big dripleaves
 

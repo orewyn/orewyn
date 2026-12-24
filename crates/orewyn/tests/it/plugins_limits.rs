@@ -88,6 +88,16 @@ async fn a_plugin_is_disabled_after_the_trap_limit_and_the_others_continue() {
     instance.shutdown().await;
 }
 
+#[test]
+fn a_test_instance_gives_a_plugin_call_time_on_a_busy_machine() {
+    let dir = stage(&[]);
+    let deadline = |extra| plugins::config(&dir, extra).plugin_limits.hard_deadline;
+    assert_eq!(deadline(""), plugins::HARD_DEADLINE);
+    // A test about the deadline keeps the one it sets.
+    let own = "[plugin-limits]\nsoft-deadline-ms = 1\nhard-deadline-ms = 2\n";
+    assert_eq!(deadline(own), Duration::from_millis(2));
+}
+
 #[tokio::test]
 async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() {
     let dir = stage(&[(

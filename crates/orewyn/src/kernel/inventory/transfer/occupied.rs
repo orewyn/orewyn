@@ -1,23 +1,30 @@
-//! Who keeps a full block from being put somewhere, as vanilla's `isUnobstructed`.
+//! Who is in a block: keeps a full block from being put there, as vanilla's
+//! `isUnobstructed`, or takes what a dispenser puts on.
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
 use crate::kernel::tick::State;
-use crate::model::GameMode;
+use crate::model::item::ItemStack;
+use crate::model::{EquipmentSlot, GameMode, SoundCategory};
 
 /// The width and height of a player, and of an armour stand.
 const PLAYER: (f64, f64) = (0.6, 1.8);
-const STAND: (f64, f64) = (0.5, 1.975);
+pub(super) const STAND: (f64, f64) = (0.5, 1.975);
+
+/// The space of the block at `pos`.
+pub(super) fn block_box(pos: Pos) -> Aabb {
+    let min = pos.map(f64::from);
+    Aabb {
+        min,
+        max: min.map(|v| v + 1.0),
+    }
+}
 
 impl State {
     /// Whether a player who is no spectator, a mob or an armour stand is in the block at `pos`.
     pub(super) fn body_in(&self, world: &str, pos: Pos) -> bool {
-        let cell = pos.map(f64::from);
-        let block = Aabb {
-            min: cell,
-            max: cell.map(|v| v + 1.0),
-        };
+        let block = block_box(pos);
         let hits = |at: [f64; 3], (width, height): (f64, f64)| {
             Aabb::of_entity(at, width, height).intersects(&block)
         };
@@ -38,5 +45,51 @@ impl State {
             near.any(|p| p.hangs().is_none() && hits(p.position, STAND))
         });
         players || mob || stand
+    }
+
+    /// Puts one of `stack` on a player in the block at `pos` whose slot for it is free.
+    pub(super) fn dress_player(&mut self, world: &str, pos: Pos, stack: &ItemStack) -> bool {
+        let Some(slot) = stack.kind.equip.map(EquipmentSlot::from) else {
+            return false;
+        };
+        let block = block_box(pos);
+        let mut players: Vec<_> = self.players.values().copied().collect();
+        players.sort_unstable();
+        let found = players.into_iter().find_map(|p| {
+            let here = self.members.get(&p).is_some_and(|w| w == world);
+            let at = self.parts.positions.get(&p).map(|at| [at.x, at.y, at.z])?;
+            let (width, height) = PLAYER;
+            let free = |i: &crate::kernel::inventory::Inventory| i.shown(slot).is_none();
+            (here
+                && self.mode_of(p) != GameMode::Spectator
+                && !self.deaths.is_dead(p)
+                && Aabb::of_entity(at, width, height).intersects(&block)
+                && self.inventories.players.get(&p).is_none_or(free))
+            .then_some((p, at))
+        });
+        let Some((player, at)) = found else {
+            return false;
+        };
+        let inventory = self.inventory(player);
+        let index = inventory.index_of(slot);
+        inventory.own[index] = Some(ItemStack {
+            count: 1,
+            ..stack.clone()
+        });
+        self.show_window(player);
+        if let Some(sound) = &stack.kind.equip_sound {
+            self.equip_sound(world, at, sound, true);
+        }
+        true
+    }
+
+    /// Lets those near `at` hear an item being put on a player, or else on a stand.
+    pub(super) fn equip_sound(&mut self, world: &str, at: [f64; 3], name: &str, player: bool) {
+        let category = if player {
+            SoundCategory::Player
+        } else {
+            SoundCategory::Neutral
+        };
+        self.sound_near(world, at, name, category, (1.0, 1.0));
     }
 }

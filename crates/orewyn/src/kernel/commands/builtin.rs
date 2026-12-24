@@ -4,8 +4,8 @@ use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
     Run, blocks, dialog, difficulty, effect, execute, fill, forceload, gamerule, info, items,
-    lists, locate, moderation, players, pregenerate, profiler, recipes, switch, talk, transfer,
-    waypoint, weather, world, worldborder,
+    lists, locate, moderation, players, pregenerate, profiler, recipes, summon, switch, talk,
+    transfer, waypoint, weather, world, worldborder,
 };
 
 /// One built-in command.
@@ -172,6 +172,11 @@ builtins! {
         "modify <waypoint:player> color reset",
         "modify <waypoint:player> style reset",
         "modify <waypoint:player> style set <style:text>"
+    ];
+    "summon" [] 2 summon::summon, "Summons a mob or a lightning bolt", [
+        "<entity:word>",
+        "<entity:word> <pos:position>",
+        "<entity:word> <pos:position> <data:text>"
     ];
     "weather" [] 2 weather::weather, "Sets the weather", [
         "clear",

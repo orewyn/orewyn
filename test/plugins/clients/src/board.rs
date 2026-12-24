@@ -1,6 +1,7 @@
 //! `test:board`: shows each player who joins a sidebar and a team, changes
 //! both 5 ticks later and takes both away 10 ticks later.
 
+use orewyn::display::Who;
 use orewyn::prelude::*;
 use orewyn::satchel::fx::{Color, Data, Frame, Particle};
 use orewyn::satchel::geom::Vec3;
@@ -11,6 +12,8 @@ fn red(member: &str) -> Team {
     Team::new()
         .prefix(text!("[Red] ").color("red"))
         .color("red")
+        // Listed twice on purpose: the client must be told the name once.
+        .member(member)
         .member(member)
 }
 
@@ -54,6 +57,91 @@ impl Board {
             } else {
                 self.shown.push((p, at));
             }
+        }
+    }
+}
+
+/// `test:scores`: shows the first player, and nobody else, a sidebar with score texts, a
+/// team with rules and numbers under names and in the tab list; changes the
+/// numbers 5 ticks later and takes them away 10 ticks later.
+#[orewyn::plugin(id = "test:scores")]
+#[derive(Default)]
+pub struct Scores {
+    shown: Vec<(PlayerHandle, u64)>,
+    /// Only the first player sees anything.
+    taken: bool,
+}
+
+#[orewyn::handlers(id = "test:scores")]
+impl Scores {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let p = event.player;
+        if !joined(event) || core::mem::replace(&mut self.taken, true) {
+            return;
+        }
+        let lines = [
+            (Text::plain("Coins"), text!("120").color("gold")),
+            (Text::plain("Arena 1"), Text::plain("")),
+        ];
+        let team = Team::new()
+            .member("Ann")
+            .name_tags(Who::OwnTeam)
+            .collides_with(Who::OtherTeams)
+            .see_invisible();
+        if ctx.scored_sidebar(p, &Text::plain("Bank"), &lines).is_ok()
+            && ctx.team(p, "red", &team).is_ok()
+            && ctx
+                .below_name(p, &Text::plain("HP"), &[("Ann", 20), ("Bob", 7)])
+                .is_ok()
+            && ctx.list_scores(p, &[("Bob", 3)]).is_ok()
+        {
+            if let Err(e) = ctx.list_scores(p, &[("no name", 1)]) {
+                let _ = ctx.tell(p, &format!("refused: {e}"));
+            }
+            self.shown.push((p, ctx.tick()));
+        }
+    }
+
+    #[orewyn::tick]
+    fn run(&mut self, ctx: &mut Ctx) {
+        let now = ctx.tick();
+        let shown = core::mem::take(&mut self.shown);
+        for (p, at) in shown {
+            if now == at + 5 {
+                let _ = ctx.below_name(p, &Text::plain("HP"), &[("Ann", 18)]);
+            }
+            if now >= at + 10 {
+                let _ = ctx.clear_below_name(p);
+                let _ = ctx.clear_list_scores(p);
+            } else {
+                self.shown.push((p, at));
+            }
+        }
+    }
+}
+
+/// `test:team-move`: moves a member from one team to another and back, and
+/// each time drops it from the team that no longer has it.
+#[orewyn::plugin(id = "test:team-move")]
+pub struct TeamMove;
+
+#[orewyn::handlers(id = "test:team-move")]
+impl TeamMove {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        let ann = Team::new().member("Ann");
+        for (name, team) in [
+            ("a", &ann),
+            ("b", &ann),
+            ("a", &Team::new()),
+            ("a", &ann),
+            ("b", &Team::new()),
+        ] {
+            let _ = ctx.team(event.player, name, team);
         }
     }
 }

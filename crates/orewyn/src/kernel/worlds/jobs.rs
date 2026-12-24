@@ -10,6 +10,8 @@ pub enum Job {
     Search,
     /// A picture of `host:images`.
     Render,
+    /// A lookup of `host:profiles`.
+    Profile,
 }
 
 impl Job {
@@ -19,6 +21,7 @@ impl Job {
         match self {
             Self::Search => 4,
             Self::Render => 2,
+            Self::Profile => 8,
         }
     }
 
@@ -26,6 +29,7 @@ impl Job {
         match self {
             Self::Search => "structure searches",
             Self::Render => "renders",
+            Self::Profile => "profile lookups",
         }
     }
 }

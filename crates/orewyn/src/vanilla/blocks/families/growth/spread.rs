@@ -4,7 +4,7 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::{Cause, Reaction};
 
-use super::{Cx, Dice, Growth, off, set};
+use super::{Cx, Dice, Growth, off};
 use crate::vanilla::worldgen::features::flag;
 
 /// Whether light reaches the top of a block of `state` under `above`.
@@ -32,7 +32,7 @@ impl Growth for Grass {
             _ => return Reaction::default(),
         };
         if !stays(cx, cx.state, cx.pos) {
-            return set(vec![(cx.pos, cx.default_of(base))]);
+            return cx.fade(cx.default_of(base));
         }
         let mut out = Reaction::default();
         if cx.daylight(Side::Up.from(cx.pos)) < 9 {
@@ -65,7 +65,7 @@ impl Growth for Nylium {
         if lit_from(cx, cx.state, cx.at(Side::Up.from(cx.pos))) {
             return Reaction::default();
         }
-        set(vec![(cx.pos, cx.default_of("minecraft:netherrack"))])
+        cx.fade(cx.default_of("minecraft:netherrack"))
     }
 }
 

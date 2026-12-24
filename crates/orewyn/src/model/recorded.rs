@@ -68,6 +68,8 @@ pub enum Input {
     Located(Box<HostReply>),
     /// A picture of a plugin was drawn; a replay draws nothing.
     Rendered(Box<HostReply>),
+    /// A profile lookup of a plugin ended; a replay asks nobody.
+    Profiled(Box<HostReply>),
     /// An HTTP request that reached a plugin, its secret headers redacted.
     Http(Box<orewyn_shared::world::http::Request>),
     /// A call of a management client.
@@ -140,6 +142,12 @@ impl EdgeLink {
             Input::Located(reply) => {
                 if self.located(reply).is_err() {
                     tracing::warn!("a replayed structure search found the queue full");
+                }
+                Fed::Nothing
+            }
+            Input::Profiled(reply) => {
+                if self.profiled(reply).is_err() {
+                    tracing::warn!("a replayed profile found the queue full");
                 }
                 Fed::Nothing
             }

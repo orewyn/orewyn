@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::ManagedPlayer;
 use crate::model::link::{EdgeEvent, EdgeLink};
+use orewyn_shared::world::profiles::Answer;
+use uuid::Uuid;
 
 /// What the lookup of a name found.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,6 +31,22 @@ pub trait Directory: Debug + Send + Sync {
 
     /// Remembers a player who joined.
     fn seen(&self, player: ManagedPlayer);
+}
+
+/// Whose profile a plugin asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Who {
+    /// By a name that passes [`valid_name`].
+    Name(String),
+    /// By UUID.
+    Id(Uuid),
+}
+
+/// Where plugins get profiles from, online players or not.
+pub trait ProfileSource: Debug + Send + Sync {
+    /// Asks for a profile without waiting. `done` gets the answer later, never
+    /// on the caller's thread, and may block.
+    fn profile(&self, who: Who, done: Box<dyn FnOnce(Answer) + Send>);
 }
 
 /// Whether Mojang gives out such a name: 1 to 16 ASCII letters, digits or `_`.

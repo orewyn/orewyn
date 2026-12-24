@@ -54,6 +54,11 @@ pub trait SpawnView: BlockView {
     /// The highest block height of the world.
     fn max_y(&self) -> i32;
 
+    /// Whether a thunderstorm darkens the sky for monsters.
+    fn thundering(&self) -> bool {
+        false
+    }
+
     /// The structure starts that reach `chunk`, as far as they are known.
     fn structures_at(&self, _chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
         Vec::new()
@@ -171,4 +176,10 @@ pub trait Spawning: Send + Sync {
     /// The animals that appear with the newly generated, lit chunk at `chunk`. `cycle` gives
     /// the seed, the time and the border; its players, mobs and chunks are not read.
     fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob>;
+
+    /// The mobs that the structure templates of a new chunk hold, from the opaque part of
+    /// that chunk. Only a mob that one of `rules` looks like appears, as that rule's.
+    fn structure_mobs(&self, _opaque: &[u8], _rules: &[&SpawnRule]) -> Vec<NewMob> {
+        Vec::new()
+    }
 }

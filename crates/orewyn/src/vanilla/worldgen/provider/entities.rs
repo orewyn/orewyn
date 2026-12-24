@@ -1,5 +1,6 @@
 //! The entities of structures, from the generator's list to the chunk model.
 
+use crate::vanilla::worldgen::math::java;
 use orewyn_shared::world::{
     CartKind, Chunk, Compound, Frame, PlacedBody, SavedCart, SavedPlaced, Tag, hanging_middle,
     hanging_rotation,
@@ -33,12 +34,47 @@ pub(super) fn write(
             StructureEntity::ArmorStand { block, ref nbt } => {
                 placed.extend(read.and_then(|read| armor_stand(block, nbt, encode, read)));
             }
+            // Kept by `mobs`, into what the chunk model keeps unread.
+            StructureEntity::Mob { .. } => {}
         }
     }
     chunk.minecarts = (!carts.is_empty()).then_some(carts);
     if !placed.is_empty() {
         chunk.placed.get_or_insert_default().extend(placed);
     }
+}
+
+/// The data of the mobs of templates, which storage keeps in the entity list of their chunk
+/// and the spawning of the world reads.
+pub(super) fn mobs(data: &ChunkData, encode: EncodeBlockEntity) -> Vec<Vec<u8>> {
+    data.entities()
+        .iter()
+        .filter_map(|entity| match entity {
+            StructureEntity::Mob { nbt, .. } => Some(mob_data(nbt, encode)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn mob_data(nbt: &Compound, encode: EncodeBlockEntity) -> Vec<u8> {
+    // Two mobs of a template may share a block, so the exact place fixes the UUID. No hung
+    // entity or stand has the face 7.
+    let at = |i: usize| match nbt.get("Pos") {
+        Some(Tag::List(at)) => match at.get(i) {
+            Some(Tag::Double(v)) => java::d2i((v * 32.0).floor()),
+            _ => 0,
+        },
+        _ => 0,
+    };
+    let mut nbt = nbt.clone();
+    let uuid = uuid_tag(hung_uuid([at(0), at(1), at(2)], 7));
+    nbt.insert("UUID".into(), uuid);
+    encode(&nbt)
+}
+
+fn uuid_tag(uuid: [u8; 16]) -> Tag {
+    let parts = uuid.as_chunks::<4>().0.iter();
+    Tag::IntArray(parts.map(|part| i32::from_be_bytes(*part)).collect())
 }
 
 fn armor_stand(
@@ -50,9 +86,7 @@ fn armor_stand(
     let mut nbt = nbt.clone();
     // No hung entity has the face 6, so a stand in the block of a frame differs from it.
     let uuid = hung_uuid(block, 6);
-    let parts = uuid.as_chunks::<4>().0.iter();
-    let parts = parts.map(|part| i32::from_be_bytes(*part)).collect();
-    nbt.insert("UUID".into(), Tag::IntArray(parts));
+    nbt.insert("UUID".into(), uuid_tag(uuid));
     read(&encode(&nbt))
 }
 

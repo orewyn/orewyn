@@ -91,6 +91,13 @@ fn equip(components: &Value) -> Option<Equip> {
     })
 }
 
+fn equip_sound(components: &Value) -> Option<String> {
+    let sound = components.get("minecraft:equippable")?.get("equip_sound");
+    // The reports leave out the default.
+    let sound = sound.map_or(Some("item.armor.equip_generic"), Value::as_str)?;
+    Some(sound.strip_prefix("minecraft:").unwrap_or(sound).to_owned())
+}
+
 fn swappable(components: &Value) -> bool {
     components.get("minecraft:equippable").is_some_and(|e| {
         // The reports leave out the default.
@@ -194,6 +201,7 @@ pub(super) fn load(
         item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
         item.equip = equip(c);
         item.swappable = swappable(c);
+        item.equip_sound = equip_sound(c);
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);

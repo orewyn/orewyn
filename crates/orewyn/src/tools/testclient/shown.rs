@@ -2,14 +2,14 @@
 //! bars, the sidebar, teams, particles, sounds, block effects, teleports, game modes, abilities and pings.
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::clientbound::SetPlayerTeam;
-use crate::protocol::generated::types::{
-    BossEventOperation, ObjectiveChange, ServerLink, TeamChange,
-};
+use crate::protocol::generated::types::{BossEventOperation, ServerLink};
 use crate::protocol::{Either, IdOr};
 
 use crate::tools::testclient::markup::markup;
+use crate::tools::testclient::packs::PackShown;
 use crate::tools::testclient::seen::Seen;
+
+mod board;
 
 /// What one packet shows on its own, if anything.
 #[allow(
@@ -51,14 +51,14 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         ),
         Clientbound::StoreCookie(c) => Seen::Cookie(c.key.to_string(), c.payload.to_vec()),
         Clientbound::ServerLinks(l) => Seen::ServerLinks(l.links.iter().map(link).collect()),
-        Clientbound::ResourcePackPush(p) => Seen::PackPush {
+        Clientbound::ResourcePackPush(p) => Seen::Pack(PackShown::Push {
             id: p.id,
             url: p.url.as_str().to_owned(),
             hash: p.hash.as_str().to_owned(),
             required: p.required,
             prompt: p.prompt.as_ref().map(markup),
-        },
-        Clientbound::ResourcePackPop(p) => Seen::PackPop(p.id),
+        }),
+        Clientbound::ResourcePackPop(p) => Seen::Pack(PackShown::Pop(p.id)),
         Clientbound::Transfer(t) => Seen::Transfer(t.host.as_str().to_owned(), t.port.0),
         Clientbound::CustomPayload(p) => {
             Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())
@@ -70,18 +70,10 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             Seen::Weather(e.event, e.param)
         }
         Clientbound::BossEvent(b) => boss(&b.operation)?,
-        Clientbound::SetObjective(o) => match &o.change {
-            ObjectiveChange::Add { display } | ObjectiveChange::Change { display } => {
-                Seen::Sidebar(markup(&display.display_name))
-            }
-            ObjectiveChange::Remove => Seen::SidebarRemoved,
-        },
-        Clientbound::SetScore(s) => {
-            let text = s.display.as_ref().map(markup).unwrap_or_default();
-            Seen::SidebarLine(text, s.score.0)
-        }
-        Clientbound::ResetScore(_) => Seen::SidebarLineRemoved,
-        Clientbound::SetPlayerTeam(t) => team(t),
+        Clientbound::SetObjective(_)
+        | Clientbound::SetScore(_)
+        | Clientbound::ResetScore(_)
+        | Clientbound::SetPlayerTeam(_) => return board::shown(packet),
         Clientbound::LevelEvent(e) => Seen::LevelEvent(
             e.event_type,
             (e.pos.x(), e.pos.y(), e.pos.z()),
@@ -116,37 +108,6 @@ fn link(link: &ServerLink) -> (String, String) {
         Either::Right(text) => markup(text),
     };
     (label, link.url.as_str().to_owned())
-}
-
-fn team(t: &SetPlayerTeam) -> Seen {
-    let name = t.name.as_str().to_owned();
-    let names = |p: &[_]| {
-        p.iter()
-            .map(|n: &crate::protocol::BoundedString<32_767>| n.as_str().to_owned())
-            .collect()
-    };
-    match &t.change {
-        TeamChange::Add {
-            parameters,
-            players,
-        } => Seen::Team {
-            name,
-            prefix: markup(&parameters.prefix),
-            suffix: markup(&parameters.suffix),
-            color: parameters.color.as_ref().map(|c| format!("{c:?}")),
-            members: names(players),
-        },
-        TeamChange::Change { parameters } => Seen::Team {
-            name,
-            prefix: markup(&parameters.prefix),
-            suffix: markup(&parameters.suffix),
-            color: parameters.color.as_ref().map(|c| format!("{c:?}")),
-            members: Vec::new(),
-        },
-        TeamChange::Join { players } => Seen::TeamJoined(name, names(players)),
-        TeamChange::Leave { players } => Seen::TeamLeft(name, names(players)),
-        TeamChange::Remove => Seen::TeamRemoved(name),
-    }
 }
 
 fn boss(op: &BossEventOperation) -> Option<Seen> {

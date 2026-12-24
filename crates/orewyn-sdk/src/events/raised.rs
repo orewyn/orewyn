@@ -4,7 +4,11 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::advancement::{AdvancementLoad, AdvancementReward};
-use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+use super::block::{
+    BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
+    BlockPiston, BlockSpread,
+};
+use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
 use super::change::{
     PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
@@ -100,6 +104,10 @@ pub enum Raised {
     PlayerConsumeItem(PlayerConsumeItem),
     /// `orewyn:player/damage-item`.
     PlayerDamageItem(PlayerDamageItem),
+    /// `orewyn:player/break-block`.
+    PlayerBreakBlock(PlayerBreakBlock),
+    /// `orewyn:player/place-block`.
+    PlayerPlaceBlock(PlayerPlaceBlock),
     /// `orewyn:player/toggle-sneak`.
     PlayerToggleSneak(PlayerToggleSneak),
     /// `orewyn:player/toggle-sprint`.
@@ -126,6 +134,18 @@ pub enum Raised {
     BlockGrow(BlockGrow),
     /// `orewyn:block/explode`.
     BlockExplode(BlockExplode),
+    /// `orewyn:block/burn`.
+    BlockBurn(BlockBurn),
+    /// `orewyn:block/ignite`.
+    BlockIgnite(BlockIgnite),
+    /// `orewyn:block/fade`.
+    BlockFade(BlockFade),
+    /// `orewyn:block/form`.
+    BlockForm(BlockForm),
+    /// `orewyn:block/decay`.
+    BlockDecay(BlockDecay),
+    /// `orewyn:block/piston`.
+    BlockPiston(BlockPiston),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
     /// `orewyn:recipe/load`.

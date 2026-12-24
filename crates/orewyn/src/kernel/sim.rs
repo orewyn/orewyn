@@ -2,6 +2,7 @@
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
 mod explode;
+mod sky;
 
 use crate::kernel::blocks::toucher::Toucher;
 use crate::kernel::projectiles::{Blocks, Flight, Hit};
@@ -12,6 +13,9 @@ use std::sync::Arc;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView as _, Moving, Pos, TouchBox};
 use orewyn_shared::world::provider::WorldCtx;
+use orewyn_shared::world::spawning::SpawnView as _;
+use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::weather::lightning_target;
 
 use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
@@ -188,6 +192,17 @@ impl Sim {
     #[must_use]
     pub fn comparator_output(&self, pos: Pos) -> u8 {
         self.chunks.comparator_output(pos)
+    }
+
+    /// Where a strike lands that a storm aims at the column of `x` and `z`, with no mob by.
+    #[must_use]
+    pub fn lightning_target(&self, x: i32, z: i32) -> Option<Pos> {
+        let top = self.chunks.motion_surface(x, z)?;
+        let rod = self.chunks.lightning_rod([x, top, z]);
+        let min_y = self.chunks.min_y();
+        // Only mobs that see the sky draw from the source.
+        let mut unused = TickRandom::new(&[]);
+        Some(lightning_target([x, top, z], rod, &[], min_y, &mut unused))
     }
 
     /// The world as a live block sees it, to query it as one does.

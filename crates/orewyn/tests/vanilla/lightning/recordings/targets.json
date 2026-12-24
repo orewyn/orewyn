@@ -1,0 +1,46 @@
+{
+  "version": "26.4.1",
+  "command": "cargo xtask lightning-record --accept-eula",
+  "cases": [
+    {
+      "target": [
+        2000,
+        -49,
+        0
+      ],
+      "name": "a bare column is struck on top"
+    },
+    {
+      "target": [
+        2420,
+        -49,
+        5
+      ],
+      "name": "a rod draws the strike"
+    },
+    {
+      "target": [
+        2800,
+        -49,
+        0
+      ],
+      "name": "a roofed rod does not"
+    },
+    {
+      "target": [
+        3190,
+        -44,
+        0
+      ],
+      "name": "the nearest rod wins"
+    },
+    {
+      "target": [
+        3600,
+        -49,
+        0
+      ],
+      "name": "a rod too far does not"
+    }
+  ]
+}

@@ -35,6 +35,7 @@ pub fn run(args: &[String]) -> Result<()> {
             "crates/orewyn/tests/vanilla/transfer",
             "crates/orewyn/tests/vanilla/arrows",
             "crates/orewyn/tests/vanilla/dripleaf",
+            "crates/orewyn/tests/vanilla/daylight",
         ],
     )
 }
@@ -42,6 +43,15 @@ pub fn run(args: &[String]) -> Result<()> {
 /// Records falling blocks (ADR 0630).
 pub fn falling(args: &[String]) -> Result<()> {
     record(args, "BehaviourOracle", &["crates/orewyn/tests/falling"])
+}
+
+/// Records what lightning does and where it lands (ADR i0878).
+pub fn lightning(args: &[String]) -> Result<()> {
+    record(
+        args,
+        "LightningOracle",
+        &["crates/orewyn/tests/vanilla/lightning"],
+    )
 }
 
 /// Records the flights of projectiles (ADR i0642).

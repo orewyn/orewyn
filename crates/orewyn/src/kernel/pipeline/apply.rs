@@ -39,6 +39,7 @@ impl State {
             Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Damage(call) => self.apply_damage(call, res),
             Body::Item(call) => self.apply_item(&core.world, call),
+            Body::Build(call) => self.apply_build(&core.world, call, res),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_) | Body::Join(_) | Body::World(_) | Body::Console(_) => {
                 Applied::Ok(Vec::new())

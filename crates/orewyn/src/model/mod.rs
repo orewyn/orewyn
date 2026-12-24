@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+pub mod board;
 mod body;
 mod chunk_bytes;
 mod chunk_change;
@@ -90,7 +91,7 @@ pub use dialog::{
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
 };
 pub use difficulty::Difficulty;
-pub use directory::{Directory, Lookup, valid_name};
+pub use directory::{Directory, Lookup, ProfileSource, Who, valid_name};
 pub use earned::{AdvancementBook, Advancements, Announcement, Earned, PlayerAdvancements};
 pub use effect::WorldEffect;
 pub use entity::{

@@ -44,6 +44,8 @@ pub(super) struct Bodies {
     worn: BTreeMap<EntityId, Worn>,
     /// What the armour stands hold and wear.
     pub(super) stands: BTreeMap<EntityId, Worn>,
+    /// The slots that an armour stand got since the last tick.
+    pub(super) dressed: Vec<(EntityId, Equipped)>,
     /// The slots that changed in this tick.
     changed: BTreeMap<EntityId, Vec<Equipped>>,
     /// The arms that swung since the last tick: one swing for each, however many the client
@@ -57,6 +59,11 @@ pub(super) struct Bodies {
 }
 
 impl Bodies {
+    /// The slot at `index` of [`Worn`].
+    pub(super) fn slot(index: usize) -> Option<EquipmentSlot> {
+        SLOTS.get(index).copied()
+    }
+
     /// What a player wears on its head.
     pub(super) fn head(&self, id: EntityId) -> Option<&ItemStack> {
         self.worn.get(&id)?[5].as_ref()
@@ -120,6 +127,9 @@ impl State {
     pub(super) fn update_worn(&mut self, players: &[Player]) {
         let bodies = &mut self.tracking.bodies;
         bodies.changed.clear();
+        for (id, slot) in std::mem::take(&mut bodies.dressed) {
+            bodies.changed.entry(id).or_default().push(slot);
+        }
         let mut kept = BTreeMap::new();
         for p in players {
             let inventory = self.inventories.players.get(&p.entity);

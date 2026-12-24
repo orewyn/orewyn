@@ -330,6 +330,47 @@ interface events {
     breaks: bool,
   }
 
+  /// One block that a break or a place changes.
+  record block-update {
+    block: block-position,
+    /// The block state ID that it has.
+    %from: u32,
+    /// The block state ID that it gets.
+    to: u32,
+  }
+
+  /// Items of one kind that a broken block drops.
+  record block-drop {
+    /// Its ID, such as `minecraft:cobblestone`.
+    item: string,
+    count: u32,
+  }
+
+  /// A player about to break a block: the body of `orewyn:player/break-block`.
+  record break-request {
+    player: player-handle,
+    /// The block that the player dug.
+    block: block-position,
+    /// Every block that breaks: the dug one first, then the other half of a door, a bed or a
+    /// tall plant.
+    updates: list<block-update>,
+    /// The ID of the held item, if the hand is not empty.
+    tool: option<string>,
+    /// What the blocks drop, one entry for each kind of item.
+    drops: list<block-drop>,
+  }
+
+  /// A player about to place a block: the body of `orewyn:player/place-block`.
+  record place-request {
+    player: player-handle,
+    /// The block that the player clicked.
+    against: block-position,
+    /// Every block that is placed, so that a door or a bed is one event.
+    updates: list<block-update>,
+    /// The ID of the held item.
+    item: string,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `orewyn:player/move`.
@@ -450,8 +491,7 @@ interface events {
     change: player-change,
   }
 
-  /// A block that is about to change by itself: the body of `orewyn:block/flow`,
-  /// `orewyn:block/spread` and `orewyn:block/grow`.
+  /// A block that is about to change by itself: the body of the `orewyn:block/*` events.
   record block-change {
     /// The block that causes the change.
     %from: block-position,

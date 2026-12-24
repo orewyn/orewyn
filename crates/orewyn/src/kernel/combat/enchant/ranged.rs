@@ -25,6 +25,7 @@ pub(super) struct Ranged {
     charge: Option<Linear>,
     loyalty: Option<Linear>,
     riptide: bool,
+    channeling: bool,
 }
 
 /// What the enchantments of a weapon make of one shot.
@@ -50,6 +51,8 @@ pub struct Shooting {
     pub loyalty: u8,
     /// The level of Riptide, which carries the thrower along; 0 without it.
     pub riptide: u8,
+    /// A thrown trident calls lightning on what it hits in a thunderstorm.
+    pub channeling: bool,
 }
 
 impl Default for Shooting {
@@ -71,6 +74,7 @@ impl Default for Shooting {
             load_ticks: (LOAD_SECONDS * 20.0) as u64,
             loyalty: 0,
             riptide: 0,
+            channeling: false,
         }
     }
 }
@@ -111,6 +115,7 @@ impl EnchantmentValues {
             load_ticks: ticks.max(0.0) as u64,
             loyalty: sum(|r| r.loyalty).clamp(0.0, 127.0) as u8,
             riptide: riptide.map_or(0, |e| e.level),
+            channeling: any(|r| r.channeling),
         }
     }
 }
@@ -142,6 +147,7 @@ pub(super) fn parse(path: &Path, effects: &Value) -> Result<Ranged, DataError> {
         Some("minecraft:ignite") => Some(tools::number(path, &spawned["duration"])?),
         _ => None,
     };
+    let struck = &effects["minecraft:post_attack"][0]["effect"]["effects"][0];
     Ok(Ranged {
         damage: arrows("minecraft:damage")?,
         knockback: arrows("minecraft:knockback")?,
@@ -153,5 +159,6 @@ pub(super) fn parse(path: &Path, effects: &Value) -> Result<Ranged, DataError> {
         charge: value(&effects["minecraft:crossbow_charge_time"])?,
         loyalty: first("minecraft:trident_return_acceleration")?,
         riptide: !effects["minecraft:trident_spin_attack_strength"].is_null(),
+        channeling: struck["entity"] == "minecraft:lightning_bolt",
     })
 }

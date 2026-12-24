@@ -29,6 +29,7 @@ mod pregen;
 mod providers;
 mod read;
 mod relight;
+mod rods;
 mod save;
 mod settings;
 mod state;

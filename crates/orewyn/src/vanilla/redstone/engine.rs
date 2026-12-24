@@ -7,9 +7,8 @@ use crate::vanilla::redstone::state::{Kind, Prop, Table};
 use crate::vanilla::redstone::{BlockId, Direction, Host};
 
 /// The redstone engine of one block registry. It holds only tables, so it is shared and every
-/// hook takes `&self`; a hook may run inside another one, as in vanilla.
-///
-/// Position hooks act on the state that the host has at the position.
+/// hook takes `&self`; a hook may run inside another one, as in vanilla. Position hooks act on
+/// the state that the host has at the position.
 #[derive(Debug, Clone)]
 pub struct Redstone {
     pub(crate) table: Table,
@@ -120,6 +119,8 @@ impl Redstone {
             Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
             Kind::CopperBulb if !same_block => self.bulb_check(h, pos, state),
             Kind::Shelf => self.shelf_placed(h, pos, state, old),
+            // A struck rod that cleaning changed still has to let go.
+            Kind::LightningRod if !same_block && i.powered => Self::rod_placed(h, pos, &i),
             _ => {}
         }
     }
@@ -141,6 +142,7 @@ impl Redstone {
             Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
             Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
             Kind::Lever | Kind::Button { .. } if i.powered => Self::notify_attached(h, pos, &i),
+            Kind::LightningRod if i.powered => Self::notify_rod(h, pos, &i),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
                 Self::notify_plate(h, pos, i.block);
             }
@@ -186,7 +188,7 @@ impl Redstone {
         }
     }
 
-    /// A scheduled tick for the block at `pos`. The host drops the tick if the block changed.
+    /// A scheduled tick (dropped if the block changed), or a daylight detector's clock.
     pub fn tick<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         match self.table.info(state).kind {
@@ -194,6 +196,7 @@ impl Redstone {
             Kind::Repeater => self.repeater_tick(h, pos, state),
             Kind::Comparator => self.refresh_comparator(h, pos, state),
             Kind::Button { .. } => self.button_tick(h, pos, state),
+            Kind::LightningRod => self.rod_tick(h, pos, state),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_tick(h, pos, state),
             Kind::Lamp => self.lamp_tick(h, pos, state),
             Kind::Tripwire => self.tripwire_tick(h, pos),
@@ -202,6 +205,7 @@ impl Redstone {
             Kind::Observer => self.observer_tick(h, pos, state),
             Kind::DetectorRail => self.detector_tick(h, pos, state),
             Kind::BigDripleaf => self.dripleaf_tick(h, pos, state),
+            Kind::DaylightDetector => self.read_daylight(h, pos, state),
             Kind::Dispenser | Kind::Crafter => h.dispense(pos),
             _ => {}
         }

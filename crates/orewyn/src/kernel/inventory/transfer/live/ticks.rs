@@ -7,9 +7,12 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
 use super::Running;
+use crate::kernel::inventory::container::Kind;
+use crate::kernel::inventory::transfer::Store;
 use crate::kernel::inventory::transfer::hopper;
 use crate::kernel::inventory::transfer::jukebox::{self, Playing};
 use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
 
 impl State {
     /// Takes up a jukebox that was saved while it played.
@@ -23,6 +26,20 @@ impl State {
             let playing = Playing { song, ticks };
             chunks.live.jukeboxes.entry(pos).or_insert(playing);
         }
+    }
+
+    /// Puts `disc` into the jukebox at `pos` and starts its song, or takes the disc out and
+    /// stops the song.
+    pub(crate) fn set_disc(&mut self, world: &str, pos: Pos, disc: Option<ItemStack>) {
+        let mut data = self.read_container(world, pos);
+        data.items = disc.map(|stack| (0, stack)).into_iter().collect();
+        let items = Arc::clone(&self.inventories.data);
+        let mut store = Running {
+            state: self,
+            world,
+            items,
+        };
+        store.write_block(pos, Kind::Jukebox, &data);
     }
 
     fn playing_jukeboxes(&self) -> Vec<(String, Pos)> {

@@ -169,7 +169,7 @@ impl State {
         }
     }
 
-    /// Takes up the furnaces, brewing stands, hoppers and crafters of chunks that were loaded.
+    /// Takes up the furnaces, brewing stands, hoppers, crafters and detectors of chunks that were loaded.
     pub(crate) fn wake_loaded(&mut self, world: &str, chunks: &[orewyn_shared::world::ChunkPos]) {
         let mut found: Vec<Pos> = Vec::new();
         if let Some(loaded) = self.chunks.get(world) {
@@ -180,6 +180,7 @@ impl State {
         for &pos in &found {
             self.wake_transfer(world, pos);
             self.wake_source(world, pos);
+            self.wake_detector(world, pos);
         }
         let furnaces: BTreeMap<Pos, ContainerData> = found
             .into_iter()

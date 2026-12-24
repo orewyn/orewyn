@@ -6,6 +6,7 @@ use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
 mod board;
+mod building;
 mod builds;
 mod changes;
 mod chat;
@@ -28,7 +29,8 @@ mod sounds;
 mod tab;
 mod travel;
 
-use board::{Board, Particles};
+use board::{Board, Particles, Scores, TeamMove};
+use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
 use chat::Chat;
@@ -272,11 +274,13 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
+    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Scores, Particles, TeamMove,
+    Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment, Packs
+    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
+    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Packs
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

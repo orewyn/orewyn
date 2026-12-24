@@ -48,6 +48,11 @@ interface write {
   /// text. The sidebar is one place on the client: the last call wins.
   sidebar: func(player: player-handle, title: list<u8>, lines: list<u8>) -> result<_, string>;
 
+  /// The same as `sidebar`, with a text of its own where each line shows its
+  /// score, at the right. `scores` holds one text for each line, in the same
+  /// form as `lines`; an empty text shows nothing.
+  scored-sidebar: func(player: player-handle, title: list<u8>, lines: list<u8>, scores: list<u8>) -> result<_, string>;
+
   /// Takes the sidebar away.
   clear-sidebar: func(player: player-handle) -> result<_, string>;
 
@@ -57,8 +62,31 @@ interface write {
   /// empty for none. `members` holds player names, one a line.
   team: func(player: player-handle, team: string, prefix: list<u8>, suffix: list<u8>, color: string, members: string) -> result<_, string>;
 
+  /// The same as `team`, with rules for its members. `name-tags` says to whom
+  /// their name tags show and `collision` whom they push and are pushed by:
+  /// `always`, `never`, `own-team` or `other-teams`. With `see-invisible`,
+  /// members see each other also when invisible. `team` sets `always`,
+  /// `always` and false.
+  ruled-team: func(player: player-handle, team: string, prefix: list<u8>, suffix: list<u8>, color: string, members: string, name-tags: string, collision: string, see-invisible: bool) -> result<_, string>;
+
   /// Removes a team of this plugin from this player's client.
   remove-team: func(player: player-handle, team: string) -> result<_, string>;
+
+  /// Shows a number under the name tags of players, followed by `title`, or
+  /// changes it. `scores` holds at most 1024 lines, each a player name, a
+  /// space and the number; the call replaces all of them. There is one place
+  /// under names on the client: the last call wins.
+  below-name: func(player: player-handle, title: list<u8>, scores: string) -> result<_, string>;
+
+  /// Takes the numbers under names away.
+  clear-below-name: func(player: player-handle) -> result<_, string>;
+
+  /// The same as `below-name` for the numbers beside the names in the tab
+  /// list, which have no title.
+  list-scores: func(player: player-handle, scores: string) -> result<_, string>;
+
+  /// Takes the numbers of the tab list away.
+  clear-list-scores: func(player: player-handle) -> result<_, string>;
 
   /// Sets the time of day that this player sees, in ticks as `/time set` takes them;
   /// the world's own time does not change. With `moves` it goes on with the world's

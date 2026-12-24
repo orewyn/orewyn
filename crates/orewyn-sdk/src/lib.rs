@@ -27,6 +27,7 @@
 //! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`advancements`] | Advancements |
 //! | [`loot`] | Loot tables |
 //! | [`recipe`] | Recipes |
@@ -103,6 +104,7 @@ pub mod paths;
 #[cfg(orewyn_worlds)]
 pub mod players;
 pub mod plugin;
+pub mod profiles;
 pub mod random;
 pub mod rays;
 pub mod recipe;
@@ -179,19 +181,20 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        AdvancementLoad, AdvancementReward, BlockExplode, BlockFace, BlockFlow, BlockGrow,
-        BlockSpread, Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity,
-        GameModeCause, Hand, Kind, LootLoad, Modifier, PackState, PlayerAttack, PlayerChat,
-        PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick,
-        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-        PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
-        PlayerGameMode, PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPong, PlayerPortal,
-        PlayerResourcePack, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
-        PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
-        PlayerToggleSprint, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction,
-        RecipeLoad, SampleEntry, StatusPing, StatusView, Step, TeleportCause, Value, WakeReason,
-        WorldEvent, WorldEventKind,
+        AdvancementLoad, AdvancementReward, BlockBurn, BlockDecay, BlockDrop, BlockExplode,
+        BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite, BlockPiston,
+        BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue, DigStage,
+        EventEntity, GameModeCause, Hand, Kind, LootLoad, Modifier, PackState, PlayerAttack,
+        PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem,
+        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
+        PlayerContainerOpen, PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig,
+        PlayerDropItem, PlayerGameMode, PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin,
+        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem,
+        PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerResourcePack, PlayerRespawnPoint,
+        PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport,
+        PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+        PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry,
+        StatusPing, StatusView, Step, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

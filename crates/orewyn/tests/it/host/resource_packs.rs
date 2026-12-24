@@ -12,7 +12,7 @@ use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::ResourcePackAction;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{PackShown, Seen, TestClient};
 use uuid::Uuid;
 
 async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
@@ -23,7 +23,7 @@ async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
 fn offers(seen: &[Seen]) -> Vec<(Uuid, String)> {
     seen.iter()
         .filter_map(|s| match s {
-            Seen::PackPush { id, url, .. } => Some((*id, url.clone())),
+            Seen::Pack(PackShown::Push { id, url, .. }) => Some((*id, url.clone())),
             _ => None,
         })
         .collect()
@@ -51,7 +51,7 @@ async fn offered(scope: &str) -> (Instance, TestClient, [Uuid; 2]) {
         ("https://a.test/a.zip", "https://b.test/b.zip")
     );
     assert_ne!(first, second);
-    let needed = |s: &Seen| matches!(s, Seen::PackPush { required: true, prompt: Some(p), .. } if p == "For this arena");
+    let needed = |s: &Seen| matches!(s, Seen::Pack(PackShown::Push { required: true, prompt: Some(p), .. }) if p == "For this arena");
     assert!(pushed.iter().any(needed), "{scope}: {pushed:?}");
     (instance, ann, [first, second])
 }
@@ -101,7 +101,7 @@ async fn a_pack_is_removed_and_a_required_one_cannot_be_declined() {
         ann.say("drop 0").await.unwrap();
         let popped = seen(&mut ann, 500).await;
         assert!(
-            popped.contains(&Seen::PackPop(Some(first))),
+            popped.contains(&Seen::Pack(PackShown::Pop(Some(first)))),
             "{scope}: {popped:?}"
         );
         ann.answer_pack(first, A::Discarded).await.unwrap();
@@ -111,7 +111,11 @@ async fn a_pack_is_removed_and_a_required_one_cannot_be_declined() {
         // Nothing left to remove.
         ann.say("drop 0").await.unwrap();
         let again = seen(&mut ann, 300).await;
-        assert!(!again.iter().any(|s| matches!(s, Seen::PackPop(_))));
+        assert!(
+            !again
+                .iter()
+                .any(|s| matches!(s, Seen::Pack(PackShown::Pop(_))))
+        );
 
         ann.say("http").await.unwrap();
         let refused = seen(&mut ann, 500).await;
@@ -146,7 +150,10 @@ async fn the_packs_go_with_the_plugin_that_is_removed() {
     std::fs::remove_dir_all(&dir.path).unwrap();
     let after = seen(&mut ann, 4000).await;
     for id in ids {
-        assert!(after.contains(&Seen::PackPop(Some(id))), "{after:?}");
+        assert!(
+            after.contains(&Seen::Pack(PackShown::Pop(Some(id)))),
+            "{after:?}"
+        );
     }
     instance.shutdown().await;
 }

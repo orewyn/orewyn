@@ -47,12 +47,15 @@ impl Redstone {
             | Kind::TripwireHook
             | Kind::Observer
             | Kind::DetectorRail
+            | Kind::LightningRod
                 if i.powered =>
             {
                 15
             }
             Kind::Comparator if i.powered => h.comparator_output(pos),
-            Kind::Wire | Kind::WeightedPlate { .. } | Kind::Target => i.power,
+            Kind::Wire | Kind::WeightedPlate { .. } | Kind::Target | Kind::DaylightDetector => {
+                i.power
+            }
             Kind::TrappedChest => u8::try_from(h.openers(pos).min(15)).unwrap_or(15),
             Kind::Jukebox if h.playing(pos) => 15,
             _ => 0,
@@ -83,7 +86,7 @@ impl Redstone {
             | Kind::WeightedPlate { .. }
             | Kind::TrappedChest
             | Kind::DetectorRail => dir == Direction::Up,
-            Kind::TripwireHook => dir == i.facing,
+            Kind::TripwireHook | Kind::LightningRod => dir == i.facing,
             _ => false,
         };
         if through {

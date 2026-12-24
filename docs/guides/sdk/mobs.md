@@ -124,6 +124,8 @@ impl Herd {
 }
 ```
 
+A structure template that holds a mob of that type, such as the villager in the basement of an igloo, spawns yours in its place when its chunk is generated, also with `spawn_mobs` off. That mob stays: it does not despawn or count towards a cap, and the other keys of the rule do not apply to it. A rule with `biomes = ["minecraft:the_void"]` gives your plugin only the mobs of structures ([ADR i0209](../../adr/i0209-plugin-mobs-of-structure-templates.md)).
+
 The cycle despawns its mobs by their category: all but `creature` go far from players. Mobs that you spawn yourself are never counted or despawned; to do it as a vanilla monster does, sense with `follow_range` 128 and remove a mob whose `players` list is empty, as the worm does.
 
 ## Test

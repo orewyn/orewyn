@@ -1,0 +1,92 @@
+{
+  "version": "26.4.1",
+  "command": "cargo xtask lightning-record --accept-eula",
+  "cases": [
+    {
+      "blocks": [
+        [
+          "minecraft:fire[age\u003d0,east\u003dfalse,north\u003dfalse,south\u003dfalse,up\u003dfalse,west\u003dfalse]"
+        ]
+      ],
+      "entities": [],
+      "name": "a bolt lights fire where it stands"
+    },
+    {
+      "blocks": [
+        [
+          "minecraft:air"
+        ]
+      ],
+      "entities": [],
+      "name": "no fire on easy"
+    },
+    {
+      "blocks": [
+        [
+          "minecraft:lightning_rod[facing\u003dup,powered\u003dtrue,waterlogged\u003dfalse]",
+          "minecraft:redstone_lamp[lit\u003dtrue]"
+        ],
+        [
+          "minecraft:lightning_rod[facing\u003dup,powered\u003dtrue,waterlogged\u003dfalse]",
+          "minecraft:redstone_lamp[lit\u003dtrue]"
+        ],
+        [
+          "minecraft:lightning_rod[facing\u003dup,powered\u003dfalse,waterlogged\u003dfalse]",
+          "minecraft:redstone_lamp[lit\u003dfalse]"
+        ]
+      ],
+      "entities": [],
+      "name": "a rod gives power for a moment"
+    },
+    {
+      "blocks": [
+        [
+          "minecraft:lightning_rod[facing\u003dwest,powered\u003dtrue,waterlogged\u003dfalse]",
+          "minecraft:redstone_lamp[lit\u003dtrue]"
+        ],
+        [
+          "minecraft:lightning_rod[facing\u003dwest,powered\u003dfalse,waterlogged\u003dfalse]",
+          "minecraft:redstone_lamp[lit\u003dfalse]"
+        ]
+      ],
+      "entities": [],
+      "name": "a rod on a wall gives power"
+    },
+    {
+      "blocks": [
+        [
+          "minecraft:copper_block"
+        ],
+        [
+          "minecraft:copper_block"
+        ]
+      ],
+      "entities": [],
+      "name": "oxidized copper is cleaned"
+    },
+    {
+      "blocks": [
+        [
+          "minecraft:waxed_oxidized_copper"
+        ],
+        [
+          "minecraft:waxed_oxidized_copper"
+        ]
+      ],
+      "entities": [],
+      "name": "waxed copper keeps its age"
+    },
+    {
+      "blocks": [
+        [
+          "minecraft:lightning_rod[facing\u003dup,powered\u003dtrue,waterlogged\u003dfalse]"
+        ],
+        [
+          "minecraft:lightning_rod[facing\u003dup,powered\u003dfalse,waterlogged\u003dfalse]"
+        ]
+      ],
+      "entities": [],
+      "name": "a weathered rod is cleaned and powered"
+    }
+  ]
+}

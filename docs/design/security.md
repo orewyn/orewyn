@@ -136,6 +136,16 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 - **test**: a replay holds each answer and asks nobody.
 - **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
 
+### Profiles for plugins
+
+A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR i0529](../adr/i0529-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a name is sent only if it is 1 to 16 ASCII letters, digits or `_`, and a UUID is parsed and written again, so neither can change the path of the request. An answer is read up to 256 KiB, a plugin has at most 8 lookups open and at most 1000 answers are kept.
+- **review**: a plugin pays for its own lookups. All share Mojang's rate limit for the instance's address, so the kept answers spare the logins of players.
+- **review**: a request has `session-timeout-ms`, and none holds the tick.
+- **test**: the address comes from the discovery document, under the TLS rule of the session check. In offline mode the instance connects to it only when a plugin with the permission asks.
+- **review**: names and UUIDs that a plugin asks about go to Mojang. The log holds a failure, not who was asked about.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):
