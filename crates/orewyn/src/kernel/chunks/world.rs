@@ -26,6 +26,8 @@ pub struct Report {
     pub ready: Vec<ChunkPos>,
     /// Chunks that left memory in this tick, in position order.
     pub unloaded: Vec<ChunkPos>,
+    /// The chunks of `ready` that the generator made or finished, in position order.
+    pub generated: Vec<ChunkPos>,
 }
 
 /// The chunks of one world.
@@ -54,6 +56,8 @@ pub struct WorldChunks {
     pub(super) leaving: BTreeSet<(u64, ChunkPos)>,
     /// Entries that reached `full` since the last report.
     pub(super) ready: BTreeSet<ChunkPos>,
+    /// Chunks that the generator finished since the last report.
+    pub(super) generated: BTreeSet<ChunkPos>,
     /// Generated chunks that are `full` and have no animals or structure mobs yet.
     pub(crate) newborn: BTreeSet<ChunkPos>,
     /// Chunks whose structure mobs have appeared. A read-only or temporary world generates a
@@ -125,6 +129,7 @@ impl WorldChunks {
             leaving: BTreeSet::new(),
             ready: BTreeSet::new(),
             newborn: BTreeSet::new(),
+            generated: BTreeSet::new(),
             settled: BTreeSet::new(),
             structures: super::structures::Structures::default(),
             tick: 0,
@@ -193,6 +198,7 @@ impl WorldChunks {
         let mut report = Report {
             ready: std::mem::take(&mut self.ready).into_iter().collect(),
             unloaded: Vec::new(),
+            generated: std::mem::take(&mut self.generated).into_iter().collect(),
         };
         self.unload_and_save(pool, &mut report);
         report

@@ -33,7 +33,30 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned` and `entity-removed`. The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned`, `entity-removed` and the [events of worlds and chunks](#worlds-and-chunks). The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+
+## Worlds and chunks
+
+| Event | Raised when |
+|---|---|
+| `orewyn:world/loaded` | A world loaded: each configured one at the start, and each temporary one |
+| `orewyn:world/unloaded` | A temporary world unloads |
+| `orewyn:world/chunk-loaded` | A chunk is ready to play in |
+| `orewyn:world/chunk-unloaded` | A ready chunk left memory |
+| `orewyn:world/chunk-generated` | The generator finished a new chunk, before its `chunk-loaded` |
+
+None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those. A region copy hears the chunks of its region while it has one, and no `loaded` or `unloaded`.
+
+```rust
+#[orewyn::on_world("orewyn:world/chunk-generated")]
+fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+    if let Some([x, z]) = event.chunk {
+        ctx.info(format!("new chunk {x} {z} in {}", event.world));
+    }
+}
+```
+
+`ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR i0521](../../adr/i0521-world-and-chunk-events.md)).
 
 ## Timers
 

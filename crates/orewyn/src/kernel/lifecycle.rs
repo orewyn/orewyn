@@ -13,6 +13,7 @@ use crate::kernel::plugin::{ScopeContext, WorldEvent};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::world_events;
 
 /// The event of a player entering a world.
 pub const ENTERED: &str = "orewyn:world/player-entered";
@@ -34,6 +35,7 @@ impl State {
             region,
             other: other.to_owned(),
             entity: None,
+            chunk: None,
         });
     }
 
@@ -78,6 +80,8 @@ impl State {
             tracing::warn!(world = %info.id, "`plugin-limits.max-copies` is {}; the world runs without a copy of {}", self.cfg.max_copies, skipped.join(", "));
         }
         tracing::info!(world = %info.id, persistent, "world loaded");
+        self.pending_events
+            .push(world_events::of(world_events::LOADED, &info.id, None));
     }
 
     /// Gives the plugin worlds what they need of the kernel's settings.
@@ -92,40 +96,6 @@ impl State {
         for w in &set.worlds {
             self.load_world(w, true);
         }
-    }
-
-    /// Unloads a temporary world: its players leave, its copies end, it goes.
-    pub(crate) fn unload_world(&mut self, id: &str) {
-        let default = self.worlds.default_world().to_owned();
-        for entity in self.worlds.players_in(id) {
-            self.move_player(entity, &default);
-        }
-        self.slots.retain_mut(|s| {
-            let ends = s.world.as_deref() == Some(id);
-            if ends {
-                s.instance.disabled();
-            }
-            !ends
-        });
-        self.inboxes.retain(|(_, w, _), msgs| {
-            if w == id && !msgs.is_empty() {
-                tracing::warn!(
-                    world = id,
-                    "{} bus messages dropped: the world unloaded",
-                    msgs.len()
-                );
-            }
-            w != id
-        });
-        self.worlds.drop_timers(|(_, w)| w == id);
-        self.worlds.remove_world(id);
-        self.npcs.unload(id);
-        self.tracking.unload(id);
-        self.drop_entities(id);
-        self.worlds.forget_npcs(|k| k.world == id);
-        self.unload_chunks(id);
-        self.store.touch_layout();
-        tracing::info!(world = id, "world unloaded");
     }
 
     /// Puts a joining player in the default world.

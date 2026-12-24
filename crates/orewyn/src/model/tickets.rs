@@ -18,6 +18,8 @@ pub enum TicketKind {
     Portal,
     /// A thrown ender pearl is here, or was a moment ago.
     EnderPearl,
+    /// A plugin holds it (`host:worlds/manage`).
+    Plugin,
 }
 
 impl TicketKind {
@@ -31,6 +33,8 @@ impl TicketKind {
             Self::Forced => "minecraft:forced",
             Self::Portal => "minecraft:portal",
             Self::EnderPearl => "minecraft:ender_pearl",
+            // Never saved.
+            Self::Plugin => "orewyn:plugin",
         }
     }
 
@@ -38,7 +42,7 @@ impl TicketKind {
     #[must_use]
     pub const fn level(self) -> u8 {
         match self {
-            Self::Forced | Self::EnderPearl => 31,
+            Self::Forced | Self::EnderPearl | Self::Plugin => 31,
             Self::Portal => 30,
         }
     }
@@ -47,7 +51,7 @@ impl TicketKind {
     #[must_use]
     pub const fn timeout(self) -> Option<u64> {
         match self {
-            Self::Forced => None,
+            Self::Forced | Self::Plugin => None,
             Self::Portal => Some(300),
             Self::EnderPearl => Some(40),
         }

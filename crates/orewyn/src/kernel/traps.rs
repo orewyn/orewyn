@@ -83,6 +83,7 @@ impl State {
             self.drop_fakes(gone.as_str());
             self.drop_entities_of(gone.as_str());
             self.worlds.drop_timers(|(p, _)| p == gone.as_str());
+            self.drop_chunk_tickets_of(gone.as_str());
             let total = self.diagnostics.trap_totals.get(id).copied().unwrap_or(0);
             let why = if &gone == id {
                 format!(

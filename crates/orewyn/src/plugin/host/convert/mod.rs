@@ -115,6 +115,7 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
                     y: i.position[1],
                     z: i.position[2],
                 }),
+                chunk: e.chunk.map(|[x, z]| wit::ChunkInfo { x, z }),
             })
             .collect(),
         messages: input
