@@ -214,6 +214,7 @@ fn kind_of(name: &str) -> Kind {
         "tripwire" => Kind::Tripwire,
         "tripwire_hook" => Kind::TripwireHook,
         "target" => Kind::Target,
+        "observer" => Kind::Observer,
         "light_weighted_pressure_plate" => Kind::WeightedPlate { max: 15 },
         "heavy_weighted_pressure_plate" => Kind::WeightedPlate { max: 150 },
         _ if n.ends_with("_button") => Kind::Button {

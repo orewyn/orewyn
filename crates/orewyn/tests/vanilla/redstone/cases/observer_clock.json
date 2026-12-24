@@ -1,0 +1,19 @@
+{
+"ticks": 24,
+"blocks": [
+ {"at": [-1, 100, 399], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 400], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 401], "state": "minecraft:stone", "count": 14},
+ {"at": [2, 101, 400], "state": "minecraft:observer[facing=west]"},
+ {"at": [3, 101, 400], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 1, "do": "set", "at": [1, 101, 400], "state": "minecraft:observer[facing=east]"},
+ {"tick": 15, "do": "break", "at": [1, 101, 400]}
+],
+"watch": [
+ {"state": [1, 101, 400]},
+ {"state": [2, 101, 400]},
+ {"state": [3, 101, 400]}
+]
+}
