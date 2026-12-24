@@ -288,6 +288,13 @@ Version 0.3.0; implemented by the host.
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> String`
 
+## `host:profiles/lookup`
+
+Version 0.1.0; implemented by the host.
+
+- `by-name(name: String) -> u64`
+- `by-uuid(uuid: String) -> u64`
+
 ## `host:rays/query`
 
 Version 0.1.0; implemented by the host.

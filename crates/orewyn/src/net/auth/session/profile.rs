@@ -29,6 +29,7 @@ pub struct ProfileProperty {
 #[derive(Deserialize)]
 struct Response {
     id: Option<String>,
+    name: Option<String>,
     #[serde(default)]
     properties: Vec<ProfileProperty>,
 }
@@ -37,11 +38,21 @@ impl Profile {
     /// Reads a session service answer. Vanilla keeps the name the client
     /// sent, so this does too.
     pub(crate) fn from_json(name: &str, body: &str) -> Result<Self, String> {
+        Self::read(Some(name), body)
+    }
+
+    /// Reads an answer that must hold the name itself.
+    pub(crate) fn named_from_json(body: &str) -> Result<Self, String> {
+        Self::read(None, body)
+    }
+
+    fn read(name: Option<&str>, body: &str) -> Result<Self, String> {
         let r: Response = serde_json::from_str(body).map_err(|e| e.to_string())?;
         let id = r.id.ok_or("the answer has no id")?;
+        let name = name.map(str::to_owned).or(r.name);
         Ok(Self {
             id: Uuid::parse_str(&id).map_err(|e| e.to_string())?,
-            name: name.to_owned(),
+            name: name.ok_or("the answer has no name")?,
             properties: r.properties,
         })
     }

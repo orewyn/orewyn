@@ -2,6 +2,7 @@
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
 mod explode;
+mod sky;
 
 use crate::kernel::blocks::toucher::Toucher;
 use crate::kernel::projectiles::{Blocks, Flight, Hit};

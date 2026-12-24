@@ -1,11 +1,13 @@
-//! The directory of an instance in online mode: the players in the user
-//! cache, and else Mojang's profile service
-//! ([ADR i0426](../../../docs/adr/i0426-offline-players-by-name.md)).
+//! The players an instance can name: those in the user cache, and else
+//! Mojang's profile service. Commands ask in online mode
+//! ([ADR i0426](../../../docs/adr/i0426-offline-players-by-name.md)); plugins
+//! ask in both modes ([ADR i0529](../../../docs/adr/i0529-plugins-look-up-profiles.md)).
 
 mod cache;
+mod profiles;
 
 use std::sync::mpsc::{Receiver, sync_channel};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use tokio::runtime::Handle;
 
@@ -15,7 +17,13 @@ use crate::net::auth::session::SessionService;
 use cache::UserCache;
 
 #[derive(Debug)]
-struct Online {
+pub(crate) struct Names {
+    /// Whether the user cache is the instance's file: in online mode only,
+    /// so that Mojang's IDs never reach an offline instance's file.
+    online: bool,
+    profiles: profiles::Kept,
+    /// For the lookups that outlive the call.
+    this: Weak<Names>,
     runtime: Handle,
     service: Arc<SessionService>,
     cache: Arc<Cache>,
@@ -29,26 +37,39 @@ struct Cache {
     writing: Mutex<()>,
 }
 
-/// The directory of a running instance; none in offline mode, where the name
-/// gives the ID. Call it on the runtime.
+/// The names of a running instance. Call it on the runtime.
 ///
 /// # Errors
 ///
 /// The HTTP client cannot be built.
-pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn Directory>>> {
-    if config.mode != Mode::Online {
-        return Ok(None);
-    }
+pub(crate) fn of(config: &Config) -> anyhow::Result<Arc<Names>> {
+    let online = config.mode == Mode::Online;
     let service = SessionService::new(&config.services_discovery_url, config.session_timeout)?;
+    let players = if online {
+        UserCache::read(&config.user_cache_file)
+    } else {
+        UserCache::read(std::path::Path::new(""))
+    };
     let cache = Cache {
-        players: Mutex::new(UserCache::read(&config.user_cache_file)),
+        players: Mutex::new(players),
         writing: Mutex::new(()),
     };
-    Ok(Some(Arc::new(Online {
+    Ok(Arc::new_cyclic(|this| Names {
+        this: Weak::clone(this),
+        online,
+        profiles: profiles::Kept::default(),
         runtime: Handle::current(),
         service: Arc::new(service),
         cache: Arc::new(cache),
-    })))
+    }))
+}
+
+impl Names {
+    /// What commands ask; none in offline mode, where the name gives the ID.
+    pub(crate) fn for_commands(self: &Arc<Self>) -> Option<Arc<dyn Directory>> {
+        let names: Arc<dyn Directory> = Arc::<Self>::clone(self);
+        self.online.then_some(names)
+    }
 }
 
 impl Cache {
@@ -74,16 +95,16 @@ impl Cache {
 
 /// An instance that stops does not wait for the writes beside it, so the last
 /// state is written once more.
-impl Drop for Online {
+impl Drop for Names {
     fn drop(&mut self) {
-        let changed = self.cache.players().changed;
+        let changed = self.online && self.cache.players().changed;
         if changed {
             self.cache.write();
         }
     }
 }
 
-impl Directory for Online {
+impl Directory for Names {
     fn find(&self, name: &str) -> Option<Receiver<Lookup>> {
         let (tx, answer) = sync_channel(1);
         let cached = self.cache.players().get(name);

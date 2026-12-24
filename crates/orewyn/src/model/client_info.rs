@@ -24,6 +24,9 @@ pub struct ClientInfo {
     pub chat_colors: bool,
     /// The bits of the visible skin parts.
     pub skin_parts: u8,
+    /// The `textures` property of the profile the player joined with, as its value, a space
+    /// and its signature; empty without a signed one.
+    pub skin: String,
     /// `left` or `right`.
     pub main_hand: String,
     /// Whether the client filters text.
@@ -46,6 +49,7 @@ impl ClientInfo {
         let _ = writeln!(out, "chat-mode={}", self.chat_mode);
         let _ = writeln!(out, "chat-colors={}", self.chat_colors);
         let _ = writeln!(out, "skin-parts={}", self.skin_parts);
+        let _ = writeln!(out, "skin={}", self.skin);
         let _ = writeln!(out, "main-hand={}", self.main_hand);
         let _ = writeln!(out, "text-filtering={}", self.text_filtering);
         let _ = writeln!(out, "allows-listing={}", self.allows_listing);

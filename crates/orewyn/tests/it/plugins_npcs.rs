@@ -9,17 +9,9 @@ use std::time::Duration;
 
 use common::clients::{SCOPES, only};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join};
+use common::worlds::{TWO_WORLDS, join, next_seen, others_until};
 use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, Pose};
-use orewyn::tools::testclient::{Other, Seen, TestClient};
-
-async fn next(client: &mut TestClient) -> Seen {
-    client
-        .next_seen(Duration::from_secs(2))
-        .await
-        .unwrap()
-        .unwrap()
-}
+use orewyn::tools::testclient::{Other, Seen};
 
 /// The name, list flag and skin of each new profile.
 fn profiles(seen: &[Other]) -> Vec<(&str, Option<bool>, bool)> {
@@ -64,16 +56,21 @@ async fn a_plugin_spawns_moves_renames_and_removes_an_npc() {
         let instance = plugins::start(&only("test:npc", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message(
                 "an NPC name has 1 to 16 characters, none of them a control character".into()
             )
         );
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message("1256: a plugin has at most 256 NPCs".into())
         );
-        let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+        // Until the script of the plugin has taken both NPCs away again.
+        let seen = others_until(&mut ann, |seen| {
+            let gone = |o: &&Other| matches!(o, Other::Removed(_) | Other::Unlisted(_));
+            seen.iter().filter(gone).count() >= 4
+        })
+        .await;
         assert_eq!(
             profiles(&seen),
             [("Guide", Some(false), true), ("Keeper", Some(false), true)],

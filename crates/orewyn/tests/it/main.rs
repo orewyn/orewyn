@@ -191,6 +191,7 @@ mod potions;
 mod pregenerate;
 mod preset_world;
 mod profiler;
+mod profiles;
 mod projectile_flights;
 mod projectiles;
 mod protocol;

@@ -81,6 +81,8 @@ pub trait Handlers {
 
     /// The picture of a render of this copy ([`crate::images`]).
     fn rendered(&mut self, _ctx: &mut Ctx, _reply: &crate::images::Rendered) {}
+    /// The answer of a profile lookup of this copy ([`crate::profiles`]).
+    fn profiled(&mut self, _ctx: &mut Ctx, _reply: &crate::profiles::Profiled) {}
 
     /// An HTTP request for this plugin.
     fn http(&mut self, _ctx: &mut Ctx, _request: &crate::http::Incoming) {}

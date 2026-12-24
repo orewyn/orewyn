@@ -46,6 +46,10 @@ impl BlockView for Editor<'_> {
         self.chunks.sky_darken()
     }
 
+    fn sun_angle(&self) -> f32 {
+        self.chunks.sun_angle()
+    }
+
     fn raining(&self) -> bool {
         self.chunks.raining()
     }

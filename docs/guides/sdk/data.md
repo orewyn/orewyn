@@ -170,6 +170,33 @@ fn drawn(ctx: &mut Ctx, picture: &Rendered) {
 
 To show the picture on a web page, keep the bytes and serve them with `host:http/serve`.
 
+## Look up profiles
+
+`ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR i0529](../../adr/i0529-plugins-look-up-profiles.md)).
+
+```rust
+use orewyn::prelude::*;
+use orewyn::profiles::Profiled;
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::npc::Npc;
+
+fn ask(ctx: &mut Ctx) -> Result<(), Error> {
+    ctx.look_up_profile("Notch")?;
+    Ok(())
+}
+
+fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Profiled) -> Result<(), Error> {
+    let Ok(player) = &reply.result else {
+        return Ok(());
+    };
+    let mut guide = Npc::new(&player.name, Vec3::new(0.5, 64.0, 0.5));
+    guide.skin = player.skin.clone();
+    ctx.spawn_npc(world, 1, &guide)
+}
+```
+
+A player who is online needs no lookup for the skin: `ctx.client_info(player)?.skin` is the one they joined with (permission `host:clients/read`), and `None` in offline mode.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
