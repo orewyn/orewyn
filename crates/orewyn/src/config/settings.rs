@@ -9,7 +9,7 @@ use crate::config::commands::BroadcastToOps;
 pub use crate::config::error::ConfigError;
 use crate::config::file::ConfigFile;
 use crate::config::limits::{self, PluginLimits};
-use crate::config::network::positive;
+use crate::config::network::{compression, positive, refuse_unsupported};
 use crate::config::plugins::{self, PluginSettings};
 use crate::config::templates::{self, TemplateSettings};
 use crate::config::worlds::{self, WorldSettings};
@@ -65,6 +65,8 @@ pub struct Config {
     pub whitelist_file: PathBuf,
     pub banned_players_file: PathBuf,
     pub banned_ips_file: PathBuf,
+    /// The runs of `pregenerate` that are not finished.
+    pub pregenerate_file: PathBuf,
     /// The players seen and looked up, for commands that name them.
     pub user_cache_file: PathBuf,
     pub white_list: bool,
@@ -121,20 +123,6 @@ pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError
     }
 }
 
-/// The values that orewyn refuses at start.
-fn refused(f: &ConfigFile) -> Result<(), ConfigError> {
-    if f.commands.permissions.values().any(|l| *l > 4) {
-        return Err(value("commands.permissions", "a level is 0 to 4"));
-    }
-    if f.enforce_secure_chat {
-        return Err(value(
-            "enforce-secure-chat",
-            "orewyn sends chat as unsigned messages and cannot require signed chat",
-        ));
-    }
-    Ok(())
-}
-
 impl Config {
     /// Checks a parsed file.
     ///
@@ -147,7 +135,7 @@ impl Config {
             .parse()
             .map_err(|_| value("bind", format!("{:?} is not an IP address", f.bind)))?;
         let compression = compression(f.compression_threshold)?;
-        refused(&f)?;
+        refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
         let join = crate::config::join::settings(&f.join)?;
         let sessions = crate::config::sessions::settings(&f)?;
@@ -186,6 +174,7 @@ impl Config {
             whitelist_file: PathBuf::from(f.whitelist_file),
             banned_players_file: PathBuf::from(f.banned_players_file),
             banned_ips_file: PathBuf::from(f.banned_ips_file),
+            pregenerate_file: PathBuf::from(f.pregenerate_file),
             user_cache_file: PathBuf::from(f.user_cache_file),
             white_list: f.white_list,
             sessions,
@@ -217,13 +206,4 @@ impl Config {
             source: None,
         })
     }
-}
-
-fn compression(threshold: i32) -> Result<Compression, ConfigError> {
-    if threshold == -1 {
-        return Ok(Compression::Off);
-    }
-    u32::try_from(threshold)
-        .map(Compression::Threshold)
-        .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))
 }

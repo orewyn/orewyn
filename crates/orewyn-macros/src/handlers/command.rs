@@ -13,6 +13,7 @@ pub(super) struct CommandMethod {
     level: u8,
     permission: Option<String>,
     description: String,
+    needs_player: bool,
     /// The marker in `orewyn::cmd::kind` of each argument.
     kinds: Vec<&'static str>,
 }
@@ -23,6 +24,7 @@ struct Args {
     level: u8,
     permission: Option<String>,
     description: Option<String>,
+    needs_player: bool,
 }
 
 fn parse_args(attr: &Attribute) -> Result<Args> {
@@ -32,9 +34,14 @@ fn parse_args(attr: &Attribute) -> Result<Args> {
             level: 0,
             permission: None,
             description: None,
+            needs_player: false,
         };
         while input.parse::<Option<Token![,]>>()?.is_some() && !input.is_empty() {
             let key: syn::Ident = input.parse()?;
+            if key == "needs_player" {
+                args.needs_player = true;
+                continue;
+            }
             input.parse::<Token![=]>()?;
             if key == "level" {
                 let n: LitInt = input.parse()?;
@@ -47,7 +54,8 @@ fn parse_args(attr: &Attribute) -> Result<Args> {
             } else if key == "description" {
                 args.description = Some(input.parse::<LitStr>()?.value());
             } else {
-                let message = "the keys are `level`, `permission` and `description`";
+                let message =
+                    "the keys are `level`, `permission`, `description` and `needs_player`";
                 return Err(Error::new(key.span(), message));
             }
         }
@@ -143,6 +151,7 @@ pub(super) fn read(attr: &Attribute, f: &ImplItemFn) -> Result<CommandMethod> {
         level: args.level,
         permission: args.permission,
         description: args.description.unwrap_or_else(|| doc_line(&f.attrs)),
+        needs_player: args.needs_player,
         kinds,
     })
 }
@@ -168,6 +177,7 @@ pub(super) fn section_line(plugin: &str, c: &CommandMethod) -> TokenStream {
         "level": c.level,
         "permission": c.permission,
         "description": c.description,
+        "needs_player": c.needs_player,
     })
     .to_string();
     line.push('\n');
@@ -213,7 +223,7 @@ pub(super) fn dispatch(commands: &[CommandMethod]) -> TokenStream {
         if let Some(r) = reaction.typed::<::orewyn::events::PlayerCommand>()
             && let Some(call) = &r.event.call
         {
-            let cmd = ::orewyn::cmd::Command { sender: r.event.player, line: &r.event.line };
+            let cmd = ::orewyn::cmd::Command::__of(&r.event);
             match call.pattern.as_str() {
                 #(#arms)*
                 _ => {}

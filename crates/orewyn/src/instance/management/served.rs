@@ -2,13 +2,15 @@
 
 use super::methods::{METHODS, Method};
 
-/// Settings of the server list and the view, which a game instance has none of.
-const FRONT_ONLY: [&str; 5] = [
+/// Settings of the server list, the view and the connections, which the proxy
+/// holds for a game instance.
+const FRONT_ONLY: [&str; 6] = [
     "motd",
     "accept_transfers",
     "view_distance",
     "status_replies",
     "hide_online_players",
+    "player_idle_timeout",
 ];
 
 /// The methods that work on this instance.

@@ -187,13 +187,13 @@ async fn an_idle_player_is_kicked_and_a_walking_one_stays() {
     let (x, y, z) = joined.position;
     let slice = Duration::from_secs(2);
     let start = tokio::time::Instant::now();
-    let mut step = 0.0;
+    let (mut step, mut turn) = (0.0, 0.0);
     let why = loop {
         assert!(start.elapsed() < Duration::from_secs(90), "Bob was kept");
-        step = 1.0 - step;
+        (step, turn) = (1.0 - step, 90.0 - turn);
         walker.move_to(x + step, y, z).await.unwrap();
         // Turning the head is no action.
-        idler.look(90.0 * step as f32, 0.0).await.unwrap();
+        idler.look(turn, 0.0).await.unwrap();
         let walking = walker.keep_alive_for(slice, true).await.unwrap();
         assert!(matches!(walking, KeptAlive::Open(_)), "{walking:?}");
         if let KeptAlive::Disconnected(why) = idler.keep_alive_for(slice, true).await.unwrap() {

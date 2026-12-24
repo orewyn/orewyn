@@ -16,6 +16,7 @@ use crate::kernel::tick::State;
 mod fall;
 mod footing;
 mod gas;
+mod hazards;
 mod surroundings;
 
 impl State {
@@ -97,7 +98,7 @@ impl State {
     }
 
     /// Tells the clients about the flames, the air bubbles and the frost.
-    fn show_exposure(&mut self, player: EntityId, before: &Exposure, after: &Exposure) {
+    pub(super) fn show_exposure(&mut self, player: EntityId, before: &Exposure, after: &Exposure) {
         if before.burning() != after.burning() {
             self.body(player).stance.burning = after.burning();
             self.resend_stance(player);

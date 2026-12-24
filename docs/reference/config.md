@@ -32,6 +32,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
 | `user-cache-file` | `"usercache.json"` | The players seen or looked up in online mode, in vanilla's `usercache.json` format, so that `op`, `ban` and `whitelist add` can name them while they are away. It keeps the last 1000, each for a month. |
+| `pregenerate-file` | `"pregenerate.json"` | The runs of `pregenerate` that are not finished, so that they go on after a restart. It is read once and removed when no run is left. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` and the management method `serversettings/use_allowlist/set` change it until the instance stops. |
 | `enforce-whitelist` | `false` | While the whitelist is on, kick a player who is not on it as soon as the list or the setting changes, operators included, as vanilla does. The management method `serversettings/enforce_allowlist/set` changes it until the instance stops. |
 | `enable-status` | `true` | Answer server list pings; `false` closes them without an answer. The management method `serversettings/status_replies/set` changes it until the instance stops. |

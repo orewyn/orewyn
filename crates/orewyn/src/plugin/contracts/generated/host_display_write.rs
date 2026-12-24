@@ -24,6 +24,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         ("message", true),
+        ("answer-console", false),
         ("action-bar", true),
         ("title", true),
         ("clear-title", true),
@@ -62,6 +63,12 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn message(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError>;
+    /// `answer-console`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError>;
     /// `action-bar`.
     ///
     /// # Errors
@@ -286,6 +293,9 @@ impl DisplayWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.message(player, text)
+    }
+    fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.answer_console(console, text)
     }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -515,6 +525,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.message(player, text).map(Value::from)
             }
+            "answer-console" => {
+                let mut a = Args::new("answer-console", args);
+                let console = a.u32()?;
+                let text = a.bytes()?;
+                a.done()?;
+                self.0.answer_console(console, text).map(Value::from)
+            }
             "action-bar" => {
                 let mut a = Args::new("action-bar", args);
                 let player = a.handle()?;
@@ -731,6 +748,12 @@ impl DisplayWrite for Proxy {
             self.0
                 .call("message", vec![Value::from(player), Value::from(text)])?,
         )
+    }
+    fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "answer-console",
+            vec![Value::from(console), Value::from(text)],
+        )?)
     }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         from_value(

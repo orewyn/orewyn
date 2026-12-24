@@ -21,7 +21,7 @@ Sand, gravel, concrete powder, anvils, the dragon egg, scaffolding and the suspi
 ## Consequences
 
 - A block that cannot be placed where it arrives is lost: there are no item entities yet.
-- Falling blocks hurt nothing, water currents do not push them and no sound plays when an anvil lands.
+- Falling blocks but anvils and stalactites hurt nothing ([ADR i0197](i0197-environment-damage-reads-the-blocks-around-a-player.md)), water currents do not push them and no sound plays when an anvil lands.
 - A storage plugin loses the blocks in the air, as the byte contract of a chunk has no field for them.
 - Plugins cannot cancel a fall or a landing.
 - The six questions of the [security standards](../design/security.md): no new packet from a client, host import, listener, queue or config key. The entity list of a saved chunk was already read; an entry that is not a readable falling block stays untouched. A client starts a fall only by changing blocks within reach, and each falling block was a block of a loaded chunk, so their number is bounded by the world.

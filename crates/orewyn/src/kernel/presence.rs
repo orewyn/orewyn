@@ -57,7 +57,9 @@ impl State {
                     saved,
                     commands,
                 } => {
+                    let uuid = profile.uuid;
                     self.join(profile, &connection, saved.map(|s| *s), commands);
+                    self.turn_away(uuid);
                 }
                 EdgeEvent::Console { line, answer } => {
                     // Only RCON waits for what its line says.
@@ -70,7 +72,7 @@ impl State {
                         }
                     });
                     let said = self.run_console(&line, rcon);
-                    if let Some(answer) = answer {
+                    if let Some(answer) = self.hold_for_plugin(answer, &said) {
                         self.answer_console(answer, said);
                     }
                 }
@@ -199,6 +201,7 @@ impl State {
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
         self.show_difficulty(entity);
+        self.join_exposure(entity, saved.as_ref().map(|s| s.exposure));
         self.join_statistics(entity, profile.uuid, saved.as_ref());
         self.join_advancements(entity, profile.uuid);
         self.send_tree(entity);

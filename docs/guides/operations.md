@@ -6,7 +6,7 @@ How to watch, control and diagnose one instance. All network tools are off by de
 
 The terminal that runs the instance is a console at operator level 4. It takes the [commands](commands.md), with or without the `/`.
 
-- Tab completes command names, fixed words and player names, as far as the client's Tab does. Commands that plugins add need a player, so the console neither offers nor runs them.
+- Tab completes command names, fixed words and player names, as far as the client's Tab does. It also runs the [commands of plugins](commands.md#commands-of-plugins), except those that need a player.
 - Up and Down bring back earlier lines. The history lasts until the instance stops and is never written to disk.
 - The log prints above the prompt.
 - Ctrl-C stops the instance. Ctrl-D ends the console and the instance runs on.
@@ -59,7 +59,7 @@ password = "a long random password"
 # port = 25575
 ```
 
-Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does. Commands that plugins add need a player, so RCON cannot run them.
+Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does, those of [plugins](commands.md#commands-of-plugins) included.
 
 The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
 
@@ -157,7 +157,7 @@ Differences from vanilla:
 - `activity` is sent for logins in offline mode and behind a proxy too.
 - Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.
 - The game rules are those of the default world (`worlds.default`) and of the worlds that share its save. The protocol names no world, so the rules of other saves cannot be read or changed, and changing them sends no notification. Experimental rules are not listed.
-- On a game instance (`mode = "game"`), `motd`, `accept_transfers`, `status_replies`, `hide_online_players` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
+- On a game instance (`mode = "game"`), `motd`, `accept_transfers`, `status_replies`, `hide_online_players`, `player_idle_timeout` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
 - `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.

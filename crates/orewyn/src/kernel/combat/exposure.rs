@@ -1,5 +1,5 @@
 //! What the surroundings do to a player, one tick at a time: fire, lava, water, air,
-//! powder snow, cactus, suffocation, the void and the world border. The numbers and their order are vanilla's
+//! magma, campfires, powder snow, cactus, suffocation, the void and the world border. The numbers and their order are vanilla's
 //! (`Entity.baseTick`, `LivingEntity.baseTick` and the blocks' `entityInside`).
 
 /// The most air a player holds, in ticks.
@@ -35,6 +35,10 @@ pub struct Surroundings {
     pub holds_air: bool,
     /// The eyes are inside a block that suffocates.
     pub suffocating: bool,
+    /// The feet are on a magma block, and nothing keeps them from its heat.
+    pub magma: bool,
+    /// The damage of the lit campfire that the body is in: 1, or 2 for a soul campfire.
+    pub campfire: Option<f32>,
     /// The body touches a cactus.
     pub cactus: bool,
     /// The body is in powder snow.
@@ -100,6 +104,12 @@ impl Exposure {
         }
         self.breathe(at, &mut harms);
         self.burn(at, age, &mut harms);
+        if at.magma {
+            harms.push(("hot_floor", 1.0));
+        }
+        if let Some(damage) = at.campfire {
+            harms.push(("campfire", damage));
+        }
         if at.cactus {
             harms.push(("cactus", 1.0));
         }

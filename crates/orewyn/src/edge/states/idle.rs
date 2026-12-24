@@ -31,6 +31,11 @@ impl Idle {
     pub(super) fn saw(&mut self, packet: &Serverbound, now: Instant) {
         use Serverbound as P;
         let acted = match packet {
+            // Where a teleport put the player is no move of theirs.
+            P::AcceptTeleportation(t) => {
+                self.position = Some([t.x, t.y, t.z]);
+                false
+            }
             P::MovePlayerPos(p) => self.moved([p.x, p.y, p.z]),
             P::MovePlayerPosRot(p) => self.moved([p.x, p.y, p.z]),
             P::MoveVehicle(p) => {

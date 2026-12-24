@@ -14,7 +14,7 @@ use crate::kernel::tick::State;
 /// The width of a player.
 pub(super) const WIDTH: f64 = 0.6;
 /// What vanilla shrinks a box by before it looks for the blocks in it.
-const DEFLATE: f64 = 1.0e-3;
+pub(super) const DEFLATE: f64 = 1.0e-3;
 /// How far under the world the void starts to hurt.
 const VOID_DEPTH: f64 = 64.0;
 /// Vanilla's eye heights: standing, sneaking, swimming or gliding.
@@ -36,7 +36,7 @@ pub(super) fn floor(v: f64) -> i32 {
 }
 
 /// The cells that a box reaches into.
-fn cells(b: Aabb) -> impl Iterator<Item = Pos> {
+pub(super) fn cells(b: Aabb) -> impl Iterator<Item = Pos> {
     let [x0, y0, z0] = b.min.map(floor);
     let [x1, y1, z1] = b.max.map(floor);
     (x0..=x1).flat_map(move |x| (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| [x, y, z])))
@@ -170,6 +170,16 @@ impl State {
                 "minecraft:lava_cauldron" => at.lava |= body.min[1] < f64::from(pos[1]) + 0.9375,
                 "minecraft:fire" => at.fire = at.fire.or(Some(1.0)),
                 "minecraft:soul_fire" => at.fire = Some(2.0),
+                "minecraft:campfire" | "minecraft:soul_campfire" => {
+                    if cells_of.property(state, "lit") == Some("true") {
+                        let soul = if name == "minecraft:campfire" {
+                            1.0
+                        } else {
+                            2.0
+                        };
+                        at.campfire = Some(at.campfire.unwrap_or(soul).max(soul));
+                    }
+                }
                 "minecraft:cactus" => at.cactus = true,
                 "minecraft:powder_snow" => at.powder_snow = true,
                 _ => at.water |= cells_of.wet(pos, body.min[1]),
@@ -215,6 +225,7 @@ impl State {
             max: [p.x + half, eye + 5.0e-7, p.z + half],
         };
         at.suffocating = cells(eyes).any(|pos| cells_of.suffocates(pos, eyes));
+        self.heat_underfoot(player, &mut at);
         // Only the cold asks about the armour.
         at.warm = at.powder_snow
             && ARMOR.iter().any(|&slot| {

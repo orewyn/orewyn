@@ -136,6 +136,18 @@ impl State {
         }
     }
 
+    /// Sends a player away who was taken off the enforced whitelist between the
+    /// login check and the join. An operator may still join.
+    pub(crate) fn turn_away(&mut self, uuid: Uuid) {
+        let access = &self.commands.access;
+        if access.unlisted(uuid)
+            && access.level(uuid) == 0
+            && let Some(player) = self.players.get(&uuid).copied()
+        {
+            self.disconnect(player, Message::key(NOT_WHITELISTED));
+        }
+    }
+
     fn disconnect(&mut self, player: EntityId, why: Message) {
         self.apply_client(player, ClientOp::Disconnect(why));
     }

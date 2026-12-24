@@ -24,6 +24,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "The players seen or looked up in online mode, in vanilla's `usercache.json` format, so that `op`, `ban` and `whitelist add` can name them while they are away. It keeps the last 1000, each for a month.",
     },
     Key {
+        name: "pregenerate-file",
+        doc: "The runs of `pregenerate` that are not finished, so that they go on after a restart. It is read once and removed when no run is left.",
+    },
+    Key {
         name: "white-list",
         doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` and the management method `serversettings/use_allowlist/set` change it until the instance stops.",
     },

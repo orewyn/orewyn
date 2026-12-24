@@ -38,7 +38,7 @@ These keys can change without a restart. The change lasts until the instance sto
 | `op-permission-level` | `serversettings/operator_user_permission_level/set` |
 | `worlds.view-distance` | `serversettings/view_distance/set` |
 
-The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players` and `worlds.view-distance` cannot be changed this way.
+The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `worlds.view-distance` cannot be changed this way.
 
 ## Links, the code of conduct and the resource pack
 

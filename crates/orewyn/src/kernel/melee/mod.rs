@@ -50,6 +50,13 @@ pub(crate) struct Fighter {
     pub(crate) hunger: Hunger,
 }
 
+impl Fighter {
+    /// Fire, air, cold and the fall so far.
+    pub(crate) fn exposure(&self) -> Exposure {
+        self.exposure
+    }
+}
+
 impl Default for Fighter {
     fn default() -> Self {
         let traits = Traits {
