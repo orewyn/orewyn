@@ -1,10 +1,13 @@
-//! Droppers and dispensers in a running instance: a second player hears them.
+//! Droppers and dispensers in a running instance: a second player hears them and sees what
+//! they shoot and spawn.
+
+use std::time::Duration;
 
 use crate::common;
 
 use common::building::{joined, start, world};
-use common::worlds::seen;
-use orewyn::tools::testclient::Seen;
+use common::worlds::{entity_kind, seen};
+use orewyn::tools::testclient::{Other, Seen};
 
 const DISPENSER: (i32, i32, i32) = (2, 63, 0);
 
@@ -37,5 +40,72 @@ async fn a_second_player_hears_a_dispense_and_an_empty_one() {
     instance.command("setblock 3 63 0 redstone_block");
     // The click and the smoke upwards.
     assert_eq!(events(&seen(&mut bob, 1_000).await), [(1000, 0), (2000, 1)]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let _ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    let cases = [
+        ("armor_stand", "armor_stand"),
+        ("pig_spawn_egg", "pig"),
+        // The spawn cycle does not know a villager, so it has no size there.
+        ("villager_spawn_egg", "villager"),
+        ("arrow", "arrow"),
+        ("spectral_arrow", "spectral_arrow"),
+        ("blue_egg", "egg"),
+        ("ice_ball", "ice_ball"),
+        ("tnt", "tnt"),
+    ];
+    for (i, (item, _)) in cases.iter().enumerate() {
+        let x = 2 + 2 * i32::try_from(i).unwrap();
+        instance.command(&format!(
+            "setblock {x} 63 0 dispenser[facing=up]{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1}}]}}"
+        ));
+    }
+    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    for (i, (item, kind)) in cases.iter().enumerate() {
+        let x = 2 + 2 * i32::try_from(i).unwrap();
+        instance.command(&format!("setblock {x} 63 1 redstone_block"));
+        let got = bob.others_for(Duration::from_millis(800)).await.unwrap();
+        let wanted = entity_kind(kind);
+        let spawned = got
+            .iter()
+            .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted));
+        assert_eq!(spawned.count(), 1, "{item}: {got:?}");
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_spawn_egg_puts_its_mob_on_a_block_in_front_and_keeps_a_monster_from_peace() {
+    // Vanilla's mobs come to the worlds that move by vanilla's physics.
+    let config = world("creative", 0.5, None) + "physics = \"vanilla:physics\"\n";
+    let instance = start(&config, "stone").await;
+    let _ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    instance.command("difficulty peaceful");
+    instance.command("setblock 3 63 0 stone");
+    instance.command(
+        "setblock 2 63 0 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:pig_spawn_egg\",count:1}]}",
+    );
+    instance.command(
+        "setblock 6 63 0 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:zombie_spawn_egg\",count:1}]}",
+    );
+    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    instance.command("setblock 2 63 1 redstone_block");
+    instance.command("setblock 6 63 1 redstone_block");
+    let got = bob.others_for(Duration::from_millis(1_500)).await.unwrap();
+    let spawned: Vec<(i32, f64)> = got
+        .iter()
+        .filter_map(|o| match o {
+            Other::Spawned { kind, position, .. } => Some((*kind, position.1)),
+            _ => None,
+        })
+        .collect();
+    // The pig stands on the stone, and no zombie appears.
+    assert_eq!(spawned, [(entity_kind("pig"), 64.0)], "{got:?}");
     instance.shutdown().await;
 }

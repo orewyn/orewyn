@@ -8,7 +8,7 @@ use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::look;
 
 /// The side on which the other half of a `left` or `right` chest is.
-fn joined(half: &str, facing: Side) -> Side {
+pub(crate) fn joined(half: &str, facing: Side) -> Side {
     if half == "left" {
         look::clockwise(facing)
     } else {
