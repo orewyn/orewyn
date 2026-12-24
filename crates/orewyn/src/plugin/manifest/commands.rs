@@ -26,6 +26,8 @@ pub struct CommandSyntax {
     pub syntax: Syntax,
     /// The named permission that the sender needs; `None` for everyone.
     pub permission: Option<String>,
+    /// Whether standard input and RCON are refused.
+    pub needs_player: bool,
 }
 
 /// A command of a plugin.
@@ -49,6 +51,8 @@ pub(crate) struct CodeCommand {
     permission: Option<String>,
     #[serde(default)]
     description: String,
+    #[serde(default)]
+    needs_player: bool,
 }
 
 fn invalid(id: &PluginId, reason: String) -> ManifestError {
@@ -217,6 +221,7 @@ pub(crate) fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<
         pattern: pattern.clone(),
         syntax,
         permission,
+        needs_player: command.needs_player,
     });
     decl.syntaxes
         .sort_by(|a, b| specificity(a).cmp(&specificity(b)));

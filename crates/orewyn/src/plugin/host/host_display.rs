@@ -22,6 +22,19 @@ fn ticks(n: u32) -> i32 {
     i32::try_from(n).unwrap_or(i32::MAX)
 }
 
+/// An answer to a command of standard input or RCON.
+pub(super) fn answer_console(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    console: u32,
+    bytes: &[u8],
+) -> Result<Value, ContractError> {
+    worlds
+        .console_answer(by, console, text(bytes)?.to_plain())
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}
+
 const COLORS: [&str; 7] = ["pink", "blue", "red", "green", "yellow", "purple", "white"];
 
 /// The client's ID of a plugin's bar: the plugin's hash, then the bar

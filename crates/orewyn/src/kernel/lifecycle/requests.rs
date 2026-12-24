@@ -53,6 +53,7 @@ impl State {
                         self.send_command(entity, PlayerCommand::Message(text));
                     }
                 }
+                Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
                 Op::Client { entity, op } => self.apply_client(entity, op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::Entity(op) => self.apply_entity(op),

@@ -3,7 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::client::client;
+use super::client::{client, console};
 use super::decisions::{Modifier, Op, Step, Value};
 use super::loot::LootLoad;
 use super::player::{PlayerJoin, PlayerLogin};
@@ -137,6 +137,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             name: r.name,
         }),
         t::Body::Client(c) => client(c),
+        t::Body::Console(c) => console(c),
         // A name that this SDK does not know stays readable by its name.
         t::Body::Block(b) => super::block::block(event, &b).unwrap_or_else(|| Raised::Custom {
             event: event.into(),

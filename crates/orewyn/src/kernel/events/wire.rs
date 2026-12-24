@@ -139,6 +139,17 @@ pub struct ClientEvent {
     pub target: Option<Handle>,
 }
 
+/// A command of a plugin that standard input or RCON ran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConsoleCommand {
+    /// What the plugin answers to.
+    pub console: u32,
+    /// The line without its `/`.
+    pub line: String,
+    /// The declaration that matched.
+    pub call: Option<CommandCall>,
+}
+
 /// What a block event carries (`orewyn:block/flow`, `spread` and `grow`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockChange {
@@ -161,6 +172,8 @@ pub enum Body {
     Join(JoinInfo),
     /// Something a client did.
     Client(ClientEvent),
+    /// A command of the console or RCON.
+    Console(ConsoleCommand),
     /// A block that is about to change by itself.
     Block(BlockChange),
     /// A player about to travel through a portal.

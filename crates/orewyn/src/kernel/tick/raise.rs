@@ -57,6 +57,7 @@ impl State {
         first.extend(self.portal_events());
         first.extend(self.damage_events());
         first.extend(self.action_events());
+        first.extend(self.console_events());
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
             self.note(|| crate::model::Input::Login(l.request.clone()));

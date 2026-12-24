@@ -7,6 +7,7 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod console;
 mod dialog;
 mod difficulty;
 mod env;
@@ -38,6 +39,7 @@ use std::collections::BTreeMap;
 use crate::model::command::{self, CommandSpec, Invocation};
 use crate::plugin::Manifest;
 
+pub(crate) use console::Consoles;
 pub use env::CommandEnv;
 pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
@@ -228,9 +230,7 @@ impl State {
         if let Some(b) = builtin::ALL.iter().find(|b| b.name == spec.name) {
             (b.run)(self, source, &invocation);
         } else if source.player.is_none() {
-            // ponytail: a plugin command is an event of a player. Upgrade
-            // path: an event body with no player, with the console of 0.7.0.
-            return Err("A plugin command needs a player".to_owned());
+            self.queue_console(source, &spec, &invocation, line)?;
         } else {
             // The plugin runs it on the reaction; this says if an argument
             // names nothing, which stops the reaction.

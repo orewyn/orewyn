@@ -66,14 +66,14 @@ impl Sensors {
     fn look(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         // Nine has no mob, and is told so.
         let queries: Vec<SenseQuery> = [1, 2, 3, 9].map(|n| SenseQuery::new(n, n)).to_vec();
-        self.ask(ctx, cmd.sender, &queries)
+        self.ask(ctx, cmd.player()?, &queries)
     }
 
     #[orewyn::command("many <count:int>")]
     fn many(&mut self, ctx: &mut Ctx, cmd: &Command, count: i32) -> Result<(), Error> {
         let count = u32::try_from(count).unwrap_or(0);
         let queries: Vec<SenseQuery> = (0..count).map(|n| SenseQuery::new(n, n)).collect();
-        self.ask(ctx, cmd.sender, &queries)
+        self.ask(ctx, cmd.player()?, &queries)
     }
 
     #[orewyn::sensed]

@@ -118,6 +118,9 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
+        ("host:display/write", "answer-console", [Value::U32(console), Value::Bytes(text)]) => {
+            crate::plugin::host::host_display::answer_console(worlds, &by, *console, text)
+        }
         (
             "host:dialogs/write"
             | "host:display/write"

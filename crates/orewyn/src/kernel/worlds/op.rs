@@ -28,6 +28,13 @@ pub struct Fetch {
 /// plugin calls of a tick, in the order asked.
 #[derive(Debug)]
 pub enum Op {
+    /// What a plugin says to a command of standard input or RCON.
+    ConsoleAnswer {
+        /// The number of the command.
+        console: u32,
+        /// Plain text.
+        text: String,
+    },
     /// A change of an entity that a plugin spawns, from `host:entities/write`.
     PluginEntity {
         /// Which.

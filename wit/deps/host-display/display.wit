@@ -15,6 +15,11 @@ interface write {
   /// A system message with colours and styles.
   message: func(player: player-handle, text: list<u8>) -> result<_, string>;
 
+  /// Answers a command of standard input or RCON: `console` is the number that
+  /// the command event carries. The styles are dropped. RCON gets what is said
+  /// in the tick of the command; later answers reach the log only.
+  answer-console: func(console: u32, text: list<u8>) -> result<_, string>;
+
   /// Text above the hotbar.
   action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
 

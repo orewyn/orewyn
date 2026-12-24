@@ -129,6 +129,8 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// What the console command that runs now has said.
     pub console_answer: Option<String>,
+    /// The plugin commands of the console and RCON that are not answered yet.
+    pub consoles: crate::kernel::commands::Consoles,
     /// The commands that wait for who a name belongs to.
     pub lookups: crate::kernel::commands::Lookups,
     /// The search of `/locate` that runs.
@@ -220,6 +222,7 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.finish_console_commands();
         self.publish_entities();
         self.flush_blocks();
         self.tick_paths();

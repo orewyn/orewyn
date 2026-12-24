@@ -70,7 +70,7 @@ impl State {
                         }
                     });
                     let said = self.run_console(&line, rcon);
-                    if let Some(answer) = answer {
+                    if let Some(answer) = self.hold_for_plugin(answer, &said) {
                         self.answer_console(answer, said);
                     }
                 }

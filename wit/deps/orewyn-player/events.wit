@@ -333,6 +333,13 @@ interface events {
   }
 
   /// The body of every client event.
+  /// `orewyn:player/command` from standard input or RCON: no player typed it.
+  record console-command {
+    /// What `host:display/write` `answer-console` takes to answer it.
+    console: u32,
+    command: command-event,
+  }
+
   record client-event {
     player: player-handle,
     /// Orders the actions of clients across event types: the events of one

@@ -30,9 +30,9 @@ impl Structures {
             match ctx.locate_structure(target, &id, [x, 64, z], 100) {
                 Ok(ticket) => {
                     let label = format!("{world} {name}");
-                    self.open.push((ticket, cmd.sender, label));
+                    self.open.push((ticket, cmd.player()?, label));
                 }
-                Err(e) => ctx.tell(cmd.sender, &format!("{world} {name}: {e}"))?,
+                Err(e) => ctx.tell(cmd.player()?, &format!("{world} {name}: {e}"))?,
             }
         }
         Ok(())
