@@ -1,6 +1,6 @@
 //! 5009: blending heights are floats; the largest double, "no value", stays the largest.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;

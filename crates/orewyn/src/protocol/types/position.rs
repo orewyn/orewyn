@@ -1,7 +1,7 @@
 //! Block positions and angles.
 
-use crate::protocol::codec::{Decode, Encode};
-use crate::protocol::error::DecodeResult;
+use crate::wire::codec::{Decode, Encode};
+use crate::wire::error::DecodeResult;
 
 use super::BoundsError;
 

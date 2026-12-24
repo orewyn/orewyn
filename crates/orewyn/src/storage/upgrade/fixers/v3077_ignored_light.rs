@@ -1,6 +1,6 @@
 //! 3077: drops the light of a chunk whose light is not on; vanilla ignored it.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use super::light;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

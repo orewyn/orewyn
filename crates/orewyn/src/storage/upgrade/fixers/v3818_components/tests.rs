@@ -1,4 +1,4 @@
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::item;
 use crate::storage::upgrade::block_entities::util::{compound, compound_at, list, text_tag};

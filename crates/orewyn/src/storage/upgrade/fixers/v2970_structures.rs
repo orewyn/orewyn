@@ -1,6 +1,6 @@
 //! 2970: a structure is a configured structure; some are chosen by the biomes around.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::structure_names::{self, Conversion};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

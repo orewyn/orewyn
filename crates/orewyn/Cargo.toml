@@ -12,8 +12,11 @@ default-run = "orewyn"
 # One crate, four binaries. A feature selects what a binary links, so the tools
 # never build the instance or Wasmtime (docs/adr/i0313-four-crates.md).
 [features]
-default = ["instance"]
-# The running instance: the edge, the kernel, the plugin host and the cluster link.
+default = ["instance", "java"]
+# The Java Edition protocol: the packet codecs, and the edge that takes players.
+# A build without it runs game instances only (docs/adr/i0550-game-build.md).
+java = ["net"]
+# The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
     "dep:aws-lc-rs",
@@ -48,18 +51,18 @@ net = [
     "dep:reqwest",
     "dep:x25519-dalek",
 ]
-testclient = ["net"]
+testclient = ["java"]
 bench = ["testclient", "dep:rlimit", "dep:sysinfo"]
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient"]
 # The contract generator.
 witgen = ["dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
-xtask = ["witgen", "dep:sha1", "dep:ureq"]
+xtask = ["witgen", "java", "dep:sha1", "dep:ureq"]
 # Packet and byte counters and the counting allocator (ADR 0062).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
-proptest = ["dep:proptest"]
+proptest = ["java", "dep:proptest"]
 
 [dependencies]
 satchel = { workspace = true }
@@ -133,7 +136,7 @@ rustix = { workspace = true, features = ["pty", "stdio", "termios"] }
 
 [dev-dependencies]
 # Tests and benches see every module.
-orewyn = { path = ".", features = ["instance", "testclient", "bench", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
+orewyn = { path = ".", features = ["java", "instance", "testclient", "bench", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
 orewyn-shared = { path = "../orewyn-shared", features = ["logging-extension"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
 proptest = { workspace = true }

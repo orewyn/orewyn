@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 
 use super::bare;
-use crate::protocol::nbt::Nbt;
+use crate::wire::nbt::Nbt;
 
 /// The text of a tag.
 #[must_use]

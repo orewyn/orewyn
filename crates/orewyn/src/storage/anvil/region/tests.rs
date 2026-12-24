@@ -1,8 +1,8 @@
 use proptest::prelude::*;
 
 use super::*;
-use crate::protocol::{Nbt, NbtCompound};
 use crate::storage::anvil::Compression;
+use crate::wire::{Nbt, NbtCompound};
 
 fn nbt_bytes(fill: usize, seed: i32) -> Vec<u8> {
     let c = NbtCompound::new().with("DataVersion", Nbt::Int(seed)).with(

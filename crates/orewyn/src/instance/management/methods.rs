@@ -52,8 +52,8 @@ async fn status(kernel: &EdgeLink) -> Result<Value, RpcError> {
         status.insert("players".to_owned(), json!(players));
     }
     let version = json!({
-        "name": crate::edge::VERSION_NAME,
-        "protocol": crate::edge::PROTOCOL_VERSION,
+        "name": crate::version::VERSION_NAME,
+        "protocol": crate::version::PROTOCOL_VERSION,
     });
     status.insert("version".to_owned(), version);
     Ok(Value::Object(status))

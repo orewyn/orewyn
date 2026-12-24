@@ -10,7 +10,8 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Path | What it is |
 |---|---|
-| `crates/orewyn/src/protocol` | Primitive types, NBT, text, generated packet codecs |
+| `crates/orewyn/src/protocol` | Java types, text, generated packet codecs (cargo feature `java`, [ADR i0550](docs/adr/i0550-game-build.md)) |
+| `crates/orewyn/src/wire` | Binary primitives and NBT, shared by storage and the codecs |
 | `crates/orewyn/src/net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
 | `crates/orewyn/src/net/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/orewyn/src/edge` | Java connection state machine |

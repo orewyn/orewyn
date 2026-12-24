@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::item::{CAMPFIRE_SLOTS, ContainerData, CookingSlot};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::{TIMERS, int};
 

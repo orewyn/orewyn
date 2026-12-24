@@ -1,7 +1,7 @@
 //! 4771: gets `level.dat` ready for the split into saved data files: difficulty, dragon
 //! fight, wandering trader, weather, scheduled events and world generation settings.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::level_split;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

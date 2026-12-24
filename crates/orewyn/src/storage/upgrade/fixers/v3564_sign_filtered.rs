@@ -1,6 +1,6 @@
 //! 1.20.2: repairs the filtered sign text that the 1.20 sign conversion wrote.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text::EMPTY;
 use crate::storage::upgrade::block_entities::util::{flag_at, list, list_at, str_at, text_tag};

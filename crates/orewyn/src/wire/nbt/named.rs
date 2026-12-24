@@ -1,8 +1,8 @@
 //! Stored NBT: a compound with a root name, as in region files and `level.dat`.
 
 use super::{Nbt, NbtCompound, mutf8, read, tag};
-use crate::protocol::codec::Decode;
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::Decode;
+use crate::wire::error::{DecodeError, DecodeResult};
 
 impl NbtCompound {
     /// Writes the compound as stored NBT (region files, `level.dat`): the

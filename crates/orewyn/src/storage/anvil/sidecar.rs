@@ -2,7 +2,7 @@
 //! chunk NBT under [`ENTITIES_KEY`] and [`POI_KEY`], end in `Chunk::opaque`, and go back to their
 //! own files.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::poi::Point;
 

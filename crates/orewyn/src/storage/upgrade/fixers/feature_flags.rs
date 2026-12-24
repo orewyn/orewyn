@@ -1,6 +1,6 @@
 //! Moving a feature flag that no longer exists from `enabled_features` to `removed_features`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt_values::list;

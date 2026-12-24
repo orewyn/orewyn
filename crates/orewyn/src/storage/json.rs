@@ -1,6 +1,6 @@
 //! JSON as NBT and back, for the worlds that are upgraded and for loot.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use serde_json::Value;
 
 use crate::storage::upgrade::nbt_list;

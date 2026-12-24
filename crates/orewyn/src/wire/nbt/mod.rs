@@ -8,8 +8,8 @@ mod read;
 pub mod snbt;
 mod write;
 
-use crate::protocol::codec::{Decode, Encode};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::{Decode, Encode};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 /// The deepest nesting of lists and compounds, as in vanilla.
 pub const MAX_DEPTH: usize = 512;

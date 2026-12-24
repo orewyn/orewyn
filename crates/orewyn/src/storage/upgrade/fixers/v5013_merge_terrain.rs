@@ -1,7 +1,7 @@
 //! 5013: `noise`, `surface` and `carvers` are one status, `terrain`. A chunk stopped
 //! half way through loses its blocks and is generated again from its biomes.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::{child, each};

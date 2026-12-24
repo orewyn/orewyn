@@ -1,6 +1,6 @@
 //! One compound for each family, with the names and types of a vanilla save.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use super::Family;
 

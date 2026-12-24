@@ -2,7 +2,7 @@
 
 use super::mutf8::write_mutf8;
 use super::{Nbt, NbtCompound, tag};
-use crate::protocol::codec::Encode;
+use crate::wire::codec::Encode;
 
 impl Nbt {
     pub(super) fn write_payload(&self, out: &mut Vec<u8>) {

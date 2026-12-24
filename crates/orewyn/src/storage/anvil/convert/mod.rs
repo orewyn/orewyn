@@ -13,7 +13,7 @@ mod sections;
 mod status;
 mod ticks;
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ticks::ChunkTicks;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 

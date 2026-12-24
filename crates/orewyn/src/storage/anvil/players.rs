@@ -6,7 +6,8 @@
 
 use crate::model::item::{ItemStack, ItemTable};
 use crate::model::{Experience, SavedItems};
-use crate::protocol::{Nbt, NbtCompound, NbtList, Uuid};
+use crate::wire::{Nbt, NbtCompound, NbtList};
+use uuid::Uuid;
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};

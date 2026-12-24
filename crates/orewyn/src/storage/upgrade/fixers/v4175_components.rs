@@ -1,6 +1,6 @@
 //! 1.21.4: equippable assets and custom model data.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, list, number, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

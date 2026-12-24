@@ -24,6 +24,14 @@ pub(super) fn refuse_proxy(config: &Config) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Stops what needs the Java protocol in a build that does not have it.
+pub(super) fn refuse_without_java() -> anyhow::Result<()> {
+    if !cfg!(feature = "java") {
+        bail!("this build runs game instances only: set `mode = \"game\"`");
+    }
+    Ok(())
+}
+
 /// Loads the certificate of `member`, which must be for `role`.
 fn identity(member: &Member, role: Role) -> anyhow::Result<Identity> {
     let name: InstanceName = member.name.parse().context("cluster.name")?;

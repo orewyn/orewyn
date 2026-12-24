@@ -8,7 +8,7 @@ use super::block_data;
 use crate::model::item::{
     ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, PlacedBlock,
 };
-use crate::protocol::{Encode, Nbt, NbtCompound, NbtList};
+use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
 const DAMAGE: &str = "minecraft:damage";
 

@@ -79,7 +79,7 @@ fn chunk(codec: &ChunkCodec) -> Chunk {
         pos,
         BlockEntity {
             pos,
-            nbt: crate::protocol::encode_to_vec(&chest),
+            nbt: crate::wire::encode_to_vec(&chest),
         },
     );
     c

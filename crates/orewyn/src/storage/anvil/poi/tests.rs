@@ -1,7 +1,7 @@
 //! The POI file form, the index and its queries.
 #![allow(clippy::unwrap_used, reason = "tests")]
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::poi::Point;
 

@@ -1,7 +1,7 @@
 //! Transmuting, which dyes boxes and bundles and copies maps, dyeing and shields.
 
 use crate::model::item::{ItemStack, Made};
-use crate::protocol::Nbt;
+use crate::wire::Nbt;
 
 use super::stack::{components, entries, list, number, with};
 use super::{Placed, Special};

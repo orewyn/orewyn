@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::poi::{Point, poi_type};
 

@@ -1,6 +1,6 @@
 //! Dropped items (`ItemEntity`).
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 nbt_fields! {
     /// A dropped item.

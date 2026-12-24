@@ -1,7 +1,7 @@
 //! Firework stars, their fading colours and rockets.
 
 use crate::model::item::{ItemStack, Made};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::stack::{components, list, with};
 use super::{Placed, Special};

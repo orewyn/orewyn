@@ -31,7 +31,7 @@ pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
 
 /// The blocks of each block tag, empty without the vanilla data.
 fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
-    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    let dir = config.data_dir.join(crate::version::VERSION_NAME);
     Tags::load(&dir, "block")
         .all()
         .map(|(tag, blocks)| (format!("minecraft:{tag}"), blocks.clone()))
@@ -40,7 +40,7 @@ fn block_tags(config: &Config) -> BTreeMap<String, BTreeSet<String>> {
 
 /// The block entity type of each block that has one, empty without the vanilla data.
 fn block_entities(config: &Config) -> BTreeMap<String, String> {
-    let dir = config.data_dir.join(crate::edge::VERSION_NAME);
+    let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let report = std::fs::read_to_string(dir.join("reports/block_entities.json"));
     let report = report
         .ok()

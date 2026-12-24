@@ -1,6 +1,6 @@
 //! Armour stands.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 nbt_fields! {
     /// An armour stand. Its living entity fields, health and attributes among

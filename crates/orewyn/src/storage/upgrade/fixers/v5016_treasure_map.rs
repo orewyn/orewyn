@@ -1,6 +1,6 @@
 //! An unfilled buried treasure map is named after its item.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

@@ -1,8 +1,6 @@
 //! The writer: always version 8, compressed with zstd.
 
-use crate::protocol::{
-    Decode as _, Encode as _, Nbt, NbtCompound, write_len, write_str, write_varint,
-};
+use crate::wire::{Decode as _, Encode as _, Nbt, NbtCompound, write_len, write_str, write_varint};
 use orewyn_shared::world::{BlockEntity, Chunk, ChunkSection, Dimension, Status};
 
 use super::{HEIGHTMAPS, MAGIC, Polar, USER_DATA, VERSION, light, palette, states};

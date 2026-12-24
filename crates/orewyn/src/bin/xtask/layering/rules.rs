@@ -9,12 +9,15 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// `cargo xtask check` does
 /// ([ADR i0313](../../../docs/adr/i0313-four-crates.md)).
 ///
-/// Only `edge`, `storage` (NBT, for the world formats) and `tools::testclient`
-/// know Java packet types
+/// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
+/// NBT with them through `wire`
 /// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 31] = [
+pub(super) const MODULES: [ModuleRule; 33] = [
     ("config", &[]),
-    ("edge", &["model", "net", "net::auth", "protocol"]),
+    (
+        "edge",
+        &["model", "net", "net::auth", "protocol", "version"],
+    ),
     (
         "instance",
         &[
@@ -30,6 +33,7 @@ pub(super) const MODULES: [ModuleRule; 31] = [
             "storage",
             "storage::anvil",
             "storage::upgrade",
+            "version",
             "vanilla",
             "vanilla::loot",
             "vanilla::blocks",
@@ -53,26 +57,27 @@ pub(super) const MODULES: [ModuleRule; 31] = [
         "plugin::host",
         &["config", "kernel", "model", "plugin", "plugin::contracts"],
     ),
-    ("protocol", &[]),
+    ("protocol", &["version", "wire"]),
     // The converter and the whole-world storage use every container format; the
     // formats and the upgrader do not know each other.
     (
         "storage",
         &[
             "model",
-            "protocol",
+            "wire",
             "storage::anvil",
             "storage::file",
             "storage::json",
             "storage::upgrade",
             "storage::zstd",
+            "version",
         ],
     ),
     (
         "storage::anvil",
         &[
             "model",
-            "protocol",
+            "wire",
             // Linear writes its files whole and compresses them with zstd, as the
             // formats at the root of `storage` do.
             "storage::file",
@@ -81,11 +86,12 @@ pub(super) const MODULES: [ModuleRule; 31] = [
             "vanilla::progress",
             "vanilla::rules",
             "vanilla::worldgen",
+            "version",
         ],
     ),
     ("storage::file", &[]),
-    ("storage::json", &["protocol", "storage::upgrade"]),
-    ("storage::upgrade", &["protocol", "storage::json"]),
+    ("storage::json", &["wire", "storage::upgrade"]),
+    ("storage::upgrade", &["wire", "storage::json"]),
     ("storage::zstd", &[]),
     // The benchmark tool and the harness observe through the neutral methods of
     // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
@@ -108,6 +114,7 @@ pub(super) const MODULES: [ModuleRule; 31] = [
     ),
     ("tools::testclient", &["net", "net::auth", "protocol"]),
     ("tools::witgen", &[]),
+    ("version", &[]),
     // The vanilla providers are pure game logic: no packet, socket, file, kernel
     // or plugin ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
     ("vanilla", &[]),
@@ -123,6 +130,7 @@ pub(super) const MODULES: [ModuleRule; 31] = [
     ("vanilla::redstone", &[]),
     ("vanilla::rules", &["vanilla::worldgen"]),
     ("vanilla::worldgen", &[]),
+    ("wire", &[]),
 ];
 
 /// An external crate that only these modules may name.

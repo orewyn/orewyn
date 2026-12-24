@@ -1,7 +1,7 @@
 //! 5122: every generated overworld chunk blends with new terrain, so its blending data is
 //! made again with the height of its terrain.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::blending;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

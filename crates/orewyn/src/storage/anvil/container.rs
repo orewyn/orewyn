@@ -4,7 +4,7 @@
 use std::fmt::Debug;
 use std::path::Path;
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;

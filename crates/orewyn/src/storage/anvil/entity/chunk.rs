@@ -1,7 +1,7 @@
 //! The entities of one chunk, as `entities/r.<x>.<z>.mca` stores them
 //! (vanilla's `EntityStorage`).
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use super::Entity;
 use super::fields::{Field, Fields, put};

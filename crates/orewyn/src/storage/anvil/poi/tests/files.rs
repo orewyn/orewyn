@@ -1,6 +1,6 @@
 //! POI chunks as NBT and in region files.
 
-use crate::protocol::NbtList;
+use crate::wire::NbtList;
 
 use super::*;
 

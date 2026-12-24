@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::model::item::{ItemKind, ItemStack};
-use crate::protocol::{Encode, Nbt, NbtCompound, NbtList};
+use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
 /// The changed components of a stack.
 pub(super) fn components(stack: &ItemStack) -> NbtCompound {

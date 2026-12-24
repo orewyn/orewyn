@@ -1,6 +1,6 @@
 //! The block and biome names of chunk NBT, and the IDs of the chunk model.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Formats, Strategy};
 
 use super::bad;
