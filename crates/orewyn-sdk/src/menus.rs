@@ -12,56 +12,15 @@
 //! # let _ = shop;
 //! ```
 
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::text::Text;
 
-/// What one slot of a menu shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MenuItem {
-    item: String,
-    count: u8,
-    name: Option<Text>,
-    lore: Vec<Text>,
-}
-
-impl MenuItem {
-    /// One of the vanilla item `item`, such as `stone` (`minecraft:` may come first).
-    #[must_use]
-    pub fn new(item: &str) -> Self {
-        Self {
-            item: item.into(),
-            count: 1,
-            name: None,
-            lore: Vec::new(),
-        }
-    }
-
-    /// How many the slot shows, 1 to 99.
-    #[must_use]
-    pub const fn count(mut self, count: u8) -> Self {
-        self.count = count;
-        self
-    }
-
-    /// The name, instead of the vanilla one.
-    #[must_use]
-    pub fn name(mut self, name: Text) -> Self {
-        self.name = Some(name);
-        self
-    }
-
-    /// Adds a line below the name; at most 32.
-    #[must_use]
-    pub fn lore(mut self, line: Text) -> Self {
-        self.lore.push(line);
-        self
-    }
-}
+/// What one slot of a menu shows: any [`Item`](crate::items::Item).
+pub type MenuItem = crate::items::Item;
 
 /// A menu of 1 to 6 rows of 9 slots.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Menu {
     rows: u8,
     title: Text,
@@ -92,35 +51,12 @@ impl Menu {
 mod calls {
     use alloc::vec::Vec;
 
-    use super::{Menu, MenuItem};
+    use super::Menu;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
-    use crate::text::Text;
+    use crate::items::pack;
     use crate::world::host::menus::write;
-
-    /// A text with its four-byte length.
-    fn block(out: &mut Vec<u8>, bytes: &[u8]) {
-        out.extend_from_slice(&u32::try_from(bytes.len()).unwrap_or(u32::MAX).to_le_bytes());
-        out.extend_from_slice(bytes);
-    }
-
-    fn pack(out: &mut Vec<u8>, slot: u8, item: &MenuItem) -> Result<(), Error> {
-        let name =
-            u8::try_from(item.item.len()).map_err(|_| Error::new("an item name is too long"))?;
-        let lines = u8::try_from(item.lore.len()).map_err(|_| Error::new("too many lore lines"))?;
-        out.extend_from_slice(&[slot, item.count, name]);
-        out.extend_from_slice(item.item.as_bytes());
-        block(
-            out,
-            &item.name.as_ref().map(Text::to_wire).unwrap_or_default(),
-        );
-        out.push(lines);
-        for line in &item.lore {
-            block(out, &line.to_wire());
-        }
-        Ok(())
-    }
 
     impl Ctx {
         /// Opens a menu, or changes the one with this number that the player
@@ -139,7 +75,7 @@ mod calls {
         ) -> Result<(), Error> {
             let mut items = Vec::new();
             for (slot, item) in &menu.items {
-                pack(&mut items, *slot, item)?;
+                pack(&mut items, *slot, Some(item))?;
             }
             let title = menu.title.to_wire();
             Ok(write::open(

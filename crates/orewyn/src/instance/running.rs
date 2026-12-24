@@ -99,6 +99,7 @@ impl Instance {
         let front = Front::prepare(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
+        let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
@@ -133,7 +134,6 @@ impl Instance {
                 generators: chunked.generators.into_values().collect(),
                 commands,
                 players: player_store::settings(config, chunked.physics, &items)?,
-                items: Arc::clone(&items),
                 loot: Some(vanilla::loot(&config.data_dir)),
                 services,
             },
@@ -156,7 +156,7 @@ impl Instance {
             accept,
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
-        let admin = admin.serve(console.clone(), host.stats(), query);
+        let admin = admin.serve(console.clone(), notices, host.stats(), query);
         Ok(Self {
             addr,
             shutdown,

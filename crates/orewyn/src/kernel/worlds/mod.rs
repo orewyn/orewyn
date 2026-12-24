@@ -86,6 +86,8 @@ struct Queue {
     http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
+    /// The sound calls of this tick: by plugin copy and player.
+    sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
 
 /// Limits of the bus and of the world count.
@@ -117,8 +119,6 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
-    /// How block entities are stored; unset where no storage does.
-    format: RwLock<Option<std::sync::Arc<dyn crate::model::item::ContainerFormat>>>,
     /// The templates and generators that temporary worlds can name.
     catalog: RwLock<Catalog>,
     /// The operator level that each named permission needs.
@@ -131,8 +131,10 @@ pub struct Worlds {
     physics: RwLock<collide::Physics>,
     /// Which worlds storage is written for, and the exports.
     storage: Mutex<storage::Storage>,
-    /// Each item name with its ID, for menus.
-    items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
+    /// What the instance knows about items, and how containers are stored.
+    items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
+    /// What each player carries, as of the start of this tick.
+    carried: RwLock<inventory::Snapshot>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -167,9 +169,9 @@ impl Worlds {
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),
-            format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
+            carried: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             permissions: RwLock::default(),
@@ -202,19 +204,21 @@ mod op;
 pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
 mod fetch;
-mod items;
+mod inventory;
 mod jobs;
 mod permissions;
 mod reads;
 mod settings;
 pub use settings::PluginFolder;
 mod scene;
+mod sounds;
 mod structures;
-pub use clients::{ClientOp, ClientRow};
+pub use clients::{ClientOp, ClientRow, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
 pub use npcs::NpcKey;
 pub use scene::Scene;
+pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;

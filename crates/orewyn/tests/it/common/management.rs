@@ -67,10 +67,37 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Client<S> {
         }
     }
 
-    /// Calls `method` and returns the whole response.
+    /// Calls `method` and returns the whole response. Notifications that
+    /// come first are passed over.
     pub async fn call(&mut self, method: &str) -> Value {
-        let request = json!({ "jsonrpc": "2.0", "method": method, "id": 1 });
+        self.request(json!({ "jsonrpc": "2.0", "method": method, "id": 1 }))
+            .await
+    }
+
+    /// Calls `method` with its one parameter.
+    pub async fn call_with(&mut self, method: &str, param: Value) -> Value {
+        let request = json!({ "jsonrpc": "2.0", "method": method, "params": [param], "id": 1 });
+        self.request(request).await
+    }
+
+    async fn request(&mut self, request: Value) -> Value {
         self.send(&request.to_string()).await;
-        self.recv().await
+        loop {
+            let answer = self.recv().await;
+            if !answer["id"].is_null() {
+                return answer;
+            }
+        }
+    }
+
+    /// The next notification: its name after `notification/`, and its value.
+    pub async fn notification(&mut self) -> (String, Value) {
+        let got = self.recv().await;
+        let method = got["method"].as_str().expect("a notification");
+        let kind = method.strip_prefix("minecraft:notification/");
+        (
+            kind.expect("a notification").to_owned(),
+            got["params"][0].clone(),
+        )
     }
 }
