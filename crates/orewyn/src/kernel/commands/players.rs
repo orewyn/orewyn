@@ -5,6 +5,7 @@ use crate::model::command::{ArgKind, Invocation};
 use uuid::Uuid;
 
 use super::Source;
+use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -88,12 +89,21 @@ impl State {
         let world = to.world.clone().unwrap_or(world);
         let look = to.look.unwrap_or(rotation);
         // As in vanilla it gets off what it rides; riders follow only within a world.
-        self.entities.part(entity, &world);
+        if self.entities.all.contains_key(&entity) {
+            self.entities.part(entity, &world);
+        }
         if let Some(e) = self.entities.all.get_mut(&entity) {
             (e.world, e.position, e.rotation) = (world, to.position, look);
             e.velocity = [0.0; 3];
         } else {
-            self.move_to(entity, &world, to.position, look);
+            let to = Teleport {
+                world,
+                position: to.position,
+                rotation: look,
+                cause: TeleportCause::Command,
+                moves: true,
+            };
+            self.ask_teleport(entity, to);
         }
     }
 }
@@ -134,7 +144,7 @@ pub(super) fn gamemode(st: &mut State, by: &Source, i: &Invocation) {
         },
     };
     for player in who {
-        st.apply_client(player, ClientOp::GameMode(mode));
+        st.ask_game_mode(player, mode, ModeCause::Command);
         let name = st.player_name(player);
         st.success(by, &format!("Set {name}'s game mode to {}", mode.name()));
     }

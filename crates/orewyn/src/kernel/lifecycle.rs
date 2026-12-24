@@ -222,6 +222,7 @@ impl State {
         self.forget_fall(entity);
         // The respawn of the new world gives the client its own view.
         self.cameras.remove(&entity);
+        self.overtake_changes(entity);
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

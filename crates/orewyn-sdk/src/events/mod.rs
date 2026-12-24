@@ -22,6 +22,7 @@
 
 mod advancement;
 mod block;
+mod change;
 mod chat;
 mod client;
 mod command;
@@ -51,6 +52,10 @@ use core::marker::PhantomData;
 
 pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+pub use change::{
+    GameModeCause, PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
+    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, TeleportCause,
+};
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};
 pub use containers::{

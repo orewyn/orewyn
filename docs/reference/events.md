@@ -174,6 +174,14 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/game-mode`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/held-slot`
 
 Raised with a world: yes.
@@ -188,6 +196,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `tab-footer` | text | pipeline | transform | open: the field keeps its default |
 | `tab-header` | text | pipeline | transform | open: the field keeps its default |
+
+## `orewyn:player/jump`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
 
 ## `orewyn:player/login`
 
@@ -256,6 +270,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/settings`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/sleep`
 
 Raised with a world: yes.
@@ -264,7 +284,51 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/swap-hands`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/swing`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/teleport`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/toggle-flight`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/toggle-glide`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/toggle-sneak`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/toggle-sprint`
 
 Raised with a world: yes.
 

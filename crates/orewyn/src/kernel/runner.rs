@@ -167,6 +167,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         melee: crate::kernel::melee::Melee::default(),
         deaths: crate::kernel::death::Deaths::default(),
         rest: crate::kernel::rest::Rest::default(),
+        changes: Vec::new(),
         projectiles: crate::kernel::projectiles::Projectiles::default(),
         blocks: blocks::Blocks::default(),
         inventories: inventories(&parts.players),

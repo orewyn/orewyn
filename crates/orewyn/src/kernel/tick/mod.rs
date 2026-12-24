@@ -99,6 +99,8 @@ pub(crate) struct State {
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
     pub rest: crate::kernel::rest::Rest,
+    /// The changes of players that wait for their events.
+    pub changes: crate::kernel::changes::Changes,
     pub projectiles: crate::kernel::projectiles::Projectiles,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,

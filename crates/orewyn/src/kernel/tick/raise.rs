@@ -9,6 +9,23 @@ use crate::kernel::events::state::Reply;
 use crate::kernel::events::wire::{Body, LoginInfo};
 
 impl State {
+    /// What the last tick held back for the plugins, and what clients and the console did.
+    fn held_events(&mut self) -> Vec<New> {
+        [
+            self.block_events(),
+            self.portal_events(),
+            self.rest_events(),
+            self.change_events(),
+            self.damage_events(),
+            self.action_events(),
+            self.item_events(),
+            self.console_events(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+
     /// Everything raised since the last tick, in raise order: what the last
     /// tick deferred, world events, joins, logins, then server list requests.
     pub(super) fn raise_all(&mut self) -> Vec<New> {
@@ -57,13 +74,7 @@ impl State {
                 reply: None,
             });
         }
-        first.extend(self.block_events());
-        first.extend(self.portal_events());
-        first.extend(self.rest_events());
-        first.extend(self.damage_events());
-        first.extend(self.action_events());
-        first.extend(self.item_events());
-        first.extend(self.console_events());
+        first.extend(self.held_events());
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
             self.note(|| crate::model::Input::Login(l.request.clone()));
