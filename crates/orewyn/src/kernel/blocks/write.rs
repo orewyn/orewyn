@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::behaviour::{BlockView, Flags, Pos, Side};
 
 use super::effects::Cue;
-use super::pistons::Push;
 use super::neighbors::{NeighbourQueue, Update, neighbours, shapes};
+use super::pistons::Push;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 

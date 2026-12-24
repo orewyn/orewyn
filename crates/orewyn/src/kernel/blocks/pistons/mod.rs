@@ -1,13 +1,14 @@
 //! Block events and moving blocks: what pistons keep in a world. A moving block is a block
 //! entity of its chunk, saved as vanilla saves it.
 
+mod geometry;
 mod nbt;
 mod push;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use orewyn_shared::world::behaviour::{BlockView, Effect, Moving, Pos};
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::behaviour::{BlockView, Effect, Moving, Pos};
 
 use super::effects::Cue;
 use super::write::Editor;

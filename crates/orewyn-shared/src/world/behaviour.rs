@@ -19,7 +19,7 @@ mod view;
 pub use effects::{BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Sound, TRAVEL, Vary};
 pub use fall::{Fall, Landing};
 pub use level::{
-    BlockLevel, Flags, LiveBlocks, Moving, Pistons, PushReaction, Pushing, Pressing, TorchToggles,
+    BlockLevel, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction, Pushing, TorchToggles,
     TouchBox,
 };
 pub use placement::{Placed, Placement};

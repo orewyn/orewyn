@@ -9,7 +9,12 @@ impl Redstone {
     /// Whether `base` is the extended piston of this head.
     fn fits(&self, head: &Info, base: u32) -> bool {
         let b = self.table.info(base);
-        b.kind == Kind::Piston { sticky: head.sticky } && b.extended && b.facing == head.facing
+        b.kind
+            == Kind::Piston {
+                sticky: head.sticky,
+            }
+            && b.extended
+            && b.facing == head.facing
     }
 
     /// `canSurvive`: behind it is its base, or the arm that still moves.

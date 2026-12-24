@@ -13,8 +13,8 @@ use orewyn_shared::world::ticks::TickPriority;
 
 use super::effects::Cue;
 use super::neighbors::{Update, neighbours};
-use super::pistons::Push;
 use super::pistons::PistonState;
+use super::pistons::Push;
 use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemData;

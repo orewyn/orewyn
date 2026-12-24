@@ -7,6 +7,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::Push;
+use super::geometry::{along, at, out_of, step, swept};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::size_of;
 use crate::kernel::entities::Entity;
@@ -22,56 +23,6 @@ struct Blocks<'a>(&'a WorldChunks);
 impl BlockReader for Blocks<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
         self.0.state([x, y, z])
-    }
-}
-
-/// The axis and the sign of a direction.
-const fn step(side: Side) -> (usize, f64) {
-    match side {
-        Side::Down => (1, -1.0),
-        Side::Up => (1, 1.0),
-        Side::North => (2, -1.0),
-        Side::South => (2, 1.0),
-        Side::West => (0, -1.0),
-        Side::East => (0, 1.0),
-    }
-}
-
-/// `amount` along a direction.
-fn along(side: Side, amount: f64) -> [f64; 3] {
-    let (axis, sign) = step(side);
-    let mut out = [0.0; 3];
-    if let Some(v) = out.get_mut(axis) {
-        *v = sign * amount;
-    }
-    out
-}
-
-fn at(corner: [f64; 3], axis: usize) -> f64 {
-    corner.get(axis).copied().unwrap_or_default()
-}
-
-/// The slab that the face of `area` sweeps when it goes `amount` towards `side`.
-fn swept(mut area: Aabb, side: Side, amount: f64) -> Aabb {
-    let (axis, sign) = step(side);
-    let face = if sign > 0.0 {
-        at(area.max, axis)
-    } else {
-        at(area.min, axis) - amount
-    };
-    if let (Some(low), Some(high)) = (area.min.get_mut(axis), area.max.get_mut(axis)) {
-        (*low, *high) = (face, face + amount);
-    }
-    area
-}
-
-/// How far a body in `body` is from being out of `area` towards `side`.
-fn out_of(area: Aabb, side: Side, body: Aabb) -> f64 {
-    let (axis, sign) = step(side);
-    if sign > 0.0 {
-        at(area.max, axis) - at(body.min, axis)
-    } else {
-        at(body.max, axis) - at(area.min, axis)
     }
 }
 

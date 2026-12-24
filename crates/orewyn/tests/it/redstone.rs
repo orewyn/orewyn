@@ -132,7 +132,7 @@ async fn others_see_and_hear_a_piston_extend_and_retract() {
         // The block event and the sound come first, then the blocks arrive.
         let mut got = heard(&mut bob).await;
         // The lever's own click is not of the piston.
-        got.retain(|s| !matches!(s, Seen::Sound(_, at, ..) if at.0 != 3.5));
+        got.retain(|s| !matches!(s, Seen::Sound(_, at, ..) if (at.0 - 3.5).abs() > f64::EPSILON));
         let got = varied(got, 0.6, high);
         becomes(&mut bob, FRONT, front).await;
         becomes(&mut bob, BEYOND, beyond).await;
@@ -151,9 +151,9 @@ async fn others_see_and_hear_a_piston_extend_and_retract() {
 async fn item_at(client: &mut TestClient, known: &mut Option<(i32, f64)>) -> f64 {
     for other in client.others_for(Duration::from_secs(2)).await.unwrap() {
         match other {
-            Other::Spawned { id, position, kind, .. }
-                if kind == id_of("minecraft:entity_type", "item") =>
-            {
+            Other::Spawned {
+                id, position, kind, ..
+            } if kind == id_of("minecraft:entity_type", "item") => {
                 *known = Some((id, position.0));
             }
             Other::Moved { id, position, .. } if known.is_some_and(|k| k.0 == id) => {

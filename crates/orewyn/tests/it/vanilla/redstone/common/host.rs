@@ -4,8 +4,7 @@
 //! the case format and the oracle with the entities of 0.3.0.
 
 use orewyn::vanilla::redstone::{
-    BlockId, Direction, Entities, Flags, Host, Moving, Pushing, Support, TickPriority,
-    TorchToggles,
+    BlockId, Direction, Entities, Flags, Host, Moving, Pushing, Support, TickPriority, TorchToggles,
 };
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;

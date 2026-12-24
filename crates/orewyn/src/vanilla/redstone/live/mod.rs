@@ -4,7 +4,7 @@
 mod analog;
 mod host;
 
-use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pos, Pistons, Pushing, Side};
+use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pistons, Pos, Pushing, Side};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::signal::Wires;
@@ -159,17 +159,11 @@ impl LiveBlocks for RedstoneLive {
             .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
     }
 
-    fn block_event(
-        &self,
-        level: &mut dyn BlockLevel,
-        pos: Pos,
-        id: u8,
-        param: u8,
-    ) -> Option<u32> {
+    fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> Option<u32> {
         let block = self.block_at(level, pos);
-        let played = self
-            .engine
-            .block_event(&mut self.host(level), block_pos(pos), block, id, param);
+        let played =
+            self.engine
+                .block_event(&mut self.host(level), block_pos(pos), block, id, param);
         let [plain, sticky] = self.pistons?.blocks;
         let sent = if self.sticky == Some(block) {
             sticky
@@ -180,7 +174,8 @@ impl LiveBlocks for RedstoneLive {
     }
 
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos) {
-        self.engine.tick_moving(&mut self.host(level), block_pos(pos));
+        self.engine
+            .tick_moving(&mut self.host(level), block_pos(pos));
     }
 
     fn touches(&self, state: u32) -> bool {

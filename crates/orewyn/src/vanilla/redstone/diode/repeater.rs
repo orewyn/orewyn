@@ -68,11 +68,7 @@ impl Redstone {
     }
 
     pub(crate) fn cycle_repeater<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) -> bool {
-        h.set_state(
-            pos,
-            self.table.cycle_delay(state),
-            Flags::ALL,
-        );
+        h.set_state(pos, self.table.cycle_delay(state), Flags::ALL);
         true
     }
 }
