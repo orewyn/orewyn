@@ -20,6 +20,19 @@ pub struct FurnaceTimes {
     pub cook_total: u16,
 }
 
+/// The timers of a brewing stand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub struct BrewingTimes {
+    /// How long the brewing still takes.
+    pub brew_time: u16,
+    /// How long it takes in all.
+    pub total_brew_time: u16,
+    /// How many brews the fuel that is left gives.
+    pub fuel: u16,
+    /// How many that fuel gave in all.
+    pub total_fuel: u16,
+}
+
 /// How far the food on one place of a campfire is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct CookingSlot {
@@ -36,6 +49,8 @@ pub struct ContainerData {
     pub items: Vec<(u8, ItemStack)>,
     /// The timers of a furnace; zero for other containers.
     pub furnace: FurnaceTimes,
+    /// The timers of a brewing stand; zero for other containers.
+    pub brewing: BrewingTimes,
     /// How often a furnace has done each recipe since its experience was last paid.
     pub recipes_used: BTreeMap<String, u32>,
     /// The places of a campfire; all zero for other containers.

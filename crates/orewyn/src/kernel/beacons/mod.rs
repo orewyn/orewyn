@@ -70,6 +70,7 @@ impl State {
     /// One tick of the blocks that do something by themselves but hoppers, which tick later.
     pub(crate) fn tick_block_entities(&mut self) {
         self.tick_furnaces();
+        self.tick_stands();
         self.tick_beacons();
     }
 

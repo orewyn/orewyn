@@ -125,7 +125,9 @@ impl State {
         reaction: &Reaction,
     ) -> Result<bool, String> {
         let changed = reaction.changes.iter().flat_map(|c| &c.blocks);
-        let first = reaction.blocks.iter().chain(changed).map(|b| b.0).next();
+        let first = reaction.blocks.iter().chain(changed).map(|b| b.0);
+        // A bottle changes no block: what it takes from is heard there.
+        let first = first.chain(reaction.effects.iter().map(|e| e.0)).next();
         // Only the clicked or the first changed block is within reach: a tree is not.
         let Some(at) = clicked.or(first) else {
             return Err("nothing to use the item on".to_owned());

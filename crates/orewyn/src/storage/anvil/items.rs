@@ -18,6 +18,7 @@ use stack::int;
 pub(crate) use stack::{read_stack, write_stack};
 
 mod beacon;
+mod brewing;
 mod comparator;
 mod components;
 mod cooking;
@@ -102,6 +103,7 @@ impl ContainerFormat for VanillaContainers {
                 cooked,
                 cook_total,
             },
+            brewing: brewing::read(&c),
             recipes_used: read_used(&c),
             campfire: read_campfire(&c),
             disabled: read_disabled(c.get(DISABLED)),
@@ -120,6 +122,7 @@ impl ContainerFormat for VanillaContainers {
             c.insert("Items", write_slots(items));
         }
         write_cooking(&mut c, block_entity, data);
+        brewing::write(&mut c, block_entity, data);
         write_disabled(&mut c, block_entity, data.disabled);
         let mut out = Vec::new();
         c.encode(&mut out);
