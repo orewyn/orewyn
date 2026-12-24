@@ -35,7 +35,12 @@ fn names(seen: &[Sensed]) -> String {
 }
 
 impl Sensors {
-    fn ask(&mut self, ctx: &mut Ctx, player: PlayerHandle, queries: &[SenseQuery]) -> Result<(), Error> {
+    fn ask(
+        &mut self,
+        ctx: &mut Ctx,
+        player: PlayerHandle,
+        queries: &[SenseQuery],
+    ) -> Result<(), Error> {
         let world = ctx.world("orewyn:world")?;
         self.asker = Some(player);
         match ctx.sense(world, queries) {

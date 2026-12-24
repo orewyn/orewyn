@@ -39,6 +39,8 @@ pub(crate) struct Control {
     pub chunks: ChunkOut,
     /// The boss bars the client shows.
     bars: std::collections::BTreeSet<Uuid>,
+    /// Whether the pause menu shows links that a plugin set.
+    pub(super) plugin_links: bool,
     /// The sidebar and the teams.
     board: Board,
     /// The menu that is open.
@@ -145,6 +147,8 @@ impl Control {
             display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
         }
         display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
+        // The next instance sends only the links that its config has.
+        self.clear_links(io).await?;
         let none = crate::model::Text::plain("");
         world::tab_list(io, &none, &none).await
     }
@@ -190,6 +194,7 @@ impl Control {
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
+            PlayerCommand::ServerLinks(links) => self.server_links(io, ctx, links).await,
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
             PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,

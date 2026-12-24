@@ -134,6 +134,24 @@ fn food(components: &Value) -> Option<Food> {
     })
 }
 
+/// The chance of the `compostable` component's tier, as the providers of vanilla
+/// (`data/minecraft/context_int_provider/compostable`) give it.
+// ponytail: the providers are not extracted; extract them if a data pack should change them.
+fn compost(components: &Value) -> u8 {
+    let tier = components
+        .get("minecraft:compostable")
+        .and_then(|c| c.get("layers")?.as_str())
+        .and_then(|t| t.strip_prefix("minecraft:compostable/"));
+    match tier {
+        Some("low") => 30,
+        Some("low_medium") => 50,
+        Some("medium") => 65,
+        Some("medium_high") => 85,
+        Some("always_add_one") => 100,
+        _ => 0,
+    }
+}
+
 fn fuel(components: &Value) -> u32 {
     let time = components
         .get("minecraft:cooking_fuel")
@@ -165,6 +183,7 @@ pub(super) fn load(
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);
+        item.compost = compost(c);
         item.dye = dye(c);
         item.food = food(c);
         item.remainder = REMAINDERS

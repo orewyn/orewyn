@@ -15,6 +15,7 @@ use orewyn_shared::world::behaviour::Pos;
 use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
 pub(crate) mod cauldron;
+mod click_block;
 mod contacts;
 mod dig;
 pub(crate) mod effects;
@@ -26,6 +27,7 @@ mod held;
 pub(crate) mod live;
 mod live_use;
 mod loot;
+mod meal;
 pub mod neighbors;
 pub(crate) mod pistons;
 mod place;

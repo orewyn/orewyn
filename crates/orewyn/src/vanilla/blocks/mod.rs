@@ -17,6 +17,7 @@ mod sounds;
 mod ticking;
 mod uses;
 mod vanilla;
+mod wax;
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
@@ -115,6 +116,7 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn ticks_randomly(&self, state: u32) -> bool {
         self.data.states.has(state, flag::LAVA)
+            || self.lit_ore(state)
             || self
                 .growth(&Nowhere, [0, 0, 0], state)
                 .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
@@ -129,6 +131,9 @@ impl BlockBehaviour for VanillaBlocks {
     ) -> Reaction {
         if self.data.states.has(state, flag::LAVA) {
             return families::fire::lava::tick(&self.world(view), pos, random);
+        }
+        if self.lit_ore(state) {
+            return self.put_out(view, pos, state);
         }
         self.growth(view, pos, state)
             .map(|(rules, cx)| rules.random(cx, &mut Dice(random)))
@@ -166,8 +171,13 @@ impl BlockBehaviour for VanillaBlocks {
         fluid::tick(&self.world(view), pos, state)
     }
 
-    fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
-        self.clicked(view, used)
+    fn use_block(
+        &self,
+        view: &dyn BlockView,
+        used: &BlockUse<'_>,
+        random: &mut TickRandom,
+    ) -> Used {
+        self.clicked(view, used, random)
     }
 
     fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
@@ -191,12 +201,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn slows_fall(&self, state: u32) -> Option<f64> {
-        let name = self.known(state).then(|| self.data.states.name(state))?;
-        match name {
-            "minecraft:cobweb" => Some(0.05),
-            "minecraft:powder_snow" => Some(1.5),
-            _ => None,
-        }
+        families::falling::slows(self.known(state).then(|| self.data.states.name(state))?)
     }
 
     fn blast_resistance(&self, state: u32) -> Option<f32> {

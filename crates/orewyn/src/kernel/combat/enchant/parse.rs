@@ -33,7 +33,8 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
             &mut entry.armor_effectiveness,
         ),
     ] {
-        if !first(key).is_null() {
+        // What is only for arrows, a shot reads itself.
+        if !first(key).is_null() && !super::ranged::of_arrows(first(key)) {
             *slot = linear(path, &first(key)["effect"]["value"])?;
         }
     }
@@ -63,6 +64,7 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
         entry.sweep_denominator = linear(path, &attribute["amount"]["denominator"])?;
     }
     entry.rest = tools::parse(path, file)?;
+    entry.ranged = super::ranged::parse(path, effects)?;
     Ok(entry)
 }
 

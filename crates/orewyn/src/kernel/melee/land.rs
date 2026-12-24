@@ -83,7 +83,8 @@ impl State {
             fighter.disabled = tick + u64::from(disable);
         }
         let push = blow.push.filter(|_| outcome.success);
-        if outcome.knockback || push.is_some() {
+        let shove = blow.shove.filter(|_| outcome.success);
+        if outcome.knockback || push.is_some() || shove.is_some() {
             self.knock(blow, outcome.knockback, push);
         }
         if blow.stops_sprint
@@ -135,6 +136,15 @@ impl State {
                 toward,
                 &mut random,
             );
+        }
+        if let Some([x, z]) = blow.shove {
+            let taken = 1.0 - resistance;
+            velocity = [
+                velocity[0] + x * taken,
+                velocity[1] + 0.1,
+                velocity[2] + z * taken,
+            ];
+            moved |= taken > 0.0;
         }
         if moved {
             self.send_command(

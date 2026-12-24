@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
+use orewyn_shared::world::ticks::Reaction;
 
 use super::{Store, ask, craft, dispense, hopper};
 use crate::kernel::blocks::effects::Cue;
@@ -14,6 +15,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::Content;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
+use crate::model::SoundCategory;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 /// Half the width of an item entity, which is also half its height.
@@ -54,6 +56,32 @@ impl Store for Running<'_> {
         self.state.throw_from_block(self.world, pos, facing, stack);
     }
 
+    fn shoot(&mut self, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
+        self.state.dispense_shot(self.world, pos, facing, stack)
+    }
+
+    fn spawn_mob(&mut self, kind: &str, at: [f64; 3], yaw: f32) -> bool {
+        self.state.spawn_from_egg(self.world, kind, at, yaw)
+    }
+
+    fn prime(&mut self, pos: Pos) -> bool {
+        self.state.dispense_tnt(self.world, pos)
+    }
+
+    fn occupied(&mut self, pos: Pos) -> bool {
+        self.state.body_in(self.world, pos)
+    }
+
+    fn sound(&mut self, at: [f64; 3], name: &str, volume: f32, pitch: f32) {
+        let category = SoundCategory::Block;
+        self.state
+            .sound_near(self.world, at, name, category, (volume, pitch));
+    }
+
+    fn block_entity_written(&mut self, pos: Pos) {
+        self.state.block_entity_written(self.world, pos);
+    }
+
     fn set_state(&mut self, pos: Pos, state: u32) {
         let changed = self.state.blocks.changed.entry(self.world.to_owned());
         if let Some(chunks) = self.state.chunks.get_mut(self.world) {
@@ -67,9 +95,16 @@ impl Store for Running<'_> {
     }
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
+        let (reaction, held) = ask(self.state.chunks.get_mut(self.world)?, used)?;
+        self.react(reaction);
+        Some(held)
+    }
+
+    fn react(&mut self, reaction: Reaction) {
         let watched = self.state.watched_changes();
-        let chunks = self.state.chunks.get_mut(self.world)?;
-        let (reaction, held) = ask(chunks, used)?;
+        let Some(chunks) = self.state.chunks.get_mut(self.world) else {
+            return;
+        };
         let changed = self.state.blocks.changed.entry(self.world.to_owned());
         Reactor {
             editor: Editor::new(chunks, changed.or_default()),
@@ -79,7 +114,6 @@ impl Store for Running<'_> {
             deferred: &mut self.state.blocks.deferred,
         }
         .react(reaction);
-        Some(held)
     }
 
     fn pick_up(

@@ -9,7 +9,7 @@ Vanilla shows the admin's links in the pause menu and can ask every player to ac
 ## Decision
 
 - Both are set in `[join]`, off by default. The links are a map of label to `http` or `https` URL; the labels that the client translates are written as keys, any other label is shown as written. The text is one `<language>.txt` for each language in a folder, picked and stripped of formatting codes as vanilla does, and read once at start.
-- Both are sent in the configuration state, the text after the registries. No plugin takes part.
+- Both are sent in the configuration state, the text after the registries. No plugin takes part (a plugin can change the links in play, [ADR i0539](i0539-plugins-set-server-links.md)).
 - The wait for acceptance has its own limit, `join.code-of-conduct-timeout-ms` (5 minutes), and does not count against `pre-play-timeout-ms`. Keep-alives and the packet budget of play apply meanwhile. Bans and the whitelist are checked again after it.
 
 ## Consequences

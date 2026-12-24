@@ -1,78 +1,21 @@
 //! The enchantment values that combat reads, from the data.
 
+mod footing;
+mod kinds;
 mod parse;
+mod ranged;
 mod tools;
 
 use std::path::Path;
 
 use super::data::{DataError, read_json};
+use kinds::{COUNT, FILES};
+pub use kinds::{Enchant, Enchantment};
 use parse::parse;
+pub use ranged::Shooting;
 use tools::Rest;
 
 use super::source::{DamageTag, DamageType};
-
-/// An enchantment that changes a combat number.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Enchant {
-    /// Protection.
-    Protection,
-    /// Blast protection.
-    BlastProtection,
-    /// Fire protection.
-    FireProtection,
-    /// Feather falling.
-    FeatherFalling,
-    /// Projectile protection.
-    ProjectileProtection,
-    /// Sharpness.
-    Sharpness,
-    /// Smite.
-    Smite,
-    /// Bane of arthropods.
-    BaneOfArthropods,
-    /// Knockback.
-    Knockback,
-    /// Sweeping edge.
-    SweepingEdge,
-    /// Breach.
-    Breach,
-    /// Fire aspect.
-    FireAspect,
-    /// Thorns.
-    Thorns,
-    /// Efficiency.
-    Efficiency,
-    /// Aqua affinity.
-    AquaAffinity,
-    /// Unbreaking.
-    Unbreaking,
-    /// Mending.
-    Mending,
-    /// Curse of binding.
-    BindingCurse,
-    /// Curse of vanishing.
-    VanishingCurse,
-}
-
-/// One enchantment on an item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Enchantment {
-    /// Which one.
-    pub kind: Enchant,
-    /// The level, from 1.
-    pub level: u8,
-}
-
-impl Enchantment {
-    /// The one with the ID `id`, such as `minecraft:sharpness`, if the kernel reads it.
-    #[must_use]
-    pub fn named(id: &str, level: i32) -> Option<Self> {
-        let name = id.strip_prefix("minecraft:")?;
-        let (kind, _) = FILES.iter().find(|(_, file)| *file == name)?;
-        let level = u8::try_from(level.clamp(0, 255)).ok().filter(|l| *l > 0)?;
-        Some(Self { kind: *kind, level })
-    }
-}
 
 /// `base + per_level * (level - 1)`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -86,30 +29,6 @@ impl Linear {
         self.base + self.per_level * f32::from(level.saturating_sub(1))
     }
 }
-
-const COUNT: usize = 19;
-
-const FILES: [(Enchant, &str); COUNT] = [
-    (Enchant::Protection, "protection"),
-    (Enchant::BlastProtection, "blast_protection"),
-    (Enchant::FireProtection, "fire_protection"),
-    (Enchant::FeatherFalling, "feather_falling"),
-    (Enchant::ProjectileProtection, "projectile_protection"),
-    (Enchant::Sharpness, "sharpness"),
-    (Enchant::Smite, "smite"),
-    (Enchant::BaneOfArthropods, "bane_of_arthropods"),
-    (Enchant::Knockback, "knockback"),
-    (Enchant::SweepingEdge, "sweeping_edge"),
-    (Enchant::Breach, "breach"),
-    (Enchant::FireAspect, "fire_aspect"),
-    (Enchant::Thorns, "thorns"),
-    (Enchant::Efficiency, "efficiency"),
-    (Enchant::AquaAffinity, "aqua_affinity"),
-    (Enchant::Unbreaking, "unbreaking"),
-    (Enchant::Mending, "mending"),
-    (Enchant::BindingCurse, "binding_curse"),
-    (Enchant::VanishingCurse, "vanishing_curse"),
-];
 
 #[derive(Debug, Clone, Default, PartialEq)]
 struct Entry {
@@ -127,6 +46,7 @@ struct Entry {
     thorns_chance: Linear,
     thorns_damage: (f32, f32),
     rest: Rest,
+    ranged: ranged::Ranged,
 }
 
 /// The values of every [`Enchant`].

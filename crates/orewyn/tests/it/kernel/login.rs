@@ -63,7 +63,7 @@ async fn a_protection_veto_refuses_one_name_with_its_reason() {
     let run = start(vec![ban("t:ban", "protection", "Griefer")], 3);
     match run.link.login(request_for("Griefer", 1)).await {
         LoginDecision::Refuse(t) => assert_eq!(t.to_plain(), "You are banned"),
-        LoginDecision::Allow => panic!("the ban did not hold"),
+        LoginDecision::Allow | LoginDecision::Route(_) => panic!("the ban did not hold"),
     }
     assert_eq!(
         run.link.login(request_for("Alex", 2)).await,
@@ -105,7 +105,7 @@ async fn a_login_check_that_traps_fails_closed_and_the_ping_fails_open() {
     let run = start(vec![broken], 100);
     match run.link.login(request_for("Alex", 1)).await {
         LoginDecision::Refuse(t) => assert!(t.to_plain().contains("t:loop"), "{}", t.to_plain()),
-        LoginDecision::Allow => panic!("a failed check must refuse"),
+        LoginDecision::Allow | LoginDecision::Route(_) => panic!("a failed check must refuse"),
     }
     assert!(
         ping(&run.link).await.motd.is_none(),

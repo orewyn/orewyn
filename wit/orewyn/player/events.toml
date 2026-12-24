@@ -1,7 +1,11 @@
 # The player events of the edge: login, join and what a client does in play.
 
+# A proxy raises only the events that name it.
+roles = ["game"]
+
 [event."orewyn:player/login"]
 world = false
+roles = ["proxy", "game"]
 
 [event."orewyn:player/login".field.cancel]
 type    = "flag"
@@ -11,6 +15,13 @@ timeout = "closed"
 
 [event."orewyn:player/login".field.reason]
 type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+# The game instance that a proxy sends the player to, by its name in `cluster.games`.
+[event."orewyn:player/login".field.instance]
+type    = "string"
 merge   = "value"
 kinds   = ["override", "set"]
 timeout = "open"

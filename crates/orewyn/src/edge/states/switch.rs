@@ -51,7 +51,7 @@ pub(super) async fn ask(
         Some(next) if std::ptr::eq(next.as_ref(), ctx) => format!("You are already on {name}."),
         Some(next) => {
             // ponytail: the client's cookies are asked for at login only, so
-            // the new instance gets none. Upgrade path: ask in play (#269).
+            // the new instance gets none. Upgrade path: ask in play (#719).
             let uuid = profile.id;
             let request = LoginRequest {
                 profile: PlayerProfile {
@@ -63,7 +63,7 @@ pub(super) async fn ask(
             };
             *switching = Some(tokio::spawn(async move {
                 match next.link.login(request).await {
-                    LoginDecision::Allow => {
+                    LoginDecision::Allow | LoginDecision::Route(_) => {
                         let slot = LoginSlot::new(&next.link, uuid);
                         Ok(Next { ctx: next, slot })
                     }

@@ -8,12 +8,23 @@ use super::families::{self, fluid};
 use super::family::family;
 
 impl VanillaBlocks {
-    pub(super) fn clicked(&self, view: &dyn BlockView, used: &BlockUse<'_>) -> Used {
+    pub(super) fn clicked(
+        &self,
+        view: &dyn BlockView,
+        used: &BlockUse<'_>,
+        random: &mut TickRandom,
+    ) -> Used {
         let w = self.world(view);
         if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
             return eye;
         }
         if let done @ Used::Done { .. } = families::cauldron::use_block(&w, used) {
+            return done;
+        }
+        if let done @ Used::Done { .. } = families::composter::use_block(&w, used, random) {
+            return done;
+        }
+        if let done @ Used::Done { .. } = families::cake::use_block(&w, used) {
             return done;
         }
         let state = w.get(used.pos);

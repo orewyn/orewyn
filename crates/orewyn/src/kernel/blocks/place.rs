@@ -205,7 +205,7 @@ impl crate::kernel::partition::Partitions {
     ///
     /// `ponytail:` the whole cube and a standing player. Upgrade path: the collision shapes of
     /// 0.2.0.
-    pub(super) fn inside(
+    pub(crate) fn inside(
         &self,
         members: &std::collections::BTreeMap<EntityId, String>,
         world: &str,

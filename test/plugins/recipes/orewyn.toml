@@ -1,0 +1,11 @@
+# `test:recipes` adds a recipe of each kind and removes a vanilla one.
+[[plugin]]
+id = "test:recipes"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:recipes/write"]
+
+[plugin.events."orewyn:recipe/load"]

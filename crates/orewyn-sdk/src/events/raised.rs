@@ -20,6 +20,7 @@ use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::recipe::RecipeLoad;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
 
@@ -90,6 +91,8 @@ pub enum Raised {
     BlockExplode(BlockExplode),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
+    /// `orewyn:recipe/load`.
+    RecipeLoad(RecipeLoad),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.
