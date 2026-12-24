@@ -23,7 +23,7 @@ pub(crate) struct Actions {
     /// Teleports ordered for each player.
     ordered: BTreeMap<EntityId, u32>,
     /// Players whose moves do not count until the client confirms a teleport.
-    held: BTreeMap<EntityId, u32>,
+    pub(crate) held: BTreeMap<EntityId, u32>,
 }
 
 impl Actions {
@@ -192,36 +192,8 @@ impl State {
         true
     }
 
-    /// The click and the menu pick of a spectator. Neither raises an event.
-    fn spectator_action(
-        &mut self,
-        player: EntityId,
-        last: &mut BTreeMap<EntityId, Movement>,
-        action: &ClientAction,
-    ) -> bool {
-        match *action {
-            ClientAction::Spectate(target) => {
-                // The reach check needs the position of the moves before the click.
-                self.catch_up(last, player);
-                self.pick_camera(player, target);
-            }
-            ClientAction::TeleportToEntity(target) => {
-                // The moves before the teleport do not undo it.
-                last.remove(&player);
-                self.teleport_to_entity(player, target);
-            }
-            _ => return false,
-        }
-        true
-    }
-
-    /// A player that is being set back, or views through an entity, does not move itself.
-    fn ignores_moves(&self, player: EntityId) -> bool {
-        self.actions.held.contains_key(&player) || self.cameras.contains_key(&player)
-    }
-
     /// Applies the merged move of a player before what depends on its position.
-    fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
+    pub(crate) fn catch_up(&mut self, last: &mut BTreeMap<EntityId, Movement>, player: EntityId) {
         if let Some(m) = last.remove(&player) {
             self.apply_movement(player, &m);
         }

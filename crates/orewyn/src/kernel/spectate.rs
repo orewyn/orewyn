@@ -9,7 +9,7 @@ use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
-use crate::model::{GameMode, PlayerCommand, Tracked};
+use crate::model::{ClientAction, GameMode, Movement, PlayerCommand, Tracked};
 
 /// The height of the eyes of a standing player.
 const EYES: f64 = 1.62;
@@ -190,5 +190,33 @@ impl State {
                 self.set_position(player, old.moved(Some(spot.position), Some(spot.rotation)));
             }
         }
+    }
+
+    /// The click and the menu pick of a spectator. Neither raises an event.
+    pub(crate) fn spectator_action(
+        &mut self,
+        player: EntityId,
+        last: &mut BTreeMap<EntityId, Movement>,
+        action: &ClientAction,
+    ) -> bool {
+        match *action {
+            ClientAction::Spectate(target) => {
+                // The reach check needs the position of the moves before the click.
+                self.catch_up(last, player);
+                self.pick_camera(player, target);
+            }
+            ClientAction::TeleportToEntity(target) => {
+                // The moves before the teleport do not undo it.
+                last.remove(&player);
+                self.teleport_to_entity(player, target);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// A player that is being set back, or views through an entity, does not move itself.
+    pub(crate) fn ignores_moves(&self, player: EntityId) -> bool {
+        self.actions.held.contains_key(&player) || self.cameras.contains_key(&player)
     }
 }
