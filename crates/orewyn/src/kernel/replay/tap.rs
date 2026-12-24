@@ -14,6 +14,7 @@ pub(crate) struct Tap {
     pub(crate) reloads: Vec<crate::kernel::replay::ReloadRecord>,
     lines: Vec<String>,
     jobs: BTreeMap<String, u32>,
+    tick_micros: u32,
     full: bool,
     recorder: Option<Recorder>,
     /// The record of the last closed tick.
@@ -27,6 +28,7 @@ impl Tap {
             reloads: Vec::new(),
             lines: Vec::new(),
             jobs: BTreeMap::new(),
+            tick_micros: 0,
             full,
             recorder,
             last: None,
@@ -44,6 +46,7 @@ impl Tap {
             inputs: std::mem::take(&mut self.inputs),
             reload: std::mem::take(&mut self.reloads),
             jobs: std::mem::take(&mut self.jobs),
+            tick_micros: self.tick_micros,
             digest: h.finish(),
             outputs: self.full.then_some(lines),
         };
@@ -75,6 +78,13 @@ impl State {
             && jobs > 0
         {
             t.jobs.insert(world.to_owned(), jobs);
+        }
+    }
+
+    /// Notes the tick time that plugins read in this tick.
+    pub(crate) fn note_tick_time(&mut self, micros: u32) {
+        if let Some(t) = &mut self.tap {
+            t.tick_micros = micros;
         }
     }
 

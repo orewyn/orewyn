@@ -1,0 +1,14 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask projectile-record --accept-eula",
+"splashes": [
+ {"burst":[5.932500176192875,100.0,100.5],"flown":6,"effects":[{"id":"minecraft:speed","amplifier":0,"duration":1987}],"damage":0.0},
+ {"burst":[8.5,100.0,109.7],"flown":4,"effects":[{"id":"minecraft:speed","amplifier":0,"duration":3127}],"damage":0.0},
+ {"burst":[10.7,100.0,116.5],"flown":4,"effects":[{"id":"minecraft:poison","amplifier":1,"duration":267}],"damage":0.0},
+ {"burst":[12.6,100.0,124.5],"flown":4,"effects":[{"id":"minecraft:slowness","amplifier":0,"duration":259}],"damage":0.0},
+ {"burst":[10.4,100.0,132.5],"flown":2,"effects":[],"damage":8.0},
+ {"burst":[24.5,100.0,102.9],"flown":4,"effects":[],"damage":3.0},
+ {"burst":[24.5,100.0,117.5],"flown":2,"effects":[{"id":"minecraft:regeneration","amplifier":0,"duration":225}],"damage":0.0},
+ {"burst":[40.5,100.0,118.0],"flown":2,"effects":[{"id":"minecraft:resistance","amplifier":2,"duration":100},{"id":"minecraft:slowness","amplifier":3,"duration":100}],"damage":0.0}
+]
+}

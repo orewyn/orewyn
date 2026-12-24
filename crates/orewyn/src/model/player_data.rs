@@ -48,6 +48,9 @@ pub struct SavedPlayer {
     /// The yellow hearts.
     #[serde(default)]
     pub absorption: f32,
+    /// The fire, air and cold of the player.
+    #[serde(default)]
+    pub exposure: SavedExposure,
     /// The player's own respawn point.
     #[serde(default)]
     pub respawn: Option<Box<RespawnPoint>>,
@@ -86,6 +89,28 @@ impl Default for SavedFood {
             saturation: 5.0,
             exhaustion: 0.0,
             timer: 0,
+        }
+    }
+}
+
+/// The fire, air and cold of a player, in ticks, as vanilla's `Fire`, `Air` and
+/// `TicksFrozen`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedExposure {
+    /// Air left.
+    pub air: i32,
+    /// Ticks left on fire; negative while fire has not caught yet.
+    pub fire: i32,
+    /// Ticks of cold taken up.
+    pub frozen: i32,
+}
+
+impl Default for SavedExposure {
+    fn default() -> Self {
+        Self {
+            air: 300,
+            fire: -20,
+            frozen: 0,
         }
     }
 }

@@ -36,6 +36,11 @@ const ARROW: Numbers = Numbers {
     arrow: true,
     rebounds: false,
 };
+/// A thrown potion falls faster than other thrown things.
+const POTION: Numbers = Numbers {
+    gravity: 0.05,
+    ..THROWN
+};
 /// A trident is an arrow that water hardly slows.
 const TRIDENT: Numbers = Numbers {
     water: 0.99,
@@ -72,6 +77,12 @@ impl Flight {
     #[must_use]
     pub const fn thrown(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, THROWN)
+    }
+
+    /// A splash or lingering potion that was just thrown.
+    #[must_use]
+    pub const fn potion(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, POTION)
     }
 
     /// An arrow that was just shot.
@@ -214,7 +225,7 @@ impl Flight {
 
     /// How far the box of an entity grows for this tick.
     #[expect(clippy::cast_precision_loss, reason = "clamped long before it matters")]
-    fn margin(&self) -> f32 {
+    pub(crate) fn margin(&self) -> f32 {
         let grown = (self.ticks.min(100) as f32 - 2.0) / MARGIN_TICKS;
         grown.clamp(0.0, MARGIN)
     }

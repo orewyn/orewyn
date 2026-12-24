@@ -47,6 +47,7 @@ impl PlayerStore for AnvilPlayers {
                 effects: d.effects,
                 absorption: d.absorption,
                 food: d.food,
+                exposure: d.exposure,
             })
         }))
     }
@@ -71,6 +72,7 @@ impl PlayerStore for AnvilPlayers {
             effects: p.effects.clone(),
             absorption: p.absorption,
             food: p.food,
+            exposure: p.exposure,
         };
         self.folder
             .write_player(uuid, &data, self.data_version)

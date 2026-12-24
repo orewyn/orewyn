@@ -4,11 +4,12 @@
 //! the block provider's to say.
 //!
 //! `ponytail:` a falling block moves only down, water currents push neither falling blocks nor
-//! TNT, and of the heavy blocks only anvils hurt. Upgrade path: the entity framework of 0.3.0,
-//! and pointed dripstone with the environment damage that #197 left.
+//! TNT, and of the heavy blocks only anvils and stalactites hurt. Upgrade path: the entity
+//! framework of 0.3.0.
 
 mod step;
 mod tnt;
+mod weigh;
 
 pub(crate) use tnt::FUSE;
 
@@ -34,6 +35,9 @@ pub(crate) struct Faller {
     /// The player who lit it, whom its explosion's damage is of.
     pub owner: Option<EntityId>,
     time: u32,
+    /// How many blocks a falling stalactite's tip fell with, itself included; 0 otherwise and
+    /// after a load.
+    column: u32,
     /// How far it has fallen since it was last held.
     distance: f64,
     /// What the block that it is in keeps of its speed.
@@ -59,6 +63,8 @@ pub(crate) struct Fallers {
 #[derive(Debug)]
 pub(crate) struct Struck {
     pub at: Aabb,
+    /// The damage type.
+    pub kind: &'static str,
     pub damage: f32,
 }
 
@@ -142,6 +148,7 @@ impl Fallers {
                 fuse: f.fuse,
                 owner: None,
                 time: f.time,
+                column: 0,
                 distance: 0.0,
                 slowed: None,
                 nbt: f.nbt.clone(),

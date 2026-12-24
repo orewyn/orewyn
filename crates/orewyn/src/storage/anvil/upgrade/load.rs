@@ -96,7 +96,8 @@ fn finish(chunk: &mut Chunk, codec: &ChunkCodec) {
     {
         chunk.prime_heightmaps(&codec.registries.blocks);
     }
-    if chunk.status > Status::Features && !chunk.light.is_lit() {
-        chunk.status = Status::Features;
+    // `light`, not `features`: the chunk was generated long ago, and gets no new animals.
+    if chunk.status > Status::Light && !chunk.light.is_lit() {
+        chunk.status = Status::Light;
     }
 }

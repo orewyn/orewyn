@@ -148,7 +148,7 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            services: std::sync::Arc::default(),
+            services: crate::plugin::host::HostServices::unanswered(config.offline_mode()),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),
@@ -160,6 +160,8 @@ fn start(
                 // ponytail: nor the chunk tickets: a replay of a save with forced chunks
                 // does not tick them. Upgrade path: the header records them too.
                 tickets: std::collections::BTreeMap::new(),
+                // A replay runs no pre-generation of the file beside it.
+                pregeneration: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
                 ..crate::instance::commands::env(
@@ -222,7 +224,7 @@ pub fn run(
                 kept.push(fed);
             }
         }
-        headless.stepper.set_chunk_jobs(&record.jobs);
+        headless.stepper.follow(record);
         for set in &record.reload {
             headless.reload(set).map_err(ReplayRunError::Reload)?;
         }

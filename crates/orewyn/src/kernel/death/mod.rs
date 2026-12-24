@@ -192,6 +192,11 @@ impl State {
             self.raise(LEFT, handle, &from, &to);
             self.enter_world(player, &to);
         }
+        // The new client and the new body start over; what plugins set stays.
+        self.inventory(player).attributes.clear();
+        self.keep_max_health(player);
+        let living = self.living(player);
+        living.health = living.max_health();
         self.place_at_spawn(player);
         if moved {
             self.raise(ENTERED, handle, &to, &from);

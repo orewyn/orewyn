@@ -5,7 +5,9 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{EffectInstance, Experience, RespawnPoint, SavedFood, SavedItems, WaypointIcon};
+use crate::model::{
+    EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems, WaypointIcon,
+};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
@@ -13,6 +15,7 @@ use crate::storage::anvil::book::{read_book, write_book};
 use crate::storage::anvil::effects::{read_effects, write_effects};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
+use crate::storage::anvil::exposure::{read_exposure, write_exposure};
 use crate::storage::anvil::food::{read_food, write_food};
 use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::storage::anvil::level::write_gzip_nbt;
@@ -48,6 +51,8 @@ pub struct PlayerData {
     pub absorption: f32,
     /// The hunger of the player.
     pub food: SavedFood,
+    /// The fire, air and cold of the player.
+    pub exposure: SavedExposure,
 }
 
 mod respawn;
@@ -98,6 +103,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         effects,
         absorption,
         food: read_food(root),
+        exposure: read_exposure(root),
     })
 }
 
@@ -233,6 +239,7 @@ impl WorldFolder {
         respawn::write(&mut root, data.respawn.as_ref());
         write_effects(&mut root, &data.effects, data.absorption);
         write_food(&mut root, data.food);
+        write_exposure(&mut root, data.exposure);
         write_gzip_nbt(&path, &root)
     }
 }

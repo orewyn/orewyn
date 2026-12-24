@@ -2,9 +2,12 @@
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
 mod gauges;
+mod names;
 mod phases;
 pub mod pool;
 mod raise;
+
+pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -28,17 +31,6 @@ use crate::kernel::stats::KernelStats;
 use crate::kernel::store::{EntityId, Store};
 use crate::kernel::world_plugin::WorldPlugin;
 use crate::kernel::worlds::Worlds;
-
-/// The status ping event.
-pub const PING: &str = "orewyn:status/ping";
-/// The login event.
-pub const LOGIN: &str = "orewyn:player/login";
-/// The join event.
-pub const JOIN: &str = "orewyn:player/join";
-/// The event that asks plugins for their loot table edits.
-pub const LOOT_LOAD: &str = "orewyn:loot/load";
-/// Raised when the recipes are ready for edits.
-pub const RECIPE_LOAD: &str = "orewyn:recipe/load";
 
 /// Everything the tick loop owns.
 pub(crate) struct State {
@@ -117,6 +109,8 @@ pub(crate) struct State {
     pub tick: u64,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
+    pub facts: Arc<crate::model::InstanceFacts>,
+    pub tick_times: crate::kernel::instance_facts::TickTimes,
     pub catalog: Arc<Catalog>,
     pub inspector: Arc<Inspector>,
     pub next_event: u64,
@@ -145,6 +139,8 @@ pub(crate) struct State {
     pub rules: crate::kernel::rules::WorldRules,
     /// The world border of each world.
     pub borders: crate::kernel::border::Borders,
+    /// The runs of `pregenerate`.
+    pub pregeneration: crate::kernel::pregen::Pregeneration,
     /// Failing saves and the free space.
     pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
@@ -163,7 +159,7 @@ impl State {
     }
 
     pub(crate) fn run_tick(&mut self) {
-        self.apply_waiting_reload();
+        self.begin_tick();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
@@ -202,7 +198,7 @@ impl State {
         self.poll_locate();
         self.tick_tickets();
         let autosave = self.begin_autosave();
-        let changed = self.tick_chunks();
+        let changed = self.tick_chunks_and_runs(autosave);
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
         }

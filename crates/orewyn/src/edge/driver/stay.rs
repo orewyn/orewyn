@@ -83,6 +83,7 @@ fn list(ctx: &EdgeContext, profile: &Profile, connection: &ConnectionInfo) -> i3
         entity_id,
         profile: profile.clone(),
         skin_parts: connection.client.skin_parts,
+        allows_listing: connection.client.allows_listing,
     });
     entity_id
 }

@@ -12,6 +12,7 @@ mod actions;
 mod advancements;
 mod after_moves;
 pub mod blocks;
+mod body;
 mod border;
 mod chat;
 mod chunks;
@@ -38,6 +39,7 @@ pub mod grid;
 mod handles;
 mod http;
 mod hunger;
+mod instance_facts;
 mod inventory;
 mod kept;
 mod lifecycle;
@@ -86,6 +88,7 @@ mod writes;
 
 pub mod players;
 mod portals;
+mod pregen;
 pub use portals::Links as PortalLinks;
 
 /// The sender of the message that carries a database reply to a copy. No

@@ -3,7 +3,7 @@
 //! ([ADR 0152](../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
 
 use crate::config::file::ConfigFile;
-use crate::config::settings::{ConfigError, value};
+use crate::config::settings::{Compression, ConfigError, value};
 
 /// Checks the timeouts, the packet rate and the discovery URL.
 pub(crate) fn check(f: &ConfigFile) -> Result<(), ConfigError> {
@@ -86,6 +86,30 @@ pub(crate) fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> 
         return Err(value(key, "must be at least 1"));
     }
     usize::try_from(n).map_err(|_| value(key, "too large"))
+}
+
+/// The values that no instance can start with, which no other check covers.
+pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
+    if f.commands.permissions.values().any(|l| *l > 4) {
+        return Err(value("commands.permissions", "a level is 0 to 4"));
+    }
+    if f.enforce_secure_chat {
+        return Err(value(
+            "enforce-secure-chat",
+            "orewyn sends chat as unsigned messages and cannot require signed chat",
+        ));
+    }
+    Ok(())
+}
+
+/// The compression that `compression-threshold` asks for.
+pub(crate) fn compression(threshold: i32) -> Result<Compression, ConfigError> {
+    if threshold == -1 {
+        return Ok(Compression::Off);
+    }
+    u32::try_from(threshold)
+        .map(Compression::Threshold)
+        .map_err(|_| value("compression-threshold", "must be -1 or at least 0"))
 }
 
 #[cfg(test)]

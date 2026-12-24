@@ -135,6 +135,23 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+## Health, food, effects and movement
+
+With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
+
+| Call | What it does |
+|---|---|
+| `ctx.vitals(player)` | Reads `health`, `max_health`, `food`, `saturation`, `level`, `progress` and more |
+| `ctx.set_health`, `set_food`, `set_saturation` | Heals and feeds |
+| `ctx.set_level`, `set_progress`, `give_experience` | Changes experience |
+| `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
+| `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
+| `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
+
+- Health 0 kills. More than the maximum gives the maximum.
+- An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
+- A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:

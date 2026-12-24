@@ -51,11 +51,22 @@ pub struct TickRecord {
     /// ([ADR 0402](../../../../docs/adr/0402-replays-run-the-chunk-jobs-that-the-recording-counted.md)).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub jobs: BTreeMap<String, u32>,
+    /// The average tick time that plugins could read in this tick, in microseconds.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub tick_micros: u32,
     /// A stable hash of the tick's outputs.
     pub digest: u64,
     /// The outputs as text, when the header says `full`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outputs: Option<Vec<String>>,
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde passes a reference"
+)]
+const fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// A file of a reload set: a package that was added or changed, or removed.

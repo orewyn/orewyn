@@ -1,10 +1,20 @@
 //! Who may join, and who gave a ban.
 
+use std::collections::BTreeSet;
 use std::net::IpAddr;
 
 use uuid::Uuid;
 
-use super::Access;
+use super::{Access, Lists};
+
+/// The entries whose removal can cost a player their place: the whitelist,
+/// and the operators, who join past it.
+pub(super) fn listed(lists: &Lists) -> BTreeSet<(bool, Uuid)> {
+    let whitelist = lists.whitelist.keys().map(|id| (false, *id));
+    whitelist
+        .chain(lists.ops.keys().map(|id| (true, *id)))
+        .collect()
+}
 
 /// Who gave a ban.
 #[derive(Debug, Clone, Copy)]
@@ -27,6 +37,14 @@ pub enum Refusal {
 }
 
 impl Access {
+    /// Whether `enforce-whitelist` sends this player away. As in vanilla, an
+    /// operator who is not on the whitelist has to go too.
+    #[must_use]
+    pub fn unlisted(&self, player: Uuid) -> bool {
+        let on = self.live.enforce_allowlist() && self.live.use_allowlist();
+        on && !self.read(|l| l.whitelist.contains_key(&player))
+    }
+
     /// Why a player at an address may not join, if so. Operators pass the whitelist.
     #[must_use]
     pub fn refusal(&self, player: Uuid, address: IpAddr) -> Option<Refusal> {
