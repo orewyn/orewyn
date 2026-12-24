@@ -7,6 +7,7 @@ use crate::world::prelude::*;
 use crate::world::ChunkPos;
 use crate::world::behaviour::BlockView;
 use crate::world::border::Bounds;
+use crate::world::heightmap::HeightmapKind;
 use crate::world::physics::Aabb;
 
 mod category;
@@ -39,8 +40,15 @@ pub trait SpawnView: BlockView {
     /// where no chunk is full.
     fn top(&self, x: i32, z: i32) -> Option<i32>;
 
+    /// The first free height of a column by one of the heightmaps. `None` where no chunk is
+    /// full.
+    fn surface(&self, x: i32, z: i32, kind: HeightmapKind) -> Option<i32>;
+
     /// The lowest block height of the world.
     fn min_y(&self) -> i32;
+
+    /// The highest block height of the world.
+    fn max_y(&self) -> i32;
 }
 
 /// What one cycle of one world starts from.
@@ -146,4 +154,8 @@ pub trait Spawning: Send + Sync {
 
     /// Whether a mob of type `kind`, without `minecraft:`, despawns.
     fn fate(&self, kind: &str, mob: &Watched) -> Fate;
+
+    /// The animals that appear with the newly generated, lit chunk at `chunk`. `cycle` gives
+    /// the seed, the time and the border; its players, mobs and chunks are not read.
+    fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob>;
 }

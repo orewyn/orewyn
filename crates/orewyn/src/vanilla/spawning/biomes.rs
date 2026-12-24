@@ -9,6 +9,7 @@ use super::Category;
 use super::data::{Biome, Entry, Kind, read, strip, wrong};
 use super::error::SpawnDataError;
 use super::light::Provider;
+use crate::vanilla::worldgen::math::java::d2f;
 
 /// The members of a tag, with the tags it names, each `namespace:name`.
 pub(super) fn tag(
@@ -88,7 +89,12 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
             .position(|k| k.name == name)
             .ok_or_else(|| wrong(&path, format!("unknown mob type `{name}`")))
     };
-    let mut biome = Biome::default();
+    let chance = &json["attributes"]["minecraft:gameplay/creature_world_gen_spawn_probability"];
+    let mut biome = Biome {
+        // `EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY` without a value.
+        animals: chance.as_f64().map_or(0.1, d2f),
+        ..Biome::default()
+    };
     for category in Category::ALL {
         let Some(list) = spawns["spawns_by_category"][category.name()].as_array() else {
             continue;

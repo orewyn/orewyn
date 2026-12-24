@@ -181,6 +181,10 @@ impl WorldChunks {
             };
             match job.result {
                 Some(Ok(chunk)) => {
+                    let new = chunk.status == Status::Full;
+                    if new && self.pipeline.animals {
+                        self.newborn.insert(job.pos);
+                    }
                     e.chunk = Some(Arc::new(chunk));
                     e.version += 1;
                 }
