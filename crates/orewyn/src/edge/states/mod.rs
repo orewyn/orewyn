@@ -35,6 +35,7 @@ mod items;
 mod kick;
 mod links;
 pub(crate) mod login;
+pub(crate) mod message_clicks;
 pub(crate) mod menu;
 mod npcs;
 mod operator;

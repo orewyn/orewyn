@@ -11,6 +11,7 @@ use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 use super::dialog::{DialogValue, PlayerDialogAnswer};
+use super::message_click::PlayerMessageClick;
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -104,6 +105,13 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
+        pe::ClientAction::MessageClick(a) => Raised::PlayerMessageClick(PlayerMessageClick {
+            player,
+            seq: c.seq,
+            plugin: a.plugin,
+            id: a.id,
+            data: a.data,
+        }),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {

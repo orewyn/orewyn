@@ -297,6 +297,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/message-click`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/move`
 
 Raised with a world: yes.

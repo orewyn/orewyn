@@ -115,7 +115,11 @@ pub(crate) fn call(
         return show(worlds, by, player, command?);
     }
     let command = match (function, rest) {
-        ("message", [Value::Bytes(t)]) => PlayerCommand::Message(text(worlds, t)?),
+        ("message", [Value::Bytes(t)]) => {
+            let mut message = text(worlds, t)?;
+            message.stamp_clicks(by.plugin);
+            PlayerCommand::Message(message)
+        }
         ("action-bar", [Value::Bytes(t)]) => PlayerCommand::ActionBar(text(worlds, t)?),
         (
             "title",

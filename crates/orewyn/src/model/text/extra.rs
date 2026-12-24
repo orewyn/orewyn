@@ -13,6 +13,61 @@ pub enum Click {
     Url(String),
     /// Copies this to the clipboard.
     Copy(String),
+    /// Tells a plugin that the player clicked.
+    Plugin(Box<PluginClick>),
+}
+
+/// A click that a plugin hears
+/// ([ADR i0510](../../../../../docs/adr/i0510-message-clicks.md)). Only the edge
+/// sends it to the client, as a number that says nothing else.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PluginClick {
+    /// The plugin that sent the message; empty until the host stamps it.
+    pub plugin: String,
+    /// The plugin's number for the click.
+    pub id: u32,
+    /// The plugin's own data.
+    pub data: String,
+    /// How often the player can click.
+    pub uses: u16,
+    /// For how long, in milliseconds.
+    pub millis: u32,
+    /// The number that the client sends back; 0 until the edge offers the click.
+    pub token: i64,
+}
+
+#[cfg(feature = "instance")]
+impl Text {
+    /// Calls `f` on each plugin click that the client can click: hover texts
+    /// cannot be clicked.
+    pub(crate) fn each_plugin_click(&mut self, f: &mut dyn FnMut(&mut PluginClick)) {
+        for extra in self.spans.iter_mut().filter_map(|s| s.extra.as_deref_mut()) {
+            if let Some(Click::Plugin(click)) = &mut extra.click {
+                f(click);
+            }
+            if let Content::Translate(args) = &mut extra.content {
+                for arg in args {
+                    arg.each_plugin_click(f);
+                }
+            }
+        }
+    }
+
+    /// Says which plugin hears the clicks of this message.
+    pub(crate) fn stamp_clicks(&mut self, plugin: &str) {
+        self.each_plugin_click(&mut |click| plugin.clone_into(&mut click.plugin));
+    }
+}
+
+/// A plugin click that the player used, once.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MessageClick {
+    /// The plugin that sent the message.
+    pub plugin: String,
+    /// The plugin's number for the click.
+    pub id: u32,
+    /// The plugin's own data.
+    pub data: String,
 }
 
 /// What the client shows while the mouse is over a span.

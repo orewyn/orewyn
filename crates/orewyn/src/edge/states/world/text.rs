@@ -6,6 +6,7 @@ use crate::protocol::{Nbt, NbtCompound, NbtList, TextComponent};
 
 use super::setup;
 use crate::edge::error::EdgeError;
+use crate::edge::states::message_clicks::{CLICK_ID, CLICK_TOKEN};
 
 /// A neutral text as a network text component: one span is a compound,
 /// more are the `extra` list of an empty compound.
@@ -73,17 +74,31 @@ fn action(action: &str, fields: NbtCompound) -> Nbt {
     Nbt::Compound(fields.with("action", string(action)))
 }
 
+fn click_event(click: &Click) -> Option<Nbt> {
+    let (name, key, value) = match click {
+        Click::Run(v) => ("run_command", "command", v),
+        Click::Suggest(v) => ("suggest_command", "command", v),
+        Click::Url(v) => ("open_url", "url", v),
+        Click::Copy(v) => ("copy_to_clipboard", "value", v),
+        // Only a message that the edge offered it in has a click.
+        Click::Plugin(p) if p.token == 0 => return None,
+        Click::Plugin(p) => {
+            let payload = NbtCompound::default().with(CLICK_TOKEN, Nbt::Long(p.token));
+            let fields = NbtCompound::default()
+                .with("id", string(CLICK_ID))
+                .with("payload", Nbt::Compound(payload));
+            return Some(action("custom", fields));
+        }
+    };
+    let fields = NbtCompound::default().with(key, string(value));
+    Some(action(name, fields))
+}
+
 /// The click, the hover, the insertion, the font and the shadow colour.
 fn parts(c: &mut NbtCompound, extra: &Extra) -> Result<(), EdgeError> {
     let one = |key: &str, value: Nbt| NbtCompound::default().with(key, value);
-    if let Some(click) = &extra.click {
-        let (name, key, value) = match click {
-            Click::Run(v) => ("run_command", "command", v),
-            Click::Suggest(v) => ("suggest_command", "command", v),
-            Click::Url(v) => ("open_url", "url", v),
-            Click::Copy(v) => ("copy_to_clipboard", "value", v),
-        };
-        c.insert("click_event", action(name, one(key, string(value))));
+    if let Some(event) = extra.click.as_ref().and_then(click_event) {
+        c.insert("click_event", event);
     }
     if let Some(hover) = &extra.hover {
         let event = match hover {

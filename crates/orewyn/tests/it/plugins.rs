@@ -34,6 +34,7 @@ mod limits;
 mod links;
 mod loot;
 mod menus;
+mod message_clicks;
 mod npcs;
 mod portals;
 mod recipes;

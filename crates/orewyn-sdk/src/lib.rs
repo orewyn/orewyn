@@ -190,7 +190,7 @@ pub mod prelude {
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerGameMode,
         PlayerHeldSlot, PlayerIgnite, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock,
+        PlayerMenuClosed, PlayerMessageClick, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock,
         PlayerPong, PlayerPortal, PlayerResourcePack, PlayerRespawnPoint, PlayerSettings,
         PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight,
         PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,

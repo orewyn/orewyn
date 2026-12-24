@@ -141,6 +141,9 @@ world = true
 [event."orewyn:player/dialog-answer"]
 world = true
 
+[event."orewyn:player/message-click"]
+world = true
+
 [event."orewyn:player/resource-pack"]
 world = true
 

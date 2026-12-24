@@ -20,6 +20,7 @@ use super::containers::{
 };
 use super::damage::{PlayerAttack, PlayerDamage};
 use super::dialog::PlayerDialogAnswer;
+use super::message_click::PlayerMessageClick;
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -82,6 +83,8 @@ pub enum Raised {
     PlayerMenuClosed(PlayerMenuClosed),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/message-click`.
+    PlayerMessageClick(PlayerMessageClick),
     /// `orewyn:player/resource-pack`.
     PlayerResourcePack(PlayerResourcePack),
     /// A chat message.

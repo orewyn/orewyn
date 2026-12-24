@@ -94,6 +94,11 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             shift: m.shift,
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
+        ClientAction::MessageClick(c) => pe::ClientAction::MessageClick(pe::MessageClick {
+            plugin: c.plugin.clone(),
+            id: c.id,
+            data: c.data.clone(),
+        }),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,

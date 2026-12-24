@@ -144,7 +144,9 @@ pub use testing::{
     TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
     TestRotation,
 };
-pub use text::{Click, Content, Extra, Hover, KnownItem, Span, Style, Text};
+pub use text::{
+    Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
+};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{

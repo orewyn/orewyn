@@ -16,6 +16,7 @@ mod combat;
 mod commands;
 mod configuration;
 mod dialog;
+mod message_click;
 mod effects;
 mod entities;
 mod error;

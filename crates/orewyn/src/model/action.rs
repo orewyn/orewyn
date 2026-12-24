@@ -13,6 +13,7 @@ use uuid::Uuid;
 use crate::model::Movement;
 use crate::model::PackAnswer;
 use crate::model::dialog::DialogAnswer;
+use crate::model::text::MessageClick;
 use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
 use crate::model::menu::{MenuClick, MenuId};
@@ -187,6 +188,8 @@ pub enum ClientAction {
     MenuClosed(MenuId),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
+    /// `orewyn:player/message-click`: a click in a plugin's message.
+    MessageClick(MessageClick),
     /// `orewyn:player/resource-pack`: the status of a plugin's pack.
     ResourcePack(PackAnswer),
     /// `orewyn:player/chat`: a chat message, as typed. It is never read as markup.

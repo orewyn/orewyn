@@ -40,6 +40,20 @@ fn parts(extra: &Extra) -> Vec<u8> {
         Some(Click::Suggest(v)) => part(&mut out, 2, v.as_bytes()),
         Some(Click::Url(v)) => part(&mut out, 3, v.as_bytes()),
         Some(Click::Copy(v)) => part(&mut out, 4, v.as_bytes()),
+        Some(Click::Plugin {
+            id,
+            data,
+            uses,
+            lasts,
+        }) => {
+            let millis = u32::try_from(lasts.as_millis()).unwrap_or(u32::MAX);
+            let mut value = Vec::new();
+            value.extend_from_slice(&id.to_le_bytes());
+            value.extend_from_slice(&uses.to_le_bytes());
+            value.extend_from_slice(&millis.to_le_bytes());
+            value.extend_from_slice(data.as_bytes());
+            part(&mut out, 13, &value);
+        }
         None => {}
     }
     match &extra.hover {
