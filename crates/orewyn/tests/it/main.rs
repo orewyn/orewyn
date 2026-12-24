@@ -66,6 +66,7 @@ mod enchanted_tridents;
 mod end_world;
 mod entity_tracking;
 mod environment;
+mod environment_hazards;
 mod explosions;
 mod falling;
 mod fire;
