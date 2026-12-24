@@ -1,0 +1,40 @@
+{
+"ticks": 130,
+"blocks": [
+ {"at": [0, 100, 1400], "state": "minecraft:clay"},
+ {"at": [0, 101, 1400], "state": "minecraft:big_dripleaf"},
+ {"at": [0, 100, 1403], "state": "minecraft:clay"},
+ {"at": [0, 101, 1403], "state": "minecraft:big_dripleaf"},
+ {"at": [0, 100, 1406], "state": "minecraft:clay"},
+ {"at": [0, 101, 1406], "state": "minecraft:big_dripleaf"},
+ {"at": [0, 100, 1409], "state": "minecraft:clay"},
+ {"at": [0, 101, 1409], "state": "minecraft:big_dripleaf"},
+ {"at": [0, 100, 1412], "state": "minecraft:clay"},
+ {"at": [0, 101, 1412], "state": "minecraft:big_dripleaf"},
+ {"at": [0, 100, 1415], "state": "minecraft:clay"},
+ {"at": [0, 101, 1415], "state": "minecraft:big_dripleaf"},
+ {"at": [1, 101, 1415], "state": "minecraft:redstone_block"}
+],
+"actions": [
+ {"tick": 1, "do": "land", "at": [0, 101, 1400]},
+ {"tick": 40, "do": "leave", "at": [0, 101, 1400]},
+ {"tick": 1, "do": "land", "at": [0, 101, 1403]},
+ {"tick": 15, "do": "set", "at": [1, 101, 1403], "state": "minecraft:redstone_block"},
+ {"tick": 25, "do": "leave", "at": [0, 101, 1403]},
+ {"tick": 1, "do": "shoot", "at": [0, 101, 1406], "from": [0.5, 103.0, 1406.5], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 1, "do": "shoot", "at": [0, 101, 1409], "from": [0.5, 103.0, 1409.5], "motion": [0.0, -1.5, 0.0], "kind": "snowball"},
+ {"tick": 1, "do": "land", "at": [0, 101, 1412]},
+ {"tick": 4, "do": "leave", "at": [0, 101, 1412]},
+ {"tick": 4, "do": "shoot", "at": [0, 101, 1412], "from": [0.5, 103.0, 1412.5], "motion": [0.0, -1.5, 0.0]},
+ {"tick": 1, "do": "land", "at": [0, 101, 1415]},
+ {"tick": 40, "do": "leave", "at": [0, 101, 1415]}
+],
+"watch": [
+ {"state": [0, 101, 1400]},
+ {"state": [0, 101, 1403]},
+ {"state": [0, 101, 1406]},
+ {"state": [0, 101, 1409]},
+ {"state": [0, 101, 1412]},
+ {"state": [0, 101, 1415]}
+]
+}

@@ -23,6 +23,7 @@ pub fn act(w: &mut impl Rig, action: &Value) {
         }
         "leave" => w.entities(at, 0),
         "cart" => w.cart(at),
+        "land" => w.land(at),
         "shoot" => {
             let three =
                 |key: &str| [0, 1, 2].map(|i| action[key][i].as_f64().expect("three numbers"));

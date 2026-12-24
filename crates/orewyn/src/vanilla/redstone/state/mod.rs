@@ -73,6 +73,7 @@ pub(crate) enum Kind {
     /// A wooden shelf.
     Shelf,
     Jukebox,
+    BigDripleaf,
 }
 
 impl Kind {
@@ -100,6 +101,7 @@ impl Kind {
                 | Self::Rail
                 | Self::PoweredRail
                 | Self::Dispenser
+                | Self::BigDripleaf
         )
     }
 }
@@ -125,6 +127,9 @@ pub(crate) enum Side {
 
 /// The values of the `side_chain` property of a shelf, in the order of the codes.
 pub(crate) const CHAIN: [&str; 4] = ["unconnected", "right", "center", "left"];
+
+/// The values of the `tilt` property of a big dripleaf, in the order of the codes.
+pub(crate) const TILT: [&str; 4] = ["none", "unstable", "partial", "full"];
 
 /// One decoded state.
 #[derive(Debug, Clone, Copy)]
@@ -159,6 +164,8 @@ pub(crate) struct Info {
     pub crafting: bool,
     /// A shelf's part of a chain, the index of its value in [`CHAIN`].
     pub chain: u8,
+    /// How far a big dripleaf has tilted, the index of its value in [`TILT`].
+    pub tilt: u8,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,
