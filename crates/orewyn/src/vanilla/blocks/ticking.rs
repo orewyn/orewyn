@@ -1,9 +1,7 @@
 //! What the block hooks take from the growth rules.
 
 use crate::vanilla::worldgen::features::flag;
-use orewyn_shared::world::behaviour::{
-    BONE_MEAL, BlockView, Effect, Held, ItemUse, Lid, Pos, Side, Used,
-};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Held, ItemUse, Lid, Pos, Side, Used};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::families::growth::{self, Cx, Dice};
@@ -95,28 +93,12 @@ impl VanillaBlocks {
         let Some((pos, ..)) = used.clicked else {
             return Used::NotMine;
         };
-        let state = view.state(pos).unwrap_or(self.data.air);
-        if state as usize >= self.data.states.len() {
-            return Used::NotMine;
-        }
-        let cx = Cx {
-            w: self.world(view),
-            trees: &self.trees,
-            pos,
-            state,
-        };
-        let Some(mut reaction) = growth::bonemeal(cx, &mut Dice(random)) else {
-            return Used::NotMine;
-        };
-        // Vanilla shows it also when the roll to grow fails.
-        let particles = Effect::Level {
-            event: BONE_MEAL,
-            data: 15,
-        };
-        reaction.effects.push((pos, particles));
-        Used::Done {
-            reaction,
-            held: Held::UseOne,
+        match self.meal(view, pos, random) {
+            Some(reaction) => Used::Done {
+                reaction,
+                held: Held::UseOne,
+            },
+            None => Used::NotMine,
         }
     }
 

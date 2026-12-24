@@ -3,9 +3,9 @@
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::physics::Aabb;
 
-use super::Blast;
 use super::entities::{PLAYER, impact};
 use super::rays::{Met, exploded};
+use super::{Blast, ToBlocks};
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
@@ -38,6 +38,7 @@ impl State {
             owner,
             respawn_point: false,
             spares_rails: false,
+            to_blocks: ToBlocks::default(),
         };
         let Some(chunks) = self.chunks.get(world) else {
             return;

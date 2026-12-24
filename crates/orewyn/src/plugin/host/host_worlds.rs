@@ -5,7 +5,7 @@ use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 
-fn parse_spawn(text: &str) -> Result<Option<(f64, f64, f64)>, ContractError> {
+pub(crate) fn parse_spawn(text: &str) -> Result<Option<(f64, f64, f64)>, ContractError> {
     if text.trim().is_empty() {
         return Ok(None);
     }

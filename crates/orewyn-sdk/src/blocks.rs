@@ -45,6 +45,8 @@
 //! ```
 
 mod fetch;
+#[cfg(orewyn_worlds)]
+pub use causes::Explosion;
 pub use fetch::{BlockEntity, Fetched, Light};
 pub(crate) use fetch::{SENDER, reply};
 
@@ -109,5 +111,7 @@ impl BoxMove {
 pub(crate) mod build;
 #[cfg(orewyn_worlds)]
 pub(crate) mod calls;
+#[cfg(orewyn_worlds)]
+mod causes;
 #[cfg(orewyn_worlds)]
 mod place;
