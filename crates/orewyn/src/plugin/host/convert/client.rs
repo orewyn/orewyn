@@ -5,7 +5,7 @@ use crate::kernel::events::wire::{
     BlockChange, ClientEvent, CommandCall, CommandValue, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{ClientAction, DigStage, Face, Hand};
+use crate::model::{ClientAction, DialogAnswer, DialogValue, DigStage, Face, Hand};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -93,6 +93,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             button: m.button,
             shift: m.shift,
         }),
+        ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
             block: c.block.map(block),
@@ -119,6 +120,24 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::SwapHands
         | ClientAction::Drop { .. }
         | ClientAction::PickBlock { .. } => pe::ClientAction::Pong(0),
+    }
+}
+
+fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
+    let value = |v: &DialogValue| match v {
+        DialogValue::Text(t) => pe::DialogValue::Text(t.clone()),
+        DialogValue::Flag(b) => pe::DialogValue::Flag(*b),
+        DialogValue::Number(n) => pe::DialogValue::Number(*n),
+    };
+    pe::DialogAnswer {
+        plugin: a.dialog.plugin.clone(),
+        dialog: a.dialog.number,
+        button: a.button,
+        values: a
+            .values
+            .iter()
+            .map(|(k, v)| (k.clone(), value(v)))
+            .collect(),
     }
 }
 

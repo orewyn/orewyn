@@ -35,6 +35,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
+    ("host:dialogs/write", "host:dialogs/write"),
     ("host:menus/write", "host:menus/write"),
     ("host:inventory/read", "host:inventory/read"),
     ("host:inventory/write", "host:inventory/write"),
@@ -179,8 +180,8 @@ pub fn call(
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_display::call(worlds, &by, f, *p, rest)
         }
-        ("host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_menus::call(worlds, &by, f, *p, rest)
+        ("host:dialogs/write" | "host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
+            crate::plugin::host::host_dialogs::screen(worlds, &by, contract, f, *p, rest)
         }
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)

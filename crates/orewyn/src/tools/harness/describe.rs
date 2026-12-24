@@ -6,6 +6,9 @@ use crate::tools::testclient::Dropped;
 use crate::tools::testclient::{Seen, ShownItem};
 use orewyn_shared::world::BlockRegistry;
 
+mod shown;
+use shown::{abilities, boss_bar, dialog};
+
 /// The name of each item ID.
 pub type ItemNames = BTreeMap<i32, String>;
 
@@ -42,6 +45,9 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
+        Seen::Dialog(d) => ("dialog", dialog(&d)),
+        Seen::RegistryDialog(id) => ("dialog", id.to_string()),
+        Seen::DialogCleared => ("dialog-cleared", String::new()),
         Seen::ScreenOpened { window, menu } => ("screen", format!("{window} {menu}")),
         Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
         Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
@@ -144,6 +150,9 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
+        | Seen::Dialog(_)
+        | Seen::RegistryDialog(_)
+        | Seen::DialogCleared
         | Seen::ScreenOpened { .. }
         | Seen::Screen(_)
         | Seen::ScreenData(..)
@@ -157,9 +166,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             progress,
             color,
         } => ("boss-bar", format!("{name} {progress:.2} {color}")),
-        Seen::BossBarName(n) => ("boss-bar-name", n),
-        Seen::BossBarProgress(p) => ("boss-bar-progress", format!("{p:.2}")),
-        Seen::BossBarRemoved => ("boss-bar-removed", String::new()),
+        s @ (Seen::BossBarName(_) | Seen::BossBarProgress(_) | Seen::BossBarRemoved) => boss_bar(s),
         s @ (Seen::Sidebar(_)
         | Seen::SidebarLine(..)
         | Seen::SidebarLineRemoved
@@ -203,17 +210,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
-        Seen::Abilities {
-            may_fly,
-            flying,
-            instabuild,
-            fly_speed,
-        } => (
-            "abilities",
-            format!(
-                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
-            ),
-        ),
+        s @ Seen::Abilities { .. } => abilities(&s),
     }
 }
 

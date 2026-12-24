@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
 use crate::model::item::SlotClick;
 use crate::model::menu::MenuId;
@@ -124,6 +125,8 @@ pub enum ClientAction {
     MenuClick(MenuClick),
     /// `orewyn:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
+    /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
+    DialogAnswer(DialogAnswer),
     /// `orewyn:player/chat`: a chat message, as typed. It is never read as markup.
     Chat(String),
     /// `orewyn:player/command`: a command line, without its `/`.
@@ -155,6 +158,7 @@ impl ClientAction {
             Self::Payload(_) => Some("orewyn:player/payload"),
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
+            Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
             Self::ContainerClick(_) => Some("orewyn:player/container-click"),
             Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
             Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
