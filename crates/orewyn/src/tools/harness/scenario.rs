@@ -18,6 +18,9 @@ pub enum Action {
     ClickMenu(i16),
     /// The player closes the menu it has open.
     CloseMenu,
+    /// The player presses a button (0 first) of the dialog it was shown, with these
+    /// values typed in the inputs of those keys; the other inputs keep theirs.
+    ClickDialog(usize, Vec<(String, String)>),
     /// The player turns to `(yaw, pitch)` where it stands.
     Look(f32, f32),
     /// The player swings its arm at nothing: what an attack starts with.

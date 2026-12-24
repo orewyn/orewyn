@@ -2,6 +2,15 @@
 
 use crate::kernel::chunks::Write;
 use crate::kernel::tick::State;
+use crate::model::ClientAction;
+
+/// Whether the client may have used up an item on its own.
+pub(crate) const fn uses_item(action: &ClientAction) -> bool {
+    matches!(
+        action,
+        ClientAction::UseOnBlock(_) | ClientAction::UseItem(_)
+    )
+}
 
 impl State {
     /// Applies the writes whose chunks the generator finished since they were asked for.

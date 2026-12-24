@@ -77,27 +77,26 @@ fn anything_vanilla_does_not_write_is_an_error() {
 }
 
 #[test]
-fn the_index_saves_and_loads_through_region_files() {
+fn a_chunk_saves_and_loads_through_region_files() {
     let dir = tempfile::tempdir().unwrap();
     let world = WorldFolder::new(dir.path());
     let mut files = world.poi("minecraft:overworld", true).unwrap();
-    let mut index = index(&[(at(-1, 70, -1), "meeting")]);
-    assert!(index.claim(at(-1, 70, -1)));
-    for (x, z) in index.take_dirty() {
-        index
-            .chunk(x, z)
-            .unwrap()
-            .save(&mut files, x, z, 0)
-            .unwrap();
-    }
+    let mut chunk = PoiChunk {
+        data_version: Some(5141),
+        ..PoiChunk::default()
+    };
+    chunk.set_points(&[Point {
+        pos: [-1, 70, -1],
+        kind: poi_type("meeting").unwrap(),
+        free_tickets: 31,
+    }]);
+    chunk.save(&mut files, -1, -1, 0).unwrap();
     assert!(
         dir.path()
             .join("dimensions/minecraft/overworld/poi/r.-1.-1.mca")
             .exists()
     );
-    let mut loaded = PoiIndex::new(5141);
-    let chunk = PoiChunk::load(&mut files, -1, -1, 5141).unwrap().unwrap();
-    loaded.load_chunk(-1, -1, chunk);
-    assert_eq!(loaded.get(at(-1, 70, -1)).unwrap().free_tickets, 31);
+    let loaded = PoiChunk::load(&mut files, -1, -1, 5141).unwrap().unwrap();
+    assert_eq!(loaded, chunk);
     assert!(PoiChunk::load(&mut files, -1, -1, 1).is_err());
 }

@@ -7,6 +7,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 mod container;
+mod food;
 mod maps;
 mod ops;
 mod recipe;
@@ -14,6 +15,7 @@ mod station;
 mod window;
 
 pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, PlacedBlock};
+pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};
@@ -99,6 +101,9 @@ pub struct ItemKind {
     /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
     #[serde(default)]
     pub dye: Option<u8>,
+    /// The `food` component.
+    #[serde(default)]
+    pub food: Option<Food>,
     /// What is left in the slot after it is used in crafting or as fuel.
     pub remainder: Option<String>,
 }
@@ -118,6 +123,7 @@ impl ItemKind {
             tool: None,
             fuel: 0,
             dye: None,
+            food: None,
             remainder: None,
         }
     }

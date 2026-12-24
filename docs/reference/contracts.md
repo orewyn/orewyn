@@ -43,6 +43,8 @@ Version 0.1.0; implemented by the host.
 - `set-abilities(player: Handle, abilities: String) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
 - `send-payload(player: Handle, channel: String, data: Vec<u8>) -> ()`
+- `store-cookie(player: Handle, key: String, data: Vec<u8>) -> ()`
+- `transfer(player: Handle, host: String, port: u32) -> ()`
 
 ## `host:clients/read`
 
@@ -61,6 +63,13 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `submit(request: Vec<u8>) -> u64`
+
+## `host:dialogs/write`
+
+Version 0.1.0; implemented by the host.
+
+- `show(player: Handle, dialog: u32, title: Vec<u8>, body: Vec<u8>, inputs: Vec<u8>, buttons: Vec<u8>) -> ()`
+- `close(player: Handle, dialog: u32) -> ()`
 
 ## `host:display/write`
 
@@ -155,6 +164,17 @@ Version 0.1.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
+
+## `host:registry/read`
+
+Version 0.1.0; implemented by the host.
+
+- `block(state: u32) -> String`
+- `item(name: String) -> String`
+- `tag(registry: String, tag: String) -> String`
+- `tagged(registry: String, tag: String, member: String) -> bool`
+- `correct-tool(item: String, state: u32) -> bool`
+- `with-property(state: u32, property: String, value: String) -> u32`
 
 ## `host:scope/region-hooks`
 

@@ -45,6 +45,8 @@ pub enum PlayerCommand {
         /// Ticks of day time for each tick, 0 when the clock is paused.
         rate: f32,
     },
+    /// Stores a cookie on the client, or sends it to another instance.
+    Travel(crate::model::Travel),
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),
     /// A custom payload for the client: a channel and at most 32767 bytes.
@@ -169,6 +171,12 @@ pub enum PlayerCommand {
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.
     CloseMenu(crate::model::menu::MenuId),
+    /// Shows a plugin's dialog (`host:dialogs`).
+    ShowDialog(Box<crate::model::Dialog>),
+    /// Shows the dialog with this ID in the dialog registry (`/dialog show`).
+    ShowRegistryDialog(i32),
+    /// Closes the dialog: a plugin's own, or with `None` whatever is shown.
+    CloseDialog(Option<crate::model::menu::MenuId>),
     /// Show the player's inventory or an open container as it is now.
     Window(Box<crate::model::item::Window>),
     /// Close the container screen with this ID, if it is open.

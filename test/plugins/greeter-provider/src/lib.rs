@@ -9,7 +9,9 @@ use alloc::vec::Vec;
 use orewyn_shared::guest::greeter_provider::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_shared::guest::greeter_provider::exports::test::greeter::api::{Guest as Api, PlayerHandle};
+use orewyn_shared::guest::greeter_provider::exports::test::greeter::api::{
+    Guest as Api, PlayerHandle,
+};
 use orewyn_shared::guest::state::Single;
 
 static CALLS: Single<u32> = Single::new();

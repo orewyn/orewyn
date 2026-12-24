@@ -10,6 +10,7 @@ mod commands;
 pub mod convert;
 mod crash;
 mod export;
+mod facts;
 mod favicon;
 mod first_party;
 mod forwarding;

@@ -137,6 +137,7 @@ fn start(
         .map_err(ReplayRunError::Data)?;
     players.store = players.store.map(super::detached::players);
     players.maps = players.maps.map(super::detached::maps);
+    let facts = crate::instance::facts::facts(&config.data_dir, &players.items);
     let headless = Host::headless(
         &config.plugins,
         config.plugin_limits,
@@ -177,6 +178,7 @@ fn start(
             generators: chunked.generators.into_values().collect(),
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
+            facts: Some(facts),
         },
         full,
     )?;

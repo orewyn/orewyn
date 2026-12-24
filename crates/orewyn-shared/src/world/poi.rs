@@ -1,6 +1,7 @@
 //! The point of interest types of vanilla 26.4.1 (`PoiTypes.bootstrap`) and their tags.
 
 use crate::world::chunk::Chunk;
+use crate::world::pos::BlockPos;
 use crate::world::prelude::*;
 use crate::world::registry::BlockRegistry;
 
@@ -11,6 +12,31 @@ pub struct Point {
     pub pos: [i32; 3],
     /// What it is.
     pub kind: &'static PoiType,
+    /// The claims that are still free.
+    pub free_tickets: i32,
+}
+
+/// Which points a query wants, by their tickets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Occupancy {
+    /// At least one ticket is free.
+    HasSpace,
+    /// At least one ticket is taken.
+    IsOccupied,
+    /// Every point.
+    Any,
+}
+
+impl Occupancy {
+    /// Whether `point` is one of these.
+    #[must_use]
+    pub const fn accepts(self, point: &Point) -> bool {
+        match self {
+            Self::HasSpace => point.free_tickets > 0,
+            Self::IsOccupied => point.free_tickets != point.kind.max_tickets,
+            Self::Any => true,
+        }
+    }
 }
 
 /// What vanilla defines for one point of interest type.
@@ -193,7 +219,13 @@ pub fn points_in(
     let found = chunk.find_blocks(|state| kind(state).is_some());
     let point = |pos @ [x, y, z]: [i32; 3]| {
         let kind = kind(chunk.block(x, y, z)?)?;
-        Some(Point { pos, kind })
+        let taken = chunk.claims.get(&BlockPos { x, y, z }).copied();
+        let free_tickets = (kind.max_tickets - taken.unwrap_or(0)).clamp(0, kind.max_tickets);
+        Some(Point {
+            pos,
+            kind,
+            free_tickets,
+        })
     };
     found.into_iter().filter_map(point).collect()
 }

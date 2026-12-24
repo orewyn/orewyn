@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, world,
-    worldborder,
+    Run, blocks, dialog, fill, gamerule, info, items, lists, locate, moderation, players, talk,
+    transfer, waypoint, world, worldborder,
 };
 
 /// One built-in command.
@@ -73,6 +73,10 @@ builtins! {
         "<rule:word>",
         "<rule:word> <value:word>"
     ];
+    "dialog" [] 2 dialog::dialog, "Shows or closes a dialog", [
+        "show <targets:players> <dialog:word>",
+        "clear <targets:players>"
+    ];
     "give" [] 2 items::give, "Gives items to players", [
         "<targets:players> <item:word>",
         "<targets:players> <item:word> <count:int(1..6400)>"
@@ -99,12 +103,25 @@ builtins! {
         "biome <biome:biome>",
         "poi <poi:poi>"
     ];
+    "transfer" [] 3 transfer::transfer, "Sends players to another instance", [
+        "<hostname:word>",
+        "<hostname:word> <port:int(1..65535)>",
+        "<hostname:word> <port:int(1..65535)> <targets:players>"
+    ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [
         "set <marker:day|noon|night|midnight>",
         "set <ticks:int(0..2147483647)>",
         "add <ticks:int(0..2147483647)>",
         "query <what:daytime|gametime|day>"
+    ];
+    "waypoint" [] 2 waypoint::waypoint, "Lists and changes the waypoints of the locator bar", [
+        "list",
+        "modify <waypoint:player> color <color:black|dark_blue|dark_green|dark_aqua|dark_red|dark_purple|gold|gray|dark_gray|blue|green|aqua|red|light_purple|yellow|white>",
+        "modify <waypoint:player> color hex <hex:word>",
+        "modify <waypoint:player> color reset",
+        "modify <waypoint:player> style reset",
+        "modify <waypoint:player> style set <style:text>"
     ];
     "worldborder" [] 2 worldborder::worldborder, "Sets or asks the world border", [
         "add <distance:word>",

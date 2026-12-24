@@ -1,0 +1,32 @@
+package host:dialogs@0.1.0;
+
+/// Shows a player a dialog: vanilla's form screen with a title, text, inputs
+/// and buttons. A click on a button raises `orewyn:player/dialog-answer` with
+/// the value of each input. Needs the permission `host:dialogs/write`. Each
+/// call applies after the plugin calls of this tick, in the order asked.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Shows a dialog; a player sees one at a time: the last call wins. Each
+  /// plugin numbers its own dialogs. In the lists, a `block` is four bytes of
+  /// length, little-endian, then that many bytes, and a `text` is a block that
+  /// holds a text in the wire form of `host:display`. `body` holds one text
+  /// for each line, at most 32. `inputs` holds, for each of at most 16
+  /// inputs: the kind (one byte), the key (one byte of length, then at most
+  /// 32 ASCII letters, digits or `_`; unique), the label (a text), and then:
+  /// kind 0, text: the most characters (two bytes, little-endian, 1 to
+  /// 1024) and the initial value (a block of UTF-8). Kind 1, checkbox: the
+  /// initial value (one byte). Kind 2, one of several options: their number
+  /// (one byte, 1 to 32), for each its ID (a block of UTF-8, 1 to 32 bytes;
+  /// unique) and what it shows (a text), then the index of the initial one
+  /// (one byte). Kind 3, slider: start, end, step (0 for none) and initial
+  /// value, each a little-endian `f32`. `buttons` holds, for each of 1 to 32
+  /// buttons, the label (a text) and the tooltip (a block that is empty, or a
+  /// text).
+  show: func(player: player-handle, dialog: u32, title: list<u8>, body: list<u8>, inputs: list<u8>, buttons: list<u8>) -> result<_, string>;
+
+  /// Closes the dialog with this number, if the player has it open.
+  close: func(player: player-handle, dialog: u32) -> result<_, string>;
+}

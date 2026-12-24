@@ -8,7 +8,9 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{Entry, Guest as StateGuest};
+use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{
+    Entry, Guest as StateGuest,
+};
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
