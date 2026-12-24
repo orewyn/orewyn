@@ -116,6 +116,7 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn ticks_randomly(&self, state: u32) -> bool {
         self.data.states.has(state, flag::LAVA)
+            || self.lit_ore(state)
             || self
                 .growth(&Nowhere, [0, 0, 0], state)
                 .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
@@ -130,6 +131,9 @@ impl BlockBehaviour for VanillaBlocks {
     ) -> Reaction {
         if self.data.states.has(state, flag::LAVA) {
             return families::fire::lava::tick(&self.world(view), pos, random);
+        }
+        if self.lit_ore(state) {
+            return self.put_out(view, pos, state);
         }
         self.growth(view, pos, state)
             .map(|(rules, cx)| rules.random(cx, &mut Dice(random)))

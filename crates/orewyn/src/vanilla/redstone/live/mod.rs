@@ -218,6 +218,10 @@ impl LiveBlocks for RedstoneLive {
             .entity_inside(&mut self.host(level), block_pos(pos));
     }
 
+    fn step_on(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.step_on(&mut self.host(level), block_pos(pos));
+    }
+
     fn projectile_hit(
         &self,
         level: &mut dyn BlockLevel,

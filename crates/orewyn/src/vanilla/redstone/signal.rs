@@ -167,6 +167,7 @@ impl Redstone {
             | Kind::Bell
             | Kind::CopperBulb
             | Kind::Hopper
+            | Kind::RedstoneOre
             | Kind::Rail
             | Kind::PoweredRail
             | Kind::Lamp
