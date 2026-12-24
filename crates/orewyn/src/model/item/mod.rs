@@ -20,7 +20,9 @@ pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,
 };
-pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, PlacedBlock};
+pub use container::{
+    ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile, PlacedBlock,
+};
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};

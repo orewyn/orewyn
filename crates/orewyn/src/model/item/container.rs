@@ -50,6 +50,15 @@ pub struct PlacedBlock<'a> {
     pub data: bool,
 }
 
+/// What a crossbow holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedProjectile {
+    /// The item, such as `minecraft:arrow`.
+    pub name: String,
+    /// Only a creative player picks it up.
+    pub intangible: bool,
+}
+
 /// Reads and writes the NBT of a container block entity.
 pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
@@ -105,6 +114,12 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
 
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
+
+    /// What the components of a crossbow say that it is loaded with.
+    fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile>;
+
+    /// The components of a crossbow with `projectile` loaded, or with nothing loaded.
+    fn load(&self, components: &[u8], projectile: Option<&LoadedProjectile>) -> Vec<u8>;
 
     /// Checks component data from outside: empty, or one network NBT compound.
     ///
