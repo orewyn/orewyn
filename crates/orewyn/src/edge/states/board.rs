@@ -1,21 +1,22 @@
-//! The sidebar and the teams of `host:display`
+//! The sidebar of `host:display`, and in [`teams`] its teams
 //! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
 use std::collections::BTreeMap;
 
 use crate::model::Text;
 use crate::protocol::generated::play::clientbound::{
-    ResetScore, SetDisplayObjective, SetObjective, SetPlayerTeam, SetScore,
+    ResetScore, SetDisplayObjective, SetObjective, SetScore,
 };
 use crate::protocol::generated::types::{
-    CollisionRule, NameTagVisibility, NumberFormat, ObjectiveChange, ObjectiveDisplay,
-    ObjectiveRenderType, TeamChange, TeamColor, TeamParameters,
+    NumberFormat, ObjectiveChange, ObjectiveDisplay, ObjectiveRenderType,
 };
-use crate::protocol::{BoundedString, PrefixedVec, VarInt, marker};
+use crate::protocol::{BoundedString, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
+
+mod teams;
 
 /// The objective that holds the sidebar's lines.
 const OBJECTIVE: &str = "orewyn_sidebar";
@@ -27,8 +28,12 @@ const SIDEBAR: i32 = 1;
 pub(crate) struct Board {
     /// The sidebar's line count, if the client shows it.
     sidebar: Option<usize>,
-    /// The teams the client knows, with their members.
-    teams: BTreeMap<String, Vec<String>>,
+    /// The teams of plugins that the client knows.
+    teams: BTreeMap<String, teams::Team>,
+    /// The team that each member is in on the client, but for the outline.
+    home: BTreeMap<String, String>,
+    /// The colour, a place in the team colours, of each outlined name.
+    glows: BTreeMap<String, u8>,
 }
 
 fn name<const N: usize>(s: &str) -> BoundedString<N> {
@@ -38,11 +43,6 @@ fn name<const N: usize>(s: &str) -> BoundedString<N> {
 /// The score holder of line `i`; the line's text hides it.
 fn owner(i: usize) -> BoundedString<32_767> {
     name(&format!("orewyn_line_{i:02}"))
-}
-
-fn players(members: &[String]) -> Result<PrefixedVec<BoundedString<32_767>, 1_048_576>, EdgeError> {
-    PrefixedVec::new(members.iter().map(|m| name(m)).collect())
-        .map_err(|_| EdgeError::Setup("too many team members".into()))
 }
 
 impl Board {
@@ -111,124 +111,4 @@ impl Board {
         })
         .await
     }
-
-    /// Adds a team or changes it; members who left or joined are sent as such.
-    pub(crate) async fn team(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        team: &str,
-        [prefix, suffix]: [&Text; 2],
-        color: &str,
-        members: &[String],
-    ) -> Result<(), EdgeError> {
-        let parameters = TeamParameters {
-            display_name: component(&Text::plain(team))?,
-            prefix: component(prefix)?,
-            suffix: component(suffix)?,
-            name_tag_visibility: NameTagVisibility::Always,
-            collision_rule: CollisionRule::Always,
-            color: team_color(color),
-            options: 0,
-        };
-        let changes = match self.teams.insert(team.to_owned(), members.to_vec()) {
-            None => vec![TeamChange::Add {
-                parameters,
-                players: players(members)?,
-            }],
-            Some(old) => {
-                let left: Vec<_> = old
-                    .iter()
-                    .filter(|m| !members.contains(m))
-                    .cloned()
-                    .collect();
-                let joined: Vec<_> = members
-                    .iter()
-                    .filter(|m| !old.contains(m))
-                    .cloned()
-                    .collect();
-                let mut changes = vec![TeamChange::Change { parameters }];
-                if !left.is_empty() {
-                    changes.push(TeamChange::Leave {
-                        players: players(&left)?,
-                    });
-                }
-                if !joined.is_empty() {
-                    changes.push(TeamChange::Join {
-                        players: players(&joined)?,
-                    });
-                }
-                changes
-            }
-        };
-        for change in changes {
-            io.send(&SetPlayerTeam {
-                name: name(team),
-                change,
-            })
-            .await?;
-        }
-        Ok(())
-    }
-
-    /// Removes a team, if the client knows it.
-    pub(crate) async fn remove_team(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        team: &str,
-    ) -> Result<(), EdgeError> {
-        if self.teams.remove(team).is_none() {
-            return Ok(());
-        }
-        io.send(&SetPlayerTeam {
-            name: name(team),
-            change: TeamChange::Remove,
-        })
-        .await
-    }
-}
-
-/// The colour names of `host:display`, in vanilla's order.
-pub(super) const TEAM_COLORS: [&str; 16] = [
-    "black",
-    "dark_blue",
-    "dark_green",
-    "dark_aqua",
-    "dark_red",
-    "dark_purple",
-    "gold",
-    "gray",
-    "dark_gray",
-    "blue",
-    "green",
-    "aqua",
-    "red",
-    "light_purple",
-    "yellow",
-    "white",
-];
-
-fn team_color(color: &str) -> Option<TeamColor> {
-    use TeamColor as C;
-    let all = [
-        C::Black,
-        C::DarkBlue,
-        C::DarkGreen,
-        C::DarkAqua,
-        C::DarkRed,
-        C::DarkPurple,
-        C::Gold,
-        C::Gray,
-        C::DarkGray,
-        C::Blue,
-        C::Green,
-        C::Aqua,
-        C::Red,
-        C::LightPurple,
-        C::Yellow,
-        C::White,
-    ];
-    TEAM_COLORS
-        .into_iter()
-        .zip(all)
-        .find_map(|(name, c)| (name == color).then_some(c))
 }

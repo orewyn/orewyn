@@ -1,29 +1,10 @@
 //! The team calls of `host:display`.
 
 use crate::kernel::Sender;
-use crate::model::PlayerCommand;
+use crate::model::{PlayerCommand, team_color_index};
 use crate::plugin::contracts::ContractError;
 
 use super::{failed, text};
-
-const TEAM_COLORS: [&str; 16] = [
-    "black",
-    "dark_blue",
-    "dark_green",
-    "dark_aqua",
-    "dark_red",
-    "dark_purple",
-    "gold",
-    "gray",
-    "dark_gray",
-    "blue",
-    "green",
-    "aqua",
-    "red",
-    "light_purple",
-    "yellow",
-    "white",
-];
 
 /// The client's name of a plugin's team: the plugin's hash, then the name,
 /// so two plugins never share a team.
@@ -43,7 +24,7 @@ pub(super) fn team(
     color: &str,
     members: &str,
 ) -> Result<PlayerCommand, ContractError> {
-    if !color.is_empty() && !TEAM_COLORS.contains(&color) {
+    if !color.is_empty() && team_color_index(color).is_none() {
         return Err(failed(format!("no team colour `{color}`")));
     }
     Ok(PlayerCommand::Team {

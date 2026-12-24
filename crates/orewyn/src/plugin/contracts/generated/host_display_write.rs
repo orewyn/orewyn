@@ -63,6 +63,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("clear-fake-blocks", true),
         ("clear-all-fake-blocks", true),
         ("block-crack", true),
+        ("outline-player", true),
+        ("clear-player-outline", true),
+        ("outline-player-for-all", true),
+        ("clear-player-outline-for-all", true),
     ],
 };
 
@@ -400,6 +404,35 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn block_crack(&self, player: Handle, at: Vec<u8>, stage: u8) -> Result<(), ContractError>;
+    /// `outline-player`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn outline_player(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        color: String,
+    ) -> Result<(), ContractError>;
+    /// `clear-player-outline`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_player_outline(&self, viewer: Handle, player: Handle) -> Result<(), ContractError>;
+    /// `outline-player-for-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn outline_player_for_all(&self, player: Handle, color: String) -> Result<(), ContractError>;
+    /// `clear-player-outline-for-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_player_outline_for_all(&self, player: Handle) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -743,6 +776,41 @@ impl DisplayWrite for Guard {
         }
         self.inner.block_crack(player, at, stage)
     }
+    fn outline_player(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        color: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.outline_player(viewer, player, color)
+    }
+    fn clear_player_outline(&self, viewer: Handle, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_player_outline(viewer, player)
+    }
+    fn outline_player_for_all(&self, player: Handle, color: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.outline_player_for_all(player, color)
+    }
+    fn clear_player_outline_for_all(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_player_outline_for_all(player)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -1074,6 +1142,38 @@ impl DynContract for Adapter {
                 let stage = a.u8()?;
                 a.done()?;
                 self.0.block_crack(player, at, stage).map(Value::from)
+            }
+            "outline-player" => {
+                let mut a = Args::new("outline-player", args);
+                let viewer = a.handle()?;
+                let player = a.handle()?;
+                let color = a.string()?;
+                a.done()?;
+                self.0
+                    .outline_player(viewer, player, color)
+                    .map(Value::from)
+            }
+            "clear-player-outline" => {
+                let mut a = Args::new("clear-player-outline", args);
+                let viewer = a.handle()?;
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_player_outline(viewer, player).map(Value::from)
+            }
+            "outline-player-for-all" => {
+                let mut a = Args::new("outline-player-for-all", args);
+                let player = a.handle()?;
+                let color = a.string()?;
+                a.done()?;
+                self.0
+                    .outline_player_for_all(player, color)
+                    .map(Value::from)
+            }
+            "clear-player-outline-for-all" => {
+                let mut a = Args::new("clear-player-outline-for-all", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_player_outline_for_all(player).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -1473,6 +1573,35 @@ impl DisplayWrite for Proxy {
             "block-crack",
             vec![Value::from(player), Value::from(at), Value::from(stage)],
         )?)
+    }
+    fn outline_player(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        color: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "outline-player",
+            vec![Value::from(viewer), Value::from(player), Value::from(color)],
+        )?)
+    }
+    fn clear_player_outline(&self, viewer: Handle, player: Handle) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "clear-player-outline",
+            vec![Value::from(viewer), Value::from(player)],
+        )?)
+    }
+    fn outline_player_for_all(&self, player: Handle, color: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "outline-player-for-all",
+            vec![Value::from(player), Value::from(color)],
+        )?)
+    }
+    fn clear_player_outline_for_all(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("clear-player-outline-for-all", vec![Value::from(player)])?,
+        )
     }
 }
 

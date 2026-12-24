@@ -5550,6 +5550,268 @@ pub mod host {
                     result8
                 }
             }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Outlines the player with a glow for one viewer, in one of the 16 chat colours,
+            /// such as `red`. A later call changes the colour. Among plugins the last call wins.
+            /// The player's own glowing effect and team stay as they are, but for the colour of
+            /// its name, which the client takes from the same place.
+            #[allow(async_fn_in_trait)]
+            pub fn outline_player(
+                viewer: PlayerHandle,
+                player: PlayerHandle,
+                color: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = viewer;
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = player;
+                    let vec2 = color;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "outline-player"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: *mut u8, arg5: usize, arg6: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Ends the outline for one viewer, also one given to everyone.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_player_outline(
+                viewer: PlayerHandle,
+                player: PlayerHandle,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = viewer;
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = player;
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-player-outline"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Outlines the player for everyone, also those who join later; it replaces what
+            /// this plugin said for single viewers.
+            #[allow(async_fn_in_trait)]
+            pub fn outline_player_for_all(
+                player: PlayerHandle,
+                color: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let vec1 = color;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "outline-player-for-all"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Ends all outlines that this plugin gave the player.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_player_outline_for_all(
+                player: PlayerHandle,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-player-outline-for-all"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
         }
     }
     pub mod entities {
@@ -6452,6 +6714,278 @@ pub mod host {
                       #[link(wasm_import_module = "host:entities/write@0.1.0")]
                       unsafe extern "C" {
                         #[link_name = "show-to-all"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Outlines the entity with a glow for one viewer, in one of the 16 chat colours,
+            /// such as `red`. A later call changes the colour. Among plugins the last call wins.
+            #[allow(async_fn_in_trait)]
+            pub fn outline(
+                target: WorldHandle,
+                number: u32,
+                viewer: PlayerHandle,
+                color: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = viewer;
+                    let vec2 = color;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "outline"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, arg6: usize, arg7: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Ends the outline for one viewer, also one given to everyone.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_outline(
+                target: WorldHandle,
+                number: u32,
+                viewer: PlayerHandle,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = viewer;
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-outline"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Outlines the entity for everyone, also those who join later; it replaces what
+            /// this plugin said for single viewers.
+            #[allow(async_fn_in_trait)]
+            pub fn outline_for_all(
+                target: WorldHandle,
+                number: u32,
+                color: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = color;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "outline-for-all"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, arg4: usize, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Ends all outlines that this plugin gave the entity.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_outline_for_all(
+                target: WorldHandle,
+                number: u32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-outline-for-all"]
                         fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, );
                       }
                     }
@@ -8613,6 +9147,278 @@ pub mod host {
                       #[link(wasm_import_module = "host:npcs/write@0.1.0")]
                       unsafe extern "C" {
                         #[link_name = "show-to-all"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Outlines the NPC with a glow for one viewer, in one of the 16 chat colours,
+            /// such as `red`. A later call changes the colour. Among plugins the last call wins.
+            #[allow(async_fn_in_trait)]
+            pub fn outline(
+                target: WorldHandle,
+                number: u32,
+                viewer: PlayerHandle,
+                color: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = viewer;
+                    let vec2 = color;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:npcs/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "outline"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, arg6: usize, arg7: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Ends the outline for one viewer, also one given to everyone.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_outline(
+                target: WorldHandle,
+                number: u32,
+                viewer: PlayerHandle,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = viewer;
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:npcs/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-outline"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Outlines the NPC for everyone, also those who join later; it replaces what
+            /// this plugin said for single viewers.
+            #[allow(async_fn_in_trait)]
+            pub fn outline_for_all(
+                target: WorldHandle,
+                number: u32,
+                color: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = color;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:npcs/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "outline-for-all"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, arg4: usize, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&number),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Ends all outlines that this plugin gave the NPC.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_outline_for_all(
+                target: WorldHandle,
+                number: u32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:npcs/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-outline-for-all"]
                         fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, );
                       }
                     }
@@ -22279,8 +23085,8 @@ macro_rules! __export_region_plugin_impl {
     #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:region-plugin:imports and exports"))]
     #[doc(hidden)]
     #[allow(clippy::octal_escapes)]
-    pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 13998] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xaal\x01A\x02\x01Al\x01\
+    pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 14430] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xdao\x01A\x02\x01Al\x01\
 B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\0\0\x01r\x02\x04\
 sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18host:types/handles\
 @0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-handle\x01B\x16\x02\
@@ -22335,7 +23141,7 @@ sfer\x01\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance
 \x01\x0c\x03\0\x19host:clients/manage@0.1.0\x05\x0b\x01B\x0a\x01j\x01s\x01s\x01@\
 \x01\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05\
 files\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\
-\x03\0\x18host:settings/read@0.1.0\x05\x0c\x01BL\x02\x03\x02\x01\x01\x04\0\x0dpl\
+\x03\0\x18host:settings/read@0.1.0\x05\x0c\x01BR\x02\x03\x02\x01\x01\x04\0\x0dpl\
 ayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\
 \0\x07message\x01\x04\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-con\
 sole\x01\x05\x04\0\x0aaction-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\x08\
@@ -22372,233 +23178,242 @@ veryone\x01\x1f\x01@\x02\x06player\x01\x06blocks\x02\0\x03\x04\0\x0bfake-blocks\
 \x20\x01@\x04\x06player\x01\x02at\x02\x05front\x02\x04back\x02\0\x03\x04\0\x09fa\
 ke-sign\x01!\x01@\x02\x06player\x01\x09positions\x02\0\x03\x04\0\x11clear-fake-b\
 locks\x01\"\x04\0\x15clear-all-fake-blocks\x01\x07\x01@\x03\x06player\x01\x02at\x02\
-\x05stage}\0\x03\x04\0\x0bblock-crack\x01#\x03\0\x18host:display/write@0.1.0\x05\
-\x0d\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01\
-s\x01@\x06\x06player\x01\x06dialogy\x05title\x02\x04body\x02\x06inputs\x02\x07bu\
-ttons\x02\0\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\
-\0\x05close\x01\x05\x03\0\x18host:dialogs/write@0.1.0\x05\x0e\x01B\x08\x02\x03\x02\
-\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\
-\x04menuy\x04rows}\x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\
-\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x05\x03\0\x16host:menus/write@0\
-.2.0\x05\x0f\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
-\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06\
-player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\
-\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
-\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x10\x01B\x13\x02\x03\
-\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-h\
-andle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\
-\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\
-\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01\
-@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\
-\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06\
-target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahos\
-t:inventory/write@0.1.0\x05\x11\x01B\x0f\x02\x03\x02\x01\x01\x04\0\x0dplayer-han\
-dle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\
-\x06\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\
-\x05spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01\
-@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x07\x04\0\x04\
-show\x01\x07\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x08\
-\x04\0\x0bshow-to-all\x01\x08\x03\0\x15host:npcs/write@0.1.0\x05\x12\x01B\x09\x02\
-\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\
-\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06\
-target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18ho\
-st:entities/read@0.1.0\x05\x13\x01B\x19\x02\x03\x02\x01\x01\x04\0\x0dplayer-hand\
-le\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\
-\x06target\x03\x06numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01@\x03\
-\x06target\x03\x06numbery\x04poses\0\x04\x04\0\x08teleport\x01\x06\x01p}\x01@\x03\
-\x06target\x03\x06numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x08\x01@\x02\x06\
-target\x03\x06drives\x07\0\x04\x04\0\x05drive\x01\x09\x01@\x02\x06target\x03\x06\
-numbery\0\x04\x04\0\x06remove\x01\x0a\x01@\x04\x06target\x03\x06numbery\x09compo\
-nents\x04data\x07\0\x04\x04\0\x06attach\x01\x0b\x01@\x03\x06target\x03\x06number\
-y\x09components\0\x04\x04\0\x06detach\x01\x0c\x01@\x03\x06target\x03\x06numbery\x06\
-viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\0\x04show\x01\x0d\x04\0\x0dhide-from-\
-all\x01\x0a\x04\0\x0bshow-to-all\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x14\
-\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\
-\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\
-\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09p\
-ositions\x06\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06t\
-arget\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01@\x02\x06targ\
-et\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\
-\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\x01j\x01w\x01\
-s\x01@\x02\x06target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16ho\
-st:blocks/read@0.2.0\x05\x15\x01B\x0a\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
-\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\
-\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-\
-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x03\0\x17host:blocks/w\
-rite@0.2.0\x05\x16\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanil\
-la\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01\
-@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05ta\
-bles\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x17\x01\
-B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\
-\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x18\
-\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1c\
-host:advancements/tree@0.1.0\x05\x19\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\
-\0\x04\0\x05block\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08\
-registrys\x03tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registr\
-ys\x03tags\x06members\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\
-\x04\x04\0\x0ccorrect-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08property\
-s\x05values\0\x07\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1\
-.0\x05\x1a\x01B\x05\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01\
-s\x01@\x03\x06target\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\
-\x01\x03\x03\0\x1ahost:templates/write@0.1.0\x05\x1b\x01B\x0d\x02\x03\x02\x01\x02\
-\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0a\
-save-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\
-\x04\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06\
-region\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04pat\
-hs\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05\x1c\
-\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\
-\x03\0\x19host:database/query@0.1.0\x05\x1d\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0c\
-world-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08\
-position\x02\x06radiusy\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/\
-query@0.1.0\x05\x1e\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
-p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\
-\x03\0\x16host:paths/query@0.1.0\x05\x1f\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cw\
-orld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\
-\x03\x04\0\x05sense\x01\x04\x03\0\x18host:sensors/query@0.1.0\x05\x20\x01B\x06\x02\
-\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06\
-target\x01\x04rays\x02\0\x03\x04\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1\
-.0\x05!\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\
-w\x01s\x01@\x02\x06target\x01\x04view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18\
-host:images/render@0.1.0\x05\"\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08\
-response\0\0\x01\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05#\x01\
-B\x0e\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\x01\x01j\x01s\x01s\x01\
-@\0\0\x02\x04\0\x0eorewyn-version\x01\x03\x04\0\x11minecraft-version\x01\x03\x01\
-j\x01w\x01s\x01@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\x01j\x01y\x01s\x01@\0\
-\0\x06\x04\0\x0bmax-players\x01\x07\x04\0\x07plugins\x01\x03\x03\0\x18host:insta\
-nce/read@0.1.0\x05$\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
-p}\x01j\x01\x02\x01s\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\
-\x04\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x05\x03\0\
-\x14host:data/read@0.1.0\x05%\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
-\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\
-\0\x03\x04\0\x09set-chunk\x01\x04\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03ke\
-ys\x05entry\x02\0\x03\x04\0\x09set-block\x01\x05\x03\0\x15host:data/write@0.1.0\x05\
-&\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\x07messages\0\0\x04\0\x05write\x01\x01\
-\x03\0\x12host:log/log@0.2.0\x05'\x01B\x0d\x01ks\x01r\x03\x04texts\x05color\0\x05\
-style}\x04\0\x04span\x03\0\x01\x01r\x02\x04names\x04uuids\x04\0\x0csample-entry\x03\
-\0\x03\x01p\x02\x01p\x04\x01p}\x01k\x07\x01r\x07\x04motd\x05\x0cversion-names\x08\
-protocolz\x06onliney\x03maxy\x06sample\x06\x07favicon\x08\x04\0\x0bstatus-view\x03\
-\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06onliney\x08\
-defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/ping@0.3.0\x05\
-(\x01Bk\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01r\x02\x03key\
-s\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\x04uuids\x04name\
-s\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06onliney\x03maxy\x07cook\
-ies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06player\x01\x04uuids\x04name\
-s\x04\0\x0cjoin-request\x03\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\0\x08position\x03\
-\0\x0a\x01r\x02\x03yawv\x05pitchv\x04\0\x08rotation\x03\0\x0c\x01k\x0b\x01k\x0d\x01\
-r\x04\x08position\x0e\x08rotation\x0f\x09on-ground\x7f\x14horizontal-collision\x7f\
-\x04\0\x08movement\x03\0\x10\x01m\x02\x04main\x03off\x04\0\x04hand\x03\0\x12\x01\
-m\x06\x04down\x02up\x05north\x05south\x04west\x04east\x04\0\x0ablock-face\x03\0\x14\
-\x01m\x03\x05start\x05abort\x06finish\x04\0\x09dig-stage\x03\0\x16\x01r\x03\x01x\
-z\x01yz\x01zz\x04\0\x0eblock-position\x03\0\x18\x01r\x03\x05stage\x17\x05block\x19\
-\x04face\x15\x04\0\x03dig\x03\0\x1a\x01r\x05\x04hand\x13\x05block\x19\x04face\x15\
-\x06cursor\x0b\x06inside\x7f\x04\0\x0cuse-on-block\x03\0\x1c\x01r\x02\x04hand\x13\
-\x08rotation\x0d\x04\0\x08use-item\x03\0\x1e\x01r\x02\x07channels\x04data\x02\x04\
-\0\x07payload\x03\0\x20\x01r\x05\x06plugins\x04menuy\x04slot}\x06button}\x05shif\
-t\x7f\x04\0\x0amenu-click\x03\0\"\x01r\x02\x06plugins\x04menuy\x04\0\x0bmenu-clo\
-sed\x03\0$\x01q\x03\x04text\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\0\x0cd\
-ialog-value\x03\0&\x01o\x02s'\x01p(\x01r\x04\x06plugins\x06dialogy\x06button}\x06\
-values)\x04\0\x0ddialog-answer\x03\0*\x01m\x07\x06pickup\x0aquick-move\x04swap\x05\
-clone\x05throw\x0bquick-craft\x0apickup-all\x04\0\x0aclick-mode\x03\0,\x01k\x19\x01\
-r\x05\x06windowz\x05block.\x04slot|\x06button~\x04mode-\x04\0\x0fcontainer-click\
-\x03\0/\x01r\x02\x06windowz\x05block\x19\x04\0\x10opened-container\x03\01\x01r\x05\
-\x06windowz\x05block.\x04items\x05count}\x03all\x7f\x04\0\x0fcontainer-craft\x03\
-\03\x01p|\x01r\x03\x06windowz\x05block.\x05slots5\x04\0\x0econtainer-drag\x03\06\
-\x01p\x01\x01o\x03uuu\x01q\x05\x04text\x01s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07\
-players\x018\0\x08position\x019\0\x04\0\x0dcommand-value\x03\0:\x01p;\x01r\x02\x07\
-patterns\x04args<\x04\0\x0ccommand-call\x03\0=\x01k>\x01r\x02\x04lines\x04call?\x04\
-\0\x0dcommand-event\x03\0@\x01r\x03\x06player\x01\x04items\x05count}\x04\0\x0cit\
-em-request\x03\0B\x01r\x04\x06player\x01\x04items\x06damagey\x06breaks\x7f\x04\0\
-\x13item-damage-request\x03\0D\x01q\x14\x08movement\x01\x11\0\x04pong\x01z\0\x05\
-swing\0\0\x06attack\x01\x01\0\x03dig\x01\x1b\0\x0cuse-on-block\x01\x1d\0\x08use-\
-item\x01\x1f\0\x09held-slot\x01}\0\x07payload\x01!\0\x0amenu-click\x01#\0\x0bmen\
-u-closed\x01%\0\x0ddialog-answer\x01+\0\x04chat\x01s\0\x07command\x01\xc1\0\0\x0f\
-container-click\x010\0\x0econtainer-open\x01\x19\0\x0fcontainer-craft\x014\0\x0e\
-container-drag\x017\0\x0fcontainer-close\x012\0\x0aswap-hands\0\0\x04\0\x0dclien\
-t-action\x03\0F\x01m\x04\x08survival\x08creative\x09adventure\x09spectator\x04\0\
-\x0egame-mode-kind\x03\0H\x01m\x04\x07command\x06plugin\x0bender-pearl\x0especta\
-tor-menu\x04\0\x0eteleport-cause\x03\0J\x01r\x04\x05worlds\x08position\x0b\x08ro\
-tation\x0d\x05cause\xcb\0\x04\0\x0fteleport-change\x03\0L\x01m\x03\x07command\x06\
-plugin\x05world\x04\0\x0fgame-mode-cause\x03\0N\x01r\x03\x04from\xc9\0\x02to\xc9\
-\0\x05cause\xcf\0\x04\0\x10game-mode-change\x03\0P\x01q\x08\x05sneak\x01\x7f\0\x06\
-sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04jump\0\0\x08settings\0\
-\0\x08teleport\x01\xcd\0\0\x09game-mode\x01\xd1\0\0\x04\0\x0dplayer-change\x03\0\
-R\x01r\x02\x06player\x01\x06change\xd3\0\x04\0\x0echange-request\x03\0T\x01r\x03\
-\x04from\x19\x02to\x19\x05statey\x04\0\x0cblock-change\x03\0V\x01m\x02\x06nether\
-\x03end\x04\0\x0bportal-kind\x03\0X\x01r\x04\x06player\x01\x06portal\xd9\0\x05bl\
-ock\x19\x02tos\x04\0\x0dportal-travel\x03\0Z\x01r\x02\x06player\x01\x03bed\x19\x04\
-\0\x0dsleep-request\x03\0\\\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gon\
-e\x04\0\x0bwake-reason\x03\0^\x01r\x03\x06player\x01\x03bed\x19\x06reason\xdf\0\x04\
-\0\x0cwake-request\x03\0`\x01r\x02\x06player\x01\x05block\x19\x04\0\x15respawn-p\
-oint-request\x03\0b\x01k\x01\x01r\x0a\x06player\x01\x08attacker\xe4\0\x04kinds\x06\
-damagex\x05armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotec\
-tionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0e\x01r\x02\x07consoley\x07comm\
-and\xc1\0\x04\0\x0fconsole-command\x03\0g\x01r\x03\x06player\x01\x03seqw\x06acti\
-on\xc7\0\x04\0\x0cclient-event\x03\0i\x03\0\x1aorewyn:player/events@0.1.0\x05)\x02\
-\x03\0&\x0cping-request\x02\x03\0&\x04span\x02\x03\0&\x0csample-entry\x02\x03\0'\
-\x0dlogin-request\x02\x03\0'\x0cjoin-request\x02\x03\0'\x0cclient-event\x02\x03\0\
-'\x0cblock-change\x02\x03\0'\x0dportal-travel\x02\x03\0'\x0dsleep-request\x02\x03\
-\0'\x0cwake-request\x02\x03\0'\x15respawn-point-request\x02\x03\0'\x0edamage-req\
-uest\x02\x03\0'\x0fconsole-command\x02\x03\0'\x0citem-request\x02\x03\0'\x13item\
--damage-request\x02\x03\0'\x0echange-request\x01Bq\x02\x03\x02\x01*\x04\0\x0cpin\
-g-request\x03\0\0\x02\x03\x02\x01+\x04\0\x04span\x03\0\x02\x02\x03\x02\x01,\x04\0\
-\x0csample-entry\x03\0\x04\x02\x03\x02\x01-\x04\0\x0dlogin-request\x03\0\x06\x02\
-\x03\x02\x01.\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01/\x04\0\x0cclient-e\
-vent\x03\0\x0a\x02\x03\x02\x010\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x011\
-\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x012\x04\0\x0dsleep-request\x03\0\x10\
-\x02\x03\x02\x013\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x014\x04\0\x15resp\
-awn-point-request\x03\0\x14\x02\x03\x02\x015\x04\0\x0edamage-request\x03\0\x16\x02\
-\x03\x02\x016\x04\0\x0fconsole-command\x03\0\x18\x02\x03\x02\x017\x04\0\x0citem-\
-request\x03\0\x1a\x02\x03\x02\x018\x04\0\x13item-damage-request\x03\0\x1c\x02\x03\
-\x02\x019\x04\0\x0echange-request\x03\0\x1e\x02\x03\x02\x01\x01\x04\0\x0dplayer-\
-handle\x03\0\x20\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\"\x01p}\x01r\x03\
-\x09components\x04data$\x09unchanged\x7f\x04\0\x06column\x03\0%\x01p&\x01r\x05\x05\
-querys\x04rowsy\x07handles$\x11handles-unchanged\x7f\x07columns'\x04\0\x0cquery-\
-result\x03\0(\x01r\x03\x05querys\x09components\x04data$\x04\0\x0cwrite-column\x03\
-\0*\x01r\x02\x05level}\x07messages\x04\0\x08log-line\x03\0,\x01r\x02\x05events\x07\
-payload$\x04\0\x0braise-event\x03\0.\x01q\x02\x03log\x01-\0\x05raise\x01/\0\x04\0\
-\x07command\x03\00\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle#\x0aregion-\
-keyw\x04\0\x0dscope-context\x03\02\x01r\x06\x04kinds\x06plugins\x06numbery\x01xu\
-\x01yu\x01zu\x04\0\x0bentity-info\x03\04\x01k5\x01r\x05\x05events\x06player!\x0a\
-world-names\x0bother-worlds\x06entity6\x04\0\x0bworld-event\x03\07\x01r\x04\x0af\
-rom-worlds\x0bfrom-regionw\x03seqw\x07payload$\x04\0\x07message\x03\09\x01p\x03\x01\
-q\x07\x04text\x01;\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x01$\0\x05entry\x01\x05\
-\0\x06player\x01!\0\x04flag\0\0\x04\0\x05value\x03\0<\x01r\x02\x03lowu\x04highu\x04\
-\0\x0bclamp-range\x03\0>\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01?\0\
-\x04\0\x08modifier\x03\0@\x01q\x04\x06prefix\x01;\0\x06suffix\x01;\0\x05color\x01\
-s\0\x07replace\x01;\0\x04\0\x04step\x03\0B\x01q\x08\x05allow\0\0\x06cancel\0\0\x08\
-override\x01=\0\x03set\x01=\0\x06modify\x01\xc1\0\0\x03add\x01=\0\x06remove\x01=\
-\0\x09transform\x01\xc3\0\0\x04\0\x02op\x03\0D\x01r\x02\x05fields\x02op\xc5\0\x04\
-\0\x08decision\x03\0F\x01q\x11\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\
-\0\x06client\x01\x0b\0\x07console\x01\x19\0\x05block\x01\x0d\0\x06portal\x01\x0f\
-\0\x05sleep\x01\x11\0\x04wake\x01\x13\0\x0drespawn-point\x01\x15\0\x06damage\x01\
-\x17\0\x09drop-item\x01\x1b\0\x0bpickup-item\x01\x1b\0\x0cconsume-item\x01\x1b\0\
-\x0bdamage-item\x01\x1d\0\x06change\x01\x1f\0\x06custom\x01$\0\x04\0\x04body\x03\
-\0H\x01r\x03\x02idw\x0aworld-names\x04body\xc9\0\x04\0\x0aevent-item\x03\0J\x01p\
-\xcb\0\x01r\x02\x05events\x05items\xcc\0\x04\0\x05batch\x03\0M\x01p=\x01r\x02\x05\
-fields\x06values\xcf\0\x04\0\x0cfield-result\x03\0P\x01p\xd1\0\x01r\x05\x05event\
-s\x02idw\x0aworld-names\x04body\xc9\0\x06fields\xd2\0\x04\0\x08reaction\x03\0S\x01\
-r\x05\x05events\x02idw\x0aworld-names\x07payload$\x06fields\xd2\0\x04\0\x0dapply\
--request\x03\0U\x01p\xc7\0\x01r\x01\x09decisions\xd7\0\x04\0\x0eitem-decisions\x03\
-\0X\x01p\xd9\0\x01r\x02\x05events\x05items\xda\0\x04\0\x0fbatch-decisions\x03\0[\
-\x01ks\x01r\x01\x0cfailed-check\xdd\0\x04\0\x07verdict\x03\0^\x01p)\x01p\xce\0\x01\
-p\xd4\0\x01k\xd6\0\x01p8\x01p:\x01r\x07\x04tickw\x07queries\xe0\0\x06decide\xe1\0\
-\x05react\xe2\0\x05apply\xe3\0\x06events\xe4\0\x08messages\xe5\0\x04\0\x0atick-i\
-nput\x03\0f\x01p+\x01p1\x01p\xdc\0\x01k\xdf\0\x01r\x04\x06writes\xe8\0\x08comman\
-ds\xe9\0\x07decided\xea\0\x07verdict\xeb\0\x04\0\x0btick-output\x03\0l\x01ps\x01\
-r\x02\x05reads\xee\0\x09contracts\xee\0\x04\0\x0crequirements\x03\0o\x03\0\x19or\
-ewyn:plugin/types@0.4.0\x05:\x01B\x0a\x01p}\x01j\x01\0\x01s\x01@\0\0\x01\x04\0\x09\
-merge-out\x01\x02\x01j\0\x01s\x01@\x02\x06sourcew\x05state\0\0\x03\x04\0\x08merg\
-e-in\x01\x04\x01@\x02\x06targetw\x08sections\0\0\x01\x04\0\x09split-out\x01\x05\x04\
-\0\x08split-in\x01\x04\x04\0\x1dhost:scope/region-hooks@0.1.0\x05;\x02\x03\0(\x0c\
-requirements\x02\x03\0(\x0dscope-context\x02\x03\0(\x0atick-input\x02\x03\0(\x0b\
-tick-output\x01B\x11\x02\x03\x02\x01<\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01\
-=\x04\0\x0dscope-context\x03\0\x02\x02\x03\x02\x01>\x04\0\x0atick-input\x03\0\x04\
-\x02\x03\x02\x01?\x04\0\x0btick-output\x03\0\x06\x01j\x01\x01\x01s\x01@\x01\x02i\
-ds\0\x08\x04\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07context\x03\0\x0a\x04\0\x05\
-start\x01\x0b\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\x0c\x04\0\x04tick\x01\x0d\
-\x04\0\x19orewyn:plugin/entry@0.4.0\x05@\x04\0!orewyn:plugin/region-plugin@0.4.0\
-\x04\0\x0b\x13\x01\0\x0dregion-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-b\
-y\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+\x05stage}\0\x03\x04\0\x0bblock-crack\x01#\x01@\x03\x06viewer\x01\x06player\x01\x05\
+colors\0\x03\x04\0\x0eoutline-player\x01$\x04\0\x14clear-player-outline\x01\x17\x01\
+@\x02\x06player\x01\x05colors\0\x03\x04\0\x16outline-player-for-all\x01%\x04\0\x1c\
+clear-player-outline-for-all\x01\x07\x03\0\x18host:display/write@0.1.0\x05\x0d\x01\
+B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\
+\x06player\x01\x06dialogy\x05title\x02\x04body\x02\x06inputs\x02\x07buttons\x02\0\
+\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05clos\
+e\x01\x05\x03\0\x18host:dialogs/write@0.1.0\x05\x0e\x01B\x08\x02\x03\x02\x01\x01\
+\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menu\
+y\x04rows}\x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\x06pla\
+yer\x01\x04menuy\0\x03\x04\0\x05close\x01\x05\x03\0\x16host:menus/write@0.2.0\x05\
+\x0f\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\
+\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\
+\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\
+\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09con\
+tainer\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x10\x01B\x13\x02\x03\x02\x01\
+\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\
+\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\
+\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06\
+player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01\
+yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\
+\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventor\
+y/write@0.1.0\x05\x11\x01B\x15\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\x06tar\
+get\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\x05spawn\x01\
+\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01@\x03\x06ta\
+rget\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x07\x04\0\x04show\x01\x07\
+\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x08\x04\0\x0b\
+show-to-all\x01\x08\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\
+\x04\0\x07outline\x01\x09\x04\0\x0dclear-outline\x01\x07\x01@\x03\x06target\x03\x06\
+numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x0a\x04\0\x15clear-outline-\
+for-all\x01\x08\x03\0\x15host:npcs/write@0.1.0\x05\x12\x01B\x09\x02\x03\x02\x01\x02\
+\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\
+\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06n\
+umbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18host:entities/rea\
+d@0.1.0\x05\x13\x01B\x1f\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
+\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06\
+numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06\
+numbery\x04poses\0\x04\x04\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06\
+numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06dr\
+ives\x07\0\x04\x04\0\x05drive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\
+\0\x06remove\x01\x0a\x01@\x04\x06target\x03\x06numbery\x09components\x04data\x07\
+\0\x04\x04\0\x06attach\x01\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\
+\x04\x04\0\x06detach\x01\x0c\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\
+\x04\0\x04hide\x01\x0d\x04\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\
+\x0bshow-to-all\x01\x0a\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05color\
+s\0\x04\x04\0\x07outline\x01\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06targ\
+et\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clea\
+r-outline-for-all\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x14\x01B\x17\x02\
+\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\
+\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0a\
+state-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\
+\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04\
+kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01@\x02\x06target\x01\x05mov\
+es\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\
+\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\x01j\x01w\x01s\x01@\x02\x06\
+target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16host:blocks/read\
+@0.2.0\x05\x15\x01B\x0a\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
+j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\
+\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\
+\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x03\0\x17host:blocks/write@0.2.0\x05\x16\
+\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01\
+s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04n\
+ames\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\
+\0\x04roll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x17\x01B\x05\x01j\0\x01s\x01\
+@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\
+\x06remove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x18\x01B\x03\x01j\0\x01s\
+\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/\
+tree@0.1.0\x05\x19\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\
+\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03ta\
+gs\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06m\
+embers\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0c\
+correct-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\
+\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1a\x01B\x05\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06targe\
+t\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ah\
+ost:templates/write@0.1.0\x05\x1b\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-ha\
+ndle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asave-world\x01\x03\
+\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\0\x11set-st\
+ored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06region\x04\0\x02\
+\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\0\x07\x04\0\x0d\
+export-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05\x1c\x01B\x04\x01p}\x01\
+j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\0\x19host:da\
+tabase/query@0.1.0\x05\x1d\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08position\x02\x06\
+radiusy\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05\x1e\
+\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\
+\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\x03\0\x16host\
+:paths/query@0.1.0\x05\x1f\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x05s\
+ense\x01\x04\x03\0\x18host:sensors/query@0.1.0\x05\x20\x01B\x06\x02\x03\x02\x01\x02\
+\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06target\x01\x04\
+rays\x02\0\x03\x04\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05!\x01B\x06\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\
+\x06target\x01\x04view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/re\
+nder@0.1.0\x05\"\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\
+\x01\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05#\x01B\x0e\x01j\x01\
+\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\x01\x01j\x01s\x01s\x01@\0\0\x02\x04\
+\0\x0eorewyn-version\x01\x03\x04\0\x11minecraft-version\x01\x03\x01j\x01w\x01s\x01\
+@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0b\
+max-players\x01\x07\x04\0\x07plugins\x01\x03\x03\0\x18host:instance/read@0.1.0\x05\
+$\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01\
+s\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\x04\x01@\x04\x06ta\
+rget\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x05\x03\0\x14host:data/read@\
+0.1.0\x05%\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\
+\0\x01s\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\0\x03\x04\0\x09s\
+et-chunk\x01\x04\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03keys\x05entry\x02\0\
+\x03\x04\0\x09set-block\x01\x05\x03\0\x15host:data/write@0.1.0\x05&\x01B\x03\x01\
+j\0\x01s\x01@\x02\x05level}\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host\
+:log/log@0.2.0\x05'\x01B\x0d\x01ks\x01r\x03\x04texts\x05color\0\x05style}\x04\0\x04\
+span\x03\0\x01\x01r\x02\x04names\x04uuids\x04\0\x0csample-entry\x03\0\x03\x01p\x02\
+\x01p\x04\x01p}\x01k\x07\x01r\x07\x04motd\x05\x0cversion-names\x08protocolz\x06o\
+nliney\x03maxy\x06sample\x06\x07favicon\x08\x04\0\x0bstatus-view\x03\0\x09\x01r\x06\
+\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06onliney\x08defaults\x0a\x04\
+\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/ping@0.3.0\x05(\x01Bk\x02\x03\
+\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01r\x02\x03keys\x04data\x02\x04\
+\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\x04uuids\x04names\x0fclient-proto\
+colz\x04hosts\x04port{\x09remote-ips\x06onliney\x03maxy\x07cookies\x05\x04\0\x0d\
+login-request\x03\0\x06\x01r\x03\x06player\x01\x04uuids\x04names\x04\0\x0cjoin-r\
+equest\x03\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\0\x08position\x03\0\x0a\x01r\x02\
+\x03yawv\x05pitchv\x04\0\x08rotation\x03\0\x0c\x01k\x0b\x01k\x0d\x01r\x04\x08pos\
+ition\x0e\x08rotation\x0f\x09on-ground\x7f\x14horizontal-collision\x7f\x04\0\x08\
+movement\x03\0\x10\x01m\x02\x04main\x03off\x04\0\x04hand\x03\0\x12\x01m\x06\x04d\
+own\x02up\x05north\x05south\x04west\x04east\x04\0\x0ablock-face\x03\0\x14\x01m\x03\
+\x05start\x05abort\x06finish\x04\0\x09dig-stage\x03\0\x16\x01r\x03\x01xz\x01yz\x01\
+zz\x04\0\x0eblock-position\x03\0\x18\x01r\x03\x05stage\x17\x05block\x19\x04face\x15\
+\x04\0\x03dig\x03\0\x1a\x01r\x05\x04hand\x13\x05block\x19\x04face\x15\x06cursor\x0b\
+\x06inside\x7f\x04\0\x0cuse-on-block\x03\0\x1c\x01r\x02\x04hand\x13\x08rotation\x0d\
+\x04\0\x08use-item\x03\0\x1e\x01r\x02\x07channels\x04data\x02\x04\0\x07payload\x03\
+\0\x20\x01r\x05\x06plugins\x04menuy\x04slot}\x06button}\x05shift\x7f\x04\0\x0ame\
+nu-click\x03\0\"\x01r\x02\x06plugins\x04menuy\x04\0\x0bmenu-closed\x03\0$\x01q\x03\
+\x04text\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\0\x0cdialog-value\x03\0&\x01\
+o\x02s'\x01p(\x01r\x04\x06plugins\x06dialogy\x06button}\x06values)\x04\0\x0ddial\
+og-answer\x03\0*\x01m\x07\x06pickup\x0aquick-move\x04swap\x05clone\x05throw\x0bq\
+uick-craft\x0apickup-all\x04\0\x0aclick-mode\x03\0,\x01k\x19\x01r\x05\x06windowz\
+\x05block.\x04slot|\x06button~\x04mode-\x04\0\x0fcontainer-click\x03\0/\x01r\x02\
+\x06windowz\x05block\x19\x04\0\x10opened-container\x03\01\x01r\x05\x06windowz\x05\
+block.\x04items\x05count}\x03all\x7f\x04\0\x0fcontainer-craft\x03\03\x01p|\x01r\x03\
+\x06windowz\x05block.\x05slots5\x04\0\x0econtainer-drag\x03\06\x01p\x01\x01o\x03\
+uuu\x01q\x05\x04text\x01s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07players\x018\0\x08\
+position\x019\0\x04\0\x0dcommand-value\x03\0:\x01p;\x01r\x02\x07patterns\x04args\
+<\x04\0\x0ccommand-call\x03\0=\x01k>\x01r\x02\x04lines\x04call?\x04\0\x0dcommand\
+-event\x03\0@\x01r\x03\x06player\x01\x04items\x05count}\x04\0\x0citem-request\x03\
+\0B\x01r\x04\x06player\x01\x04items\x06damagey\x06breaks\x7f\x04\0\x13item-damag\
+e-request\x03\0D\x01q\x14\x08movement\x01\x11\0\x04pong\x01z\0\x05swing\0\0\x06a\
+ttack\x01\x01\0\x03dig\x01\x1b\0\x0cuse-on-block\x01\x1d\0\x08use-item\x01\x1f\0\
+\x09held-slot\x01}\0\x07payload\x01!\0\x0amenu-click\x01#\0\x0bmenu-closed\x01%\0\
+\x0ddialog-answer\x01+\0\x04chat\x01s\0\x07command\x01\xc1\0\0\x0fcontainer-clic\
+k\x010\0\x0econtainer-open\x01\x19\0\x0fcontainer-craft\x014\0\x0econtainer-drag\
+\x017\0\x0fcontainer-close\x012\0\x0aswap-hands\0\0\x04\0\x0dclient-action\x03\0\
+F\x01m\x04\x08survival\x08creative\x09adventure\x09spectator\x04\0\x0egame-mode-\
+kind\x03\0H\x01m\x04\x07command\x06plugin\x0bender-pearl\x0espectator-menu\x04\0\
+\x0eteleport-cause\x03\0J\x01r\x04\x05worlds\x08position\x0b\x08rotation\x0d\x05\
+cause\xcb\0\x04\0\x0fteleport-change\x03\0L\x01m\x03\x07command\x06plugin\x05wor\
+ld\x04\0\x0fgame-mode-cause\x03\0N\x01r\x03\x04from\xc9\0\x02to\xc9\0\x05cause\xcf\
+\0\x04\0\x10game-mode-change\x03\0P\x01q\x08\x05sneak\x01\x7f\0\x06sprint\x01\x7f\
+\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04jump\0\0\x08settings\0\0\x08telepor\
+t\x01\xcd\0\0\x09game-mode\x01\xd1\0\0\x04\0\x0dplayer-change\x03\0R\x01r\x02\x06\
+player\x01\x06change\xd3\0\x04\0\x0echange-request\x03\0T\x01r\x03\x04from\x19\x02\
+to\x19\x05statey\x04\0\x0cblock-change\x03\0V\x01m\x02\x06nether\x03end\x04\0\x0b\
+portal-kind\x03\0X\x01r\x04\x06player\x01\x06portal\xd9\0\x05block\x19\x02tos\x04\
+\0\x0dportal-travel\x03\0Z\x01r\x02\x06player\x01\x03bed\x19\x04\0\x0dsleep-requ\
+est\x03\0\\\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0bwake-\
+reason\x03\0^\x01r\x03\x06player\x01\x03bed\x19\x06reason\xdf\0\x04\0\x0cwake-re\
+quest\x03\0`\x01r\x02\x06player\x01\x05block\x19\x04\0\x15respawn-point-request\x03\
+\0b\x01k\x01\x01r\x0a\x06player\x01\x08attacker\xe4\0\x04kinds\x06damagex\x05arm\
+orx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotectionx\x0aabsor\
+ptionx\x04\0\x0edamage-request\x03\0e\x01r\x02\x07consoley\x07command\xc1\0\x04\0\
+\x0fconsole-command\x03\0g\x01r\x03\x06player\x01\x03seqw\x06action\xc7\0\x04\0\x0c\
+client-event\x03\0i\x03\0\x1aorewyn:player/events@0.1.0\x05)\x02\x03\0&\x0cping-\
+request\x02\x03\0&\x04span\x02\x03\0&\x0csample-entry\x02\x03\0'\x0dlogin-reques\
+t\x02\x03\0'\x0cjoin-request\x02\x03\0'\x0cclient-event\x02\x03\0'\x0cblock-chan\
+ge\x02\x03\0'\x0dportal-travel\x02\x03\0'\x0dsleep-request\x02\x03\0'\x0cwake-re\
+quest\x02\x03\0'\x15respawn-point-request\x02\x03\0'\x0edamage-request\x02\x03\0\
+'\x0fconsole-command\x02\x03\0'\x0citem-request\x02\x03\0'\x13item-damage-reques\
+t\x02\x03\0'\x0echange-request\x01Bq\x02\x03\x02\x01*\x04\0\x0cping-request\x03\0\
+\0\x02\x03\x02\x01+\x04\0\x04span\x03\0\x02\x02\x03\x02\x01,\x04\0\x0csample-ent\
+ry\x03\0\x04\x02\x03\x02\x01-\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01.\x04\
+\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01/\x04\0\x0cclient-event\x03\0\x0a\x02\
+\x03\x02\x010\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x011\x04\0\x0dportal-t\
+ravel\x03\0\x0e\x02\x03\x02\x012\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01\
+3\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x014\x04\0\x15respawn-point-reques\
+t\x03\0\x14\x02\x03\x02\x015\x04\0\x0edamage-request\x03\0\x16\x02\x03\x02\x016\x04\
+\0\x0fconsole-command\x03\0\x18\x02\x03\x02\x017\x04\0\x0citem-request\x03\0\x1a\
+\x02\x03\x02\x018\x04\0\x13item-damage-request\x03\0\x1c\x02\x03\x02\x019\x04\0\x0e\
+change-request\x03\0\x1e\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\x20\x02\
+\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\"\x01p}\x01r\x03\x09components\x04d\
+ata$\x09unchanged\x7f\x04\0\x06column\x03\0%\x01p&\x01r\x05\x05querys\x04rowsy\x07\
+handles$\x11handles-unchanged\x7f\x07columns'\x04\0\x0cquery-result\x03\0(\x01r\x03\
+\x05querys\x09components\x04data$\x04\0\x0cwrite-column\x03\0*\x01r\x02\x05level\
+}\x07messages\x04\0\x08log-line\x03\0,\x01r\x02\x05events\x07payload$\x04\0\x0br\
+aise-event\x03\0.\x01q\x02\x03log\x01-\0\x05raise\x01/\0\x04\0\x07command\x03\00\
+\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle#\x0aregion-keyw\x04\0\x0dscop\
+e-context\x03\02\x01r\x06\x04kinds\x06plugins\x06numbery\x01xu\x01yu\x01zu\x04\0\
+\x0bentity-info\x03\04\x01k5\x01r\x05\x05events\x06player!\x0aworld-names\x0both\
+er-worlds\x06entity6\x04\0\x0bworld-event\x03\07\x01r\x04\x0afrom-worlds\x0bfrom\
+-regionw\x03seqw\x07payload$\x04\0\x07message\x03\09\x01p\x03\x01q\x07\x04text\x01\
+;\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x01$\0\x05entry\x01\x05\0\x06player\x01\
+!\0\x04flag\0\0\x04\0\x05value\x03\0<\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp-r\
+ange\x03\0>\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01?\0\x04\0\x08mod\
+ifier\x03\0@\x01q\x04\x06prefix\x01;\0\x06suffix\x01;\0\x05color\x01s\0\x07repla\
+ce\x01;\0\x04\0\x04step\x03\0B\x01q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\
+=\0\x03set\x01=\0\x06modify\x01\xc1\0\0\x03add\x01=\0\x06remove\x01=\0\x09transf\
+orm\x01\xc3\0\0\x04\0\x02op\x03\0D\x01r\x02\x05fields\x02op\xc5\0\x04\0\x08decis\
+ion\x03\0F\x01q\x11\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\0\x06cl\
+ient\x01\x0b\0\x07console\x01\x19\0\x05block\x01\x0d\0\x06portal\x01\x0f\0\x05sl\
+eep\x01\x11\0\x04wake\x01\x13\0\x0drespawn-point\x01\x15\0\x06damage\x01\x17\0\x09\
+drop-item\x01\x1b\0\x0bpickup-item\x01\x1b\0\x0cconsume-item\x01\x1b\0\x0bdamage\
+-item\x01\x1d\0\x06change\x01\x1f\0\x06custom\x01$\0\x04\0\x04body\x03\0H\x01r\x03\
+\x02idw\x0aworld-names\x04body\xc9\0\x04\0\x0aevent-item\x03\0J\x01p\xcb\0\x01r\x02\
+\x05events\x05items\xcc\0\x04\0\x05batch\x03\0M\x01p=\x01r\x02\x05fields\x06valu\
+es\xcf\0\x04\0\x0cfield-result\x03\0P\x01p\xd1\0\x01r\x05\x05events\x02idw\x0awo\
+rld-names\x04body\xc9\0\x06fields\xd2\0\x04\0\x08reaction\x03\0S\x01r\x05\x05eve\
+nts\x02idw\x0aworld-names\x07payload$\x06fields\xd2\0\x04\0\x0dapply-request\x03\
+\0U\x01p\xc7\0\x01r\x01\x09decisions\xd7\0\x04\0\x0eitem-decisions\x03\0X\x01p\xd9\
+\0\x01r\x02\x05events\x05items\xda\0\x04\0\x0fbatch-decisions\x03\0[\x01ks\x01r\x01\
+\x0cfailed-check\xdd\0\x04\0\x07verdict\x03\0^\x01p)\x01p\xce\0\x01p\xd4\0\x01k\xd6\
+\0\x01p8\x01p:\x01r\x07\x04tickw\x07queries\xe0\0\x06decide\xe1\0\x05react\xe2\0\
+\x05apply\xe3\0\x06events\xe4\0\x08messages\xe5\0\x04\0\x0atick-input\x03\0f\x01\
+p+\x01p1\x01p\xdc\0\x01k\xdf\0\x01r\x04\x06writes\xe8\0\x08commands\xe9\0\x07dec\
+ided\xea\0\x07verdict\xeb\0\x04\0\x0btick-output\x03\0l\x01ps\x01r\x02\x05reads\xee\
+\0\x09contracts\xee\0\x04\0\x0crequirements\x03\0o\x03\0\x19orewyn:plugin/types@\
+0.4.0\x05:\x01B\x0a\x01p}\x01j\x01\0\x01s\x01@\0\0\x01\x04\0\x09merge-out\x01\x02\
+\x01j\0\x01s\x01@\x02\x06sourcew\x05state\0\0\x03\x04\0\x08merge-in\x01\x04\x01@\
+\x02\x06targetw\x08sections\0\0\x01\x04\0\x09split-out\x01\x05\x04\0\x08split-in\
+\x01\x04\x04\0\x1dhost:scope/region-hooks@0.1.0\x05;\x02\x03\0(\x0crequirements\x02\
+\x03\0(\x0dscope-context\x02\x03\0(\x0atick-input\x02\x03\0(\x0btick-output\x01B\
+\x11\x02\x03\x02\x01<\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01=\x04\0\x0dsc\
+ope-context\x03\0\x02\x02\x03\x02\x01>\x04\0\x0atick-input\x03\0\x04\x02\x03\x02\
+\x01?\x04\0\x0btick-output\x03\0\x06\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x08\x04\
+\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07context\x03\0\x0a\x04\0\x05start\x01\x0b\
+\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\x0c\x04\0\x04tick\x01\x0d\x04\0\x19or\
+ewyn:plugin/entry@0.4.0\x05@\x04\0!orewyn:plugin/region-plugin@0.4.0\x04\0\x0b\x13\
+\x01\0\x0dregion-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-c\
+omponent\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
     #[cfg(not(target_family = "wasm"))]
     const _: () = {
@@ -22627,8 +23442,8 @@ pub use __export_region_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 13640] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xa4i\x01A\x02\x01Ad\x01\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 14072] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xd4l\x01A\x02\x01Ad\x01\
 B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\0\0\x01r\x02\x04\
 sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18host:types/handles\
 @0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-handle\x01B\x16\x02\
@@ -22683,7 +23498,7 @@ sfer\x01\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance
 \x01\x0c\x03\0\x19host:clients/manage@0.1.0\x05\x0b\x01B\x0a\x01j\x01s\x01s\x01@\
 \x01\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05\
 files\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\
-\x03\0\x18host:settings/read@0.1.0\x05\x0c\x01BL\x02\x03\x02\x01\x01\x04\0\x0dpl\
+\x03\0\x18host:settings/read@0.1.0\x05\x0c\x01BR\x02\x03\x02\x01\x01\x04\0\x0dpl\
 ayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\
 \0\x07message\x01\x04\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-con\
 sole\x01\x05\x04\0\x0aaction-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\x08\
@@ -22720,224 +23535,233 @@ veryone\x01\x1f\x01@\x02\x06player\x01\x06blocks\x02\0\x03\x04\0\x0bfake-blocks\
 \x20\x01@\x04\x06player\x01\x02at\x02\x05front\x02\x04back\x02\0\x03\x04\0\x09fa\
 ke-sign\x01!\x01@\x02\x06player\x01\x09positions\x02\0\x03\x04\0\x11clear-fake-b\
 locks\x01\"\x04\0\x15clear-all-fake-blocks\x01\x07\x01@\x03\x06player\x01\x02at\x02\
-\x05stage}\0\x03\x04\0\x0bblock-crack\x01#\x03\0\x18host:display/write@0.1.0\x05\
-\x0d\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01\
-s\x01@\x06\x06player\x01\x06dialogy\x05title\x02\x04body\x02\x06inputs\x02\x07bu\
-ttons\x02\0\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\
-\0\x05close\x01\x05\x03\0\x18host:dialogs/write@0.1.0\x05\x0e\x01B\x08\x02\x03\x02\
-\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\
-\x04menuy\x04rows}\x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\
-\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x05\x03\0\x16host:menus/write@0\
-.2.0\x05\x0f\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
-\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06\
-player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\
-\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
-\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x10\x01B\x13\x02\x03\
-\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-h\
-andle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\
-\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\
-\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01\
-@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\
-\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06\
-target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahos\
-t:inventory/write@0.1.0\x05\x11\x01B\x0f\x02\x03\x02\x01\x01\x04\0\x0dplayer-han\
-dle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\
-\x06\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\
-\x05spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01\
-@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x07\x04\0\x04\
-show\x01\x07\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x08\
-\x04\0\x0bshow-to-all\x01\x08\x03\0\x15host:npcs/write@0.1.0\x05\x12\x01B\x09\x02\
-\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\
-\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06\
-target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18ho\
-st:entities/read@0.1.0\x05\x13\x01B\x19\x02\x03\x02\x01\x01\x04\0\x0dplayer-hand\
-le\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\
-\x06target\x03\x06numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01@\x03\
-\x06target\x03\x06numbery\x04poses\0\x04\x04\0\x08teleport\x01\x06\x01p}\x01@\x03\
-\x06target\x03\x06numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x08\x01@\x02\x06\
-target\x03\x06drives\x07\0\x04\x04\0\x05drive\x01\x09\x01@\x02\x06target\x03\x06\
-numbery\0\x04\x04\0\x06remove\x01\x0a\x01@\x04\x06target\x03\x06numbery\x09compo\
-nents\x04data\x07\0\x04\x04\0\x06attach\x01\x0b\x01@\x03\x06target\x03\x06number\
-y\x09components\0\x04\x04\0\x06detach\x01\x0c\x01@\x03\x06target\x03\x06numbery\x06\
-viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\0\x04show\x01\x0d\x04\0\x0dhide-from-\
-all\x01\x0a\x04\0\x0bshow-to-all\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x14\
-\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\
-\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\
-\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09p\
-ositions\x06\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06t\
-arget\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01@\x02\x06targ\
-et\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\
-\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\x01j\x01w\x01\
-s\x01@\x02\x06target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16ho\
-st:blocks/read@0.2.0\x05\x15\x01B\x0a\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
-\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\
-\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-\
-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x03\0\x17host:blocks/w\
-rite@0.2.0\x05\x16\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanil\
-la\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01\
-@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05ta\
-bles\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x17\x01\
-B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\
-\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x18\
-\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1c\
-host:advancements/tree@0.1.0\x05\x19\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\
-\0\x04\0\x05block\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08\
-registrys\x03tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registr\
-ys\x03tags\x06members\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\
-\x04\x04\0\x0ccorrect-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08property\
-s\x05values\0\x07\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1\
-.0\x05\x1a\x01B\x05\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01\
-s\x01@\x03\x06target\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\
-\x01\x03\x03\0\x1ahost:templates/write@0.1.0\x05\x1b\x01B\x0d\x02\x03\x02\x01\x02\
-\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0a\
-save-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\
-\x04\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06\
-region\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04pat\
-hs\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05\x1c\
-\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\
-\x03\0\x19host:database/query@0.1.0\x05\x1d\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0c\
-world-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08\
-position\x02\x06radiusy\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/\
-query@0.1.0\x05\x1e\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
-p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\
-\x03\0\x16host:paths/query@0.1.0\x05\x1f\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cw\
-orld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\
-\x03\x04\0\x05sense\x01\x04\x03\0\x18host:sensors/query@0.1.0\x05\x20\x01B\x06\x02\
-\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06\
-target\x01\x04rays\x02\0\x03\x04\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1\
-.0\x05!\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\
-w\x01s\x01@\x02\x06target\x01\x04view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18\
-host:images/render@0.1.0\x05\"\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08\
-response\0\0\x01\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05#\x01\
-B\x0e\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\x01\x01j\x01s\x01s\x01\
-@\0\0\x02\x04\0\x0eorewyn-version\x01\x03\x04\0\x11minecraft-version\x01\x03\x01\
-j\x01w\x01s\x01@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\x01j\x01y\x01s\x01@\0\
-\0\x06\x04\0\x0bmax-players\x01\x07\x04\0\x07plugins\x01\x03\x03\0\x18host:insta\
-nce/read@0.1.0\x05$\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
-p}\x01j\x01\x02\x01s\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\
-\x04\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x05\x03\0\
-\x14host:data/read@0.1.0\x05%\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
-\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\
-\0\x03\x04\0\x09set-chunk\x01\x04\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03ke\
-ys\x05entry\x02\0\x03\x04\0\x09set-block\x01\x05\x03\0\x15host:data/write@0.1.0\x05\
-&\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\x07messages\0\0\x04\0\x05write\x01\x01\
-\x03\0\x12host:log/log@0.2.0\x05'\x01B\x0d\x01ks\x01r\x03\x04texts\x05color\0\x05\
-style}\x04\0\x04span\x03\0\x01\x01r\x02\x04names\x04uuids\x04\0\x0csample-entry\x03\
-\0\x03\x01p\x02\x01p\x04\x01p}\x01k\x07\x01r\x07\x04motd\x05\x0cversion-names\x08\
-protocolz\x06onliney\x03maxy\x06sample\x06\x07favicon\x08\x04\0\x0bstatus-view\x03\
-\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06onliney\x08\
-defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/ping@0.3.0\x05\
-(\x01Bk\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01r\x02\x03key\
-s\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\x04uuids\x04name\
-s\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06onliney\x03maxy\x07cook\
-ies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06player\x01\x04uuids\x04name\
-s\x04\0\x0cjoin-request\x03\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\0\x08position\x03\
-\0\x0a\x01r\x02\x03yawv\x05pitchv\x04\0\x08rotation\x03\0\x0c\x01k\x0b\x01k\x0d\x01\
-r\x04\x08position\x0e\x08rotation\x0f\x09on-ground\x7f\x14horizontal-collision\x7f\
-\x04\0\x08movement\x03\0\x10\x01m\x02\x04main\x03off\x04\0\x04hand\x03\0\x12\x01\
-m\x06\x04down\x02up\x05north\x05south\x04west\x04east\x04\0\x0ablock-face\x03\0\x14\
-\x01m\x03\x05start\x05abort\x06finish\x04\0\x09dig-stage\x03\0\x16\x01r\x03\x01x\
-z\x01yz\x01zz\x04\0\x0eblock-position\x03\0\x18\x01r\x03\x05stage\x17\x05block\x19\
-\x04face\x15\x04\0\x03dig\x03\0\x1a\x01r\x05\x04hand\x13\x05block\x19\x04face\x15\
-\x06cursor\x0b\x06inside\x7f\x04\0\x0cuse-on-block\x03\0\x1c\x01r\x02\x04hand\x13\
-\x08rotation\x0d\x04\0\x08use-item\x03\0\x1e\x01r\x02\x07channels\x04data\x02\x04\
-\0\x07payload\x03\0\x20\x01r\x05\x06plugins\x04menuy\x04slot}\x06button}\x05shif\
-t\x7f\x04\0\x0amenu-click\x03\0\"\x01r\x02\x06plugins\x04menuy\x04\0\x0bmenu-clo\
-sed\x03\0$\x01q\x03\x04text\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\0\x0cd\
-ialog-value\x03\0&\x01o\x02s'\x01p(\x01r\x04\x06plugins\x06dialogy\x06button}\x06\
-values)\x04\0\x0ddialog-answer\x03\0*\x01m\x07\x06pickup\x0aquick-move\x04swap\x05\
-clone\x05throw\x0bquick-craft\x0apickup-all\x04\0\x0aclick-mode\x03\0,\x01k\x19\x01\
-r\x05\x06windowz\x05block.\x04slot|\x06button~\x04mode-\x04\0\x0fcontainer-click\
-\x03\0/\x01r\x02\x06windowz\x05block\x19\x04\0\x10opened-container\x03\01\x01r\x05\
-\x06windowz\x05block.\x04items\x05count}\x03all\x7f\x04\0\x0fcontainer-craft\x03\
-\03\x01p|\x01r\x03\x06windowz\x05block.\x05slots5\x04\0\x0econtainer-drag\x03\06\
-\x01p\x01\x01o\x03uuu\x01q\x05\x04text\x01s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07\
-players\x018\0\x08position\x019\0\x04\0\x0dcommand-value\x03\0:\x01p;\x01r\x02\x07\
-patterns\x04args<\x04\0\x0ccommand-call\x03\0=\x01k>\x01r\x02\x04lines\x04call?\x04\
-\0\x0dcommand-event\x03\0@\x01r\x03\x06player\x01\x04items\x05count}\x04\0\x0cit\
-em-request\x03\0B\x01r\x04\x06player\x01\x04items\x06damagey\x06breaks\x7f\x04\0\
-\x13item-damage-request\x03\0D\x01q\x14\x08movement\x01\x11\0\x04pong\x01z\0\x05\
-swing\0\0\x06attack\x01\x01\0\x03dig\x01\x1b\0\x0cuse-on-block\x01\x1d\0\x08use-\
-item\x01\x1f\0\x09held-slot\x01}\0\x07payload\x01!\0\x0amenu-click\x01#\0\x0bmen\
-u-closed\x01%\0\x0ddialog-answer\x01+\0\x04chat\x01s\0\x07command\x01\xc1\0\0\x0f\
-container-click\x010\0\x0econtainer-open\x01\x19\0\x0fcontainer-craft\x014\0\x0e\
-container-drag\x017\0\x0fcontainer-close\x012\0\x0aswap-hands\0\0\x04\0\x0dclien\
-t-action\x03\0F\x01m\x04\x08survival\x08creative\x09adventure\x09spectator\x04\0\
-\x0egame-mode-kind\x03\0H\x01m\x04\x07command\x06plugin\x0bender-pearl\x0especta\
-tor-menu\x04\0\x0eteleport-cause\x03\0J\x01r\x04\x05worlds\x08position\x0b\x08ro\
-tation\x0d\x05cause\xcb\0\x04\0\x0fteleport-change\x03\0L\x01m\x03\x07command\x06\
-plugin\x05world\x04\0\x0fgame-mode-cause\x03\0N\x01r\x03\x04from\xc9\0\x02to\xc9\
-\0\x05cause\xcf\0\x04\0\x10game-mode-change\x03\0P\x01q\x08\x05sneak\x01\x7f\0\x06\
-sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04jump\0\0\x08settings\0\
-\0\x08teleport\x01\xcd\0\0\x09game-mode\x01\xd1\0\0\x04\0\x0dplayer-change\x03\0\
-R\x01r\x02\x06player\x01\x06change\xd3\0\x04\0\x0echange-request\x03\0T\x01r\x03\
-\x04from\x19\x02to\x19\x05statey\x04\0\x0cblock-change\x03\0V\x01m\x02\x06nether\
-\x03end\x04\0\x0bportal-kind\x03\0X\x01r\x04\x06player\x01\x06portal\xd9\0\x05bl\
-ock\x19\x02tos\x04\0\x0dportal-travel\x03\0Z\x01r\x02\x06player\x01\x03bed\x19\x04\
-\0\x0dsleep-request\x03\0\\\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gon\
-e\x04\0\x0bwake-reason\x03\0^\x01r\x03\x06player\x01\x03bed\x19\x06reason\xdf\0\x04\
-\0\x0cwake-request\x03\0`\x01r\x02\x06player\x01\x05block\x19\x04\0\x15respawn-p\
-oint-request\x03\0b\x01k\x01\x01r\x0a\x06player\x01\x08attacker\xe4\0\x04kinds\x06\
-damagex\x05armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotec\
-tionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0e\x01r\x02\x07consoley\x07comm\
-and\xc1\0\x04\0\x0fconsole-command\x03\0g\x01r\x03\x06player\x01\x03seqw\x06acti\
-on\xc7\0\x04\0\x0cclient-event\x03\0i\x03\0\x1aorewyn:player/events@0.1.0\x05)\x02\
-\x03\0&\x0cping-request\x02\x03\0&\x04span\x02\x03\0&\x0csample-entry\x02\x03\0'\
-\x0dlogin-request\x02\x03\0'\x0cjoin-request\x02\x03\0'\x0cclient-event\x02\x03\0\
-'\x0cblock-change\x02\x03\0'\x0dportal-travel\x02\x03\0'\x0dsleep-request\x02\x03\
-\0'\x0cwake-request\x02\x03\0'\x15respawn-point-request\x02\x03\0'\x0edamage-req\
-uest\x02\x03\0'\x0fconsole-command\x02\x03\0'\x0citem-request\x02\x03\0'\x13item\
--damage-request\x02\x03\0'\x0echange-request\x01Bq\x02\x03\x02\x01*\x04\0\x0cpin\
-g-request\x03\0\0\x02\x03\x02\x01+\x04\0\x04span\x03\0\x02\x02\x03\x02\x01,\x04\0\
-\x0csample-entry\x03\0\x04\x02\x03\x02\x01-\x04\0\x0dlogin-request\x03\0\x06\x02\
-\x03\x02\x01.\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01/\x04\0\x0cclient-e\
-vent\x03\0\x0a\x02\x03\x02\x010\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x011\
-\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x012\x04\0\x0dsleep-request\x03\0\x10\
-\x02\x03\x02\x013\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x014\x04\0\x15resp\
-awn-point-request\x03\0\x14\x02\x03\x02\x015\x04\0\x0edamage-request\x03\0\x16\x02\
-\x03\x02\x016\x04\0\x0fconsole-command\x03\0\x18\x02\x03\x02\x017\x04\0\x0citem-\
-request\x03\0\x1a\x02\x03\x02\x018\x04\0\x13item-damage-request\x03\0\x1c\x02\x03\
-\x02\x019\x04\0\x0echange-request\x03\0\x1e\x02\x03\x02\x01\x01\x04\0\x0dplayer-\
-handle\x03\0\x20\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\"\x01p}\x01r\x03\
-\x09components\x04data$\x09unchanged\x7f\x04\0\x06column\x03\0%\x01p&\x01r\x05\x05\
-querys\x04rowsy\x07handles$\x11handles-unchanged\x7f\x07columns'\x04\0\x0cquery-\
-result\x03\0(\x01r\x03\x05querys\x09components\x04data$\x04\0\x0cwrite-column\x03\
-\0*\x01r\x02\x05level}\x07messages\x04\0\x08log-line\x03\0,\x01r\x02\x05events\x07\
-payload$\x04\0\x0braise-event\x03\0.\x01q\x02\x03log\x01-\0\x05raise\x01/\0\x04\0\
-\x07command\x03\00\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle#\x0aregion-\
-keyw\x04\0\x0dscope-context\x03\02\x01r\x06\x04kinds\x06plugins\x06numbery\x01xu\
-\x01yu\x01zu\x04\0\x0bentity-info\x03\04\x01k5\x01r\x05\x05events\x06player!\x0a\
-world-names\x0bother-worlds\x06entity6\x04\0\x0bworld-event\x03\07\x01r\x04\x0af\
-rom-worlds\x0bfrom-regionw\x03seqw\x07payload$\x04\0\x07message\x03\09\x01p\x03\x01\
-q\x07\x04text\x01;\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x01$\0\x05entry\x01\x05\
-\0\x06player\x01!\0\x04flag\0\0\x04\0\x05value\x03\0<\x01r\x02\x03lowu\x04highu\x04\
-\0\x0bclamp-range\x03\0>\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01?\0\
-\x04\0\x08modifier\x03\0@\x01q\x04\x06prefix\x01;\0\x06suffix\x01;\0\x05color\x01\
-s\0\x07replace\x01;\0\x04\0\x04step\x03\0B\x01q\x08\x05allow\0\0\x06cancel\0\0\x08\
-override\x01=\0\x03set\x01=\0\x06modify\x01\xc1\0\0\x03add\x01=\0\x06remove\x01=\
-\0\x09transform\x01\xc3\0\0\x04\0\x02op\x03\0D\x01r\x02\x05fields\x02op\xc5\0\x04\
-\0\x08decision\x03\0F\x01q\x11\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\
-\0\x06client\x01\x0b\0\x07console\x01\x19\0\x05block\x01\x0d\0\x06portal\x01\x0f\
-\0\x05sleep\x01\x11\0\x04wake\x01\x13\0\x0drespawn-point\x01\x15\0\x06damage\x01\
-\x17\0\x09drop-item\x01\x1b\0\x0bpickup-item\x01\x1b\0\x0cconsume-item\x01\x1b\0\
-\x0bdamage-item\x01\x1d\0\x06change\x01\x1f\0\x06custom\x01$\0\x04\0\x04body\x03\
-\0H\x01r\x03\x02idw\x0aworld-names\x04body\xc9\0\x04\0\x0aevent-item\x03\0J\x01p\
-\xcb\0\x01r\x02\x05events\x05items\xcc\0\x04\0\x05batch\x03\0M\x01p=\x01r\x02\x05\
-fields\x06values\xcf\0\x04\0\x0cfield-result\x03\0P\x01p\xd1\0\x01r\x05\x05event\
-s\x02idw\x0aworld-names\x04body\xc9\0\x06fields\xd2\0\x04\0\x08reaction\x03\0S\x01\
-r\x05\x05events\x02idw\x0aworld-names\x07payload$\x06fields\xd2\0\x04\0\x0dapply\
--request\x03\0U\x01p\xc7\0\x01r\x01\x09decisions\xd7\0\x04\0\x0eitem-decisions\x03\
-\0X\x01p\xd9\0\x01r\x02\x05events\x05items\xda\0\x04\0\x0fbatch-decisions\x03\0[\
-\x01ks\x01r\x01\x0cfailed-check\xdd\0\x04\0\x07verdict\x03\0^\x01p)\x01p\xce\0\x01\
-p\xd4\0\x01k\xd6\0\x01p8\x01p:\x01r\x07\x04tickw\x07queries\xe0\0\x06decide\xe1\0\
-\x05react\xe2\0\x05apply\xe3\0\x06events\xe4\0\x08messages\xe5\0\x04\0\x0atick-i\
-nput\x03\0f\x01p+\x01p1\x01p\xdc\0\x01k\xdf\0\x01r\x04\x06writes\xe8\0\x08comman\
-ds\xe9\0\x07decided\xea\0\x07verdict\xeb\0\x04\0\x0btick-output\x03\0l\x01ps\x01\
-r\x02\x05reads\xee\0\x09contracts\xee\0\x04\0\x0crequirements\x03\0o\x03\0\x19or\
-ewyn:plugin/types@0.4.0\x05:\x04\0Aorewyn:plugin/region-plugin-with-all-of-its-e\
-xports-removed@0.4.0\x04\0\x0b3\x01\0-region-plugin-with-all-of-its-exports-remo\
-ved\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10\
-wit-bindgen-rust\x060.64.1";
+\x05stage}\0\x03\x04\0\x0bblock-crack\x01#\x01@\x03\x06viewer\x01\x06player\x01\x05\
+colors\0\x03\x04\0\x0eoutline-player\x01$\x04\0\x14clear-player-outline\x01\x17\x01\
+@\x02\x06player\x01\x05colors\0\x03\x04\0\x16outline-player-for-all\x01%\x04\0\x1c\
+clear-player-outline-for-all\x01\x07\x03\0\x18host:display/write@0.1.0\x05\x0d\x01\
+B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\
+\x06player\x01\x06dialogy\x05title\x02\x04body\x02\x06inputs\x02\x07buttons\x02\0\
+\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05clos\
+e\x01\x05\x03\0\x18host:dialogs/write@0.1.0\x05\x0e\x01B\x08\x02\x03\x02\x01\x01\
+\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menu\
+y\x04rows}\x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\x06pla\
+yer\x01\x04menuy\0\x03\x04\0\x05close\x01\x05\x03\0\x16host:menus/write@0.2.0\x05\
+\x0f\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\
+\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\
+\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\
+\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09con\
+tainer\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x10\x01B\x13\x02\x03\x02\x01\
+\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\
+\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\
+\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06\
+player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01\
+yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\
+\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventor\
+y/write@0.1.0\x05\x11\x01B\x15\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\x06tar\
+get\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\x05spawn\x01\
+\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01@\x03\x06ta\
+rget\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x07\x04\0\x04show\x01\x07\
+\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x08\x04\0\x0b\
+show-to-all\x01\x08\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\
+\x04\0\x07outline\x01\x09\x04\0\x0dclear-outline\x01\x07\x01@\x03\x06target\x03\x06\
+numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x0a\x04\0\x15clear-outline-\
+for-all\x01\x08\x03\0\x15host:npcs/write@0.1.0\x05\x12\x01B\x09\x02\x03\x02\x01\x02\
+\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\
+\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06n\
+umbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18host:entities/rea\
+d@0.1.0\x05\x13\x01B\x1f\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
+\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06\
+numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06\
+numbery\x04poses\0\x04\x04\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06\
+numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06dr\
+ives\x07\0\x04\x04\0\x05drive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\
+\0\x06remove\x01\x0a\x01@\x04\x06target\x03\x06numbery\x09components\x04data\x07\
+\0\x04\x04\0\x06attach\x01\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\
+\x04\x04\0\x06detach\x01\x0c\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\
+\x04\0\x04hide\x01\x0d\x04\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\
+\x0bshow-to-all\x01\x0a\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05color\
+s\0\x04\x04\0\x07outline\x01\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06targ\
+et\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clea\
+r-outline-for-all\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x14\x01B\x17\x02\
+\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\
+\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0a\
+state-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\
+\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04\
+kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01@\x02\x06target\x01\x05mov\
+es\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\
+\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\x01j\x01w\x01s\x01@\x02\x06\
+target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16host:blocks/read\
+@0.2.0\x05\x15\x01B\x0a\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
+j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\
+\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\
+\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x03\0\x17host:blocks/write@0.2.0\x05\x16\
+\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01\
+s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04n\
+ames\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\
+\0\x04roll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x17\x01B\x05\x01j\0\x01s\x01\
+@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\
+\x06remove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x18\x01B\x03\x01j\0\x01s\
+\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/\
+tree@0.1.0\x05\x19\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\
+\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03ta\
+gs\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06m\
+embers\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0c\
+correct-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\
+\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1a\x01B\x05\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06targe\
+t\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ah\
+ost:templates/write@0.1.0\x05\x1b\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-ha\
+ndle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asave-world\x01\x03\
+\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\0\x11set-st\
+ored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06region\x04\0\x02\
+\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\0\x07\x04\0\x0d\
+export-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05\x1c\x01B\x04\x01p}\x01\
+j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\0\x19host:da\
+tabase/query@0.1.0\x05\x1d\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08position\x02\x06\
+radiusy\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05\x1e\
+\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\
+\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\x03\0\x16host\
+:paths/query@0.1.0\x05\x1f\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x05s\
+ense\x01\x04\x03\0\x18host:sensors/query@0.1.0\x05\x20\x01B\x06\x02\x03\x02\x01\x02\
+\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06target\x01\x04\
+rays\x02\0\x03\x04\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05!\x01B\x06\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\
+\x06target\x01\x04view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/re\
+nder@0.1.0\x05\"\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\
+\x01\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05#\x01B\x0e\x01j\x01\
+\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\x01\x01j\x01s\x01s\x01@\0\0\x02\x04\
+\0\x0eorewyn-version\x01\x03\x04\0\x11minecraft-version\x01\x03\x01j\x01w\x01s\x01\
+@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0b\
+max-players\x01\x07\x04\0\x07plugins\x01\x03\x03\0\x18host:instance/read@0.1.0\x05\
+$\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01\
+s\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\x04\x01@\x04\x06ta\
+rget\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x05\x03\0\x14host:data/read@\
+0.1.0\x05%\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\
+\0\x01s\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\0\x03\x04\0\x09s\
+et-chunk\x01\x04\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03keys\x05entry\x02\0\
+\x03\x04\0\x09set-block\x01\x05\x03\0\x15host:data/write@0.1.0\x05&\x01B\x03\x01\
+j\0\x01s\x01@\x02\x05level}\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host\
+:log/log@0.2.0\x05'\x01B\x0d\x01ks\x01r\x03\x04texts\x05color\0\x05style}\x04\0\x04\
+span\x03\0\x01\x01r\x02\x04names\x04uuids\x04\0\x0csample-entry\x03\0\x03\x01p\x02\
+\x01p\x04\x01p}\x01k\x07\x01r\x07\x04motd\x05\x0cversion-names\x08protocolz\x06o\
+nliney\x03maxy\x06sample\x06\x07favicon\x08\x04\0\x0bstatus-view\x03\0\x09\x01r\x06\
+\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06onliney\x08defaults\x0a\x04\
+\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/ping@0.3.0\x05(\x01Bk\x02\x03\
+\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01r\x02\x03keys\x04data\x02\x04\
+\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\x04uuids\x04names\x0fclient-proto\
+colz\x04hosts\x04port{\x09remote-ips\x06onliney\x03maxy\x07cookies\x05\x04\0\x0d\
+login-request\x03\0\x06\x01r\x03\x06player\x01\x04uuids\x04names\x04\0\x0cjoin-r\
+equest\x03\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\0\x08position\x03\0\x0a\x01r\x02\
+\x03yawv\x05pitchv\x04\0\x08rotation\x03\0\x0c\x01k\x0b\x01k\x0d\x01r\x04\x08pos\
+ition\x0e\x08rotation\x0f\x09on-ground\x7f\x14horizontal-collision\x7f\x04\0\x08\
+movement\x03\0\x10\x01m\x02\x04main\x03off\x04\0\x04hand\x03\0\x12\x01m\x06\x04d\
+own\x02up\x05north\x05south\x04west\x04east\x04\0\x0ablock-face\x03\0\x14\x01m\x03\
+\x05start\x05abort\x06finish\x04\0\x09dig-stage\x03\0\x16\x01r\x03\x01xz\x01yz\x01\
+zz\x04\0\x0eblock-position\x03\0\x18\x01r\x03\x05stage\x17\x05block\x19\x04face\x15\
+\x04\0\x03dig\x03\0\x1a\x01r\x05\x04hand\x13\x05block\x19\x04face\x15\x06cursor\x0b\
+\x06inside\x7f\x04\0\x0cuse-on-block\x03\0\x1c\x01r\x02\x04hand\x13\x08rotation\x0d\
+\x04\0\x08use-item\x03\0\x1e\x01r\x02\x07channels\x04data\x02\x04\0\x07payload\x03\
+\0\x20\x01r\x05\x06plugins\x04menuy\x04slot}\x06button}\x05shift\x7f\x04\0\x0ame\
+nu-click\x03\0\"\x01r\x02\x06plugins\x04menuy\x04\0\x0bmenu-closed\x03\0$\x01q\x03\
+\x04text\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\0\x0cdialog-value\x03\0&\x01\
+o\x02s'\x01p(\x01r\x04\x06plugins\x06dialogy\x06button}\x06values)\x04\0\x0ddial\
+og-answer\x03\0*\x01m\x07\x06pickup\x0aquick-move\x04swap\x05clone\x05throw\x0bq\
+uick-craft\x0apickup-all\x04\0\x0aclick-mode\x03\0,\x01k\x19\x01r\x05\x06windowz\
+\x05block.\x04slot|\x06button~\x04mode-\x04\0\x0fcontainer-click\x03\0/\x01r\x02\
+\x06windowz\x05block\x19\x04\0\x10opened-container\x03\01\x01r\x05\x06windowz\x05\
+block.\x04items\x05count}\x03all\x7f\x04\0\x0fcontainer-craft\x03\03\x01p|\x01r\x03\
+\x06windowz\x05block.\x05slots5\x04\0\x0econtainer-drag\x03\06\x01p\x01\x01o\x03\
+uuu\x01q\x05\x04text\x01s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07players\x018\0\x08\
+position\x019\0\x04\0\x0dcommand-value\x03\0:\x01p;\x01r\x02\x07patterns\x04args\
+<\x04\0\x0ccommand-call\x03\0=\x01k>\x01r\x02\x04lines\x04call?\x04\0\x0dcommand\
+-event\x03\0@\x01r\x03\x06player\x01\x04items\x05count}\x04\0\x0citem-request\x03\
+\0B\x01r\x04\x06player\x01\x04items\x06damagey\x06breaks\x7f\x04\0\x13item-damag\
+e-request\x03\0D\x01q\x14\x08movement\x01\x11\0\x04pong\x01z\0\x05swing\0\0\x06a\
+ttack\x01\x01\0\x03dig\x01\x1b\0\x0cuse-on-block\x01\x1d\0\x08use-item\x01\x1f\0\
+\x09held-slot\x01}\0\x07payload\x01!\0\x0amenu-click\x01#\0\x0bmenu-closed\x01%\0\
+\x0ddialog-answer\x01+\0\x04chat\x01s\0\x07command\x01\xc1\0\0\x0fcontainer-clic\
+k\x010\0\x0econtainer-open\x01\x19\0\x0fcontainer-craft\x014\0\x0econtainer-drag\
+\x017\0\x0fcontainer-close\x012\0\x0aswap-hands\0\0\x04\0\x0dclient-action\x03\0\
+F\x01m\x04\x08survival\x08creative\x09adventure\x09spectator\x04\0\x0egame-mode-\
+kind\x03\0H\x01m\x04\x07command\x06plugin\x0bender-pearl\x0espectator-menu\x04\0\
+\x0eteleport-cause\x03\0J\x01r\x04\x05worlds\x08position\x0b\x08rotation\x0d\x05\
+cause\xcb\0\x04\0\x0fteleport-change\x03\0L\x01m\x03\x07command\x06plugin\x05wor\
+ld\x04\0\x0fgame-mode-cause\x03\0N\x01r\x03\x04from\xc9\0\x02to\xc9\0\x05cause\xcf\
+\0\x04\0\x10game-mode-change\x03\0P\x01q\x08\x05sneak\x01\x7f\0\x06sprint\x01\x7f\
+\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04jump\0\0\x08settings\0\0\x08telepor\
+t\x01\xcd\0\0\x09game-mode\x01\xd1\0\0\x04\0\x0dplayer-change\x03\0R\x01r\x02\x06\
+player\x01\x06change\xd3\0\x04\0\x0echange-request\x03\0T\x01r\x03\x04from\x19\x02\
+to\x19\x05statey\x04\0\x0cblock-change\x03\0V\x01m\x02\x06nether\x03end\x04\0\x0b\
+portal-kind\x03\0X\x01r\x04\x06player\x01\x06portal\xd9\0\x05block\x19\x02tos\x04\
+\0\x0dportal-travel\x03\0Z\x01r\x02\x06player\x01\x03bed\x19\x04\0\x0dsleep-requ\
+est\x03\0\\\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0bwake-\
+reason\x03\0^\x01r\x03\x06player\x01\x03bed\x19\x06reason\xdf\0\x04\0\x0cwake-re\
+quest\x03\0`\x01r\x02\x06player\x01\x05block\x19\x04\0\x15respawn-point-request\x03\
+\0b\x01k\x01\x01r\x0a\x06player\x01\x08attacker\xe4\0\x04kinds\x06damagex\x05arm\
+orx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotectionx\x0aabsor\
+ptionx\x04\0\x0edamage-request\x03\0e\x01r\x02\x07consoley\x07command\xc1\0\x04\0\
+\x0fconsole-command\x03\0g\x01r\x03\x06player\x01\x03seqw\x06action\xc7\0\x04\0\x0c\
+client-event\x03\0i\x03\0\x1aorewyn:player/events@0.1.0\x05)\x02\x03\0&\x0cping-\
+request\x02\x03\0&\x04span\x02\x03\0&\x0csample-entry\x02\x03\0'\x0dlogin-reques\
+t\x02\x03\0'\x0cjoin-request\x02\x03\0'\x0cclient-event\x02\x03\0'\x0cblock-chan\
+ge\x02\x03\0'\x0dportal-travel\x02\x03\0'\x0dsleep-request\x02\x03\0'\x0cwake-re\
+quest\x02\x03\0'\x15respawn-point-request\x02\x03\0'\x0edamage-request\x02\x03\0\
+'\x0fconsole-command\x02\x03\0'\x0citem-request\x02\x03\0'\x13item-damage-reques\
+t\x02\x03\0'\x0echange-request\x01Bq\x02\x03\x02\x01*\x04\0\x0cping-request\x03\0\
+\0\x02\x03\x02\x01+\x04\0\x04span\x03\0\x02\x02\x03\x02\x01,\x04\0\x0csample-ent\
+ry\x03\0\x04\x02\x03\x02\x01-\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01.\x04\
+\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01/\x04\0\x0cclient-event\x03\0\x0a\x02\
+\x03\x02\x010\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x011\x04\0\x0dportal-t\
+ravel\x03\0\x0e\x02\x03\x02\x012\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01\
+3\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x014\x04\0\x15respawn-point-reques\
+t\x03\0\x14\x02\x03\x02\x015\x04\0\x0edamage-request\x03\0\x16\x02\x03\x02\x016\x04\
+\0\x0fconsole-command\x03\0\x18\x02\x03\x02\x017\x04\0\x0citem-request\x03\0\x1a\
+\x02\x03\x02\x018\x04\0\x13item-damage-request\x03\0\x1c\x02\x03\x02\x019\x04\0\x0e\
+change-request\x03\0\x1e\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\x20\x02\
+\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\"\x01p}\x01r\x03\x09components\x04d\
+ata$\x09unchanged\x7f\x04\0\x06column\x03\0%\x01p&\x01r\x05\x05querys\x04rowsy\x07\
+handles$\x11handles-unchanged\x7f\x07columns'\x04\0\x0cquery-result\x03\0(\x01r\x03\
+\x05querys\x09components\x04data$\x04\0\x0cwrite-column\x03\0*\x01r\x02\x05level\
+}\x07messages\x04\0\x08log-line\x03\0,\x01r\x02\x05events\x07payload$\x04\0\x0br\
+aise-event\x03\0.\x01q\x02\x03log\x01-\0\x05raise\x01/\0\x04\0\x07command\x03\00\
+\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle#\x0aregion-keyw\x04\0\x0dscop\
+e-context\x03\02\x01r\x06\x04kinds\x06plugins\x06numbery\x01xu\x01yu\x01zu\x04\0\
+\x0bentity-info\x03\04\x01k5\x01r\x05\x05events\x06player!\x0aworld-names\x0both\
+er-worlds\x06entity6\x04\0\x0bworld-event\x03\07\x01r\x04\x0afrom-worlds\x0bfrom\
+-regionw\x03seqw\x07payload$\x04\0\x07message\x03\09\x01p\x03\x01q\x07\x04text\x01\
+;\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x01$\0\x05entry\x01\x05\0\x06player\x01\
+!\0\x04flag\0\0\x04\0\x05value\x03\0<\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp-r\
+ange\x03\0>\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01?\0\x04\0\x08mod\
+ifier\x03\0@\x01q\x04\x06prefix\x01;\0\x06suffix\x01;\0\x05color\x01s\0\x07repla\
+ce\x01;\0\x04\0\x04step\x03\0B\x01q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\
+=\0\x03set\x01=\0\x06modify\x01\xc1\0\0\x03add\x01=\0\x06remove\x01=\0\x09transf\
+orm\x01\xc3\0\0\x04\0\x02op\x03\0D\x01r\x02\x05fields\x02op\xc5\0\x04\0\x08decis\
+ion\x03\0F\x01q\x11\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\0\x06cl\
+ient\x01\x0b\0\x07console\x01\x19\0\x05block\x01\x0d\0\x06portal\x01\x0f\0\x05sl\
+eep\x01\x11\0\x04wake\x01\x13\0\x0drespawn-point\x01\x15\0\x06damage\x01\x17\0\x09\
+drop-item\x01\x1b\0\x0bpickup-item\x01\x1b\0\x0cconsume-item\x01\x1b\0\x0bdamage\
+-item\x01\x1d\0\x06change\x01\x1f\0\x06custom\x01$\0\x04\0\x04body\x03\0H\x01r\x03\
+\x02idw\x0aworld-names\x04body\xc9\0\x04\0\x0aevent-item\x03\0J\x01p\xcb\0\x01r\x02\
+\x05events\x05items\xcc\0\x04\0\x05batch\x03\0M\x01p=\x01r\x02\x05fields\x06valu\
+es\xcf\0\x04\0\x0cfield-result\x03\0P\x01p\xd1\0\x01r\x05\x05events\x02idw\x0awo\
+rld-names\x04body\xc9\0\x06fields\xd2\0\x04\0\x08reaction\x03\0S\x01r\x05\x05eve\
+nts\x02idw\x0aworld-names\x07payload$\x06fields\xd2\0\x04\0\x0dapply-request\x03\
+\0U\x01p\xc7\0\x01r\x01\x09decisions\xd7\0\x04\0\x0eitem-decisions\x03\0X\x01p\xd9\
+\0\x01r\x02\x05events\x05items\xda\0\x04\0\x0fbatch-decisions\x03\0[\x01ks\x01r\x01\
+\x0cfailed-check\xdd\0\x04\0\x07verdict\x03\0^\x01p)\x01p\xce\0\x01p\xd4\0\x01k\xd6\
+\0\x01p8\x01p:\x01r\x07\x04tickw\x07queries\xe0\0\x06decide\xe1\0\x05react\xe2\0\
+\x05apply\xe3\0\x06events\xe4\0\x08messages\xe5\0\x04\0\x0atick-input\x03\0f\x01\
+p+\x01p1\x01p\xdc\0\x01k\xdf\0\x01r\x04\x06writes\xe8\0\x08commands\xe9\0\x07dec\
+ided\xea\0\x07verdict\xeb\0\x04\0\x0btick-output\x03\0l\x01ps\x01r\x02\x05reads\xee\
+\0\x09contracts\xee\0\x04\0\x0crequirements\x03\0o\x03\0\x19orewyn:plugin/types@\
+0.4.0\x05:\x04\0Aorewyn:plugin/region-plugin-with-all-of-its-exports-removed@0.4\
+.0\x04\0\x0b3\x01\0-region-plugin-with-all-of-its-exports-removed\x03\0\0\0G\x09\
+producers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rus\
+t\x060.64.1";
 
 #[cfg(not(target_family = "wasm"))]
 const _: () = {

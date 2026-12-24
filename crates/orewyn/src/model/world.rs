@@ -184,6 +184,8 @@ pub enum PlayerCommand {
     },
     /// Removes a team from the client.
     RemoveTeam(String),
+    /// Outlines the entity with this kernel ID, or ends it.
+    Outline(u64, Option<crate::model::Outline>),
     /// Open a menu, or change the one that is open.
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.

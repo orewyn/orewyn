@@ -9,8 +9,10 @@ use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
 mod difficulty;
+mod leave;
 mod operator_level;
 mod teleport;
+mod tracked;
 
 use super::kick;
 use crate::edge::states::board::Board;
@@ -146,19 +148,6 @@ impl Control {
         }
     }
 
-    /// Takes what stays on the client's screen when it leaves this instance.
-    pub(super) async fn leave(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
-        for bar in self.bars.clone() {
-            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
-        }
-        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
-        self.chunks.fakes.clear();
-        // The next instance sends only the links that its config has.
-        self.clear_links(io).await?;
-        let none = crate::model::Text::plain("");
-        world::tab_list(io, &none, &none).await
-    }
-
     /// Runs one command from the kernel. A kick ends the connection.
     pub(crate) async fn run(
         &mut self,
@@ -183,13 +172,9 @@ impl Control {
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
-            PlayerCommand::Others(changes) => {
-                self.others.apply(io, ctx, changes, self.entity_id).await
-            }
-            PlayerCommand::Vanished(vanished) => {
-                ctx.roster.set_vanished(player, vanished);
-                Ok(())
-            }
+            c @ (PlayerCommand::Others(_)
+            | PlayerCommand::Outline(..)
+            | PlayerCommand::Vanished(_)) => self.tracked(io, ctx, player, c).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }

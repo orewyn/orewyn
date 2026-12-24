@@ -159,6 +159,8 @@ Plugins hide players, NPCs and entities from chosen viewers ([ADR i0516](../adr/
 - **review**: only a plugin that may already show the thing can hide it. It adds no listener, key or log line beside the warning at the limit.
 - **review**: hiding is not a secret from the instance: chat, messages and sounds at a place can still tell of a hidden player.
 
+Outlines ([ADR i0544](../adr/i0544-plugins-outline-entities-for-viewers.md)) follow the same rules: at most 4096 for each plugin, only of what the plugin may already show, a colour from a fixed list, and no new listener, file or key.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):
