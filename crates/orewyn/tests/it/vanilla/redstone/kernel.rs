@@ -11,7 +11,8 @@ use orewyn::model::item::{ContainerData, ItemStack};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 use serde_json::Value;
 
-use super::circuits::{Rig, read, root, run};
+use super::circuits::{read, root, run};
+use super::rig::Rig;
 use super::world::Vanilla;
 
 /// `name[key=value,...]` with the properties in order of name.
