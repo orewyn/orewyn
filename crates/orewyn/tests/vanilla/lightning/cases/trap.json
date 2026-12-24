@@ -1,0 +1,219 @@
+[
+ {
+  "name": "a trap springs into four riders",
+  "difficulty": "normal",
+  "strike": [
+   1600,
+   -50,
+   0
+  ],
+  "blocks": [
+   {
+    "at": [
+     1598,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1598,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1598,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1598,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1598,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1599,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1599,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1599,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1599,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1599,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1600,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1600,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1600,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1600,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1600,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1601,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1601,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1601,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1601,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1601,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1602,
+     -51,
+     -2
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1602,
+     -51,
+     -1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1602,
+     -51,
+     0
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1602,
+     -51,
+     1
+    ],
+    "state": "minecraft:stone"
+   },
+   {
+    "at": [
+     1602,
+     -51,
+     2
+    ],
+    "state": "minecraft:stone"
+   }
+  ],
+  "entities": [],
+  "watch": [],
+  "watch_ticks": [
+   2
+  ],
+  "spring": true
+ }
+]
