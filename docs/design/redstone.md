@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, pistons and sticky pistons, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
 targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
@@ -36,6 +36,36 @@ Players, item entities, experience orbs and falling blocks press plates and trip
 ([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)). Spectators and
 entities that do not tick press nothing, and entities that plugins spawn press nothing yet.
 
+## Rails
+
+The engine also owns the rails, as `BaseRailBlock` and `RailState` do: a placed rail takes its
+shape from the rails around it, climbs to one a block higher and turns its neighbours towards
+itself; a signal switches a junction of three; powered and activator rails pass a signal along
+eight rails of their own kind; a rail that loses the block below or the one that it climbs on
+breaks. A detector rail is pressed by minecarts only, looks again every 20 ticks, and reads 0
+on a comparator while no cart with a container can stand on it
+([issue 634](https://github.com/orewyn/orewyn/issues/634)). With `vanilla:redstone` off, a rail
+keeps the straight shape of the way the player looked.
+
+## Minecarts
+
+`orewyn::kernel::minecart` runs the plain minecart with vanilla's old minecart physics
+([ADR i0633](../adr/i0633-minecarts.md)). The minecart item puts one on a rail. It rides slopes
+and curves, is sped up and braked by powered rails, shakes on a powered activator rail, presses
+detector rails, and is pushed by players and other carts. Hits break it, and in survival it
+drops its item unless `doEntityDrops` is off. Carts are saved in their chunk, as vanilla saves
+them.
+
+Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
+the circuits. Seven rides match vanilla in position, speed and direction on every tick.
+
+Not built: the other kinds ([issue 634](https://github.com/orewyn/orewyn/issues/634)), riding
+([issue 635](https://github.com/orewyn/orewyn/issues/635)), the push of flowing water, lava,
+cobweb and slime bounce on a cart, and plugin events for carts. A cart waits at the edge of the
+loaded chunks, where vanilla's goes on into a chunk that does not tick. As in vanilla, nothing
+limits how many carts stand in one place. A storage plugin and Polar worlds keep no carts, as they
+keep no falling blocks.
+
 ## Engine and host
 
 The engine holds only tables decoded from the block registry, so every hook takes `&self` and may
@@ -54,7 +84,10 @@ It calls the hooks:
 | `indirect_shape_updates` | `updateIndirectNeighbourShapes` | before and after the shape updates of a change |
 | `use_block` | `useWithoutItem` | a player uses the block |
 | `entity_inside` | `entityInside` | an entity touches a plate, button or tripwire |
-| `block_event` | `triggerEvent` | a queued block event of a piston runs |
+| `block_event` | `triggerEvent` | a queued block event of a piston, note block or bell runs |
+| `attack` | `attack` | a survival player starts to break a block |
+| `hit_bell` | `BellBlock.onHit` | a player clicks a bell |
+| `openers_changed` | `ContainerOpenersCounter` | a player opens or closes a trapped chest |
 | `tick_moving` | `PistonMovingBlockEntity.tick` | each tick of a moving block |
 | `will_destroy` | `playerWillDestroy` | a player is about to break a block |
 
@@ -85,6 +118,20 @@ Rust hash map.
 
 Doors read a second position, their other half. A piston is also powered by what would power the
 block above it. Droppers and dispensers (0.4.1) will use `has_quasi_signal`.
+
+## Note blocks, bells, copper bulbs and trapped chests
+
+A note block takes its instrument from the head above it or else the block below, when it is
+placed or one of the two changes; vanilla's ordinal of it is in the block report. It plays when it
+gets power, is used or is hit, unless a block other than a head is right above it. A bell rings
+when it gets power or is clicked on a side that it swings to. A copper bulb turns over on each new
+signal, and comparators read 15 from a lit one. A trapped chest gives one signal for each player
+who has it open, up to 15, and closes the screen of one who leaves its reach. The engine names a
+sound ([`Noise`](../../crates/orewyn/src/vanilla/redstone/host.rs)); the running world turns it into
+the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
+
+Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
+sound of a custom head on a note block, and the game events that sculk sensors hear.
 
 ## Pistons
 
@@ -117,18 +164,22 @@ block writer, and fail at the first tick and watch that differ. After a change t
 
 ## What is verified
 
-44 circuits match the vanilla server on every tick
+53 circuits match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
-gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, pistons (the limit of twelve, slime and honey branches, immovable and popped blocks, quasi-connectivity, short and zero-tick pulses, two flying machines), observers
-(pulses from placed, replaced, broken and powered blocks, and two that face each other) and lost support.
+gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, pistons (the limit of twelve, slime and honey branches, immovable and popped blocks, quasi-connectivity, short and zero-tick pulses, two flying machines), rails (shapes,
+slopes, a switched junction, powered and activator reach, a detector under a cart), observers
+(pulses from placed, replaced, broken and powered blocks, and two that face each other), note block
+instruments and power, copper bulbs, a powered bell and lost support.
 The kernel run leaves out the primed TNT, which needs an entity.
 
 Not verified against vanilla:
 
 - The `HashSet` order is checked by a unit test against a real Java run; no circuit depends on it.
 - Using a repeater, comparator, door, trapdoor or gate by hand, and toggling a dust dot.
+- Ringing a bell by hand, a trapped chest's signal, and the sounds, which tests check against
+  the bytecode only.
 - Comparators that read item frames; arrows in wooden buttons; weighted plates above three
   entities.
 - The neighbour update limit, which the test host implements and no case reaches.

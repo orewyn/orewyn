@@ -50,6 +50,15 @@ pub struct PlacedBlock<'a> {
     pub data: bool,
 }
 
+/// What a crossbow holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedProjectile {
+    /// The item, such as `minecraft:arrow`.
+    pub name: String,
+    /// Only a creative player picks it up.
+    pub intangible: bool,
+}
+
 /// Reads and writes the NBT of a container block entity.
 pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
@@ -106,6 +115,12 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 
+    /// What the components of a crossbow say that it is loaded with.
+    fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile>;
+
+    /// The components of a crossbow with `projectile` loaded, or with nothing loaded.
+    fn load(&self, components: &[u8], projectile: Option<&LoadedProjectile>) -> Vec<u8>;
+
     /// Checks component data from outside: empty, or one network NBT compound.
     ///
     /// # Errors
@@ -121,6 +136,15 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// the item keeps, what the block entity `nbt` (empty for none) always gives its item, and
     /// with `data` everything else it holds. Empty if there is nothing.
     fn picked(&self, table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data: bool) -> Vec<u8>;
+
+    /// `stack` with the enchantments of `levels`, each by its ID; a book becomes an
+    /// enchanted book, which stores them. `None` if the table has no such book.
+    fn enchant(
+        &self,
+        table: &ItemTable,
+        stack: &ItemStack,
+        levels: &[(String, i32)],
+    ) -> Option<ItemStack>;
 
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;

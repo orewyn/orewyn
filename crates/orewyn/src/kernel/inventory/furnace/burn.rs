@@ -18,8 +18,7 @@ impl State {
             .map(|r| r.result.clone())
             .filter(|made| match &f.slots[OUTPUT] {
                 Some(out) => {
-                    out.same_as(made)
-                        && out.count.saturating_add(made.count) <= out.kind.max_stack
+                    out.same_as(made) && out.count.saturating_add(made.count) <= out.kind.max_stack
                 }
                 None => true,
             });

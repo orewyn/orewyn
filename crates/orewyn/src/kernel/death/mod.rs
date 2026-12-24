@@ -121,7 +121,11 @@ impl State {
         let inventory = self.inventory(player);
         // The result of the crafting grid is only a preview of what closing gave back.
         inventory.own[0] = None;
-        inventory.experience = Experience::default();
+        // The seed of the enchanting table stays, as vanilla.
+        inventory.experience = Experience {
+            enchantment_seed: inventory.experience.enchantment_seed,
+            ..Experience::default()
+        };
         // ponytail: curse of vanishing is not read. Upgrade path: issue 578.
         let dropped: Vec<_> = inventory.own.iter_mut().filter_map(Option::take).collect();
         for stack in dropped {
@@ -180,8 +184,8 @@ impl State {
         };
         self.send_command(player, revive);
         self.actions.teleported(player);
-        let health = CombatCommand::Health(self.health_of(player));
-        self.send_command(player, PlayerCommand::Combat(health));
+        self.send_vitals(player);
+        self.show_difficulty(player);
         let experience = self.experience(player);
         self.send_command(player, PlayerCommand::Experience(experience));
         let selected = self.inventory(player).selected;

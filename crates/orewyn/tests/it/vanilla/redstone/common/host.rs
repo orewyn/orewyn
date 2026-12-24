@@ -4,7 +4,8 @@
 //! the case format and the oracle with the entities of 0.3.0.
 
 use orewyn::vanilla::redstone::{
-    BlockId, Direction, Entities, Flags, Host, Moving, Pushing, Support, TickPriority, TorchToggles,
+    BlockId, Direction, Entities, Flags, Host, Moving, Noise, Pushing, Support, TickPriority,
+    TorchToggles,
 };
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
@@ -87,6 +88,16 @@ impl Host for World {
         None
     }
 
+    fn noise(&mut self, _pos: BlockPos, _noise: Noise) {}
+
+    fn instrument(&self, state: u32) -> u8 {
+        self.fact_of(state).instrument
+    }
+
+    fn openers(&self, _pos: BlockPos) -> u32 {
+        0
+    }
+
     fn comparator_output(&self, pos: BlockPos) -> u8 {
         self.comparator_at(pos)
     }
@@ -98,7 +109,12 @@ impl Host for World {
     fn entity_count(&self, pos: BlockPos, _: TouchBox, kind: Entities) -> u32 {
         match kind {
             Entities::Arrows => 0,
-            Entities::All | Entities::Living => self.entities.get(&pos).copied().unwrap_or(0),
+            Entities::Living => self.entities.get(&pos).copied().unwrap_or(0),
+            Entities::Minecarts => u32::from(self.carts.contains(&pos)),
+            Entities::All => {
+                let others = self.entities.get(&pos).copied().unwrap_or(0);
+                others + u32::from(self.carts.contains(&pos))
+            }
         }
     }
 

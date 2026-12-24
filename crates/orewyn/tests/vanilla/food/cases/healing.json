@@ -1,0 +1,17 @@
+{"cases": [
+ {"name": "fast healing on saturation, then slow healing", "ticks": 600, "health": 3, "food": 20, "saturation": 20, "actions": []},
+ {"name": "fast healing of less than a point", "ticks": 200, "health": 19.5, "food": 20, "saturation": 2.5, "actions": []},
+ {"name": "slow healing", "ticks": 800, "health": 5, "food": 18, "saturation": 0, "actions": []},
+ {"name": "slow healing with saturation below a full bar", "ticks": 600, "health": 5, "food": 19, "saturation": 7, "actions": []},
+ {"name": "too hungry to heal", "ticks": 200, "health": 5, "food": 17, "saturation": 0, "actions": []},
+ {"name": "a meal starts the healing", "ticks": 400, "health": 4, "food": 12, "saturation": 0, "actions": [
+  {"do": "eat", "at": 30, "item": "cooked_beef"}]},
+ {"name": "starvation", "ticks": 1800, "health": 13.5, "food": 0, "saturation": 0, "actions": []},
+ {"name": "running until starved", "ticks": 1000, "health": 20, "food": 1, "saturation": 0, "actions": [
+  {"do": "sprint", "at": 1, "until": 100, "by": [1.0, 0.0, 0.0]}]},
+ {"name": "a hungry and hurt player at rest", "ticks": 600, "health": 2, "food": 3, "saturation": 0, "actions": []},
+ {"name": "no natural regeneration", "natural_regeneration": false, "ticks": 400, "health": 5, "food": 20, "saturation": 20, "exhaustion": 5, "actions": []},
+ {"name": "no natural regeneration and hungry", "natural_regeneration": false, "ticks": 400, "health": 5, "food": 8, "saturation": 1, "actions": [
+  {"do": "jump", "at": 1, "until": 400, "every": 2, "sprinting": true}]},
+ {"name": "no natural regeneration and starving", "natural_regeneration": false, "ticks": 500, "health": 14, "food": 0, "saturation": 0, "actions": []}
+]}

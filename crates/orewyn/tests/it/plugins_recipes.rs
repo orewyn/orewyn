@@ -89,7 +89,11 @@ async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
     crafted(&mut ann, 1).await;
     assert_eq!(ann.own.at(0), some("diamond", 2), "{:?}", ann.own);
     let named = ann.own.components.iter().find(|c| c.0 == 0);
-    assert!(named.is_some_and(|c| c.1.contains("Prize")), "{:?}", ann.own);
+    assert!(
+        named.is_some_and(|c| c.1.contains("Prize")),
+        "{:?}",
+        ann.own
+    );
     put_back(&mut ann, 1).await;
 
     station(&running, &mut ann, 0, "stonecutter", &[1]).await;
@@ -100,7 +104,12 @@ async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
 
     // The dirt is the template, the sword the base and the stick the addition.
     station(&running, &mut ann, 0, "smithing_table", &[1, 2, 3]).await;
-    assert_eq!(ann.screen().at(3), some("golden_sword", 1), "{:?}", ann.screen());
+    assert_eq!(
+        ann.screen().at(3),
+        some("golden_sword", 1),
+        "{:?}",
+        ann.screen()
+    );
 
     station(&running, &mut ann, 0, "furnace", &[]).await;
     ann.close().await;

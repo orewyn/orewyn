@@ -1,4 +1,3 @@
-
 use super::*;
 use crate::model::item::ItemKind;
 
@@ -44,7 +43,10 @@ fn shapeless_recipes_need_each_ingredient_once() {
         }],
         ..Recipes::default()
     };
-    assert_eq!(made(&recipes, &[Some(1), None, None, Some(2)], 2), Some((5, 4)));
+    assert_eq!(
+        made(&recipes, &[Some(1), None, None, Some(2)], 2),
+        Some((5, 4))
+    );
     assert_eq!(made(&recipes, &[Some(2), Some(2)], 2), None);
     assert_eq!(made(&recipes, &[Some(1)], 2), None);
 }

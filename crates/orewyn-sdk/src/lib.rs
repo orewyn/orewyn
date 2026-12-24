@@ -87,7 +87,6 @@ pub mod instance;
 pub mod inventory;
 pub mod items;
 pub mod loot;
-pub mod recipe;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
@@ -95,6 +94,7 @@ mod npcs;
 pub mod paths;
 pub mod plugin;
 pub mod random;
+pub mod recipe;
 pub mod registry;
 pub mod rt;
 mod scope;
@@ -169,8 +169,8 @@ pub mod prelude {
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
         PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
-        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView,
-        Step, Value, WorldEvent, WorldEventKind,
+        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing,
+        StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

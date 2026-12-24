@@ -6,7 +6,8 @@ use anyhow::{Context as _, ensure};
 use serde_json::Value;
 
 use crate::instance::item_data::Tags;
-use crate::instance::item_data::recipes::{Built, Reader};
+use crate::instance::item_data::load::Built;
+use crate::instance::item_data::recipes::Reader;
 
 /// The longest recipe ID.
 const MAX_ID: usize = 128;
@@ -37,7 +38,10 @@ fn ingredient(items: &ItemTable, value: Option<&Value>) -> anyhow::Result<()> {
     let entries = value
         .as_array()
         .map_or_else(|| vec![value], |a| a.iter().collect());
-    ensure!((1..=64).contains(&entries.len()), "1 to 64 items in a place");
+    ensure!(
+        (1..=64).contains(&entries.len()),
+        "1 to 64 items in a place"
+    );
     for entry in entries {
         let name = entry.as_str().context("an ingredient is no string")?;
         match name.strip_prefix('#') {
@@ -77,7 +81,10 @@ fn pattern(items: &ItemTable, recipe: &Value) -> anyhow::Result<()> {
     let mut letters = 0;
     for row in rows {
         let row = row.as_str().context("a row is no string")?;
-        ensure!((1..=3).contains(&row.chars().count()), "1 to 3 places in a row");
+        ensure!(
+            (1..=3).contains(&row.chars().count()),
+            "1 to 3 places in a row"
+        );
         for letter in row.chars().filter(|c| *c != ' ') {
             ingredient(items, key.get(letter.to_string()))?;
             letters += 1;
@@ -99,8 +106,11 @@ pub(super) fn recipe(items: &ItemTable, tags: &Tags, recipe: &Value) -> anyhow::
                 ingredient(items, Some(one))?;
             }
         }
-        "minecraft:smelting" | "minecraft:blasting" | "minecraft:smoking"
-        | "minecraft:campfire_cooking" | "minecraft:stonecutting" => {
+        "minecraft:smelting"
+        | "minecraft:blasting"
+        | "minecraft:smoking"
+        | "minecraft:campfire_cooking"
+        | "minecraft:stonecutting" => {
             ingredient(items, recipe.get("ingredient"))?;
             let time = recipe.get("cookingtime").map_or(Some(1), Value::as_u64);
             ensure!(

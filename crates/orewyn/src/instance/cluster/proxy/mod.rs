@@ -51,8 +51,8 @@ pub struct Proxy {
 impl Proxy {
     /// Loads the certificate, opens the game port and starts to dial the game
     /// instances. A game instance that is down is dialled again until it is up.
-    /// Players go to the first game instance of `cluster.games` by name; while
-    /// it is not linked, their connections are closed.
+    /// A new player goes to the first linked game instance by name; while none
+    /// is linked, their connections are closed.
     ///
     /// # Errors
     ///
@@ -77,10 +77,8 @@ impl Proxy {
         let shutdown = CancellationToken::new();
         let tasks = TaskTracker::new();
         let channels = Channels::default();
-        // ponytail: every player goes to one game instance. Upgrade path: routing (#268).
-        let mut serving = true;
         for (name, address) in games {
-            let (front, serves) = (Arc::clone(&front), std::mem::take(&mut serving));
+            let front = Arc::clone(&front);
             let (identity, set, stop) = (identity.clone(), set.clone(), shutdown.clone());
             let channels = Arc::clone(&channels);
             tasks.spawn(async move {
@@ -88,7 +86,6 @@ impl Proxy {
                     name,
                     address,
                     front,
-                    serves,
                 };
                 stop.run_until_cancelled(keep(identity, game, set, channels))
                     .await;
@@ -149,8 +146,6 @@ struct Game {
     name: InstanceName,
     address: String,
     front: Arc<Front>,
-    /// Whether players go to it.
-    serves: bool,
 }
 
 /// Keeps one game instance linked, for as long as the proxy runs.
@@ -164,7 +159,6 @@ async fn keep(
         name,
         address,
         front,
-        serves,
     } = game;
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
@@ -182,7 +176,7 @@ async fn keep(
                         None => channels.remove(name.as_str()),
                     };
                 };
-                let mut players = front.game(edge.clone(), serves);
+                let mut players = front.game(name.as_str(), edge.clone());
                 set(Some(edge));
                 linked.send_modify(|linked| {
                     linked.insert(name.to_string());

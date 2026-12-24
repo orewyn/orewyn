@@ -61,9 +61,21 @@ pub struct Window {
     pub furnace: Option<FurnaceTimes>,
     /// The list and the choice of a stonecutter.
     pub stonecutter: Option<Stonecutter>,
+    /// The buttons of an enchanting table.
+    pub enchanting: Option<EnchantingScreen>,
     /// The items that the three places of a smithing table take, which the client needs to
     /// let a player put them there.
     pub smithing: Option<[Ingredient; 3]>,
+}
+
+/// What an enchanting table screen shows beside its slots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct EnchantingScreen {
+    /// The seed of the offers, from which the client draws its runes.
+    pub seed: i32,
+    /// Each button: the level it needs, 0 for none, and the enchantment it names, as
+    /// its registry number with its level.
+    pub offers: [(i32, Option<(i32, i32)>); 3],
 }
 
 /// What a stonecutter screen shows beside its slots.

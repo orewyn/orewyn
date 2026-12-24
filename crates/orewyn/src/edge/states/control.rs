@@ -8,6 +8,7 @@ use crate::protocol::Uuid;
 use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
+mod difficulty;
 mod teleport;
 
 use super::kick;
@@ -136,6 +137,16 @@ impl Control {
         }
     }
 
+    /// Takes what stays on the client's screen when it leaves this instance.
+    pub(super) async fn leave(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        for bar in self.bars.clone() {
+            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
+        }
+        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
+        let none = crate::model::Text::plain("");
+        world::tab_list(io, &none, &none).await
+    }
+
     async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
         super::operator::tell(io, self.entity_id, self.operator_level).await
     }
@@ -172,6 +183,7 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
+            PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
@@ -181,16 +193,11 @@ impl Control {
                 self.game_mode(io, player, mode, abilities).await
             }
             PlayerCommand::Abilities(a) => self.set_abilities(io, a).await,
-            PlayerCommand::ViewCenter { x, z } => self.chunks.center(io, x, z).await,
-            PlayerCommand::Chunks(c) => {
-                self.chunks.queue(c);
-                Ok(())
-            }
-            PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
-            PlayerCommand::ChunkChanged(c) => {
-                let reg = ctx.settings.blocks.as_deref();
-                self.chunks.changed(io, &c, reg).await
-            }
+            c @ (PlayerCommand::ViewCenter { .. }
+            | PlayerCommand::Chunks(_)
+            | PlayerCommand::Forget(_)
+            | PlayerCommand::ViewDistance(_)
+            | PlayerCommand::ChunkChanged(_)) => self.chunks.run(io, ctx, c).await,
             PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
             PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
             PlayerCommand::Effect(e) => effects::effect(io, e).await,
@@ -204,13 +211,9 @@ impl Control {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
             PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
-            PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
-            PlayerCommand::Particle {
-                name,
-                position,
-                spread,
-                count,
-            } => particles::spread(io, &name, position, spread, count).await,
+            c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
+                particles::show(io, c).await
+            }
             c @ (PlayerCommand::Sidebar { .. }
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }

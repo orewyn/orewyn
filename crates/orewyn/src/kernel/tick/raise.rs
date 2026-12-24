@@ -65,7 +65,7 @@ impl State {
                 profile: l.request.profile,
                 connection: l.request.connection,
                 online,
-                max: self.cfg.max_players,
+                max: self.max_players(),
                 cookies: l.request.cookies,
             };
             first.push(New {

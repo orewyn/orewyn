@@ -26,8 +26,6 @@ const FULL_CACHE: Duration = Duration::from_secs(5);
 /// What the answers are made of.
 pub(crate) struct Game {
     ctx: Arc<EdgeContext>,
-    motd: String,
-    max: u32,
     address: SocketAddr,
 }
 
@@ -35,8 +33,6 @@ impl Game {
     pub(crate) fn new(config: &Config, ctx: Arc<EdgeContext>) -> Self {
         Self {
             ctx,
-            motd: config.motd.clone(),
-            max: config.max_players,
             address: config.bind,
         }
     }
@@ -48,12 +44,13 @@ impl Game {
     }
 
     fn stat(&self) -> Stat {
+        let live = self.ctx.settings.access.live();
         Stat {
-            motd: self.motd.clone(),
+            motd: live.motd(),
             version: VERSION_NAME.to_owned(),
             map: self.ctx.default_world_name().unwrap_or_default(),
             online: self.ctx.online(),
-            max: self.max,
+            max: live.max_players(),
             port: self.address.port(),
             ip: self.address.ip().to_string(),
         }

@@ -3,19 +3,16 @@
 
 use std::sync::Arc;
 
-use std::path::Path;
-
 use crate::model::item::{
-    Book, ContainerFormat, Cooking, CookingKind, Cut, Ingredient, ItemStack, ItemTable, Recipes,
-    Shaped, Shapeless, Smithing,
+    ContainerFormat, Cooking, CookingKind, Cut, Ingredient, ItemStack, ItemTable, Recipes, Shaped,
+    Shapeless, Smithing,
 };
 use crate::storage::anvil::crafting::Transform;
 use anyhow::Context as _;
 use serde_json::Value;
 
-use super::book::Groups;
-use super::edits::Changes;
-use super::{Tags, json};
+use super::Tags;
+use super::load::Built;
 
 /// The recipe types that are not built, with the milestone that builds each.
 const LATER: [(&str, &str); 2] = [
@@ -24,30 +21,10 @@ const LATER: [(&str, &str); 2] = [
     ("minecraft:smithing_trim", "0.5.0"),
 ];
 
-/// The folders of recipes that are not read, with the milestone that builds each.
-const LATER_FOLDERS: [(&str, &str); 1] = [("brewing", "0.5.0")];
-
 pub(super) struct Reader<'a> {
     pub(super) items: &'a ItemTable,
     pub(super) tags: &'a Tags,
     pub(super) format: &'a dyn ContainerFormat,
-}
-
-/// What a reader has read so far.
-#[derive(Default)]
-pub(super) struct Built {
-    pub(super) recipes: Recipes,
-    cuts: Vec<Cut>,
-    book: Vec<crate::model::item::BookRecipe>,
-    groups: Groups,
-}
-
-impl Built {
-    fn finish(mut self) -> Recipes {
-        self.recipes.cutting = self.cuts.into();
-        self.recipes.book = Book::new(self.book);
-        self.recipes
-    }
 }
 
 impl Reader<'_> {
@@ -102,7 +79,12 @@ impl Reader<'_> {
         let width = rows.iter().filter_map(right).max().unwrap_or(0) - left;
         let pattern = rows
             .iter()
-            .flat_map(|r| r.chars().skip(left).chain(std::iter::repeat(' ')).take(width))
+            .flat_map(|r| {
+                r.chars()
+                    .skip(left)
+                    .chain(std::iter::repeat(' '))
+                    .take(width)
+            })
             .map(|c| match c {
                 ' ' => Ok(None),
                 c => {
@@ -237,57 +219,4 @@ impl Reader<'_> {
         };
         self.cooking(out, cooking, id, recipe)
     }
-}
-
-/// Reads the recipes of the data with the `changes` of plugins.
-pub(super) fn load(
-    version: &Path,
-    items: &ItemTable,
-    tags: &Tags,
-    format: &dyn ContainerFormat,
-    changes: &Changes,
-) -> anyhow::Result<Recipes> {
-    let dir = version.join("data/minecraft/recipe");
-    let mut files = std::fs::read_dir(&dir)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", dir.display()))?
-        .map(|e| Ok(e?.path()))
-        .collect::<anyhow::Result<Vec<_>>>()?;
-    for folder in files.iter().filter(|f| f.is_dir()) {
-        let name = folder.file_name().and_then(|n| n.to_str());
-        anyhow::ensure!(
-            LATER_FOLDERS.iter().any(|(later, _)| name == Some(later)),
-            "{}: a folder of recipes that is neither read nor listed",
-            folder.display()
-        );
-    }
-    files.retain(|f| f.extension().is_some_and(|e| e == "json"));
-    // The order of the names, so that two recipes of one pattern always give the same one.
-    files.sort();
-    let reader = Reader {
-        items,
-        tags,
-        format,
-    };
-    let mut built = Built::default();
-    for file in files {
-        let name = file
-            .file_stem()
-            .and_then(|n| n.to_str())
-            .unwrap_or_default();
-        let id = format!("minecraft:{name}");
-        if changes.removed.contains(&id) || changes.added.contains_key(&id) {
-            continue;
-        }
-        let recipe = json(&file)?;
-        let what = || file.display().to_string();
-        reader
-            .add(&mut built, &id, &recipe, false)
-            .with_context(what)?;
-    }
-    for (id, recipe) in &changes.added {
-        reader
-            .add(&mut built, id, recipe, true)
-            .with_context(|| id.clone())?;
-    }
-    Ok(built.finish())
 }

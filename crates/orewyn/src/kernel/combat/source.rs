@@ -1,18 +1,6 @@
 //! Damage sources and the damage types of the data.
 
-/// The world difficulty.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Difficulty {
-    /// No hunger loss, mobs deal no damage.
-    Peaceful,
-    /// Reduced damage.
-    Easy,
-    /// The reference numbers.
-    #[default]
-    Normal,
-    /// Increased damage, starvation kills.
-    Hard,
-}
+pub use crate::model::Difficulty;
 
 /// A damage type, as an index into [`crate::kernel::combat::CombatData`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

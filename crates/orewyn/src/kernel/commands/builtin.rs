@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, execute, fill, forceload, gamerule, info, items, lists, locate,
-    moderation, players, recipes, talk, transfer, waypoint, world, worldborder,
+    Run, blocks, dialog, difficulty, execute, fill, forceload, gamerule, info, items, lists,
+    locate, moderation, players, recipes, switch, talk, transfer, waypoint, world, worldborder,
 };
 
 /// One built-in command.
@@ -78,6 +78,10 @@ builtins! {
         "<target:word>",
         "<target:word> <player:player>"
     ];
+    "difficulty" [] 2 difficulty::difficulty, "Sets or asks the difficulty", [
+        "",
+        "<difficulty:peaceful|easy|normal|hard>"
+    ];
     "gamerule" [] 2 gamerule::gamerule, "Sets or asks a game rule", [
         "<rule:word>",
         "<rule:word> <value:word>"
@@ -129,6 +133,10 @@ builtins! {
         "<hostname:word>",
         "<hostname:word> <port:int(1..65535)>",
         "<hostname:word> <port:int(1..65535)> <targets:players>"
+    ];
+    "instance" [] 2 switch::switch, "Moves players to another instance of the cluster", [
+        "<name:word>",
+        "<name:word> <targets:players>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [

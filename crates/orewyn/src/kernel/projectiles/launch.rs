@@ -53,6 +53,8 @@ pub(super) struct Launch {
     /// `[yaw, pitch]`.
     pub look: [f32; 2],
     pub speed: f64,
+    /// The movement of the player adds to the velocity.
+    pub inherits: bool,
     pub metadata: Vec<Metadata>,
     pub arrow: Option<Arrow>,
     /// The volume and pitch of the sound, the pitch from the shot's random source.
@@ -60,7 +62,7 @@ pub(super) struct Launch {
 }
 
 impl State {
-    /// Throws what the hand holds, if it is a thing to throw or a bow to draw. Returns
+    /// Throws what the hand holds, if it is a thing to throw, or a bow or a trident to draw back. Returns
     /// whether it was.
     pub(crate) fn throw(
         &mut self,
@@ -72,8 +74,16 @@ impl State {
         let Some(stack) = self.held_in(player, hand, hotbar) else {
             return false;
         };
-        if stack.kind.name == "minecraft:bow" {
-            self.draw_bow(player, hand, hotbar, look);
+        if stack.kind.name == "minecraft:crossbow"
+            && self.shoot_crossbow(player, hand, hotbar, look)
+        {
+            return true;
+        }
+        if matches!(
+            &*stack.kind.name,
+            "minecraft:bow" | "minecraft:crossbow" | "minecraft:trident"
+        ) {
+            self.draw(player, hand, hotbar, look);
             return true;
         }
         let Some(kind) = Thrown::of_item(&stack.kind.name) else {
@@ -96,6 +106,7 @@ impl State {
         let launch = Launch {
             kind,
             look,
+            inherits: true,
             speed: THROW_SPEED,
             metadata: vec![(ITEM, MetadataValue::Item(shown))],
             arrow: None,
@@ -129,7 +140,11 @@ impl State {
         let mut random = TickRandom::new(&[self.tick, SALT, made]);
         let [yaw, pitch] = launch.look;
         let aim = aim(yaw, pitch, launch.speed, &mut random);
-        let taken = self.projectiles.inherited(player, self.tick);
+        let taken = if launch.inherits {
+            self.projectiles.inherited(player, self.tick)
+        } else {
+            [0.0; 3]
+        };
         let velocity = [aim[0] + taken[0], aim[1] + taken[1], aim[2] + taken[2]];
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
@@ -138,10 +153,10 @@ impl State {
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
         entity.metadata = launch.metadata;
-        let flight = if launch.arrow.is_some() {
-            Flight::arrow(start, velocity)
-        } else {
-            Flight::thrown(start, velocity)
+        let flight = match launch.kind {
+            Thrown::Arrow => Flight::arrow(start, velocity),
+            Thrown::Trident => Flight::trident(start, velocity),
+            _ => Flight::thrown(start, velocity),
         };
         entity.shot = Some(Box::new(Shot {
             kind: launch.kind,

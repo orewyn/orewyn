@@ -4,7 +4,8 @@
 //! plays goal and brain cases on vanilla's classes, and
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
-//! `cargo xtask combat-record` records melee fights (ADR 0220), and
+//! `cargo xtask combat-record` records melee fights (ADR 0220),
+//! `cargo xtask food-record` hunger, eating and healing, and
 //! `cargo xtask projectile-record` the flights of projectiles.
 
 use std::fs;
@@ -21,7 +22,7 @@ use crate::{flag_value, workspace_root};
 const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n\
                           gamemode=creative\n";
 
-/// Records the circuits and the block cases.
+/// Records the circuits, the block cases and the minecart rides.
 pub fn run(args: &[String]) -> Result<()> {
     record(
         args,
@@ -29,6 +30,7 @@ pub fn run(args: &[String]) -> Result<()> {
         &[
             "crates/orewyn/tests/vanilla/redstone",
             "crates/orewyn/tests/vanilla/blocks",
+            "crates/orewyn/tests/vanilla/minecart",
             "crates/orewyn/tests/vanilla/transfer",
         ],
     )
@@ -67,6 +69,11 @@ pub fn combat(args: &[String]) -> Result<()> {
     )
 }
 
+/// Records hunger, eating and healing on each difficulty.
+pub fn food(args: &[String]) -> Result<()> {
+    record(args, "FoodOracle", &["crates/orewyn/tests/vanilla/food"])
+}
+
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
     let dir = flag_value(args, "--dir")
@@ -77,8 +84,8 @@ pub fn movement(args: &[String]) -> Result<()> {
 }
 
 /// Runs an oracle of `crates/orewyn/java` on test directories: it plays the `cases` of each and writes
-/// its `recordings`. The movement and combat oracles take one directory, as its `cases` and
-/// `recordings`.
+/// its `recordings`. The movement, combat and food oracles take one directory, as its `cases`
+/// and `recordings`.
 fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
     if !args.iter().any(|a| a == "--accept-eula") {
         bail!(

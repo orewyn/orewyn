@@ -7,7 +7,7 @@ use orewyn_shared::world::behaviour::{
 use orewyn_shared::world::ticks::TickPriority;
 
 use super::RedstoneLive;
-use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Support};
+use crate::vanilla::redstone::{BlockId, Direction, Entities, Flags, Host, Noise, Support};
 
 /// A level seen as the engine's host, for the length of one hook.
 pub(super) struct LevelHost<'a> {
@@ -154,6 +154,20 @@ impl Host for LevelHost<'_> {
         None
     }
 
+    fn noise(&mut self, pos: BlockPos, noise: Noise) {
+        if let Some(effect) = self.live.noise(noise) {
+            self.level.play(side_of(pos), effect);
+        }
+    }
+
+    fn instrument(&self, state: u32) -> u8 {
+        self.live.shape(state).instrument
+    }
+
+    fn openers(&self, pos: BlockPos) -> u32 {
+        self.level.openers(side_of(pos))
+    }
+
     fn comparator_output(&self, pos: BlockPos) -> u8 {
         self.level.comparator_output(side_of(pos))
     }
@@ -167,6 +181,7 @@ impl Host for LevelHost<'_> {
             Entities::All => Pressing::All,
             Entities::Living => Pressing::Living,
             Entities::Arrows => Pressing::Arrows,
+            Entities::Minecarts => Pressing::Minecarts,
         };
         self.level.entities_on(side_of(pos), area, kind)
     }

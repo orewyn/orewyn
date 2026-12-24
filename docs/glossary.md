@@ -15,6 +15,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Goal | One thing a mob may do, with a priority and the control flags it takes; a goal selector runs them. |
 | Brain | The memories, sensors, activities and behaviours with which a mob chooses what to do. |
 | Activity | A set of behaviours of a brain that may start while it is active, such as work or fight. |
+| Mob cap | The most mobs of one category that the spawn cycle allows, for a world and near each player. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
 | Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn::net::link`). |

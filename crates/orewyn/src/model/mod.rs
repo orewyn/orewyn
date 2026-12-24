@@ -14,6 +14,7 @@ mod client_info;
 mod combat;
 pub mod command;
 mod dialog;
+mod difficulty;
 mod directory;
 mod effect;
 mod entity;
@@ -23,6 +24,7 @@ mod http;
 mod interaction;
 pub mod item;
 mod link;
+mod live;
 mod login;
 mod management;
 mod marks;
@@ -61,6 +63,7 @@ pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
 };
+pub use difficulty::Difficulty;
 pub use directory::{Directory, Lookup, valid_name};
 pub use effect::WorldEffect;
 pub use entity::{
@@ -71,15 +74,17 @@ pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
+pub use live::{LiveSettings, Setting, SettingName};
 pub use login::{LoginDecision, LoginRequest};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
-    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, SystemMessage,
+    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, RuleData, RuleState,
+    SystemMessage,
 };
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
-pub use player_data::{PlayerStore, SavedItems, SavedPlayer};
+pub use player_data::{PlayerStore, SavedFood, SavedItems, SavedPlayer};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};

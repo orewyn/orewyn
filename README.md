@@ -14,7 +14,7 @@ orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
-There are no mobs or hunger yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+Players get hungry, eat and heal as in vanilla. Mobs spawn and despawn as in vanilla but do not act yet, and there are only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
 Where the milestones stand:
 
@@ -30,7 +30,7 @@ Where the milestones stand:
 | [0.1.5](docs/milestones/0.1.5.md): structures | In progress: structure starts in all three dimensions, the terrain around them, and the blocks of jigsaw structures (all of them, camps included), strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, ocean structures, desert pyramids, jungle temples, swamp huts, igloos and ruined portals. Structure mobs do not spawn yet. |
 | 0.2.x: players, blocks, inventories, commands | In progress: walking, breaking and placing, inventories and commands work; no real vanilla client has checked them. |
 
-A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), which can also be the [template](docs/guides/worlds.md#templates-and-copies) of temporary worlds, and `orewyn convert` copies worlds between storage formats. Large worlds can keep their terrain in [Linear](docs/guides/worlds.md#linear-worlds) region files, which are much smaller than Anvil's. [Redstone](docs/design/redstone.md) dust, torches, repeaters, comparators, levers, buttons, pressure plates, tripwires and the blocks that they switch work as in vanilla. After the 0.1.x and 0.2.x milestones come entities and mobs, the rest of redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
+A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or [Slime](docs/guides/worlds.md#slime-worlds) file (Slime is not yet checked against files of other tools), which can also be the [template](docs/guides/worlds.md#templates-and-copies) of temporary worlds, and `orewyn convert` copies worlds between storage formats. Large worlds can keep their terrain in [Linear](docs/guides/worlds.md#linear-worlds) region files, which are much smaller than Anvil's. [Redstone](docs/design/redstone.md) dust, torches, repeaters, comparators, levers, buttons, pressure plates, tripwires, pistons, observers, note blocks, bells, copper bulbs and the blocks that they switch work as in vanilla. After the 0.1.x and 0.2.x milestones come entities and mobs, the rest of redstone, full survival, the proxy, hardening and more world formats. Every version up to 1.0.0 has a plan: see the [roadmap](docs/design/roadmap.md) and the [milestone prompts](docs/milestones/).
 
 ## Build
 
@@ -85,7 +85,7 @@ Offline mode (`online-mode = false`) skips the Mojang session check. Use it only
 ## Chat and commands
 
 Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
-To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md). orewyn's own proxy takes players to one game instance so far ([clusters](docs/guides/clusters.md)).
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md). orewyn's own proxy takes players to its game instances and moves them between them without a reconnect; it is not finished ([clusters](docs/guides/clusters.md)).
 
 ## Plugins
 

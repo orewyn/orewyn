@@ -32,9 +32,30 @@ pub(crate) fn dimension_types(config: &Config) -> std::collections::BTreeMap<Str
         .collect()
 }
 
+/// The settings that can change while the instance runs, as the config has them.
+pub(crate) fn live(config: &Config) -> crate::model::LiveSettings {
+    use crate::model::Setting;
+    crate::model::LiveSettings::new([
+        Setting::Motd(config.motd.clone()),
+        Setting::MaxPlayers(config.max_players),
+        Setting::UseAllowlist(config.white_list),
+        Setting::AcceptTransfers(config.allow_transfers),
+        Setting::ViewDistance(config.worlds.view_distance),
+    ])
+}
+
 /// The rules of players that the config sets.
 pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings {
     crate::kernel::PlayerSettings {
+        difficulties: config
+            .worlds
+            .worlds
+            .iter()
+            .filter_map(|w| {
+                let difficulty = crate::model::Difficulty::parse(w.difficulty.as_deref()?)?;
+                Some((w.id.clone(), difficulty))
+            })
+            .collect(),
         game_modes: config
             .worlds
             .worlds

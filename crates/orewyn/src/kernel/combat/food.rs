@@ -7,6 +7,20 @@ use super::source::Difficulty;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Starve(pub f32);
 
+/// The movement that costs food. Walking, crouching, climbing, flying and
+/// sprinting in the air cost nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Travel {
+    /// In the swimming pose.
+    Swimming,
+    /// Not swimming, the eyes under water.
+    Submerged,
+    /// In water, the eyes above it.
+    Wading,
+    /// Sprinting on the ground.
+    Sprinting,
+}
+
 /// The hunger state of a player.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FoodData {
@@ -60,6 +74,26 @@ impl FoodData {
     /// Exhaustion for `centimetres` of swimming or moving in water.
     pub fn swim(&mut self, centimetres: u16) {
         self.exhaust(0.01 * f32::from(centimetres) * 0.01);
+    }
+
+    /// Exhaustion for one movement of `[x, y, z]` blocks, counted in whole
+    /// centimetres as vanilla's movement statistics do. A passenger is not
+    /// counted.
+    pub fn travel(&mut self, travel: Travel, [x, y, z]: [f64; 3]) {
+        let squared = match travel {
+            Travel::Swimming | Travel::Submerged => x * x + y * y + z * z,
+            Travel::Wading | Travel::Sprinting => x * x + z * z,
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "Java: Math.round((float) sqrt * 100), never negative"
+        )]
+        let centimetres = (squared.sqrt() as f32 * 100.0).round() as u16;
+        match travel {
+            Travel::Sprinting => self.sprint(centimetres),
+            _ => self.swim(centimetres),
+        }
     }
 
     /// Enough food to start or keep sprinting.
@@ -122,9 +156,17 @@ impl FoodData {
     }
 }
 
-/// The extra recovery of a player on peaceful. `age` is the player's tick
-/// count.
-pub fn peaceful_regeneration(food: &mut FoodData, living: &mut Living, age: u64) {
+/// The extra recovery of a player on peaceful, only while the game rule
+/// `natural_regeneration` is on. `age` is the player's tick count.
+pub fn peaceful_regeneration(
+    food: &mut FoodData,
+    living: &mut Living,
+    age: u64,
+    natural_regeneration: bool,
+) {
+    if !natural_regeneration {
+        return;
+    }
     if age.is_multiple_of(20) {
         living.heal(1.0);
         if food.saturation < 20.0 {

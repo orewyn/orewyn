@@ -34,3 +34,5 @@ pub const CENTER_SHIFT: u32 = 23;
 pub const RIGID_SHIFT: u32 = 29;
 /// Carries redstone power through itself (`isRedstoneConductor`).
 pub const CONDUCTOR: u64 = 1 << 35;
+/// First of five bits: vanilla's ordinal of the instrument that a note block takes from it.
+pub const INSTRUMENT_SHIFT: u32 = 36;

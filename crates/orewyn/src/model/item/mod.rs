@@ -20,16 +20,16 @@ pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,
 };
-pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, PlacedBlock};
+pub use container::{
+    ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile, PlacedBlock,
+};
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
-pub use recipe::{
-    Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing,
-};
+pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
-pub use window::{ClickMode, SlotClick, Stonecutter, Window};
+pub use window::{ClickMode, EnchantingScreen, SlotClick, Stonecutter, Window};
 
 /// The slots of a campfire.
 pub const CAMPFIRE_SLOTS: usize = 4;

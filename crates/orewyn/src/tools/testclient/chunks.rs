@@ -46,6 +46,8 @@ impl Default for ChunkFormat {
 pub(crate) struct View {
     pub format: ChunkFormat,
     pub center: Option<(i32, i32)>,
+    /// The chunks around the player that the instance said the client shows.
+    pub radius: Option<i32>,
     pub chunks: BTreeMap<ChunkPos, Chunk>,
     /// The dimension type names of configuration, in registry ID order.
     pub dimension_types: Vec<String>,
@@ -98,8 +100,10 @@ impl TestClient {
                 self.view.chunks.remove(&ChunkPos { x, z });
             }
             Clientbound::SetChunkCacheCenter(c) => self.view.center = Some((c.x.0, c.z.0)),
+            Clientbound::SetChunkCacheRadius(r) => self.view.radius = Some(r.radius.0),
             Clientbound::Login(l) => {
                 self.entity_id = Some(l.player_id);
+                self.view.radius = Some(l.chunk_radius.0);
                 self.view.enter(l.spawn.dimension_type.0);
             }
             Clientbound::EntityEvent(e) if Some(e.entity_id) == self.entity_id => {
@@ -110,6 +114,11 @@ impl TestClient {
                 {
                     self.operator_level = Some(level);
                 }
+            }
+            // The client forgets the whole level when it goes back to configuration.
+            Clientbound::StartConfiguration(_) => {
+                self.view.chunks.clear();
+                self.placed = crate::tools::testclient::placed::Placed::default();
             }
             Clientbound::Respawn(r) => {
                 self.view.chunks.clear();
@@ -164,6 +173,12 @@ impl TestClient {
     #[must_use]
     pub fn view_center(&self) -> Option<(i32, i32)> {
         self.view.center
+    }
+
+    /// The view distance that the instance last told the client.
+    #[must_use]
+    pub fn view_radius(&self) -> Option<i32> {
+        self.view.radius
     }
 
     /// The block state ID at a world position, if the chunk is loaded.

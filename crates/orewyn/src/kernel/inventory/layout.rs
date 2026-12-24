@@ -1,12 +1,16 @@
 //! Which slots each screen shows, in the order that the client numbers them, and where a shift
 //! click moves a stack.
 
-use crate::model::Text;
+mod menu;
+
+pub(crate) use menu::menu;
+
 use crate::model::item::{Equip, ItemStack, Recipes};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{CHART_MAPS, Grid, Make, Rule, is_one_of};
 use super::container::Kind;
+use super::enchanting::{ITEM, LAPIS};
 use super::{OFF_HAND, OWN, WORN};
 
 /// Where the stack of a slot is kept.
@@ -88,6 +92,10 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(1), Rule::Only(&CHART_MAPS)),
             (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
             (SlotRef::Table(0), Rule::Result),
+        ],
+        Kind::Enchanting => vec![
+            (SlotRef::Table(ITEM), Rule::Single),
+            (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
         Kind::Smithing => [1, 2, 3, 0]
             .map(|i| {
@@ -188,6 +196,9 @@ pub(crate) fn targets(
         Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_MAPS) => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
+        // Anything else goes to the item slot, one of it.
+        Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],
+        Kind::Enchanting => vec![0],
         Kind::Smithing => {
             let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
             place.map_or(other, |at| vec![at])
@@ -215,32 +226,4 @@ fn own_targets(from: usize, stack: &ItemStack) -> Vec<usize> {
     };
     let worn = worn.filter(|_| (9..45).contains(&from));
     worn.into_iter().chain(rest).collect()
-}
-
-/// The screen's ID in the menu registry and its title.
-///
-/// `ponytail:` the titles are English text and not the client's translation. Upgrade path: a
-/// translated text in the model.
-pub(crate) fn menu(open: &Open) -> (i32, Text) {
-    use crate::model::item::CookingKind;
-    let (id, title) = match open.kind {
-        Kind::Rows(_) if open.at.len() == 2 => (5, "Large Chest"),
-        Kind::Rows("minecraft:barrel") => (2, "Barrel"),
-        Kind::Rows(_) => (2, "Chest"),
-        Kind::Ender => (2, "Ender Chest"),
-        Kind::Shulker => (21, "Shulker Box"),
-        Kind::Hopper => (17, "Item Hopper"),
-        Kind::Grid("minecraft:dropper") => (6, "Dropper"),
-        Kind::Grid(_) => (6, "Dispenser"),
-        Kind::Furnace(CookingKind::Smelting) => (15, "Furnace"),
-        Kind::Furnace(CookingKind::Blasting) => (11, "Blast Furnace"),
-        Kind::Furnace(CookingKind::Smoking) => (23, "Smoker"),
-        Kind::Crafting => (13, "Crafting"),
-        Kind::Stonecutter => (25, "Stonecutter"),
-        Kind::Cartography => (24, "Cartography Table"),
-        Kind::Smithing => (22, "Upgrade Gear"),
-        // No screen opens for a campfire.
-        Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
-    };
-    (id, Text::plain(title))
 }

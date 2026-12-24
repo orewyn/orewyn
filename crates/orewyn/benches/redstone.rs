@@ -30,6 +30,7 @@ fn world(registry: &Rc<BlockRegistry>) -> World {
         conductor: true,
         sturdy: (1 << 18) - 1,
         analog: None,
+        instrument: 0,
         pushing: Pushing::default(),
     };
     facts.insert("minecraft:stone", solid);

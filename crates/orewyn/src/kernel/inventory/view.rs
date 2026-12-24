@@ -149,6 +149,7 @@ impl State {
     pub(crate) fn show_window(&mut self, player: EntityId) {
         let open = self.inventory(player).open.clone();
         let layout = layout::of(open.as_ref());
+        let enchanting = self.enchanting_screen(player, open.as_ref());
         let mut slots = self.assemble(player, open.as_ref(), &layout);
         let data = std::sync::Arc::clone(&self.inventories.data);
         let targets = |_: usize, _: &ItemStack| Vec::new();
@@ -197,6 +198,7 @@ impl State {
             cursor: self.inventory(player).cursor.clone(),
             furnace,
             stonecutter,
+            enchanting,
             smithing,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));

@@ -40,6 +40,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
@@ -66,6 +67,8 @@ public final class BehaviourOracle {
     final MinecraftServer server;
     final ServerLevel level;
     private final Map<String, JsonObject> facts = new TreeMap<>();
+    /** The minecarts that the case summoned, in order. */
+    private final List<Entity> carts = new ArrayList<>();
 
     private BehaviourOracle(MinecraftServer server) {
         this.server = server;
@@ -170,7 +173,7 @@ public final class BehaviourOracle {
         if (state.is(Blocks.REDSTONE_WIRE)) {
             state = Blocks.REDSTONE_WIRE.getStateForPlacement(
                     new DirectionalPlaceContext(level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
-        } else if (state.is(Blocks.TRIPWIRE)) {
+        } else if (state.is(Blocks.TRIPWIRE) || state.getBlock() instanceof NoteBlock) {
             state = state.getBlock().getStateForPlacement(new DirectionalPlaceContext(
                     level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
         } else if (state.getBlock() instanceof RepeaterBlock repeater) {
@@ -192,6 +195,9 @@ public final class BehaviourOracle {
                     lever.pull(state, level, at, null);
                 } else if (state.getBlock() instanceof ButtonBlock button) {
                     button.press(state, level, at, null);
+                } else if (state.getBlock() instanceof NoteBlock) {
+                    // `useWithoutItem` needs a player for its statistic.
+                    level.setBlock(at, state.cycle(NoteBlock.NOTE), 3);
                 } else {
                     throw new IllegalArgumentException("the oracle cannot use " + describe(state));
                 }
@@ -204,6 +210,20 @@ public final class BehaviourOracle {
                     stand.setNoGravity(true);
                     level.addFreshEntity(stand);
                 }
+            }
+            case "cart" -> {
+                Entity cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
+                cart.setPos(at.getX() + 0.5, at.getY() + 0.0625, at.getZ() + 0.5);
+                level.addFreshEntity(cart);
+            }
+            case "summon" -> {
+                JsonArray p = action.getAsJsonArray("at");
+                JsonArray m = action.getAsJsonArray("motion");
+                Entity cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
+                cart.setPos(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble());
+                cart.setDeltaMovement(m.get(0).getAsDouble(), m.get(1).getAsDouble(), m.get(2).getAsDouble());
+                level.addFreshEntity(cart);
+                carts.add(cart);
             }
             case "leave" -> level.getEntitiesOfClass(Entity.class, new AABB(at)).forEach(Entity::discard);
             default -> throw new IllegalArgumentException(action.toString());
@@ -239,6 +259,9 @@ public final class BehaviourOracle {
 
     private JsonElement observe(JsonObject watch) {
         Map.Entry<String, JsonElement> e = watch.entrySet().iterator().next();
+        if (e.getKey().equals("cart")) {
+            return cart(e.getValue().getAsInt());
+        }
         BlockPos at = pos(e.getValue());
         Gson gson = new Gson();
         return switch (e.getKey()) {
@@ -257,6 +280,23 @@ public final class BehaviourOracle {
         };
     }
 
+    /** Position, motion and yaw of a summoned cart, or null before it is there. */
+    private JsonElement cart(int index) {
+        if (index >= carts.size()) {
+            return com.google.gson.JsonNull.INSTANCE;
+        }
+        Entity c = carts.get(index);
+        JsonArray a = new JsonArray();
+        a.add(c.getX());
+        a.add(c.getY());
+        a.add(c.getZ());
+        a.add(c.getDeltaMovement().x);
+        a.add(c.getDeltaMovement().y);
+        a.add(c.getDeltaMovement().z);
+        a.add(c.getYRot());
+        return a;
+    }
+
     private void note(BlockPos at) {
         BlockState s = level.getBlockState(at);
         if (s.isAir()) {
@@ -273,6 +313,7 @@ public final class BehaviourOracle {
         JsonObject fact = new JsonObject();
         fact.addProperty("conductor", s.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
         fact.addProperty("sturdy", sturdy);
+        fact.addProperty("instrument", s.instrument().ordinal());
         if (s.hasAnalogOutputSignal()) {
             fact.addProperty("analog", s.getAnalogOutputSignal(level, at, Direction.NORTH));
         }
@@ -334,6 +375,7 @@ public final class BehaviourOracle {
         BoundingBox box = area(spec);
         load(box);
         facts.clear();
+        carts.clear();
         run(() -> {
             for (JsonElement b : spec.getAsJsonArray("blocks")) {
                 JsonObject block = b.getAsJsonObject();

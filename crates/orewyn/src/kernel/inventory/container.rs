@@ -24,6 +24,7 @@ pub(crate) enum Kind {
     Crafting,
     Stonecutter,
     Cartography,
+    Enchanting,
     Smithing,
     /// A campfire or soul campfire, which has places but no screen.
     Campfire,
@@ -46,6 +47,7 @@ impl Kind {
             "crafting_table" => Self::Crafting,
             "stonecutter" => Self::Stonecutter,
             "cartography_table" => Self::Cartography,
+            "enchanting_table" => Self::Enchanting,
             "smithing_table" => Self::Smithing,
             "campfire" | "soul_campfire" => Self::Campfire,
             _ if name.ends_with("shulker_box") => Self::Shulker,
@@ -78,6 +80,7 @@ impl Kind {
             | Self::Crafting
             | Self::Stonecutter
             | Self::Cartography
+            | Self::Enchanting
             | Self::Smithing => None,
         }
     }

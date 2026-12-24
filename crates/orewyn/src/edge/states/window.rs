@@ -1,5 +1,7 @@
 //! The inventory screens of a client: the kernel says what they hold, and the edge sends it.
 
+mod enchanting;
+
 use crate::model::Experience;
 use crate::model::item::{Cut, FurnaceTimes, Ingredient, Stonecutter, Window};
 use crate::protocol::generated::play::clientbound::{
@@ -121,6 +123,9 @@ impl Screens {
                 value: value.unwrap_or(-1),
             })
             .await?;
+        }
+        if let Some(screen) = window.enchanting {
+            enchanting::send(io, window.id, screen).await?;
         }
         self.shown = Some(window);
         Ok(())

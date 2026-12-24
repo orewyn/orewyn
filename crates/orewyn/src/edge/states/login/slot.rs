@@ -7,16 +7,16 @@ use crate::protocol::Uuid;
 /// guard ends that when the connection does not reach play, however it
 /// ends: an error, a timeout or a dropped future.
 #[derive(Debug)]
-pub(crate) struct LoginSlot<'a> {
-    link: &'a EdgeLink,
+pub(crate) struct LoginSlot {
+    link: EdgeLink,
     player: Option<Uuid>,
 }
 
-impl<'a> LoginSlot<'a> {
+impl LoginSlot {
     /// Holds the place of `player`.
-    pub(crate) const fn new(link: &'a EdgeLink, player: Uuid) -> Self {
+    pub(crate) fn new(link: &EdgeLink, player: Uuid) -> Self {
         Self {
-            link,
+            link: link.clone(),
             player: Some(player),
         }
     }
@@ -27,7 +27,7 @@ impl<'a> LoginSlot<'a> {
     }
 }
 
-impl Drop for LoginSlot<'_> {
+impl Drop for LoginSlot {
     fn drop(&mut self) {
         if let Some(player) = self.player.take() {
             self.link.login_abandoned(player);

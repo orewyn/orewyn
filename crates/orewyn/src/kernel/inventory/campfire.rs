@@ -177,11 +177,7 @@ impl State {
             }
             *slot = CookingSlot::default();
             let key = (CookingKind::Campfire, stack.kind.id);
-            let made = items
-                .recipes
-                .cooking
-                .get(&key)
-                .map(|r| r.result.clone());
+            let made = items.recipes.cooking.get(&key).map(|r| r.result.clone());
             if let Some(made) = made {
                 *stack = made;
                 changed = true;

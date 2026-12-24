@@ -26,6 +26,28 @@ pub enum Entities {
     Living,
     /// Arrows only.
     Arrows,
+    /// Minecarts only.
+    Minecarts,
+}
+
+/// What a block of this engine sounds like.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Noise {
+    /// A note block: the index of its instrument, as [`Host::instrument`] names it, and its
+    /// note.
+    Note {
+        /// Vanilla's ordinal of the instrument.
+        instrument: u8,
+        /// 0 to 24.
+        note: u8,
+    },
+    /// A bell that rings.
+    Bell,
+    /// A copper bulb that lights or goes out.
+    Bulb {
+        /// Whether it is lit now.
+        lit: bool,
+    },
 }
 
 /// The world as the engine sees it. A host implements it with the block store, the neighbour
@@ -112,6 +134,13 @@ pub trait Host {
     fn push_entities(&mut self, pos: BlockPos, moving: &Moving, progress: f32);
     /// The sound of a piston that extends or contracts.
     fn piston_sound(&mut self, pos: BlockPos, extends: bool);
+    /// Plays the sound of the block at `pos` to those near it.
+    fn noise(&mut self, pos: BlockPos, noise: Noise);
+    /// The instrument that a note block takes from `state` (`BlockState.instrument`), as
+    /// vanilla's ordinal of it.
+    fn instrument(&self, state: u32) -> u8;
+    /// The number of players who have the container at `pos` open.
+    fn openers(&self, pos: BlockPos) -> u32;
     /// Primes the TNT at `pos` (`TntBlock.prime`). False if TNT may not explode here.
     fn prime_tnt(&mut self, pos: BlockPos) -> bool;
 }

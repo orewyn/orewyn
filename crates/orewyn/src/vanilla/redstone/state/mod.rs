@@ -1,9 +1,11 @@
 //! The block states that the engine knows, decoded from the block registry.
 
+mod names;
 mod props;
 mod table;
 
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 pub(crate) use props::{Prop, Props};
 pub(crate) use table::Table;
@@ -54,8 +56,44 @@ pub(crate) enum Kind {
     TripwireHook,
     Target,
     Observer,
+    NoteBlock,
+    Bell,
+    CopperBulb,
+    TrappedChest,
+    Air,
+    Rail,
+    /// Powered and activator rails.
+    PoweredRail,
+    DetectorRail,
     /// A dispenser or a dropper.
     Dispenser,
+}
+
+impl Kind {
+    /// `isSignalSource`, of the blocks that the engine knows.
+    ///
+    /// `ponytail:` daylight detectors, lecterns and jukeboxes are not known.
+    /// Upgrade path: add them with their signals.
+    pub(crate) fn is_signal_source(self) -> bool {
+        !matches!(
+            self,
+            Self::Other
+                | Self::Air
+                | Self::NoteBlock
+                | Self::Bell
+                | Self::CopperBulb
+                | Self::Hopper
+                | Self::Lamp
+                | Self::Door { .. }
+                | Self::Trapdoor { .. }
+                | Self::Gate
+                | Self::Tnt
+                | Self::Tripwire
+                | Self::Rail
+                | Self::PoweredRail
+                | Self::Dispenser
+        )
+    }
 }
 
 /// The side of a face-attached block.
@@ -77,6 +115,42 @@ pub(crate) enum Side {
     Up,
 }
 
+/// The values of the `instrument` property of a note block, in the order of vanilla's
+/// `NoteBlockInstrument`, whose ordinal a host answers for a block.
+pub(crate) const INSTRUMENTS: [&str; 27] = [
+    "harp",
+    "basedrum",
+    "snare",
+    "hat",
+    "bass",
+    "flute",
+    "bell",
+    "guitar",
+    "chime",
+    "xylophone",
+    "iron_xylophone",
+    "cow_bell",
+    "didgeridoo",
+    "bit",
+    "banjo",
+    "pling",
+    "trumpet",
+    "trumpet_exposed",
+    "trumpet_oxidized",
+    "trumpet_weathered",
+    "zombie",
+    "skeleton",
+    "creeper",
+    "dragon",
+    "wither_skeleton",
+    "piglin",
+    "custom_head",
+];
+
+/// The first instrument of a mob head. A head sounds from on top of a note block, and lets it
+/// play although the block above is not air.
+pub(crate) const HEADS: u8 = 20;
+
 /// One decoded state.
 #[derive(Debug, Clone, Copy)]
 #[allow(
@@ -97,6 +171,10 @@ pub(crate) struct Info {
     pub power: u8,
     /// Repeater delay setting, 1 to 4.
     pub delay: u8,
+    /// The pitch of a note block, 0 to 24.
+    pub note: u8,
+    /// The index of a note block's instrument in [`INSTRUMENTS`].
+    pub instrument: u8,
     pub powered: bool,
     /// A hopper that no signal holds.
     pub enabled: bool,
@@ -106,6 +184,8 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    /// The `shape` of a rail.
+    pub shape: RailShape,
     pub extended: bool,
     /// A piston head or moving piston of a sticky piston.
     pub sticky: bool,
@@ -144,7 +224,9 @@ impl Info {
             | Kind::Plate { .. }
             | Kind::WeightedPlate { .. }
             | Kind::TripwireHook
-            | Kind::Target => dir.is_some(),
+            | Kind::TrappedChest
+            | Kind::Target
+            | Kind::DetectorRail => dir.is_some(),
             _ => false,
         }
     }

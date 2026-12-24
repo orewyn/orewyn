@@ -13,6 +13,7 @@ pub struct Fact {
     /// and supports full, rigid, centre.
     pub sturdy: u32,
     pub analog: Option<u8>,
+    pub instrument: u8,
     pub pushing: Pushing,
 }
 
@@ -38,6 +39,8 @@ impl Facts {
                     conductor: f["conductor"].as_bool().unwrap(),
                     sturdy: u32::try_from(f["sturdy"].as_u64().unwrap()).unwrap(),
                     analog,
+                    // Recorded before there were note blocks: a harp.
+                    instrument: u8::try_from(f["instrument"].as_u64().unwrap_or_default()).unwrap(),
                     // The recordings of the block cases have none of these.
                     pushing: Pushing {
                         reaction: PushReaction::parse(f["push"].as_str().unwrap_or_default()),

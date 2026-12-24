@@ -16,6 +16,8 @@ use common::worlds::seen;
 /// A player on a stone floor whose top is at y = 63.
 async fn standing(mode: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
+    // Healing would hide what the surroundings take; `hunger` covers it.
+    instance.command("gamerule natural_health_regeneration false");
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }

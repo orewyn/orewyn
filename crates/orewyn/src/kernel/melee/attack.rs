@@ -35,6 +35,11 @@ impl State {
     /// action waited for the plugins.
     pub(crate) fn melee_attack(&mut self, attacker: EntityId, target: u64, seq: Option<u64>) {
         let queued = seq.and_then(|s| self.melee.swings.remove(&s));
+        if self.is_cart(attacker, target) {
+            let since = queued.unwrap_or_else(|| self.since_reset(attacker));
+            self.attack_cart(attacker, target, since);
+            return;
+        }
         let target = self.players.values().copied().find(|p| p.0 == target);
         let (Some(target), Some(data)) = (target, self.player_settings.combat.clone()) else {
             return;
@@ -110,6 +115,7 @@ impl State {
             }),
             critical: swing.critical.then_some(false),
             stops_sprint: swing.sprint_knockback,
+            exhausts: true,
             sweep,
             ..Blow::new(target, source, swing.damage)
         })

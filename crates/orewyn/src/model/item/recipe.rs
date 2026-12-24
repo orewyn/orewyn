@@ -206,6 +206,5 @@ pub(super) fn covers(ingredients: &[Ingredient], items: &[i32]) -> bool {
         && assign(ingredients, items, &mut vec![false; ingredients.len()])
 }
 
-
 #[cfg(test)]
 mod tests;

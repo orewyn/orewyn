@@ -16,11 +16,11 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::loot::LootLoad;
-use super::recipe::RecipeLoad;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::recipe::RecipeLoad;
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.

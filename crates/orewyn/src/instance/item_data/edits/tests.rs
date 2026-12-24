@@ -7,11 +7,11 @@ use std::path::Path;
 use super::*;
 use crate::instance::item_data::{VERSION_NAME, json, load};
 
-fn items() -> std::sync::Arc<crate::model::item::ItemData> {
+fn items() -> Arc<crate::model::item::ItemData> {
     let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
     let report = data.join(VERSION_NAME).join("reports/registries.json");
     let registries = json(&report).unwrap();
-    let ids: std::collections::BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
+    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
         .as_object()
         .unwrap()
         .iter()

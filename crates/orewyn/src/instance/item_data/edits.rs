@@ -10,7 +10,7 @@ use crate::model::item::{ItemTable, RecipeEdits, Recipes};
 use crate::storage::anvil::VanillaContainers;
 use serde_json::Value;
 
-use super::{Tags, recipes};
+use super::{Tags, load};
 
 mod check;
 
@@ -127,7 +127,7 @@ impl RecipeEdits for Editor {
         drop(state);
         // ponytail: reads every recipe file again. Upgrade path: keep the parsed JSON if a
         // plugin edits recipes during play.
-        recipes::load(
+        load::recipes(
             &self.version,
             &self.items,
             &self.tags(),

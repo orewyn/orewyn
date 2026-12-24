@@ -4,6 +4,7 @@
 mod book;
 mod edits;
 mod items;
+mod load;
 mod paintings;
 mod recipes;
 mod special;
@@ -73,7 +74,7 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         dir: version.join("data/minecraft/tags").join(registry),
     };
     let table = items::load(&version, ids, &tags("block"))?;
-    let recipes = recipes::load(
+    let recipes = load::recipes(
         &version,
         &table,
         &tags("item"),
