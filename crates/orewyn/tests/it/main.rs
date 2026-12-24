@@ -144,6 +144,7 @@ mod replay;
 mod replay_chunks;
 mod replay_failed;
 mod replay_regions;
+mod resource_pack;
 mod save_failures;
 mod shutdown;
 mod sounds;

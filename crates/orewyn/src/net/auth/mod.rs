@@ -16,4 +16,4 @@ pub mod exchange;
 mod offline;
 pub mod session;
 
-pub use offline::offline_uuid;
+pub use offline::{name_uuid, offline_uuid};

@@ -14,7 +14,7 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::roster::Member;
 use crate::edge::states::login::slot::LoginSlot;
-use crate::edge::states::{conduct, configuration, handshake, login, play, status};
+use crate::edge::states::{conduct, configuration, handshake, login, play, resource_pack, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
 /// down. Errors are logged here, not returned: one bad client never
@@ -68,7 +68,8 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
 }
 
 /// Runs the states before play within `pre-play-timeout-ms`. The time a
-/// player reads the code of conduct has its own limit and does not count.
+/// player reads the code of conduct or loads the resource pack has its own
+/// limit and does not count.
 async fn before_play(
     io: Io<marker::Handshake>,
     admission: Admission,
@@ -81,12 +82,13 @@ async fn before_play(
         waiting_for: "the client to reach play",
         after,
     };
-    let joining = until_conduct(io, admission, ctx, remote_ip);
+    let joining = until_asked(io, admission, ctx, remote_ip);
     let Some(mut joining) = timeout_at(deadline, joining).await.map_err(late)?? else {
         return Ok(None);
     };
     let asked = tokio::time::Instant::now();
     conduct::wait(&mut joining.io, ctx, &mut joining.connection.client).await?;
+    resource_pack::offer(&mut joining.io, ctx, &mut joining.connection.client).await?;
     deadline += asked.elapsed();
     // A ban or the whitelist may have changed while the player was reading.
     let remote_ip = joining.connection.remote_ip;
@@ -110,9 +112,9 @@ struct Joining<'a> {
     slot: LoginSlot<'a>,
 }
 
-/// Runs the states up to the code of conduct, or returns `None` after a
+/// Runs the states up to what the player is asked, or returns `None` after a
 /// status ping.
-async fn until_conduct(
+async fn until_asked(
     io: Io<marker::Handshake>,
     admission: Admission,
     ctx: &EdgeContext,
