@@ -14,6 +14,7 @@ orewyn ships skills that teach a coding agent to build a plugin: which kind, whi
 | `orewyn-scopes` | making a plugin world-safe or region-safe |
 | `orewyn-reload` | keeping state across a reload or a trap |
 | `orewyn-testing` | writing or debugging tests |
+| `orewyn-mob` | making a mob of your own |
 | `orewyn-skills-maintain` | changing orewyn itself (only in orewyn's repository) |
 
 ## In your own repository

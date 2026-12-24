@@ -94,6 +94,7 @@ mod management_state;
 mod melee;
 mod melee_enchanted;
 mod minecarts;
+mod mobs;
 mod model;
 mod movement;
 mod movement_physics;
