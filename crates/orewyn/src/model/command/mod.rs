@@ -12,9 +12,10 @@ mod suggest;
 mod tree;
 
 pub use execute::{Chain, Op, Step, parse_chain};
+pub use fits::ticks;
 pub use matching::{Invocation, Mismatch, matches};
-pub use parse::{SyntaxError, parse_syntax, usage};
-pub use suggest::{Suggestions, suggest};
+pub use parse::{SyntaxError, parse_optional, parse_syntax, usage};
+pub use suggest::{Completing, Suggestions, completing, suggest};
 pub use tree::{Node, NodeKind, Redirect, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
@@ -64,7 +65,7 @@ pub const RESERVED: [&str; 41] = [
 ];
 
 /// What an argument accepts.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum ArgKind {
     /// One word.
     Word,
@@ -105,7 +106,25 @@ pub enum ArgKind {
     Biome,
     /// A point of interest type or a tag of them.
     Poi,
+    /// A number with a fraction in a range.
+    Decimal {
+        /// The least value.
+        min: f64,
+        /// The greatest value.
+        max: f64,
+    },
+    /// A time such as `90`, `4.5s` or `2d`, read as ticks.
+    Duration,
+    /// The ID of an item, such as `minecraft:stone`.
+    Item,
+    /// The ID of a world.
+    World,
+    /// One player by name, who may be offline.
+    OfflinePlayer,
 }
+
+// The bounds of a decimal are finite, never `NaN`.
+impl Eq for ArgKind {}
 
 /// One step of a syntax.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -118,6 +137,8 @@ pub enum Part {
         name: String,
         /// What it accepts.
         kind: ArgKind,
+        /// Whether the command's own plugin completes it.
+        asks: bool,
     },
 }
 

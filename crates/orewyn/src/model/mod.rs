@@ -68,7 +68,7 @@ mod waypoint;
 mod world;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CreativeItem};
+pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,

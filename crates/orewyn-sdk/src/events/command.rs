@@ -73,3 +73,35 @@ impl Event for PlayerCommand {
 impl Cancellable for PlayerCommand {
     const FIELDS: &'static [FieldDef] = COMMAND_FIELDS;
 }
+
+/// `orewyn:player/command-suggest`: a player is typing an argument that a
+/// `#[orewyn::suggests]` method completes. To answer it, write such a method
+/// (see [`crate::cmd`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerCommandSuggest {
+    /// Who is typing.
+    pub player: PlayerHandle,
+    /// Orders this against other client events.
+    pub seq: u64,
+    /// What `suggest` takes to answer.
+    pub ticket: u32,
+    /// The line up to the cursor, without its `/`.
+    pub line: String,
+    /// The declaration of the command.
+    pub pattern: String,
+    /// The name of the argument.
+    pub argument: String,
+    /// What is typed of it.
+    pub typed: String,
+}
+
+impl Event for PlayerCommandSuggest {
+    const NAME: &'static str = "orewyn:player/command-suggest";
+
+    fn from_raised(raised: &Raised) -> Option<&Self> {
+        match raised {
+            Raised::PlayerCommandSuggest(p) => Some(p),
+            _ => None,
+        }
+    }
+}
