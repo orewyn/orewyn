@@ -54,6 +54,8 @@ enum Intent {
 #[derive(Debug)]
 struct Waiting {
     player: EntityId,
+    /// The client's sequence number of the dig or the use.
+    sequence: i32,
     /// Each block that changes: where, the state it has and the state it gets.
     updates: Vec<(Pos, u32, u32)>,
     act: BuildAct,
@@ -61,6 +63,9 @@ struct Waiting {
 }
 
 /// Everything that waits.
+///
+/// `ponytail:` the next action of the tick is computed without what waits, so a placement
+/// against a block that waits is refused. Upgrade path: decide within the tick of the use.
 #[derive(Debug, Default)]
 pub(crate) struct Asked {
     /// Held back and not yet raised, by ticket.
@@ -70,10 +75,11 @@ pub(crate) struct Asked {
 }
 
 impl Asked {
-    /// Whether something of the player waits: the client's sequence number is acknowledged
-    /// only afterwards, so that it does not undo its own prediction in between.
-    pub(super) fn waits(&self, player: EntityId) -> bool {
-        self.held.values().any(|w| w.player == player)
+    /// The lowest sequence number of the player that still waits: only those before it are
+    /// acknowledged, so that the client does not undo its own prediction.
+    pub(super) fn first_waiting(&self, player: EntityId) -> Option<i32> {
+        let theirs = self.held.values().filter(|w| w.player == player);
+        theirs.map(|w| w.sequence).min()
     }
 
     /// Whether a block at one of these places waits already.

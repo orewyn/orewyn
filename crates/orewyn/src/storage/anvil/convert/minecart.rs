@@ -13,6 +13,9 @@ const ENABLED: &str = "Enabled";
 const FUEL: &str = "Fuel";
 const PUSH_X: &str = "PushX";
 const PUSH_Z: &str = "PushZ";
+const FUSE: &str = "fuse";
+const EXPLOSION_POWER: &str = "explosion_power";
+const EXPLOSION_SPEED: &str = "explosion_speed_factor";
 
 /// Takes the minecarts out of the entity list. A cart with riders stays where it is, so that
 /// nothing of them is lost.
@@ -46,6 +49,11 @@ fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
         Some(Nbt::Double(v)) => *v,
         _ => 0.0,
     };
+    // Vanilla keeps both within these.
+    let float = |key, without| match entity.extra.get(key) {
+        Some(Nbt::Float(v)) => v.clamp(0.0, 128.0),
+        _ => without,
+    };
     let kind = match kind {
         CartKind::Hopper { .. } => CartKind::Hopper {
             enabled: !matches!(entity.extra.get(ENABLED), Some(Nbt::Byte(0))),
@@ -57,7 +65,16 @@ fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
             },
             push: [number(PUSH_X), 0.0, number(PUSH_Z)],
         },
-        other => other,
+        CartKind::Tnt { .. } => CartKind::Tnt {
+            fuse: match entity.extra.get(FUSE) {
+                Some(Nbt::Int(v)) => i16::try_from(*v).unwrap_or(-1),
+                _ => -1,
+            },
+            power: float(EXPLOSION_POWER, 4.0),
+            speed: float(EXPLOSION_SPEED, 1.0),
+            fall: entity.base.fall_distance.unwrap_or_default(),
+        },
+        other @ (CartKind::Plain | CartKind::Chest) => other,
     };
     Some(SavedCart {
         kind,
@@ -114,6 +131,10 @@ fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
             entity.extra.insert(FUEL, Nbt::Short(fuel));
             entity.extra.insert(PUSH_X, Nbt::Double(push[0]));
             entity.extra.insert(PUSH_Z, Nbt::Double(push[2]));
+        }
+        CartKind::Tnt { fuse, fall, .. } => {
+            entity.extra.insert(FUSE, Nbt::Int(i32::from(fuse)));
+            entity.base.fall_distance = Some(fall);
         }
         CartKind::Plain | CartKind::Chest => {}
     }

@@ -55,10 +55,7 @@ async fn break_at(ann: &mut Player, block: [i32; 3], sequence: i32) -> Vec<Strin
 /// Uses the held item on the top of the floor.
 async fn use_on_floor(ann: &mut Player, sequence: i32) -> Vec<String> {
     let face = BlockFace::Up;
-    ann.client
-        .use_item_on(FLOOR, face, sequence)
-        .await
-        .unwrap();
+    ann.client.use_item_on(FLOOR, face, sequence).await.unwrap();
     ann.until_acked(sequence).await
 }
 
@@ -132,18 +129,24 @@ async fn a_plugin_changes_the_drops_and_the_experience() {
         for (id, lies, diamonds, points) in [
             ("test:build-see", "torch", 0, 0),
             ("test:build-change", "diamond", 2, 7),
+            ("test:build-none", "torch", 0, 0),
         ] {
             let (instance, mut ann, _dir) = ann_with(id, "survival", scope).await;
             instance.command("setblock 2 63 0 torch");
             ann.wait(500).await;
             let told = break_at(&mut ann, ON_FLOOR, 1).await;
-            if diamonds == 0 {
+            if id == "test:build-see" {
                 assert_eq!(told, ["break - 1 minecraft:torch*1"], "{scope}");
             }
             // Onto what the block dropped.
             ann.client.move_to(2.5, 63.0, 0.5).await.unwrap();
             ann.wait(1_500).await;
-            assert_eq!(ann.own.total(item(lies)), diamonds.max(1), "{scope} {id}");
+            let kept = if id == "test:build-none" {
+                0
+            } else {
+                diamonds.max(1)
+            };
+            assert_eq!(ann.own.total(item(lies)), kept, "{scope} {id}");
             assert_eq!(ann.own.total(item("diamond")), diamonds, "{scope} {id}");
             let total = ann.experience.map_or(0, |(_, total)| total);
             assert_eq!(total, points, "{scope} {id}");

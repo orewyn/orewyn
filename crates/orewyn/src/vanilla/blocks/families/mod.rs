@@ -24,6 +24,7 @@ mod plain;
 mod plant;
 pub(crate) mod plants;
 pub(crate) mod portal;
+pub(crate) mod pots;
 mod scaffolding;
 mod slab;
 pub(crate) mod speleothem;
@@ -62,6 +63,8 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("WallSignBlock", &torch::Sign),
     ("AbstractBannerBlock", &torch::Sign),
     ("AbstractSkullBlock", &torch::Skull),
+    ("FlowerPotBlock", &pots::FlowerPot),
+    ("DecoratedPotBlock", &pots::DecoratedPot),
     ("BaseCoralPlantTypeBlock", &plants::Coral),
     ("CoralBlock", &plants::Coral),
     ("BambooStalkBlock", &plants::BambooStalk),

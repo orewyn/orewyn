@@ -1,6 +1,8 @@
 //! Doing what nothing cancelled, if it still can be done, and putting the client right where
 //! something did.
 
+use std::sync::Arc;
+
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::{Intent, Waiting};
@@ -72,7 +74,8 @@ impl State {
                 let slot = 36 + usize::from(placing.hotbar);
                 let held = self.inventory(player).own.get(slot);
                 let held = held.and_then(Option::as_ref);
-                if held.is_none_or(|s| s.kind.name != placing.held.kind.name) {
+                // Its components go into the block, so it must be the very same item.
+                if held.is_none_or(|s| !s.same_as(&placing.held)) {
                     return Err("the item is gone".to_owned());
                 }
                 self.place(player, &placing)
@@ -84,8 +87,10 @@ impl State {
                 tool,
                 loot,
             } => {
-                let inventory = self.inventory(player);
-                if inventory.selected != slot || inventory.held() != tool.as_ref() {
+                let now = self.inventory(player).own.get(36 + usize::from(slot));
+                // Another break of this tick may have worn it.
+                let worn = |t: &ItemStack| (t.kind.id, Arc::clone(&t.components));
+                if now.and_then(Option::as_ref).map(worn) != tool.as_ref().map(worn) {
                     return Err("the tool changed before the event was decided".to_owned());
                 }
                 let block = self.block_name_at(player, pos);
@@ -95,7 +100,7 @@ impl State {
                     self.drop_from_block(world, pos, stack);
                 }
                 if let Some(mined) = mined {
-                    self.after_mining(player, block.as_deref(), mined);
+                    self.after_mining(player, block.as_deref(), mined, slot);
                 }
                 self.give_block_experience(player, res);
                 Ok(())
@@ -106,11 +111,13 @@ impl State {
     /// The stacks of the `drops` field: an element that the loot gave keeps its stacks with
     /// their components, one that a plugin added becomes plain stacks.
     fn decided_drops(&self, loot: &[ItemStack], res: &Resolution) -> Vec<ItemStack> {
-        // A field that no plugin decided on is not in the result: the loot stands.
-        let Some(field) = res.fields.iter().find(|f| f.field == "drops") else {
+        // Without a decision the loot stands. A set that the decisions emptied has no
+        // field, only its winners.
+        if !res.winners.contains_key("drops") {
             return loot.to_vec();
-        };
-        let elements = field.values.iter().filter_map(|v| match v {
+        }
+        let fields = res.fields.iter().filter(|f| f.field == "drops");
+        let elements = fields.flat_map(|f| &f.values).filter_map(|v| match v {
             Datum::Str(s) => Some(s),
             _ => None,
         });

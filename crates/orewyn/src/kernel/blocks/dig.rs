@@ -150,13 +150,20 @@ impl State {
         }
         let block = self.block_name_at(player, pos);
         self.break_block(player, pos, harvests)?;
-        self.after_mining(player, block.as_deref(), mined);
+        let selected = self.inventory(player).selected;
+        self.after_mining(player, block.as_deref(), mined, selected);
         Ok(())
     }
 
     /// What breaking a block costs a survival player: statistics, food and the tool's
     /// durability.
-    pub(super) fn after_mining(&mut self, player: EntityId, block: Option<&str>, mined: Mined) {
+    pub(super) fn after_mining(
+        &mut self,
+        player: EntityId,
+        block: Option<&str>,
+        mined: Mined,
+        slot: u8,
+    ) {
         self.count_mining(player, block, mined.harvests);
         if mined.harvests {
             self.exhaust(player, 0.005);
@@ -164,16 +171,15 @@ impl State {
         if mined.hardness == 0.0 {
             return;
         }
-        let inventory = self.inventory(player);
-        let held = inventory.held();
+        let held = self.inventory(player).own.get(36 + usize::from(slot));
+        let held = held.and_then(Option::as_ref);
         let cost = held
             .and_then(|h| h.kind.tool.as_ref())
             .map_or(0, |t| t.damage_per_block);
         if cost == 0 || held.is_none_or(|h| h.kind.max_damage == 0) {
             return;
         }
-        let selected = inventory.selected;
-        self.wear_held(player, selected, cost);
+        self.wear_held(player, slot, cost);
         self.show_window(player);
     }
 
@@ -202,6 +208,7 @@ impl State {
         self.may_use_game_master(player, &[], Some(pos))?;
         let creative = self.game_mode(player) == crate::model::GameMode::Creative;
         if let Some(world) = self.members.get(&player).cloned() {
+            self.crack_pot(player, &world, pos);
             self.empty_container(&world, pos, creative);
         }
         let held = self.inventories.players.get(&player).and_then(|i| i.held());

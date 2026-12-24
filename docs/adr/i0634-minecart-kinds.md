@@ -16,8 +16,7 @@ Chest, hopper and furnace minecarts add state to the carts of
   comes first; among several carts, the oldest one is taken, where vanilla takes a random one.
 - As in vanilla, a moving cart cannot pass through another cart.
 - Cart screens raise no plugin events, as carts raise none.
-- The TNT minecart is [issue 722](https://github.com/orewyn/orewyn/issues/722): it needs
-  explosions.
+- The TNT minecart came with [ADR i0722](i0722-tnt-minecart.md), once explosions were built.
 
 ## Consequences
 

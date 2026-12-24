@@ -137,6 +137,14 @@ Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i05
 - **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
 - **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
 
+### Hidden players and entities
+
+Plugins hide players, NPCs and entities from chosen viewers ([ADR i0516](../adr/i0516-plugins-hide-entities-from-viewers.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: the kernel keeps at most 4096 hidden things for each plugin, each with the viewers that differ, and forgets them when the plugin stops.
+- **review**: only a plugin that may already show the thing can hide it. It adds no listener, key or log line beside the warning at the limit.
+- **review**: hiding is not a secret from the instance: chat, messages and sounds at a place can still tell of a hidden player.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):
@@ -230,4 +238,5 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-24 | `host:paths/query`, a new host import with a queue | The call is at most 1 MiB and 1,024 waiting queries a plugin, checked before a query is queued; each number of a query is bounded, so one search visits at most 1,024 nodes; a world visits 5,000 nodes a tick, so a plugin delays others by its own queue and no more; nothing waits on a peer; the decoder returns `None` on bad bytes; nothing about a player is logged. |
 | 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn::net`, `orewyn::kernel` and `orewyn::plugin::host` went to the threads that own those crates. |
 | 2026-12-24 | `host:schedule/timers`, a new host import with a queue | A name is at most 256 bytes and a plugin has at most 1,024 timers in a world (or at instance scope), checked before a timer is queued; the calls of a tick are one for each name; a plugin pays for its own timers, and a due one is one message to each copy it is for; nothing waits on a peer; no decoder, and `ticks` is checked above 0; a name is the plugin's own text and is not logged. |
+| 2026-12-24 | `host:rays/query`, a new host import | The call is at most 1 MiB and 4,096 rays, checked before it is decoded and traced; points are finite, each filter list holds at most 64 entries, a margin is 0 to 16 and the blocks crossed are at most 65,536 a call, checked before any ray runs; nothing is queued, written or kept, and nothing waits on a peer; the decoder returns `None` on bad bytes. The answer tells the positions of players, which the permission `host:rays/read` guards and which is not logged. |
 | 2026-12-24 | `host:sensors/query`, a new host import with a queue | The call is at most 256 KiB, checked before it is decoded; a plugin asks about at most 4,096 mobs a tick, checked before a batch is queued, each follow range is 0 to 128 and each list of an answer at most 256; a plugin names only its own entities as mobs; the queue empties in the same tick and nothing waits on a peer; the decoder returns `None` on bad bytes. The answer tells the positions of players, which the permission `host:sensors/read` guards and which is not logged. |

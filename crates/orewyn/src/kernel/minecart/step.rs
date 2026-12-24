@@ -9,7 +9,7 @@ use orewyn_shared::world::{CartKind, ChunkPos};
 
 use super::rail::{self, Kind};
 use super::ride::Ride;
-use super::{Cart, block_of, chunk_at};
+use super::{Cart, Impact, block_of, chunk_at};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 
@@ -59,9 +59,12 @@ impl Cart {
         }
     }
 
-    fn tick(&mut self, chunks: &WorldChunks, physics: &dyn Physics) {
+    /// Returns whether a powered activator rail is under the cart.
+    fn tick(&mut self, chunks: &WorldChunks, physics: &dyn Physics) -> bool {
+        let mut activated = false;
         self.changed = false;
         self.calm();
+        self.impact = Impact::default();
         let (from, old_yaw) = (self.position, self.yaw);
         let water = chunks
             .state(block_of(self.position))
@@ -81,12 +84,14 @@ impl Cart {
                         self.shake();
                     }
                     self.activate(powered);
+                    activated = powered;
                 }
             }
             None => ride.off_rails(self),
         }
         face(self, from, old_yaw);
         self.burn();
+        activated
     }
 }
 
@@ -116,7 +121,8 @@ impl Editor<'_> {
         };
         let at = cart.position;
         let before = cart.saved_bits();
-        cart.tick(self.chunks, physics);
+        let activated = cart.tick(self.chunks, physics);
+        let exploded = self.step_tnt_cart(id, &mut cart, activated);
         let mut to = chunk_at(cart.position);
         // ponytail: a cart waits at the edge of what is loaded, where vanilla's goes on
         // into a chunk that does not tick. Upgrade path: hold carts of chunks that are not full.
@@ -125,7 +131,7 @@ impl Editor<'_> {
             to = from;
         }
         // A cart at rest leaves its chunk as it was saved.
-        if cart.changed || cart.saved_bits() != before {
+        if exploded || cart.changed || cart.saved_bits() != before {
             self.chunks.touch(from);
             self.chunks.touch(to);
         }
@@ -133,7 +139,7 @@ impl Editor<'_> {
             .chunks
             .inside_height(block_of(cart.position)[1].saturating_add(64))
             && cart.position[1] < 0.0;
-        if !below {
+        if !below && !exploded {
             self.chunks.carts.put(id, cart);
             self.chunks.carts.push_from(id);
         }

@@ -17,7 +17,7 @@ Status: accepted
 ## Consequences
 
 - With only a plugin on these events, a break and a placement happen in the same tick. When a plugin also watches `dig` or `use-on-block`, they happen one tick later.
-- A second break or placement of a block that waits is refused.
+- A second break or placement of a block that waits is refused. An action right after one that waits sees the world without it, so a placement against a block that waits is refused.
 - The world-plugin body has two new cases, so a plugin built before this change must be built again.
 - Blocks drop no experience yet: `experience` starts at 0, and what a plugin sets goes straight to the player, without orbs.
 - The events are about the blocks that a player digs and the block items that they place. Buckets, fire, carts and other uses raise none; `use-on-block` can still refuse them. What breaks because it lost its support, and what a container held, is not in `drops`.

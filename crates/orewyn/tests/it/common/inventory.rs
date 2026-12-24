@@ -137,9 +137,14 @@ impl Player {
     }
 
     pub async fn use_on(&mut self, at: [i32; 3]) {
+        self.use_side(at, BlockFace::Up, 1.0).await;
+    }
+
+    /// A click on the middle of a face, `height` above the bottom of the block.
+    pub async fn use_side(&mut self, at: [i32; 3], face: BlockFace, height: f32) {
         self.sequence += 1;
         self.client
-            .use_item_on(at, BlockFace::Up, self.sequence)
+            .use_item_on_at(at, face, height, self.sequence)
             .await
             .unwrap();
         // The tick that handles the use can take long, as the first fill of a loot chest does.

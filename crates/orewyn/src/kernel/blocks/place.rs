@@ -17,7 +17,7 @@ use crate::kernel::tick::State;
 const HALF_WIDTH: f64 = 0.3;
 const HEIGHT: f64 = 1.8;
 
-pub(super) const fn side(face: Face) -> Side {
+pub(crate) const fn side(face: Face) -> Side {
     match face {
         Face::Down => Side::Down,
         Face::Up => Side::Up,
@@ -46,7 +46,7 @@ impl State {
             .get(36 + usize::from(hotbar))
             .and_then(Clone::clone);
         let sneaking = self.body(player).stance.sneaking;
-        self.inside_border(player, [used.block])?;
+        within_block(used.cursor).and_then(|()| self.inside_border(player, [used.block]))?;
         let opens = self.game_mode(player) != crate::model::GameMode::Spectator
             && !(sneaking && held.is_some());
         if opens
@@ -65,6 +65,9 @@ impl State {
                 self.used_cart(player, hotbar, &held.kind.name, creative);
                 self.swing(player, used.hand);
             }
+            return Ok(());
+        }
+        if self.light_on_block(player, used, hotbar, &held, creative) {
             return Ok(());
         }
         let at = self
@@ -155,7 +158,9 @@ impl State {
                 BlockDeed::UsedWithoutItem
             };
             self.block_deed(player, deed, used.block, held);
-        } else if self.use_campfire(player, used.block, hotbar) {
+        } else if self.use_display(player, used, side(used.face), hotbar)
+            || self.use_campfire(player, used.block, hotbar)
+        {
             self.block_deed(player, BlockDeed::ItemUsedOn, used.block, held);
         } else if self.open_container(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
@@ -252,4 +257,12 @@ impl crate::kernel::partition::Partitions {
                 && overlaps(p.z - HALF_WIDTH, p.z + HALF_WIDTH, z)
         })
     }
+}
+
+/// As vanilla: a client cannot point outside the block that it clicked. NaN is outside too.
+fn within_block(cursor: [f32; 3]) -> Result<(), String> {
+    let within = cursor.iter().all(|c| (c - 0.5).abs() < 1.000_000_1);
+    within
+        .then_some(())
+        .ok_or_else(|| "the click is outside the block".to_owned())
 }

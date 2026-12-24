@@ -99,6 +99,10 @@ Version 0.1.0; implemented by the host.
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
+- `hide-player(viewer: Handle, player: Handle, unlist: bool) -> ()`
+- `show-player(viewer: Handle, player: Handle) -> ()`
+- `hide-player-from-all(player: Handle, unlist: bool) -> ()`
+- `show-player-to-all(player: Handle) -> ()`
 - `tab-header(player: Handle, header: Vec<u8>, footer: Vec<u8>) -> ()`
 - `tab-header-all(header: Vec<u8>, footer: Vec<u8>) -> ()`
 - `tab-entry(player: Handle, entry: Vec<u8>) -> ()`
@@ -126,6 +130,10 @@ Version 0.1.0; implemented by the host.
 - `remove(target: Handle, number: u32) -> ()`
 - `attach(target: Handle, number: u32, component: String, data: Vec<u8>) -> ()`
 - `detach(target: Handle, number: u32, component: String) -> ()`
+- `hide(target: Handle, number: u32, viewer: Handle) -> ()`
+- `show(target: Handle, number: u32, viewer: Handle) -> ()`
+- `hide-from-all(target: Handle, number: u32) -> ()`
+- `show-to-all(target: Handle, number: u32) -> ()`
 
 ## `host:http/serve`
 
@@ -198,6 +206,10 @@ Version 0.1.0; implemented by the host.
 
 - `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
 - `remove(target: Handle, npc: u32) -> ()`
+- `hide(target: Handle, number: u32, viewer: Handle) -> ()`
+- `show(target: Handle, number: u32, viewer: Handle) -> ()`
+- `hide-from-all(target: Handle, number: u32) -> ()`
+- `show-to-all(target: Handle, number: u32) -> ()`
 
 ## `host:paths/query`
 
@@ -231,6 +243,12 @@ Version 0.3.0; implemented by the host.
 - `vitals(player: Handle) -> String`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> String`
+
+## `host:rays/query`
+
+Version 0.1.0; implemented by the host.
+
+- `trace(target: Handle, rays: Vec<u8>) -> Vec<u8>`
 
 ## `host:recipes/edit`
 

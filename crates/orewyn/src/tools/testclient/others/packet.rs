@@ -10,6 +10,7 @@ pub(super) fn other(packet: &Clientbound) -> Option<Other> {
         Clientbound::PlayerInfoUpdate(_)
         | Clientbound::TabList(_)
         | Clientbound::PlayerInfoRemove(_) => return super::tab::other(packet),
+        Clientbound::EntityEvent(e) => Other::Signalled(e.entity_id, e.event_id),
         Clientbound::AddEntity(a) => Other::Spawned {
             id: a.id.0,
             uuid: a.uuid,

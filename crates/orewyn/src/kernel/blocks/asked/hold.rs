@@ -133,11 +133,14 @@ impl State {
         if self.blocks.asked.covers(same, &updates) {
             return Err("the block waits for a plugin already".to_owned());
         }
+        // The dig or the use was noted for acknowledgement before it came here.
+        let sequence = self.blocks.acks.get(&player).copied().unwrap_or_default();
         let asked: &mut Asked = &mut self.blocks.asked;
         asked.next += 1;
         asked.new.push(asked.next);
         let waiting = Waiting {
             player,
+            sequence,
             updates,
             act,
             intent,

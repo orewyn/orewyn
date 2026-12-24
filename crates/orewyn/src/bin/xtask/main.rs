@@ -88,6 +88,7 @@ tasks:
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
   path-record [options]      ask the mobs of the vanilla server for the paths of tests/path
+  ray-record [options]       ask vanilla's clip what the rays of tests/rays hit
   ai-record [options]        play the goal and brain cases on the vanilla server's classes
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
@@ -133,6 +134,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
         "path-record" => behaviour::path(rest),
+        "ray-record" => behaviour::rays(rest),
         "ai-record" => behaviour::ai(rest),
         "falling-record" => behaviour::falling(rest),
         "projectile-record" => behaviour::projectile(rest),

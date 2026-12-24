@@ -13,6 +13,7 @@ mod combat;
 mod commands;
 mod dialog;
 mod events;
+mod hide;
 mod interaction;
 mod items;
 mod links;
@@ -25,13 +26,14 @@ mod tab;
 mod travel;
 
 use board::{Board, Particles};
-use building::{ChangeDrops, KeepBlocks, SeeBlocks};
+use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use chat::Chat;
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
 use events::{Moves, Payloads, Pings};
+use hide::Hiding;
 use interaction::Hands;
 use items::{KeepItems, SeeItems};
 use links::Links;
@@ -263,11 +265,12 @@ impl Bossbar {
 }
 
 orewyn::export!(
+    Hiding,
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems, SeeItems,
-    KeepBlocks, SeeBlocks, ChangeDrops
+    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

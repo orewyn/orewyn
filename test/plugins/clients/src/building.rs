@@ -48,6 +48,22 @@ impl SeeBlocks {
     }
 }
 
+/// Drops nothing at all.
+#[orewyn::plugin(id = "test:build-none")]
+#[derive(Default)]
+pub(crate) struct NoDrops;
+
+#[orewyn::handlers(id = "test:build-none")]
+impl NoDrops {
+    #[orewyn::on("orewyn:player/break-block")]
+    fn broke(&mut self, _: &mut Ctx, e: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+        let none = Decisions::new();
+        e.drops
+            .iter()
+            .fold(none, |d, drop| d.remove_drop(drop.clone()))
+    }
+}
+
 /// Swaps what a block drops for two diamonds and seven experience points.
 #[orewyn::plugin(id = "test:build-change")]
 #[derive(Default)]

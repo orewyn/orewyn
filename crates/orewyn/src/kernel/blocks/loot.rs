@@ -63,8 +63,9 @@ impl State {
         let (Some(block), Some(info)) = (registry.block_name(state), registry.state(state)) else {
             return Vec::new();
         };
-        // A shulker box drops itself with its contents (`State::empty_container`).
-        if block.ends_with("shulker_box") {
+        // A shulker box and a decorated pot drop themselves with what they keep
+        // (`State::empty_container`).
+        if block.ends_with("shulker_box") || block == "minecraft:decorated_pot" {
             return Vec::new();
         }
         let properties: Vec<(&str, &str)> =

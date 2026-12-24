@@ -78,10 +78,15 @@ impl State {
             self.worlds.publish_chunks(&world, chunk, &[]);
         }
         let acks = std::mem::take(&mut self.blocks.acks);
-        for (player, sequence) in acks {
-            if self.blocks.asked.waits(player) {
+        for (player, mut sequence) in acks {
+            if let Some(waiting) = self.blocks.asked.first_waiting(player)
+                && waiting <= sequence
+            {
                 self.blocks.acks.insert(player, sequence);
-                continue;
+                sequence = waiting - 1;
+                if sequence <= 0 {
+                    continue;
+                }
             }
             self.send_command(player, PlayerCommand::BlockAck(sequence));
         }
