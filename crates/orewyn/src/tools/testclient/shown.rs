@@ -7,7 +7,7 @@ use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::{BossEventOperation, ObjectiveChange, TeamChange};
 
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::world::Seen;
+use crate::tools::testclient::seen::Seen;
 
 /// What one packet shows on its own, if anything.
 #[allow(
@@ -64,12 +64,8 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             e.data,
             e.global,
         ),
-        Clientbound::Sound(s) => {
-            let IdOr::Id(id) = s.sound else {
-                return None;
-            };
-            let at = |v: i32| f64::from(v) / 8.0;
-            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch, s.source)
+        Clientbound::Sound(_) | Clientbound::SoundEntity(_) | Clientbound::StopSound(_) => {
+            return sound(packet);
         }
         Clientbound::BlockEvent(e) => {
             Seen::BlockEvent((e.pos.x(), e.pos.y(), e.pos.z()), e.b0, e.b1, e.block.0)
@@ -141,3 +137,42 @@ fn boss(op: &BossEventOperation) -> Option<Seen> {
 }
 /// A respawn being read: the world, the position once seen, and the spawn flag.
 pub(crate) type Pending = (String, Option<(f64, f64, f64)>, bool);
+
+/// What a packet of a sound plays or stops.
+fn sound(packet: &Clientbound) -> Option<Seen> {
+    Some(match packet {
+        Clientbound::Sound(s) => {
+            let at = |v: i32| f64::from(v) / 8.0;
+            let at = (at(s.x), at(s.y), at(s.z));
+            match &s.sound {
+                &IdOr::Id(id) => Seen::Sound(id, at, s.volume, s.pitch, s.source),
+                IdOr::Inline(e) => Seen::PlayedSound {
+                    name: e.location.to_string(),
+                    category: format!("{:?}", s.source),
+                    at,
+                    volume: s.volume,
+                    pitch: s.pitch,
+                    seed: s.seed,
+                },
+            }
+        }
+        Clientbound::SoundEntity(s) => {
+            let IdOr::Inline(e) = &s.sound else {
+                return None;
+            };
+            Seen::EntitySound {
+                name: e.location.to_string(),
+                category: format!("{:?}", s.source),
+                entity: s.entity.0,
+                volume: s.volume,
+                pitch: s.pitch,
+                seed: s.seed,
+            }
+        }
+        Clientbound::StopSound(s) => Seen::SoundStopped {
+            name: s.name.as_ref().map(ToString::to_string),
+            category: s.source.map(|c| format!("{c:?}")),
+        },
+        _ => return None,
+    })
+}

@@ -20,7 +20,7 @@ use crate::edge::states::commands;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::{self, Screens};
-use crate::edge::states::{block_view, display, effects, particles, world};
+use crate::edge::states::{block_view, display, effects, particles, sounds, world};
 
 /// The state of the client that commands change.
 #[derive(Debug, Default)]
@@ -157,6 +157,10 @@ impl Control {
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
             | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            PlayerCommand::Sound(from, sound) => {
+                sounds::play(io, ctx, &self.others, from, sound).await
+            }
+            PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
             PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
             PlayerCommand::Particle {
                 name,
