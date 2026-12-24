@@ -32,6 +32,8 @@ pub(crate) struct Deaths {
     revived: BTreeSet<EntityId>,
     /// Players that died since tracking last looked.
     fell: Vec<EntityId>,
+    /// Players that a death in a hardcore world left as spectators.
+    out: BTreeSet<EntityId>,
 }
 
 impl Deaths {
@@ -51,6 +53,15 @@ impl Deaths {
             .is_some_and(|&died| tick - died >= FALLING_TICKS)
     }
 
+    /// Whether a hardcore death left the player a spectator.
+    pub(crate) fn is_out(&self, player: EntityId) -> bool {
+        self.out.contains(&player)
+    }
+
+    pub(crate) fn put_out(&mut self, player: EntityId) {
+        self.out.insert(player);
+    }
+
     /// Those that died since the last call.
     pub(crate) fn take_fallen(&mut self) -> Vec<EntityId> {
         self.revived.clear();
@@ -60,6 +71,7 @@ impl Deaths {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.dead.remove(&player);
         self.revived.remove(&player);
+        self.out.remove(&player);
     }
 }
 
@@ -212,6 +224,10 @@ impl State {
         self.show_window(player);
         if moved {
             self.enter_game_mode(player);
+        }
+        if self.is_hardcore(&from) {
+            self.deaths.put_out(player);
+            self.apply_client(player, ClientOp::GameMode(GameMode::Spectator));
         }
     }
 }

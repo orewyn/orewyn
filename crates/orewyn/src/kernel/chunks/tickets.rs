@@ -140,19 +140,31 @@ impl WorldChunks {
 
     /// Wants one chunk at `full` with no viewer, until [`Self::unpin`].
     pub(super) fn pin(&mut self, chunk: ChunkPos) {
+        self.pin_at(chunk, None);
+    }
+
+    /// [`Self::pin`], with the chunks that no viewer is near queued at `near` in place of
+    /// their distance to the nearest viewer.
+    pub(super) fn pin_at(&mut self, chunk: ChunkPos, near: Option<u64>) {
         for (pos, status) in plan::required(&self.pipeline, [chunk]) {
             let e = self.entries.entry(pos).or_insert_with(|| {
                 self.unloaded.push(pos);
                 Entry::default()
             });
             e.wants.change(status, true);
-            let near = e.queued.unwrap_or_else(|| nearest(&self.viewers, pos));
-            queue(&mut self.behind, pos, e, near);
+            let at = near.unwrap_or_else(|| nearest(&self.viewers, pos));
+            let at = e.queued.unwrap_or(at);
+            queue(&mut self.behind, pos, e, at);
         }
     }
 
     pub(super) fn unpin(&mut self, chunk: ChunkPos) {
-        let due = self.tick.saturating_add(self.settings.unload_delay);
+        self.unpin_after(chunk, self.settings.unload_delay);
+    }
+
+    /// Takes back a pin, and lets a chunk that nothing else wants leave after `delay` ticks.
+    pub(super) fn unpin_after(&mut self, chunk: ChunkPos, delay: u64) {
+        let due = self.tick.saturating_add(delay);
         for (pos, status) in plan::required(&self.pipeline, [chunk]) {
             let Some(e) = self.entries.get_mut(&pos) else {
                 continue;

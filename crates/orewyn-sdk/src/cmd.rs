@@ -42,6 +42,8 @@ use core::fmt::Display;
 
 #[cfg(orewyn_worlds)]
 use crate::ctx::Ctx;
+use crate::error::Error;
+use crate::events::PlayerCommand;
 use crate::handles::PlayerHandle;
 use crate::text::Text;
 
@@ -64,10 +66,39 @@ pub enum Arg {
 /// a `#[orewyn::command]` method.
 #[derive(Debug, Clone, Copy)]
 pub struct Command<'a> {
-    /// The player who typed it.
-    pub sender: PlayerHandle,
+    /// The player who typed it; `None` for standard input and RCON.
+    pub sender: Option<PlayerHandle>,
     /// The line without its `/`.
     pub line: &'a str,
+    /// What the answer to standard input or RCON goes to.
+    #[cfg_attr(
+        not(orewyn_worlds),
+        allow(dead_code, reason = "a world plugin reads it")
+    )]
+    console: Option<u32>,
+}
+
+impl<'a> Command<'a> {
+    /// The player who typed it, for a command that declares `needs_player`:
+    /// the instance refuses such a command from standard input and RCON.
+    ///
+    /// # Errors
+    ///
+    /// Standard input or RCON ran a command that does not declare it.
+    pub fn player(&self) -> Result<PlayerHandle, Error> {
+        self.sender
+            .ok_or_else(|| Error::new("this command needs a player"))
+    }
+
+    #[doc(hidden)]
+    #[must_use]
+    pub fn __of(event: &'a PlayerCommand) -> Self {
+        Self {
+            sender: event.player,
+            line: &event.line,
+            console: event.console,
+        }
+    }
 }
 
 #[cfg(orewyn_worlds)]
@@ -76,8 +107,13 @@ impl Command<'_> {
     /// need this; use it to say more than one thing. Needs
     /// `host:display/write`.
     pub fn reply(&self, ctx: &mut Ctx, message: impl Into<Text>) {
+        let message = message.into();
         // The sender can have left between typing and now.
-        let _ = ctx.tell_styled(self.sender, &message.into());
+        let _ = match (self.sender, self.console) {
+            (Some(player), _) => ctx.tell_styled(player, &message),
+            (None, Some(console)) => ctx.answer_console(console, &message),
+            (None, None) => Ok(()),
+        };
     }
 }
 

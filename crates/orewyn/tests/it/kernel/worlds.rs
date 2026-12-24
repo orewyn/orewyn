@@ -22,6 +22,7 @@ fn set(max: usize) -> WorldSet {
         spawn: (0.5, y, 0.5),
     };
     WorldSet {
+        hardcore: std::collections::BTreeSet::new(),
         default: "t:lobby".to_owned(),
         max,
         worlds: vec![w("t:arena", 100.0), w("t:lobby", 64.0)],

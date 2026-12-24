@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::model::access::Access;
+use crate::model::pregen::SavedRuns;
 use crate::model::rules::{BorderSlot, RulesSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
@@ -29,6 +30,8 @@ pub struct CommandEnv {
     pub borders: BTreeMap<String, BorderSlot>,
     /// The chunk tickets of each world that is saved.
     pub tickets: BTreeMap<String, Arc<dyn SavedTickets>>,
+    /// Where the runs of `pregenerate` are kept; `None` keeps them until the instance stops.
+    pub pregeneration: Option<Arc<dyn SavedRuns>>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
     pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The block entity type of each block that has one, for the data of `setblock`
