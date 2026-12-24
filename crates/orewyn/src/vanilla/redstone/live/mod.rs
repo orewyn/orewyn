@@ -21,8 +21,7 @@ use host::{LevelHost, block_pos, side_of};
 pub struct Shape {
     /// Carries power through itself (`isRedstoneConductor`).
     pub conductor: bool,
-    /// Bit `6 * support + face`, with faces in the order of [`Direction::ALL`] and supports
-    /// full, rigid, centre.
+    /// Bit `6 * support + face`: faces as [`Direction::ALL`], supports full, rigid, centre.
     pub sturdy: u32,
     /// How a piston meets it.
     pub pushing: Pushing,
