@@ -411,7 +411,8 @@ kinds   = ["allow", "cancel"]
 timeout = "open"
 
 # A player is about to break a block. A cancel keeps every block of it. `drops` starts as the
-# loot of the blocks, each element as `<item> <count>`; `experience` is given to the player.
+# loot of the blocks, each element as `<item> <count>`, and `experience` as the points that
+# they give, which drop as orbs.
 [event."orewyn:player/break-block"]
 world = true
 
