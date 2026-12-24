@@ -7,10 +7,10 @@
 use std::path::{Path, PathBuf};
 
 use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
-use crate::protocol::{Nbt, NbtCompound};
 use crate::storage::anvil::crafting::{components, number, with};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::WorldFolder;
+use crate::wire::{Nbt, NbtCompound};
 
 use super::{byte, invalid, read_data, write_data};
 

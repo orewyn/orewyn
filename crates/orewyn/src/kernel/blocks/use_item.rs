@@ -1,6 +1,7 @@
 //! Using the held item, or clicking a block, for what its provider knows: doors, buckets, bone
 //! meal, flint and steel.
 
+use crate::model::statistics::StatType;
 use crate::model::{Face, GameMode, Hand, UseItem, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Held, ItemUse, Pos, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
@@ -73,6 +74,10 @@ impl State {
             return Ok(false);
         };
         self.react_now(player, reaction)?;
+        // Vanilla counts the use of an item that the block took or wore.
+        if let Some(item) = item.as_deref().filter(|_| !matches!(held, Held::Keep)) {
+            self.count(player, StatType::Used, item, 1);
+        }
         if self.game_mode(player) != GameMode::Creative {
             self.spend(player, hotbar, held);
         }
@@ -155,6 +160,7 @@ impl State {
         };
         let creative = self.may_change(player, clicked.map(|c| c.0), &reaction)?;
         self.react_now(player, reaction)?;
+        self.count(player, StatType::Used, &item, 1);
         if !creative {
             self.spend(player, hotbar, held);
         }
@@ -229,7 +235,10 @@ impl State {
             Held::Keep => return,
             Held::UseOne => self.inventory(player).use_one(hotbar),
             Held::Becomes(item) => self.replace_one(player, hotbar, &item),
-            Held::Damage(cost) => self.inventory(player).wear(hotbar, cost),
+            Held::Damage(cost) => {
+                let broke = self.inventory(player).wear(hotbar, cost);
+                self.count_broken(player, broke);
+            }
         }
         self.show_window(player);
     }

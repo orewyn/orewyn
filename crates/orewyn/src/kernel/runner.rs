@@ -137,6 +137,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
         }
     }
     state.stow_all();
+    state.count_leaves();
     state.save_players();
     state.flush_chunks();
     let mut failed = state.save_clocks();
@@ -176,6 +177,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
             ..Default::default()
         },
         player_settings: parts.players,
+        statistics: BTreeMap::new(),
         bodies: BTreeMap::new(),
         moves: BTreeMap::new(),
         tracking: crate::kernel::tracking::Tracking::default(),
