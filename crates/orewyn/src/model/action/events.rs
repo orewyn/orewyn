@@ -10,6 +10,7 @@ impl ClientAction {
             Self::Move(_) => Some("orewyn:player/move"),
             Self::Pong(_) => Some("orewyn:player/pong"),
             Self::Swing => Some("orewyn:player/swing"),
+            Self::SwapHands => Some("orewyn:player/swap-hands"),
             Self::Attack { .. } => Some("orewyn:player/attack"),
             Self::Dig(_) => Some("orewyn:player/dig"),
             Self::UseOnBlock(_) => Some("orewyn:player/use-on-block"),
@@ -38,7 +39,6 @@ impl ClientAction {
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)
-            | Self::SwapHands
             | Self::Drop { .. }
             | Self::Spectate(_)
             | Self::TeleportToEntity(_)

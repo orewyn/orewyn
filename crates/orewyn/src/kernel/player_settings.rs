@@ -83,7 +83,7 @@ impl State {
             return;
         }
         if now != Some(mode) {
-            self.apply_client(entity, crate::kernel::worlds::ClientOp::GameMode(mode));
+            self.ask_game_mode(entity, mode, crate::kernel::events::wire::ModeCause::World);
         }
     }
 }

@@ -7,6 +7,7 @@ use orewyn::prelude::*;
 
 mod board;
 mod builds;
+mod changes;
 mod chat;
 mod combat;
 mod commands;
@@ -27,6 +28,7 @@ mod travel;
 
 use board::{Board, Particles};
 use builds::Builds;
+use changes::{SeeChanges, StopChanges};
 use chat::Chat;
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
@@ -270,7 +272,7 @@ orewyn::export!(
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes
+    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

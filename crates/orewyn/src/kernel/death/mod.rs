@@ -232,6 +232,7 @@ impl State {
         }
         if self.is_hardcore(&from) {
             self.deaths.put_out(player);
+            self.forget_world_mode(player);
             self.apply_client(player, ClientOp::GameMode(GameMode::Spectator));
         }
     }

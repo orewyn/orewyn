@@ -151,6 +151,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::PickupItem(r) => super::item::pickup_item(r),
         t::Body::ConsumeItem(r) => super::item::consume_item(r),
         t::Body::DamageItem(r) => super::item::damage_item(r),
+        t::Body::Change(r) => super::change::change(r),
         t::Body::Custom(payload) => super::custom::custom(event, payload),
     }
 }

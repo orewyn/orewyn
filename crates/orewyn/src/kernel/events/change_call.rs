@@ -1,0 +1,110 @@
+//! What the events of a player's changes carry.
+
+use crate::model::{Abilities, GameMode};
+use crate::plugin::contracts::Handle;
+
+/// Who asks for a teleport.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TeleportCause {
+    /// The `teleport` command.
+    Command,
+    /// A plugin.
+    Plugin,
+    /// A thrown ender pearl.
+    EnderPearl,
+    /// The teleport menu of a spectator.
+    SpectatorMenu,
+}
+
+/// Who changes a game mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModeCause {
+    /// The `gamemode` command.
+    Command,
+    /// A plugin.
+    Plugin,
+    /// The world that the player enters sets it.
+    World,
+}
+
+/// Where a teleport goes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Teleport {
+    /// The world that the player arrives in.
+    pub world: String,
+    /// `[x, y, z]`.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// Who asks.
+    pub cause: TeleportCause,
+    /// Whether it takes the player to `world`; otherwise it moves them within the world they
+    /// are in.
+    pub(crate) moves: bool,
+}
+
+/// What a player changed, or is about to.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Change {
+    /// Sneaks or not.
+    Sneak(bool),
+    /// Sprints or not.
+    Sprint(bool),
+    /// Starts to glide, or stopped.
+    Glide(bool),
+    /// Starts or stops flying.
+    Flight(bool),
+    /// Left the ground upwards.
+    Jump,
+    /// The client sent its settings again.
+    Settings,
+    /// Is teleported.
+    Teleport(Teleport),
+    /// Gets another game mode.
+    GameMode {
+        /// The mode it has.
+        from: GameMode,
+        /// The mode it gets.
+        to: GameMode,
+        /// Who asks.
+        cause: ModeCause,
+        /// Abilities that were set after the mode was asked for, which follow it.
+        then: Option<Abilities>,
+    },
+}
+
+// Positions, rotations and speeds are finite.
+impl Eq for Change {}
+
+impl Change {
+    /// The event that plugins subscribe to.
+    pub(crate) const fn event(&self) -> &'static str {
+        match self {
+            Self::Sneak(_) => "orewyn:player/toggle-sneak",
+            Self::Sprint(_) => "orewyn:player/toggle-sprint",
+            Self::Glide(_) => "orewyn:player/toggle-glide",
+            Self::Flight(_) => "orewyn:player/toggle-flight",
+            Self::Jump => "orewyn:player/jump",
+            Self::Settings => "orewyn:player/settings",
+            Self::Teleport(_) => "orewyn:player/teleport",
+            Self::GameMode { .. } => "orewyn:player/game-mode",
+        }
+    }
+
+    /// Whether it has happened already, which no cancel undoes.
+    pub(crate) const fn happened(&self) -> bool {
+        matches!(
+            self,
+            Self::Sneak(_) | Self::Sprint(_) | Self::Glide(false) | Self::Jump | Self::Settings
+        )
+    }
+}
+
+/// What a change event carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangeCall {
+    /// Who changes.
+    pub player: Handle,
+    /// What changes.
+    pub change: Change,
+}

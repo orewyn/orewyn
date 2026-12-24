@@ -134,6 +134,7 @@ mod plugins_blocks;
 mod plugins_body;
 mod plugins_builds;
 mod plugins_cache;
+mod plugins_changes;
 mod plugins_clients;
 mod plugins_conflicts;
 mod plugins_console_commands;

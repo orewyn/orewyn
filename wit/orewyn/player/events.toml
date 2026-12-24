@@ -227,6 +227,65 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# What a player changes. A cancel holds the change back; the client is told the truth again.
+[event."orewyn:player/toggle-glide"]
+world = true
+
+[event."orewyn:player/toggle-glide".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/toggle-flight"]
+world = true
+
+[event."orewyn:player/toggle-flight".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/swap-hands"]
+world = true
+
+[event."orewyn:player/swap-hands".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/teleport"]
+world = true
+
+[event."orewyn:player/teleport".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/game-mode"]
+world = true
+
+[event."orewyn:player/game-mode".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# No field: they are the client's to say, and have happened.
+[event."orewyn:player/toggle-sneak"]
+world = true
+
+[event."orewyn:player/toggle-sprint"]
+world = true
+
+[event."orewyn:player/jump"]
+world = true
+
+[event."orewyn:player/settings"]
+world = true
+
 # A player swings at another player. A cancel leaves the target alone.
 [event."orewyn:player/attack"]
 world = true

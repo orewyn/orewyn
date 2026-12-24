@@ -185,6 +185,20 @@ impl TestClient {
 }
 
 impl TestClient {
+    /// Changes the view distance in the client's settings, as its options screen does.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn set_view_distance(&mut self, chunks: i8) -> Result<(), ClientError> {
+        let mut information = options(&self.hello.locale);
+        information.view_distance = chunks;
+        // The packets of configuration and play share the shape of these settings.
+        let packet =
+            crate::protocol::generated::play::serverbound::ClientInformation { information };
+        self.send_packet(&packet).await
+    }
+
     async fn send_hello(&mut self) -> Result<(), ClientError> {
         let hello = self.hello.clone();
         self.send_packet(&ClientInformation {
