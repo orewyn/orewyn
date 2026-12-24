@@ -70,6 +70,7 @@ mod harness;
 mod hoppers;
 mod host;
 mod hostile;
+mod hunger;
 mod items;
 mod kernel;
 mod link;

@@ -184,8 +184,8 @@ impl State {
         };
         self.send_command(player, revive);
         self.actions.teleported(player);
-        let health = CombatCommand::Health(self.health_of(player));
-        self.send_command(player, PlayerCommand::Combat(health));
+        self.send_vitals(player);
+        self.show_difficulty(player);
         let experience = self.experience(player);
         self.send_command(player, PlayerCommand::Experience(experience));
         let selected = self.inventory(player).selected;

@@ -1,6 +1,7 @@
 //! Particles for a client: one kind spread around a point, or a batch with
 //! options ([ADR 0480](../../../../docs/adr/0480-particle-batches.md)).
 
+use crate::model::PlayerCommand;
 use crate::model::particles::{ParticleBatch, ParticleData, ParticleDot, ParticleStyle};
 use crate::protocol::generated::play::clientbound::LevelParticles;
 use crate::protocol::generated::types::{Particle, ParticleRandomization, Vec3d};
@@ -9,8 +10,25 @@ use crate::protocol::{VarInt, marker};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
+/// Shows the particles of a command.
+pub(crate) async fn show(
+    io: &mut Io<marker::Play>,
+    command: PlayerCommand,
+) -> Result<(), EdgeError> {
+    match command {
+        PlayerCommand::Particles(many) => batch(io, many).await,
+        PlayerCommand::Particle {
+            name,
+            position,
+            spread: by,
+            count,
+        } => spread(io, &name, position, by, count).await,
+        _ => Ok(()),
+    }
+}
+
 /// Shows `count` particles that take no options, spread around a point.
-pub(crate) async fn spread(
+async fn spread(
     io: &mut Io<marker::Play>,
     name: &str,
     position: [f64; 3],
@@ -28,10 +46,7 @@ pub(crate) async fn spread(
 
 /// Shows a batch in one write. A kind whose name is unknown, or does not
 /// take the options given, is left out with one warning.
-pub(crate) async fn batch(
-    io: &mut Io<marker::Play>,
-    batch: ParticleBatch,
-) -> Result<(), EdgeError> {
+async fn batch(io: &mut Io<marker::Play>, batch: ParticleBatch) -> Result<(), EdgeError> {
     let kinds: Vec<Option<(Particle, bool)>> = batch
         .styles
         .iter()
