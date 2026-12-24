@@ -91,13 +91,16 @@ impl<S: AsyncRead + AsyncWrite + Unpin> Client<S> {
     }
 
     /// The next notification: its name after `notification/`, and its value.
+    /// `server/activity`, which each login may send, is passed over.
     pub async fn notification(&mut self) -> (String, Value) {
-        let got = self.recv().await;
-        let method = got["method"].as_str().expect("a notification");
-        let kind = method.strip_prefix("minecraft:notification/");
-        (
-            kind.expect("a notification").to_owned(),
-            got["params"][0].clone(),
-        )
+        loop {
+            let got = self.recv().await;
+            let method = got["method"].as_str().expect("a notification");
+            let kind = method.strip_prefix("minecraft:notification/");
+            let kind = kind.expect("a notification");
+            if kind != "server/activity" {
+                return (kind.to_owned(), got["params"][0].clone());
+            }
+        }
     }
 }

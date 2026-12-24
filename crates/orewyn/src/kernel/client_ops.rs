@@ -27,6 +27,7 @@ impl State {
                     self.set_position(entity, old.moved(Some(position), Some(rotation)));
                 }
                 self.actions.teleported(entity);
+                self.forget_fall(entity);
                 PlayerCommand::Teleport { position, rotation }
             }
             ClientOp::GameMode(mode) => {

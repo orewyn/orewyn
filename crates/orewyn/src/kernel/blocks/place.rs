@@ -69,6 +69,9 @@ impl State {
             self.swing(player, used.hand);
             return Ok(());
         }
+        if self.place_entity(player, used, hotbar, &held.kind.name, creative)? {
+            return Ok(());
+        }
         let placement = Placement {
             item: &held.kind.name,
             against: used.block,
@@ -162,7 +165,7 @@ impl crate::kernel::partition::Partitions {
     ///
     /// `ponytail:` the whole cube and a standing player. Upgrade path: the collision shapes of
     /// 0.2.0.
-    fn inside(
+    pub(super) fn inside(
         &self,
         members: &std::collections::BTreeMap<EntityId, String>,
         world: &str,

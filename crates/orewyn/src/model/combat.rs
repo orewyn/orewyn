@@ -25,6 +25,10 @@ pub struct DeathMessage {
 pub enum CombatCommand {
     /// Its health, on each change.
     Health(f32),
+    /// The air it has left, in ticks: the bubbles.
+    Air(i32),
+    /// The ticks of cold it took up: the frost.
+    Frozen(i32),
     /// Its velocity: knockback.
     Velocity([f64; 3]),
     /// It was hurt: the red flash, sound and tilt.

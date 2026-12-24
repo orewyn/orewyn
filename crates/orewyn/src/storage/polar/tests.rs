@@ -138,6 +138,14 @@ fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
         priority: orewyn_shared::world::ticks::TickPriority::Normal,
     }];
     assert_eq!(polar.losses(chunk), ["scheduled ticks"]);
+    chunk.placed = Some(vec![orewyn_shared::world::SavedPlaced {
+        uuid: [1; 16],
+        position: [0.0; 3],
+        rotation: [0.0; 2],
+        body: orewyn_shared::world::PlacedBody::Stand(Box::default()),
+        nbt: Vec::new(),
+    }]);
+    assert_eq!(polar.losses(chunk), ["scheduled ticks", "entities"]);
     chunk.status = Status::Features;
     assert_eq!(polar.losses(chunk), ["partly generated chunks"]);
     let bytes = polar.encode(&image, &overworld()).unwrap();
