@@ -28,7 +28,11 @@ impl State {
                 self.catch_up(last, player);
                 self.pick_block(player, pos, data);
             }
-            ClientAction::UseEntity { target, hand } => {
+            // A watched use waits for the plugins, as a watched attack does.
+            ClientAction::UseEntity { target, hand }
+                if !self.watched("orewyn:player/interact-entity")
+                    || self.hit_target(player, target).is_none() =>
+            {
                 self.catch_up(last, player);
                 self.use_cart(player, target, hand);
             }

@@ -24,7 +24,10 @@ impl State {
                             _ => None,
                         },
                         target: match action {
-                            ClientAction::Attack { target } => self.attacked(target),
+                            ClientAction::Attack { target }
+                            | ClientAction::UseEntity { target, .. } => {
+                                self.hit_target(entity, target)
+                            }
                             _ => None,
                         },
                         action,
@@ -74,6 +77,10 @@ impl State {
         }
         if let ClientAction::Attack { target } = e.action {
             self.melee_attack(player, target, Some(e.seq));
+            return Ok(());
+        }
+        if let ClientAction::UseEntity { target, hand } = e.action {
+            self.use_cart(player, target, hand);
             return Ok(());
         }
         if let ClientAction::UseItem(u) = e.action {

@@ -18,8 +18,9 @@ use super::command::{PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
-use super::damage::{PlayerAttack, PlayerDamage};
+use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
+use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -52,6 +53,8 @@ pub enum Raised {
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.
     PlayerAttack(PlayerAttack),
+    /// `orewyn:player/interact-entity`.
+    PlayerInteractEntity(PlayerInteractEntity),
     /// `orewyn:player/damage`.
     PlayerDamage(PlayerDamage),
     /// A step of digging a block.

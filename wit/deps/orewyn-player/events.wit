@@ -350,6 +350,29 @@ interface events {
     item: string,
   }
 
+  /// An entity that is not a player: what a player hits or uses.
+  record target-entity {
+    /// Its type, without `minecraft:`, such as `item_frame`.
+    kind: string,
+    /// The plugin that spawned it, or empty.
+    plugin: string,
+    /// That plugin's number for it, or 0.
+    number: u32,
+    position: position,
+  }
+
+  /// What a player hits or uses.
+  variant hit-target {
+    player(player-handle),
+    entity(target-entity),
+  }
+
+  /// A player using an entity: the body of `orewyn:player/interact-entity`.
+  record entity-use {
+    target: hit-target,
+    hand: hand,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `orewyn:player/move`.
@@ -358,8 +381,10 @@ interface events {
     pong(s32),
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     swing,
-    /// `orewyn:player/attack`: the player who is hit.
-    attack(player-handle),
+    /// `orewyn:player/attack`: who or what is hit.
+    attack(hit-target),
+    /// `orewyn:player/interact-entity`.
+    interact-entity(entity-use),
     /// `orewyn:player/dig`.
     dig(dig),
     /// `orewyn:player/use-on-block`.

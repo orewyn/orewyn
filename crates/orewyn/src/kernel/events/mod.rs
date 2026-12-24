@@ -20,6 +20,7 @@ mod portal_call;
 pub mod resolve;
 mod rest_call;
 pub mod state;
+mod target_call;
 pub mod wire;
 
 pub use catalog::Catalog;
