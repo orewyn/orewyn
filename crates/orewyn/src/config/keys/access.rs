@@ -1,0 +1,38 @@
+//! The keys of the access lists and of what operators hear.
+
+use crate::config::Key;
+
+pub(super) const KEYS: &[Key] = &[
+    Key {
+        name: "ops-file",
+        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 0 to 4. It is read at start and written by `op`, `deop` and the management protocol. A missing file means that nobody is an operator.",
+    },
+    Key {
+        name: "whitelist-file",
+        doc: "The players that may join while the whitelist is on, in vanilla's `whitelist.json` format.",
+    },
+    Key {
+        name: "banned-players-file",
+        doc: "The banned players, in vanilla's `banned-players.json` format.",
+    },
+    Key {
+        name: "banned-ips-file",
+        doc: "The banned addresses, in vanilla's `banned-ips.json` format.",
+    },
+    Key {
+        name: "white-list",
+        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
+    },
+    Key {
+        name: "broadcast-console-to-ops",
+        doc: "Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too.",
+    },
+    Key {
+        name: "broadcast-rcon-to-ops",
+        doc: "The same for the commands of RCON.",
+    },
+    Key {
+        name: "enforce-secure-chat",
+        doc: "Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start.",
+    },
+];

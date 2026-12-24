@@ -54,8 +54,16 @@ impl State {
                     self.join(profile, &connection, saved.map(|s| *s), commands);
                 }
                 EdgeEvent::Console { line, answer } => {
-                    self.note(|| Input::Console(line.clone()));
-                    let said = self.run_console(&line);
+                    // Only RCON waits for what its line says.
+                    let rcon = answer.is_some();
+                    self.note(|| {
+                        if rcon {
+                            Input::Rcon(line.clone())
+                        } else {
+                            Input::Console(line.clone())
+                        }
+                    });
+                    let said = self.run_console(&line, rcon);
                     if let Some(answer) = answer {
                         // The console that asked may have gone.
                         let _ = answer.send(said);

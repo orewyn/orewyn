@@ -112,7 +112,7 @@ pub fn replay(tick: &mut TickRecord) {
             Input::Login(request) => &mut request.connection,
             Input::Status(request) => &mut request.connection,
             // Lines that people typed, such as `ban-ip`.
-            Input::Console(line) => {
+            Input::Console(line) | Input::Rcon(line) => {
                 *line = text(line);
                 continue;
             }

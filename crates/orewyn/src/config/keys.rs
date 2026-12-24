@@ -2,12 +2,15 @@
 
 use crate::config::Key;
 
+mod access;
 mod database;
 mod plugin;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
 pub const KEYS: &[&[Key]] = &[
     GENERAL,
+    access::KEYS,
+    REST,
     plugin::KEYS,
     database::KEYS,
     crate::config::join::KEYS,
@@ -94,30 +97,9 @@ const GENERAL: &[Key] = &[
         name: "data-dir",
         doc: "Directory created by `cargo xtask extract-data`.",
     },
-    Key {
-        name: "ops-file",
-        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 0 to 4. It is read at start and written by `op`, `deop` and the management protocol. A missing file means that nobody is an operator.",
-    },
-    Key {
-        name: "whitelist-file",
-        doc: "The players that may join while the whitelist is on, in vanilla's `whitelist.json` format.",
-    },
-    Key {
-        name: "banned-players-file",
-        doc: "The banned players, in vanilla's `banned-players.json` format.",
-    },
-    Key {
-        name: "banned-ips-file",
-        doc: "The banned addresses, in vanilla's `banned-ips.json` format.",
-    },
-    Key {
-        name: "white-list",
-        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
-    },
-    Key {
-        name: "enforce-secure-chat",
-        doc: "Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start.",
-    },
+];
+
+const REST: &[Key] = &[
     Key {
         name: "crash-report-dir",
         doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",

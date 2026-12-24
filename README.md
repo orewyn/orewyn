@@ -10,7 +10,7 @@ orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
 - join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`), and travel there through Nether and end portals;
-- break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, the loot chests of structures, crafting, furnaces with their experience, and tools;
+- break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, the loot chests of structures, crafting, furnaces with their experience, and tools, drop and pick up items, and collect experience orbs;
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
@@ -136,7 +136,7 @@ See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, sc
 - [docs/](docs/README.md): design, decisions and guides.
 - [SECURITY.md](SECURITY.md): how to report a flaw. The security standards are in [docs/design/security.md](docs/design/security.md).
 
-Run the tests with `cargo nextest run --workspace` ([install nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) and the doc tests with `cargo test --workspace --doc`.
+Run the tests of the files you changed with `cargo xtask check --changed` ([install nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`). The full run, on main only, is `OREWYN_FULL_CHECK=1 cargo xtask check`.
 
 ## Licence
 

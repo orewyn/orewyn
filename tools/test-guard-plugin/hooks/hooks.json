@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "g=/home/user/orewyn/.claude/test-guard.sh; [ ! -f \"$g\" ] || exec sh \"$g\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
