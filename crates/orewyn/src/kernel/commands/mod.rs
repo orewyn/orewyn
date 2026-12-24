@@ -211,7 +211,6 @@ impl State {
     /// Runs a command that is a line or the end of one.
     fn run_part(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let ran = self.try_command(source, line);
-        // An empty reason says nothing: the line waits for a name.
         if let Err(why) = ran.as_ref()
             && !why.is_empty()
         {

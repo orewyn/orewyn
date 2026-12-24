@@ -466,20 +466,22 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 **Optional arguments** are written `[name:kind]`, after all others, and take an `Option`:
 
 ```rust,ignore
-#[orewyn::command("heal [who:players] [amount:decimal(0..20)]")]
-fn heal(&mut self, ctx: &mut Ctx, cmd: &Command, who: Option<&[PlayerHandle]>, amount: Option<f64>) {}
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::command("back [spot:position]")]
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+        text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
+    }
 ```
 
 **Completions of your own.** A second method completes one argument with words that you know only when asked, such as the warps that players have made. The instance shows those that start with what is typed, at most 100. It needs `host:display/write`.
 
 ```rust,ignore
-#[orewyn::command("home <name:word>")]
-fn home(&mut self, ctx: &mut Ctx, cmd: &Command, name: &str) {}
-
-#[orewyn::suggests("home <name:word>", "name")]
-fn homes(&mut self, ctx: &mut Ctx, at: &PlayerCommandSuggest) -> Vec<String> {
-    self.homes.get(&at.player).cloned().unwrap_or_default()
-}
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::suggests("home <name:word>", "name")]
+    fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        // A real plugin lists the homes of `at.player`.
+        Vec::from([String::from("base")])
+    }
 ```
 
 `at.line` is the line so far, so the words can depend on the arguments before.

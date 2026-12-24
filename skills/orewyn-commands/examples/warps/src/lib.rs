@@ -18,6 +18,11 @@ impl Warps {
         Ok(text!("Welcome to {place}"))
     }
 
+    #[orewyn::command("back [spot:position]")]
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+        text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
+    }
+
     #[orewyn::command("home <name:word>")]
     fn home(&mut self, _ctx: &mut Ctx, _cmd: &Command, name: &str) -> Text {
         text!("Home {name}")
