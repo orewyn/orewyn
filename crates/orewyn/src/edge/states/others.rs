@@ -14,6 +14,7 @@ use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
+mod gesture;
 mod list;
 mod outline;
 
@@ -133,39 +134,6 @@ impl Others {
                     self.camera(io, ctx, player, target).await?;
                 }
             }
-        }
-        Ok(())
-    }
-
-    /// What an entity that the client shows holds, wears or does; nothing for another.
-    async fn gesture(
-        &self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        change: Tracked,
-    ) -> Result<(), EdgeError> {
-        match change {
-            Tracked::Equipment { id, slots } => {
-                if let Some(id) = self.shown_id(id) {
-                    gestures::equip(io, ctx, id, &slots).await?;
-                }
-            }
-            Tracked::Swing { id, hand } => {
-                if let Some(id) = self.shown_id(id) {
-                    gestures::swing(io, id, hand).await?;
-                }
-            }
-            Tracked::Turn { id, yaw, pitch } => {
-                if let Some(id) = self.shown_id(id) {
-                    gestures::turn(io, id, yaw, pitch).await?;
-                }
-            }
-            Tracked::Status { id, event } => {
-                if let Some(id) = self.shown_id(id) {
-                    gestures::status(io, id, event).await?;
-                }
-            }
-            _ => {}
         }
         Ok(())
     }
