@@ -14,10 +14,10 @@
 Counted:
 
 - Blocks mined, and items crafted (also taken from a furnace), used, broken, picked up and dropped.
-- Time played, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
+- Time played, time since rest, sleeping in a bed, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
 - Opening or using containers, furnaces, stations and campfires.
 
-Not counted, because orewyn does not have what they count yet: everything about health, damage, deaths and kills, falls, riding, fishing, sleeping, breeding, trading, enchanting, and the use of blocks such as note blocks, cauldrons, cakes, bells and flower pots. `time_since_death` and `time_since_rest` follow the time played. Plugins cannot read the counters.
+Not counted, because orewyn does not have what they count yet: everything about health, damage, deaths and kills, falls, riding, fishing, breeding, trading, enchanting, and the use of blocks such as note blocks, cauldrons, cakes, bells and flower pots. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed. Plugins cannot read the counters.
 
 ## Triggers
 

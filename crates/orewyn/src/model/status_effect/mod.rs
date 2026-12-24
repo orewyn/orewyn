@@ -10,6 +10,17 @@ mod kinds;
 pub use active::{EffectInstance, Effects, INFINITE};
 pub use kinds::Effect;
 
+/// How a modifier changes the value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Operation {
+    /// Adds the amount.
+    AddValue,
+    /// Adds that part of the base and what is added to it.
+    AddMultipliedBase,
+    /// Adds that part of everything before it.
+    AddMultipliedTotal,
+}
+
 /// A modifier of an attribute, as `update_attributes` carries it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AttributeModifier {
@@ -17,8 +28,8 @@ pub struct AttributeModifier {
     pub id: String,
     /// What it adds, or the part of the total that it adds.
     pub amount: f64,
-    /// `true` multiplies the total; `false` adds to the base.
-    pub multiplies: bool,
+    /// How.
+    pub operation: Operation,
 }
 
 /// An attribute with its base value and modifiers.
@@ -30,6 +41,21 @@ pub struct AttributeState {
     pub base: f64,
     /// What changes it.
     pub modifiers: Vec<AttributeModifier>,
+}
+
+impl AttributeState {
+    /// The value with the modifiers, in vanilla's order of operations.
+    #[must_use]
+    pub fn total(&self) -> f64 {
+        let of = |operation| {
+            let all = self.modifiers.iter();
+            all.filter(move |m| m.operation == operation)
+                .map(|m| m.amount)
+        };
+        let added = self.base + of(Operation::AddValue).sum::<f64>();
+        let based = added + added * of(Operation::AddMultipliedBase).sum::<f64>();
+        of(Operation::AddMultipliedTotal).fold(based, |sum, m| sum * (1.0 + m))
+    }
 }
 
 /// What the edge tells a client about the effects of its own player.

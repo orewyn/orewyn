@@ -193,6 +193,9 @@ pub enum Seen {
     Dropped(crate::tools::testclient::inventory::Dropped),
     /// A change of the recipe book.
     Book(crate::tools::testclient::book::BookSeen),
+    /// Attributes of the player itself: each registry ID with the amounts that
+    /// modify it.
+    Attributes(Vec<(i32, Vec<f64>)>),
     /// The experience bar.
     Experience {
         /// The part of the next level, 0 to 1.

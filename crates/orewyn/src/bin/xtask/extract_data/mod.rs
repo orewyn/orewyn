@@ -64,6 +64,7 @@ pub fn run(args: &[String]) -> Result<()> {
     fs::write(root.join("data/vanilla/NOTICE"), NOTICE)?;
     light::run(&java, &cache, &id, &out)?;
     structures::run(&cache, &id, &out)?;
+    orewyn::extraction::record(&out)?;
     eprintln!("wrote {}", out.display());
     Ok(())
 }

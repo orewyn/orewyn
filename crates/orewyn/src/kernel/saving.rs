@@ -42,10 +42,9 @@ impl State {
         // Who leaves while dead comes back respawned, as the client's button would have it.
         let (mut dimension, mut position) = (world.clone(), p.block());
         if self.deaths.is_dead(entity) {
-            dimension = self.respawn_world(world);
-            if let Some(row) = self.worlds.row(&dimension) {
-                position = row.spawn.into();
-            }
+            (dimension, position) = self.saved_respawn(entity, world, position);
+        } else if let Some(beside) = self.bedside(entity) {
+            position = beside;
         }
         let (effects, absorption) = self.saved_effects(entity);
         let saved = SavedPlayer {
@@ -59,6 +58,7 @@ impl State {
             experience: self.experience(entity),
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
+            respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
             effects,
             absorption,
             food: self.saved_food(entity),
@@ -71,6 +71,21 @@ impl State {
         } else {
             self.health.players.remove(&uuid);
         }
+    }
+
+    /// Where a player who leaves while dead is saved: on its bed or anchor, or at the
+    /// world's spawn point.
+    ///
+    /// `ponytail:` the block is not looked at and an anchor keeps its charge. Upgrade path:
+    /// respawn such a player when it joins.
+    fn saved_respawn(&self, player: EntityId, world: &str, at: [f64; 3]) -> (String, [f64; 3]) {
+        if let Some(point) = self.rest.respawn_point(player) {
+            let [x, y, z] = point.pos.map(f64::from);
+            return (point.dimension.clone(), [x + 0.5, y + 1.0, z + 0.5]);
+        }
+        let to = self.respawn_world(world);
+        let spawn = self.worlds.row(&to).map_or(at, |row| row.spawn.into());
+        (to, spawn)
     }
 
     /// Saves one player, if online.
@@ -149,6 +164,8 @@ impl State {
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
         self.restore_effects(entity, &saved.effects, saved.absorption);
+        self.rest
+            .restore_point(entity, saved.respawn.as_deref().cloned());
         // A spectator is the mode a client starts in.
         if saved.mode != GameMode::Spectator {
             self.apply_client(entity, ClientOp::GameMode(saved.mode));

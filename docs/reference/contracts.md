@@ -201,6 +201,14 @@ Version 0.1.0; implemented by the host.
 - `correct-tool(item: String, state: u32) -> bool`
 - `with-property(state: u32, property: String, value: String) -> u32`
 
+## `host:schedule/timers`
+
+Version 0.1.0; implemented by the host.
+
+- `after(name: String, ticks: u32) -> ()`
+- `every(name: String, ticks: u32) -> ()`
+- `cancel(name: String) -> bool`
+
 ## `host:scope/region-hooks`
 
 Version 0.1.0; implemented by the host.

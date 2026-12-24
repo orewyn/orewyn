@@ -12,17 +12,21 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 34] = [
+pub(super) const MODULES: [ModuleRule; 35] = [
     ("config", &[]),
     (
         "edge",
         &["model", "net", "net::auth", "protocol", "version"],
     ),
+    // Which extraction wrote the vanilla data: everything that reads it asks here
+    // ([ADR i0698](../../../docs/adr/i0698-stale-vanilla-data-is-refused.md)).
+    ("extraction", &[]),
     (
         "instance",
         &[
             "config",
             "edge",
+            "extraction",
             "kernel",
             "model",
             "net",
@@ -46,7 +50,10 @@ pub(super) const MODULES: [ModuleRule; 34] = [
             "vanilla::worldgen",
         ],
     ),
-    ("kernel", &["model", "plugin", "plugin::contracts"]),
+    (
+        "kernel",
+        &["extraction", "model", "plugin", "plugin::contracts"],
+    ),
     ("model", &[]),
     // The transport moves bytes and does not know who the player is.
     ("net", &[]),
@@ -128,13 +135,13 @@ pub(super) const MODULES: [ModuleRule; 34] = [
         &["vanilla::light", "vanilla::physics", "vanilla::worldgen"],
     ),
     ("vanilla::light", &[]),
-    ("vanilla::loot", &["vanilla::worldgen"]),
+    ("vanilla::loot", &["extraction", "vanilla::worldgen"]),
     ("vanilla::physics", &[]),
-    ("vanilla::progress", &[]),
+    ("vanilla::progress", &["extraction"]),
     ("vanilla::redstone", &[]),
     ("vanilla::rules", &["vanilla::worldgen"]),
     ("vanilla::spawning", &["vanilla::worldgen"]),
-    ("vanilla::worldgen", &[]),
+    ("vanilla::worldgen", &["extraction"]),
     ("wire", &[]),
 ];
 

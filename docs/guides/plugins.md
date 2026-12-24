@@ -182,6 +182,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:storage/write` | `host:storage/write` | `save-world`, `set-stored-blocks` and `export-world` ([worlds guide](worlds.md#save-and-export-a-world-from-a-plugin)) |
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
 | `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world, or `send-region` to the copy in another region of the same world |
+| `host:schedule/timers` | `host:schedule/timers` | Named [timers](sdk/events.md#timers), once or repeating; the host keeps them across a reload and a trap, not across a restart; at most 1024 pending for each plugin and world; decide cannot call it |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels, client settings), `operator-level` (1 to 4 from `ops.json`, 0 for none) `latency` (keep-alive round trip) and `stance` (sneaking, sprinting, swimming, gliding) of a player; decide may call them |
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
@@ -248,6 +249,8 @@ What happens:
 1. All files that changed within `debounce-ms` are one reload set. The host checks the whole set against the plugins that run. If one check fails, nothing changes and the log says why (`reload refused, nothing changed: ...`). The same files are not tried again until a file changes.
 2. Between two ticks the host saves the state of each old copy, starts the new copy and restores the state into it. If any step fails or the total is over `budget-ms`, the old plugin keeps running and the log names the plugin, the step and the reason (`the reload was rolled back and nothing changed: ...`).
 3. On success the log has `reload applied between two ticks`. Players stay connected.
+
+[Timers](sdk/events.md#timers) stay pending through a reload, unless it disables or removes the plugin or changes its scope.
 
 Read the log:
 

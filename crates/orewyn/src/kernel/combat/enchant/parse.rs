@@ -4,11 +4,12 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{Entry, Linear};
+use super::{Entry, Linear, tools};
 use crate::kernel::combat::data::{DataError, content};
 use crate::kernel::combat::source::DamageTag;
 
-pub(super) fn parse(path: &Path, effects: &Value) -> Result<Entry, DataError> {
+pub(super) fn parse(path: &Path, file: &Value) -> Result<Entry, DataError> {
+    let effects = &file["effects"];
     let mut entry = Entry::default();
     let first = |key: &str| &effects[key][0];
     let protection = first("minecraft:damage_protection");
@@ -61,10 +62,11 @@ pub(super) fn parse(path: &Path, effects: &Value) -> Result<Entry, DataError> {
         entry.sweep_numerator = linear(path, &attribute["amount"]["numerator"])?;
         entry.sweep_denominator = linear(path, &attribute["amount"]["denominator"])?;
     }
+    entry.rest = tools::parse(path, file)?;
     Ok(entry)
 }
 
-fn linear(path: &Path, value: &Value) -> Result<Linear, DataError> {
+pub(super) fn linear(path: &Path, value: &Value) -> Result<Linear, DataError> {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "vanilla reads them as floats"

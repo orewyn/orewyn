@@ -20,6 +20,7 @@
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
 //! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
+//! | [`schedule`] | Timers: run a handler later or on a repeat |
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
@@ -97,6 +98,7 @@ pub mod plugin;
 pub mod random;
 pub mod registry;
 pub mod rt;
+pub mod schedule;
 mod scope;
 pub mod sensors;
 pub mod settings;

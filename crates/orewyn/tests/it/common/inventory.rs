@@ -18,6 +18,8 @@ use super::worlds::seen;
 
 /// The window that a client was last told about, and the contents of its own inventory.
 pub struct Player {
+    /// The modifiers of each attribute that the client was told of.
+    pub attributes: std::collections::BTreeMap<i32, Vec<f64>>,
     pub client: TestClient,
     pub own: Screen,
     pub open: Option<Screen>,
@@ -54,6 +56,7 @@ impl Player {
             opened: None,
             data: std::collections::BTreeMap::new(),
             experience: None,
+            attributes: std::collections::BTreeMap::new(),
             collected: Vec::new(),
             book: Vec::new(),
             sequence: 0,
@@ -77,6 +80,7 @@ impl Player {
                     self.data.insert(property, value);
                 }
                 Seen::Experience { level, total, .. } => self.experience = Some((level, total)),
+                Seen::Attributes(a) => self.attributes.extend(a),
                 Seen::Dropped(Dropped::Taken(_, _, amount)) => self.collected.push(amount),
                 Seen::Message(m) => messages.push(m),
                 Seen::Book(b) => self.book.push(b),

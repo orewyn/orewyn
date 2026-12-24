@@ -154,6 +154,10 @@ fn run_systems(
     for m in core::mem::take(&mut ctx.messages) {
         if m.from_world == crate::db::SENDER {
             inst.database(ctx, &crate::db::reply(m.seq, &m.payload));
+        } else if m.from_world == crate::schedule::SENDER {
+            if let Ok(name) = core::str::from_utf8(&m.payload) {
+                inst.timer(ctx, name);
+            }
         } else if m.from_world == crate::structures::SENDER {
             inst.located(ctx, &crate::structures::reply(m.seq, &m.payload));
         } else if m.from_world == crate::paths::SENDER {
