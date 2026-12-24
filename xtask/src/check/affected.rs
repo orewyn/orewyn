@@ -25,11 +25,12 @@ const TEMPLATES: [&str; 3] = [
 ];
 
 /// Paths that only the static checks read.
-const STATIC_ONLY: [&str; 7] = [
+const STATIC_ONLY: [&str; 8] = [
     ".claude/",
     ".githooks/",
     "docs/",
     "fuzz/",
+    "tools/test-guard-plugin/",
     ".gitignore",
     ".copier-answers.yml",
     "LICENSE",
