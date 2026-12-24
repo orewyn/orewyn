@@ -133,6 +133,7 @@ mod query;
 mod read_only;
 use common::recordings;
 mod redstone;
+mod redstone_contacts;
 mod reference_worlds;
 mod reload_components;
 mod reload_players;

@@ -100,6 +100,14 @@ impl TickQueue {
         Some(saved.collect())
     }
 
+    /// Whether a tick for the position and name waits.
+    pub(crate) fn has(&self, pos: Pos, name: &str) -> bool {
+        let chunk = ChunkPos::of_block(pos[0], pos[2]);
+        self.chunks
+            .get(&chunk)
+            .is_some_and(|q| q.waiting.contains(&(pos, name.to_owned())))
+    }
+
     /// Schedules a tick at `at`. Returns false, and adds nothing, when the chunk is not open or
     /// a tick for the position and name already waits.
     pub(crate) fn schedule(&mut self, due: Due, at: i64, priority: TickPriority) -> bool {

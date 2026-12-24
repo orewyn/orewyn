@@ -193,10 +193,12 @@ impl State {
         }
         self.stream_chunks(&changed);
         self.tick_portals();
+        self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();
         self.tick_drops();
         self.count_time();
+        self.tick_contacts();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
