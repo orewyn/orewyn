@@ -549,6 +549,21 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [plugin.events."orewyn:player/dialog-answer"]
 [plugin.events."orewyn:world/player-entered"]
 
+[[plugin]]
+id = "test:screens"
+version = "0.6.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:dialogs/commands"]
+
+[plugin.events."orewyn:player/dialog-answer"]
+[plugin.events."orewyn:world/player-entered"]
+
 # Cookies and transfers. Instance scope only: a login has no world.
 [[plugin]]
 id = "test:traveller"

@@ -16,7 +16,7 @@ use crate::wire::{Encode, Nbt, NbtCompound};
 
 pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
-pub(crate) use stack::{read_stack, write_stack};
+pub(crate) use stack::read_stack;
 
 mod beacon;
 mod brewing;
@@ -72,7 +72,7 @@ impl ContainerFormat for VanillaContainers {
         slot: usize,
         stack: &ItemStack,
     ) -> Option<(Vec<u8>, Vec<u8>)> {
-        dress_stand(nbt, slot, &write_stack(stack))
+        dress_stand(nbt, slot, &stack.to_nbt())
     }
 
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {

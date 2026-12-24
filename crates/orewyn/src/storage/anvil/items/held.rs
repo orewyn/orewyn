@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
-use super::{decode, int, read_slots, write_stack};
+use super::{decode, int, read_slots};
 
 pub(super) const CONTAINER: &str = "minecraft:container";
 pub(super) const CUSTOM_NAME: &str = "minecraft:custom_name";
@@ -33,7 +33,7 @@ pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
         .map(|(slot, stack)| {
             let entry = NbtCompound::new()
                 .with("slot", Nbt::Int((*slot).into()))
-                .with("item", Nbt::Compound(write_stack(stack)));
+                .with("item", Nbt::Compound(stack.to_nbt()));
             Nbt::Compound(entry)
         })
         .collect();

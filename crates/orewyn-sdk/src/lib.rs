@@ -33,7 +33,7 @@
 //! | [`recipe`] | Recipes |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
-//! | [`dialogs`] | Forms with text, inputs and buttons |
+//! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
 //! | [`items`] | Item stacks with names, lore, heads and model data |
 //! | [`inventory`] | What players carry and what containers hold |
 //! | [`menus`] | Chest screens with named items |
@@ -174,7 +174,7 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::data::Data;
     pub use crate::data::DataValue;
-    pub use crate::dialogs::{Dialog, DialogInput};
+    pub use crate::dialogs::{AfterAction, Dialog, DialogButton, DialogInput};
     pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team, Weather};
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;

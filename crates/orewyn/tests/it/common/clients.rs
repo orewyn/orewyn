@@ -22,6 +22,7 @@ const ALL: [&str; 46] = [
     "test:operator",
     "test:menu",
     "test:form",
+    "test:screens",
     "test:moves",
     "test:payloads",
     "test:pings",

@@ -87,8 +87,10 @@ pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use criteria::AdvancementCriteria;
 pub use dialog::{
-    DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
-    DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
+    AfterAction, ButtonAction, DIALOG_BODY, DIALOG_BUTTONS, DIALOG_BYTES, DIALOG_COMMAND,
+    DIALOG_COPY, DIALOG_DEPTH, DIALOG_HEIGHT, DIALOG_INPUTS, DIALOG_KEY, DIALOG_LINES,
+    DIALOG_NODES, DIALOG_OPTIONS, DIALOG_TEXT, DIALOG_URL, Dialog, DialogAnswer, DialogBody,
+    DialogButton, DialogInput, DialogKind, DialogValue, InputKind, Multiline,
 };
 pub use difficulty::Difficulty;
 pub use directory::{Directory, Lookup, ProfileSource, Who, valid_name};
