@@ -116,6 +116,12 @@ Raised with a world: yes.
 | `resistance` | int | value | override, set, modify | open: the field keeps its default |
 | `toughness` | int | value | override, set, modify | open: the field keeps its default |
 
+## `orewyn:player/dialog-answer`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/dig`
 
 Raised with a world: yes.

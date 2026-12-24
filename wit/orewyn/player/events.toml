@@ -127,6 +127,9 @@ world = true
 [event."orewyn:player/menu-closed"]
 world = true
 
+[event."orewyn:player/dialog-answer"]
+world = true
+
 # Chat. `recipients` starts as every player, `format` as `<{name}> {message}`.
 [event."orewyn:player/chat"]
 world = true

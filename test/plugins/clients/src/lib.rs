@@ -10,6 +10,7 @@ mod builds;
 mod chat;
 mod combat;
 mod commands;
+mod dialog;
 mod events;
 mod interaction;
 mod menu;
@@ -23,6 +24,7 @@ use builds::Builds;
 use chat::Chat;
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
+use dialog::Form;
 use events::{Moves, Payloads, Pings};
 use interaction::Hands;
 use menu::{Operator, Shop};
@@ -252,8 +254,8 @@ impl Bossbar {
 
 orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide, Builds, Stop, Send, Sounds,
-    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide, Builds, Stop, Send,
+    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send, Sounds,
+    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     Traveller, Pacifist, Sturdy
 );
 

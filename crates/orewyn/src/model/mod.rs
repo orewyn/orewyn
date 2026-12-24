@@ -12,6 +12,7 @@ mod client;
 mod client_info;
 mod combat;
 pub mod command;
+mod dialog;
 mod effect;
 mod entity;
 mod experience;
@@ -50,6 +51,10 @@ pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, Hurt};
+pub use dialog::{
+    DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
+    DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
+};
 pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,

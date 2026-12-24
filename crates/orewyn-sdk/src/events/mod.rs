@@ -28,6 +28,7 @@ mod containers;
 pub(crate) mod convert;
 mod damage;
 mod decisions;
+mod dialog;
 mod interaction;
 mod loot;
 mod player;
@@ -51,6 +52,7 @@ pub use containers::{
 pub use convert::{RawReaction, Reaction};
 pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
+pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
