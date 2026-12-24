@@ -160,7 +160,7 @@ fn splashes_give_what_vanilla_gives() {
             } else if lingering {
                 given.extend(
                     potion
-                        .lingering_effects()
+                        .scaled_effects()
                         .iter()
                         .filter(|e| e.effect == effect.effect)
                         .map(|e| (e.effect, e.amplifier, e.duration)),

@@ -126,9 +126,10 @@ impl Potion {
         self.water
     }
 
-    /// The effects as a cloud gives them: at least a tick long, after the duration scale.
+    /// The effects as a drinker or a cloud gets them: at least a tick long, after the
+    /// duration scale.
     #[must_use]
-    pub fn lingering_effects(&self) -> Vec<EffectInstance> {
+    pub fn scaled_effects(&self) -> Vec<EffectInstance> {
         let mut effects = self.effects.clone();
         for effect in &mut effects {
             if effect.duration != INFINITE && effect.duration != 0 {

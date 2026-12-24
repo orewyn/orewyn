@@ -138,6 +138,8 @@ const FOODS: &[Food] = &[
     Food::new("poisonous_potato", 2, 0.3).with(Give(0.6, &[(Poison, 0, 100)])),
     Food::new("porkchop", 3, 0.3),
     Food::new("potato", 1, 0.3),
+    // A drink: its effects are the `potion_contents` of the stack, not of the item.
+    Food::new("potion", 0, 0.0).always(),
     Food::new("pufferfish", 1, 0.1).with(Give(
         1.0,
         &[(Poison, 1, 1200), (Hunger, 2, 300), (Nausea, 0, 300)],
