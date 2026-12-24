@@ -92,6 +92,18 @@ pub const PLUGINS_DISABLED: Metric = metric(
     MetricKind::Gauge,
     "Plugins turned off while running, for example after repeated traps.",
 );
+/// Saves that failed.
+pub const SAVE_FAILURES: Metric = metric(
+    "orewyn_save_failures_total",
+    MetricKind::Counter,
+    "Saves of chunks, players, times and world borders that failed.",
+);
+/// Free space for the worlds.
+pub const DISK_USABLE: Metric = metric(
+    "orewyn_disk_usable_bytes",
+    MetricKind::Gauge,
+    "Usable space on the fullest disk of the worlds that are saved; absent when unknown.",
+);
 /// Time in plugin calls.
 pub const PLUGIN_TIME: Metric = per_plugin(
     "orewyn_plugin_time_seconds_total",
@@ -125,6 +137,8 @@ pub const ALL: &[Metric] = &[
     CHUNKS,
     ENTITIES,
     PLUGINS_DISABLED,
+    SAVE_FAILURES,
+    DISK_USABLE,
     PLUGIN_TIME,
     PLUGIN_CALLS,
     PACKETS_IN,

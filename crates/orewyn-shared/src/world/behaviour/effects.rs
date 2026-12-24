@@ -1,15 +1,54 @@
 //! What players hear and see of a change to a block: vanilla's `level_event`, `sound` and
 //! `block_event` ([worlds](../../../../docs/design/worlds.md#sounds-and-block-effects)).
 
-/// A sound of a block, in the `blocks` category.
+use crate::world::ticks::TickRandom;
+
+/// A sound.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sound {
     /// The ID in the `minecraft:sound_event` registry.
     pub id: u32,
     /// How loud; above 1 it also carries farther.
     pub volume: f32,
-    /// How high.
+    /// How high, before [`Self::vary`].
     pub pitch: f32,
+    /// How the pitch differs from one play to the next.
+    pub vary: Vary,
+}
+
+/// The random part of a pitch, rolled once for all who hear the sound.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Vary {
+    /// Always the same.
+    #[default]
+    No,
+    /// From 0 to this much higher, each as likely.
+    Up(f32),
+    /// At most this much higher or lower, most likely not at all.
+    Around(f32),
+}
+
+/// A number from 0 to 1, without 1.
+#[allow(clippy::cast_precision_loss, reason = "24 bits fit in a float exactly")]
+fn unit(random: &mut TickRandom) -> f32 {
+    (random.next_u64() >> 40) as f32 / (1_u32 << 24) as f32
+}
+
+impl Sound {
+    /// The sound with the pitch of one play.
+    #[must_use]
+    pub fn rolled(self, random: &mut TickRandom) -> Self {
+        let add = match self.vary {
+            Vary::No => 0.0,
+            Vary::Up(range) => unit(random) * range,
+            Vary::Around(range) => (unit(random) - unit(random)) * range,
+        };
+        Self {
+            pitch: self.pitch + add,
+            vary: Vary::No,
+            ..self
+        }
+    }
 }
 
 /// One effect at a block.
@@ -22,8 +61,11 @@ pub enum Effect {
         /// What the event takes, such as the state of the broken block.
         data: i32,
     },
-    /// A sound.
+    /// A sound of a block, in the `blocks` category.
     Sound(Sound),
+    /// A sound that the player who acts makes: from where they stand, in the `players`
+    /// category.
+    PlayerSound(Sound),
     /// A vanilla block event, such as a chest lid.
     Block {
         /// What happens.
@@ -46,6 +88,8 @@ impl Effect {
 
 /// Level event: a block breaks; the data is its state.
 pub const BREAK: i32 = 2001;
+/// Level event: bone meal is used; the data is the number of particles.
+pub const BONE_MEAL: i32 = 1505;
 /// Level event: lava turns to stone or washes a block away.
 pub const FIZZ: i32 = 1501;
 /// Level event: an eye of ender goes into an end portal frame.
@@ -58,7 +102,7 @@ pub const TRAVEL: i32 = 1032;
 /// What a container shows when its screen opens or closes.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Lid {
-    /// The sound, if it has one; its pitch is the lowest of a range of 0.1.
+    /// The sound, if it has one.
     pub sound: Option<Sound>,
     /// The block ID of a block event with the number of viewers, such as a chest's.
     pub event: Option<u32>,

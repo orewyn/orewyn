@@ -100,10 +100,12 @@ impl State {
         }
     }
 
-    /// Writes each border that moved and has a save.
-    pub(crate) fn save_borders(&mut self) {
+    /// Writes each border that moved and has a save, and returns what was not written; that
+    /// is tried again.
+    pub(crate) fn save_borders(&mut self) -> Vec<String> {
         let moved = std::mem::take(&mut self.borders.moved);
         let mut written = BTreeSet::new();
+        let mut failed = Vec::new();
         for (world, slot) in &self.commands.borders {
             if moved.contains(&slot.id)
                 && written.insert(&slot.id)
@@ -111,7 +113,11 @@ impl State {
                 && let Err(e) = slot.saved.write(border)
             {
                 tracing::warn!("the world border of `{world}` was not saved: {e}");
+                self.borders.moved.insert(slot.id.clone());
+                failed.push(format!("the world border of {world}"));
             }
         }
+        self.save_failed(failed.len() as u64);
+        failed
     }
 }

@@ -1,0 +1,118 @@
+//! A save that fails and a nearly full disk reach the operators, the metrics and the stop.
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn_shared::world::codec::WorldMeta;
+use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
+
+use crate::common::building::{plain, providers};
+use crate::common::lists::Lists;
+use crate::common::worlds::{join, seen};
+
+/// A storage that stores nothing, and refuses writes or runs out of space when told to.
+struct Broken {
+    refuses: AtomicBool,
+    space: AtomicU64,
+}
+
+impl WorldStorage for Broken {
+    fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {
+        Ok(WorldMeta {
+            seed: None,
+            spawn: None,
+        })
+    }
+
+    fn load(&self, _: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        Ok(vec![None; chunks.len()])
+    }
+
+    fn save(&self, _: &str, _: &[Chunk]) -> Result<(), String> {
+        if self.refuses.load(Ordering::Relaxed) {
+            Err("no space left on device".into())
+        } else {
+            Ok(())
+        }
+    }
+
+    fn usable_space(&self, _: &str) -> Option<u64> {
+        Some(self.space.load(Ordering::Relaxed))
+    }
+
+    fn close(&self, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+async fn start(lists: &Lists, refuses: bool, space: u64) -> Instance {
+    let text = format!(
+        "{}[worlds]\nview-distance = 2\nsave-interval = 5\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
+         storage = \"test:broken\"\npath = \"/tmp/orewyn-unused-{}\"\nspawn = [0.5, 63.0, 0.5]\n",
+        lists.toml(),
+        std::process::id()
+    );
+    let config = plain(&text);
+    let broken = Arc::new(Broken {
+        refuses: AtomicBool::new(refuses),
+        space: AtomicU64::new(space),
+    });
+    let providers = providers("stone").storage("test:broken", broken);
+    Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap()
+}
+
+/// Whether the client is warned within a few seconds.
+async fn warned(client: &mut TestClient) -> bool {
+    for _ in 0..20 {
+        if seen(client, 500).await.contains(&Seen::LowDiskSpace) {
+            return true;
+        }
+    }
+    false
+}
+
+const PLENTY: u64 = 1 << 40;
+
+#[tokio::test]
+async fn failing_saves_warn_operators_are_counted_and_are_reported_at_the_stop() {
+    let lists = Lists::new("save-fails");
+    let instance = start(&lists, true, PLENTY).await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+
+    assert!(warned(&mut ann).await, "the operator was not warned");
+    assert!(!seen(&mut bob, 500).await.contains(&Seen::LowDiskSpace));
+    let stats = instance.kernel_stats();
+    assert!(stats.saves().failures() > 0);
+    assert_eq!(stats.saves().usable_space(), Some(PLENTY));
+
+    instance.shutdown().await;
+    let unsaved = stats.saves().unsaved();
+    assert!(
+        unsaved
+            .iter()
+            .any(|u| u.ends_with("chunks of world orewyn:world")),
+        "{unsaved:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_nearly_full_disk_warns_operators_and_a_good_stop_reports_nothing() {
+    let lists = Lists::new("disk-full");
+    let instance = start(&lists, false, 1024).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+
+    assert!(warned(&mut ann).await, "the operator was not warned");
+
+    let stats = instance.kernel_stats();
+    instance.shutdown().await;
+    assert_eq!(stats.saves().failures(), 0);
+    assert_eq!(stats.saves().unsaved(), Vec::<String>::new());
+}
