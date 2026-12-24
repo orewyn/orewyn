@@ -14,6 +14,7 @@ use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 mod list;
+mod outline;
 
 /// What this client knows about the others.
 #[derive(Debug, Default)]
@@ -25,6 +26,7 @@ pub(crate) struct Others {
     mining: BTreeMap<u64, i32>,
     /// The NPCs that have a profile on the client.
     pub(super) npcs: BTreeSet<Uuid>,
+    glows: outline::Glows,
 }
 
 pub(crate) const fn game_type(mode: GameMode) -> GameType {
@@ -46,6 +48,7 @@ impl Others {
     pub(crate) fn respawned(&mut self) {
         self.shown.clear();
         self.mining.clear();
+        self.glows.respawned();
     }
 
     pub(crate) async fn apply(
@@ -146,6 +149,7 @@ impl Others {
             velocity: spawn.velocity,
             angles: [spawn.yaw, spawn.pitch, spawn.head_yaw],
         };
+        let values;
         let id = match spawn.look {
             EntityLook::Player(stance) => {
                 // A player that left again has no profile to show.
@@ -154,12 +158,14 @@ impl Others {
                 };
                 added.id = member.entity_id;
                 add_player(io, ctx, added, member.skin_parts, stance.metadata()).await?;
+                values = stance.metadata();
                 member.entity_id
             }
             EntityLook::Npc(look, stance) => {
                 self.list_npc(io, spawn.uuid, &look).await?;
                 let id = added.id;
                 add_player(io, ctx, added, look.skin_parts, stance.metadata()).await?;
+                values = stance.metadata();
                 id
             }
             EntityLook::Object {
@@ -173,16 +179,17 @@ impl Others {
                 if !metadata.is_empty() {
                     io.send(&data(ctx, id, &metadata)?).await?;
                 }
+                values = metadata;
                 id
             }
         };
         self.shown.insert(spawn.id, (id, spawn.uuid));
-        Ok(())
+        self.outline_spawned(io, ctx, spawn.id, &values).await
     }
 
     /// Every client that shows the entity gets the same frames, built once.
     async fn update(
-        &self,
+        &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         update: &Arc<EntityUpdate>,
@@ -195,13 +202,16 @@ impl Others {
             .frame(update, || update_frames(ctx, id, update))
             .map_err(EdgeError::Setup)?;
         io.queue_frame(&frames);
-        io.flush().await
+        io.flush().await?;
+        self.keep_outline(io, ctx, update.id, &update.metadata)
+            .await
     }
 
-    async fn despawn(&mut self, io: &mut Io<marker::Play>, id: u64) -> Result<(), EdgeError> {
-        let Some((id, uuid)) = self.shown.remove(&id) else {
+    async fn despawn(&mut self, io: &mut Io<marker::Play>, removed: u64) -> Result<(), EdgeError> {
+        let Some((id, uuid)) = self.shown.remove(&removed) else {
             return Ok(());
         };
+        self.glows.forget(removed);
         let entity_ids = PrefixedVec::new(vec![VarInt(id)])
             .map_err(|_| EdgeError::Setup("entity removal".into()))?;
         io.send(&RemoveEntities { entity_ids }).await?;

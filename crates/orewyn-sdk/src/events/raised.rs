@@ -25,12 +25,14 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
+use super::lightning::LightningStrike;
 use super::loot::LootLoad;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
 use super::recipe::RecipeLoad;
+use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
 
@@ -79,6 +81,8 @@ pub enum Raised {
     PlayerMenuClosed(PlayerMenuClosed),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/resource-pack`.
+    PlayerResourcePack(PlayerResourcePack),
     /// A chat message.
     PlayerChat(PlayerChat),
     /// A command.
@@ -143,6 +147,8 @@ pub enum Raised {
     BlockDecay(BlockDecay),
     /// `orewyn:block/piston`.
     BlockPiston(BlockPiston),
+    /// `orewyn:world/lightning-strike`.
+    LightningStrike(LightningStrike),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
     /// `orewyn:recipe/load`.

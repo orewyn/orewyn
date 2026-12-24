@@ -149,7 +149,7 @@ impl State {
     pub(super) fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
         self.shatter_pot(world, struck.block);
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling) {
-            self.channel_block(world, struck);
+            self.channel_block(world, struck, shot.owner);
         }
         if shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning) {
             self.light_campfire(world, struck.block);

@@ -50,6 +50,8 @@ mod kept;
 mod lifecycle;
 mod lightning;
 mod links;
+mod packs;
+pub use packs::PackChange;
 mod liveness;
 mod management;
 mod melee;
@@ -160,5 +162,5 @@ pub use worlds::{
     ExportRequest, FakeChange, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent,
     WorldLimits, WorldRow, Worlds, check_template_path,
 };
-pub use worlds::{HiddenChange, HiddenSubject, Hide, Sight};
+pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

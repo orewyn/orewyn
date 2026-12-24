@@ -351,6 +351,30 @@ The last argument of the player calls that hide, `unlist`, takes the tab entry t
 
 A rule lasts, also across reconnects, until the plugin shows the thing again or stops. It is not saved. A viewer does not see what any plugin hides. An unlisted player is also left out of that viewer's `/list`, its count, its command suggestions and its `waypoint list`; the console and RCON still name everyone. A player unlisted with `hide_player_from_all`, whatever single viewers are shown, is also left out of the server list ping, its sample and online count, and of Query, whose full answer is up to 5 seconds old. A plugin hides at most 4096 things. Chat, join and death messages and sounds at a place are not hidden.
 
+## Outlines
+
+A plugin gives a player, one of its NPCs or one of its entities a glowing outline that only the viewers it chooses see, in one of the 16 chat colours.
+
+```rust
+use orewyn::prelude::*;
+
+/// One seeker sees the hider in red, and everyone sees the quest NPC in gold.
+fn mark(ctx: &mut Ctx, seeker: PlayerHandle, hider: PlayerHandle, world: WorldHandle) -> Result<(), Error> {
+    ctx.outline_player(seeker, hider, "red")?;
+    ctx.outline_npc_for_all(world, 1, "gold")
+}
+```
+
+| What | Calls | Permission |
+|---|---|---|
+| A player | `outline_player`, `clear_player_outline`, `outline_player_for_all`, `clear_player_outline_for_all` | `host:display/write` |
+| An NPC | `outline_npc`, `clear_npc_outline`, `outline_npc_for_all`, `clear_npc_outline_for_all` | `host:npcs/write` |
+| An entity | `outline_entity`, `clear_entity_outline`, `outline_entity_for_all`, `clear_entity_outline_for_all` | `host:entities/write` |
+
+`..._for_all` also covers those who join later, and a call for one viewer makes an exception to it. A rule lasts until the plugin ends it or stops; among plugins the last call wins.
+
+The glowing effect, the stance and the team of the entity stay. The client takes the colour of an outline from the team, so the colour of the name changes with it; the prefix and suffix that a plugin's team gives stay. A client has one colour for each name, so an NPC with the name of a player shares it. A viewer gets no outline of what is hidden from it, and nobody is outlined for itself.
+
 ## Rays
 
 With the permission `host:rays/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).

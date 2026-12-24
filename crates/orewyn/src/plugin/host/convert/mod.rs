@@ -8,6 +8,7 @@ mod changes;
 mod client;
 mod events;
 mod item_events;
+mod pack;
 mod rest;
 
 use crate::plugin::host::bindings::host::types::handles;

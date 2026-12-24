@@ -6,6 +6,7 @@ use crate::protocol::generated::types::{BossEventOperation, ServerLink};
 use crate::protocol::{Either, IdOr};
 
 use crate::tools::testclient::markup::markup;
+use crate::tools::testclient::packs::PackShown;
 use crate::tools::testclient::seen::Seen;
 
 mod board;
@@ -50,6 +51,14 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         ),
         Clientbound::StoreCookie(c) => Seen::Cookie(c.key.to_string(), c.payload.to_vec()),
         Clientbound::ServerLinks(l) => Seen::ServerLinks(l.links.iter().map(link).collect()),
+        Clientbound::ResourcePackPush(p) => Seen::Pack(PackShown::Push {
+            id: p.id,
+            url: p.url.as_str().to_owned(),
+            hash: p.hash.as_str().to_owned(),
+            required: p.required,
+            prompt: p.prompt.as_ref().map(markup),
+        }),
+        Clientbound::ResourcePackPop(p) => Seen::Pack(PackShown::Pop(p.id)),
         Clientbound::Transfer(t) => Seen::Transfer(t.host.as_str().to_owned(), t.port.0),
         Clientbound::CustomPayload(p) => {
             Seen::Payload(p.channel.as_str().to_owned(), p.data.to_vec())

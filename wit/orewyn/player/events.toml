@@ -141,6 +141,9 @@ world = true
 [event."orewyn:player/dialog-answer"]
 world = true
 
+[event."orewyn:player/resource-pack"]
+world = true
+
 # Chat. `recipients` starts as every player, `format` as `<{name}> {message}`.
 [event."orewyn:player/chat"]
 world = true
@@ -408,7 +411,8 @@ kinds   = ["allow", "cancel"]
 timeout = "open"
 
 # A player is about to break a block. A cancel keeps every block of it. `drops` starts as the
-# loot of the blocks, each element as `<item> <count>`; `experience` is given to the player.
+# loot of the blocks, each element as `<item> <count>`, and `experience` as the points that
+# they give, which drop as orbs.
 [event."orewyn:player/break-block"]
 world = true
 

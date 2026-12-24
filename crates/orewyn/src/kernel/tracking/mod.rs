@@ -11,7 +11,9 @@ mod camera;
 mod deliver;
 mod hidden;
 mod loose_scene;
+mod outline;
 mod placed;
+mod rules;
 mod scene;
 mod source;
 mod tab_list;
@@ -45,6 +47,7 @@ pub(crate) struct Tracking {
     trackers: BTreeMap<String, Tracker>,
     pub(crate) tab: tab_list::TabList,
     hidden: hidden::Hidden,
+    outlines: outline::Outlines,
     /// The spatial grid of each region.
     grids: Grids,
     /// The stance that watchers were last told, by entity.
@@ -65,20 +68,29 @@ pub(crate) struct Tracking {
 }
 
 impl Tracking {
-    /// Forgets what a plugin that stops had changed: the tab list and what it hid.
+    /// Forgets what a plugin that stops had changed: the tab list, what it hid and
+    /// what it outlined.
     pub(crate) fn drop_plugin(&mut self, plugin: &str) {
         self.tab.drop_plugin(plugin);
-        self.hidden.drop_plugin(plugin);
+        self.hidden.rules.drop_plugin(plugin);
+        self.outlines.drop_plugin(plugin);
     }
 
-    /// Forgets the hidden NPCs and entities of a world that goes.
+    /// Forgets the hidden and outlined NPCs and entities of a world that goes.
     pub(crate) fn unload(&mut self, world: &str) {
-        self.hidden.unload(world);
+        self.hidden.rules.unload(world);
+        self.outlines.unload(world);
     }
 
     /// The entity ID that an NPC is shown with.
     pub(crate) fn npc_id(&self, uuid: Uuid) -> Option<EntityId> {
         self.npcs.get(&uuid).map(|(id, _)| *id)
+    }
+
+    /// The look of the NPC that is shown as `entity`.
+    fn npc_look(&self, entity: EntityId) -> Option<&NpcLook> {
+        let mut npcs = self.npcs.values();
+        npcs.find(|(id, _)| *id == entity).map(|(_, look)| &**look)
     }
 
     /// What clients know the minecart `number` of `world` as.
@@ -130,6 +142,8 @@ impl State {
         for (entity, commands) in outbox.into_commands() {
             self.send_command(entity, PlayerCommand::Others(commands));
         }
+        // After the spawns, which the outline of a new entity follows.
+        self.show_outlines(&players);
     }
 
     /// Files each entity in the grid of its region.

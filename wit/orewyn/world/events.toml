@@ -1,4 +1,4 @@
-# The world events have no field to decide: they use Raised, Reacting and Done.
+# All but the strike have no field to decide: they use Raised, Reacting and Done.
 
 # A proxy raises only the events that name it.
 roles = ["game"]
@@ -36,3 +36,14 @@ world = true
 
 [event."orewyn:world/chunk-generated"]
 world = true
+
+# A lightning bolt is about to come down. A cancel leaves no bolt, and no trap horse or
+# thunder of the same strike.
+[event."orewyn:world/lightning-strike"]
+world = true
+
+[event."orewyn:world/lightning-strike".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

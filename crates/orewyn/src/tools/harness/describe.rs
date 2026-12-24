@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 mod board;
 
 use crate::tools::testclient::Dropped;
+use crate::tools::testclient::PackShown;
 use crate::tools::testclient::{Seen, ShownItem};
 
 mod blocks;
@@ -127,6 +128,11 @@ fn effect(seen: &Seen) -> (&'static str, String) {
     }
 }
 
+fn pack(url: &str, required: bool) -> String {
+    let required = if required { " required" } else { "" };
+    format!("{url}{required}")
+}
+
 #[allow(clippy::too_many_lines, reason = "one arm a variant")]
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
@@ -194,6 +200,11 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             let links = links.iter().map(|(label, url)| format!("{label} {url}"));
             ("server-links", links.collect::<Vec<_>>().join(", "))
         }
+        // Without the pack's ID, which a scenario does not choose.
+        Seen::Pack(PackShown::Push { url, required, .. }) => {
+            ("resource-pack", pack(&url, required))
+        }
+        Seen::Pack(PackShown::Pop(_)) => ("resource-pack-removed", String::new()),
         // Only a proxy moves a player, and a scenario runs one instance.
         Seen::Reconfigure => ("reconfigure", String::new()),
         // `heard` leaves these out of the observations.

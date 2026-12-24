@@ -34,6 +34,7 @@
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Forms with text, inputs and buttons |
+//! | [`resource_packs`] | Resource packs offered in play |
 //! | [`items`] | Item stacks with names, lore, heads and model data |
 //! | [`inventory`] | What players carry and what containers hold |
 //! | [`menus`] | Chest screens with named items |
@@ -108,6 +109,7 @@ pub mod random;
 pub mod rays;
 pub mod recipe;
 pub mod registry;
+pub mod resource_packs;
 pub mod rt;
 pub mod schedule;
 mod scope;
@@ -182,13 +184,14 @@ pub mod prelude {
         AdvancementLoad, AdvancementReward, BlockBurn, BlockDecay, BlockDrop, BlockExplode,
         BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite, BlockPiston,
         BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue, DigStage,
-        EventEntity, GameModeCause, Hand, Kind, LootLoad, Modifier, PlayerAttack, PlayerBreakBlock,
-        PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick,
-        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-        PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
-        PlayerGameMode, PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock,
-        PlayerPong, PlayerPortal, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
+        EventEntity, GameModeCause, Hand, Kind, LightningCause, LightningStrike, LootLoad,
+        Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat, PlayerCommand,
+        PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose,
+        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
+        PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerGameMode,
+        PlayerHeldSlot, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
+        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
+        PlayerResourcePack, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
         PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
         PlayerToggleSprint, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction,
         RecipeLoad, SampleEntry, StatusPing, StatusView, Step, TeleportCause, Value, WakeReason,
@@ -205,6 +208,7 @@ pub mod prelude {
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
     pub use crate::registry::{BlockProperties, ItemProperties};
+    pub use crate::resource_packs::ResourcePack;
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};

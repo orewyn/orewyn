@@ -27,6 +27,8 @@ pub(crate) struct Changed {
     pub broken: Vec<(Pos, u32)>,
     /// Mobs that blocks let appear and that are not there yet.
     pub spawns: Vec<(&'static str, [f64; 3], f32)>,
+    /// Mobs that left a bucket and are not there yet.
+    pub releases: Vec<(&'static str, [f64; 3])>,
     /// Moving blocks that moved on, for the entities in their way.
     pub pushes: Vec<Push>,
     /// Explosions that are due.

@@ -23,6 +23,7 @@ mod destroy;
 mod dig;
 pub(crate) mod effects;
 mod entities;
+mod experience;
 mod flush;
 mod game_master;
 mod hang;

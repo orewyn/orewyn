@@ -261,6 +261,14 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 
 Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, concrete powder that touches water (also one that falls or is pushed by a piston into it), and the ice and snow that the weather leaves. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 
+### Lightning
+
+| Event | Type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`, `Trap`) | yes |
+
+It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
+
 ### Portal travel
 
 | Event | SDK type | Fields | Cancel |
@@ -312,10 +320,10 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 
 | Event | SDK type | Fields | Decisions |
 |---|---|---|---|
-| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
+| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops`, `experience` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
 | `orewyn:player/place-block` | `PlayerPlaceBlock` | `player`, `against`, `updates`, `item` | `cancel` |
 
-`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. Blocks drop no experience yet, so `set_experience` is all there is, and it goes straight to the player.
+`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. `experience` is what the block gives, as in vanilla: 0 for most blocks, in creative mode and with silk touch. `set_experience` changes it. The points drop as orbs at the block.
 
 Buckets, fire, carts and other uses of an item raise neither event; cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
 
@@ -412,6 +420,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
+| `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
 
 ```toml
 # orewyn.toml

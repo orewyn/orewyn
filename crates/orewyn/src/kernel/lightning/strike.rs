@@ -12,8 +12,8 @@ use orewyn_shared::world::weather::{
     effective_difficulty, is_lightning_tick, lightning_target, skeleton_trap,
 };
 
-use super::SALT;
 use super::bolt::block_at;
+use super::{Cause, SALT};
 use crate::kernel::entities::living_size;
 use crate::kernel::tick::State;
 
@@ -67,10 +67,7 @@ impl State {
         let difficulty = effective_difficulty(difficulty as u8, day);
         let trap = skeleton_trap(spawn_mobs, difficulty, on_rod, random);
         let [x, y, z] = pos.map(f64::from);
-        if trap {
-            self.set_trap(world, [x, y, z]);
-        }
-        self.summon_lightning(world, [x + 0.5, y, z + 0.5], trap);
+        self.lightning_strikes(world, [x + 0.5, y, z + 0.5], Cause::Weather { trap });
     }
 
     /// Where the players and mobs that see the sky by the column stand.

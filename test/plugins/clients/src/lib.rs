@@ -19,9 +19,11 @@ mod fakes;
 mod hide;
 mod interaction;
 mod items;
+mod lightning;
 mod links;
 mod menu;
 mod npc;
+mod packs;
 mod portals;
 mod rest;
 mod sounds;
@@ -42,9 +44,11 @@ use fakes::Fakes;
 use hide::Hiding;
 use interaction::Hands;
 use items::{KeepItems, SeeItems, UnwornItems};
+use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
+use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
 use sounds::Sounds;
@@ -272,64 +276,13 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker,
-    Setback,
-    Creative,
-    Info,
-    Settings,
-    Display,
-    Bossbar,
-    Board,
-    Scores,
-    Particles,
-    TeamMove,
-    Blocks,
-    Moves,
-    Payloads,
-    Pings,
-    Operator,
-    Shop,
-    Form,
-    Hands,
-    Chat,
-    Commands,
-    Guide,
-    Builds,
-    Stop,
-    Send,
-    NoRest,
-    KeepInBed,
-    Sounds,
-    Payloads,
-    Pings,
-    Operator,
-    Shop,
-    Form,
-    Hands,
-    Chat,
-    Commands,
-    Guide,
-    Builds,
-    Stop,
-    Send,
-    NoRest,
-    KeepInBed,
-    Traveller,
-    Pacifist,
-    Sturdy,
-    Links,
-    TabList,
-    KeepItems,
-    SeeItems,
-    UnwornItems,
-    Fakes,
-    SeeChanges,
-    StopChanges,
-    Environment,
-    KeepBlocks,
-    SeeBlocks,
-    ChangeDrops,
-    NoDrops
+    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Scores, Particles, TeamMove,
+    Blocks, Moves,
+    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, LightningStop, Send,
+    NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
+    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
+    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
+    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Packs
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.
