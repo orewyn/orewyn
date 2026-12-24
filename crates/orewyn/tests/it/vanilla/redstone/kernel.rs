@@ -7,7 +7,9 @@ use std::path::Path;
 
 use orewyn::kernel::projectiles::Flight;
 use orewyn::kernel::sim::Sim;
-use orewyn::model::item::{ContainerData, ItemStack};
+use orewyn::model::item::{ContainerData, ContainerFormat, ItemStack};
+use orewyn::storage::anvil::VanillaContainers;
+use orewyn_shared::world::behaviour::ItemEdit;
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 use serde_json::Value;
 
@@ -137,7 +139,8 @@ impl Rig for Kernel<'_> {
     }
 }
 
-/// The stacks that a case states, each as slot, item and count.
+/// The stacks that a case states, each as slot, item, count and maybe `water` for a bottle
+/// of water.
 pub fn contents(vanilla: &Vanilla, items: &Value) -> ContainerData {
     let items = items.as_array().unwrap().iter();
     ContainerData {
@@ -146,7 +149,12 @@ pub fn contents(vanilla: &Vanilla, items: &Value) -> ContainerData {
                 let slot = u8::try_from(item[0].as_u64().unwrap()).unwrap();
                 let count = u8::try_from(item[2].as_u64().unwrap()).unwrap();
                 let kind = vanilla.items.get(item[1].as_str().unwrap()).unwrap();
-                (slot, ItemStack::new(kind, count).unwrap())
+                let mut stack = ItemStack::new(kind, count).unwrap();
+                if item[3] == "water" {
+                    let water = VanillaContainers.edited(&[], &ItemEdit::WaterBottle);
+                    stack.components = water.into();
+                }
+                (slot, stack)
             })
             .collect(),
         ..ContainerData::default()

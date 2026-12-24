@@ -14,7 +14,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use common::rcon::{COMMAND, Rcon};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::TestClient;
 use tokio::io::{AsyncBufReadExt as _, BufReader};
 
 const RCON: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"hunter2-planted\"\n";

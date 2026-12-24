@@ -1,0 +1,139 @@
+//! Weather: a player sees rain and thunder come and go, snow and ice form where it is cold,
+//! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::building::{joined, start, state, state_of, world};
+use common::logs;
+use common::worlds::seen;
+use orewyn::config::Config;
+use orewyn::instance::Instance;
+use orewyn::storage::anvil::WorldFolder;
+use orewyn::tools::testclient::TestClient;
+use std::time::{Duration, Instant};
+
+/// Runs a console line and lets the client hear what follows.
+async fn run(instance: &Instance, client: &mut TestClient, line: &str, ms: u64) {
+    instance.command(line);
+    seen(client, ms).await;
+}
+
+#[tokio::test]
+async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let extra = world("creative", 0.5, Some(dir.path()));
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    seen(&mut ann, 400).await;
+    assert!(!ann.sky().raining);
+
+    let from = logs::lines().len();
+    // The levels take five seconds to rise.
+    run(&instance, &mut ann, "weather thunder 1000s", 6000).await;
+    assert!(logs::has_line_since(
+        from,
+        &["Set the weather to rain & thunder"]
+    ));
+    let sky = ann.sky();
+    assert!(
+        sky.raining && sky.rain > 0.9 && sky.thunder > 0.9,
+        "{sky:?}"
+    );
+
+    // One who joins in a storm sees it at once.
+    let mut bob = joined(&instance, "Bob").await;
+    seen(&mut bob, 400).await;
+    assert!(bob.sky().raining && bob.sky().rain > 0.9);
+
+    drop((ann, bob));
+    instance.shutdown().await;
+    let saved = WorldFolder::new(dir.path())
+        .read_weather()
+        .unwrap()
+        .unwrap();
+    assert!(saved.raining && saved.thundering && saved.rain_time > 0);
+
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    seen(&mut ann, 400).await;
+    assert!(ann.sky().raining, "{:?}", ann.sky());
+    run(&instance, &mut ann, "weather clear", 6000).await;
+    let sky = ann.sky();
+    assert!(!sky.raining && sky.rain < 0.1, "{sky:?}");
+    instance.shutdown().await;
+}
+
+/// A flat world of one biome whose first free blocks are at y = -60.
+async fn flat(biome: &str) -> Instance {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
+         [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
+         generator = \"vanilla:overworld\"\nlighting = \"vanilla:lighting\"\nspawn = [0.5, -60.0, 0.5]\n\
+         preset = \"flat\"\nbiome = \"{biome}\"\n[worlds.\"orewyn:world\".flat]\n\
+         layers = [\"minecraft:bedrock\", \"3*minecraft:stone\"]\nstructure-sets = []\n"
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    Instance::start(&config).await.expect("instance starts")
+}
+
+/// Waits until the client sees one of the states at each position.
+async fn shows(client: &mut TestClient, want: &[([i32; 3], &[Option<u32>])]) {
+    let deadline = Instant::now() + Duration::from_secs(90);
+    while want
+        .iter()
+        .any(|&([x, y, z], states)| !states.contains(&client.block_at(x, y, z)))
+    {
+        let got: Vec<_> = want
+            .iter()
+            .map(|&([x, y, z], _)| client.block_at(x, y, z))
+            .collect();
+        assert!(Instant::now() < deadline, "{got:?}, not {want:?}");
+        seen(client, 200).await;
+    }
+}
+
+#[tokio::test]
+async fn cold_water_freezes_and_snow_falls_while_it_snows() {
+    let instance = flat("minecraft:snowy_plains").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("gamerule random_tick_speed 1000");
+    instance.command("setblock 2 -61 2 water");
+    // It freezes without any snowfall, and no snow lies yet.
+    shows(&mut ann, &[([2, -61, 2], &[state("ice")])]).await;
+    assert_eq!(ann.block_at(4, -60, 4), state("air"));
+
+    instance.command("weather rain 1000s");
+    shows(&mut ann, &[([4, -60, 4], &[state("snow")])]).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn rain_fills_cauldrons_and_wets_farmland() {
+    let instance = flat("minecraft:plains").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("gamerule random_tick_speed 1000");
+    // Many cauldrons, so that one of them is soon picked.
+    instance.command("fill 0 -60 0 15 -60 7 cauldron");
+    instance.command("weather rain 1000s");
+    // Dry farmland turns to dirt at once, so the rain has to be falling first.
+    seen(&mut ann, 3000).await;
+    instance.command("setblock 4 -61 12 farmland");
+    shows(
+        &mut ann,
+        &[([4, -61, 12], &[state_of("farmland[moisture=7]")])],
+    )
+    .await;
+    let filled = [1, 2, 3].map(|l| state_of(&format!("water_cauldron[level={l}]")));
+    let deadline = Instant::now() + Duration::from_secs(90);
+    while !(0..16).any(|x| (0..8).any(|z| filled.contains(&ann.block_at(x, -60, z)))) {
+        assert!(Instant::now() < deadline, "no cauldron filled");
+        seen(&mut ann, 200).await;
+    }
+    // Rain is not snow, and warm ground stays bare.
+    assert_eq!(ann.block_at(6, -60, 12), state("air"));
+    instance.shutdown().await;
+}

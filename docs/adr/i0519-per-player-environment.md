@@ -12,7 +12,7 @@ A plugin shows one player a time of day, a weather or a world border of their ow
 - The edge holds the overrides of each client, next to the last time and border of the world. It puts the override in place of what the kernel sends, and a reset sends the world's again without asking the kernel.
 - An override lasts until the plugin resets it or the player leaves the instance, also in other worlds; after a change of world the edge sends it again. Among plugins the last call wins.
 - A time either stands still or moves with the world's clock, ahead of it by the difference modulo the eight days of the moon's cycle.
-- The world has no weather yet, so a reset of the weather shows clear. `ponytail:` upgrade path: #256 sends the world's weather through the same place as the time.
+- The world's weather ([ADR i0256](i0256-the-kernel-ticks-the-weather.md)) goes through the same place, so an override holds while the world's changes and a reset shows what the world has by then.
 
 ## Consequences
 

@@ -117,3 +117,17 @@ fn a_block_that_suffocates_keeps_the_border_from_hurting() {
     };
     assert_eq!(Exposure::default().tick(&buried, 1), [("in_wall", 1.0)]);
 }
+
+#[test]
+fn rain_puts_a_burning_player_out() {
+    let mut exposure = Exposure {
+        fire: 100,
+        ..Exposure::default()
+    };
+    let rain = Surroundings {
+        rain: true,
+        ..Surroundings::default()
+    };
+    exposure.tick(&rain, 0);
+    assert!(!exposure.burning());
+}

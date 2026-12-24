@@ -57,29 +57,29 @@ impl State {
 }
 
 impl Inventory {
-    /// The stack in a slot of the body, to change it.
-    pub(crate) fn shown_mut(&mut self, slot: EquipmentSlot) -> Option<&mut ItemStack> {
-        let at = match slot {
+    /// Where the player's window keeps a slot of the body.
+    pub(crate) fn index_of(&self, slot: EquipmentSlot) -> usize {
+        match slot {
             EquipmentSlot::MainHand => HOTBAR + usize::from(self.selected),
             EquipmentSlot::OffHand => OFF_HAND,
             EquipmentSlot::Head => WORN.start,
             EquipmentSlot::Chest => WORN.start + 1,
             EquipmentSlot::Legs => WORN.start + 2,
             EquipmentSlot::Feet => WORN.start + 3,
-        };
+        }
+    }
+
+    /// The stack in a slot of the body, to change it.
+    pub(crate) fn shown_mut(&mut self, slot: EquipmentSlot) -> Option<&mut ItemStack> {
+        let at = self.index_of(slot);
         self.own.get_mut(at)?.as_mut()
     }
 
     /// What others see in a slot of the body.
     pub(crate) fn shown(&self, slot: EquipmentSlot) -> Option<&ItemStack> {
-        let at = match slot {
-            EquipmentSlot::MainHand => return self.held(),
-            EquipmentSlot::OffHand => OFF_HAND,
-            EquipmentSlot::Head => WORN.start,
-            EquipmentSlot::Chest => WORN.start + 1,
-            EquipmentSlot::Legs => WORN.start + 2,
-            EquipmentSlot::Feet => WORN.start + 3,
-        };
-        self.own.get(at)?.as_ref()
+        if slot == EquipmentSlot::MainHand {
+            return self.held();
+        }
+        self.own.get(self.index_of(slot))?.as_ref()
     }
 }

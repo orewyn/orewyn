@@ -174,7 +174,7 @@ fn warn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 
 - Only that player's client changes. The world's time, weather and border stay, and the server holds nobody to a player's border; the client itself does not walk through it.
 - Each lasts until the plugin resets it or the player leaves the instance, also in another world and after the plugin stops. Among plugins the last call wins.
-- The world has no weather yet, so its own weather is clear.
+- The override is what the player sees, not what happens: rain that a player alone sees wets and freezes nothing.
 
 ## Fake blocks
 
@@ -261,7 +261,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide and thrown tridents. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;

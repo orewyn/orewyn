@@ -37,12 +37,53 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
         }
         "minecraft:honeycomb" => transform::dispense(w, dispensed.facing.from(dispensed.from)),
         "minecraft:glowstone" => charge(w, dispensed.facing.from(dispensed.from)),
-        item @ ("minecraft:shears" | "minecraft:glass_bottle") => {
+        item @ "minecraft:shears" => {
             let front = dispensed.facing.from(dispensed.from);
             families::beehive::harvest(w, front, Some(item))
         }
+        item @ "minecraft:glass_bottle" => bottle(w, dispensed.facing.from(dispensed.from), item),
+        "minecraft:potion" => mud(w, dispensed.facing.from(dispensed.from)),
         item if item.ends_with("shulker_box") => shulker(w, dispensed),
         item => fluid::dispense(w, item, dispensed.facing.from(dispensed.from)),
+    }
+}
+
+/// A bottle takes the honey of a full hive, else water, which stays.
+fn bottle(w: &World<'_>, front: Pos, item: &str) -> Used {
+    match families::beehive::harvest(w, front, Some(item)) {
+        Used::NotMine => fluid::bottle(w, front),
+        used => used,
+    }
+}
+
+/// A bottle of water turns dirt into mud: the blocks of `#minecraft:convertible_to_mud`.
+///
+/// `ponytail:` no splash particles. Upgrade path: a particle effect for providers.
+fn mud(w: &World<'_>, front: Pos) -> Used {
+    let name = w.name(w.get(front));
+    let dirt = [
+        "minecraft:dirt",
+        "minecraft:coarse_dirt",
+        "minecraft:rooted_dirt",
+    ];
+    let mud = w.data.states.default_state("minecraft:mud");
+    let (true, Some(mud)) = (dirt.contains(&name), mud) else {
+        return Used::Refused;
+    };
+    let sound = w
+        .data
+        .sounds
+        .named("item.bottle.empty", 1.0, (1.0, Vary::No));
+    Used::Done {
+        reaction: Reaction {
+            blocks: vec![(front, mud)],
+            effects: sound
+                .into_iter()
+                .map(|s| (front, Effect::Sound(s)))
+                .collect(),
+            ..Reaction::default()
+        },
+        held: Held::Becomes("minecraft:glass_bottle".to_owned()),
     }
 }
 

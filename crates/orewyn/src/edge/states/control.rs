@@ -112,9 +112,7 @@ impl Control {
         self.dialog.forget();
         world::respawn(io, ctx, to, &mut self.teleports).await?;
         self.screens.resend_own(io).await?;
-        if new_level {
-            self.environment.resend(io).await?;
-        }
+        self.environment.respawned(io, new_level).await?;
         // The respawn packet makes the client a spectator again.
         if self.mode != GameMode::Spectator {
             self.game_mode(io, player, self.mode, self.abilities)
@@ -180,6 +178,7 @@ impl Control {
             PlayerCommand::Message(t) => world::message(io, &t).await,
             c @ (PlayerCommand::Time { .. }
             | PlayerCommand::Border(_)
+            | PlayerCommand::Weather(_)
             | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,

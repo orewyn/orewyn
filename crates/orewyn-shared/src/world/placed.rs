@@ -3,6 +3,64 @@
 
 use crate::world::prelude::{Box, String, Vec};
 
+/// Vanilla's distance from the middle of a block to the middle of what hangs in it.
+const DEPTH: f64 = 0.468_75;
+
+/// The step out of each face, 0 (down) to 5 (east).
+const NORMALS: [[i32; 3]; 6] = [
+    [0, -1, 0],
+    [0, 1, 0],
+    [0, 0, -1],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [1, 0, 0],
+];
+
+/// The step out of `face`; none for a number that is no face.
+#[must_use]
+pub fn normal(face: u8) -> [i32; 3] {
+    *NORMALS.get(usize::from(face)).unwrap_or(&[0; 3])
+}
+
+/// The face counterclockwise of a side, which a painting grows towards. Up and down have
+/// none, and only item frames of one block face them.
+#[must_use]
+pub const fn widening(face: u8) -> u8 {
+    match face {
+        2 => 4,
+        3 => 5,
+        4 => 3,
+        _ => 2,
+    }
+}
+
+/// The middle of a hanging entity of this size in `block`, which is where it is saved.
+#[must_use]
+pub fn hanging_middle(block: [i32; 3], face: u8, [width, height]: [u8; 2]) -> [f64; 3] {
+    let even = |size: u8| if size.is_multiple_of(2) { 0.5 } else { 0.0 };
+    let out = normal(face).map(f64::from);
+    let side = normal(widening(face)).map(f64::from);
+    let mut at = block.map(|v| f64::from(v) + 0.5);
+    for ((a, n), s) in at.iter_mut().zip(out).zip(side) {
+        *a += s * even(width) - n * DEPTH;
+    }
+    at[1] += even(height);
+    at
+}
+
+/// `[yaw, pitch]` of an entity that faces this way.
+#[must_use]
+pub const fn hanging_rotation(face: u8) -> [f32; 2] {
+    match face {
+        0 => [0.0, 90.0],
+        1 => [0.0, -90.0],
+        2 => [180.0, 0.0],
+        4 => [90.0, 0.0],
+        5 => [270.0, 0.0],
+        _ => [0.0, 0.0],
+    }
+}
+
 /// An entity that players place and that never moves by itself.
 #[derive(Debug, Clone)]
 pub struct SavedPlaced {

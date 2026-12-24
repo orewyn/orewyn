@@ -2,19 +2,16 @@
 //! kernel tells them, unless a plugin set others for this player
 //! ([ADR i0519](../../../../docs/adr/i0519-per-player-environment.md)).
 
-use crate::model::{EnvironmentChange, PlayerBorder, PlayerCommand, PlayerTime, Weather};
-use crate::protocol::generated::play::clientbound::GameEvent;
+use crate::model::{
+    EnvironmentChange, PlayerBorder, PlayerCommand, PlayerTime, Weather, WeatherShown,
+};
 use crate::protocol::marker;
 use orewyn_shared::world::border::Border;
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::{border, time};
+use crate::edge::states::{border, time, weather};
 
-const START_RAINING: u8 = 1;
-const STOP_RAINING: u8 = 2;
-const RAIN_LEVEL: u8 = 7;
-const THUNDER_LEVEL: u8 = 8;
 /// The ticks after which the day and the moon's phase repeat.
 const MOON_CYCLE: u64 = 8 * 24_000;
 
@@ -27,12 +24,14 @@ pub(crate) struct Environment {
     time: Option<PlayerTime>,
     /// How far a moving time is ahead of the world's, once that is known.
     ahead: Option<u64>,
+    /// Whether the world rains, and how hard it rains and thunders.
+    world_weather: (bool, f32, f32),
     weather: Option<Weather>,
     border: Option<PlayerBorder>,
 }
 
 impl Environment {
-    /// Runs a time, border or environment command; another command does nothing.
+    /// Runs a time, weather, border or environment command; another command does nothing.
     pub(crate) async fn run(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -50,15 +49,36 @@ impl Environment {
                 }
                 self.send_border(io).await
             }
+            PlayerCommand::Weather(shown) => {
+                let (raining, rain, thunder) = &mut self.world_weather;
+                match shown {
+                    WeatherShown::Raining(on) => *raining = on,
+                    WeatherShown::Rain(level) => *rain = level,
+                    WeatherShown::Thunder(level) => *thunder = level,
+                }
+                if self.weather.is_some() {
+                    return Ok(());
+                }
+                weather::send(io, shown).await
+            }
             PlayerCommand::Environment(change) => self.change(io, change).await,
             _ => Ok(()),
         }
     }
 
-    /// Sends what the client lost with its old level, after a respawn in a new one.
-    pub(crate) async fn resend(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
-        if let Some(weather) = self.weather {
-            send_weather(io, weather).await?;
+    /// After a respawn. In a new level the client lost the weather and border of
+    /// the old one, and the kernel tells the new world's weather after this.
+    pub(crate) async fn respawned(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        new_level: bool,
+    ) -> Result<(), EdgeError> {
+        if !new_level {
+            return Ok(());
+        }
+        self.world_weather = Default::default();
+        if let Some(own) = self.weather {
+            send_weather(io, shown(own)).await?;
         }
         if self.border.is_some() {
             self.send_border(io).await?;
@@ -76,11 +96,9 @@ impl Environment {
                 (self.time, self.ahead) = (time, None);
                 self.send_time(io).await
             }
-            EnvironmentChange::Weather(weather) => {
-                self.weather = weather;
-                // ponytail: the world has no weather yet, so its own is clear. Upgrade
-                // path: #256 sends the world's weather through here, as the time is.
-                send_weather(io, weather.unwrap_or(Weather::Clear)).await
+            EnvironmentChange::Weather(own) => {
+                self.weather = own;
+                send_weather(io, own.map_or(self.world_weather, shown)).await
             }
             EnvironmentChange::Border(border) => {
                 self.border = border;
@@ -122,15 +140,26 @@ impl Environment {
     }
 }
 
-async fn send_weather(io: &mut Io<marker::Play>, weather: Weather) -> Result<(), EdgeError> {
-    let (event, rain, thunder) = match weather {
-        Weather::Clear => (STOP_RAINING, 0.0, 0.0),
-        Weather::Rain => (START_RAINING, 1.0, 0.0),
-        Weather::Thunder => (START_RAINING, 1.0, 1.0),
-    };
+/// Whether it rains, and how hard it rains and thunders.
+const fn shown(weather: Weather) -> (bool, f32, f32) {
+    match weather {
+        Weather::Clear => (false, 0.0, 0.0),
+        Weather::Rain => (true, 1.0, 0.0),
+        Weather::Thunder => (true, 1.0, 1.0),
+    }
+}
+
+async fn send_weather(
+    io: &mut Io<marker::Play>,
+    (raining, rain, thunder): (bool, f32, f32),
+) -> Result<(), EdgeError> {
     // The levels come last: they are what the client draws, and the event resets them.
-    for (event, param) in [(event, 0.0), (RAIN_LEVEL, rain), (THUNDER_LEVEL, thunder)] {
-        io.send(&GameEvent { event, param }).await?;
+    for shown in [
+        WeatherShown::Raining(raining),
+        WeatherShown::Rain(rain),
+        WeatherShown::Thunder(thunder),
+    ] {
+        weather::send(io, shown).await?;
     }
     Ok(())
 }

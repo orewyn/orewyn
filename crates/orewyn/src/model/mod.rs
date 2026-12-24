@@ -43,6 +43,7 @@ mod movement;
 mod npc;
 pub mod particles;
 mod player_data;
+pub(crate) use player_data::full_health;
 mod png;
 pub mod pregen;
 mod profile;
@@ -66,7 +67,9 @@ pub mod time;
 mod tracking;
 mod travel;
 mod waypoint;
+mod weather;
 mod world;
+mod world_info;
 mod world_set;
 
 pub use action::{Acted, ClientAction, CreativeItem};
@@ -135,5 +138,7 @@ pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
-pub use world::{PlayerCommand, WorldInfo};
+pub use weather::WeatherShown;
+pub use world::PlayerCommand;
+pub use world_info::WorldInfo;
 pub use world_set::WorldSet;

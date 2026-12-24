@@ -15,6 +15,7 @@ use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpStream;
 
 use crate::tools::testclient::capture::Captured;
+use crate::tools::testclient::commands::Sky;
 use crate::tools::testclient::error::ClientError;
 
 /// How long the client waits for each packet.
@@ -58,6 +59,8 @@ pub struct TestClient {
     pub recipe_book: bool,
     /// The last world border.
     pub(crate) border: Option<InitializeBorder>,
+    /// The weather as the instance told it.
+    pub(crate) sky: Sky,
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -106,6 +109,7 @@ impl TestClient {
             tree: Vec::new(),
             time: None,
             border: None,
+            sky: Sky::default(),
             recipe_book: true,
             query_answer: None,
             cookies: std::collections::BTreeMap::new(),

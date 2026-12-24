@@ -17,6 +17,9 @@ use crate::kernel::tick::State;
 /// The most random ticks in a section, as for the config key.
 const MAX_RANDOM_TICKS: i32 = 4096;
 
+/// Keeps the draws of the weather ticks apart from those of the random ticks.
+const WEATHER_SALT: i64 = 0x1CE;
+
 /// Which queue a scheduled tick waits in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Queue {
@@ -112,6 +115,7 @@ impl Reactor<'_> {
         self.scheduled(Queue::Blocks, active);
         self.scheduled(Queue::Fluids, active);
         self.random(random, random_tick_speed);
+        self.weather(random, random_tick_speed);
         self.editor.run_block_events(active);
         self.editor.step_falls(active);
         self.editor.step_carts(active);
@@ -191,6 +195,29 @@ impl Reactor<'_> {
             drop(chunk);
             for at in picked {
                 self.random_tick(at, &mut source);
+            }
+        }
+    }
+
+    /// Ice, snow and filling cauldrons in some columns of the chunks.
+    fn weather(&mut self, ticking: &BTreeSet<ChunkPos>, per_section: u32) {
+        let (seed, now) = (self.editor.chunks.seed(), self.editor.chunks.now());
+        for &chunk in ticking {
+            // Other draws than the random ticks of the same chunk.
+            let mut source = random::source(seed ^ WEATHER_SALT, chunk, now);
+            for (x, z) in random::columns(chunk, per_section, &mut source) {
+                let chunks = &*self.editor.chunks;
+                let Some(top) = chunks.motion_surface(x, z) else {
+                    continue;
+                };
+                let top = [x, top, z];
+                let reactions: Vec<_> = chunks
+                    .weather_behaviours()
+                    .map(|b| b.weather_tick(chunks, top, &mut source))
+                    .collect();
+                for reaction in reactions {
+                    self.react(reaction);
+                }
             }
         }
     }

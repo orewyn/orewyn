@@ -7,7 +7,8 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only};
+use common::clients::{SCOPES, only, only_in};
+use common::packages::packages_of;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -100,6 +101,33 @@ async fn what_a_player_sees_stays_in_another_world() {
     assert_eq!(again.count(), THUNDER.len(), "sent again: {seen:?}");
     assert_eq!(day(&ann), 18_000);
     assert_eq!(border(&ann), (8.0, -8.0, 40.0, 10));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it() {
+    // Only a world with a generator has a sky for weather.
+    let packages = packages_of(&["orewyn_test_clients", "orewyn_test_flat"]);
+    let config = TWO_WORLDS.replace(
+        "[worlds.\"orewyn:lobby\"]\n",
+        "[worlds.\"orewyn:lobby\"]\ngenerator = \"test:flat\"\n",
+    );
+    let instance = plugins::start(&only_in(packages, "test:environment", ""), &config).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    weather(&mut ann, 300).await;
+    ann.say("night").await.unwrap();
+    assert_eq!(weather(&mut ann, 500).await, THUNDER);
+
+    instance.command("weather rain 1000s");
+    assert_eq!(weather(&mut ann, 1500).await, [], "held back");
+    ann.say("reset").await.unwrap();
+    let got = weather(&mut ann, 1000).await;
+    // The world's rain fades in, so it is on and not yet at full strength.
+    assert_eq!(got.first(), Some(&(1, 0.0)), "{got:?}");
+    assert!(
+        got.iter().any(|(e, level)| *e == 7 && *level > 0.0),
+        "{got:?}"
+    );
     instance.shutdown().await;
 }
 

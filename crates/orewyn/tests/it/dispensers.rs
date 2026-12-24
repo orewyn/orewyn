@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use crate::common;
 
-use common::building::{joined, start, world};
+use common::building::{assert_blocks, joined, start, state_of, world};
 use common::worlds::{entity_kind, seen};
 use orewyn::tools::testclient::{Other, Seen};
 
@@ -107,5 +107,45 @@ async fn a_spawn_egg_puts_its_mob_on_a_block_in_front_and_keeps_a_monster_from_p
         .collect();
     // The pig stands on the stone, and no zombie appears.
     assert_eq!(spawned, [(entity_kind("pig"), 64.0)], "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_second_player_sees_mud_powder_snow_and_an_emptied_hive() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let _ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    let water =
+        ",components:{\"minecraft:potion_contents\":{potion:\"minecraft:water\"}}".to_owned();
+    let cases = [
+        ("potion", water, "dirt", "mud"),
+        ("powder_snow_bucket", String::new(), "air", "powder_snow"),
+        (
+            "shears",
+            String::new(),
+            "beehive[honey_level=5]",
+            "beehive[facing=north,honey_level=0]",
+        ),
+    ];
+    let front = |i: usize| [2 + 2 * i32::try_from(i).unwrap(), 63, 0];
+    for (i, (item, components, before, _)) in cases.iter().enumerate() {
+        let [x, ..] = front(i);
+        instance.command(&format!("setblock {x} 63 0 {before}"));
+        instance.command(&format!(
+            "setblock {x} 63 1 dispenser[facing=north]{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1{components}}}]}}"
+        ));
+    }
+    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    for i in 0..cases.len() {
+        let [x, ..] = front(i);
+        instance.command(&format!("setblock {x} 63 2 redstone_block"));
+    }
+    seen(&mut bob, 1_000).await;
+    let wanted: Vec<_> = cases
+        .iter()
+        .enumerate()
+        .map(|(i, case)| (front(i), state_of(case.3)))
+        .collect();
+    assert_blocks(&bob, &wanted);
     instance.shutdown().await;
 }

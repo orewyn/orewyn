@@ -1,17 +1,8 @@
-//! Worlds and what the kernel tells the edge about a player.
+//! What the kernel tells the edge about a player.
 
-use crate::model::ChunkChange;
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
-
-/// A world as the edge needs it: the dimension name and the spawn point.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct WorldInfo {
-    /// The world ID, `namespace:name`. It is the dimension name that the client sees.
-    pub id: String,
-    /// Where a player appears.
-    pub spawn: (f64, f64, f64),
-}
+use crate::model::{ChunkChange, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -37,6 +28,8 @@ pub enum PlayerCommand {
         /// Ticks of day time for each tick, 0 when the clock is paused.
         rate: f32,
     },
+    /// A change of rain or thunder.
+    Weather(crate::model::WeatherShown),
     /// Stores a cookie on the client, or sends it to another instance.
     Travel(crate::model::Travel),
     /// Sends a ping; the client answers with a pong of the same ID.

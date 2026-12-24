@@ -105,8 +105,10 @@ impl State {
                     self.tell_line(*player, key, args, true);
                 }
             }
-            // Weather is not wired into worlds yet, so it never rains here.
-            if let Some(skip) = count.night_skip(&rules, false) {
+            if let Some(skip) = count.night_skip(&rules, self.raining(&world)) {
+                if skip.clear_weather {
+                    self.weather_of(&world).reset();
+                }
                 self.skip_night(&world, skip.wake_time);
             }
         }
