@@ -1,8 +1,11 @@
 //! Which type the cycle tries at a place.
 
-use super::category::Category;
+use std::borrow::Cow;
+
+use super::Category;
 use super::cycle::Run;
 use super::data::Entry;
+use super::plugin;
 use crate::vanilla::worldgen::random::RandomSource;
 
 impl<'a> Run<'a> {
@@ -32,9 +35,18 @@ impl<'a> Run<'a> {
             .copied()
     }
 
-    pub(super) fn list(&self, category: Category, pos: [i32; 3]) -> Option<&'a [Entry]> {
-        let biome = self.view.biome(pos)?;
-        let biome = self.spawning.data.biomes.get(biome as usize)?;
-        biome.lists.get(category.name()).map(Vec::as_slice)
+    /// The list of the biome at `pos`, with the entries of the plugins' rules.
+    pub(super) fn list(&self, category: Category, pos: [i32; 3]) -> Option<Cow<'a, [Entry]>> {
+        let id = self.view.biome(pos)?;
+        let data = &self.spawning.data;
+        let biome = data.biomes.get(id as usize)?;
+        let mut list = biome
+            .lists
+            .get(category.name())
+            .map_or(Cow::Borrowed(&[][..]), |l| Cow::Borrowed(l.as_slice()));
+        for entry in plugin::entries(data, self.cycle.rules, category, id) {
+            list.to_mut().push(entry);
+        }
+        Some(list)
     }
 }

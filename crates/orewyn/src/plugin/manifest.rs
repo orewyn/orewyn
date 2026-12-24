@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::spawning::SpawnRule;
 use semver::{Version, VersionReq};
 use serde::Deserialize;
 
@@ -15,6 +16,7 @@ mod commands;
 mod cookies;
 mod kinds;
 mod parts;
+mod spawns;
 mod subscription;
 
 pub(crate) use commands::{CodeCommand, declare};
@@ -87,6 +89,8 @@ struct Raw {
     files: BTreeMap<String, String>,
     #[serde(default)]
     cookies: Vec<String>,
+    #[serde(default)]
+    spawns: BTreeMap<String, spawns::RawSpawn>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -139,6 +143,8 @@ pub struct Manifest {
     pub files: BTreeMap<String, String>,
     /// The cookies that the plugin reads from a client at its login.
     pub cookies: Vec<String>,
+    /// How its mobs appear by themselves (`[plugin.spawns.<type>]`).
+    pub spawns: Vec<SpawnRule>,
 }
 
 impl Manifest {
@@ -198,6 +204,7 @@ impl Manifest {
             .map(|r| r.map(|e| (e.id.clone(), e)))
             .collect::<Result<BTreeMap<_, _>, _>>()?;
         commands::check_permissions(&id, &raw.named_permissions)?;
+        let spawns = spawns::rules(&plugin, raw.spawns)?;
         Ok(Self {
             commands: BTreeMap::new(),
             named_permissions: raw.named_permissions,
@@ -218,6 +225,7 @@ impl Manifest {
             events: raw.events.subs,
             defines,
             band: raw.band,
+            spawns,
             components: raw.components,
             dropped: raw.dropped,
         })

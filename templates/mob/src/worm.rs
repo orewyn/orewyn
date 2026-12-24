@@ -74,14 +74,15 @@ impl Goal<Mind> for Wander {
 
 pub struct Worm {
     pub number: u32,
-    pub owner: PlayerHandle,
+    /// Who asked for it; `None` when the spawn cycle made it.
+    pub owner: Option<PlayerHandle>,
     goals: GoalSelector<Mind>,
     pub mind: Mind,
     pub walk: Option<Walk>,
 }
 
 impl Worm {
-    pub fn new(number: u32, owner: PlayerHandle) -> Self {
+    pub fn new(number: u32, owner: Option<PlayerHandle>) -> Self {
         let mut goals = GoalSelector::default();
         goals.add(1, Chase);
         goals.add(2, Wander::default());

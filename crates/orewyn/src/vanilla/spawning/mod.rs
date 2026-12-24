@@ -9,7 +9,7 @@
 //! thunder, as the kernel is.
 
 mod biomes;
-mod category;
+mod commit;
 mod cycle;
 mod data;
 mod error;
@@ -17,7 +17,9 @@ mod kinds;
 mod light;
 mod pick;
 mod place;
+mod plugin;
 mod rules;
+mod tags;
 mod tally;
 #[cfg(test)]
 mod tests;
@@ -29,11 +31,14 @@ use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::spawning::{Cycle, Fate, NewMob, SpawnView, Spawning, Watched};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 
-pub use category::Category;
 pub use error::SpawnDataError;
+pub use orewyn_shared::world::spawning::Category;
 
 use crate::vanilla::worldgen::math::java::d2i;
 use data::Data;
+
+/// Blocks around a player within which no mob despawns.
+const NO_DESPAWN_DISTANCE: u16 = 32;
 
 /// The spawn cycle of vanilla.
 pub struct VanillaSpawning {
@@ -80,9 +85,15 @@ impl Spawning for VanillaSpawning {
         cycle::run(self, view, cycle)
     }
 
-    fn idle_step(&self, view: &dyn SpawnView, kind: &str, position: [f64; 3]) -> u32 {
+    fn idle_step(
+        &self,
+        view: &dyn SpawnView,
+        kind: &str,
+        category: Option<Category>,
+        position: [f64; 3],
+    ) -> u32 {
         // `Monster.updateNoActionTime`: a monster in the light idles three times as fast.
-        let monster = self.category(kind) == Some(Category::Monster)
+        let monster = category.or_else(|| self.category(kind)) == Some(Category::Monster)
             && !matches!(
                 kind,
                 "slime" | "magma_cube" | "ghast" | "phantom" | "shulker"
@@ -102,9 +113,13 @@ impl Spawning for VanillaSpawning {
         let Some(kind) = self.data.kind(kind) else {
             return Fate::Stays;
         };
-        let removable = kind.traits.removable(mob.age);
-        let distance = f64::from(kind.category.despawn_distance());
-        let near = f64::from(category::NO_DESPAWN_DISTANCE);
+        // A plugin mob despawns by its own category, not by what it looks like.
+        let (category, removable) = match mob.category {
+            Some(category) => (category, !category.persistent()),
+            None => (kind.category, kind.traits.removable(mob.age)),
+        };
+        let distance = f64::from(category.despawn_distance());
+        let near = f64::from(NO_DESPAWN_DISTANCE);
         let at_once = mob.distance_sq > distance * distance;
         let by_chance =
             mob.idle > 600 && mob.roll.is_multiple_of(800) && mob.distance_sq > near * near;
