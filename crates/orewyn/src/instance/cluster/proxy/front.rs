@@ -3,21 +3,23 @@
 //! ([ADR i0267](../../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
 
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use anyhow::Context as _;
 use orewyn_shared::world::BlockRegistry;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
+use uuid::Uuid;
 
 use crate::config::Config;
-use crate::edge::Shared;
-use crate::instance::cluster::protocol::GameView;
+use crate::edge::{Member, Shared};
+use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::instance::java::{self, Java};
 use crate::instance::running::Parts;
 use crate::model::access::Access;
 use crate::model::{EdgeLink, RegistrySync, Spawns, WorldInfo, WorldSet};
+use crate::net::auth::session::{Profile, ProfileProperty};
 
 /// What every edge of a proxy is made of, read once at the start.
 pub(super) struct Front {
@@ -68,7 +70,7 @@ impl Front {
             front: Arc::clone(self),
             link,
             name: name.to_owned(),
-            spawns: None,
+            spawns: OnceLock::new(),
         }
     }
 }
@@ -78,27 +80,27 @@ pub(super) struct GameEdge {
     front: Arc<Front>,
     link: EdgeLink,
     name: String,
-    spawns: Option<Spawns>,
+    spawns: OnceLock<Spawns>,
 }
 
 impl GameEdge {
     /// Takes the game instance's view: the first one makes the edge, a later
     /// one moves the spawn points.
-    pub(super) fn view(&mut self, view: GameView) -> anyhow::Result<()> {
+    pub(super) fn view(&self, view: GameView) -> anyhow::Result<()> {
         anyhow::ensure!(
             view.minecraft == crate::version::PROTOCOL_VERSION,
             "the game instance serves protocol {}, this proxy {}",
             view.minecraft,
             crate::version::PROTOCOL_VERSION
         );
-        if let Some(spawns) = &self.spawns {
+        if let Some(spawns) = self.spawns.get() {
             for world in view.worlds {
                 spawns.set(&world.id, world.spawn);
             }
             return Ok(());
         }
         let spawns = Spawns::default();
-        self.spawns = Some(spawns.clone());
+        let _ = self.spawns.set(spawns.clone());
         let worlds = WorldSet {
             default: view.default_world.clone(),
             max: view.worlds.len(),
@@ -141,6 +143,39 @@ impl GameEdge {
             .sharing(shared);
         self.front.shared.set_game(&self.name, Some(Arc::new(edge)));
         Ok(())
+    }
+
+    /// The profile properties of one of this proxy's players.
+    pub(super) fn properties(&self, uuid: Uuid) -> Vec<ProfileProperty> {
+        let edge = self.front.shared.game(&self.name);
+        let member = edge.and_then(|edge| edge.roster.get(uuid));
+        member.map(|m| m.profile.properties).unwrap_or_default()
+    }
+
+    /// Takes in a player of another proxy, who gets an entity ID of this one.
+    pub(super) fn introduce(&self, card: PlayerCard) {
+        let Some(edge) = self.front.shared.game(&self.name) else {
+            return;
+        };
+        let member = Member {
+            entity_id: self.front.shared.entity_id(),
+            profile: Profile {
+                id: card.uuid,
+                name: card.name,
+                properties: card.properties,
+            },
+            skin_parts: card.skin_parts,
+            allows_listing: false,
+            vanished: false,
+        };
+        edge.roster.introduce(card.stay, member);
+    }
+
+    /// Forgets a player of another proxy.
+    pub(super) fn forget(&self, uuid: Uuid, stay: u64) {
+        if let Some(edge) = self.front.shared.game(&self.name) {
+            edge.roster.forget(uuid, stay);
+        }
     }
 }
 

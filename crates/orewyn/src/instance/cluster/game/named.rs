@@ -5,11 +5,13 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use super::super::protocol::{PlayerIdentity, ToProxy};
+use super::super::protocol::{PlayerCard, PlayerIdentity, ToProxy};
+use super::others::Introductions;
 use super::send::send_commands;
 use super::serve::{Accepted, Players, Stay, lock};
 use crate::model::access::Refusal;
 use crate::model::{ConnectionInfo, LoginDecision, LoginRequest, Text};
+use crate::net::auth::session::ProfileProperty;
 
 impl Players {
     /// The identity in `token`, or `None` if it is not to be believed.
@@ -29,7 +31,13 @@ impl Players {
     }
 
     /// The newest connection of a player is the one that joins.
-    pub(super) fn join(&mut self, session: u64, uuid: Uuid, mut connection: ConnectionInfo) {
+    pub(super) fn join(
+        &mut self,
+        session: u64,
+        uuid: Uuid,
+        mut connection: ConnectionInfo,
+        properties: Vec<ProfileProperty>,
+    ) {
         let identity = take(&mut lock(&self.accepted), uuid, Vec::pop);
         let Some(PlayerIdentity { profile, remote_ip }) = identity else {
             tracing::debug!(player = %uuid, "a join without an accepted login");
@@ -39,11 +47,22 @@ impl Players {
         connection.remote_ip = remote_ip;
         // The operators of this instance, not what the proxy says.
         connection.operator = self.access.level(uuid);
-        let owner = self.owners.claim(uuid);
+        let card = PlayerCard {
+            stay: 0,
+            uuid,
+            name: profile.name.clone(),
+            properties,
+            skin_parts: connection.client.skin_parts,
+        };
+        let owner = self.owners.claim(self.link, card);
+        let others = Introductions::new(self.owners.clone(), self.link);
         let commands = self.edge.joined(profile, connection);
-        let task = self
-            .commands
-            .spawn(send_commands(session, commands, self.sender.clone()));
+        let task = self.commands.spawn(send_commands(
+            session,
+            commands,
+            self.sender.clone(),
+            others,
+        ));
         if let Some(old) = self.stays.insert(session, Stay { uuid, owner, task }) {
             self.leave(&old);
         }
