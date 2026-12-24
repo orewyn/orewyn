@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use super::{Book, Cut, ItemStack, Made, SpecialRecipe};
+use super::{Book, Brewing, Cut, ItemStack, Made, SpecialRecipe};
 
 /// The items that one place of a recipe takes, by registry ID.
 pub type Ingredient = BTreeSet<i32>;
@@ -87,6 +87,8 @@ pub struct Recipes {
     pub experience: BTreeMap<Arc<str>, f32>,
     /// The stonecutter's recipes, in the order that clients number them.
     pub cutting: Arc<[Cut]>,
+    /// The recipes of the brewing stand.
+    pub brewing: Brewing,
     /// The recipes that the recipe book shows.
     pub book: Book,
     /// The recipes that read components.

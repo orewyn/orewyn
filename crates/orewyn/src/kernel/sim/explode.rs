@@ -19,6 +19,9 @@ impl Sim {
     /// Takes the blocks of the explosions that the tick set off, as a world without entities
     /// does.
     pub(super) fn explode_due(&mut self) {
+        for number in std::mem::take(&mut self.changed.wrecked) {
+            self.chunks.carts.take(number);
+        }
         for blast in std::mem::take(&mut self.changed.blasts) {
             let spares = blast.spares_rails;
             let taken = crate::kernel::explosion::taken(

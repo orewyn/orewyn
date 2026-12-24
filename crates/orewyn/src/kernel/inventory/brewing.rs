@@ -1,0 +1,148 @@
+//! Brewing stands, as vanilla's `BrewingStandBlockEntity` ticks them.
+
+use std::collections::BTreeMap;
+
+use crate::model::SoundCategory;
+use crate::model::item::{BrewingTimes, ContainerData, ItemStack, Timers};
+use orewyn_shared::world::behaviour::Pos;
+
+use super::container::Kind;
+use super::layout::Open;
+use crate::kernel::tick::State;
+
+mod step;
+
+/// Ticks between two writes of the timers into the block entity.
+const WRITE_EVERY: u64 = 20;
+const BOTTLES: usize = 3;
+const INGREDIENT: usize = 3;
+const FUEL: usize = 4;
+const SLOTS: usize = 5;
+const PROPERTIES: [&str; BOTTLES] = ["has_bottle_0", "has_bottle_1", "has_bottle_2"];
+
+/// A brewing stand with something to do.
+#[derive(Debug, Clone)]
+pub(crate) struct Stand {
+    slots: [Option<ItemStack>; SLOTS],
+    times: BrewingTimes,
+    /// The item that the running brew was started with.
+    brews: Option<i32>,
+}
+
+impl Stand {
+    pub(crate) fn data(&self) -> ContainerData {
+        let items = self.slots.iter().enumerate();
+        ContainerData {
+            items: items
+                .filter_map(|(i, s)| Some((u8::try_from(i).ok()?, s.clone()?)))
+                .collect(),
+            brewing: self.times,
+            ..ContainerData::default()
+        }
+    }
+
+    fn bottles(&self) -> [bool; BOTTLES] {
+        std::array::from_fn(|i| self.slots.get(i).is_some_and(Option::is_some))
+    }
+}
+
+/// The stands that have something to do, so a tick costs what brews and not what exists.
+#[derive(Debug, Default)]
+pub(crate) struct Stands {
+    active: BTreeMap<(String, Pos), Stand>,
+}
+
+impl Stands {
+    /// The stand at `pos`, if one is active. As for a furnace, a caller checks that its
+    /// block entity is still there.
+    pub(crate) fn get(&self, world: &str, pos: Pos) -> Option<&Stand> {
+        self.active.get(&(world.to_owned(), pos))
+    }
+
+    /// Stops keeping the stand at `pos`, so that its block entity is read again.
+    pub(crate) fn forget(&mut self, world: &str, pos: Pos) {
+        self.active.remove(&(world.to_owned(), pos));
+    }
+}
+
+impl State {
+    /// The timers that an open screen shows.
+    pub(super) fn screen_timers(&self, open: &Open) -> Option<Timers> {
+        let read = || Some(self.read_container(&open.world, *open.at.first()?));
+        match open.kind {
+            Kind::Furnace(_) => Some(Timers::Furnace(read()?.furnace)),
+            Kind::Brewing => Some(Timers::Brewing(read()?.brewing)),
+            _ => None,
+        }
+    }
+
+    /// Takes up a stand whose slots changed, or whose chunk was loaded. The next tick does
+    /// what is to do with it.
+    pub(crate) fn wake_stand(&mut self, world: &str, pos: Pos, data: &ContainerData) {
+        if !matches!(self.container_at(world, pos), Some((Kind::Brewing, _))) {
+            return;
+        }
+        let mut slots: [Option<ItemStack>; SLOTS] = Default::default();
+        for (at, stack) in &data.items {
+            if let Some(slot) = slots.get_mut(usize::from(*at)) {
+                *slot = Some(stack.clone());
+            }
+        }
+        let key = (world.to_owned(), pos);
+        // A brew keeps the ingredient that it began with; a loaded one, the one it has.
+        let brews = match self.inventories.stands.active.get(&key) {
+            Some(old) => old.brews,
+            None => slots[INGREDIENT].as_ref().map(|s| s.kind.id),
+        };
+        let stand = Stand {
+            slots,
+            times: data.brewing,
+            brews,
+        };
+        self.write_container(world, pos, Kind::Brewing, &stand.data());
+        self.inventories.stands.active.insert(key, stand);
+    }
+
+    /// Advances every active stand by a tick.
+    pub(crate) fn tick_stands(&mut self) {
+        let keys: Vec<(String, Pos)> = self.inventories.stands.active.keys().cloned().collect();
+        for key in keys {
+            let (world, pos) = (&key.0, key.1);
+            let kind = self.container_at(world, pos).map(|c| c.0);
+            let Some(mut stand) = self.inventories.stands.active.remove(&key) else {
+                continue;
+            };
+            // The block is gone or was replaced, or its chunk is gone: what was written
+            // stays.
+            let written = self
+                .chunks
+                .get(world)
+                .is_some_and(|c| c.block_entity(pos).is_some());
+            if !written || kind != Some(Kind::Brewing) {
+                continue;
+            }
+            let done = step::step(&mut stand, &self.inventories.data);
+            // A new fuel or a new brew is kept at once; the countdown now and then.
+            if done.changed || self.tick.is_multiple_of(WRITE_EVERY) {
+                self.write_container(world, pos, Kind::Brewing, &stand.data());
+            }
+            for stack in done.dropped {
+                self.drop_from_block(world, pos, stack);
+            }
+            if done.brewed {
+                let at = pos.map(|c| f64::from(c) + 0.5);
+                let name = "minecraft:block.brewing_stand.brew";
+                self.sound_near(world, at, name, SoundCategory::Block, (1.0, 1.0));
+            }
+            let bottles = stand.bottles();
+            let flags: Vec<(&str, bool)> = PROPERTIES.into_iter().zip(bottles).collect();
+            self.set_flags(world, pos, &flags);
+            // After a change, the next tick may have more to do, such as a new brew with
+            // the ingredient that was swapped in.
+            if stand.times.brew_time > 0 || done.changed {
+                self.inventories.stands.active.insert(key.clone(), stand);
+            }
+            self.show_viewers(world, pos, None);
+        }
+    }
+}

@@ -2,11 +2,13 @@
 //! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
 
 mod book;
+mod brewing;
 mod edits;
 mod items;
 mod load;
 mod paintings;
 mod recipes;
+mod smithing;
 mod special;
 #[cfg(test)]
 mod tests;

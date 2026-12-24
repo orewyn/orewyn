@@ -8,6 +8,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::{VERSION_NAME, json, load};
+use crate::model::item::ItemStack;
 
 #[test]
 fn every_recipe_type_is_built_or_listed() {
@@ -38,4 +39,51 @@ fn every_recipe_type_is_built_or_listed() {
     assert_eq!(recipes.cutting.len(), count("minecraft:stonecutting"));
     assert_eq!(recipes.shaped.len(), count("minecraft:crafting_shaped"));
     assert!(recipes.special.len() >= count("minecraft:crafting_transmute"));
+}
+
+#[test]
+fn every_brewing_recipe_mixes() {
+    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
+    let version = data.join(VERSION_NAME);
+    let registries = json(&version.join("reports/registries.json")).unwrap();
+    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(name, e)| {
+            let id = e["protocol_id"].as_i64().unwrap();
+            (name.clone(), i32::try_from(id).unwrap())
+        })
+        .collect();
+    let items = load(data, &ids).unwrap();
+    let format = items.format.clone().unwrap();
+    let potion = |stack: &ItemStack| format.potion(&stack.components).potion;
+    let stack = |side: &Value| {
+        let name = side["item"].as_str().unwrap();
+        let components = side["potion_contents"]["potions"].as_str().map_or_else(
+            Value::default,
+            |p| serde_json::json!({"minecraft:potion_contents": {"potion": p}}),
+        );
+        let components = if components.is_null() {
+            "{}".to_owned()
+        } else {
+            components.to_string()
+        };
+        format
+            .loot_stack(&items.table, name, 1, &components)
+            .unwrap()
+    };
+    let dir = version.join("data/minecraft/recipe/brewing");
+    let mut tried = 0;
+    for file in std::fs::read_dir(dir).unwrap() {
+        let recipe = json(&file.unwrap().path()).unwrap();
+        let (input, reagent) = (stack(&recipe["input"]), stack(&recipe["reagent"]));
+        let made = items.recipes.brewing.mix(&input, &reagent, potion);
+        let want = recipe["output"]["components"]["minecraft:potion_contents"]["potion"].as_str();
+        let got = made.map(|m| (m.kind.name.clone(), potion(m)));
+        let id = recipe["output"]["id"].as_str().unwrap().to_owned();
+        assert_eq!(got, Some((id, want.map(str::to_owned))), "{recipe}");
+        tried += 1;
+    }
+    assert!(tried > 200, "{tried}");
 }
