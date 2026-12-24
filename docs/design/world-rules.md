@@ -23,6 +23,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
 | `locator_bar` | Whether clients are told where other players are ([locator bar](#locator-bar)) |
+| `log_admin_commands` | Whether the console logs what a command of a player or of RCON changed |
 
 Every other rule is kept and saved and changes nothing yet: its behaviour is not built, and comes with the rule's effect. A replay starts from the default rules.
 

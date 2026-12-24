@@ -1,11 +1,12 @@
 //! Applies the client changes that plugins asked for
 //! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use crate::model::{Abilities, PlayerCommand};
+use crate::model::{Abilities, PlayerCommand, SoundFrom};
+use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::ClientOp;
+use crate::kernel::worlds::{ClientOp, SoundSource};
 
 impl State {
     /// Applies one change: updates what plugins read, then tells the client.
@@ -34,6 +35,11 @@ impl State {
                 PlayerCommand::GameMode(mode, abilities)
             }
             ClientOp::Show(command) => command,
+            ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
+                Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
+                // Nothing to follow: the player left, or there is no such NPC.
+                None => return,
+            },
             ClientOp::Abilities(abilities) => {
                 self.worlds
                     .set_client(entity, |row| row.abilities = abilities);
@@ -41,5 +47,19 @@ impl State {
             }
         };
         self.send_command(entity, command);
+    }
+
+    /// The UUID of the player or NPC that a sound for `listener` comes from.
+    fn sound_entity(&self, listener: EntityId, source: &SoundSource) -> Option<Uuid> {
+        match source {
+            SoundSource::Player(source) => {
+                let found = self.players.iter().find(|(_, e)| *e == source);
+                found.map(|(uuid, _)| *uuid)
+            }
+            SoundSource::Npc { plugin, number } => {
+                let world = self.members.get(&listener)?;
+                self.npcs.uuid(world, plugin, *number)
+            }
+        }
     }
 }

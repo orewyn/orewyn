@@ -197,6 +197,15 @@ pub enum PlayerCommand {
     Experience(crate::model::experience::Experience),
     /// Changes what the client knows about the other players.
     Others(Vec<crate::model::tracking::Tracked>),
+    /// Plays a sound that a plugin asked for.
+    Sound(crate::model::SoundFrom, crate::model::NamedSound),
+    /// Stops sounds: those of a name, of a category, both or all.
+    StopSound {
+        /// The sound, or every one.
+        name: Option<String>,
+        /// The category, or every one.
+        category: Option<crate::model::SoundCategory>,
+    },
     /// Shows many particles with options.
     Particles(crate::model::particles::ParticleBatch),
     /// Shows particles.

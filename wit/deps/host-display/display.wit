@@ -68,4 +68,25 @@ interface write {
   /// kind (u8), its offset from the origin and its velocity (three f32
   /// each); a velocity of zero keeps the particle's own motion.
   particles: func(player: player-handle, batch: list<u8>) -> result<_, string>;
+
+  /// Plays a sound to this player from a place. `sound` is `namespace:path`, of
+  /// vanilla (`minecraft:` may be left out) or of a resource pack, at most 256
+  /// bytes. `category` is `master`, `music`, `record`, `weather`, `block`,
+  /// `hostile`, `neutral`, `player`, `ambient`, `voice` or `ui`. `at` is
+  /// `x y z`. `volume` and `pitch` are in thousandths: volume at most
+  /// 1000000 (above 1000 the sound also carries farther), pitch at most 2000.
+  /// `seed` picks among the variants of the sound. A plugin plays or stops at
+  /// most 32 sounds a tick for one player.
+  sound: func(player: player-handle, sound: string, category: string, at: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
+
+  /// The same from a player, whom the sound follows.
+  player-sound: func(player: player-handle, source: player-handle, sound: string, category: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
+
+  /// The same from this plugin's NPC with this number in the player's world.
+  /// Plays nothing when there is no such NPC or the player does not see it.
+  npc-sound: func(player: player-handle, npc: u32, sound: string, category: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
+
+  /// Stops this player's sounds with this name and category; an empty string
+  /// means every name or every category.
+  stop-sound: func(player: player-handle, sound: string, category: string) -> result<_, string>;
 }
