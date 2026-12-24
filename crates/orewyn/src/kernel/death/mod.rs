@@ -127,8 +127,9 @@ impl State {
             enchantment_seed: inventory.experience.enchantment_seed,
             ..Experience::default()
         };
-        // ponytail: curse of vanishing is not read. Upgrade path: issue 578.
-        let dropped: Vec<_> = inventory.own.iter_mut().filter_map(Option::take).collect();
+        let mut dropped: Vec<_> = inventory.own.iter_mut().filter_map(Option::take).collect();
+        // What has the curse of vanishing is not thrown: it is gone.
+        dropped.retain(|stack| !self.vanishes(stack));
         for stack in dropped {
             self.count_drop(player, &stack);
             self.scatter_item(player, stack);

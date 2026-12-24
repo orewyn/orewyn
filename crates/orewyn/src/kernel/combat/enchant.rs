@@ -1,11 +1,13 @@
 //! The enchantment values that combat reads, from the data.
 
 mod parse;
+mod tools;
 
 use std::path::Path;
 
 use super::data::{DataError, read_json};
 use parse::parse;
+use tools::Rest;
 
 use super::source::{DamageTag, DamageType};
 
@@ -38,6 +40,18 @@ pub enum Enchant {
     FireAspect,
     /// Thorns.
     Thorns,
+    /// Efficiency.
+    Efficiency,
+    /// Aqua affinity.
+    AquaAffinity,
+    /// Unbreaking.
+    Unbreaking,
+    /// Mending.
+    Mending,
+    /// Curse of binding.
+    BindingCurse,
+    /// Curse of vanishing.
+    VanishingCurse,
 }
 
 /// One enchantment on an item.
@@ -50,7 +64,7 @@ pub struct Enchantment {
 }
 
 impl Enchantment {
-    /// The one with the ID `id`, such as `minecraft:sharpness`, if a fight reads it.
+    /// The one with the ID `id`, such as `minecraft:sharpness`, if the kernel reads it.
     #[must_use]
     pub fn named(id: &str, level: i32) -> Option<Self> {
         let name = id.strip_prefix("minecraft:")?;
@@ -73,7 +87,7 @@ impl Linear {
     }
 }
 
-const COUNT: usize = 13;
+const COUNT: usize = 19;
 
 const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -89,9 +103,15 @@ const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Breach, "breach"),
     (Enchant::FireAspect, "fire_aspect"),
     (Enchant::Thorns, "thorns"),
+    (Enchant::Efficiency, "efficiency"),
+    (Enchant::AquaAffinity, "aqua_affinity"),
+    (Enchant::Unbreaking, "unbreaking"),
+    (Enchant::Mending, "mending"),
+    (Enchant::BindingCurse, "binding_curse"),
+    (Enchant::VanishingCurse, "vanishing_curse"),
 ];
 
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 struct Entry {
     protection: Linear,
     /// The protection applies only to damage with this tag.
@@ -106,6 +126,7 @@ struct Entry {
     /// The chance that a hit on the wearer is returned, and the damage it then does.
     thorns_chance: Linear,
     thorns_damage: (f32, f32),
+    rest: Rest,
 }
 
 /// The values of every [`Enchant`].
@@ -117,13 +138,13 @@ impl EnchantmentValues {
         let mut values = Self::default();
         for ((_, file), entry) in FILES.iter().zip(values.0.iter_mut()) {
             let path = dir.join(format!("{file}.json"));
-            *entry = parse(&path, &read_json(&path)?["effects"])?;
+            *entry = parse(&path, &read_json(&path)?)?;
         }
         Ok(values)
     }
 
     fn entry(&self, kind: Enchant) -> Entry {
-        self.0.get(kind as usize).copied().unwrap_or_default()
+        self.0.get(kind as usize).cloned().unwrap_or_default()
     }
 
     /// The protection points of one enchantment against a damage type. No

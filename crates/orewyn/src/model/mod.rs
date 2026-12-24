@@ -106,6 +106,7 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{
     AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
+    Operation,
 };
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
