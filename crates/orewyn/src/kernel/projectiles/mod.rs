@@ -10,6 +10,7 @@
 
 mod arrow;
 mod bow;
+mod channeling;
 mod climb;
 mod cloud;
 mod crossbow;
@@ -164,6 +165,8 @@ pub(crate) struct Enchanted {
     loyalty: u8,
     /// It is on its way back.
     returning: bool,
+    /// A trident that calls lightning in a thunderstorm.
+    channeling: bool,
 }
 
 /// What the kernel keeps about thrown things between ticks.

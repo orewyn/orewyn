@@ -120,6 +120,8 @@ impl Redstone {
             Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
             Kind::CopperBulb if !same_block => self.bulb_check(h, pos, state),
             Kind::Shelf => self.shelf_placed(h, pos, state, old),
+            // A struck rod that cleaning changed still has to let go.
+            Kind::LightningRod if !same_block && i.powered => Self::rod_placed(h, pos, &i),
             _ => {}
         }
     }
@@ -141,6 +143,7 @@ impl Redstone {
             Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
             Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
             Kind::Lever | Kind::Button { .. } if i.powered => Self::notify_attached(h, pos, &i),
+            Kind::LightningRod if i.powered => Self::notify_rod(h, pos, &i),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
                 Self::notify_plate(h, pos, i.block);
             }
@@ -194,6 +197,7 @@ impl Redstone {
             Kind::Repeater => self.repeater_tick(h, pos, state),
             Kind::Comparator => self.refresh_comparator(h, pos, state),
             Kind::Button { .. } => self.button_tick(h, pos, state),
+            Kind::LightningRod => self.rod_tick(h, pos, state),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_tick(h, pos, state),
             Kind::Lamp => self.lamp_tick(h, pos, state),
             Kind::Tripwire => self.tripwire_tick(h, pos),

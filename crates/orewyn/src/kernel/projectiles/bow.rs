@@ -57,7 +57,7 @@ impl State {
         // A Riptide trident is only drawn where it can carry its thrower.
         let dry = held.kind.name == "minecraft:trident"
             && self.shooting(&held).riptide > 0
-            && !self.body_in_water(player);
+            && !self.in_water_or_rain(player);
         if armed && !dry && mode != GameMode::Spectator {
             let draw = Draw {
                 since: self.tick,

@@ -15,6 +15,16 @@ impl WorldChunks {
         self.weather = weather;
     }
 
+    /// Whether it thunders here.
+    pub(crate) fn thunders(&self) -> bool {
+        self.weather.is_thundering()
+    }
+
+    /// The rain and thunder of the world now.
+    pub(crate) fn weather_levels(&self) -> WeatherLevels {
+        self.weather
+    }
+
     /// Whether the dimension has a sky that lights it.
     pub(crate) fn has_sky_light(&self) -> bool {
         self.settings.dimension.sky_light
@@ -30,8 +40,8 @@ impl WorldChunks {
         self.providers.blocks.iter().any(|b| b.rains_at(self, pos))
     }
 
-    /// The providers that answer the weather ticks of columns.
-    pub(crate) fn weather_behaviours(&self) -> impl Iterator<Item = &Arc<dyn BlockBehaviour>> {
+    /// The providers of the blocks, for the weather of columns and for lightning.
+    pub(crate) fn block_providers(&self) -> impl Iterator<Item = &Arc<dyn BlockBehaviour>> {
         self.providers.blocks.iter()
     }
 }

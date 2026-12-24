@@ -53,7 +53,7 @@ impl Entities {
                 .is_some_and(|e| e.riders.iter().any(|&r| self.carries(r, other)))
     }
 
-    fn ride(&mut self, rider: Uuid, vehicle: Option<Uuid>) {
+    pub(crate) fn ride(&mut self, rider: Uuid, vehicle: Option<Uuid>) {
         let Some((rider, seated)) = self.named(rider).map(|(id, e)| (id, e.world.clone())) else {
             return;
         };

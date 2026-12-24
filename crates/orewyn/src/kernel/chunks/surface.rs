@@ -28,6 +28,10 @@ impl SpawnView for WorldChunks {
         d.min_y.saturating_add(d.height).saturating_sub(1)
     }
 
+    fn thundering(&self) -> bool {
+        self.thunders()
+    }
+
     fn structures_at(&self, chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
         self.starts_at(chunk)
     }
