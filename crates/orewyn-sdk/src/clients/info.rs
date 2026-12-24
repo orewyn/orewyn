@@ -24,6 +24,9 @@ pub struct ClientInfo {
     pub chat_colors: bool,
     /// The bits of the visible skin parts.
     pub skin_parts: u8,
+    /// The signed skin the player joined with; `None` without one, as in offline mode
+    /// without proxy forwarding.
+    pub skin: Option<satchel::npc::Skin>,
     /// `left` or `right`.
     pub main_hand: String,
     /// Whether the client filters text.
@@ -52,6 +55,14 @@ impl ClientInfo {
                 "chat-mode" => c.chat_mode = v.to_string(),
                 "chat-colors" => c.chat_colors = v == "true",
                 "skin-parts" => c.skin_parts = v.parse().unwrap_or(0),
+                "skin" => {
+                    c.skin = v
+                        .split_once(' ')
+                        .map(|(value, signature)| satchel::npc::Skin {
+                            value: value.to_string(),
+                            signature: signature.to_string(),
+                        });
+                }
                 "main-hand" => c.main_hand = v.to_string(),
                 "text-filtering" => c.text_filtering = v == "true",
                 "allows-listing" => c.allows_listing = v == "true",

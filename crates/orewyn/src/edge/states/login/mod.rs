@@ -195,6 +195,15 @@ async fn finish(
     Ok((io.into_state(frame_limit::CONFIGURATION), profile))
 }
 
+/// The signed `textures` property as plugins read it; empty without one.
+pub(crate) fn signed_skin(p: &Profile) -> String {
+    p.properties
+        .iter()
+        .filter(|q| q.name == "textures")
+        .find_map(|q| Some(format!("{} {}", q.value, q.signature.as_ref()?)))
+        .unwrap_or_default()
+}
+
 /// The profile in packet form. Values over a limit are cut, which only
 /// happens if the session service breaks its own limits.
 pub(crate) fn wire_profile(p: &Profile) -> GameProfile {

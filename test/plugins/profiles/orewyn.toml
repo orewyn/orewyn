@@ -1,0 +1,15 @@
+# Looks up profiles when a player asks, for the integration tests of `host:profiles`.
+[[plugin]]
+id = "test:profiles"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:clients/read",
+    "host:display/write",
+    "host:npcs/write",
+    "host:players/message",
+    "host:profiles/read",
+    "host:worlds/read",
+]

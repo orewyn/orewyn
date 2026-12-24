@@ -7,6 +7,7 @@
 mod body;
 mod lookup;
 mod profile;
+mod textures;
 
 use std::time::Duration;
 

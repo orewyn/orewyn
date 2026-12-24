@@ -41,6 +41,7 @@ pub mod portal;
 mod pos;
 pub mod preset;
 mod prime;
+pub mod profiles;
 pub mod provider;
 pub mod rays;
 mod registry;

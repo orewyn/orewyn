@@ -1,6 +1,7 @@
 //! The config as the edge and the kernel read it.
 
 use crate::model::EdgeLink;
+use crate::plugin::host::PluginProfiles;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
 use crate::plugin::host::{HostServices, Locator, Renderer};
 use std::sync::Arc;
@@ -101,7 +102,11 @@ pub(crate) fn with_spawns(
 }
 
 /// The host services that answer in a later tick, through `link`.
-pub(crate) fn services(config: &Config, link: &EdgeLink) -> anyhow::Result<Arc<HostServices>> {
+pub(crate) fn services(
+    config: &Config,
+    link: &EdgeLink,
+    names: Arc<crate::instance::directory::Names>,
+) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
         facts: Arc::default(),
@@ -109,6 +114,7 @@ pub(crate) fn services(config: &Config, link: &EdgeLink) -> anyhow::Result<Arc<H
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,
         images: Renderer::new(link.clone())?,
+        profiles: PluginProfiles::new(names, link.clone()),
     }))
 }
 
