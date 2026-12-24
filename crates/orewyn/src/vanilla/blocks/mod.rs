@@ -8,6 +8,7 @@
 //! one source.
 
 mod data;
+mod dispense;
 mod families;
 mod family;
 mod level;
@@ -18,8 +19,8 @@ mod vanilla;
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Effect, Fall, Held, ItemUse, Landing, Lid, LiveBlocks,
-    Placed, Placement, Pos, Side, Sound, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, Held, ItemUse, Landing, Lid,
+    LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -190,6 +191,18 @@ impl BlockBehaviour for VanillaBlocks {
         match fluid::use_item(&w, used) {
             Used::NotMine => families::fire::ignite::use_item(&w, used),
             done => done,
+        }
+    }
+
+    fn dispense(
+        &self,
+        view: &dyn BlockView,
+        dispensed: &Dispensed<'_>,
+        random: &mut TickRandom,
+    ) -> Used {
+        match dispensed.item {
+            "minecraft:bone_meal" => self.bone_meal(view, &dispense::on_front(dispensed), random),
+            _ => dispense::dispense(&self.world(view), dispensed),
         }
     }
 

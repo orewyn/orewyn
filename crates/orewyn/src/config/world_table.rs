@@ -3,8 +3,6 @@
 use orewyn_shared::world::Preset;
 use serde::{Deserialize, Serialize};
 
-use crate::model::Difficulty;
-
 mod difficulty;
 
 use crate::config::preset::{self, FlatTable};
@@ -67,6 +65,9 @@ pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, NETHER, END];
 
 /// The game modes that `game-mode` can name.
 pub const GAME_MODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
+
+/// The difficulties that `difficulty` can name.
+pub const DIFFICULTIES: [&str; 4] = ["peaceful", "easy", "normal", "hard"];
 
 /// The spawn point of a world with no `spawn` setting and no generator.
 pub const FALLBACK_SPAWN: (f64, f64, f64) = (0.5, 64.0, 0.5);
@@ -139,7 +140,7 @@ pub struct WorldDef {
     /// The game mode that the world gives its players, if it sets one.
     pub game_mode: Option<String>,
     /// The difficulty that the config sets, if it sets one.
-    pub difficulty: Option<Difficulty>,
+    pub difficulty: Option<String>,
     /// Whether the generator places structures.
     pub structures: bool,
     /// The overworld preset of the config.

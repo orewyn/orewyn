@@ -209,6 +209,12 @@ Version 0.1.0; implemented by the host.
 - `split-out(target: u64, sections: Vec<u8>) -> Vec<u8>`
 - `split-in(source: u64, state: Vec<u8>) -> ()`
 
+## `host:sensors/query`
+
+Version 0.1.0; implemented by the host.
+
+- `sense(target: Handle, queries: Vec<u8>) -> u64`
+
 ## `host:settings/read`
 
 Version 0.1.0; implemented by the host.

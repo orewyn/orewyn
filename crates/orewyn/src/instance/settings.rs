@@ -39,7 +39,10 @@ pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings 
             .worlds
             .worlds
             .iter()
-            .filter_map(|w| Some((w.id.clone(), w.difficulty?)))
+            .filter_map(|w| {
+                let difficulty = crate::model::Difficulty::parse(w.difficulty.as_deref()?)?;
+                Some((w.id.clone(), difficulty))
+            })
             .collect(),
         game_modes: config
             .worlds

@@ -1,19 +1,18 @@
 //! The `difficulty` key of a world.
 
-use crate::model::Difficulty;
-
 use crate::config::settings::ConfigError;
 use crate::config::worlds::bad;
 
+use super::DIFFICULTIES;
+
 /// The difficulty that the key names; `None` for an empty one.
-pub(super) fn check(id: &str, name: &str) -> Result<Option<Difficulty>, ConfigError> {
-    if name.is_empty() {
-        return Ok(None);
-    }
-    Difficulty::parse(name).map(Some).ok_or_else(|| {
-        bad(format!(
+pub(super) fn check(id: &str, name: &str) -> Result<Option<String>, ConfigError> {
+    match name {
+        "" => Ok(None),
+        name if DIFFICULTIES.contains(&name) => Ok(Some(name.to_owned())),
+        name => Err(bad(format!(
             "`{id}` has `difficulty = \"{name}\"`; the difficulties are {}",
-            Difficulty::ALL.map(Difficulty::name).join(", ")
-        ))
-    })
+            DIFFICULTIES.join(", ")
+        ))),
+    }
 }

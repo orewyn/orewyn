@@ -22,6 +22,17 @@ pub struct ItemUse<'a> {
     pub reach: f64,
 }
 
+/// An item that a dispenser gives out.
+#[derive(Debug, Clone, Copy)]
+pub struct Dispensed<'a> {
+    /// The item, such as `minecraft:water_bucket`.
+    pub item: &'a str,
+    /// Where the dispenser is.
+    pub from: Pos,
+    /// Which way it faces.
+    pub facing: Side,
+}
+
 /// A click on a block with whatever the player holds, such as on a door.
 #[derive(Debug, Clone, Copy)]
 pub struct BlockUse<'a> {
