@@ -84,7 +84,7 @@ impl State {
         let creative = self.may_change(player, clicked.map(|c| c.0), &reaction)?;
         let spills = reaction.spills.clone();
         self.react_now(player, reaction)?;
-        self.hand_out(player, spills, None);
+        self.hand_out(player, spills, Vec::new(), None);
         self.count(player, StatType::Used, &item, 1);
         if !creative {
             self.spend(player, hotbar, held);

@@ -1,0 +1,23 @@
+{
+  "blocks": [
+
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:flower_pot", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:poppy", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:dandelion", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:azalea", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:flowering_azalea", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:oak_sapling", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:flower_pot", "against": [0, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bamboo", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [0, 0, 0]},
+    {"do": "use", "item": "minecraft:decorated_pot", "against": [2, -1, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [2, 0, 0]}
+  ]
+}

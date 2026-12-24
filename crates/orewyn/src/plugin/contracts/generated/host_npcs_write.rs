@@ -22,7 +22,14 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("spawn", true), ("remove", true)],
+    functions: &[
+        ("spawn", true),
+        ("remove", true),
+        ("hide", true),
+        ("show", true),
+        ("hide-from-all", true),
+        ("show-to-all", true),
+    ],
 };
 
 /// The contract `host:npcs/write`.
@@ -47,6 +54,30 @@ pub trait NpcsWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn remove(&self, target: Handle, npc: u32) -> Result<(), ContractError>;
+    /// `hide`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn hide(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError>;
+    /// `show`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn show(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError>;
+    /// `hide-from-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn hide_from_all(&self, target: Handle, number: u32) -> Result<(), ContractError>;
+    /// `show-to-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn show_to_all(&self, target: Handle, number: u32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -76,6 +107,36 @@ impl NpcsWrite for Guard {
         }
         self.inner.remove(target, npc)
     }
+    fn hide(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.hide(target, number, viewer)
+    }
+    fn show(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.show(target, number, viewer)
+    }
+    fn hide_from_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.hide_from_all(target, number)
+    }
+    fn show_to_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.show_to_all(target, number)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -103,6 +164,36 @@ impl DynContract for Adapter {
                 let npc = a.u32()?;
                 a.done()?;
                 self.0.remove(target, npc).map(Value::from)
+            }
+            "hide" => {
+                let mut a = Args::new("hide", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let viewer = a.handle()?;
+                a.done()?;
+                self.0.hide(target, number, viewer).map(Value::from)
+            }
+            "show" => {
+                let mut a = Args::new("show", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let viewer = a.handle()?;
+                a.done()?;
+                self.0.show(target, number, viewer).map(Value::from)
+            }
+            "hide-from-all" => {
+                let mut a = Args::new("hide-from-all", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                a.done()?;
+                self.0.hide_from_all(target, number).map(Value::from)
+            }
+            "show-to-all" => {
+                let mut a = Args::new("show-to-all", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                a.done()?;
+                self.0.show_to_all(target, number).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -139,6 +230,38 @@ impl NpcsWrite for Proxy {
             self.0
                 .call("remove", vec![Value::from(target), Value::from(npc)])?,
         )
+    }
+    fn hide(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "hide",
+            vec![
+                Value::from(target),
+                Value::from(number),
+                Value::from(viewer),
+            ],
+        )?)
+    }
+    fn show(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "show",
+            vec![
+                Value::from(target),
+                Value::from(number),
+                Value::from(viewer),
+            ],
+        )?)
+    }
+    fn hide_from_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "hide-from-all",
+            vec![Value::from(target), Value::from(number)],
+        )?)
+    }
+    fn show_to_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "show-to-all",
+            vec![Value::from(target), Value::from(number)],
+        )?)
     }
 }
 
