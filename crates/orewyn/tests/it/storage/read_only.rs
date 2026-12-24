@@ -93,7 +93,9 @@ fn a_read_only_open_lists_and_loads_chunks_and_changes_no_byte() {
     let path = world.to_str().unwrap();
     let writer = storage();
     writer.open("t:a", path, &overworld()).unwrap();
-    writer.world_ready("t:a", 7, Some((1, 2, 3))).unwrap();
+    writer
+        .world_ready("t:a", 7, Some((1, 2, 3)), &Default::default())
+        .unwrap();
     writer.save("t:a", &[chunk(0, 0), chunk(-1, 40)]).unwrap();
     writer.close("t:a").unwrap();
     let before = files(&world);
@@ -108,7 +110,11 @@ fn a_read_only_open_lists_and_loads_chunks_and_changes_no_byte() {
     let loaded = reader.load("t:a", &[ChunkPos { x: 0, z: 0 }]).unwrap();
     assert_eq!(loaded[0].as_ref().unwrap().block(0, -64, 0), Some(1));
     assert!(reader.save("t:a", &[chunk(0, 0)]).is_err());
-    assert!(reader.world_ready("t:a", 1, None).is_err());
+    assert!(
+        reader
+            .world_ready("t:a", 1, None, &Default::default())
+            .is_err()
+    );
     reader.close("t:a").unwrap();
     set_read_only(&world, false);
     assert_eq!(files(&world), before);
@@ -141,7 +147,11 @@ fn a_whole_world_file_opens_read_only_and_refuses_writes() {
     let loaded = reader.load("t:a", &[ChunkPos { x: 0, z: 0 }]).unwrap();
     assert_eq!(loaded[0].as_ref().unwrap().block(0, -64, 0), Some(1));
     assert!(reader.save("t:a", &[chunk(1, 1)]).is_err());
-    assert!(reader.world_ready("t:a", 1, None).is_err());
+    assert!(
+        reader
+            .world_ready("t:a", 1, None, &Default::default())
+            .is_err()
+    );
     reader.close("t:a").unwrap();
     assert_eq!(std::fs::read(&file).unwrap(), before);
 

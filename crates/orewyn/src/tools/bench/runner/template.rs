@@ -99,7 +99,7 @@ pub fn write(data: &Path, at: &Path, chunks: u64) -> Result<(), BenchError> {
         .collect();
     storage.save("template", &all).map_err(failed)?;
     storage
-        .world_ready("template", 0, Some((0, GROUND + 1, 0)))
+        .world_ready("template", 0, Some((0, GROUND + 1, 0)), &Default::default())
         .map_err(failed)?;
     storage.close("template").map_err(failed)
 }

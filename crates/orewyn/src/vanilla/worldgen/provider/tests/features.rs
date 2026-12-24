@@ -19,6 +19,7 @@ fn a_chunk_has_ores_and_is_the_same_whatever_was_generated_before() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: false,
+        preset: Default::default(),
     };
     let make = |x, z, status| -> Chunk {
         g.generate(&world, empty(&blocks, &biomes, x, z), status, &[])
@@ -56,6 +57,7 @@ fn a_forest_chunk_has_trees_and_grass() {
         world: "minecraft:overworld".into(),
         seed: 12345,
         structures: false,
+        preset: Default::default(),
     };
     // Chunks of the forest around the spawn of this seed.
     let mut names = BTreeSet::new();

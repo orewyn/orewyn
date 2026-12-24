@@ -16,6 +16,7 @@ use crate::instance::vanilla::read_dimension_type;
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
 use crate::plugin::host::WasmGenerator;
 use anyhow::Context as _;
+use orewyn_shared::world::Preset;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
@@ -160,6 +161,21 @@ pub(crate) struct Shared<'a> {
 
 type Spawn = Option<(f64, f64, f64)>;
 
+/// The overworld preset of a world: the one that its storage keeps, else the config's.
+fn preset_of(providers: &Providers, w: &crate::config::WorldDef) -> anyhow::Result<Preset> {
+    let stored = match &providers.storage {
+        Some(storage) => storage
+            .preset(&w.id)
+            .map_err(|e| anyhow::anyhow!("world `{}`: {e}", w.id))?,
+        None => None,
+    };
+    let preset = stored.unwrap_or_else(|| w.preset.clone());
+    if w.preset != Preset::Normal && w.preset != preset {
+        tracing::warn!(world = %w.id, "the stored world has another preset, which wins over `preset`");
+    }
+    Ok(preset)
+}
+
 fn one_world(
     sh: &Shared<'_>,
     p: &WorldProviders,
@@ -212,6 +228,7 @@ fn one_world(
         world: w.id.clone(),
         seed,
         structures: w.structures,
+        preset: preset_of(&providers, w)?,
     };
     // A plugin generator is checked by the host, once the plugins have loaded.
     if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {
@@ -230,7 +247,7 @@ fn one_world(
         spawn = found.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
     }
     if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
-        s.world_ready(&w.id, seed, found_spawn)
+        s.world_ready(&w.id, seed, found_spawn, &ctx.preset)
             .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
     }
     let mut settings = crate::instance::templates::settings(sh, &dimension)?;
@@ -241,6 +258,7 @@ fn one_world(
             providers,
             seed,
             structures: w.structures,
+            preset: ctx.preset,
             settings,
         },
         spawn,

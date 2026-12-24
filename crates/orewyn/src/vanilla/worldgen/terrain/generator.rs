@@ -6,9 +6,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
+use orewyn_shared::world::Preset;
 use serde_json::Value;
 
 mod env;
+mod preset;
 
 use super::aquifer::Config;
 use super::load_carvers::load_carvers;
@@ -60,6 +62,8 @@ pub struct TerrainGenerator {
     pub(super) grids: super::biomes::GridCache,
     /// The biomes of carver sources, which neighbours ask again.
     pub(super) source_biomes: super::biomes::SourceBiomes,
+    /// The layers of a flat world, which has no noise terrain.
+    pub(super) layers: Option<super::flat::Layers>,
 }
 
 impl TerrainGenerator {
@@ -82,9 +86,30 @@ impl TerrainGenerator {
     /// # Errors
     /// When the data is missing or malformed.
     pub fn for_stem(vanilla_dir: &Path, stem: Stem, seed: i64) -> Result<Self, DataError> {
+        Self::for_preset(vanilla_dir, stem, seed, &Preset::Normal)
+    }
+
+    /// The generator of `stem` under a world preset, which only the overworld has.
+    ///
+    /// # Errors
+    /// When the data is missing or malformed.
+    pub fn for_preset(
+        vanilla_dir: &Path,
+        stem: Stem,
+        seed: i64,
+        preset: &Preset,
+    ) -> Result<Self, DataError> {
         let data = WorldgenData::new(vanilla_dir);
-        let settings = NoiseSettings::parse(&*data.read("noise_settings", stem.noise_settings)?)?;
-        let anchors = settings.anchors(stem.dimension);
+        let noise = preset::noise_settings(&stem, preset);
+        let settings = NoiseSettings::parse(&*data.read("noise_settings", noise)?)?;
+        let layers = match preset {
+            Preset::Flat(flat) => Some(super::flat::Layers::new(flat)),
+            _ => None,
+        };
+        let anchors = match layers {
+            Some(_) => super::flat::Layers::anchors(stem.dimension),
+            None => settings.anchors(stem.dimension),
+        };
         let state = Arc::new(RandomState::with_algorithm(
             data.clone(),
             seed,
@@ -92,12 +117,18 @@ impl TerrainGenerator {
             settings.algorithm,
         ));
         let router = Router::compile(&state, &settings.router)?;
-        let biomes = (stem.biomes)(&BiomeContext {
+        let context = BiomeContext {
             state: &state,
             climate: router.climate,
             vanilla_dir,
-        })?;
-        let (carvers, biome_carvers) = load_carvers(&data, biomes.possible())?;
+        };
+        let biomes = preset::biomes(&stem, preset, &context)?;
+        let carved = if layers.is_some() {
+            &[]
+        } else {
+            biomes.possible()
+        };
+        let (carvers, biome_carvers) = load_carvers(&data, carved)?;
         let aquifer_config = settings
             .aquifers
             .as_ref()
@@ -119,6 +150,7 @@ impl TerrainGenerator {
             biomes,
             grids: super::biomes::GridCache::default(),
             source_biomes: super::biomes::SourceBiomes::default(),
+            layers,
         })
     }
 
@@ -178,6 +210,10 @@ impl TerrainGenerator {
         cz: i32,
         beard: Option<&Beardifier>,
     ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
+        if let Some(layers) = &self.layers {
+            let biomes = Arc::new(self.chunk_biomes(cx, cz));
+            return Ok((layers.chunk(self.stem.dimension), biomes));
+        }
         let anchors = self.anchors();
         let volume = Volume::new(
             [16, java::index(anchors.height), 16],

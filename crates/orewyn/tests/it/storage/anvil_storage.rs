@@ -46,7 +46,12 @@ fn saved_chunks_come_back_after_a_restart_and_the_seed_is_kept() {
     let meta = storage.open("orewyn:world", path, &overworld()).unwrap();
     assert_eq!((meta.seed, meta.spawn), (None, None));
     storage
-        .world_ready("orewyn:world", 424_242, Some((8, 70, -8)))
+        .world_ready(
+            "orewyn:world",
+            424_242,
+            Some((8, 70, -8)),
+            &Default::default(),
+        )
         .unwrap();
     let chunks: Vec<Chunk> = [(0, 0), (-1, 3), (40, -33)]
         .into_iter()
@@ -83,7 +88,7 @@ fn saved_chunks_come_back_after_a_restart_and_the_seed_is_kept() {
 fn a_world_of_another_data_version_is_refused_with_0_1_4() {
     let dir = tempfile::tempdir().unwrap();
     WorldFolder::new(dir.path())
-        .write_level_info("old", 7, (0, 64, 0), 3_000)
+        .write_level_info("old", 7, (0, 64, 0), 3_000, &Default::default())
         .unwrap();
     let err = AnvilStorage::new(codec(VERSION))
         .open("orewyn:world", dir.path().to_str().unwrap(), &overworld())
@@ -95,7 +100,7 @@ fn a_world_of_another_data_version_is_refused_with_0_1_4() {
 fn a_world_that_has_a_seed_is_not_rewritten() {
     let dir = tempfile::tempdir().unwrap();
     WorldFolder::new(dir.path())
-        .write_level_info("vanilla", 99, (1, 2, 3), VERSION)
+        .write_level_info("vanilla", 99, (1, 2, 3), VERSION, &Default::default())
         .unwrap();
     let storage = AnvilStorage::new(codec(VERSION));
     let meta = storage
@@ -103,7 +108,7 @@ fn a_world_that_has_a_seed_is_not_rewritten() {
         .unwrap();
     assert_eq!(meta.seed, Some(99));
     storage
-        .world_ready("orewyn:world", 5, Some((9, 9, 9)))
+        .world_ready("orewyn:world", 5, Some((9, 9, 9)), &Default::default())
         .unwrap();
     let info = WorldFolder::new(dir.path()).read_level_info().unwrap();
     assert_eq!((info.seed, info.spawn), (Some(99), Some((1, 2, 3))));

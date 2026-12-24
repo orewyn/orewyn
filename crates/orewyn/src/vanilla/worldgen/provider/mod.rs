@@ -12,6 +12,7 @@ mod find;
 mod locate;
 mod memo;
 mod order;
+mod preset;
 mod spawn;
 mod structures;
 
@@ -19,11 +20,13 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
 use orewyn_shared::world::structures::ChunkStructures;
-use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Chunk, Compound, Status, StatusPlan};
+use orewyn_shared::world::{
+    BiomeRegistry, BlockRegistry, Chunk, Compound, Preset, Status, StatusPlan,
+};
 
 use crate::vanilla::worldgen::features::{Decoration, FeatureWorld, PackedChunk};
 use crate::vanilla::worldgen::stem::Stem;
@@ -39,8 +42,8 @@ const KEPT_TERRAIN: usize = 1024;
 /// that was dropped is made again, the same, when it is needed.
 const KEPT_DECORATIONS: usize = 2048;
 
-/// Data directory, stem ID, seed and whether structures shape the terrain.
-type Key = (PathBuf, &'static str, i64, bool);
+/// Data directory, stem ID, preset, seed and whether structures shape the terrain.
+type Key = (PathBuf, &'static str, Preset, i64, bool);
 
 thread_local! {
     /// The generators of this worker, by [`Key`]. Each worker owns its own, so
@@ -76,6 +79,10 @@ pub struct VanillaGenerator {
     /// What decorating each chunk changed, shared by the workers, so that a chunk is decorated
     /// once.
     decorations: memo::Memo<Key3, Decoration>,
+    /// The preset of the worlds that this generator serves; [`Self::of`] picks it.
+    preset: Preset,
+    /// The generators of the other presets, made on first use.
+    presets: Mutex<BTreeMap<Preset, Arc<VanillaGenerator>>>,
 }
 
 /// Turns a chunk's structure data into the opaque part that storage writes back.
@@ -113,6 +120,8 @@ impl VanillaGenerator {
             encode_entity: None,
             terrain: memo::Memo::new(KEPT_TERRAIN),
             decorations: memo::Memo::new(KEPT_DECORATIONS),
+            preset: Preset::Normal,
+            presets: Mutex::default(),
         }
     }
 
@@ -153,12 +162,12 @@ impl VanillaGenerator {
         f: impl FnOnce(&Local) -> T,
     ) -> Result<T, String> {
         let id = self.stem.id;
-        let key = (self.dir.clone(), id, seed, structures);
+        let key = (self.dir.clone(), id, self.preset.clone(), seed, structures);
         let found = LOCAL.with(|local| -> Result<Rc<Local>, String> {
             if let Some(t) = local.borrow().get(&key) {
                 return Ok(Rc::clone(t));
             }
-            let mut world = FeatureWorld::for_stem(&self.dir, self.stem, seed)
+            let mut world = FeatureWorld::for_preset(&self.dir, self.stem, seed, &self.preset)
                 .map_err(|e| format!("{id}: {e}"))?;
             let structures = self.structures_of(&mut world, structures)?;
             let made = Rc::new(Local {
@@ -174,7 +183,8 @@ impl VanillaGenerator {
 }
 
 impl WorldGenerator for VanillaGenerator {
-    fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {
+    fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
+        self.check_preset(&world.preset)?;
         Ok(vec![self.stem.dimension_type.to_owned()])
     }
 
@@ -192,6 +202,9 @@ impl WorldGenerator for VanillaGenerator {
         status: Status,
         _: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
+        if let Some(other) = self.of(world) {
+            return other.generate(world, chunk, status, &[]);
+        }
         if status >= Status::Features {
             self.decorated_into(world.seed, world.structures, &mut chunk)?;
         } else {
@@ -207,6 +220,9 @@ impl WorldGenerator for VanillaGenerator {
         sought: Sought<'_>,
         from: [i32; 3],
     ) -> Result<Option<Found>, String> {
+        if let Some(other) = self.of(world) {
+            return other.find(world, sought, from);
+        }
         match sought {
             Sought::Structure(name) => self.find_structure(world, name, from),
             Sought::Biome(name) => self.find_biome(world, name, from),
@@ -220,14 +236,27 @@ impl WorldGenerator for VanillaGenerator {
         from: [i32; 3],
         radius: i32,
     ) -> Result<Option<[i32; 3]>, String> {
+        if let Some(other) = self.of(world) {
+            return other.locate_structure(world, structure, from, radius);
+        }
         self.locate(world, structure, from, radius)
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
+        if let Some(other) = self.of(world) {
+            return other.spawn(world);
+        }
         let found = spawn::find(self, world);
         // The search runs once, on the thread that starts the instance and not on a worker:
         // its generator would stay for the life of the process with nothing to make.
-        let key = (self.dir.clone(), self.stem.id, world.seed, world.structures);
+        let preset = self.preset.clone();
+        let key = (
+            self.dir.clone(),
+            self.stem.id,
+            preset,
+            world.seed,
+            world.structures,
+        );
         LOCAL.with(|local| local.borrow_mut().remove(&key));
         match found {
             Ok(found) => found,

@@ -1,7 +1,9 @@
 //! `[worlds."namespace:name"]`: one persistent world as written, and checked.
 
+use orewyn_shared::world::Preset;
 use serde::{Deserialize, Serialize};
 
+use crate::config::preset::{self, FlatTable};
 use crate::config::settings::ConfigError;
 use crate::config::worlds::{bad, valid_world_id};
 
@@ -32,6 +34,13 @@ pub struct WorldTable {
     pub game_mode: String,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
+    /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset that storage holds wins over this key.
+    pub preset: String,
+    /// The biome of the `flat` and `single_biome_surface` presets. Empty: `minecraft:plains`.
+    pub biome: String,
+    /// The settings of the `flat` preset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flat: Option<FlatTable>,
     /// The stored world is read and never written; changes are lost when the instance stops.
     #[serde(rename = "read-only")]
     pub read_only: bool,
@@ -69,6 +78,9 @@ impl Default for WorldTable {
             path: String::new(),
             game_mode: String::new(),
             structures: true,
+            preset: String::new(),
+            biome: String::new(),
+            flat: None,
             read_only: false,
             nether: String::new(),
             end: String::new(),
@@ -121,6 +133,8 @@ pub struct WorldDef {
     pub game_mode: Option<String>,
     /// Whether the generator places structures.
     pub structures: bool,
+    /// The overworld preset of the config.
+    pub preset: Preset,
     /// Whether the stored world is never written.
     pub read_only: bool,
     /// The Nether that the config links to this overworld, if it names one.
@@ -186,6 +200,13 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
     if storage.is_some() && t.path.is_empty() {
         return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
     }
+    let preset = preset::parse(&t.preset, &t.biome, t.flat.as_ref())
+        .map_err(|e| bad(format!("`{id}`: {e}")))?;
+    if preset != Preset::Normal && t.generator != "vanilla:overworld" {
+        return Err(bad(format!(
+            "`{id}` has a `preset`, which needs `generator = \"vanilla:overworld\"`"
+        )));
+    }
     let spawn = t.spawn.map_or(FALLBACK_SPAWN, |s| (s[0], s[1], s[2]));
     Ok(WorldDef {
         generator: plugin_id("worlds", &id, "generator", &t.generator)?,
@@ -196,6 +217,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         seed: t.seed,
         path: t.path,
         structures: t.structures,
+        preset,
         read_only: t.read_only,
         nether: (!t.nether.is_empty()).then_some(t.nether),
         end: (!t.end.is_empty()).then_some(t.end),

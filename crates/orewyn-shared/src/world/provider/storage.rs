@@ -6,6 +6,7 @@ use crate::world::dimension::DimensionType;
 use crate::world::poi::Point;
 use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
+use crate::world::preset::Preset;
 
 /// `orewyn:world-storage/api`.
 pub trait WorldStorage: Send + Sync {
@@ -73,8 +74,19 @@ pub trait WorldStorage: Send + Sync {
         _world: &str,
         _seed: i64,
         _spawn: Option<(i32, i32, i32)>,
+        _preset: &Preset,
     ) -> Result<(), String> {
         Ok(())
+    }
+
+    /// The overworld preset that the storage keeps with the world, which wins over the config.
+    /// `None`: it keeps none, or one that orewyn does not generate.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the world cannot be read.
+    fn preset(&self, _world: &str) -> Result<Option<Preset>, String> {
+        Ok(None)
     }
 
     /// Every stored chunk of the world, for the converter. The contract has no such call, so a

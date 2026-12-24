@@ -21,7 +21,7 @@ use orewyn::storage::anvil::WorldFolder;
 use orewyn::vanilla::worldgen::features::FeatureWorld;
 use orewyn::vanilla::worldgen::stem::Stem;
 use orewyn_shared::world::ChunkPos;
-use parity::{Case, case, read_json, vanilla_dir};
+use parity::{Case, case, preset_case, read_json, vanilla_dir};
 use replay::{Plan, Pos, order, pair};
 use tally::Tally;
 
@@ -50,7 +50,12 @@ fn compare_seed(case: &Case, dir: &Path, recording: &Path, limit: usize) -> Tall
     };
     let order = order(&file, case.stem.dimension_type);
     let plan = Plan::new(&order, &targets(&manifest, limit));
-    let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
+    // The preset is read as a server reads it from a vanilla world.
+    let preset = WorldFolder::new(recording)
+        .read_preset()
+        .unwrap()
+        .unwrap_or_default();
+    let mut world = FeatureWorld::for_preset(dir, case.stem, seed, &preset).unwrap();
     let mut regions = WorldFolder::new(recording)
         .dimension(case.stem.dimension_type, false)
         .unwrap();
@@ -77,6 +82,34 @@ fn check(stem: Stem) {
     if std::env::var("OREWYN_PARITY_DIMENSION").is_ok_and(|only| only != case.name) {
         return;
     }
+    compare_case(&dir, case);
+}
+
+fn check_preset(preset: &str) {
+    let Some(dir) = vanilla_dir() else {
+        eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
+        return;
+    };
+    let case = preset_case(&dir, preset, "features");
+    for recording in case.recorded_seeds() {
+        let seed = read_json(&recording.join("manifest.json"))["seed"]
+            .as_i64()
+            .unwrap();
+        let folder = WorldFolder::new(&recording);
+        let preset = folder.read_preset().unwrap().unwrap();
+        // The column, not the height: a tree can cover it, and which tree a served chunk has
+        // at a border depends on the order of decoration (ADR 0370).
+        let column = |spawn: Option<(i32, i32, i32)>| spawn.map(|(x, _, z)| (x, z));
+        assert_eq!(
+            column(case.spawn(seed, preset)),
+            column(folder.read_level_info().unwrap().spawn),
+            "the world spawn of seed {seed}"
+        );
+    }
+    compare_case(&dir, case);
+}
+
+fn compare_case(dir: &Path, case: Case) {
     let seeds = case.recorded_seeds();
     if seeds.is_empty() {
         return;
@@ -98,7 +131,7 @@ fn check(stem: Stem) {
     let tallies = std::thread::scope(|scope| {
         let threads: Vec<_> = seeds
             .iter()
-            .map(|seed| scope.spawn(|| compare_seed(&case, &dir, seed, limit)))
+            .map(|seed| scope.spawn(|| compare_seed(&case, dir, seed, limit)))
             .collect();
         threads
             .into_iter()
@@ -153,4 +186,25 @@ fn nether_features_match_the_reference_chunks() {
 #[test]
 fn end_features_match_the_reference_chunks() {
     check(Stem::END);
+}
+
+#[test]
+fn a_flat_world_matches_the_reference_chunks() {
+    check_preset("flat");
+    check_preset("flat_features");
+}
+
+#[test]
+fn a_large_biomes_world_matches_the_reference_chunks() {
+    check_preset("large_biomes");
+}
+
+#[test]
+fn an_amplified_world_matches_the_reference_chunks() {
+    check_preset("amplified");
+}
+
+#[test]
+fn a_single_biome_world_matches_the_reference_chunks() {
+    check_preset("single_biome_surface");
 }

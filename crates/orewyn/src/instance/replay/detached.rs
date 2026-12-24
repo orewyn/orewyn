@@ -8,7 +8,7 @@ use crate::model::{PlayerStore, SavedPlayer};
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 use uuid::Uuid;
 
 /// A world storage that opens read-only and drops what it is told to save.
@@ -49,6 +49,15 @@ impl WorldStorage for DetachedWorlds {
         }
         drop(absent);
         self.inner.load(world, chunks)
+    }
+
+    fn preset(&self, world: &str) -> Result<Option<Preset>, String> {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        if absent.contains(world) {
+            return Ok(None);
+        }
+        drop(absent);
+        self.inner.preset(world)
     }
 
     fn points_of_interest(

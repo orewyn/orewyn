@@ -103,7 +103,7 @@ impl WorldStructures {
                 preferred,
             }) => {
                 let shape = (*distance, *spread, *count);
-                Some(Rc::new(Rings::new(terrain.seed(), shape, preferred)))
+                Some(Rc::new(Rings::new(terrain.ring_seed(), shape, preferred)))
             }
             _ => None,
         };

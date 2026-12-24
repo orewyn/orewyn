@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::{Point, points_in};
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::container::RegionFormat;
@@ -202,6 +202,7 @@ impl WorldStorage for AnvilStorage {
         world: &str,
         seed: i64,
         spawn: Option<(i32, i32, i32)>,
+        preset: &Preset,
     ) -> Result<(), String> {
         let open = self.world(world)?;
         let open = lock(&open);
@@ -224,8 +225,15 @@ impl WorldStorage for AnvilStorage {
                 // write the spawn point when an overworld world first opens the save.
                 spawn.filter(|_| open.overworld).unwrap_or((0, 64, 0)),
                 self.codec.data_version,
+                preset,
             )
             .map_err(|e| e.to_string())
+    }
+
+    fn preset(&self, world: &str) -> Result<Option<Preset>, String> {
+        let open = self.world(world)?;
+        let open = lock(&open);
+        open.folder.read_preset().map_err(|e| e.to_string())
     }
 
     fn rewrites_regions(&self) -> bool {

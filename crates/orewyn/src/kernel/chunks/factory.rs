@@ -62,6 +62,7 @@ impl TemplateWorlds {
             world: world.to_owned(),
             seed: req.seed.or_else(|| template?.seed).unwrap_or(0),
             structures: true,
+            preset: template.map(|t| t.preset.clone()).unwrap_or_default(),
         };
         let providers = Providers {
             generator: generator.cloned(),
@@ -111,6 +112,7 @@ impl TemplateWorlds {
         let storage = Arc::clone(from.storage());
         let from_dimension = from.dimension().clone();
         let seed = chunks.seed();
+        let preset = chunks.preset().clone();
         let key = super::template::storage_key(id);
         let mut job = [None];
         pool.map(&mut job, |out| {
@@ -118,7 +120,7 @@ impl TemplateWorlds {
             let written = storage
                 .open(&key, path, &from_dimension)
                 .and_then(|_| storage.save(&key, &owned))
-                .and_then(|()| storage.world_ready(&key, seed, Some(spawn)));
+                .and_then(|()| storage.world_ready(&key, seed, Some(spawn), &preset));
             // Close also after a failed write.
             let closed = storage.close(&key);
             *out = Some(written.and(closed));
