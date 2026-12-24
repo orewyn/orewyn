@@ -21,9 +21,23 @@ pub struct Experience {
     pub progress: f32,
     /// All points ever collected.
     pub total: u32,
+    /// The seed of what an enchanting table offers; 0 before the first table.
+    pub enchantment_seed: i32,
 }
 
 impl Experience {
+    /// Pays `levels` for an enchantment, keeping the part of the next level. A bar
+    /// that has fewer is emptied.
+    pub fn pay_levels(&mut self, levels: u32) {
+        if let Some(left) = self.level.checked_sub(levels) {
+            self.level = left;
+        } else {
+            self.level = 0;
+            self.progress = 0.0;
+            self.total = 0;
+        }
+    }
+
     /// Collects points.
     pub fn give(&mut self, points: u32) {
         #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]

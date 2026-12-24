@@ -7,6 +7,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{CHART_MAPS, Grid, Make, Rule, is_one_of};
 use super::container::Kind;
+use super::enchanting::{ITEM, LAPIS};
 use super::{OFF_HAND, OWN, WORN};
 
 /// Where the stack of a slot is kept.
@@ -88,6 +89,10 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(1), Rule::Only(&CHART_MAPS)),
             (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
             (SlotRef::Table(0), Rule::Result),
+        ],
+        Kind::Enchanting => vec![
+            (SlotRef::Table(ITEM), Rule::Single),
+            (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
         Kind::Crafting => (0..10)
             .map(|i| {
@@ -181,6 +186,9 @@ pub(crate) fn targets(
         Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_MAPS) => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
+        // Anything else goes to the item slot, one of it.
+        Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],
+        Kind::Enchanting => vec![0],
         Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }
@@ -227,6 +235,7 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Crafting => (13, "Crafting"),
         Kind::Stonecutter => (25, "Stonecutter"),
         Kind::Cartography => (24, "Cartography Table"),
+        Kind::Enchanting => (14, "Enchant"),
         // No screen opens for a campfire.
         Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
     };

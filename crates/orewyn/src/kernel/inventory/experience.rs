@@ -28,7 +28,11 @@ impl State {
     /// one already.
     pub(crate) fn send_experience(&mut self, player: EntityId) {
         let experience = self.experience(player);
-        if experience != Experience::default() {
+        let bar = Experience {
+            enchantment_seed: 0,
+            ..experience
+        };
+        if bar != Experience::default() {
             self.send_command(player, PlayerCommand::Experience(experience));
         }
     }
