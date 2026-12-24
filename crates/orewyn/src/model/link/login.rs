@@ -1,0 +1,54 @@
+//! Logins that wait for the kernel's answer, and their end before play.
+
+use std::sync::mpsc::TrySendError;
+use std::time::Duration;
+
+use tokio::sync::oneshot;
+use uuid::Uuid;
+
+use super::{EdgeEvent, EdgeLink, LoginEvent};
+use crate::model::login::{LoginDecision, LoginRequest};
+use crate::model::text::Text;
+
+/// How much longer than a status ping a login waits for its answer. A login
+/// that gets no answer is refused, so a slow tick must not be enough.
+const LOGIN_SLACK: Duration = Duration::from_secs(2);
+
+/// The least time a login waits for the kernel.
+const LOGIN_WAIT: Duration = Duration::from_secs(5);
+
+impl EdgeLink {
+    /// Raises the login event and waits for the answer. A full queue, a
+    /// kernel that is gone or a wait that ends refuses the login: a login
+    /// that no plugin could check does not go through.
+    pub async fn login(&self, request: LoginRequest) -> LoginDecision {
+        let busy = || LoginDecision::Refuse(Text::plain("The server is busy. Try again."));
+        let (reply, mut answer) = oneshot::channel();
+        match self.login.try_send(LoginEvent { request, reply }) {
+            Ok(()) => {}
+            Err(TrySendError::Full(_)) => {
+                tracing::warn!("the login queue is full; refusing a login");
+                return busy();
+            }
+            Err(TrySendError::Disconnected(_)) => return busy(),
+        }
+        // A login waits longer than a status ping: it fails closed, so a tick that is late must
+        // not refuse the player.
+        let wait = self.status_wait.saturating_add(LOGIN_SLACK).max(LOGIN_WAIT);
+        match tokio::time::timeout(wait, &mut answer).await {
+            Ok(Ok(decision)) => decision,
+            Ok(Err(_)) => busy(),
+            // After `close` the kernel cannot send, so it gives up the place. An answer
+            // that came first holds a place, so it must not be lost.
+            Err(_) => {
+                answer.close();
+                answer.try_recv().unwrap_or_else(|_| busy())
+            }
+        }
+    }
+
+    /// Tells the kernel that an accepted login ended before play.
+    pub fn login_abandoned(&self, uuid: Uuid) {
+        self.presence_event(EdgeEvent::LoginAbandoned { uuid });
+    }
+}

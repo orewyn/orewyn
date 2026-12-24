@@ -166,7 +166,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         inspector,
         next_event: 0,
         deferred: Vec::new(),
-        reserved: std::collections::BTreeSet::new(),
+        places: crate::kernel::places::Places::default(),
         pending_joins: Vec::new(),
         actions: actions::Actions::default(),
         blocks: blocks::Blocks::default(),

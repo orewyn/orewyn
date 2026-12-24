@@ -62,6 +62,7 @@ mod kernel;
 mod link;
 mod locate_poi;
 mod login;
+mod login_places;
 mod loot_chests;
 mod management;
 mod management_access;
