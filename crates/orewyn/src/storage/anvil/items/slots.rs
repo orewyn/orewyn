@@ -1,4 +1,4 @@
-//! Lists of stacks with their slots.
+//! Item stacks listed by slot.
 
 use super::{int, read_stack, write_stack};
 use crate::model::item::{ItemStack, ItemTable};

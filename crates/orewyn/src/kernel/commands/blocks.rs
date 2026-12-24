@@ -60,7 +60,7 @@ impl Change {
         let old = editor.chunks.state(pos).unwrap_or(air);
         let destroyed = self.mode == Mode::Destroy && old != air;
         if destroyed {
-            // Nothing drops: there are no items on the ground yet.
+            editor.changed.broken.push((pos, old));
             let left = editor.left_behind(old, air);
             editor.set(pos, left, true);
         }

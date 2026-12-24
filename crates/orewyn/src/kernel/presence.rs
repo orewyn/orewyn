@@ -2,9 +2,10 @@
 
 use crate::kernel::plugin::BusMessage;
 use crate::model::{
-    ClientChange, ConnectionInfo, EdgeEvent, HostReply, Input, PlayerCommand, PlayerProfile,
-    SavedPlayer,
+    ClientChange, ConnectionInfo, EdgeEvent, HostReply, Input, Notice, PlayerCommand,
+    PlayerProfile, SavedPlayer,
 };
+use uuid::Uuid;
 
 use crate::kernel::players::{
     CONNECTION, CONNECTION_SIZE, POSITION, POSITION_SIZE, PROFILE, PROFILE_SIZE, connection_row,
@@ -43,6 +44,9 @@ impl State {
 
     /// Applies the joins and leaves that the edge queued since the last tick.
     pub(crate) fn apply_presence(&mut self) {
+        for uuid in std::mem::take(&mut self.places.unanswered) {
+            self.abandon_login(uuid);
+        }
         for event in self.events.drain_presence() {
             match event {
                 EdgeEvent::Joined {
@@ -70,7 +74,7 @@ impl State {
                     }
                 }
                 EdgeEvent::Manage { call, answer } => {
-                    self.note(|| Input::Management(call));
+                    self.note(|| Input::Management(call.clone()));
                     // The client that asked may have gone.
                     let _ = answer.send(self.manage(call));
                 }
@@ -102,17 +106,24 @@ impl State {
                     self.host_reply(crate::kernel::IMAGES_SENDER, *reply);
                 }
                 EdgeEvent::Http(call) => self.http_request(*call),
+                EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
                 EdgeEvent::Left { uuid } => {
                     self.note(|| Input::Left { uuid });
-                    self.reserved.remove(&uuid);
                     self.stow(uuid);
                     self.save_uuid(uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
+                        self.notify_presence(entity, Notice::Left);
                         self.remove_player(entity);
                     }
                 }
             }
         }
+    }
+
+    /// A login ended before play: it gives up its own place and nothing else.
+    fn abandon_login(&mut self, uuid: Uuid) {
+        self.note(|| Input::LoginAbandoned { uuid });
+        self.places.release(uuid);
     }
 
     /// Puts the answer of a host service into the inbox of the copy that asked,
@@ -157,6 +168,7 @@ impl State {
         });
         // The edge ends the old connection first; this is a late leave.
         if let Some(old) = self.players.remove(&profile.uuid) {
+            self.notify_presence(old, Notice::Left);
             self.remove_player(old);
         }
         let entity = self.store.spawn();
@@ -166,7 +178,7 @@ impl State {
         let _ = self.handles.ensure(entity);
         self.players.insert(profile.uuid, entity);
         self.clients.insert(entity, commands);
-        self.reserved.remove(&profile.uuid);
+        self.places.release(profile.uuid);
         self.enter_default(entity);
         self.worlds.set_client(entity, |r| {
             r.info = connection.client.clone();
@@ -181,6 +193,7 @@ impl State {
         }
         self.join_inventory(entity, saved.as_ref());
         self.send_tree(entity);
+        self.notify_presence(entity, Notice::Joined);
         let player = self.handles.ensure(entity);
         self.pending_joins
             .push(crate::kernel::events::wire::JoinInfo { player, profile });

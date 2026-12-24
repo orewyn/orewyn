@@ -16,6 +16,8 @@ pub(crate) struct Changed {
     pub blocks: BTreeMap<Pos, u32>,
     /// What players hear and see of them.
     pub cues: Vec<Cue>,
+    /// Blocks that broke and have not dropped their loot: where, and the state they had.
+    pub broken: Vec<(Pos, u32)>,
 }
 
 /// Which updates a change of a block sends.

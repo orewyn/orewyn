@@ -47,7 +47,11 @@ A plugin can roll one itself.
 
 A container block entity with `LootTable` and `LootTableSeed` is filled when a player first opens it, as vanilla's `unpackLootTable` does: the two keys go, the roll is spread over the empty slots and the chunk saves the items ([ADR i0461](../adr/i0461-a-container-rolls-its-loot-when-it-is-opened.md)). Both halves of a large chest are filled. A spectator opens no container, so fills none.
 
-Blocks, mobs and fishing roll nothing yet: they wait for item entities and mobs.
+## Blocks
+
+A block that a player breaks in survival mode rolls `blocks/<name>` with its state and the held tool, unless it needs a tool that the player does not hold. A block that loses what held it up, or that `setblock destroy` removes, rolls without a tool. The stacks drop as items, and `block_drops false` turns this off ([ADR i0505](../adr/i0505-where-block-loot-drops.md)).
+
+Not built: the experience of ores, and the drops of blocks that fluids, leaf decay or falling blocks remove. Mobs and fishing roll nothing yet.
 
 ## Verification
 

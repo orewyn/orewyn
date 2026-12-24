@@ -89,6 +89,7 @@ impl BlockLevel for Editor<'_> {
             return;
         };
         self.broke(pos, state);
+        self.changed.broken.push((pos, state));
         let air = self.left_behind(state, self.chunks.air());
         self.change(pos, air, Updates::All);
     }

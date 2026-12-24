@@ -6,6 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
+| `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port` are used by `standalone` only. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
 | `motd` | `"An orewyn server"` | Message of the day in the server list. |
@@ -25,13 +26,13 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
-| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator. |
+| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 0 to 4. It is read at start and written by `op`, `deop` and the management protocol. A missing file means that nobody is an operator. |
 | `whitelist-file` | `"whitelist.json"` | The players that may join while the whitelist is on, in vanilla's `whitelist.json` format. |
 | `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
-| `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON. |
+| `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |
 | `enforce-secure-chat` | `false` | Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start. |
 | `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |
@@ -64,6 +65,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `tick.workers` | `0` | Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number. |
 | `tick.max-call-rounds` | `8` | Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins. |
 | `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096. |
+| `cluster.name` | `""` | Name of this instance, as given to `orewyn certs`. Needed by a proxy and a game instance. |
+| `cluster.certificates` | `"cluster-certs"` | Folder with `ca.pem`, `<name>.pem` and `<name>.key`. |
+| `cluster.listen` | `"127.0.0.1:25566"` | IP address and port where a game instance accepts links from proxies. Open it to a private network only. |
+| `cluster.games` | `{}` | The game instances of a proxy, each as `name = "host:port"`. |
 | `plugin-reload.enabled` | `true` | Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only. |
 | `plugin-reload.poll-ms` | `1000` | Milliseconds between two looks at the plugin directory and the config file. |
 | `plugin-reload.debounce-ms` | `500` | Changes that are seen within this many milliseconds of each other make one reload. |

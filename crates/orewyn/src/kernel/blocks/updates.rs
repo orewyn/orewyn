@@ -51,6 +51,7 @@ impl Editor<'_> {
         }
         if next == air {
             self.broke(pos, state);
+            self.changed.broken.push((pos, state));
         }
         // As vanilla's `updateOrDestroy`: a block that only changes its shape tells no
         // neighbour.

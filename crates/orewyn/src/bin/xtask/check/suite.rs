@@ -40,16 +40,29 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     Ok(())
 }
 
+/// World generation is number crunching, so the full run optimises it. A
+/// thread's own run does not: compiling takes it longer than the slow tests
+/// ([ADR i555](../../../../../../docs/adr/i0555-dev-builds-are-not-optimised.md)).
+const OPTIMISED: &str = "profile.dev.package.orewyn.opt-level=2";
+
 fn every_test(root: &Path, full: bool) -> Result<()> {
     // nextest runs every test binary at once; it does not run doc tests.
-    let args = ["nextest", "run", "--all-features", "--workspace"];
+    let args = [
+        "nextest",
+        "run",
+        "--all-features",
+        "--workspace",
+        "--config",
+        OPTIMISED,
+    ];
     // Tests that need a vanilla recording skip without it, except in the full check.
     let require = [("OREWYN_PARITY_REQUIRE", "1")];
     cargo_with(root, "tests", &args, if full { &require } else { &[] })?;
+    let docs = ["test", "--all-features", "--doc", "--workspace"];
     cargo(
         root,
         "doc tests",
-        &["test", "--all-features", "--doc", "--workspace"],
+        &[&docs[..], &["--config", OPTIMISED]].concat(),
     )
 }
 

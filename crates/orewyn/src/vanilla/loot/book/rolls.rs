@@ -1,16 +1,37 @@
 //! Rolling the tables of a book: the plugin's test roll and the fill of a container.
 
 use std::fmt::Write as _;
+use std::sync::Arc;
 
-use orewyn_shared::world::loot::{ContainerLoot, LootStack, Refused};
+use orewyn_shared::world::loot::{BlockLoot, ContainerLoot, LootStack, Refused};
 use serde_json::{Map, Value};
 
 use super::State;
-use crate::vanilla::loot::context::{Entity, LootContext};
+use crate::vanilla::loot::context::{BlockState, Entity, LootContext};
 use crate::vanilla::loot::fill::fill;
 use crate::vanilla::loot::item::{ItemStack, id};
 use crate::vanilla::loot::random::{LootRandom, RandomSequences};
 use crate::vanilla::worldgen::random::LegacyRandom;
+
+/// The player of a roll, as far as conditions ask.
+fn player<'a>() -> Entity<'a> {
+    Entity {
+        entity_type: "minecraft:player",
+        living: true,
+        ..Entity::default()
+    }
+}
+
+/// A tool from its neutral form.
+fn tool(stack: &LootStack) -> ItemStack {
+    let mut out = ItemStack::new(id(&stack.item), stack.count);
+    if let Ok(Value::Object(components)) = serde_json::from_str(&stack.components) {
+        for (name, value) in components {
+            out.components.insert(id(&name), Arc::new(value));
+        }
+    }
+    out
+}
 
 fn neutral(stack: &ItemStack) -> LootStack {
     let components = stack.components.iter();
@@ -49,6 +70,34 @@ impl State {
         Ok(lines)
     }
 
+    /// `Block.getDrops`.
+    pub(super) fn block_drops(&mut self, loot: BlockLoot<'_>) -> Vec<LootStack> {
+        let (space, path) = loot.block.split_once(':').unwrap_or_default();
+        let name = id(&format!("{space}:blocks/{path}"));
+        let Some(table) = self.tables.get(&name) else {
+            return Vec::new();
+        };
+        let sequences = self
+            .sequences
+            .entry(loot.world.to_owned())
+            .or_insert_with(|| RandomSequences::new(loot.world_seed));
+        let random = sequences.get(table.random_sequence().unwrap_or(&name));
+        let held = loot.tool.map(tool);
+        let breaker = loot.by_player.then(player);
+        let context = LootContext {
+            tool: held.as_ref(),
+            this_entity: breaker.as_ref(),
+            block_state: Some(BlockState {
+                block: loot.block,
+                properties: loot.properties,
+            }),
+            ..LootContext::default()
+        };
+        let mut out = Vec::new();
+        self.tables.roller().roll(table, &context, random, &mut out);
+        out.iter().map(neutral).collect()
+    }
+
     /// `RandomizableContainer.unpackLootTable`, without the player's luck.
     pub(super) fn fill(
         &mut self,
@@ -73,11 +122,7 @@ impl State {
         };
         // ponytail: the context has no luck and no world, so a treasure map stays blank and
         // luck adds nothing. Upgrade path: pass both when luck effects and structure maps exist.
-        let opener = Entity {
-            entity_type: "minecraft:player",
-            living: true,
-            ..Entity::default()
-        };
+        let opener = player();
         let context = LootContext {
             this_entity: Some(&opener),
             ..LootContext::default()

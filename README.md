@@ -10,11 +10,11 @@ orewyn is an **early preview**, not version 1.0.0. A vanilla Java Edition **26.4
 - log in, in online mode (Mojang session check, encryption) or offline mode;
 - join the default world, a vanilla overworld (terrain, caves, biomes, ores, trees and plants for the seed) saved as Anvil in `worlds/world`, walk around it in survival mode and see the other players;
 - join a Nether or End world (`type = "minecraft:the_nether"` or `"minecraft:the_end"`), and travel there through Nether and end portals;
-- break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, the loot chests of structures, crafting, furnaces with their experience, and tools, drop and pick up items, and collect experience orbs;
+- break and place blocks in creative and survival mode, and use a survival inventory, chests, barrels, hoppers, dispensers, shulker boxes, the loot chests of structures, crafting, furnaces with their experience, and tools, drop and pick up items, collect experience orbs, and get vanilla's drops from blocks;
 - chat and use vanilla commands;
 - see what plugins add: server list changes, messages, titles, boss bars and more.
 
-There are no mobs, dropped items or health yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
+There are no mobs or health yet, and only some structures. The [run guide](docs/guides/run.md) lists what works and what does not. orewyn encodes and decodes every packet of 26.4.1 in both directions, from a schema in `schema/java/`.
 
 Where the milestones stand:
 

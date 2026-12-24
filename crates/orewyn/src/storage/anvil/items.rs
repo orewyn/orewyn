@@ -10,6 +10,8 @@ use crate::model::item::{
 };
 use crate::protocol::{Encode, Nbt, NbtCompound};
 
+pub(crate) use slots::{read_slots, write_slots};
+
 const DAMAGE: &str = "minecraft:damage";
 
 fn int(nbt: Option<&Nbt>) -> Option<i64> {
@@ -75,13 +77,12 @@ pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
 }
 
 mod comparator;
+mod components;
 mod cooking;
 mod held;
 mod loot;
 mod placed;
 mod slots;
-
-pub(crate) use slots::{read_slots, write_slots};
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -124,6 +125,10 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         Ok(out)
+    }
+
+    fn check_components(&self, bytes: &[u8]) -> Result<(), String> {
+        components::check(bytes)
     }
 
     fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String> {
@@ -186,6 +191,10 @@ impl ContainerFormat for VanillaContainers {
         components: &str,
     ) -> Option<ItemStack> {
         loot::stack(table, item, count, components)
+    }
+
+    fn components_json(&self, stack: &ItemStack) -> String {
+        loot::components_json(stack)
     }
 
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
