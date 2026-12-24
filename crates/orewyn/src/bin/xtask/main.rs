@@ -87,6 +87,7 @@ tasks:
   ai-record [options]        play the goal and brain cases on the vanilla server's classes
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
+  food-record [options]      starve, feed and heal a vanilla player and write the recordings
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
@@ -129,6 +130,7 @@ fn main() -> Result<()> {
         "ai-record" => behaviour::ai(rest),
         "falling-record" => behaviour::falling(rest),
         "combat-record" => behaviour::combat(rest),
+        "food-record" => behaviour::food(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),
         "components-record" => components::run(rest),

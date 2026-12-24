@@ -100,6 +100,7 @@ pub(crate) struct State {
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
+    pub difficulties: crate::kernel::difficulty::Difficulties,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
@@ -209,6 +210,7 @@ impl State {
         self.count_time();
         self.tick_contacts();
         self.tick_environment();
+        self.tick_hunger();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();

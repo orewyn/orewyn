@@ -1,0 +1,25 @@
+{"cases": [
+ {"name": "sprinting spends saturation, then food", "ticks": 600, "health": 20, "food": 20, "saturation": 2, "actions": [
+  {"do": "sprint", "at": 1, "until": 600, "by": [0.2806, 0.0, 0.0]}]},
+ {"name": "sprinting at odd distances", "ticks": 300, "health": 20, "food": 9, "saturation": 0, "actions": [
+  {"do": "sprint", "at": 1, "until": 300, "every": 3, "by": [0.19849, 0.5, 0.20151]},
+  {"do": "sprint", "at": 2, "until": 300, "every": 3, "by": [0.00499, 0.0, 0.0]},
+  {"do": "sprint", "at": 3, "until": 300, "every": 3, "by": [3.0, 0.0, 4.0]}]},
+ {"name": "walking, crouching and sprinting in the air cost nothing", "ticks": 120, "health": 20, "food": 20, "saturation": 1, "exhaustion": 3.99, "actions": [
+  {"do": "walk", "at": 1, "until": 40, "by": [0.2158, 0.0, 0.0]},
+  {"do": "crouch", "at": 41, "until": 80, "by": [0.065, 0.0, 0.0]},
+  {"do": "airborne", "at": 81, "until": 120, "by": [0.3, 0.2, 0.0]}]},
+ {"name": "swimming, walking under water and wading", "ticks": 240, "health": 20, "food": 20, "saturation": 0.5, "exhaustion": 3.5, "actions": [
+  {"do": "swim", "at": 1, "until": 100, "by": [0.19, -0.05, 0.07]},
+  {"do": "underwater", "at": 101, "until": 160, "by": [0.11, 0.2, 0.0]},
+  {"do": "wade", "at": 161, "until": 240, "by": [0.13, 0.4, 0.02]},
+  {"do": "swim", "at": 200, "until": 240, "by": [20.0, 0.0, 0.0]}]},
+ {"name": "jumping and sprint jumping", "ticks": 720, "health": 20, "food": 20, "saturation": 3, "actions": [
+  {"do": "jump", "at": 1, "until": 360, "every": 12},
+  {"do": "jump", "at": 361, "until": 720, "every": 12, "sprinting": true}]},
+ {"name": "exhaustion is capped and spends a point each tick", "ticks": 40, "health": 20, "food": 20, "saturation": 5, "exhaustion": 39, "actions": [
+  {"do": "sprint", "at": 1, "until": 4, "by": [50.0, 0.0, 0.0]}]},
+ {"name": "the hunger effect", "ticks": 500, "health": 20, "food": 15, "saturation": 1, "actions": [
+  {"do": "effect", "at": 1, "effect": "minecraft:hunger", "amplifier": 2, "ticks": 300},
+  {"do": "effect", "at": 350, "effect": "minecraft:hunger", "amplifier": 0, "ticks": 100}]}
+]}

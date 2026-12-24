@@ -14,6 +14,7 @@ pub mod crafting;
 pub mod entity;
 mod error;
 mod experience;
+mod food;
 mod items;
 mod level;
 mod linear;

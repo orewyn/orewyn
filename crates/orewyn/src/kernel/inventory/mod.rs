@@ -17,6 +17,7 @@ mod allowed;
 mod campfire;
 pub(crate) mod click;
 mod clicking;
+mod consume;
 pub(crate) mod container;
 mod equip;
 mod experience;
@@ -203,7 +204,10 @@ impl State {
                 }
             }
             ClientAction::Drop { all } => self.drop_held(player, *all),
-            ClientAction::ReleaseItem => self.lower_shield(player),
+            ClientAction::ReleaseItem => {
+                self.lower_shield(player);
+                self.stop_eating(player);
+            }
             _ => return false,
         }
         true

@@ -18,8 +18,6 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
 
-/// ponytail: food does not drain yet; #198 sends the real values.
-const FULL_FOOD: (i32, f32) = (20, 5.0);
 /// Game event: whether the client respawns without its death screen.
 const IMMEDIATE_RESPAWN: u8 = 11;
 /// Where the entity data keeps the air and the ticks of cold.
@@ -72,8 +70,12 @@ impl Control {
     ) -> Result<(), EdgeError> {
         let id = VarInt(self.entity_id);
         match command {
-            CombatCommand::Health(health) => {
-                let (food, saturation) = (VarInt(FULL_FOOD.0), FULL_FOOD.1);
+            CombatCommand::Health {
+                health,
+                food,
+                saturation,
+            } => {
+                let food = VarInt(i32::try_from(food).unwrap_or(0));
                 io.send(&SetHealth {
                     health,
                     food,

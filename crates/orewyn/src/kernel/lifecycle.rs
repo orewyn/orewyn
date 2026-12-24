@@ -223,6 +223,7 @@ impl State {
             self.send_experience(entity);
         }
         self.enter_game_mode(entity);
+        self.show_difficulty(entity);
     }
 
     /// Queues a command for a player's client (and the replay tap); whether it was queued.

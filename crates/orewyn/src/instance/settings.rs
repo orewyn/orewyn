@@ -35,6 +35,12 @@ pub(crate) fn dimension_types(config: &Config) -> std::collections::BTreeMap<Str
 /// The rules of players that the config sets.
 pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings {
     crate::kernel::PlayerSettings {
+        difficulties: config
+            .worlds
+            .worlds
+            .iter()
+            .filter_map(|w| Some((w.id.clone(), w.difficulty?)))
+            .collect(),
         game_modes: config
             .worlds
             .worlds

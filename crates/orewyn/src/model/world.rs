@@ -95,6 +95,8 @@ pub enum PlayerCommand {
     },
     /// What a fight does to the player's own entity.
     Combat(super::CombatCommand),
+    /// The difficulty of the world that the player is in.
+    Difficulty(super::Difficulty),
     /// End the connection with this reason.
     Kick(Text),
     /// End the connection with a reason that the client may translate.

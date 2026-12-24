@@ -110,6 +110,7 @@ impl State {
             }),
             critical: swing.critical.then_some(false),
             stops_sprint: swing.sprint_knockback,
+            exhausts: true,
             sweep,
             ..Blow::new(target, source, swing.damage)
         })

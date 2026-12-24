@@ -38,6 +38,7 @@ impl State {
             return Ok(());
         }
         self.equip_held(player, used.hand, hotbar);
+        self.start_eating(player, used.hand);
         Ok(())
     }
 

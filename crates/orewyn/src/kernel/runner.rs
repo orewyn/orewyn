@@ -167,6 +167,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         actions: actions::Actions::default(),
         melee: crate::kernel::melee::Melee::default(),
         deaths: crate::kernel::death::Deaths::default(),
+        difficulties: Default::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),

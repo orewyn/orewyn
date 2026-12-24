@@ -5,12 +5,13 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable};
-use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, SavedItems, WaypointIcon};
+use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, SavedFood, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
+use crate::storage::anvil::food::{read_food, write_food};
 use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::storage::anvil::level::write_gzip_nbt;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
@@ -34,6 +35,8 @@ pub struct PlayerData {
     pub experience: Experience,
     /// How the player's waypoint is drawn.
     pub waypoint: WaypointIcon,
+    /// The hunger of the player.
+    pub food: SavedFood,
 }
 
 fn floats<const N: usize>(
@@ -76,6 +79,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         items: read_items(root, table),
         experience: read_experience(root),
         waypoint: read_icon(root),
+        food: read_food(root),
     })
 }
 
@@ -237,6 +241,7 @@ impl WorldFolder {
         write_items(&mut root, &data.items);
         write_experience(&mut root, data.experience);
         write_icon(&mut root, &data.waypoint);
+        write_food(&mut root, data.food);
         write_gzip_nbt(&path, &root)
     }
 }
