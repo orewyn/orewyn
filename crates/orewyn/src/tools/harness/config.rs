@@ -59,6 +59,9 @@ pub fn text(
         if let Some(g) = own.map(|(_, g, _)| g).or(plan.generator.as_ref()) {
             let _ = writeln!(out, "generator = {g:?}");
         }
+        if plan.physics {
+            out.push_str("physics = \"vanilla:physics\"\n");
+        }
         if let Some((.., seed)) = own {
             let _ = writeln!(out, "seed = \"{seed}\"");
         }

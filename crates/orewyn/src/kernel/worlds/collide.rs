@@ -49,6 +49,15 @@ impl BoxMove {
 #[derive(Default)]
 pub(super) struct Physics(BTreeMap<String, Arc<dyn orewyn_shared::world::physics::Physics>>);
 
+impl Physics {
+    pub(super) fn of(
+        &self,
+        world: &str,
+    ) -> Option<Arc<dyn orewyn_shared::world::physics::Physics>> {
+        self.0.get(world).map(Arc::clone)
+    }
+}
+
 impl fmt::Debug for Physics {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_set().entries(self.0.keys()).finish()
@@ -107,9 +116,7 @@ impl Worlds {
             .physics
             .read()
             .map_err(|_| super::lock_err())?
-            .0
-            .get(world)
-            .map(Arc::clone)
+            .of(world)
             .ok_or_else(|| format!("world `{world}` has no physics"))?;
         let swept = moves
             .iter()

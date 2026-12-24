@@ -210,7 +210,7 @@ impl State {
         self.shut_lost_lids();
         self.tick_blocks();
         self.tick_dispensers();
-        self.tick_furnaces();
+        self.tick_block_entities();
         self.tick_spawning();
         self.tick_living();
         self.tick_drops();
@@ -228,7 +228,7 @@ impl State {
         self.apply_requests();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
-        self.publish_entities();
+        self.publish_reads();
         self.flush_blocks();
         self.tick_paths();
         self.tick_sensors();

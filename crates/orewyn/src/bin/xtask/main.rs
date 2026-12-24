@@ -70,6 +70,9 @@ tasks:
   client-check --accept-eula [options]
                           drive the real Minecraft client on an instance and write a report with screenshots
                           (--java <path>, --out <dir>, --step <name>, --version <id>)
+  screenshot --accept-eula [options]
+                          join a running offline instance as loft_camera and save a screenshot
+                          (--address <host:port>, --out <png>, --follow, --distance <chunks>, --java, --version)
   compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
@@ -85,6 +88,7 @@ tasks:
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
   path-record [options]      ask the mobs of the vanilla server for the paths of tests/path
+  ray-record [options]       ask vanilla's clip what the rays of tests/rays hit
   ai-record [options]        play the goal and brain cases on the vanilla server's classes
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
@@ -130,6 +134,7 @@ fn main() -> Result<()> {
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
         "path-record" => behaviour::path(rest),
+        "ray-record" => behaviour::rays(rest),
         "ai-record" => behaviour::ai(rest),
         "falling-record" => behaviour::falling(rest),
         "projectile-record" => behaviour::projectile(rest),
@@ -145,6 +150,7 @@ fn main() -> Result<()> {
         "reference-upgrades" => upgrades::run(rest),
         "bench" => bench::run(rest),
         "client-check" => client::run(rest),
+        "screenshot" => client::screenshot(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),

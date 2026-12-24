@@ -4,6 +4,9 @@
 //! `ponytail:` adults of the smallest size only, copied by a script, so a version change
 //! means reading the jar again; let `cargo xtask extract-data` write them as a report.
 
+use crate::kernel::entities::Entity;
+use crate::model::MetadataValue;
+
 /// Name, width, height and eye height, in the order of the names.
 const LIVING: &[(&str, f32, f32, f32)] = &[
     ("allay", 0.35, 0.6, 0.36),
@@ -108,6 +111,39 @@ pub(crate) fn living_size(name: &str) -> Option<(f32, f32, f32)> {
     LIVING
         .get(at)
         .map(|&(_, width, height, eyes)| (width, height, eyes))
+}
+
+/// The width and height that a ray hits of an entity that is no player; `None` for one that
+/// nothing can point at, such as a display.
+///
+/// `ponytail:` hanging entities are not listed. Upgrade path: with the report of the sizes.
+pub(crate) fn target_size(kind: &str, entity: &Entity) -> Option<(f64, f64)> {
+    if let Some((width, height, _)) = living_size(kind) {
+        return Some((width.into(), height.into()));
+    }
+    if let Some(loose) = &entity.loose {
+        let side = crate::kernel::drops::size_of(loose);
+        return Some((side, side));
+    }
+    let size = match kind {
+        "interaction" => {
+            let value = |index| match entity.metadata.iter().find(|(i, _)| *i == index) {
+                Some((_, MetadataValue::Float(v))) => f64::from(*v),
+                _ => 1.0,
+            };
+            (value(8), value(9))
+        }
+        "end_crystal" => (2.0, 2.0),
+        "tnt" | "falling_block" => (0.98, 0.98),
+        "fireball" => (1.0, 1.0),
+        "arrow" | "spectral_arrow" | "trident" => (0.5, 0.5),
+        "small_fireball" | "shulker_bullet" | "wind_charge" => (0.3125, 0.3125),
+        "snowball" | "egg" | "ender_pearl" | "experience_bottle" => (0.25, 0.25),
+        k if k.ends_with("minecart") => (0.98, 0.7),
+        k if k.ends_with("_boat") || k.ends_with("_raft") => (1.375, 0.5625),
+        _ => return None,
+    };
+    Some(size)
 }
 
 #[cfg(test)]

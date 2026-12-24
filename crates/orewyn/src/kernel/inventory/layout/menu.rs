@@ -31,6 +31,7 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Cartography => (24, "Cartography Table"),
         Kind::Enchanting => (14, "Enchant"),
         Kind::Smithing => (22, "Upgrade Gear"),
+        Kind::Beacon => (9, "Beacon"),
         // No screen opens for a campfire.
         // Blocks without a screen never ask for one.
         Kind::Campfire

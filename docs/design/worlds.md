@@ -111,6 +111,12 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. Fire that burns TNT primes it. There is no difficulty or rain yet, and `fire_spread_radius_around_player` only stops fire at 0 ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
 - Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR 0630](../adr/0630-falling-blocks.md)). A block that cannot be placed where it arrives is lost: it drops no item yet.
 
+## Beacons and conduits
+
+Both are ticked by `kernel::beacons`, as vanilla's block entities tick ([ADR i0413](../adr/i0413-beacons-and-conduits-are-sources-of-a-world.md)). A world keeps their places, so a tick costs what exists of them. Every 80 ticks a beacon checks its beam (nothing above it that takes 15 light levels, but bedrock; a world without `lighting` lets every beam pass), counts its pyramid and gives its powers. Every 40 ticks a conduit checks its water and frame and gives Conduit Power within 16 blocks for each 7 frame blocks.
+
+The beacon's screen has one payment slot, which keeps an iron, gold or netherite ingot, a diamond or an emerald until a choice of powers takes it; what is left there is dropped when the screen closes. The powers and the layers are saved in the block entity under vanilla's keys, so the world opens in vanilla. The frame, base and payment blocks are vanilla's lists and not read from data packs.
+
 ## Explosions and TNT
 
 The kernel has one explosion service ([ADR i0202](../adr/i0202-explosions.md)). An explosion finds its blocks with rays as vanilla does, hurts and pushes what is near by the part of it that the center sees, then takes the blocks in a random order. A block's loot drops, decayed under the `tnt_explosion_drop_decay` rule, unless `block_drops` is off; containers spill. Each block is an `orewyn:block/explode` change that a plugin can cancel; a watched block goes one tick later. Players take the damage through `orewyn:player/damage`, so a cancelled block event does not protect them.

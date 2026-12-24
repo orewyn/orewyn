@@ -232,6 +232,12 @@ Version 0.3.0; implemented by the host.
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> String`
 
+## `host:rays/query`
+
+Version 0.1.0; implemented by the host.
+
+- `trace(target: Handle, rays: Vec<u8>) -> Vec<u8>`
+
 ## `host:recipes/edit`
 
 Version 0.1.0; implemented by the host.

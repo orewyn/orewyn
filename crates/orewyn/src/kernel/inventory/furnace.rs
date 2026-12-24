@@ -178,6 +178,7 @@ impl State {
         }
         for &pos in &found {
             self.wake_transfer(world, pos);
+            self.wake_source(world, pos);
         }
         let furnaces: BTreeMap<Pos, ContainerData> = found
             .into_iter()
