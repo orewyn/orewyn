@@ -57,6 +57,7 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             spill: Vec::new(),
+            thrown: Vec::new(),
             made: None,
             taken: None,
             dragged: Vec::new(),
@@ -79,6 +80,7 @@ impl State {
             slots,
             cursor,
             spill,
+            thrown,
             ..
         } = board;
         self.inventory(player).cursor = cursor;
@@ -91,14 +93,23 @@ impl State {
             .collect();
         self.forget_choice(player, &changed);
         let blocks = self.write_back(player, open.as_ref(), changed);
-        for stack in spill {
-            self.store_or_delete(player, stack);
-        }
+        self.give_back(player, spill, thrown);
         self.show_window(player);
         for pos in blocks {
             if let Some(open) = &open {
                 self.show_viewers(&open.world, pos, Some(player));
             }
+        }
+    }
+
+    /// What a click left without a slot goes to the inventory, and what it threw, into the
+    /// world.
+    fn give_back(&mut self, player: EntityId, spill: Vec<ItemStack>, thrown: Vec<ItemStack>) {
+        for stack in spill {
+            self.store_or_drop(player, stack);
+        }
+        for stack in thrown {
+            self.throw_item(player, stack);
         }
     }
 

@@ -34,7 +34,7 @@ pub(super) fn kick(st: &mut State, by: Source, i: &Invocation) {
     for p in st.targets(by, i.arg("targets")) {
         let name = st.player_name(p);
         disconnect(st, p, why.to_owned());
-        st.reply(by, &format!("Kicked {name}: {why}"));
+        st.success(by, &format!("Kicked {name}: {why}"));
     }
 }
 
@@ -62,7 +62,7 @@ pub(super) fn ban(st: &mut State, by: Source, i: &Invocation) {
         if let Some(p) = player {
             disconnect(st, p, format!("You are banned from this server: {why}"));
         }
-        st.reply(by, &format!("Banned {name}: {why}"));
+        st.success(by, &format!("Banned {name}: {why}"));
     }
 }
 
@@ -95,7 +95,7 @@ pub(super) fn ban_ip(st: &mut State, by: Source, i: &Invocation) {
     for p in there {
         disconnect(st, p, format!("Your IP address is banned: {why}"));
     }
-    st.reply(by, &format!("Banned IP {ip}: {why}"));
+    st.success(by, &format!("Banned IP {ip}: {why}"));
 }
 
 pub(super) fn banlist(st: &mut State, by: Source, i: &Invocation) {
@@ -105,7 +105,7 @@ pub(super) fn banlist(st: &mut State, by: Source, i: &Invocation) {
         "ips" => ips,
         _ => players.into_iter().chain(ips).collect(),
     };
-    st.reply(
+    st.answer(
         by,
         &format!("There are {} bans: {}", list.len(), list.join(", ")),
     );
@@ -113,12 +113,11 @@ pub(super) fn banlist(st: &mut State, by: Source, i: &Invocation) {
 
 pub(super) fn pardon(st: &mut State, by: Source, i: &Invocation) {
     let name = i.arg("name");
-    let message = if st.commands.access.pardon(name) {
-        format!("Unbanned {name}")
+    if st.commands.access.pardon(name) {
+        st.success(by, &format!("Unbanned {name}"));
     } else {
-        "Nothing changed. The player isn't banned".to_owned()
-    };
-    st.reply(by, &message);
+        st.reply(by, "Nothing changed. The player isn't banned");
+    }
 }
 
 pub(super) fn pardon_ip(st: &mut State, by: Source, i: &Invocation) {
@@ -126,10 +125,9 @@ pub(super) fn pardon_ip(st: &mut State, by: Source, i: &Invocation) {
     let lifted = word
         .parse()
         .is_ok_and(|ip| st.commands.access.pardon_address(ip));
-    let message = if lifted {
-        format!("Unbanned IP {word}")
+    if lifted {
+        st.success(by, &format!("Unbanned IP {word}"));
     } else {
-        "Nothing changed. That IP isn't banned".to_owned()
-    };
-    st.reply(by, &message);
+        st.reply(by, "Nothing changed. That IP isn't banned");
+    }
 }

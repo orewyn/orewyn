@@ -21,7 +21,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `me <action>` | 0 | Says what you do |
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message |
 | `say <message>` | 2 | Says something to everyone |
-| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit is not kept |
+| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
 | `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
@@ -65,7 +65,7 @@ The data replaces what the block held, and a block without a block entity ignore
 Where orewyn differs:
 
 - A tag takes at most 2 MiB, and one `fill` writes at most 32 MiB of block data.
-- Nothing drops from a broken block, and a container loses what it held.
+- A broken block drops no item of its own; a container drops what it held.
 - `fill` refuses a box with a chunk that is not loaded, where vanilla loads it.
 
 ## Locate
@@ -81,6 +81,17 @@ Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla 
 ## World border
 
 `worldborder set 1000` makes the border 1000 blocks wide at once; `worldborder set 100 60s` closes it to 100 over a minute, and `add` widens or narrows it from where it is. A time is in ticks, or has the suffix `s` or `d` (days of 24000 ticks). Each dimension has its own border, saved in the save's `world_border.dat`. `center` takes a whole number as the middle of that block, and `~` for where you are. [What the border stops](../design/world-rules.md#world-border).
+
+## What operators hear
+
+As in vanilla, when a command changes something, the other operators online see it in grey italics: `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, chat commands and the commands of plugins are not told.
+
+The game rule `send_command_feedback` of the sender's world turns this off: `gamerule send_command_feedback false`. A player's own commands are then not answered either, except to say why one failed; the console and RCON are always answered. To keep operators uninformed of the console or of RCON only:
+
+```toml
+broadcast-console-to-ops = false
+broadcast-rcon-to-ops = false
+```
 
 ## Turn commands off and change levels
 

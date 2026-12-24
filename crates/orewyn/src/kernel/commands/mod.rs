@@ -8,6 +8,7 @@ mod blocks;
 mod builtin;
 mod call;
 mod env;
+mod feedback;
 mod fill;
 mod gamerule;
 mod info;
@@ -25,7 +26,6 @@ mod worldborder;
 use std::collections::BTreeMap;
 
 use crate::model::command::{self, CommandSpec, Invocation};
-use crate::model::{PlayerCommand, Text};
 use crate::plugin::Manifest;
 
 pub use env::CommandEnv;
@@ -40,10 +40,12 @@ const CONSOLE_LEVEL: u8 = 4;
 /// Who runs a command.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Source {
-    /// The player; `None` for standard input.
+    /// The player; `None` for standard input and RCON.
     pub player: Option<EntityId>,
     /// The operator level.
     pub level: u8,
+    /// Whether the line came over RCON.
+    pub rcon: bool,
 }
 
 /// The command that a line means.
@@ -133,10 +135,11 @@ impl State {
         self.worlds.client(handle).map_or(0, |r| r.operator)
     }
 
-    fn source(&self, player: Option<EntityId>) -> Source {
+    pub(super) fn source(&self, player: Option<EntityId>) -> Source {
         Source {
             player,
             level: player.map_or(CONSOLE_LEVEL, |p| self.level_of(p)),
+            rcon: false,
         }
     }
 
@@ -151,26 +154,15 @@ impl State {
         names
     }
 
-    /// Answers the sender.
-    pub(crate) fn reply(&mut self, to: Source, message: &str) {
-        if let Some(p) = to.player {
-            self.send_command(p, PlayerCommand::Message(Text::plain(message)));
-        } else {
-            if let Some(answer) = &mut self.console_answer {
-                if !answer.is_empty() {
-                    answer.push('\n');
-                }
-                answer.push_str(message);
-            }
-            tracing::info!(target: "orewyn::console", "{message}");
-        }
-    }
-
-    /// Runs a console line and returns what it said.
-    pub(crate) fn run_console(&mut self, line: &str) -> String {
+    /// Runs a line of standard input or, with `rcon`, of RCON, and returns what it said.
+    pub(crate) fn run_console(&mut self, line: &str, rcon: bool) -> String {
         self.console_answer = Some(String::new());
+        let source = Source {
+            rcon,
+            ..self.source(None)
+        };
         // Why it did not run is part of what it said.
-        let _ = self.run_command(None, line);
+        let _ = self.run_from(source, line);
         self.console_answer.take().unwrap_or_default()
     }
 
@@ -198,6 +190,10 @@ impl State {
         line: &str,
     ) -> Result<(), String> {
         let source = self.source(player);
+        self.run_from(source, line)
+    }
+
+    fn run_from(&mut self, source: Source, line: &str) -> Result<(), String> {
         let ran = self.try_command(source, line);
         if let Err(why) = &ran {
             self.reply(source, why);

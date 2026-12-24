@@ -21,38 +21,55 @@ fn graph() -> Graph {
     ])
 }
 
+struct Empty;
+
+impl Files for Empty {
+    fn text(&self, _: &str) -> String {
+        String::new()
+    }
+
+    fn under(&self, _: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn exists(&self, _: &str) -> bool {
+        false
+    }
+}
+
+fn selected(changed: &[&str]) -> Selection {
+    select(changed, &graph(), &Empty)
+}
+
 fn crates(changed: &[&str]) -> Vec<String> {
-    let selection = select(changed, &graph());
+    let selection = selected(changed);
     selection.crates.unwrap_or_default().into_iter().collect()
 }
 
 #[test]
 fn documents_select_no_crate() {
-    let selection = select(&["README.md", "docs/adr/0001-a.md"], &graph());
+    let selection = selected(&["README.md", "docs/adr/0001-a.md"]);
     assert!(!selection.tests_anything());
 }
 
 #[test]
-fn a_crate_selects_its_dependents() {
+fn a_crate_lints_its_dependents_and_tests_only_itself() {
     assert_eq!(crates(&["crates/edge/src/lib.rs"]), ["edge", "server"]);
-    assert_eq!(
-        crates(&["crates/core/src/lib.rs"]),
-        ["bench", "core", "edge", "server"]
-    );
+    let tests = selected(&["crates/core/src/a.rs"])
+        .tests
+        .unwrap_or_default();
+    assert_eq!(tests.packages, BTreeSet::from(["core".to_owned()]));
 }
 
 #[test]
-fn a_file_read_by_tests_selects_only_its_readers() {
-    let selection = select(&["test/plugins/a/src/lib.rs"], &graph());
-    assert_eq!(crates(&["test/plugins/a/src/lib.rs"]), ["server"]);
-    assert_eq!(
-        selection.steps,
-        BTreeSet::from([Step::Plugins, Step::Templates])
-    );
+fn a_file_read_by_tests_lints_only_its_readers() {
+    let changed = ["test/plugins/a/src/lib.rs"];
+    assert_eq!(crates(&changed), ["server"]);
+    assert_eq!(selected(&changed).steps, BTreeSet::from([Step::Plugins]));
 }
 
 #[test]
-fn a_compiled_input_selects_the_dependents_of_its_readers() {
+fn a_compiled_input_lints_the_dependents_of_its_readers() {
     assert_eq!(
         crates(&["wit/orewyn/a.wit"]),
         ["bench", "core", "edge", "server"]
@@ -60,15 +77,23 @@ fn a_compiled_input_selects_the_dependents_of_its_readers() {
 }
 
 #[test]
-fn an_unknown_path_selects_every_crate() {
-    let selection = select(&["Cargo.lock"], &graph());
+fn an_unknown_path_lints_every_crate_and_tests_nothing() {
+    let selection = selected(&["Cargo.lock"]);
     assert_eq!(crates(&["Cargo.lock"]).len(), 4);
-    assert!(selection.steps.contains(&Step::Templates));
-    assert!(selection.steps.contains(&Step::SkillExamples));
+    assert!(!selection.tests_anything());
 }
 
 #[test]
-fn a_crate_without_a_library_has_no_doc_tests() {
-    let selection = select(&["crates/server/src/main.rs"], &graph());
-    assert!(selection.packages().is_some() && selection.doc_packages().is_none());
+fn a_skill_text_runs_no_example_and_an_example_does() {
+    assert!(selected(&["skills/a/SKILL.md"]).steps.is_empty());
+    let example = selected(&["skills/a/examples/b/src/lib.rs"]);
+    assert_eq!(example.steps, BTreeSet::from([Step::SkillExamples]));
+}
+
+#[test]
+fn a_slow_static_check_runs_only_after_a_change_to_its_paths() {
+    let selection = selected(&["crates/core/src/a.rs"]);
+    assert!(!selection.touches(&["wit/", "schema/"]));
+    assert!(selected(&["wit/orewyn/a.wit"]).touches(&["wit/"]));
+    assert!(Selection::full().touches(&["wit/"]));
 }
