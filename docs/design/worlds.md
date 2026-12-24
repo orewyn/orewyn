@@ -47,6 +47,8 @@ A client digs and places in creative and survival mode (the `game-mode` key of i
 
 Command, structure, jigsaw and test blocks are placed and broken only by a creative player of operator level 2 or more, as in vanilla; plugins write them freely.
 
+The screens of test blocks and test instance blocks write their block entities under vanilla's keys, and a test instance block places its structure one block up and one south and runs it there as vanilla's game test framework does. Only vanilla's `minecraft:always_pass` is known ([ADR i0812](../adr/i0812-only-the-built-in-test-runs.md)).
+
 What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); a provider whose blocks change the world from inside a hook, such as redstone, also gives the kernel live hooks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `vanilla:blocks` is the module `orewyn::vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 
 Block cases that vanilla recorded check these rules: each is played on an instance by a test client, which must see vanilla's blocks after every step ([ADR 0520](../adr/0520-block-cases-are-recorded-from-vanilla.md), [the cases](../../crates/orewyn/src/vanilla/README.md#block-cases)). A click opens and closes doors, trapdoors and fence gates, but not iron ones. A click places a command block for a player who is not an operator.

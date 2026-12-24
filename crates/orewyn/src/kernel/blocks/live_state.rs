@@ -35,6 +35,8 @@ pub(crate) struct LiveState {
     pub(crate) crafting: BTreeMap<Pos, u8>,
     /// The time of day, as last set, for the blocks that follow it.
     pub(crate) day_time: u64,
+    /// The game test that waits to start.
+    pub(crate) test_run: Option<crate::kernel::testing::TestRun>,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
     pub(crate) held: HeldBack,

@@ -133,6 +133,24 @@ pub enum ClientAction {
         /// The second power.
         secondary: Option<crate::model::Effect>,
     },
+    /// Done on a test block's screen. Not an event.
+    SetTestBlock {
+        /// The block.
+        pos: [i32; 3],
+        /// Its new mode.
+        mode: crate::model::TestBlockMode,
+        /// Its new message.
+        message: String,
+    },
+    /// A button of a test instance block's screen. Not an event.
+    TestInstance {
+        /// The block.
+        pos: [i32; 3],
+        /// The button.
+        action: crate::model::TestAction,
+        /// What the screen holds.
+        data: Box<crate::model::TestInstance>,
+    },
     /// A slot of a crafter's screen was switched on or off. Not an event.
     ContainerSlotState {
         /// The window.

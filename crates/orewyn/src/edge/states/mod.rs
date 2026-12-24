@@ -50,6 +50,7 @@ mod statistics;
 pub(crate) mod status;
 mod status_effects;
 pub(crate) mod switch;
+mod testing;
 mod time;
 mod travel;
 mod values;

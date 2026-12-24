@@ -12,7 +12,7 @@ use crate::kernel::combat::{Attribute, Living};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::hurt::{Blow, Push};
+use super::blow::{Blow, Push};
 use super::mace;
 
 impl State {
@@ -104,6 +104,7 @@ impl State {
             movement_speed: walking_speed(&living),
         };
         let mut swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
+        let wielded = self.wielded(attacker, held.as_deref());
         let mace = held.as_deref() == Some("minecraft:mace");
         let gliding = self.bodies.get(&attacker).is_some_and(|b| b.stance.gliding);
         let smash = mace && fall_distance > mace::SMASH_FALL && !gliding;
@@ -131,6 +132,7 @@ impl State {
             critical: swing.critical.then_some(false),
             stops_sprint: swing.sprint_knockback,
             exhausts: true,
+            weapon: wielded,
             sweep,
             ..Blow::new(target, source, swing.damage)
         })

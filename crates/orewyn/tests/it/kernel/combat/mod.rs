@@ -15,23 +15,25 @@ mod nourishment;
 mod recorded;
 mod table;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use orewyn::kernel::combat::{CombatData, Living, Source, Traits};
 
 fn data() -> &'static CombatData {
     static DATA: OnceLock<CombatData> = OnceLock::new();
-    DATA.get_or_init(|| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
-        let version = std::fs::read_dir(&root)
-            .expect("data/vanilla")
-            .map(|e| e.expect("entry").path())
-            .filter(|p| p.is_dir())
-            .max()
-            .expect("run `cargo xtask extract-data`");
-        CombatData::load(&version).expect("combat data")
-    })
+    DATA.get_or_init(|| CombatData::load(&vanilla_data()).expect("combat data"))
+}
+
+/// The folder of the newest extracted game version.
+fn vanilla_data() -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+    std::fs::read_dir(&root)
+        .expect("data/vanilla")
+        .map(|e| e.expect("entry").path())
+        .filter(|p| p.is_dir())
+        .max()
+        .expect("run `cargo xtask extract-data`")
 }
 
 fn source(kind: &str) -> Source {
