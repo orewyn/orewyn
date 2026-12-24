@@ -12,6 +12,8 @@ pub struct WeaponStats {
     pub sword: bool,
     /// Seconds a shield is disabled for (axes).
     pub disable_blocking_seconds: f32,
+    /// The durability that a hit costs it, `item_damage_per_attack` in vanilla.
+    pub wear: u32,
 }
 
 /// One armour piece.
@@ -51,6 +53,7 @@ pub fn weapon(id: &str) -> Option<WeaponStats> {
         speed,
         sword: false,
         disable_blocking_seconds: 0.0,
+        wear: 1,
     };
     match name {
         "trident" => return Some(stats(8.0, -2.9)),
@@ -72,6 +75,12 @@ pub fn weapon(id: &str) -> Option<WeaponStats> {
     Some(WeaponStats {
         sword: tool == "sword",
         disable_blocking_seconds: if tool == "axe" { 5.0 } else { 0.0 },
+        // A digging tool is not made to fight with.
+        wear: if matches!(tool, "sword" | "spear") {
+            1
+        } else {
+            2
+        },
         ..stats(baseline + bonus, speed)
     })
 }

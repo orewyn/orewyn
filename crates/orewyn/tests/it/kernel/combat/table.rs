@@ -1,9 +1,9 @@
 //! The table of hits: weapon, armour and effect give the vanilla damage.
 
 use orewyn::kernel::combat::harness::{Blow, Case, check};
-use orewyn::kernel::combat::{Difficulty, Effect, Enchant, Enchantment, Traits};
+use orewyn::kernel::combat::{Difficulty, Effect, Enchant, Enchantment, Traits, weapon};
 
-use super::{close, data};
+use super::{close, data, vanilla_data};
 
 const fn level(kind: Enchant, level: u8) -> Enchantment {
     Enchantment { kind, level }
@@ -158,4 +158,25 @@ fn unknown_rows_are_errors() {
         ..Case::default()
     };
     assert!(case.run(data()).is_err());
+}
+
+/// Every item with a `weapon` component, as vanilla reports it, costs what we say it does.
+#[test]
+fn a_hit_costs_a_weapon_what_vanilla_says() {
+    let items = vanilla_data().join("reports/items");
+    let mut seen = 0;
+    for entry in std::fs::read_dir(items).expect("item reports") {
+        let path = entry.expect("entry").path();
+        let text = std::fs::read(&path).expect("item report");
+        let item: serde_json::Value = serde_json::from_slice(&text).expect("json");
+        let Some(component) = item["components"].get("minecraft:weapon") else {
+            continue;
+        };
+        let name = path.file_stem().and_then(|n| n.to_str()).expect("name");
+        let vanilla = component["item_damage_per_attack"].as_u64().unwrap_or(1);
+        let ours = weapon(name).map(|w| u64::from(w.wear));
+        assert_eq!(ours, Some(vanilla), "{name}");
+        seen += 1;
+    }
+    assert!(seen > 40, "{seen}");
 }

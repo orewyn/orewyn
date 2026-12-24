@@ -7,7 +7,7 @@ use std::path::Path;
 
 use crate::common;
 
-use common::building::{joined, start, world};
+use common::building::{joined, registry_id, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use flate2::Compression;
@@ -64,7 +64,10 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
     ann.wait(300).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(TABLE).await;
-    assert_eq!(ann.opened.expect("a screen").1, 14);
+    assert_eq!(
+        ann.opened.expect("a screen").1,
+        registry_id("menu", "enchantment")
+    );
     let window = ann.window();
     // The item, the lapis lazuli and 27 main slots are before the hotbar.
     ann.click(window, 30, 0, ContainerInput::QuickMove).await;
