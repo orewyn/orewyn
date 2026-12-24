@@ -173,6 +173,7 @@ mod plugins_sounds;
 mod plugins_status;
 mod plugins_tab_list;
 mod plugins_travel;
+mod plugins_vanish;
 mod plugins_wasm_events;
 mod plugins_worlds;
 mod plugins_worlds_bus;
