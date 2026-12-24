@@ -135,6 +135,28 @@ interface events {
     menu: u32,
   }
 
+  /// What one input of a dialog held.
+  variant dialog-value {
+    /// Of a text input, or the ID of the chosen option.
+    text(string),
+    /// Of a checkbox.
+    flag(bool),
+    /// Of a slider.
+    number(f32),
+  }
+
+  /// A click on a button of a dialog of `host:dialogs`.
+  record dialog-answer {
+    /// The ID of the plugin that showed the dialog.
+    plugin: string,
+    /// The plugin's number for the dialog.
+    dialog: u32,
+    /// The button, 0 first.
+    button: u8,
+    /// The key and value of each input, in the order of the dialog.
+    values: list<tuple<string, dialog-value>>,
+  }
+
   /// How a client clicked on an inventory screen.
   enum click-mode {
     pickup,
@@ -244,6 +266,8 @@ interface events {
     menu-click(menu-click),
     /// `orewyn:player/menu-closed`.
     menu-closed(menu-closed),
+    /// `orewyn:player/dialog-answer`.
+    dialog-answer(dialog-answer),
     /// `orewyn:player/chat`: the message as the player typed it.
     chat(string),
     /// `orewyn:player/command`.

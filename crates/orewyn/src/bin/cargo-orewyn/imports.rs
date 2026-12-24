@@ -18,6 +18,7 @@ const HOST_CONTRACTS: [(&str, &str); 25] = [
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
     ("host:menus/write", "host:menus/write"),
+    ("host:dialogs/write", "host:dialogs/write"),
     ("host:inventory/read", "host:inventory/read"),
     ("host:inventory/write", "host:inventory/write"),
     ("host:npcs/write", "host:npcs/write"),
