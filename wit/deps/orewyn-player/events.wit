@@ -313,6 +313,43 @@ interface events {
     to: string,
   }
 
+  /// A player about to lie down in a bed: the body of `orewyn:player/sleep`.
+  record sleep-request {
+    player: player-handle,
+    /// The head of the bed.
+    bed: block-position,
+  }
+
+  /// Why a sleeper gets up.
+  enum wake-reason {
+    /// The player asked to, with the button of its client. Only this can be cancelled.
+    asked,
+    /// The night is over.
+    day,
+    /// The player was hurt or died.
+    hurt,
+    /// The player left the bed's place or world.
+    moved,
+    /// The bed is gone.
+    bed-gone,
+  }
+
+  /// A player getting out of a bed: the body of `orewyn:player/wake`.
+  record wake-request {
+    player: player-handle,
+    /// The head of the bed.
+    bed: block-position,
+    reason: wake-reason,
+  }
+
+  /// A player about to get another respawn point: the body of
+  /// `orewyn:player/respawn-point`. The event's world is the point's world.
+  record respawn-point-request {
+    player: player-handle,
+    /// The bed's head or the respawn anchor.
+    block: block-position,
+  }
+
   /// A player about to be hurt: the body of `orewyn:player/damage`. The amounts are in
   /// thousandths.
   record damage-request {

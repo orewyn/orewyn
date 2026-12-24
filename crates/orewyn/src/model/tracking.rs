@@ -37,6 +37,9 @@ pub struct Stance {
     /// What status effects show on it.
     #[serde(default)]
     pub effects: EffectLook,
+    /// Spins along, as with a Riptide trident.
+    #[serde(default)]
+    pub spinning: bool,
 }
 
 /// What others see of the status effects of an entity.
@@ -54,6 +57,9 @@ pub struct EffectLook {
     pub glowing: bool,
 }
 
+/// The index of a living entity's flags in its data, and the flag of a spin.
+const LIVING_FLAGS: u8 = 8;
+const SPINNING: i8 = 4;
 /// The index of a living entity's sleeping position in its data.
 const SLEEPING_POS: u8 = 14;
 
@@ -82,6 +88,10 @@ impl Stance {
         vec![
             (0, MetadataValue::Byte(flags)),
             (6, MetadataValue::Pose(pose)),
+            (
+                LIVING_FLAGS,
+                MetadataValue::Byte(if self.spinning { SPINNING } else { 0 }),
+            ),
             (
                 10,
                 MetadataValue::EffectParticles {

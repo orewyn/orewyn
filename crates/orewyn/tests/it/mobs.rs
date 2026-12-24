@@ -4,6 +4,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,6 +24,8 @@ use common::worlds::join;
 struct Arena {
     flat: Arc<Flat>,
     lava: u32,
+    /// The biome of every block, when it is not the default one.
+    biome: Option<u32>,
 }
 
 /// The columns of the lava, `x` then `z`.
@@ -59,6 +62,15 @@ impl WorldGenerator for Arena {
                 chunk.set_block(x, 64, z, self.flat.stone);
             }
         }
+        if let Some(biome) = self.biome {
+            let bottom = chunk.dimension.min_y;
+            // Around the floor, which is where mobs may stand.
+            for (x, z) in (x0..x0 + 16).flat_map(|x| (z0..z0 + 16).map(move |z| (x, z))) {
+                for y in bottom..80 {
+                    chunk.set_biome(x, y, z, biome);
+                }
+            }
+        }
         Ok(chunk)
     }
 
@@ -71,13 +83,17 @@ impl WorldGenerator for Arena {
     }
 }
 
-async fn start() -> (Instance, plugins::Dir) {
+async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
     let dir = plugins::package_of("orewyn_test_mobs");
     let world = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
         [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
         generator = \"test:arena\"\nphysics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n";
     let lava = registry().state_id("minecraft:lava", &[]).unwrap();
-    let arena = Arc::new(Arena { flat: flat(), lava });
+    let arena = Arc::new(Arena {
+        flat: flat(),
+        lava,
+        biome,
+    });
     let providers = WorldProviders::default().generator("test:arena", arena);
     let config = plugins::config(&dir, world);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
@@ -101,7 +117,7 @@ async fn until(client: &mut TestClient, last: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
-    let (instance, _dir) = start().await;
+    let (instance, _dir) = start(None).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     bob.wait_for_chunks(25, Duration::from_secs(30))
@@ -142,10 +158,71 @@ async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
 
 #[tokio::test]
 async fn a_plugin_mob_far_from_every_player_goes() {
-    let (instance, _dir) = start().await;
+    let (instance, _dir) = start(None).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.command("worm 300 63 0").await.unwrap();
     let said = until(&mut ann, "The worm burrows away.").await;
     assert_eq!(said, ["The worm burrows away."]);
+    instance.shutdown().await;
+}
+
+/// The ID of a vanilla biome: the registry lists them by name.
+fn biome_id(name: &str) -> u32 {
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/vanilla/26.4.1/data/minecraft/worldgen/biome"
+    );
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .expect("run `cargo xtask extract-data`")
+        .filter_map(|e| Some(e.ok()?.path().file_stem()?.to_str()?.to_owned()))
+        .collect();
+    names.sort();
+    let at = names
+        .iter()
+        .position(|n| n == name)
+        .expect("a vanilla biome");
+    u32::try_from(at).unwrap()
+}
+
+/// Watches what `client` is told of the other entities, keeps those that are there, and
+/// returns how often one moved.
+async fn watch(client: &mut TestClient, mobs: &mut BTreeSet<i32>, ms: u64) -> usize {
+    let mut moves = 0;
+    for seen in client.others_for(Duration::from_millis(ms)).await.unwrap() {
+        match seen {
+            Other::Spawned { id, .. } => {
+                mobs.insert(id);
+            }
+            Other::Removed(ids) => ids.iter().for_each(|id| {
+                mobs.remove(id);
+            }),
+            Other::Moved { id, .. } if mobs.contains(&id) => moves += 1,
+            _ => {}
+        }
+    }
+    moves
+}
+
+#[tokio::test]
+async fn a_plugin_mob_spawns_in_its_biome_within_its_cap_and_despawns() {
+    let (instance, _dir) = start(Some(biome_id("desert"))).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+
+    let (mut mobs, mut moves) = (BTreeSet::new(), 0);
+    for _ in 0..16 {
+        moves += watch(&mut ann, &mut mobs, 500).await;
+        // The cap of the ambient category.
+        assert!(mobs.len() <= 15, "{} mobs", mobs.len());
+    }
+    assert!(!mobs.is_empty(), "nothing spawned");
+    assert!(moves > 0, "the plugin steers none of them");
+
+    // More than 128 blocks above them, they all despawn.
+    instance.command("gamerule spawn_mobs false");
+    instance.command("tp Ann 0.5 250 0.5");
+    for _ in 0..20 {
+        watch(&mut ann, &mut mobs, 250).await;
+    }
+    assert!(mobs.is_empty(), "{} mobs did not despawn", mobs.len());
     instance.shutdown().await;
 }

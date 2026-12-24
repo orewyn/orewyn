@@ -77,6 +77,9 @@ impl Reactor<'_> {
         for (pos, delay, priority) in reaction.fluid_ticks {
             self.editor.chunks.schedule_fluid_tick(pos, delay, priority);
         }
+        for pos in reaction.breaks {
+            self.editor.destroy(pos);
+        }
         for pos in reaction.falls {
             self.editor.fall(pos);
         }

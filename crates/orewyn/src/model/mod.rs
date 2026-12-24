@@ -32,6 +32,7 @@ mod management;
 mod marks;
 mod menu;
 pub mod metrics;
+mod movement;
 mod npc;
 pub mod particles;
 mod player_data;
@@ -59,7 +60,7 @@ mod waypoint;
 mod world;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CreativeItem, Movement};
+pub use action::{Acted, ClientAction, CreativeItem};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     Advancements, Announcement, BlockDeed, Deed, DeedBlock, DeedItem, Doer, Earned,
@@ -93,6 +94,7 @@ pub use management::{
 };
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
+pub use movement::Movement;
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{PlayerStore, RespawnPoint, SavedFood, SavedItems, SavedPlayer};
 pub use png::{PngError, check_png_64x64};

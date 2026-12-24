@@ -13,6 +13,8 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
     use crate::model::item::CookingKind;
     let (id, title) = match open.kind {
         Kind::Rows(_) if open.at.len() == 2 => (5, "Large Chest"),
+        Kind::Rows(_) if open.cart.is_some() => (2, "Minecart with Chest"),
+        Kind::Hopper if open.cart.is_some() => (17, "Minecart with Hopper"),
         Kind::Rows("minecraft:barrel") => (2, "Barrel"),
         Kind::Rows(_) => (2, "Chest"),
         Kind::Ender => (2, "Ender Chest"),

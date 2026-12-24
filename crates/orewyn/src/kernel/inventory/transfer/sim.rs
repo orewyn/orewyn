@@ -5,7 +5,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{Dispensed, Flags, Held, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Store, ask, craft, dispense, hopper};
+use super::{Store, ask, cart_tick, craft, dispense, hopper};
 use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
@@ -26,7 +26,7 @@ impl Store for Simulated<'_> {
         self.chunks.live.items.clone().unwrap_or_default()
     }
 
-    fn read(&mut self, pos: Pos) -> ContainerData {
+    fn read_block(&mut self, pos: Pos) -> ContainerData {
         let items = self.items();
         match (&items.format, self.chunks.block_entity(pos)) {
             (Some(format), Some(nbt)) => format.read(&items.table, nbt),
@@ -56,7 +56,7 @@ impl Store for Simulated<'_> {
         .react(reaction);
     }
 
-    fn write(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
+    fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
         let items = self.items();
         let (Some(format), Some((entity, _))) = (&items.format, kind.entity()) else {
             return;
@@ -76,35 +76,40 @@ pub(crate) fn fill(
     data: &ContainerData,
 ) {
     let mut store = Simulated { chunks, changed };
-    if let Some((kind, _)) = store.container(pos) {
-        store.write(pos, kind, data);
+    if let Some((kind, _)) = store.container(pos, None) {
+        store.write_block(pos, kind, data);
     }
 }
 
 /// Disables slots of the crafter at `pos`, as the set-up of a recorded case does.
 pub(crate) fn disable(chunks: &mut WorldChunks, changed: &mut Changed, pos: Pos, slots: u16) {
     let mut store = Simulated { chunks, changed };
-    if let Some((kind, _)) = store.container(pos) {
-        let mut data = store.read(pos);
+    if let Some((kind, _)) = store.container(pos, None) {
+        let mut data = store.read_block(pos);
         data.disabled = slots;
-        store.write(pos, kind, &data);
+        store.write_block(pos, kind, &data);
     }
 }
 
 /// What the container block at `pos` holds.
 pub(crate) fn contents(chunks: &mut WorldChunks, changed: &mut Changed, pos: Pos) -> ContainerData {
-    Simulated { chunks, changed }.read(pos)
+    Simulated { chunks, changed }.read_block(pos)
 }
 
-/// Runs the dispensers whose tick ran, then every hopper.
+/// Runs the dispensers whose tick ran, then every hopper cart and hopper.
 pub(crate) fn tick(chunks: &mut WorldChunks, changed: &mut Changed) {
     let dispensing = std::mem::take(&mut chunks.live.dispensing);
     let all = chunks.live.hoppers.in_order();
+    let carts = chunks.carts.hoppers();
     let mut store = Simulated { chunks, changed };
     for pos in dispensing {
         dispense::dispense(&mut store, pos);
     }
     craft::cool_down(&mut store);
+    // Entities tick before block entities.
+    for (cart, _) in carts {
+        cart_tick::tick_cart(&mut store, cart);
+    }
     for pos in all {
         hopper::tick(&mut store, pos);
     }

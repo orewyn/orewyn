@@ -2,6 +2,7 @@
 
 mod lid;
 
+use crate::vanilla::blocks::families::sulfur;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{Effect, FIZZ, Pistons, Signals, Sound, Vary};
@@ -33,7 +34,7 @@ pub(crate) struct Sounds {
     /// The place sound of each state, as vanilla plays it.
     place: Vec<Option<Sound>>,
     /// Open (or on) and close (or off) sound and block ID, by block name.
-    toggles: BTreeMap<String, [u32; 3]>,
+    pub(super) toggles: BTreeMap<String, [u32; 3]>,
     /// The sound of using an item, by item name, and the sounds of buckets, by their own.
     used: BTreeMap<String, u32>,
 }
@@ -225,6 +226,9 @@ pub(crate) fn change_effect(
     }
     if !w.same_block(old, new) {
         return None;
+    }
+    if w.name(new) == "minecraft:potent_sulfur" {
+        return sulfur::starts(w, sounds, old, new);
     }
     if w.is(new, "TripWireHookBlock") {
         return hook(w, sounds, old, new).map(Effect::Sound);

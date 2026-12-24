@@ -25,6 +25,8 @@ pub struct Traits {
     pub sensitive_to_smite: bool,
     /// In `#sensitive_to_bane_of_arthropods`.
     pub sensitive_to_bane: bool,
+    /// In `#sensitive_to_impaling`.
+    pub sensitive_to_impaling: bool,
 }
 
 /// The sums over the worn armour, plus what the entity type has itself.

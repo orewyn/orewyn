@@ -1,0 +1,29 @@
+{
+"ticks": 80,
+"blocks": [
+ {"at": [0, 99, 630], "state": "minecraft:stone", "count": 24, "toward": "east"},
+ {"at": [0, 100, 630], "state": "minecraft:rail[shape=east_west]", "count": 24, "toward": "east"},
+ {"at": [0, 99, 632], "state": "minecraft:stone", "count": 24, "toward": "east"},
+ {"at": [0, 100, 632], "state": "minecraft:rail[shape=east_west]", "count": 24, "toward": "east"},
+ {"at": [0, 99, 634], "state": "minecraft:stone", "count": 24, "toward": "east"},
+ {"at": [0, 100, 634], "state": "minecraft:rail[shape=east_west]", "count": 24, "toward": "east"},
+ {"at": [0, 99, 636], "state": "minecraft:stone", "count": 24, "toward": "east"},
+ {"at": [0, 100, 636], "state": "minecraft:rail[shape=east_west]", "count": 24, "toward": "east"},
+ {"at": [0, 99, 638], "state": "minecraft:stone", "count": 24, "toward": "east"},
+ {"at": [0, 100, 638], "state": "minecraft:rail[shape=east_west]", "count": 24, "toward": "east"}
+],
+"actions": [
+ {"tick": 1, "do": "summon", "at": [1.5, 100.0625, 630.5], "motion": [0.4, 0, 0], "kind": "minecraft:chest_minecart"},
+ {"tick": 1, "do": "summon", "at": [1.5, 100.0625, 632.5], "motion": [0.4, 0, 0], "kind": "minecraft:chest_minecart", "items": [[0, "minecraft:stone", 64], [1, "minecraft:stone", 64], [2, "minecraft:stone", 64], [3, "minecraft:stone", 64], [4, "minecraft:stone", 64], [5, "minecraft:stone", 64], [6, "minecraft:stone", 64], [7, "minecraft:stone", 64], [8, "minecraft:stone", 64], [9, "minecraft:stone", 64], [10, "minecraft:stone", 64], [11, "minecraft:stone", 64], [12, "minecraft:stone", 64]]},
+ {"tick": 1, "do": "summon", "at": [1.5, 100.0625, 634.5], "motion": [0.4, 0, 0], "kind": "minecraft:chest_minecart", "items": [[0, "minecraft:stone", 64], [1, "minecraft:stone", 64], [2, "minecraft:stone", 64], [3, "minecraft:stone", 64], [4, "minecraft:stone", 64], [5, "minecraft:stone", 64], [6, "minecraft:stone", 64], [7, "minecraft:stone", 64], [8, "minecraft:stone", 64], [9, "minecraft:stone", 64], [10, "minecraft:stone", 64], [11, "minecraft:stone", 64], [12, "minecraft:stone", 64], [13, "minecraft:stone", 64], [14, "minecraft:stone", 64], [15, "minecraft:stone", 64], [16, "minecraft:stone", 64], [17, "minecraft:stone", 64], [18, "minecraft:stone", 64], [19, "minecraft:stone", 64], [20, "minecraft:stone", 64], [21, "minecraft:stone", 64], [22, "minecraft:stone", 64], [23, "minecraft:stone", 64], [24, "minecraft:stone", 64], [25, "minecraft:stone", 64], [26, "minecraft:stone", 64]]},
+ {"tick": 1, "do": "summon", "at": [1.5, 100.0625, 636.5], "motion": [0.4, 0, 0], "kind": "minecraft:hopper_minecart"},
+ {"tick": 1, "do": "summon", "at": [1.5, 100.0625, 638.5], "motion": [0.4, 0, 0], "kind": "minecraft:hopper_minecart", "items": [[0, "minecraft:egg", 16], [1, "minecraft:egg", 16], [2, "minecraft:egg", 16], [3, "minecraft:egg", 16], [4, "minecraft:egg", 16]]}
+],
+"watch": [
+ {"cart": 0},
+ {"cart": 1},
+ {"cart": 2},
+ {"cart": 3},
+ {"cart": 4}
+]
+}

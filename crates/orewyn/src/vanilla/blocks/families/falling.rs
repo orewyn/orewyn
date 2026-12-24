@@ -3,6 +3,7 @@
 //! set or a neighbour changes, and falls if what is below does not hold it.
 
 use crate::vanilla::blocks::families::scaffolding::{self, UNSUPPORTED};
+use crate::vanilla::blocks::families::speleothem;
 use orewyn_shared::world::behaviour::{Fall, Landing, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -127,6 +128,9 @@ pub(crate) fn land(w: &World<'_>, fall: &Fall, random: &mut TickRandom) -> Landi
     if !fall.on_ground && water_at.is_none() {
         return Landing::Fly;
     }
+    if w.is(state, "SpeleothemBlock") {
+        return speleothem::land(w, pos, state);
+    }
     let there = w.get(pos);
     let held = water_at.is_some() || !is_free(w, w.get(Side::Down.from(pos)));
     let stands = !w.is(state, "ScaffoldingBlock") || scaffolding::distance(w, pos) < UNSUPPORTED;
@@ -169,4 +173,13 @@ fn worn(w: &World<'_>, state: State, distance: f64, random: &mut TickRandom) -> 
     };
     let next = w.data.states.default_state(next)?;
     Some(w.with(next, "facing", w.prop(state, "facing")))
+}
+
+/// The part of its speed that a falling block keeps inside a block of `name`.
+pub(crate) fn slows(name: &str) -> Option<f64> {
+    match name {
+        "minecraft:cobweb" => Some(0.05),
+        "minecraft:powder_snow" => Some(1.5),
+        _ => None,
+    }
 }

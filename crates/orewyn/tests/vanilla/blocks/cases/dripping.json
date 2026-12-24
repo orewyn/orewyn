@@ -1,0 +1,37 @@
+{
+  "blocks": [
+    {"at": [-2, 3, 0], "state": "minecraft:stone"},
+    {"at": [-2, 4, 0], "state": "minecraft:water"},
+    {"at": [-3, 4, 0], "state": "minecraft:glass"},
+    {"at": [-1, 4, 0], "state": "minecraft:glass"},
+    {"at": [-2, 4, -1], "state": "minecraft:glass"},
+    {"at": [-2, 4, 1], "state": "minecraft:glass"},
+    {"at": [-2, 2, 0], "state": "minecraft:pointed_dripstone[vertical_direction=down,thickness=tip]"},
+    {"at": [-2, 0, 0], "state": "minecraft:cauldron"},
+    {"at": [0, 3, 0], "state": "minecraft:stone"},
+    {"at": [0, 4, 0], "state": "minecraft:lava"},
+    {"at": [-1, 4, 0], "state": "minecraft:glass"},
+    {"at": [1, 4, 0], "state": "minecraft:glass"},
+    {"at": [0, 4, -1], "state": "minecraft:glass"},
+    {"at": [0, 4, 1], "state": "minecraft:glass"},
+    {"at": [0, 2, 0], "state": "minecraft:pointed_dripstone[vertical_direction=down,thickness=tip]"},
+    {"at": [0, 0, 0], "state": "minecraft:cauldron"},
+    {"at": [2, 3, 0], "state": "minecraft:stone"},
+    {"at": [2, 4, 0], "state": "minecraft:mud"},
+    {"at": [2, 2, 0], "state": "minecraft:pointed_dripstone[vertical_direction=down,thickness=tip]"}
+  ],
+  "steps": [
+    {"do": "random", "at": [-2, 2, 0], "times": 300},
+    {"do": "step", "ticks": 80},
+    {"do": "random", "at": [-2, 2, 0], "times": 300},
+    {"do": "step", "ticks": 80},
+    {"do": "random", "at": [-2, 2, 0], "times": 300},
+    {"do": "step", "ticks": 80},
+    {"do": "random", "at": [-2, 2, 0], "times": 300},
+    {"do": "step", "ticks": 80},
+    {"do": "random", "at": [0, 2, 0], "times": 600},
+    {"do": "step", "ticks": 80},
+    {"do": "random", "at": [2, 2, 0], "times": 300},
+    {"do": "step", "ticks": 2}
+  ]
+}
