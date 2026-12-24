@@ -147,6 +147,8 @@ async fn past_the_safe_zone_the_border_hurts_by_the_distance() {
     let mut ann = joined(&instance, "Ann").await;
     // The border runs from x = 5.5: the player at x = 0.5 is five blocks out, as far as
     // the safe zone reaches.
+    // A fed player would heal between two hits.
+    instance.command("gamerule natural_health_regeneration false");
     instance.command("worldborder damage amount 1");
     instance.command("worldborder center 10 0");
     instance.command("worldborder set 10");

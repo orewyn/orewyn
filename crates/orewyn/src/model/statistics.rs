@@ -133,6 +133,14 @@ impl Statistics {
         }
     }
 
+    /// Puts a counter back to zero.
+    pub fn reset(&mut self, kind: StatType, key: &str) {
+        let value = self.get(kind, key);
+        if value != 0 {
+            self.add(kind, key, value.saturating_neg());
+        }
+    }
+
     /// Every counter in order of type and key.
     pub fn iter(&self) -> impl Iterator<Item = (StatType, &str, i32)> {
         self.counters

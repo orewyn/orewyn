@@ -1,0 +1,30 @@
+{
+  "blocks": [
+    {"at": [-2, 0, 0], "state": "minecraft:composter"},
+    {"at": [0, 0, 0], "state": "minecraft:composter[level=6]"},
+    {"at": [2, 0, 0], "state": "minecraft:composter[level=8]"},
+    {"at": [2, 0, 2], "state": "minecraft:composter[level=3]"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:stone", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:wheat_seeds", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "step", "ticks": 10},
+    {"do": "step", "ticks": 15},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pumpkin_pie", "against": [-2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:cake", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "step", "ticks": 20},
+    {"do": "use", "against": [0, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:stone", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:wheat_seeds", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "against": [2, 0, 2], "face": "up", "yaw": 0, "pitch": 30}
+  ]
+}

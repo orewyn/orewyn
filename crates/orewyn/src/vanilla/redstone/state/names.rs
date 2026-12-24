@@ -27,6 +27,7 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "hopper" => Kind::Hopper,
         "dispenser" | "dropper" => Kind::Dispenser,
         "crafter" => Kind::Crafter,
+        "redstone_ore" | "deepslate_redstone_ore" => Kind::RedstoneOre,
         "tnt" => Kind::Tnt,
         "piston" => Kind::Piston { sticky: false },
         "sticky_piston" => Kind::Piston { sticky: true },

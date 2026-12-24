@@ -163,6 +163,7 @@ impl State {
 
     /// Takes a leaving player out of its world.
     pub(crate) fn leave(&mut self, entity: EntityId) {
+        self.forget_rest(entity);
         self.entities.drops.forget(entity);
         if let Some(world) = self.members.remove(&entity) {
             let player = self.handles.ensure(entity);
@@ -177,6 +178,10 @@ impl State {
     /// Makes a player a member of a world.
     pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
         self.members.insert(entity, world.to_owned());
+        // The client of a new world starts its attributes over.
+        if let Some(inventory) = self.inventories.players.get_mut(&entity) {
+            inventory.attributes.clear();
+        }
         self.worlds.place(entity, world);
         self.set_world_component(entity, world);
         // The client of another world starts without effects and attributes.
@@ -196,6 +201,10 @@ impl State {
         // A dead player cannot be taken along: the new world would end its death screen.
         if self.deaths.is_dead(entity) {
             self.respawn(entity);
+        }
+        // Its bed is still loading: it moves once it is back.
+        if self.deaths.is_dead(entity) {
+            return;
         }
         let Some(from) = self.members.get(&entity).cloned() else {
             return;

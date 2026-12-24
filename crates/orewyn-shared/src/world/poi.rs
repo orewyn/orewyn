@@ -66,7 +66,8 @@ macro_rules! new {
     };
 }
 
-const BEDS: &[&str] = &[
+/// The blocks of the beds, without their namespace.
+pub const BEDS: &[&str] = &[
     "black_bed",
     "blue_bed",
     "brown_bed",

@@ -16,10 +16,11 @@ use serde_json::{Map, Value};
 /// in vanilla order and the networked tags.
 ///
 /// # Errors
-///
-/// Fails if the file is missing or not in the expected shape.
+/// Fails if the data is stale, missing or not in the expected shape.
 pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
-    let path = data_dir.join(VERSION_NAME).join("network.json");
+    let version = data_dir.join(VERSION_NAME);
+    crate::extraction::check(&version)?;
+    let path = version.join("network.json");
     let text = std::fs::read_to_string(&path).with_context(|| {
         format!(
             "reading {}: run `cargo xtask extract-data` first, or set `data-dir`",
@@ -74,7 +75,6 @@ fn builtin(data_dir: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
 /// each item name with its ID.
 ///
 /// # Errors
-///
 /// Fails if the file is missing or not in the expected shape.
 pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")

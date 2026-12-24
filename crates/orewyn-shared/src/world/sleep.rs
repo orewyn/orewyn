@@ -3,10 +3,9 @@
 //! The count is a sum, so each region of a world counts its own players and one
 //! task of the world adds them up and decides.
 
-use crate::vanilla::rules::game_rules::{
+use crate::world::game_rules::{
     ADVANCE_TIME, ADVANCE_WEATHER, GameRules, PLAYERS_SLEEPING_PERCENTAGE,
 };
-use crate::vanilla::rules::weather::WeatherLevels;
 
 /// Ticks a player lies in bed before the sleep counts towards the skip.
 pub const DEEP_SLEEP_TICKS: u32 = 100;
@@ -42,17 +41,11 @@ impl Sleepers {
 
     /// The sleepers it takes: `percentage` of the active players, rounded up, at least 1.
     #[must_use]
-    #[expect(
-        clippy::cast_precision_loss,
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "vanilla computes this in a float; the casts saturate"
-    )]
     pub fn needed(&self, percentage: i32) -> u32 {
-        let product = i32::try_from(self.active)
-            .unwrap_or(i32::MAX)
-            .wrapping_mul(percentage);
-        ((product as f32 / 100.0).ceil() as u32).max(1)
+        let share = u64::from(self.active).saturating_mul(u64::from(percentage.unsigned_abs()));
+        u32::try_from(share.div_ceil(100))
+            .unwrap_or(u32::MAX)
+            .max(1)
     }
 
     /// Whether the players are told about sleeping now that the count went from
@@ -66,11 +59,11 @@ impl Sleepers {
 
     /// The night skip, if enough players have slept long enough.
     #[must_use]
-    pub fn night_skip(&self, rules: &GameRules, levels: &WeatherLevels) -> Option<NightSkip> {
+    pub fn night_skip(&self, rules: &GameRules, raining: bool) -> Option<NightSkip> {
         let needed = self.needed(rules.int(PLAYERS_SLEEPING_PERCENTAGE));
         (self.sleeping >= needed && self.deep >= needed).then(|| NightSkip {
             wake_time: rules.bool(ADVANCE_TIME),
-            clear_weather: rules.bool(ADVANCE_WEATHER) && levels.is_raining(),
+            clear_weather: rules.bool(ADVANCE_WEATHER) && raining,
         })
     }
 }
@@ -80,7 +73,7 @@ impl Sleepers {
 pub struct NightSkip {
     /// Move the dimension's clock, if it has one, to the time of waking.
     pub wake_time: bool,
-    /// End rain and thunder with [`crate::vanilla::rules::weather::Weather::reset`].
+    /// End rain and thunder.
     pub clear_weather: bool,
 }
 

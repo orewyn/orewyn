@@ -37,6 +37,8 @@ pub const LOGIN: &str = "orewyn:player/login";
 pub const JOIN: &str = "orewyn:player/join";
 /// The event that asks plugins for their loot table edits.
 pub const LOOT_LOAD: &str = "orewyn:loot/load";
+/// Raised when the recipes are ready for edits.
+pub const RECIPE_LOAD: &str = "orewyn:recipe/load";
 
 /// Everything the tick loop owns.
 pub(crate) struct State {
@@ -74,8 +76,8 @@ pub(crate) struct State {
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::kernel::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
-    /// Whether the next tick raises `orewyn:loot/load`.
-    pub loot_load: bool,
+    /// Whether the next tick asks plugins for their loot and recipe edits.
+    pub data_load: bool,
     pub pending_joins: Vec<JoinInfo>,
     /// The rules of players, from the config.
     pub player_settings: crate::kernel::PlayerSettings,
@@ -102,6 +104,7 @@ pub(crate) struct State {
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
+    pub rest: crate::kernel::rest::Rest,
     pub projectiles: crate::kernel::projectiles::Projectiles,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
@@ -221,10 +224,13 @@ impl State {
         self.tick_environment();
         self.tick_status_effects();
         self.tick_hunger();
+        self.tick_rest();
         self.tick_advancements();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        // After the plugins of this tick, so a reload never leaves a tick without their recipes.
+        self.apply_recipe_edits();
         self.publish_entities();
         self.flush_blocks();
         self.tick_paths();
