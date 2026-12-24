@@ -97,6 +97,8 @@ pub trait Physics: Send + Sync {
     /// climbing, the blocks that change movement, gliding and flight.
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys);
 
+    /// The collision boxes of a block state, from the corner of its block.
+    fn boxes(&self, state: u32) -> &[Aabb];
     /// Moves a living entity that is no player on by one tick, steered by `drive`.
     fn live(&self, blocks: &dyn BlockReader, body: &mut Mover, drive: Drive);
 

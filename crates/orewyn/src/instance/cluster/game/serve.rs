@@ -9,7 +9,7 @@ use tokio::sync::Semaphore;
 use tokio::task::{AbortHandle, JoinSet};
 use uuid::Uuid;
 
-use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy};
+use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy, ViewSource};
 use super::owners::Owners;
 use super::send::send;
 use crate::model::access::Access;
@@ -19,8 +19,8 @@ use crate::net::link::{LinkReceiver, LinkSender, Peer};
 /// Logins and status requests that wait for the kernel at once, for each link.
 const WAITING_REQUESTS: usize = 256;
 
-/// How often the cookies that plugins want are looked at.
-const COOKIE_CHECK: Duration = Duration::from_secs(1);
+/// How often the cookies that plugins want and the view of the worlds are looked at.
+const CHECK: Duration = Duration::from_secs(1);
 
 /// One stay of one player on this link.
 pub(super) struct Stay {
@@ -61,7 +61,7 @@ pub(super) async fn serve(
     proxy: Peer,
     sender: LinkSender,
     mut receiver: LinkReceiver,
-    (edge, access, owners, gate): (EdgeLink, Arc<Access>, Owners, Gate),
+    (edge, access, owners, gate, view): (EdgeLink, Arc<Access>, Owners, Gate, ViewSource),
 ) -> Result<(), String> {
     let mut players = Players {
         edge,
@@ -77,15 +77,17 @@ pub(super) async fn serve(
         waiting: Arc::new(Semaphore::new(WAITING_REQUESTS)),
         accepted: Arc::default(),
     };
-    let ended = players.run(&mut receiver).await;
+    let ended = players.run(&mut receiver, &view).await;
     players.end().await;
     ended
 }
 
 impl Players {
-    async fn run(&mut self, receiver: &mut LinkReceiver) -> Result<(), String> {
+    async fn run(&mut self, receiver: &mut LinkReceiver, view: &ViewSource) -> Result<(), String> {
         let mut cookies: Arc<[String]> = Arc::from([]);
-        let mut look = tokio::time::interval(COOKIE_CHECK);
+        // The first tick is at once: the proxy takes no player before the view.
+        let mut shown = None;
+        let mut look = tokio::time::interval(CHECK);
         loop {
             tokio::select! {
                 message = receiver.recv() => {
@@ -102,6 +104,11 @@ impl Players {
                 }
                 Some(_) = self.requests.join_next() => {}
                 _ = look.tick() => {
+                    let now = view.now();
+                    // A view that found no room is tried again.
+                    if shown.as_ref() != Some(&now) && self.answer(ToProxy::World(now.clone())) {
+                        shown = Some(now);
+                    }
                     let wanted = self.edge.wanted_cookies();
                     // A list that found no room is tried again.
                     if wanted != cookies && self.answer(ToProxy::Cookies(wanted.to_vec())) {

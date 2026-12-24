@@ -2,10 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Flags, Pos, Side};
 
 use super::effects::Cue;
 use super::neighbors::{NeighbourQueue, Update, neighbours, shapes};
+use super::pistons::Push;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 
@@ -14,21 +15,17 @@ use crate::kernel::store::EntityId;
 pub(crate) struct Changed {
     /// The latest state of each block.
     pub blocks: BTreeMap<Pos, u32>,
+    /// What changed before the first block event of the tick, which clients must have before
+    /// they play it.
+    pub before_events: BTreeMap<Pos, u32>,
+    /// Block events that clients play themselves, ahead of the changes that follow.
+    pub events: Vec<Cue>,
     /// What players hear and see of them.
     pub cues: Vec<Cue>,
     /// Blocks that broke and have not dropped their loot: where, and the state they had.
     pub broken: Vec<(Pos, u32)>,
-}
-
-/// Which updates a change of a block sends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Updates {
-    /// None: the client learns of it.
-    None,
-    /// The shapes of the blocks around it (vanilla flags 2).
-    Shapes,
-    /// Its neighbours and their shapes (vanilla flags 3).
-    All,
+    /// Moving blocks that moved on, for the entities in their way.
+    pub pushes: Vec<Push>,
 }
 
 /// Writes blocks of one world.
@@ -53,8 +50,8 @@ impl<'a> Editor<'a> {
     /// Sets a block. With `updates`, its neighbours react as in vanilla. Returns false where
     /// the position is not in a loaded chunk.
     pub(crate) fn set(&mut self, pos: Pos, state: u32, updates: bool) -> bool {
-        let updates = if updates { Updates::All } else { Updates::None };
-        self.change(pos, state, updates)
+        let flags = if updates { Flags::ALL } else { Flags::QUIET };
+        self.change(pos, state, flags)
     }
 
     /// Tells the neighbours of a block that was set without updates, as vanilla does after
@@ -102,19 +99,45 @@ impl<'a> Editor<'a> {
         }
     }
 
+    /// Vanilla's `updateFromNeighbourShapes`, which, unlike [`Self::shaped`], may give air.
+    pub(crate) fn shaped_or_air(&mut self, pos: Pos, mut state: u32) -> u32 {
+        for side in Side::SHAPE_ORDER {
+            let air = self.chunks.air();
+            let (false, Some(other)) = (state == air, self.chunks.state(side.from(pos))) else {
+                break;
+            };
+            let Some(provider) = self.chunks.behaviour(state).cloned() else {
+                break;
+            };
+            let mut next = provider.update_shape(&*self.chunks, pos, state, side, other);
+            if let Some(live) = provider.live().filter(|l| l.acts(state) && next != air) {
+                next = live.update_shape(self, pos, next, side);
+            }
+            state = next;
+        }
+        state
+    }
+
     /// Vanilla's `setBlock`, with the hooks of the old and the new block.
-    pub(crate) fn change(&mut self, pos: Pos, state: u32, updates: Updates) -> bool {
+    pub(crate) fn change(&mut self, pos: Pos, state: u32, flags: Flags) -> bool {
         let Some(old) = self.chunks.set_block(pos, state) else {
             return false;
         };
         if old == state {
             return true;
         }
-        self.changed.blocks.insert(pos, state);
+        // A change that clients are not told of updates one that they are still to hear of.
+        if flags.has(Flags::SHAPES) || self.changed.blocks.contains_key(&pos) {
+            self.changed.blocks.insert(pos, state);
+        }
         let block = self.chunks.block_of(state);
         let replaced_block = self.chunks.block_of(old) != block;
-        if replaced_block && updates == Updates::All {
-            self.live(old, |live, level| live.removed(level, pos, old));
+        if replaced_block {
+            self.chunks.forget_moving(pos);
+            let moved = flags.has(Flags::MOVED);
+            if moved || flags.has(Flags::NEIGHBORS) {
+                self.live(old, |live, level| live.removed(level, pos, old, moved));
+            }
         }
         // A hook that changed the block again has done the rest.
         if self.chunks.state(pos).map(|s| self.chunks.block_of(s)) != Some(block) {
@@ -125,7 +148,7 @@ impl<'a> Editor<'a> {
         let replaced = placed.iter().any(|(at, _)| *at == pos);
         for (at, next) in placed {
             self.hear(at, next, None);
-            self.change(at, next, updates);
+            self.change(at, next, flags);
         }
         if replaced {
             return true;
@@ -135,23 +158,23 @@ impl<'a> Editor<'a> {
             return true;
         }
         self.chunks.tick_after_update(pos);
-        self.spread(pos, old, state, updates);
+        self.spread(pos, old, state, flags);
         // Vanilla's flags for these: no neighbour is told.
         for (at, portal) in crate::kernel::portals::light::lit(self.chunks, pos) {
-            self.change(at, portal, Updates::None);
+            self.change(at, portal, Flags::QUIET);
         }
         true
     }
 
     /// The updates that the change from `old` to `state` at `pos` sends.
-    fn spread(&mut self, pos: Pos, old: u32, state: u32, updates: Updates) {
-        if updates == Updates::None {
-            return;
-        }
-        if updates == Updates::All {
+    fn spread(&mut self, pos: Pos, old: u32, state: u32, flags: Flags) {
+        if flags.has(Flags::NEIGHBORS) {
             let block = self.chunks.block_of(old);
             self.queue_all(neighbours(pos, block));
             self.output_changed(pos, old, state);
+        }
+        if flags.has(Flags::KNOWN_SHAPE) {
+            return;
         }
         self.live(old, |live, level| live.indirect_shapes(level, pos, old));
         self.queue_all(shapes(pos));

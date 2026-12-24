@@ -13,10 +13,12 @@
 mod attack;
 mod damage;
 mod data;
+mod death;
 mod effect;
 mod effect_tick;
 mod enchant;
 mod experience;
+mod exposure;
 mod food;
 mod foods;
 pub mod harness;
@@ -33,10 +35,12 @@ pub use attack::{
 };
 pub use damage::{Outcome, PendingHit, Stance};
 pub use data::{CombatData, DataError};
+pub use death::death_message;
 pub use effect::{Effect, EffectInstance, Effects, INFINITE};
 pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues};
 pub use experience::{death_experience, orb_values};
+pub use exposure::{Exposure, Harm, MAX_AIR, MAX_FROZEN, Surroundings};
 pub use food::{FoodData, Starve, peaceful_regeneration};
 pub use foods::{Food, FoodEffect, food};
 pub use items::{ArmorStats, WeaponStats, armor, weapon};

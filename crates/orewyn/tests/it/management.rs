@@ -100,6 +100,14 @@ async fn the_schema_of_each_served_method_is_vanillas() {
         .iter()
         .flat_map(|l| verbs.map(|v| format!("{l}{v}")))
         .chain(["server/status", "players", "players/kick"].map(str::to_owned))
+        .chain(["server/save", "server/stop", "server/system_message"].map(str::to_owned))
+        .chain(["", "/set"].map(|v| format!("serversettings/status_heartbeat_interval{v}")))
+        .chain(
+            [
+                "started", "stopping", "saving", "saved", "activity", "status",
+            ]
+            .map(|n| format!("notification/server/{n}")),
+        )
         .chain(
             ["players/joined", "players/left"]
                 .into_iter()

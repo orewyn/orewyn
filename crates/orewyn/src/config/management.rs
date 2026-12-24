@@ -43,6 +43,8 @@ pub struct ManagementFile {
     pub tls_certificate: String,
     /// The private key, in PEM.
     pub tls_key: String,
+    /// Seconds between two status heartbeats; 0 for none.
+    pub status_heartbeat_interval: u32,
 }
 
 impl Default for ManagementFile {
@@ -57,6 +59,7 @@ impl Default for ManagementFile {
             tls: true,
             tls_certificate: String::new(),
             tls_key: String::new(),
+            status_heartbeat_interval: 0,
         }
     }
 }
@@ -73,6 +76,7 @@ impl fmt::Debug for ManagementFile {
             .field("tls", &self.tls)
             .field("tls_certificate", &self.tls_certificate)
             .field("tls_key", &self.tls_key)
+            .field("status_heartbeat_interval", &self.status_heartbeat_interval)
             .finish()
     }
 }
@@ -99,6 +103,8 @@ pub struct ManagementSettings {
     pub allowed_origins: Vec<String>,
     /// `None` when TLS is off.
     pub tls: Option<TlsFiles>,
+    /// Seconds between two status heartbeats; 0 for none.
+    pub status_heartbeat_interval: i32,
 }
 
 impl fmt::Debug for ManagementSettings {
@@ -109,6 +115,7 @@ impl fmt::Debug for ManagementSettings {
             .field("secret_file", &self.secret_file)
             .field("allowed_origins", &self.allowed_origins)
             .field("tls", &self.tls)
+            .field("status_heartbeat_interval", &self.status_heartbeat_interval)
             .finish()
     }
 }
@@ -140,12 +147,19 @@ pub(crate) fn settings(f: ManagementFile) -> Result<Option<ManagementSettings>, 
         return Err(bad("management.secret", &why));
     }
     let tls = tls(&f)?;
+    let status_heartbeat_interval = i32::try_from(f.status_heartbeat_interval).map_err(|_| {
+        bad(
+            "management.status-heartbeat-interval",
+            "at most 2147483647 seconds",
+        )
+    })?;
     Ok(Some(ManagementSettings {
         bind,
         secret: (!f.secret.is_empty()).then_some(f.secret),
         secret_file: path(f.secret_file),
         allowed_origins: f.allowed_origins,
         tls,
+        status_heartbeat_interval,
     }))
 }
 
@@ -186,6 +200,10 @@ pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "management.tls-key",
         doc: "The private key of the certificate, a PEM file.",
+    },
+    Key {
+        name: "management.status-heartbeat-interval",
+        doc: "Seconds between two `server/status` notifications; 0 sends none (vanilla: `status-heartbeat-interval`). A client can change it until the instance stops.",
     },
 ];
 

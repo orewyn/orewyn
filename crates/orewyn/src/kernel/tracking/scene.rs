@@ -34,13 +34,13 @@ pub(super) struct Scene {
 }
 
 impl Scene {
-    fn add(&mut self, input: Tracked, source: Source) {
+    pub(super) fn add(&mut self, input: Tracked, source: Source) {
         self.sources.insert(input.id, source);
         self.entities.push(input);
     }
 }
 
-fn input(id: EntityId, kind: &str, position: [f64; 3]) -> Tracked {
+pub(super) fn input(id: EntityId, kind: &str, position: [f64; 3]) -> Tracked {
     Tracked {
         id,
         // Every name here is a vanilla type; an unknown one would never be shown.
@@ -55,7 +55,7 @@ fn input(id: EntityId, kind: &str, position: [f64; 3]) -> Tracked {
     }
 }
 
-fn turned(mut input: Tracked, yaw: f32, pitch: f32) -> Tracked {
+pub(super) fn turned(mut input: Tracked, yaw: f32, pitch: f32) -> Tracked {
     (input.yaw, input.pitch, input.head_yaw) = (yaw, pitch, yaw);
     input
 }
@@ -103,6 +103,7 @@ impl State {
         self.add_players(players, &mut scenes);
         self.add_npcs(players, &mut scenes);
         self.add_falls(&mut scenes);
+        self.add_placed(&mut scenes);
         self.add_others(&mut scenes);
         self.mark_stances(&mut scenes);
         for scene in scenes.values_mut() {
@@ -116,6 +117,10 @@ impl State {
         let view_distance = u8::try_from(view).unwrap_or(32);
         for p in players {
             let scene = scenes.entry(p.world.clone()).or_default();
+            // For one tick after a respawn the tracker forgets the player, both ways.
+            if self.deaths.is_revived(p.entity) {
+                continue;
+            }
             let position = p.position.block();
             scene.watchers.push(Watcher {
                 id: p.entity,
@@ -124,6 +129,9 @@ impl State {
             });
             if p.mode == GameMode::Spectator {
                 scene.hidden.insert(p.entity);
+            }
+            if self.deaths.is_gone(p.entity, self.tick) {
+                continue;
             }
             let mut i = turned(
                 input(p.entity, "player", position),

@@ -44,6 +44,9 @@ component!(MESSAGE, "message", {
     "literal": Schema::String, "translatable": Schema::String,
     "translatableParams": Schema::Array(&Schema::String),
 });
+component!(SYSTEM_MESSAGE, "system_message", {
+    "message": MESSAGE, "overlay": Schema::Bool, "receivingPlayers": Schema::Array(&PLAYER),
+});
 component!(KICK_PLAYER, "kick_player", { "message": MESSAGE, "player": PLAYER });
 component!(OPERATOR, "operator", {
     "bypassesPlayerLimit": Schema::Bool, "permissionLevel": Schema::Int, "player": PLAYER,
@@ -120,7 +123,11 @@ pub(super) fn discover(methods: &[Method]) -> Value {
         json!({
             "name": n.name,
             "description": n.description,
-            "params": [components.required(n.param.0, n.param.1)],
+            "params": n
+                .param
+                .iter()
+                .map(|(name, schema)| components.required(name, *schema))
+                .collect::<Vec<_>>(),
         })
     }));
     json!({

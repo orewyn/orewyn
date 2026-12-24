@@ -1,0 +1,140 @@
+//! What tracking shows of the placed entities of the loaded chunks.
+
+use std::collections::BTreeMap;
+
+use crate::model::item::ItemStack;
+use crate::model::{EntityLook, Metadata, MetadataValue};
+use orewyn_shared::world::{ChunkPos, Frame, PlacedBody, SavedPlaced, Stand};
+use uuid::Uuid;
+
+use super::body::Worn;
+use super::scene::{Scene, input, turned};
+use super::source::Source;
+use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The entity flag of an invisible entity, at index 0.
+const INVISIBLE: i8 = 0x20;
+
+/// The entity data indices of an armour stand, a hanging entity, a frame and a painting.
+const STAND_FLAGS: u8 = 15;
+const POSE: u8 = 16;
+const DIRECTION: u8 = 8;
+const FRAME_ITEM: u8 = 9;
+const FRAME_TURN: u8 = 10;
+const VARIANT: u8 = 9;
+
+const fn kind(body: &PlacedBody) -> &'static str {
+    match body {
+        PlacedBody::Stand(_) => "armor_stand",
+        PlacedBody::Frame(f) if f.glowing => "glow_item_frame",
+        PlacedBody::Frame(_) => "item_frame",
+        PlacedBody::Painting { .. } => "painting",
+    }
+}
+
+impl State {
+    pub(super) fn add_placed(&mut self, scenes: &mut BTreeMap<String, Scene>) {
+        let mut kept = BTreeMap::new();
+        let mut stands = BTreeMap::new();
+        let items = &self.player_settings.items;
+        for (world, chunks) in &self.chunks {
+            for chunk in chunks.placed_chunks() {
+                for placed in chunk.placed.iter().flatten() {
+                    let key = (world.clone(), placed.uuid);
+                    let id = self.tracking.placed.get(&key).copied();
+                    let id: EntityId = id.unwrap_or_else(|| self.store.reserve());
+                    if let PlacedBody::Stand(stand) = &placed.body {
+                        let worn = self.tracking.bodies.stands.remove(&id);
+                        stands.insert(id, worn.unwrap_or_else(|| equipment(items, stand)));
+                    }
+                    kept.insert(key, id);
+                    // A hanging entity is tracked and sent at the block that it occupies.
+                    let at = placed
+                        .hangs()
+                        .map_or(placed.position, |(block, _)| block.map(f64::from));
+                    let [yaw, pitch] = placed.rotation;
+                    let tracked = turned(input(id, kind(&placed.body), at), yaw, pitch);
+                    let source = Source::Placed(world.clone(), chunk.pos, placed.uuid);
+                    scenes
+                        .entry(world.clone())
+                        .or_default()
+                        .add(tracked, source);
+                }
+            }
+        }
+        self.tracking.placed = kept;
+        self.tracking.bodies.stands = stands;
+    }
+
+    /// The UUID and look of a placed entity, for its spawn.
+    pub(super) fn placed_look(
+        &self,
+        world: &str,
+        chunk: ChunkPos,
+        uuid: [u8; 16],
+    ) -> Option<(Uuid, EntityLook)> {
+        let chunk = self.chunks.get(world)?.full(chunk)?;
+        let placed = chunk.placed.iter().flatten().find(|p| p.uuid == uuid)?;
+        let look = EntityLook::Object {
+            kind: EntityKind::by_name(kind(&placed.body))?.0,
+            data: placed.hangs().map_or(0, |(_, facing)| facing.into()),
+            metadata: self.placed_data(placed),
+        };
+        Some((Uuid::from_bytes(uuid), look))
+    }
+
+    fn placed_data(&self, placed: &SavedPlaced) -> Vec<Metadata> {
+        match &placed.body {
+            PlacedBody::Stand(stand) => stand_data(stand),
+            PlacedBody::Frame(frame) => self.frame_data(frame),
+            PlacedBody::Painting {
+                facing, variant, ..
+            } => vec![
+                (DIRECTION, MetadataValue::Direction(*facing)),
+                (VARIANT, MetadataValue::Painting(variant.as_str().into())),
+            ],
+        }
+    }
+
+    fn frame_data(&self, frame: &Frame) -> Vec<Metadata> {
+        let mut data = vec![(DIRECTION, MetadataValue::Direction(frame.facing))];
+        if frame.invisible {
+            data.push((0, MetadataValue::Byte(INVISIBLE)));
+        }
+        if let Some(item) = stack(&self.player_settings.items, &frame.item) {
+            data.push((FRAME_ITEM, MetadataValue::Item(item)));
+        }
+        if frame.turn != 0 {
+            data.push((FRAME_TURN, MetadataValue::Int(frame.turn.into())));
+        }
+        data
+    }
+}
+
+fn stack(items: &crate::model::item::ItemData, nbt: &[u8]) -> Option<ItemStack> {
+    if nbt.is_empty() {
+        return None;
+    }
+    items.format.as_ref()?.read_stack(&items.table, nbt)
+}
+
+fn equipment(items: &crate::model::item::ItemData, stand: &Stand) -> Worn {
+    stand.equipment.each_ref().map(|nbt| stack(items, nbt))
+}
+
+fn stand_data(stand: &Stand) -> Vec<Metadata> {
+    let mut data = Vec::new();
+    if stand.invisible {
+        data.push((0, MetadataValue::Byte(INVISIBLE)));
+    }
+    if stand.flags != 0 {
+        let flags = stand.flags.cast_signed();
+        data.push((STAND_FLAGS, MetadataValue::Byte(flags)));
+    }
+    for (index, angles) in (POSE..).zip(stand.pose) {
+        data.extend(angles.map(|a| (index, MetadataValue::Rotations(a))));
+    }
+    data
+}

@@ -138,12 +138,7 @@ fn run(state: &mut State, stop: &AtomicBool) {
     }
     state.stow_all();
     state.count_leaves();
-    state.save_players();
-    state.flush_chunks();
-    let mut failed = state.save_clocks();
-    failed.extend(state.save_borders());
-    failed.extend(state.save_tickets());
-    state.watch_saves();
+    let failed = state.save_all();
     state.report_unsaved(failed);
 }
 
@@ -171,6 +166,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         pending_joins: Vec::new(),
         actions: actions::Actions::default(),
         melee: crate::kernel::melee::Melee::default(),
+        deaths: crate::kernel::death::Deaths::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),

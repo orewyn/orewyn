@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use crate::model::{EntityLook, Npc, Stance};
+use orewyn_shared::world::ChunkPos;
 use uuid::Uuid;
 
 use crate::kernel::entity_tracking::EntityKind;
@@ -15,6 +16,8 @@ pub(super) enum Source {
     Npc(Uuid, Npc),
     Fall(Uuid, u32),
     Entity,
+    /// A placed entity of the chunk at this position, by UUID.
+    Placed(String, ChunkPos, [u8; 16]),
 }
 
 impl Source {
@@ -25,7 +28,7 @@ impl Source {
                 sneaking: npc.sneaking,
                 ..Stance::default()
             }),
-            Self::Fall(..) | Self::Entity => None,
+            Self::Fall(..) | Self::Entity | Self::Placed(..) => None,
         }
     }
 }
@@ -50,6 +53,7 @@ impl State {
                     },
                 )
             }
+            Source::Placed(world, chunk, uuid) => self.placed_look(world, *chunk, *uuid)?,
             Source::Entity => {
                 let e = self.entities.all.get(&id)?;
                 let look = EntityLook::Object {

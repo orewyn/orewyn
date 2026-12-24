@@ -69,7 +69,7 @@ impl Liar {
         self.link.0.send(encode(message).unwrap()).await.unwrap();
     }
 
-    /// The first answer that is not the cookie list.
+    /// The first answer that is neither the cookie list nor the view.
     async fn answer(&mut self) -> ToProxy {
         loop {
             let bytes = tokio::time::timeout(WAIT, self.link.1.recv())
@@ -78,7 +78,7 @@ impl Liar {
                 .unwrap()
                 .unwrap();
             match decode(&bytes).unwrap() {
-                ToProxy::Cookies(_) => {}
+                ToProxy::Cookies(_) | ToProxy::World(_) => {}
                 other => return other,
             }
         }

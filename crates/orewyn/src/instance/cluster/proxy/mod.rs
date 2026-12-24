@@ -1,16 +1,24 @@
 //! A proxy instance: it keeps a link to each of its game instances.
 
 mod forward;
+#[cfg(feature = "java")]
+mod front;
+#[cfg(not(feature = "java"))]
+#[path = "no_front.rs"]
+mod front;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use anyhow::Context as _;
 use tokio::sync::watch;
+use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use self::front::Front;
 use super::identity;
 use super::protocol::{VERSION, Voucher};
 use crate::config::{Cluster, Config};
@@ -26,8 +34,14 @@ const STATUS_WAIT: Duration = Duration::from_secs(2);
 /// The channels of the linked game instances.
 type Channels = Arc<Mutex<BTreeMap<String, EdgeLink>>>;
 
-/// A running proxy instance. It takes no players yet: it only keeps its links.
+/// How long shutdown waits for the connections of the players to end.
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
+
+/// A running proxy instance.
 pub struct Proxy {
+    addr: SocketAddr,
+    accept: JoinHandle<()>,
+    front: Arc<Front>,
     linked: watch::Receiver<BTreeSet<String>>,
     channels: Channels,
     shutdown: CancellationToken,
@@ -35,14 +49,16 @@ pub struct Proxy {
 }
 
 impl Proxy {
-    /// Loads the certificate and starts to dial the game instances. A game
-    /// instance that is down is dialled again until it is up.
+    /// Loads the certificate, opens the game port and starts to dial the game
+    /// instances. A game instance that is down is dialled again until it is up.
+    /// Players go to the first game instance of `cluster.games` by name; while
+    /// it is not linked, their connections are closed.
     ///
     /// # Errors
     ///
-    /// Fails if the config is not for a proxy, a name is not an instance name
-    /// or the certificate cannot be used.
-    pub fn start(config: &Config) -> anyhow::Result<Self> {
+    /// Fails if the config is not for a proxy, a name is not an instance name,
+    /// the certificate or the vanilla data cannot be used, or the port is taken.
+    pub async fn start(config: &Config) -> anyhow::Result<Self> {
         crate::instance::cluster::refuse_without_java()?;
         let Cluster::Proxy { member, games } = &config.cluster else {
             anyhow::bail!("`mode` is not \"proxy\"");
@@ -55,25 +71,44 @@ impl Proxy {
                 Ok((name, address.clone()))
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
+        let front = Arc::new(Front::prepare(config)?);
+        let (addr, accept) = front.listen().await?;
         let (set, linked) = watch::channel(BTreeSet::new());
         let shutdown = CancellationToken::new();
         let tasks = TaskTracker::new();
         let channels = Channels::default();
+        // ponytail: every player goes to one game instance. Upgrade path: routing (#268).
+        let mut serving = true;
         for (name, address) in games {
+            let (front, serves) = (Arc::clone(&front), std::mem::take(&mut serving));
             let (identity, set, stop) = (identity.clone(), set.clone(), shutdown.clone());
             let channels = Arc::clone(&channels);
             tasks.spawn(async move {
-                stop.run_until_cancelled(keep(identity, name, address, set, channels))
+                let game = Game {
+                    name,
+                    address,
+                    front,
+                    serves,
+                };
+                stop.run_until_cancelled(keep(identity, game, set, channels))
                     .await;
             });
         }
-        tracing::warn!("players cannot join through a proxy yet");
         Ok(Self {
+            addr,
+            accept,
+            front,
             linked,
             channels,
             shutdown,
             tasks,
         })
+    }
+
+    /// The bound game port.
+    #[must_use]
+    pub const fn local_addr(&self) -> SocketAddr {
+        self.addr
     }
 
     /// The names of the game instances that are linked now, and every change.
@@ -91,23 +126,46 @@ impl Proxy {
         channels.get(name).cloned()
     }
 
-    /// Ends every link.
+    /// Ends every player's connection and then every link.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        self.front.players.cancel();
+        let _ = self.accept.await;
+        self.front.connections.close();
+        if tokio::time::timeout(SHUTDOWN_GRACE, self.front.connections.wait())
+            .await
+            .is_err()
+        {
+            tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
+        }
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
     }
 }
 
+/// A game instance of the config.
+struct Game {
+    name: InstanceName,
+    address: String,
+    front: Arc<Front>,
+    /// Whether players go to it.
+    serves: bool,
+}
+
 /// Keeps one game instance linked, for as long as the proxy runs.
 async fn keep(
     identity: Identity,
-    name: InstanceName,
-    address: String,
+    game: Game,
     linked: watch::Sender<BTreeSet<String>>,
     channels: Channels,
 ) {
+    let Game {
+        name,
+        address,
+        front,
+        serves,
+    } = game;
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
     while !linked.is_closed() {
@@ -124,12 +182,14 @@ async fn keep(
                         None => channels.remove(name.as_str()),
                     };
                 };
+                let mut players = front.game(edge.clone(), serves);
                 set(Some(edge));
                 linked.send_modify(|linked| {
                     linked.insert(name.to_string());
                 });
                 let voucher = Voucher::new(identity.signer().clone(), name.clone());
-                let ended = forward::forward(sender, receiver, events, voucher).await;
+                let on_view = move |view| players.view(view);
+                let ended = forward::forward(sender, receiver, events, voucher, on_view).await;
                 set(None);
                 linked.send_modify(|linked| {
                     linked.remove(name.as_str());

@@ -11,11 +11,24 @@ pub struct Hurt {
     pub critical: Option<bool>,
 }
 
+/// A death message as vanilla builds it: the client translates it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DeathMessage {
+    /// The translation key, such as `death.attack.player`.
+    pub key: String,
+    /// The names that fill it: the victim, then whoever else it names.
+    pub args: Vec<String>,
+}
+
 /// What a fight does to a client's own entity.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum CombatCommand {
     /// Its health, on each change.
     Health(f32),
+    /// The air it has left, in ticks: the bubbles.
+    Air(i32),
+    /// The ticks of cold it took up: the frost.
+    Frozen(i32),
     /// Its velocity: knockback.
     Velocity([f64; 3]),
     /// It was hurt: the red flash, sound and tilt.
@@ -25,4 +38,13 @@ pub enum CombatCommand {
         /// The direction of the tilt in degrees, relative to where it looks.
         yaw: f32,
     },
+    /// It died: the death screen, or with `immediate` a respawn without one.
+    Died {
+        /// Why, unless the world's `show_death_messages` rule is off.
+        message: Option<DeathMessage>,
+        /// The world's `immediate_respawn` rule.
+        immediate: bool,
+    },
+    /// Another player or the client's own died, to show as a system message.
+    Announce(DeathMessage),
 }

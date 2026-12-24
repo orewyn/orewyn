@@ -133,6 +133,10 @@ fn sinking(body: Aabb) -> Who {
 }
 
 impl Physics for VanillaPhysics {
+    fn boxes(&self, state: u32) -> &[Aabb] {
+        self.shapes.of(state)
+    }
+
     fn collide(
         &self,
         blocks: &dyn BlockReader,

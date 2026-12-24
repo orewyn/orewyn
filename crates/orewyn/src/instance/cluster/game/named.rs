@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::super::protocol::{PlayerIdentity, ToProxy};
 use super::send::send_commands;
 use super::serve::{Accepted, Players, Stay, lock};
+use crate::model::access::Refusal;
 use crate::model::{ConnectionInfo, LoginDecision, LoginRequest, Text};
 
 impl Players {
@@ -73,6 +74,14 @@ impl Players {
             return;
         };
         connection.remote_ip = remote_ip;
+        // The bans and whitelist of this instance, which `ban` and `whitelist` change.
+        if let Some(refused) = self.access.refusal(profile.uuid, remote_ip) {
+            tracing::info!(name = %profile.name, "login refused: {refused:?}");
+            let decision = LoginDecision::Refuse(Text::plain(refusal(refused)));
+            let uuid = profile.uuid;
+            self.answer(ToProxy::Login { id, uuid, decision });
+            return;
+        }
         let request = LoginRequest {
             profile,
             connection,
@@ -92,6 +101,16 @@ impl Players {
             }
             ToProxy::Login { id, uuid, decision }
         });
+    }
+}
+
+fn refusal(refused: Refusal) -> String {
+    match refused {
+        Refusal::Banned(why) => format!("You are banned from this instance. Reason: {why}"),
+        Refusal::BannedAddress(why) => {
+            format!("Your IP address is banned from this instance. Reason: {why}")
+        }
+        Refusal::NotWhitelisted => "You are not white-listed on this instance!".to_owned(),
     }
 }
 

@@ -80,6 +80,8 @@ pub enum Scaling {
 pub struct DamageType {
     /// The ID without the `minecraft:` namespace.
     pub name: String,
+    /// What names it in the death messages.
+    pub message_id: String,
     /// The food exhaustion a player gets from a hit.
     pub exhaustion: f32,
     /// When the difficulty scales it.

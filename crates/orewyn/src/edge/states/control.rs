@@ -82,16 +82,20 @@ impl Control {
         })
     }
 
-    /// Puts the client in another world.
+    /// Puts the client in a world. In the level that it is already in, it keeps its
+    /// entities, and tracking takes them back one by one.
     async fn respawn(
         &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         player: Uuid,
         to: &WorldInfo,
+        new_level: bool,
     ) -> Result<(), EdgeError> {
         self.chunks.clear();
-        self.others.respawned();
+        if new_level {
+            self.others.respawned();
+        }
         if let Some(menu) = self.menu.forget() {
             closed(ctx, player, menu);
         }
@@ -106,6 +110,30 @@ impl Control {
         }
         // Vanilla sends the level again after each respawn.
         self.tell_operator_level(io).await
+    }
+
+    /// A setback, or a dead player brought back. Moves from before it do not count until the
+    /// client confirms the new position.
+    async fn put(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        command: PlayerCommand,
+    ) -> Result<(), EdgeError> {
+        match command {
+            PlayerCommand::Teleport { position, rotation } => {
+                self.ordered += 1;
+                self.teleport(io, position, rotation).await
+            }
+            PlayerCommand::Revive { world, new_level } => {
+                self.respawn(io, ctx, player, &world, new_level).await?;
+                self.ordered += 1;
+                self.awaiting = Some(self.teleports);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
     }
 
     async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
@@ -123,7 +151,10 @@ impl Control {
         match command {
             PlayerCommand::Statistics(s) => super::statistics::send(io, ctx, &s).await,
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
-            PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
+            PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w, true).await,
+            c @ (PlayerCommand::Teleport { .. } | PlayerCommand::Revive { .. }) => {
+                self.put(io, ctx, player, c).await
+            }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
@@ -146,10 +177,6 @@ impl Control {
             PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Travel(travel) => super::travel::send(io, travel).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
-            PlayerCommand::Teleport { position, rotation } => {
-                self.ordered += 1;
-                self.teleport(io, position, rotation).await
-            }
             PlayerCommand::GameMode(mode, abilities) => {
                 self.game_mode(io, player, mode, abilities).await
             }
@@ -171,7 +198,8 @@ impl Control {
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
-            | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            | PlayerCommand::RemoveBossBar(_)
+            | PlayerCommand::SystemMessage { .. }) => display::show(io, &mut self.bars, &c).await,
             PlayerCommand::Sound(from, sound) => {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
