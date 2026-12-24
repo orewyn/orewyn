@@ -11,6 +11,7 @@ use orewyn::kernel::{Providers, Settings};
 use orewyn::model::item::{ItemData, ItemKind, ItemTable};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
+use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn::vanilla::redstone::{RedstoneLive, Shape};
 use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_shared::world::{BlockRegistry, ChunkPos, Dimension, Formats, Strategy};
@@ -24,15 +25,37 @@ pub struct Vanilla {
     pub registry: BlockRegistry,
     pub states: StateRegistry,
     blocks: Arc<VanillaBlocks>,
+    physics: Arc<VanillaPhysics>,
     pub live: Arc<RedstoneLive>,
     /// The items that the cases name.
     pub items: ItemTable,
+}
+
+/// The items that the cases name, with the stack size and durability that matter to them.
+fn items() -> ItemTable {
+    let named = [
+        ("cobblestone", 64, 0),
+        ("stone", 64, 0),
+        ("dirt", 64, 0),
+        ("paper", 64, 0),
+        ("bucket", 16, 0),
+        ("water_bucket", 1, 0),
+        ("lava_bucket", 1, 0),
+        ("flint_and_steel", 1, 64),
+    ];
+    ItemTable::new(named.iter().zip(1..).map(|(&(name, stack, damage), id)| {
+        let mut kind = ItemKind::plain(format!("minecraft:{name}"), id, stack);
+        kind.max_damage = damage;
+        kind
+    }))
 }
 
 impl Vanilla {
     pub fn load() -> Self {
         let data = Path::new(DATA);
         let blocks = VanillaBlocks::load(data).unwrap();
+        let collision = std::fs::read_to_string(data.join("reports/collision.json")).unwrap();
+        let physics = VanillaPhysics::from_report(&collision, &registry()).unwrap();
         let live = Arc::new(RedstoneLive::new(&registry(), |state| {
             let (conductor, sturdy) = blocks.redstone_shape(state);
             Shape {
@@ -46,12 +69,8 @@ impl Vanilla {
             states: StateRegistry::load(data).unwrap(),
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
             live,
-            items: ItemTable::new(
-                ["cobblestone", "stone", "dirt", "paper"]
-                    .iter()
-                    .zip(1..)
-                    .map(|(name, id)| ItemKind::plain(format!("minecraft:{name}"), id, 64)),
-            ),
+            physics: Arc::new(physics),
+            items: items(),
         }
     }
 
@@ -83,6 +102,7 @@ impl Vanilla {
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],
+            physics: Some(Arc::<VanillaPhysics>::clone(&self.physics)),
             ..Providers::default()
         };
         // Every block of a case, with a chunk around it for what reaches further.

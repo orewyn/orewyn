@@ -81,6 +81,10 @@ impl Host for LevelHost<'_> {
         self.level.set(side_of(pos), state, flags);
     }
 
+    fn dispense(&mut self, pos: BlockPos) {
+        self.level.dispense(side_of(pos));
+    }
+
     fn destroy(&mut self, pos: BlockPos) {
         self.level.destroy(side_of(pos));
     }
@@ -163,6 +167,7 @@ impl Host for LevelHost<'_> {
             Entities::All => Pressing::All,
             Entities::Living => Pressing::Living,
             Entities::Arrows => Pressing::Arrows,
+            Entities::Minecarts => Pressing::Minecarts,
         };
         self.level.entities_on(side_of(pos), area, kind)
     }

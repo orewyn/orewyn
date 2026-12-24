@@ -1,0 +1,174 @@
+//! The enchanting table: what its three buttons offer, and what a press does. The rules
+//! and their data are behind [`EnchantingTable`](orewyn_shared::world::enchanting).
+
+use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::enchanting::{BUTTONS, Enchanting, Offer};
+use orewyn_shared::world::ticks::TickRandom;
+
+use crate::model::GameMode;
+use crate::model::item::{EnchantingScreen, ItemStack};
+use crate::model::statistics::StatType;
+
+use super::container::Kind;
+use super::layout::Open;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The table slot of the item to enchant. Slot 0 holds what a station makes.
+pub(super) const ITEM: usize = 1;
+/// The table slot of the lapis lazuli.
+pub(super) const LAPIS: usize = 2;
+
+impl State {
+    /// The bookshelves that reach the table at `pos`: two blocks out and up to one up,
+    /// with room between them and the table.
+    fn bookshelves(&self, world: &str, pos: Pos) -> i32 {
+        let (Some(book), Some(chunks)) = (self.worlds.loot_book(), self.chunks.get(world)) else {
+            return 0;
+        };
+        let Some(registry) = chunks.registry() else {
+            return 0;
+        };
+        let name = |[dx, dy, dz]: [i32; 3]| {
+            let at = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
+            chunks.state(at).and_then(|s| registry.block_name(s))
+        };
+        let mut count = 0;
+        for x in -2..=2_i32 {
+            for z in -2..=2_i32 {
+                if x.abs() != 2 && z.abs() != 2 {
+                    continue;
+                }
+                for y in 0..=1 {
+                    let gives = name([x, y, z]).is_some_and(|b| book.gives_power(b));
+                    let passes = name([x / 2, y, z / 2]).is_some_and(|b| book.passes_power(b));
+                    count += i32::from(gives && passes);
+                }
+            }
+        }
+        count
+    }
+
+    /// The seed of the offers of a player, drawn when it has none yet.
+    fn enchantment_seed(&mut self, player: EntityId) -> i32 {
+        let tick = self.tick;
+        let uuid = self.players.iter().find(|p| *p.1 == player);
+        let (high, low) = uuid.map_or((0, 0), |p| p.0.as_u64_pair());
+        let experience = &mut self.inventory(player).experience;
+        if experience.enchantment_seed == 0 {
+            experience.enchantment_seed = new_seed(&[tick, high, low]);
+        }
+        experience.enchantment_seed
+    }
+
+    /// What the table that `open` shows offers for `item`; no offers for an item that is
+    /// enchanted already or that no table enchants.
+    fn offers(&self, open: &Open, item: Option<&ItemStack>, seed: i32) -> [Offer; BUTTONS] {
+        let none = [Offer::default(); BUTTONS];
+        let (Some(item), Some(book)) = (item, self.worlds.loot_book()) else {
+            return none;
+        };
+        let format = self.inventories.data.format.as_ref();
+        if format.is_none_or(|f| f.enchanted(&item.components)) {
+            return none;
+        }
+        let on = Enchanting {
+            item: &item.kind.name,
+            seed,
+            bookshelves: self.bookshelves(&open.world, open.used),
+        };
+        book.offers(on).unwrap_or_else(|e| {
+            tracing::error!("no enchantment offers: {e}");
+            none
+        })
+    }
+
+    /// The buttons of the screen of `player`, if it is an enchanting table.
+    pub(super) fn enchanting_screen(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+    ) -> Option<EnchantingScreen> {
+        let open = open.filter(|o| o.kind == Kind::Enchanting)?;
+        let seed = self.enchantment_seed(player);
+        let item = self.inventory(player).table[ITEM].clone();
+        let offers = self.offers(open, item.as_ref(), seed);
+        Some(EnchantingScreen {
+            seed,
+            offers: offers.map(|o| (o.cost, o.clue)),
+        })
+    }
+
+    /// A press of the button `button` of an enchanting table: the item gets what the
+    /// button offers, for one to three lapis lazuli and as many levels. A creative
+    /// player pays no lapis lazuli and needs no level.
+    pub(super) fn enchant(&mut self, player: EntityId, open: &Open, button: i32) {
+        let Ok(button) = usize::try_from(button) else {
+            return;
+        };
+        let free = self.game_mode(player) == GameMode::Creative;
+        let seed = self.enchantment_seed(player);
+        let inventory = self.inventory(player);
+        let item = inventory.table[ITEM].clone();
+        let lapis = inventory.table[LAPIS].as_ref().map_or(0, |s| s.count);
+        let level = inventory.experience.level;
+        let offer = self.offers(open, item.as_ref(), seed).get(button).copied();
+        let (Some(item), Some(offer)) = (item, offer) else {
+            return;
+        };
+        let Some(price) = u8::try_from(button + 1).ok().filter(|_| offer.cost > 0) else {
+            return;
+        };
+        let needed = u32::try_from(offer.cost).unwrap_or(u32::MAX);
+        if !free && (lapis < price || level < needed.max(u32::from(price))) {
+            return;
+        }
+        let Some(done) = self.enchanted_stack(open, &item, seed, button, offer.cost) else {
+            return;
+        };
+        let next = new_seed(&[self.tick, u64::from(seed.cast_unsigned())]);
+        let inventory = self.inventory(player);
+        inventory.table[ITEM] = Some(done);
+        if !free && let Some(stack) = &mut inventory.table[LAPIS] {
+            stack.count -= price;
+            if stack.count == 0 {
+                inventory.table[LAPIS] = None;
+            }
+        }
+        inventory.experience.pay_levels(u32::from(price));
+        inventory.experience.enchantment_seed = next;
+        let experience = inventory.experience;
+        self.send_command(player, crate::model::PlayerCommand::Experience(experience));
+        self.count(player, StatType::Custom, "minecraft:enchant_item", 1);
+        self.show_window(player);
+    }
+
+    /// `item` with what the button puts on it; a book becomes an enchanted book.
+    fn enchanted_stack(
+        &self,
+        open: &Open,
+        item: &ItemStack,
+        seed: i32,
+        button: usize,
+        cost: i32,
+    ) -> Option<ItemStack> {
+        let on = Enchanting {
+            item: &item.kind.name,
+            seed,
+            bookshelves: self.bookshelves(&open.world, open.used),
+        };
+        let chosen = self.worlds.loot_book()?.chosen(on, button, cost).ok()?;
+        if chosen.is_empty() {
+            return None;
+        }
+        let data = &self.inventories.data;
+        data.format.as_ref()?.enchant(&data.table, item, &chosen)
+    }
+}
+
+/// A new seed, never 0, which stands for none.
+fn new_seed(of: &[u64]) -> i32 {
+    #[expect(clippy::cast_possible_truncation, reason = "any 32 bits are a seed")]
+    let seed = TickRandom::new(of).next_u64() as i32;
+    if seed == 0 { 1 } else { seed }
+}

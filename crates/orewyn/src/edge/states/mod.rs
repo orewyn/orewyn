@@ -42,6 +42,7 @@ pub(crate) mod resource_pack;
 mod sounds;
 mod statistics;
 pub(crate) mod status;
+pub(crate) mod switch;
 mod time;
 mod travel;
 mod values;

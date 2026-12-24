@@ -4,9 +4,12 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Dispensed, Effect, Held, Pos, Side};
 
-use super::{Store, hopper};
+use super::{Store, ask, dispense, hopper};
+use crate::kernel::blocks::effects::Cue;
+use crate::kernel::blocks::react::Reactor;
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::Content;
 use crate::kernel::inventory::container::Kind;
@@ -45,6 +48,31 @@ impl Store for Running<'_> {
             self.state.write_container(self.world, pos, kind, data);
         }
         self.state.show_viewers(self.world, pos, None);
+    }
+
+    fn throw(&mut self, pos: Pos, facing: Side, stack: ItemStack) {
+        self.state.throw_from_block(self.world, pos, facing, stack);
+    }
+
+    fn effect(&mut self, pos: Pos, effect: Effect) {
+        let changed = self.state.blocks.changed.entry(self.world.to_owned());
+        changed.or_default().cues.push(Cue::new(pos, effect));
+    }
+
+    fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
+        let watched = self.state.watched_changes();
+        let chunks = self.state.chunks.get_mut(self.world)?;
+        let (reaction, held) = ask(chunks, used)?;
+        let changed = self.state.blocks.changed.entry(self.world.to_owned());
+        Reactor {
+            editor: Editor::new(chunks, changed.or_default()),
+            world: self.world,
+            actor: None,
+            watched,
+            deferred: &mut self.state.blocks.deferred,
+        }
+        .react(reaction);
+        Some(held)
     }
 
     fn pick_up(
@@ -88,6 +116,27 @@ impl Store for Running<'_> {
 }
 
 impl State {
+    /// Gives out the items of the dispensers and droppers whose tick ran.
+    pub(crate) fn tick_dispensers(&mut self) {
+        let waiting: Vec<(String, Vec<Pos>)> = self
+            .chunks
+            .iter_mut()
+            .map(|(name, c)| (name.clone(), std::mem::take(&mut c.live.dispensing)))
+            .filter(|(_, dispensing)| !dispensing.is_empty())
+            .collect();
+        for (world, dispensing) in waiting {
+            for pos in dispensing {
+                let items = Arc::clone(&self.inventories.data);
+                let mut store = Running {
+                    state: self,
+                    world: &world,
+                    items,
+                };
+                dispense::dispense(&mut store, pos);
+            }
+        }
+    }
+
     /// Ticks the hoppers that a player keeps active.
     pub(crate) fn tick_hoppers(&mut self) {
         let worlds: Vec<(String, Vec<Pos>)> = self

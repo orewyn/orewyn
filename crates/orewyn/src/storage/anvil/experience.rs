@@ -17,6 +17,10 @@ pub(super) fn read_experience(root: &NbtCompound) -> Experience {
         level: int("XpLevel"),
         progress,
         total: int("XpTotal"),
+        enchantment_seed: match root.get("XpSeed") {
+            Some(Nbt::Int(v)) => *v,
+            _ => 0,
+        },
     }
 }
 
@@ -25,4 +29,5 @@ pub(super) fn write_experience(root: &mut NbtCompound, experience: Experience) {
     root.insert("XpLevel", int(experience.level));
     root.insert("XpP", Nbt::Float(experience.progress));
     root.insert("XpTotal", int(experience.total));
+    root.insert("XpSeed", Nbt::Int(experience.enchantment_seed));
 }

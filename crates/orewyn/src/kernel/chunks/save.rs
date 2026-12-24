@@ -40,6 +40,7 @@ impl WorldChunks {
         // Only a chunk that reached `full` has handed its falling blocks to the world.
         if self.entries.get(&pos).is_some_and(|e| e.reported) {
             self.falls.save(pos, &mut chunk);
+            self.carts.save(pos, &mut chunk);
         }
         chunk
     }
@@ -141,6 +142,7 @@ impl WorldChunks {
                 self.close_ticks(pos);
                 self.close_moving(pos);
                 self.falls.close(pos);
+                self.carts.close(pos);
                 self.placed.remove(&pos);
                 self.circuits.close(pos);
                 if e.reported {

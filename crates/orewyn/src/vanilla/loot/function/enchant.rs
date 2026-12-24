@@ -6,10 +6,10 @@ use serde_json::Value;
 
 use super::apply::java_round;
 use super::{Function, Op};
-use crate::vanilla::loot::data::key;
+use crate::vanilla::loot::data::{LootData, key};
 use crate::vanilla::loot::item::{Id, ItemStack};
 use crate::vanilla::loot::number::Int;
-use crate::vanilla::loot::random::{between, pick};
+use crate::vanilla::loot::random::{LootRandom, between, pick};
 use crate::vanilla::loot::roll::Env;
 
 impl Function {
@@ -110,7 +110,7 @@ fn randomly(
 
 /// `enchantItem`: what an enchanting table of `cost` levels would give.
 fn with_levels(stack: &mut ItemStack, env: &mut Env<'_, '_>, options: &[usize], cost: i32) {
-    let selected = select(stack, env, options, cost);
+    let selected = select(env.data, env.random, stack, options, cost);
     if stack.is("minecraft:book") {
         *stack = ItemStack::new(Id::from("minecraft:enchanted_book"), 1);
     }
@@ -123,25 +123,26 @@ fn with_levels(stack: &mut ItemStack, env: &mut Env<'_, '_>, options: &[usize], 
 }
 
 /// `selectEnchantment`, as positions with their levels.
-fn select(
+pub(crate) fn select(
+    data: &LootData,
+    random: &mut dyn LootRandom,
     stack: &ItemStack,
-    env: &mut Env<'_, '_>,
     options: &[usize],
     cost: i32,
 ) -> Vec<(usize, i32)> {
     let mut selected = Vec::new();
-    let Some(enchantability) = env.data.items.enchantability(stack) else {
+    let Some(enchantability) = data.items.enchantability(stack) else {
         return selected;
     };
     let spread = enchantability / 4 + 1;
-    let cost = cost + 1 + env.random.int(spread) + env.random.int(spread);
-    let factor = (env.random.float() + env.random.float() - 1.0) * 0.15;
+    let cost = cost + 1 + random.int(spread) + random.int(spread);
+    let factor = (random.float() + random.float() - 1.0) * 0.15;
     #[expect(clippy::cast_precision_loss, reason = "costs are small")]
     let cost = cost as f32;
     let mut cost = java_round(cost + cost * factor).max(1);
     let book = stack.is("minecraft:book");
     let item = key(&stack.item);
-    let enchantments = &env.data.enchantments;
+    let enchantments = &data.enchantments;
     let mut available: Vec<(usize, i32, i32)> = Vec::with_capacity(options.len());
     available.extend(options.iter().filter_map(|at| {
         let (_, e) = enchantments.get(*at)?;
@@ -151,15 +152,15 @@ fn select(
     if available.is_empty() {
         return selected;
     }
-    take_weighted(&available, env, &mut selected);
-    while env.random.int(50) <= cost {
+    take_weighted(&available, random, &mut selected);
+    while random.int(50) <= cost {
         if let Some((last, _)) = selected.last() {
             available.retain(|(at, ..)| enchantments.compatible(*last, *at));
         }
         if available.is_empty() {
             break;
         }
-        take_weighted(&available, env, &mut selected);
+        take_weighted(&available, random, &mut selected);
         cost /= 2;
     }
     selected
@@ -168,7 +169,7 @@ fn select(
 /// `WeightedRandom.getRandomItem`.
 fn take_weighted(
     available: &[(usize, i32, i32)],
-    env: &mut Env<'_, '_>,
+    random: &mut dyn LootRandom,
     selected: &mut Vec<(usize, i32)>,
 ) {
     let total = available
@@ -177,7 +178,7 @@ fn take_weighted(
     if total <= 0 {
         return;
     }
-    let mut left = env.random.int(total);
+    let mut left = random.int(total);
     for (at, level, weight) in available {
         left -= weight;
         if left < 0 {

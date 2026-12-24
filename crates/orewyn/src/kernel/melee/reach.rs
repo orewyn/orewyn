@@ -16,7 +16,7 @@ const REACH: f64 = 6.0;
 const CREATIVE_REACH: f64 = 8.0;
 
 impl State {
-    pub(super) fn mode_of(&self, player: EntityId) -> GameMode {
+    pub(crate) fn mode_of(&self, player: EntityId) -> GameMode {
         self.worlds
             .client_of(player)
             .map(|c| c.mode)
@@ -24,7 +24,7 @@ impl State {
     }
 
     /// The box of a player, by its pose.
-    pub(super) fn box_of(&self, player: EntityId) -> Option<(Position, Aabb, f64)> {
+    pub(crate) fn box_of(&self, player: EntityId) -> Option<(Position, Aabb, f64)> {
         let at = *self.parts.positions.get(&player)?;
         let stance = self
             .bodies

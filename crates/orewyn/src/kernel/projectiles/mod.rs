@@ -1,4 +1,4 @@
-//! What is in the air: thrown snowballs, eggs and ender pearls, and the arrows of bows
+//! What is in the air: thrown snowballs, eggs and ender pearls, the arrows of bows and tridents
 //! ([ADR i0642](../../../../docs/adr/i0642-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
@@ -13,6 +13,7 @@ mod flight;
 mod hit;
 mod launch;
 mod step;
+mod trident;
 
 pub use flight::{Flight, Hit};
 
@@ -28,6 +29,7 @@ pub(crate) enum Thrown {
     Egg,
     EnderPearl,
     Arrow,
+    Trident,
 }
 
 impl Thrown {
@@ -48,6 +50,7 @@ impl Thrown {
             Self::Egg => "egg",
             Self::EnderPearl => "ender_pearl",
             Self::Arrow => "arrow",
+            Self::Trident => "trident",
         }
     }
 
@@ -55,7 +58,7 @@ impl Thrown {
     const fn cooldown(self) -> u64 {
         match self {
             Self::EnderPearl => 20,
-            Self::Snowball | Self::Egg | Self::Arrow => 0,
+            Self::Snowball | Self::Egg | Self::Arrow | Self::Trident => 0,
         }
     }
 
@@ -65,6 +68,7 @@ impl Thrown {
             Self::Egg => "entity.egg.throw",
             Self::EnderPearl => "entity.ender_pearl.throw",
             Self::Arrow => "entity.arrow.shoot",
+            Self::Trident => "item.trident.throw",
         }
     }
 }
@@ -80,7 +84,7 @@ pub(crate) struct Shot {
     arrow: Option<Arrow>,
 }
 
-/// What only an arrow keeps.
+/// What only arrows and tridents keep: what stays in a block and can be picked up.
 #[derive(Debug, Clone)]
 pub(crate) struct Arrow {
     /// What picking it up gives; `None` for one that only a creative player picks up.
@@ -91,6 +95,8 @@ pub(crate) struct Arrow {
     stuck_for: u32,
     /// Ticks until it can be picked up after it stuck.
     shakes: u8,
+    /// A trident that has done its damage, or stuck for a while: it hits nothing more.
+    spent: bool,
 }
 
 /// What the kernel keeps about thrown things between ticks.

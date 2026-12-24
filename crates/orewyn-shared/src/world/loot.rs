@@ -48,7 +48,7 @@ pub struct BlockLoot<'a> {
 /// Loot tables that plugins read, edit and roll.
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
-pub trait LootBook: core::fmt::Debug + Send + Sync {
+pub trait LootBook: super::enchanting::EnchantingTable + core::fmt::Debug + Send + Sync {
     /// Reads the tables now, so that the first call of a plugin does not stall a tick.
     ///
     /// # Errors

@@ -1,7 +1,6 @@
 //! What every connection shares.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::time::Duration;
 
 use crate::model::{EdgeLink, WorldSet};
@@ -14,6 +13,7 @@ use crate::edge::error::EdgeError;
 use crate::edge::forwarding::ForwardingSecret;
 use crate::edge::frame_cache::FrameCache;
 use crate::edge::registries::SyncPackets;
+use crate::edge::shared::Shared;
 use crate::model::RegistrySync;
 
 /// The edge's settings, mapped from the config by the instance.
@@ -102,16 +102,10 @@ pub struct EdgeContext {
     pub(crate) updates: FrameCache<crate::model::EntityUpdate>,
     /// The players in play, for the others that see them.
     pub(crate) roster: crate::edge::roster::Roster,
-    /// The connection of each player in play.
-    pub(crate) sessions: crate::edge::sessions::Sessions,
+    /// What the edges of one proxy have in common.
+    pub(crate) shared: Arc<Shared>,
     /// Item components between their stored and packet forms.
     pub(crate) components: ComponentCodec,
-    /// The login budget of each address.
-    pub(crate) logins: crate::edge::throttle::LoginThrottle,
-    /// Players in the play state.
-    online: AtomicU32,
-    /// The next entity ID to give a player.
-    next_entity_id: AtomicI32,
     /// Cancelled when the instance shuts down.
     pub shutdown: CancellationToken,
 }
@@ -141,9 +135,7 @@ impl EdgeContext {
             components: ComponentCodec::new(
                 registries.builtin.iter().chain(&registries.registries),
             ),
-            logins: crate::edge::throttle::LoginThrottle::new(
-                settings.max_logins_per_address_per_minute,
-            ),
+            shared: Arc::new(Shared::new(settings.max_logins_per_address_per_minute)),
             settings,
             auth,
             link,
@@ -151,9 +143,6 @@ impl EdgeContext {
             frames: FrameCache::default(),
             updates: FrameCache::default(),
             roster: crate::edge::roster::Roster::default(),
-            sessions: crate::edge::sessions::Sessions::default(),
-            online: AtomicU32::new(0),
-            next_entity_id: AtomicI32::new(1),
             shutdown,
         })
     }
@@ -165,10 +154,18 @@ impl EdgeContext {
         of_game.unwrap_or_else(|| self.settings.access.live().view_distance())
     }
 
+    /// Makes this edge one of a proxy's: it counts its players, numbers them
+    /// and finds the other game instances in `shared`.
+    #[must_use]
+    pub(crate) fn sharing(mut self, shared: Arc<Shared>) -> Self {
+        self.shared = shared;
+        self
+    }
+
     /// Players in the play state now.
     #[must_use]
     pub fn online(&self) -> u32 {
-        self.online.load(Ordering::Relaxed)
+        self.shared.online()
     }
 
     /// The names of the players in play, sorted.
@@ -182,25 +179,5 @@ impl EdgeContext {
     pub fn default_world_name(&self) -> Option<String> {
         let world = self.settings.worlds.default_world()?;
         Some(world.id.clone())
-    }
-
-    /// Counts a player in play until the guard is dropped.
-    pub(crate) fn join(&self) -> OnlineGuard<'_> {
-        self.online.fetch_add(1, Ordering::Relaxed);
-        OnlineGuard(&self.online)
-    }
-
-    /// A fresh entity ID.
-    pub(crate) fn entity_id(&self) -> i32 {
-        self.next_entity_id.fetch_add(1, Ordering::Relaxed)
-    }
-}
-
-/// Holds one place in the online count.
-pub(crate) struct OnlineGuard<'a>(&'a AtomicU32);
-
-impl Drop for OnlineGuard<'_> {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
     }
 }

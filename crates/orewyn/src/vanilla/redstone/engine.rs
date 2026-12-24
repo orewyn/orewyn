@@ -109,6 +109,9 @@ impl Redstone {
             Kind::Tripwire if !same_block => self.update_line(h, pos, state),
             Kind::Target if !same_block => self.target_placed(h, pos, state),
             Kind::Observer if !same_block => self.observer_placed(h, pos, state),
+            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail if !same_block => {
+                self.rail_placed(h, pos);
+            }
             Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
             _ => {}
         }
@@ -141,6 +144,7 @@ impl Redstone {
             Kind::TripwireHook => self.hook_removed(h, pos, old),
             // A powered observer always waits for the tick that turns it off.
             Kind::Observer if i.powered => Self::notify_behind(h, pos, &i),
+            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => Self::rail_removed(h, pos, &i),
             _ => {}
         }
     }
@@ -157,9 +161,13 @@ impl Redstone {
             Kind::Door { .. } if source != i.block => self.door_neighbor_changed(h, pos, state),
             Kind::Trapdoor { .. } | Kind::Gate => self.openable_neighbor_changed(h, pos, state),
             Kind::Tnt => self.tnt_check(h, pos),
+            Kind::Rail | Kind::PoweredRail | Kind::DetectorRail => {
+                self.rail_neighbor_changed(h, pos, state, source);
+            }
             Kind::Piston { .. } => self.check_piston(h, pos),
             Kind::PistonHead => self.head_neighbor_changed(h, pos, &i, source),
             Kind::Hopper => self.hopper_check(h, pos, state),
+            Kind::Dispenser => self.dispenser_check(h, pos, state),
             _ => {}
         }
     }
@@ -178,6 +186,8 @@ impl Redstone {
             Kind::TripwireHook => self.calculate_line(h, pos, state, Change::Ticked),
             Kind::Target => self.target_tick(h, pos, state),
             Kind::Observer => self.observer_tick(h, pos, state),
+            Kind::DetectorRail => self.detector_tick(h, pos, state),
+            Kind::Dispenser => h.dispense(pos),
             _ => {}
         }
     }
@@ -232,14 +242,5 @@ impl Redstone {
             Kind::Gate => self.toggle_gate(h, pos, state, facing),
             _ => false,
         }
-    }
-
-    /// Whether entities that touch a block of the state matter to it.
-    #[must_use]
-    pub fn touches(&self, state: u32) -> bool {
-        matches!(
-            self.table.info(state).kind,
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire
-        )
     }
 }

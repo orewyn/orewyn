@@ -7,6 +7,7 @@
 use orewyn_shared::world::BlockRegistry;
 
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 /// The properties that the engine changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,10 +30,12 @@ pub(crate) enum Prop {
     Short,
     Attached,
     Disarmed,
+    Shape,
     Enabled,
+    Triggered,
 }
 
-const NAMES: [(Prop, &str); 19] = [
+const NAMES: [(Prop, &str); 21] = [
     (Prop::Power, "power"),
     (Prop::Powered, "powered"),
     (Prop::Lit, "lit"),
@@ -51,7 +54,9 @@ const NAMES: [(Prop, &str); 19] = [
     (Prop::Short, "short"),
     (Prop::Attached, "attached"),
     (Prop::Disarmed, "disarmed"),
+    (Prop::Shape, "shape"),
     (Prop::Enabled, "enabled"),
+    (Prop::Triggered, "triggered"),
 ];
 
 /// The values of one property fit in this many codes.
@@ -59,6 +64,9 @@ const CODES: usize = 16;
 
 /// The number that stands for a property value.
 fn code(prop: Prop, value: &str) -> u8 {
+    if prop == Prop::Shape {
+        return RailShape::from_name(value).map_or(0, |s| s as u8);
+    }
     if prop == Prop::Facing {
         return Direction::from_name(value).map_or(0, |d| d as u8);
     }

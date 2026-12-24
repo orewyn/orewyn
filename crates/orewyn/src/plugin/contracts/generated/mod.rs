@@ -28,6 +28,7 @@ pub mod host_paths_query;
 pub mod host_players_message;
 pub mod host_registry_read;
 pub mod host_scope_region_hooks;
+pub mod host_sensors_query;
 pub mod host_settings_read;
 pub mod host_storage_write;
 pub mod host_structures_query;
@@ -69,6 +70,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_players_message::INFO,
     host_registry_read::INFO,
     host_scope_region_hooks::INFO,
+    host_sensors_query::INFO,
     host_settings_read::INFO,
     host_storage_write::INFO,
     host_structures_query::INFO,
@@ -123,6 +125,7 @@ pub fn provide_dynamic(
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
         }
+        "host:sensors/query" => host_sensors_query::provide_dynamic(reg, plugin, provider),
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
         "host:storage/write" => host_storage_write::provide_dynamic(reg, plugin, provider),
         "host:structures/query" => host_structures_query::provide_dynamic(reg, plugin, provider),
