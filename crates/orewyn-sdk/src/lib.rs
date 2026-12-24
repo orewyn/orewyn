@@ -24,6 +24,7 @@
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
+//! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`loot`] | Loot tables |
@@ -96,6 +97,7 @@ mod npcs;
 pub mod paths;
 pub mod plugin;
 pub mod random;
+pub mod rays;
 pub mod registry;
 pub mod rt;
 pub mod schedule;

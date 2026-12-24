@@ -190,6 +190,12 @@ Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
 
+## `host:rays/query`
+
+Version 0.1.0; implemented by the host.
+
+- `trace(target: Handle, rays: Vec<u8>) -> Vec<u8>`
+
 ## `host:registry/read`
 
 Version 0.1.0; implemented by the host.

@@ -57,6 +57,7 @@ mod plugin_input;
 mod presence;
 pub mod projectiles;
 mod query;
+mod rays;
 pub mod region;
 pub mod reload;
 pub mod replay;

@@ -111,6 +111,8 @@ pub struct Worlds {
     paths: Mutex<paths::PathBooks>,
     /// The mobs that plugins ask about.
     senses: Mutex<sensors::SenseBooks>,
+    /// What rays can hit.
+    targets: rays::Targets,
     /// What plugins run later.
     timers: Mutex<timers::TimerBooks>,
     /// What plugins read of their entities, published by the kernel.
@@ -171,6 +173,7 @@ impl Worlds {
             physics: RwLock::default(),
             paths: Mutex::default(),
             senses: Mutex::default(),
+            targets: rays::Targets::default(),
             timers: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
@@ -200,10 +203,12 @@ mod http;
 mod npcs;
 mod op;
 mod paths;
+mod rays;
 mod sensors;
 mod timers;
 pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
+pub(crate) use rays::Target;
 pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;

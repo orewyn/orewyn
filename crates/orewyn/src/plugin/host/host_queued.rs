@@ -41,3 +41,20 @@ pub(crate) fn timers(
         (f, _) => Err(bad(f)),
     }
 }
+
+/// Answers `host:rays/query`.
+pub(crate) fn rays(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("trace", [Value::Handle(world), Value::Bytes(rays)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let (world, _) = worlds
+        .row_of(*world)
+        .ok_or_else(|| failed("not a live world handle"))?;
+    let hits = worlds.trace(by.plugin, &world, rays).map_err(failed)?;
+    Ok(Value::Bytes(hits))
+}

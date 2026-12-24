@@ -96,6 +96,14 @@ impl Scenario {
         self
     }
 
+    /// Every world has `vanilla:physics`, which `collide` and the block rays of a plugin
+    /// need. Without it moves are trusted.
+    #[must_use]
+    pub const fn physics(mut self) -> Self {
+        self.plan.physics = true;
+        self
+    }
+
     /// One world of the scenario has its own generator and world seed, such as
     /// `vanilla:overworld`. Name it in [`Scenario::worlds`] too; the players join the first
     /// world, so a world that only the plugin asks about costs no chunks.

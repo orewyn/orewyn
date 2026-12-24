@@ -1,0 +1,19 @@
+package host:rays@0.1.0;
+
+/// Says what a line meets first: a block, a fluid, an entity or a player. Needs the
+/// permission `host:rays/read`.
+///
+/// orewyn:contract host
+interface query {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Traces many rays in a world at once. `rays` is the bytes of a list of
+  /// `orewyn_world::rays::Ray`, and the answer is the bytes of a list with an
+  /// `option<orewyn_world::rays::RayHit>` for each, in the same order.
+  ///
+  /// Blocks are those of the loaded chunks as the phase began; a ray passes through a
+  /// chunk that is not loaded. Entities are where the last tick left them. A call takes at
+  /// most 4096 rays, which cross at most 65536 blocks together. A world without the
+  /// `physics` key answers no ray that asks for blocks.
+  trace: func(target: world-handle, rays: list<u8>) -> result<list<u8>, string>;
+}

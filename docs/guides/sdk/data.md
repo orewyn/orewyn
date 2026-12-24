@@ -254,3 +254,34 @@ fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.
+
+## Rays
+
+With the permission `host:rays/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).
+
+```rust
+use orewyn::prelude::*;
+use orewyn::rays::{Ray, RayHit};
+
+fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Result<(), Error> {
+    let glass = ctx.block_state("minecraft:glass")?;
+    let mut shot = Ray::new(eye, end).and_entities();
+    if let Some(blocks) = &mut shot.blocks {
+        blocks.through.push(glass.0); // the shot passes glass
+    }
+    match ctx.trace(world, &[shot])?.pop().flatten() {
+        Some(RayHit::Entity(hit)) => ctx.info(format!("hit a {}", hit.kind)),
+        Some(RayHit::Block(hit)) => ctx.info(format!("{:?} {:?}", hit.pos, hit.face)),
+        None => {}
+    }
+    Ok(())
+}
+```
+
+`orewyn::rays::player_of(&hit)` gives the `PlayerHandle` of a player who is hit.
+
+- `Ray::blocks` names the shape (`Outline`, the default, is what the crosshair meets; `Collision` is what stops an entity), the fluids (`None`, `Sources`, `Any`) and the block states that the ray passes. `None` passes all blocks.
+- `Ray::entities` widens each box by `margin`, and filters by entity type (`kinds`) and UUID (`skip`). Spectators and dead players are never hit, and neither are displays. Dropped items and experience orbs are hit only when `kinds` names them, as vanilla never picks them. Each of `through`, `kinds` and `skip` holds at most 64 entries. A copy at region scope can hit a player of another region, whose handle it cannot use.
+- A ray passes a chunk that is not loaded, and fetched chunks too. Entities and players are where the last tick left them, so one that this call spawns is not there yet.
+- A call takes at most 4096 rays, which cross at most 65536 blocks together. Trace all rays of a tick in one call.
+- Plants that vanilla draws off centre (flowers, grasses, bamboo) are hit in the middle of their block. A block ray needs `physics` in the world, and outline shapes need data from `cargo xtask extract-data` of this version or later. In a harness test, `Scenario::physics()` gives the worlds `vanilla:physics`.

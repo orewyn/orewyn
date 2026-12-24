@@ -63,6 +63,8 @@ pub struct Plan {
     pub(crate) tested: Option<PathBuf>,
     pub(crate) worlds: Vec<String>,
     pub(crate) generator: Option<String>,
+    /// Whether the worlds have `vanilla:physics`.
+    pub(crate) physics: bool,
     /// `(world, generator, seed)` of the worlds that differ from the rest.
     pub(crate) generated: Vec<(String, String, i64)>,
     pub(crate) players: Vec<String>,
@@ -84,6 +86,7 @@ impl Plan {
             tested: None,
             worlds: Vec::new(),
             generator: None,
+            physics: false,
             generated: Vec::new(),
             players: Vec::new(),
             personas: BTreeMap::new(),

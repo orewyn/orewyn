@@ -3,6 +3,9 @@
 
 mod mover;
 
+use crate::world::behaviour::Side;
+use crate::world::rays::{BlockHit, Blocks};
+
 pub use mover::{Build, Drive, Keys, MoveEffects, Mover, Pose};
 
 /// An axis-aligned box in world coordinates.
@@ -56,22 +59,46 @@ impl Aabb {
     /// starts inside enters nothing.
     #[must_use]
     pub fn entered(&self, from: [f64; 3], to: [f64; 3], limit: f64) -> Option<f64> {
+        self.entered_by(from, to, limit).map(|(t, _)| t)
+    }
+
+    /// As [`Aabb::entered`], with the side that the way enters by.
+    #[must_use]
+    pub fn entered_by(&self, from: [f64; 3], to: [f64; 3], limit: f64) -> Option<(f64, Side)> {
         const SLACK: f64 = 1.0e-7;
         let [fx, fy, fz] = from;
         let [dx, dy, dz] = [to[0] - fx, to[1] - fy, to[2] - fz];
         let [[x0, y0, z0], [x1, y1, z1]] = [self.min, self.max];
         // Each axis with the two others, which must be inside the face that it crosses.
         let axes = [
-            ([dx, dy, dz], [fx, fy, fz], [x0, y0, z0], [x1, y1, z1]),
-            ([dy, dz, dx], [fy, fz, fx], [y0, z0, x0], [y1, z1, x1]),
-            ([dz, dx, dy], [fz, fx, fy], [z0, x0, y0], [z1, x1, y1]),
+            (
+                [dx, dy, dz],
+                [fx, fy, fz],
+                [x0, y0, z0],
+                [x1, y1, z1],
+                [Side::West, Side::East],
+            ),
+            (
+                [dy, dz, dx],
+                [fy, fz, fx],
+                [y0, z0, x0],
+                [y1, z1, x1],
+                [Side::Down, Side::Up],
+            ),
+            (
+                [dz, dx, dy],
+                [fz, fx, fy],
+                [z0, x0, y0],
+                [z1, x1, y1],
+                [Side::North, Side::South],
+            ),
         ];
-        let mut best = None;
-        for ([a, b, c], [from_a, from_b, from_c], min, max) in axes {
-            let face = if a > SLACK {
-                min[0]
+        let mut best: Option<(f64, Side)> = None;
+        for ([a, b, c], [from_a, from_b, from_c], min, max, [low, high]) in axes {
+            let (face, side) = if a > SLACK {
+                (min[0], low)
             } else if a < -SLACK {
-                max[0]
+                (max[0], high)
             } else {
                 continue;
             };
@@ -81,9 +108,12 @@ impl Aabb {
                 min.get(axis).is_some_and(|m| m - SLACK < at)
                     && max.get(axis).is_some_and(|m| at < m + SLACK)
             };
-            if t > 0.0 && t < best.unwrap_or(limit) && within(from_b, b, 1) && within(from_c, c, 2)
+            if t > 0.0
+                && t < best.map_or(limit, |(t, _)| t)
+                && within(from_b, b, 1)
+                && within(from_c, c, 2)
             {
-                best = Some(t);
+                best = Some((t, side));
             }
         }
         best
@@ -146,6 +176,19 @@ pub trait Physics: Send + Sync {
     /// Where the way from `from` to `to` first meets a block shape, as vanilla's clip of the
     /// collision shapes does: the blocks that the line crosses, in order.
     fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]>;
+
+    /// The first block on the way from `from` to `to` that `what` names, as vanilla's clip
+    /// does. `None` for outline shapes when [`Physics::has_outlines`] is false.
+    fn trace(
+        &self,
+        blocks: &dyn BlockReader,
+        from: [f64; 3],
+        to: [f64; 3],
+        what: &Blocks,
+    ) -> Option<BlockHit>;
+
+    /// Whether the outline shapes are known, which data of an older extraction has not.
+    fn has_outlines(&self) -> bool;
 
     /// Whether the water reaches into `body`.
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool;

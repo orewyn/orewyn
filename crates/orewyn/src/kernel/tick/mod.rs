@@ -226,6 +226,7 @@ impl State {
         self.settle_traps();
         self.apply_requests();
         self.publish_entities();
+        self.publish_targets();
         self.flush_blocks();
         self.tick_paths();
         self.tick_sensors();

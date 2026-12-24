@@ -26,6 +26,7 @@ pub mod host_menus_write;
 pub mod host_npcs_write;
 pub mod host_paths_query;
 pub mod host_players_message;
+pub mod host_rays_query;
 pub mod host_registry_read;
 pub mod host_schedule_timers;
 pub mod host_scope_region_hooks;
@@ -69,6 +70,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_npcs_write::INFO,
     host_paths_query::INFO,
     host_players_message::INFO,
+    host_rays_query::INFO,
     host_registry_read::INFO,
     host_schedule_timers::INFO,
     host_scope_region_hooks::INFO,
@@ -123,6 +125,7 @@ pub fn provide_dynamic(
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
         "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
+        "host:rays/query" => host_rays_query::provide_dynamic(reg, plugin, provider),
         "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {

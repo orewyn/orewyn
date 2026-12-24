@@ -30,6 +30,9 @@ pub enum PhysicsError {
 struct Report {
     shapes: Vec<Vec<[f64; 6]>>,
     states: Vec<usize>,
+    /// The outline shape of each state, in `shapes`; none in data of an older extraction.
+    #[serde(default)]
+    outlines: Vec<usize>,
     /// Friction, speed, jump and bounce of the blocks that differ.
     factors: BTreeMap<String, [f32; 4]>,
 }
@@ -38,6 +41,8 @@ struct Report {
 #[derive(Debug)]
 pub struct VanillaPhysics {
     shapes: Shapes,
+    /// The outline shapes, empty when the report has none.
+    outlines: Shapes,
     traits: Vec<block::Traits>,
 }
 
@@ -103,8 +108,18 @@ impl VanillaPhysics {
                 )
             })
             .collect();
+        let outlines = shapes_of(Report {
+            states: report.outlines.clone(),
+            shapes: report.shapes.clone(),
+            outlines: Vec::new(),
+            factors: BTreeMap::new(),
+        })?;
         let shapes = shapes_of(report)?;
-        Ok(Self { shapes, traits })
+        Ok(Self {
+            shapes,
+            outlines,
+            traits,
+        })
     }
 
     /// The boxes of a state, at the origin of its block.
@@ -186,6 +201,20 @@ impl Physics for VanillaPhysics {
 
     fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
         self.first_hit(blocks, from, to)
+    }
+
+    fn trace(
+        &self,
+        blocks: &dyn BlockReader,
+        from: [f64; 3],
+        to: [f64; 3],
+        what: &orewyn_shared::world::rays::Blocks,
+    ) -> Option<orewyn_shared::world::rays::BlockHit> {
+        self.traced(blocks, from, to, what)
+    }
+
+    fn has_outlines(&self) -> bool {
+        !self.outlines.states.is_empty()
     }
 
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool {
