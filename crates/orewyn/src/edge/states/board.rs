@@ -11,19 +11,20 @@ use crate::protocol::{BoundedString, VarInt, marker};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
+mod glow;
 mod scores;
 mod sidebar;
 mod team;
-
-pub(crate) use team::TEAM_COLORS;
 
 /// The scoreboard as the client shows it.
 #[derive(Debug, Default)]
 pub(crate) struct Board {
     /// The sidebar's line count, if the client shows it.
     sidebar: Option<usize>,
-    /// The teams the client knows, with their members: each name on one team.
-    teams: BTreeMap<String, Vec<String>>,
+    /// The teams of plugins that the client knows: each name on one team.
+    teams: BTreeMap<String, team::Team>,
+    /// The colour, a place in the team colours, of each outlined name.
+    glows: BTreeMap<String, u8>,
     /// The places that show numbers, with the names that have one.
     scores: BTreeMap<ScoreSlot, BTreeSet<String>>,
 }

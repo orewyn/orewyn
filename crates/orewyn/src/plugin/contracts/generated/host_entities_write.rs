@@ -34,6 +34,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("show", true),
         ("hide-from-all", true),
         ("show-to-all", true),
+        ("outline", true),
+        ("clear-outline", true),
+        ("outline-for-all", true),
+        ("clear-outline-for-all", true),
     ],
 };
 
@@ -117,6 +121,46 @@ pub trait EntitiesWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn show_to_all(&self, target: Handle, number: u32) -> Result<(), ContractError>;
+    /// `outline`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn outline(
+        &self,
+        target: Handle,
+        number: u32,
+        viewer: Handle,
+        color: String,
+    ) -> Result<(), ContractError>;
+    /// `clear-outline`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_outline(
+        &self,
+        target: Handle,
+        number: u32,
+        viewer: Handle,
+    ) -> Result<(), ContractError>;
+    /// `outline-for-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn outline_for_all(
+        &self,
+        target: Handle,
+        number: u32,
+        color: String,
+    ) -> Result<(), ContractError>;
+    /// `clear-outline-for-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_outline_for_all(&self, target: Handle, number: u32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -209,6 +253,52 @@ impl EntitiesWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.show_to_all(target, number)
+    }
+    fn outline(
+        &self,
+        target: Handle,
+        number: u32,
+        viewer: Handle,
+        color: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.outline(target, number, viewer, color)
+    }
+    fn clear_outline(
+        &self,
+        target: Handle,
+        number: u32,
+        viewer: Handle,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.clear_outline(target, number, viewer)
+    }
+    fn outline_for_all(
+        &self,
+        target: Handle,
+        number: u32,
+        color: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.outline_for_all(target, number, color)
+    }
+    fn clear_outline_for_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.clear_outline_for_all(target, number)
     }
 }
 
@@ -305,6 +395,46 @@ impl DynContract for Adapter {
                 let number = a.u32()?;
                 a.done()?;
                 self.0.show_to_all(target, number).map(Value::from)
+            }
+            "outline" => {
+                let mut a = Args::new("outline", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let viewer = a.handle()?;
+                let color = a.string()?;
+                a.done()?;
+                self.0
+                    .outline(target, number, viewer, color)
+                    .map(Value::from)
+            }
+            "clear-outline" => {
+                let mut a = Args::new("clear-outline", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let viewer = a.handle()?;
+                a.done()?;
+                self.0
+                    .clear_outline(target, number, viewer)
+                    .map(Value::from)
+            }
+            "outline-for-all" => {
+                let mut a = Args::new("outline-for-all", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let color = a.string()?;
+                a.done()?;
+                self.0
+                    .outline_for_all(target, number, color)
+                    .map(Value::from)
+            }
+            "clear-outline-for-all" => {
+                let mut a = Args::new("clear-outline-for-all", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                a.done()?;
+                self.0
+                    .clear_outline_for_all(target, number)
+                    .map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -412,6 +542,55 @@ impl EntitiesWrite for Proxy {
     fn show_to_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
         from_value(self.0.call(
             "show-to-all",
+            vec![Value::from(target), Value::from(number)],
+        )?)
+    }
+    fn outline(
+        &self,
+        target: Handle,
+        number: u32,
+        viewer: Handle,
+        color: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "outline",
+            vec![
+                Value::from(target),
+                Value::from(number),
+                Value::from(viewer),
+                Value::from(color),
+            ],
+        )?)
+    }
+    fn clear_outline(
+        &self,
+        target: Handle,
+        number: u32,
+        viewer: Handle,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "clear-outline",
+            vec![
+                Value::from(target),
+                Value::from(number),
+                Value::from(viewer),
+            ],
+        )?)
+    }
+    fn outline_for_all(
+        &self,
+        target: Handle,
+        number: u32,
+        color: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "outline-for-all",
+            vec![Value::from(target), Value::from(number), Value::from(color)],
+        )?)
+    }
+    fn clear_outline_for_all(&self, target: Handle, number: u32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "clear-outline-for-all",
             vec![Value::from(target), Value::from(number)],
         )?)
     }
