@@ -1,10 +1,10 @@
 //! The mobs of structure templates, which generation writes into the entity list of a new
 //! chunk ([ADR i0209](../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)).
 
+use orewyn_shared::world::provider::ENTITIES_KEY;
 use orewyn_shared::world::spawning::{NewMob, SpawnRule};
 
 use super::data::strip;
-use crate::storage::anvil::ENTITIES_KEY;
 use crate::wire::{Nbt, NbtCompound};
 
 /// The mobs in `opaque` that a rule of `rules` looks like. Of two rules for one type the

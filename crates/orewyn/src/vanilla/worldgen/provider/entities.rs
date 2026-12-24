@@ -1,8 +1,6 @@
 //! The entities of structures, from the generator's list to the chunk model.
 
-use crate::storage::anvil::add_entities;
 use crate::vanilla::worldgen::math::java;
-use crate::wire::NbtCompound;
 use orewyn_shared::world::{
     CartKind, Chunk, Compound, Frame, PlacedBody, SavedCart, SavedPlaced, Tag, hanging_middle,
     hanging_rotation,
@@ -36,7 +34,7 @@ pub(super) fn write(
             StructureEntity::ArmorStand { block, ref nbt } => {
                 placed.extend(read.and_then(|read| armor_stand(block, nbt, encode, read)));
             }
-            // Written by `write_mobs`, into what the chunk model keeps unread.
+            // Kept by `mobs`, into what the chunk model keeps unread.
             StructureEntity::Mob { .. } => {}
         }
     }
@@ -46,25 +44,19 @@ pub(super) fn write(
     }
 }
 
-/// Writes the mobs of templates into the entity list of `chunk`, which the model keeps unread
-/// and storage saves where vanilla reads it. The spawning of the world reads it too.
-pub(super) fn write_mobs(
-    chunk: &mut Chunk,
-    data: &ChunkData,
-    encode: EncodeBlockEntity,
-) -> Result<(), String> {
-    let mobs = data
-        .entities()
+/// The data of the mobs of templates, which storage keeps in the entity list of their chunk
+/// and the spawning of the world reads.
+pub(super) fn mobs(data: &ChunkData, encode: EncodeBlockEntity) -> Vec<Vec<u8>> {
+    data.entities()
         .iter()
         .filter_map(|entity| match entity {
-            StructureEntity::Mob { nbt, .. } => Some(mob_nbt(nbt, encode)),
+            StructureEntity::Mob { nbt, .. } => Some(mob_data(nbt, encode)),
             _ => None,
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    add_entities(&mut chunk.opaque, mobs).map_err(|e| e.to_string())
+        .collect()
 }
 
-fn mob_nbt(nbt: &Compound, encode: EncodeBlockEntity) -> Result<NbtCompound, String> {
+fn mob_data(nbt: &Compound, encode: EncodeBlockEntity) -> Vec<u8> {
     // Two mobs of a template may share a block, so the exact place fixes the UUID. No hung
     // entity or stand has the face 7.
     let at = |i: usize| match nbt.get("Pos") {
@@ -77,8 +69,7 @@ fn mob_nbt(nbt: &Compound, encode: EncodeBlockEntity) -> Result<NbtCompound, Str
     let mut nbt = nbt.clone();
     let uuid = uuid_tag(hung_uuid([at(0), at(1), at(2)], 7));
     nbt.insert("UUID".into(), uuid);
-    let bytes = encode(&nbt);
-    NbtCompound::decode_stored(&mut bytes.as_slice()).map_err(|e| e.to_string())
+    encode(&nbt)
 }
 
 fn uuid_tag(uuid: [u8; 16]) -> Tag {
