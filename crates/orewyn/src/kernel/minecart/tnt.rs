@@ -8,7 +8,7 @@ use orewyn_shared::world::game_rules::{TNT_EXPLODES, TNT_EXPLOSION_DROP_DECAY};
 use super::{Cart, block_of};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::explosion::Blast;
+use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::store::EntityId;
 
 /// The fuse of a cart that was lit.
@@ -168,6 +168,7 @@ impl Editor<'_> {
             owner: cart.owner,
             respawn_point: false,
             spares_rails: fuse > -1,
+            to_blocks: ToBlocks::default(),
         });
         true
     }

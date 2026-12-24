@@ -16,6 +16,7 @@ use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
 pub(crate) mod asked;
 pub(crate) mod cauldron;
+pub mod causes;
 mod click_block;
 mod contacts;
 mod daylight;

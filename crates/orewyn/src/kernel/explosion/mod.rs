@@ -32,6 +32,17 @@ pub(crate) struct Blast {
     pub respawn_point: bool,
     /// The explosion of a lit TNT minecart: it leaves rails and what they lie on.
     pub spares_rails: bool,
+    /// What it does to blocks, other than what its kind says.
+    pub to_blocks: ToBlocks,
+}
+
+/// What a plugin may ask of an explosion.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct ToBlocks {
+    /// Lights fire where it reaches, as the explosion of a bed does, without its death words.
+    pub sets_fire: bool,
+    /// Hurts and pushes, and takes no block.
+    pub keeps_blocks: bool,
 }
 
 impl State {
@@ -62,8 +73,10 @@ impl State {
             reason = "a block coordinate; saturates"
         )]
         let from = blast.center.map(|v| v.floor() as i32);
-        let fire = blast.respawn_point.then(|| exploded.clone());
-        self.blow_up(world, blast, exploded);
+        let fire = (blast.respawn_point || blast.to_blocks.sets_fire).then(|| exploded.clone());
+        if !blast.to_blocks.keeps_blocks {
+            self.blow_up(world, blast, exploded);
+        }
         if let Some(positions) = fire {
             self.set_fire(world, from, &positions);
         }

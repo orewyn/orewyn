@@ -166,6 +166,8 @@ pub mod prelude {
     pub use alloc::vec;
     pub use alloc::vec::Vec;
 
+    #[cfg(orewyn_worlds)]
+    pub use crate::blocks::Explosion;
     pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
     pub use crate::clients::{Abilities, ClientInfo, GameMode, Stance};
     pub use crate::cmd::Command;

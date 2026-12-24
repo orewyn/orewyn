@@ -5,6 +5,7 @@
 
 mod effects;
 mod fall;
+mod growing;
 mod level;
 mod lightning;
 mod placement;
@@ -18,6 +19,7 @@ pub use effects::{
     BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Signals, Sound, TRAVEL, Vary,
 };
 pub use fall::{Fall, Landing};
+pub use growing::{Growing, Grows};
 pub use level::{
     BlockLevel, Click, DETECTOR, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction,
     Pushing, TorchToggles, TouchBox,
