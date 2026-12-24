@@ -14,7 +14,7 @@ Date: 2026-12-22
 - Sky sources are found a row of columns at a time, with the face shape check only where a shape is.
 - The grid stops one chunk section above the highest block that is not air. Everything higher is sky light 15 and no block light.
 - A chunk section whose states all give the same masks and no light (air, stone with its ores) is filled without reading its blocks. In a section with 4 bit entries, one word is one row, and the blocks of a palette index are found 16 at a time. A block that gives light too far from the middle chunk to reach it is left out, and block light is skipped when none is left. A dimension without sky light gets none, as in vanilla, where the engine had computed it and the packet had dropped it.
-- The engine that worked one cell at a time is kept in `crates/orewyn-vanilla/tests/light/reference/`, and a property test compares the two on random worlds.
+- The engine that worked one cell at a time is kept in `crates/orewyn/tests/vanilla/light/reference/`, and a property test compares the two on random worlds.
 
 ## Consequences
 

@@ -12,9 +12,9 @@ use common::clients::only;
 use common::logs;
 use common::plugins;
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_testclient::TestClient;
-use orewyn_testclient::protocol::generated::types::BlockFace;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 
 /// Where the wool stands, on both sides of the netherrack that burns.
 const EAST: [i32; 3] = [1, 64, 3];

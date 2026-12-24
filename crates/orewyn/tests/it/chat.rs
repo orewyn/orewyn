@@ -9,7 +9,7 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 fn said(line: &str) -> Seen {
     Seen::Message(line.to_owned())

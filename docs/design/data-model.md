@@ -29,7 +29,7 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 
 ## Spatial grid and tracking
 
-Both are in `orewyn-kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0665](../adr/0665-tracking-in-the-tick.md)).
+Both are in `orewyn::kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0665](../adr/0665-tracking-in-the-tick.md)).
 
 - `grid::SpatialGrid`: the positions of one region's entities in cells of 16 blocks. Queries: `within_box`, `within_radius`, `nearest`, and `visit_box` for a search that allocates nothing. Results are in entity-ID order.
 - `entity_tracking::Tracker`: one for each world. It takes the entities and watchers each tick and reports, once for each entity, who starts to see it, its update and who loses it. Ranges and update intervals are vanilla's, one table for all types.
@@ -48,13 +48,13 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
 - Plugin messages and messages across regions apply in a fixed order.
 
-Advancements and statistics are player data outside the store, in [`orewyn_vanilla::progress`](progress.md).
+Advancements and statistics are player data outside the store, in [`orewyn::vanilla::progress`](progress.md).
 
 ## Data access in 0.0.2
 
 - Components are dense arrays sorted by entity ID. Each array has a data version and a layout version. Query rows come from a linear merge-walk over the arrays that the query names.
 - A query is static: `read`, `write`, `with` and `without` lists in the manifest. The host defines `host:player/profile` (UUID and name) and `host:player/connection` (protocol, host, port, join time). Reading them needs `host:players/read`.
-- The host packs one column for each read component and one list of handles for the rows. A column or the handle list is sent as `unchanged` when nothing changed since that plugin copy's last call. The copy keeps its last bytes (`orewyn-guest::columns::Cache`). After a trap the copy is new, so the host sends everything again.
+- The host packs one column for each read component and one list of handles for the rows. A column or the handle list is sent as `unchanged` when nothing changed since that plugin copy's last call. The copy keeps its last bytes (`orewyn_shared::guest::columns::Cache`). After a trap the copy is new, so the host sends everything again.
 - A plugin returns write columns, one row for each row of the query. The host checks each against the manifest and applies all writes once at the end of the tick, in plugin-ID order. Writing a component that the plugin defines needs nothing more; writing another plugin's component needs `host:components/write:<component>`.
 - A plugin names the entities in a query by handle ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)), so it cannot forge a reference to an entity that it did not receive.
 - Components defined in a manifest must start with the plugin's namespace, and a manifest that reads a component nobody defines is refused.

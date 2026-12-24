@@ -1,6 +1,6 @@
 //! This test is expected to fail: `cargo xtask check` runs it and looks for the message.
 
-use orewyn_sdk_test::prelude::*;
+use orewyn::test::prelude::*;
 
 #[test]
 fn the_declaration_is_checked_in_every_scope() {

@@ -30,4 +30,4 @@ Crates: x25519-dalek, hkdf, hmac, sha2 and getrandom (RustCrypto and dalek) inst
 
 - The acceptance criterion "RSA key pair, AES/CFB8 with the shared secret" is met in spirit (online mode with encryption and the session check) but not in its letter. The owner is told in the report.
 - The server makes one key pair per login, where vanilla reuses one for a while. This costs one X25519 key generation per login.
-- Integration tests run online mode against a local stub of the discovery document and session check (`orewyn_testclient::StubSessionService`).
+- Integration tests run online mode against a local stub of the discovery document and session check (`orewyn::tools::testclient::StubSessionService`).

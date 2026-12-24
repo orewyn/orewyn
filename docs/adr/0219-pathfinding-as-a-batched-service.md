@@ -8,7 +8,7 @@ Milestone 0.3.2 needs vanilla's pathfinding for many mobs: the same paths, run o
 
 ## Decision
 
-- `orewyn_kernel::path` ports `PathFinder`, `WalkNodeEvaluator`, `SwimNodeEvaluator` and `FlyNodeEvaluator` of 26.4.1, including `BinaryHeap` (its tie order picks among equal paths). Climbing is `WallClimberNavigation`: a walking path plus `climb_to`, the block to head for when the path ends. Vanilla does not path over ladders.
+- `orewyn::kernel::path` ports `PathFinder`, `WalkNodeEvaluator`, `SwimNodeEvaluator` and `FlyNodeEvaluator` of 26.4.1, including `BinaryHeap` (its tie order picks among equal paths). Climbing is `WallClimberNavigation`: a walking path plus `climb_to`, the block to head for when the path ends. Vanilla does not path over ladders.
 - The world is read through the `PathWorld` trait: the path type that a block state has, its collision height and a few properties, and a box collision check with a default. Nothing depends on physics.
 - A request carries a snapshot of the mob. `PathService` takes waiting requests oldest first, then by entity ID, in waves of 64, and runs a wave as pool jobs. It stops starting waves when the visited nodes reach the budget of the tick. The wave size is a constant, so the set of requests answered in a tick does not depend on the worker count. Outcomes are returned in entity-ID order.
 - The work unit is a visited node; a cached answer costs 1.

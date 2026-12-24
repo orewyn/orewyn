@@ -5,11 +5,11 @@ extern crate alloc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_guest::state::Single;
-use orewyn_guest::world_api_provider::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::state::Single;
+use orewyn_shared::guest::world_api_provider::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_guest::world_api_provider::exports::test::world_api::api::{
+use orewyn_shared::guest::world_api_provider::exports::test::world_api::api::{
     Guest as Api, PlayerHandle, WorldHandle,
 };
 
@@ -50,4 +50,4 @@ impl Api for Provider {
     }
 }
 
-orewyn_guest::world_api_provider::export!(Provider with_types_in orewyn_guest::world_api_provider);
+orewyn_shared::guest::world_api_provider::export!(Provider with_types_in orewyn_shared::guest::world_api_provider);

@@ -8,7 +8,7 @@ Admins move an existing server over with its `ops.json`, `banned-players.json`, 
 
 ## Decision
 
-- One store (`orewyn_model::access::Access`) reads the four files in vanilla's formats and writes a file at once when a command changes its list.
+- One store (`orewyn::model::access::Access`) reads the four files in vanilla's formats and writes a file at once when a command changes its list.
 - The edge asks it at login; the kernel changes it.
 - A replay gets a copy with no files, so it never writes.
 - In offline mode the ID of an absent player is made from the name. In online mode only an online player can be named.

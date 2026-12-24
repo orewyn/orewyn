@@ -11,8 +11,8 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
@@ -42,7 +42,7 @@ async fn it_is_off_by_default() {
 async fn the_status_names_the_players_online() {
     let (instance, addr) = start(&format!("online-mode = false\n{}", table(""))).await;
     let mut client = connect(addr).await;
-    let version = json!({ "name": "26.4.1", "protocol": orewyn_protocol::PROTOCOL_VERSION });
+    let version = json!({ "name": "26.4.1", "protocol": orewyn::protocol::PROTOCOL_VERSION });
     let status = client.call("minecraft:server/status").await;
     let empty = json!({ "started": true, "version": version });
     assert_eq!(
@@ -78,7 +78,7 @@ fn vanilla_schema() -> Value {
     let file = format!(
         "{}/../../data/vanilla/{}/reports/json-rpc-api-schema.json",
         env!("CARGO_MANIFEST_DIR"),
-        orewyn_protocol::VERSION_NAME,
+        orewyn::protocol::VERSION_NAME,
     );
     let text = std::fs::read_to_string(&file)
         .unwrap_or_else(|e| panic!("{file}: {e}; run `cargo xtask extract-data`"));

@@ -9,10 +9,10 @@ use common::building::{assert_blocks, dig, joined, place, start, state, world};
 use common::logs;
 use common::movement::{setbacks, teleport, walk, walk_until};
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_storage::anvil::WorldFolder;
-use orewyn_testclient::TestClient;
-use orewyn_testclient::protocol::generated::types::PlayerActionKind::StartDestroyBlock as Start;
+use orewyn::instance::Instance;
+use orewyn::storage::anvil::WorldFolder;
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind::StartDestroyBlock as Start;
 
 /// Runs a console line, lets the client hear what follows, and says whether it was answered.
 async fn answers(instance: &Instance, client: &mut TestClient, line: &str, answer: &str) -> bool {

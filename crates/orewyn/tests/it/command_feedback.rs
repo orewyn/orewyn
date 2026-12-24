@@ -7,8 +7,8 @@ use crate::common;
 use common::lists::{Lists, offline, run};
 use common::rcon::Rcon;
 use common::worlds::{join, message, seen};
-use orewyn_testclient::auth::offline_uuid;
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::auth::offline_uuid;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 /// Lists where Ann and Bob are operators.
 fn two_operators(name: &str) -> Lists {

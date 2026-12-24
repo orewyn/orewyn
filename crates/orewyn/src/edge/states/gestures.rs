@@ -1,0 +1,88 @@
+//! The packets of what another player holds, wears, swings and mines
+//! ([ADR 0711](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
+
+use crate::model::{EquipmentSlot, Equipped, Hand};
+use crate::protocol::generated::play::clientbound::{
+    BlockDestruction, SetEquipment, SwingAnimation,
+};
+use crate::protocol::generated::types::{InteractionHand, SwingAnimationType, SwingStyle};
+use crate::protocol::{Chained, Position, VarInt, marker};
+
+use super::items::wire;
+use crate::edge::context::EdgeContext;
+use crate::edge::error::EdgeError;
+use crate::edge::io::Io;
+
+/// The ticks of vanilla's default swing.
+///
+/// `ponytail:` every item swings as an empty hand does. Upgrade path: the `swing_animation`
+/// component, with the item components of 0.3.
+const SWING_TICKS: i32 = 6;
+
+/// The progress that takes cracks away: any value over 9.
+const NO_CRACKS: u8 = u8::MAX;
+
+/// The protocol's number of a slot, vanilla's `EquipmentSlot` order.
+const fn number(slot: EquipmentSlot) -> u8 {
+    match slot {
+        EquipmentSlot::MainHand => 0,
+        EquipmentSlot::OffHand => 1,
+        EquipmentSlot::Feet => 2,
+        EquipmentSlot::Legs => 3,
+        EquipmentSlot::Chest => 4,
+        EquipmentSlot::Head => 5,
+    }
+}
+
+pub(super) async fn equip(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    entity: i32,
+    slots: &[Equipped],
+) -> Result<(), EdgeError> {
+    let slots = slots
+        .iter()
+        .map(|(slot, stack)| (number(*slot), wire(&ctx.components, stack.as_ref())))
+        .collect();
+    let slots = Chained::new(slots).ok_or_else(|| EdgeError::Setup("equipment".into()))?;
+    io.send(&SetEquipment {
+        entity: VarInt(entity),
+        slots,
+    })
+    .await
+}
+
+pub(super) async fn swing(
+    io: &mut Io<marker::Play>,
+    entity: i32,
+    hand: Hand,
+) -> Result<(), EdgeError> {
+    let hand = match hand {
+        Hand::Main => InteractionHand::MainHand,
+        Hand::Off => InteractionHand::OffHand,
+    };
+    io.send(&SwingAnimation {
+        entity: VarInt(entity),
+        hand,
+        animation: SwingStyle {
+            kind: SwingAnimationType::Whack,
+            duration: VarInt(SWING_TICKS),
+        },
+    })
+    .await
+}
+
+pub(super) async fn cracks(
+    io: &mut Io<marker::Play>,
+    entity: i32,
+    [x, y, z]: [i32; 3],
+    stage: Option<u8>,
+) -> Result<(), EdgeError> {
+    let pos = Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?;
+    io.send(&BlockDestruction {
+        id: VarInt(entity),
+        pos,
+        progress: stage.unwrap_or(NO_CRACKS),
+    })
+    .await
+}

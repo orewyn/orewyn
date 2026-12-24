@@ -16,21 +16,21 @@ Eleven crates become modules of three:
 
 | Was | Is now |
 |---|---|
-| `orewyn-auth` | `orewyn_net::auth` |
-| `orewyn-anvil` | `orewyn_storage::anvil` |
-| `orewyn-upgrade` | `orewyn_storage::upgrade` |
-| `orewyn-vanilla-gen` | `orewyn_vanilla::worldgen` |
-| `orewyn-light` | `orewyn_vanilla::light` |
-| `orewyn-blocks` | `orewyn_vanilla::blocks` |
-| `orewyn-physics` | `orewyn_vanilla::physics` |
-| `orewyn-redstone` | `orewyn_vanilla::redstone` |
-| `orewyn-loot` | `orewyn_vanilla::loot` |
-| `orewyn-rules` | `orewyn_vanilla::rules` |
-| `orewyn-progress` | `orewyn_vanilla::progress` |
+| `orewyn-auth` | `orewyn::net::auth` |
+| `orewyn-anvil` | `orewyn::storage::anvil` |
+| `orewyn-upgrade` | `orewyn::storage::upgrade` |
+| `orewyn-vanilla-gen` | `orewyn::vanilla::worldgen` |
+| `orewyn-light` | `orewyn::vanilla::light` |
+| `orewyn-blocks` | `orewyn::vanilla::blocks` |
+| `orewyn-physics` | `orewyn::vanilla::physics` |
+| `orewyn-redstone` | `orewyn::vanilla::redstone` |
+| `orewyn-loot` | `orewyn::vanilla::loot` |
+| `orewyn-rules` | `orewyn::vanilla::rules` |
+| `orewyn-progress` | `orewyn::vanilla::progress` |
 
 - `orewyn-vanilla` is new. It holds the first-party vanilla providers, depends on `orewyn-world` only, and may not reach the protocol, the network, the storage formats, the kernel, the plugin model or Wasmtime. That is the union of what its parts were forbidden.
-- The boundaries that were crate edges stay checked. `xtask/src/layering/rules.rs` lists, for each module that was a crate, the sibling modules it may name under `crate::`, and `cargo xtask check` reads the source for them. In `orewyn-vanilla` only `blocks`, `loot` and `rules` use another module, `worldgen`. In `orewyn-storage`, `anvil` and `upgrade` use nothing else of the crate. In `orewyn-net`, no other module uses `auth` and `auth` uses none of them.
-- Integration tests of `orewyn-vanilla` are one binary for each module, `tests/<module>/main.rs`. Those of Anvil are `crates/orewyn-storage/tests/anvil_*.rs`.
+- The boundaries that were crate edges stay checked. `crates/orewyn/src/bin/xtask/layering/rules.rs` lists, for each module that was a crate, the sibling modules it may name under `crate::`, and `cargo xtask check` reads the source for them. In `orewyn-vanilla` only `blocks`, `loot` and `rules` use another module, `worldgen`. In `orewyn-storage`, `anvil` and `upgrade` use nothing else of the crate. In `orewyn-net`, no other module uses `auth` and `auth` uses none of them.
+- Integration tests of `orewyn-vanilla` are one binary for each module, `tests/<module>/main.rs`. Those of Anvil are `crates/orewyn/tests/storage/anvil_*.rs`.
 - This replaces the crate of each ADR named above with a module. Their other decisions stand.
 
 ## Consequences
@@ -39,4 +39,4 @@ Eleven crates become modules of three:
 - `orewyn-storage` now depends on `orewyn-vanilla`, because Anvil saves the world rules, so it compiles after the generator.
 - The module check reads text: it sees `crate::name` and, in the root file of a module, `super::name`. A longer chain of `super` is not followed.
 - `orewyn-loot` and `orewyn-rules` still reach into `worldgen` for the Java random sources. Moving those to a module of their own is a later step.
-- A pull request that was open at the merge must move the files it adds: `crates/orewyn-vanilla-gen/src/x` is `crates/orewyn-vanilla/src/worldgen/x`, and `crate::` inside the generator is `crate::worldgen::`.
+- A pull request that was open at the merge must move the files it adds: `crates/orewyn/src/vanilla-gen/src/x` is `crates/orewyn/src/vanilla/worldgen/x`, and `crate::` inside the generator is `crate::worldgen::`.

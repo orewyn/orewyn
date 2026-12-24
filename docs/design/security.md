@@ -27,11 +27,11 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 - **type, check**: a packet is decoded once into valid types by generated code; nobody writes a codec by hand ([ADR 0004](../adr/0004-schema-is-source-of-truth.md)). Every string, byte array and list type of the schema carries its limit (`string(N)`, `bytes(N)`, `rest(N)`, `array(T, N)`), so a field without a limit cannot be written.
 - **test**: a frame's length is a claim too. Before play, a frame may be as long as the longest packet of its state and no longer: 8 KiB in handshake, status and login, 64 KiB in configuration. A longer frame is refused by its length prefix.
-- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`orewyn_protocol::codec::reserve_for`) and grows the list as items arrive.
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `orewyn-protocol`, `orewyn-net`, `orewyn-edge`, `orewyn_net::auth` and `orewyn-config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
+- **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`orewyn::protocol::codec::reserve_for`) and grows the list as items arrive.
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`): code that reads outside bytes cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
-- **test**: every reader of outside bytes has a fuzz target in `fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
-- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn_storage::anvil` reads a `.mcc` file only up to the chunk limit).
+- **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
+- **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
 - **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
 
 ### Resources and denial of service
@@ -56,10 +56,10 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Plugins
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
-- **test** (`plugins_limits.rs`, `crates/orewyn-kernel/tests/it/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
-- **test** (`orewyn-sdk-test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
+- **test** (`plugins_limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
-- **test** (`orewyn-vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
+- **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
@@ -71,7 +71,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 ### The Query listener
 
-- **test** (`orewyn-net`, `query`): a datagram is read by one parser with a property test and the fuzz target `query_datagram`; a short or unknown one gets no answer. At most 1,460 bytes of it are read.
+- **test** (`orewyn::net`, `query`): a datagram is read by one parser with a property test and the fuzz target `query_datagram`; a short or unknown one gets no answer. At most 1,460 bytes of it are read.
 - **test**: a stat goes only to the address and port that hold a token at most 30 seconds old. Tokens are a keyed hash and are not stored, so requests take no memory. The handshake answer is under 20 bytes.
 - **test**: one address (an IPv6 `/64`) is read 20 times a second, counted in a fixed table ([ADR 0700](../adr/0700-the-query-listener.md)).
 - **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
@@ -84,7 +84,7 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test** (`crates/orewyn/tests/it/management.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address for five minutes.
 - **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client. A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
-- **test** (`orewyn_net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
+- **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 
@@ -103,7 +103,7 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 
 ## Secure defaults
 
-`crates/orewyn-config/tests/it/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
+`crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
 
 | Key | Default | Why |
 |---|---|---|
@@ -163,4 +163,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
-| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn-net`, `orewyn-kernel` and `orewyn-host` went to the threads that own those crates. |
+| 2026-12-22 | Login and encryption, framing and limits, denial of service, the plugin sandbox and permissions, config defaults, Anvil and NBT readers, dependencies, the plans to 1.0.0 | Fixed with tests: packet floods in play, no total deadline before play, a second login of one player, logins without a rate limit, list preallocation from claimed counts, session answers without a size limit, a session service over plain `http`, timeouts of 0, `.mcc` files of any size. Findings in `orewyn::net`, `orewyn::kernel` and `orewyn::plugin::host` went to the threads that own those crates. |

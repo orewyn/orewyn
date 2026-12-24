@@ -1,0 +1,64 @@
+//! The loot of a container: `LootTable` and `LootTableSeed` of its block entity, and the
+//! stacks that a table gives, in NBT.
+
+use crate::model::item::{ItemStack, ItemTable};
+use crate::protocol::{Encode, Nbt, NbtCompound};
+use serde_json::Value;
+
+use super::{int, read_stack};
+use crate::storage::json::from_json;
+
+/// The loot table and seed of a block entity, and the block entity without them.
+pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
+    let table = c.get("LootTable")?.as_str()?.to_owned();
+    let seed = int(c.get("LootTableSeed")).unwrap_or(0);
+    c.remove("LootTable");
+    c.remove("LootTableSeed");
+    let mut rest = Vec::new();
+    c.encode(&mut rest);
+    Some((table, seed, rest))
+}
+
+/// The stack of one result of a loot table.
+pub(super) fn stack(
+    table: &ItemTable,
+    item: &str,
+    count: i32,
+    components: &str,
+) -> Option<ItemStack> {
+    let components: Value = serde_json::from_str(components).ok()?;
+    let mut c = NbtCompound::new()
+        .with("id", Nbt::String(item.to_owned()))
+        .with("count", Nbt::Int(count));
+    if let Some(components) = from_json(&components) {
+        c.insert("components", components);
+    }
+    read_stack(table, &c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::item::ItemKind;
+
+    #[test]
+    fn a_rolled_stack_keeps_its_damage_and_components() {
+        let mut sword = ItemKind::plain("minecraft:iron_sword", 1, 1);
+        sword.max_damage = 250;
+        let table = ItemTable::new([sword]);
+        let components = r#"{"minecraft:damage":7,"minecraft:repair_cost":1}"#;
+        let got = stack(&table, "minecraft:iron_sword", 1, components).unwrap();
+        assert_eq!((got.count, got.damage), (1, 7));
+        assert!(!got.components.is_empty());
+    }
+
+    #[test]
+    fn the_loot_keys_are_taken_once() {
+        let chest = NbtCompound::new()
+            .with("LootTable", Nbt::String("minecraft:chests/x".into()))
+            .with("LootTableSeed", Nbt::Long(-3));
+        let (table, seed, rest) = take(chest).unwrap();
+        assert_eq!((table.as_str(), seed), ("minecraft:chests/x", -3));
+        assert_eq!(take(super::super::decode(&rest)), None);
+    }
+}

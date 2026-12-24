@@ -8,7 +8,7 @@ Inventories, player files, block entities, packets and later item entities and t
 
 ## Decision
 
-- `orewyn_model::item::ItemStack`: a shared `ItemKind` (name, registry ID, stack limit, durability, equipment slot, tool rules, fuel time), a count, the `damage` component, and every other changed component as the bytes of a network NBT compound.
+- `orewyn::model::item::ItemStack`: a shared `ItemKind` (name, registry ID, stack limit, durability, equipment slot, tool rules, fuel time), a count, the `damage` component, and every other changed component as the bytes of a network NBT compound.
 - The kernel never reads those bytes. `orewyn-anvil` reads and writes them, and the edge turns the ones it knows into packet components.
 - Component data from a client is kept up to 32 KiB a stack; packet decoding already budgets it ([ADR 0203](0203-size-budget-for-client-data.md)).
 - The loot engine's stack ([ADR 0170](0170-the-loot-crate-and-its-item-stack.md)) converts to this one when drops arrive.

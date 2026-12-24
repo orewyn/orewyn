@@ -1,5 +1,5 @@
 [alias]
-xtask = "run --quiet --package xtask --"
+xtask = "run --quiet --package orewyn --no-default-features --features xtask --bin xtask --"
 
 # The compile-fail tests of orewyn-sdk have no orewyn.toml of their own: the
 # macros fall back to this file when the crate has none.
@@ -41,5 +41,5 @@ opt-level = 3
 
 # World generation is number crunching: unoptimised, a test that joins a generated world takes
 # about a minute instead of a few seconds (ADR 0370).
-[profile.dev.package.orewyn-vanilla]
+[profile.dev.package.orewyn]
 opt-level = 2

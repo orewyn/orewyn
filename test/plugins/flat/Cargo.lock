@@ -134,26 +134,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-guest"
-version = "0.0.1"
-dependencies = [
- "dlmalloc",
- "wit-bindgen",
-]
-
-[[package]]
-name = "orewyn-sdk"
-version = "0.0.1"
-dependencies = [
- "orewyn-guest",
- "orewyn-sdk-macros",
- "orewyn-world",
- "satchel",
- "wit-bindgen",
-]
-
-[[package]]
-name = "orewyn-sdk-macros"
+name = "orewyn-macros"
 version = "0.0.1"
 dependencies = [
  "proc-macro2",
@@ -164,17 +145,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-sdk"
+version = "0.0.1"
+dependencies = [
+ "orewyn-macros",
+ "orewyn-shared",
+ "satchel",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "orewyn-shared"
+version = "0.0.1"
+dependencies = [
+ "dlmalloc",
+ "thiserror",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "orewyn-test-flat"
 version = "0.1.0"
 dependencies = [
  "orewyn-sdk",
-]
-
-[[package]]
-name = "orewyn-world"
-version = "0.0.1"
-dependencies = [
- "thiserror",
 ]
 
 [[package]]

@@ -8,8 +8,8 @@ use crate::common;
 
 use common::plugins::{pings, stage};
 use common::reload;
-use orewyn::replay::run;
-use orewyn_kernel::replay::read;
+use orewyn::instance::replay::run;
+use orewyn::kernel::replay::read;
 
 fn counter(id: &str) -> String {
     pings(id, &["motd"], &[], "")
@@ -56,7 +56,7 @@ async fn a_recording_with_a_reload_replays_to_the_same_digests() {
         "the recording holds the reload"
     );
     let text = config_text.replace(&live_dir, &start.display().to_string());
-    let config = orewyn_config::Config::from_toml(&text).unwrap();
+    let config = orewyn::config::Config::from_toml(&text).unwrap();
     let outcome = run(&config, &file, Vec::new(), true).unwrap();
     assert_eq!(outcome.divergence, None);
     assert_eq!(outcome.ticks, file.ticks.len());

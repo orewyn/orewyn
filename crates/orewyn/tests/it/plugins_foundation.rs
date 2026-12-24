@@ -8,16 +8,16 @@ use std::time::Duration;
 
 use common::foundation::{CALLER, ENGINE, dir, engine_manifest, with_caller};
 use common::plugins::{self, Dir};
-use orewyn_host::{Idle, NativeContext, NativeFoundation};
-use orewyn_kernel::PluginInstance;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::kernel::PluginInstance;
+use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
-async fn list(instance: &orewyn::Instance) -> String {
+async fn list(instance: &orewyn::instance::Instance) -> String {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap().to_string()
 }
 
-async fn wait_for(instance: &orewyn::Instance, part: &str) -> String {
+async fn wait_for(instance: &orewyn::instance::Instance, part: &str) -> String {
     let mut last = String::new();
     for _ in 0..60 {
         last = list(instance).await;
@@ -29,7 +29,7 @@ async fn wait_for(instance: &orewyn::Instance, part: &str) -> String {
     panic!("the server list never had `{part}`; last was `{last}`");
 }
 
-async fn join(instance: &orewyn::Instance) -> TestClient {
+async fn join(instance: &orewyn::instance::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Ann", |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)));
@@ -155,7 +155,7 @@ async fn two_providers_of_the_exclusive_engine_contract_stop_the_start_and_both_
 
 #[test]
 fn the_engine_manifest_has_both_kinds() {
-    let m = orewyn_plugin::manifests_from_section(engine_manifest().as_bytes()).unwrap();
+    let m = orewyn::plugin::manifests_from_section(engine_manifest().as_bytes()).unwrap();
     assert!(m[0].kind.is_foundation() && m[0].kind.is_extension());
     assert_eq!(m[0].provides.len(), 2);
 }
