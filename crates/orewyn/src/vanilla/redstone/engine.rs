@@ -4,7 +4,7 @@ use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::blocks::tripwire::Change;
 use crate::vanilla::redstone::state::{Kind, Prop, Table};
-use crate::vanilla::redstone::{BlockId, Direction, Flags, Host};
+use crate::vanilla::redstone::{BlockId, Direction, Host};
 
 /// The redstone engine of one block registry. It holds only tables, so it is shared and every
 /// hook takes `&self`; a hook may run inside another one, as in vanilla.
@@ -14,6 +14,9 @@ use crate::vanilla::redstone::{BlockId, Direction, Flags, Host};
 pub struct Redstone {
     pub(crate) table: Table,
     pub(crate) air: u32,
+    /// The default states of `piston_head` and `moving_piston`.
+    pub(crate) head: u32,
+    pub(crate) moving: u32,
 }
 
 impl Redstone {
@@ -23,6 +26,10 @@ impl Redstone {
         Self {
             table: Table::new(registry),
             air: registry.state_id("minecraft:air", &[]).unwrap_or(0),
+            head: registry.state_id("minecraft:piston_head", &[]).unwrap_or(0),
+            moving: registry
+                .state_id("minecraft:moving_piston", &[])
+                .unwrap_or(0),
         }
     }
 
@@ -35,7 +42,10 @@ impl Redstone {
     /// Whether this engine gives the block of the state a behaviour.
     #[must_use]
     pub fn handles(&self, state: u32) -> bool {
-        self.table.info(state).kind != Kind::Other
+        !matches!(
+            self.table.info(state).kind,
+            Kind::Other | Kind::Slime | Kind::Honey
+        )
     }
 
     /// Whether the state is a comparator, which reads the signals of the blocks next to it.
@@ -66,6 +76,10 @@ impl Redstone {
     pub fn placed_by<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         let i = self.table.info(state);
+        if matches!(i.kind, Kind::Piston { .. }) {
+            self.check_piston(h, pos);
+            return;
+        }
         if i.kind == Kind::TripwireHook {
             self.calculate_line(h, pos, state, Change::Placed);
         }
@@ -89,6 +103,9 @@ impl Redstone {
             Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
             Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
             Kind::Tnt if !same_block => self.tnt_check(h, pos),
+            Kind::Piston { .. } if !same_block && h.moving(pos).is_none() => {
+                self.check_piston(h, pos);
+            }
             Kind::Tripwire if !same_block => self.update_line(h, pos, state),
             Kind::Target if !same_block => self.target_placed(h, pos, state),
             Kind::Observer if !same_block => self.observer_placed(h, pos, state),
@@ -100,10 +117,15 @@ impl Redstone {
     /// `affectNeighborsAfterRemoval`: the block of `old` is gone from `pos`. The host calls it
     /// only when the block changed. `moved` is true for a piston.
     pub fn removed<H: Host>(&self, h: &mut H, pos: BlockPos, old: u32, moved: bool) {
+        let i = self.table.info(old);
+        if i.kind == Kind::PistonHead {
+            // The head takes its base with it, however it goes.
+            self.head_removed(h, pos, &i);
+            return;
+        }
         if moved {
             return;
         }
-        let i = self.table.info(old);
         match i.kind {
             Kind::Wire => self.wire_removed(h, pos, old),
             Kind::Torch | Kind::WallTorch => Self::notify_all(h, pos, i.block),
@@ -135,6 +157,8 @@ impl Redstone {
             Kind::Door { .. } if source != i.block => self.door_neighbor_changed(h, pos, state),
             Kind::Trapdoor { .. } | Kind::Gate => self.openable_neighbor_changed(h, pos, state),
             Kind::Tnt => self.tnt_check(h, pos),
+            Kind::Piston { .. } => self.check_piston(h, pos),
+            Kind::PistonHead => self.head_neighbor_changed(h, pos, &i, source),
             Kind::Hopper => self.hopper_check(h, pos, state),
             _ => {}
         }
@@ -175,6 +199,7 @@ impl Redstone {
                 state
             }
             Kind::Wire => self.wire_shape(h, pos, state, dir),
+            Kind::PistonHead => self.head_shape(h, pos, state, dir),
             Kind::Tripwire => self.tripwire_shape(h, pos, state, dir),
             _ if Self::lost_support(h, pos, &i, dir) => self.air,
             Kind::Repeater => self.repeater_shape(h, pos, state, dir),
@@ -216,26 +241,5 @@ impl Redstone {
             self.table.info(state).kind,
             Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire
         )
-    }
-
-    /// Shears are about to break the block at `pos` (`playerWillDestroy`): a tripwire is
-    /// disarmed first, so that its hooks let go without a signal.
-    pub fn sheared<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        let state = h.state(pos);
-        if self.table.info(state).kind == Kind::Tripwire {
-            let disarmed = self.table.with_bool(state, Prop::Disarmed, true);
-            h.set_state(pos, disarmed, Flags::Shapes);
-        }
-    }
-
-    /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.
-    pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        let state = h.state(pos);
-        match self.table.info(state).kind {
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
-            Kind::Button { .. } => self.button_entered(h, pos, state),
-            Kind::Tripwire => self.tripwire_entered(h, pos, state),
-            _ => {}
-        }
     }
 }

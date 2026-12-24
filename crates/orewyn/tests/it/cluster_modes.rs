@@ -45,14 +45,16 @@ async fn a_proxy_links_two_game_instances() {
     let two = common::start(&game_toml(dir.path(), "game-2")).await;
     let proxy = Proxy::start(
         &Config::from_toml(&format!(
-            "mode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{}'\n\
+            "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {:?}\nmode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{}'\n\
              [cluster.games]\ngame-1 = \"{}\"\ngame-2 = \"{}\"\n",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"),
             dir.path().display(),
             one.local_addr(),
             two.local_addr(),
         ))
         .unwrap(),
     )
+    .await
     .unwrap();
     let mut linked = proxy.linked();
     tokio::time::timeout(WAIT, linked.wait_for(|games| games.len() == 2))

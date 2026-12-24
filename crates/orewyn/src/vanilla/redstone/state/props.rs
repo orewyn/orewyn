@@ -24,12 +24,15 @@ pub(crate) enum Prop {
     South,
     West,
     Facing,
+    Extended,
+    Type,
+    Short,
     Attached,
     Disarmed,
     Enabled,
 }
 
-const NAMES: [(Prop, &str); 16] = [
+const NAMES: [(Prop, &str); 19] = [
     (Prop::Power, "power"),
     (Prop::Powered, "powered"),
     (Prop::Lit, "lit"),
@@ -43,6 +46,9 @@ const NAMES: [(Prop, &str); 16] = [
     (Prop::South, "south"),
     (Prop::West, "west"),
     (Prop::Facing, "facing"),
+    (Prop::Extended, "extended"),
+    (Prop::Type, "type"),
+    (Prop::Short, "short"),
     (Prop::Attached, "attached"),
     (Prop::Disarmed, "disarmed"),
     (Prop::Enabled, "enabled"),
@@ -52,15 +58,14 @@ const NAMES: [(Prop, &str); 16] = [
 const CODES: usize = 16;
 
 /// The number that stands for a property value.
-pub(crate) fn code(value: &str) -> u8 {
+fn code(prop: Prop, value: &str) -> u8 {
+    if prop == Prop::Facing {
+        return Direction::from_name(value).map_or(0, |d| d as u8);
+    }
     match value {
-        "true" | "subtract" | "upper" | "side" => 1,
+        "true" | "subtract" | "upper" | "side" | "sticky" => 1,
         "up" => 2,
-        other => Direction::from_name(other).map_or_else(
-            || other.parse().unwrap_or(0),
-            // Facing values; a wire side "up" is matched above.
-            |d| d as u8,
-        ),
+        other => other.parse().unwrap_or(0),
     }
 }
 
@@ -98,7 +103,7 @@ impl Props {
             let mut index = [None; CODES];
             for (n, &s) in (0..).zip(states.iter().step_by(stride)) {
                 let Some(v) = value(s, name) else { break };
-                let Some(slot) = index.get_mut(usize::from(code(v))) else {
+                let Some(slot) = index.get_mut(usize::from(code(prop, v))) else {
                     break;
                 };
                 if slot.is_some() {

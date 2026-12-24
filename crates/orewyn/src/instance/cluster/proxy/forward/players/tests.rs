@@ -22,6 +22,7 @@ async fn a_player_who_takes_nothing_is_dropped() {
         to_edge,
         budget,
         task,
+        loaded: std::collections::BTreeMap::new(),
     };
     state.stays.insert(1, stay);
     state.players.insert(uuid, 1);

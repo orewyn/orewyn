@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,6 +43,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.SupportType;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -244,6 +247,11 @@ public final class BehaviourOracle {
                     level.getBlockEntity(at) instanceof ComparatorBlockEntity c ? c.getOutputSignal() : 0);
             case "slots" -> gson.toJsonTree(slots(at));
             case "signal" -> gson.toJsonTree(level.getBestNeighborSignal(at));
+            case "moving" -> level.getBlockEntity(at) instanceof PistonMovingBlockEntity m
+                    ? gson.toJsonTree(describe(m.getMovedState()) + " " + m.getDirection().getSerializedName()
+                            + " " + String.format(Locale.ROOT, "%.1f", m.getProgress(0.0F))
+                            + " extending=" + m.isExtending() + " source=" + m.isSourcePiston())
+                    : JsonNull.INSTANCE;
             case "quasi" -> gson.toJsonTree(level.hasNeighborSignal(at) || level.hasNeighborSignal(at.above()));
             default -> throw new IllegalArgumentException(watch.toString());
         };
@@ -268,6 +276,9 @@ public final class BehaviourOracle {
         if (s.hasAnalogOutputSignal()) {
             fact.addProperty("analog", s.getAnalogOutputSignal(level, at, Direction.NORTH));
         }
+        fact.addProperty("push", s.getPistonPushReaction().name().toLowerCase(Locale.ROOT));
+        fact.addProperty("fixed", s.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) == -1.0F);
+        fact.addProperty("entity", s.hasBlockEntity());
         facts.put(describe(s), fact);
     }
 

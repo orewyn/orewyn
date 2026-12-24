@@ -14,7 +14,7 @@ impl Redstone {
         let enabled = !self.has_neighbor_signal(h, pos);
         if enabled != self.table.info(state).enabled {
             let next = self.table.with_bool(state, Prop::Enabled, enabled);
-            h.set_state(pos, next, Flags::Shapes);
+            h.set_state(pos, next, Flags::SHAPES);
         }
     }
 
@@ -29,7 +29,7 @@ impl Redstone {
             h.set_state(
                 pos,
                 self.table.with_bool(state, Prop::Lit, true),
-                Flags::Shapes,
+                Flags::SHAPES,
             );
         }
     }
@@ -39,7 +39,7 @@ impl Redstone {
             h.set_state(
                 pos,
                 self.table.with_bool(state, Prop::Lit, false),
-                Flags::Shapes,
+                Flags::SHAPES,
             );
         }
     }
@@ -48,7 +48,7 @@ impl Redstone {
     fn power_openable<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32, powered: bool) {
         let new = self.table.with_bool(state, Prop::Powered, powered);
         let new = self.table.with_bool(new, Prop::Open, powered);
-        h.set_state(pos, new, Flags::Shapes);
+        h.set_state(pos, new, Flags::SHAPES);
     }
 
     /// Trapdoors and gates follow a change of power, not the power itself.
@@ -108,7 +108,7 @@ impl Redstone {
         h.set_state(
             pos,
             self.table.with_bool(state, Prop::Open, open),
-            Flags::Shapes,
+            Flags::SHAPES,
         );
         true
     }
@@ -132,7 +132,7 @@ impl Redstone {
 
     pub(crate) fn tnt_check<H: Host>(&self, h: &mut H, pos: BlockPos) {
         if self.has_neighbor_signal(h, pos) && h.prime_tnt(pos) {
-            h.set_state(pos, self.air, Flags::NeighborsAndShapes);
+            h.set_state(pos, self.air, Flags::ALL);
         }
     }
 }

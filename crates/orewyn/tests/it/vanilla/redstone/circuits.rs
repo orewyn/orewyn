@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use orewyn::vanilla::redstone::{Host, offset, signal::Wires};
+use orewyn::vanilla::redstone::{Host, Moving, offset, signal::Wires};
 use orewyn_shared::world::BlockPos;
 use serde_json::Value;
 
@@ -53,6 +53,7 @@ impl Rig for World {
                 .best_neighbor_signal(self, at, Wires::Signal)
                 .into(),
             "quasi" => self.engine.has_quasi_signal(self, at).into(),
+            "moving" => moving(self.moving(at), |state| self.describe(state)),
             other => panic!("unknown watch {other}"),
         }
     }
@@ -76,6 +77,22 @@ impl Rig for World {
     fn step(&mut self) {
         World::step(self);
     }
+}
+
+/// A moving block as the oracle writes it.
+pub fn moving(block: Option<Moving>, describe: impl Fn(u32) -> String) -> Value {
+    let Some(m) = block else {
+        return Value::Null;
+    };
+    let facing = format!("{:?}", m.facing).to_lowercase();
+    format!(
+        "{} {facing} {:.1} extending={} source={}",
+        describe(m.state),
+        m.previous,
+        m.extending,
+        m.source
+    )
+    .into()
 }
 
 fn act(w: &mut impl Rig, action: &Value) {
@@ -198,7 +215,18 @@ fn every_case_matches_vanilla() {
             let recording = read(&root.join("recordings").join(name));
             let facts = Facts::from_json(&recording["facts"]);
             let mut w = World::new(Rc::clone(&registry), &facts);
-            run(&mut w, &read(path), &recording, &|_| false).map(|d| format!("{name:?}: {d}"))
+            // Plain torches and flowers lose their support in `vanilla:blocks`, which the
+            // in-memory host does not have; the running world's test watches them.
+            let case = read(path);
+            let others: Vec<&Value> = case["blocks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|b| b["state"] == "minecraft:torch" || b["state"] == "minecraft:poppy")
+                .map(|b| &b["at"])
+                .collect();
+            let skip = |item: &Value| item.get("state").is_some_and(|at| others.contains(&at));
+            run(&mut w, &case, &recording, &skip).map(|d| format!("{name:?}: {d}"))
         })
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));

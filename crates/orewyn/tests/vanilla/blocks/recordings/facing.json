@@ -10,6 +10,8 @@
  [[2,0,0,"minecraft:hopper[enabled=true,facing=down]"]],
  [[3,0,0,"minecraft:observer[facing=east,powered=false]"]],
  [[3,0,1,"minecraft:observer[facing=down,powered=false]"]],
+ [[4,0,0,"minecraft:piston[extended=false,facing=west]"]],
+ [[4,0,1,"minecraft:sticky_piston[extended=false,facing=up]"]],
  [[-1,0,0,"minecraft:anvil[facing=north]"]],
  [[-2,0,0,"minecraft:campfire[facing=east,lit=true,signal_fire=false,waterlogged=false]"]],
  [[-3,0,0,"minecraft:campfire[facing=south,lit=false,signal_fire=false,waterlogged=true]"]]
