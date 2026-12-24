@@ -128,6 +128,7 @@ impl State {
         if !states.is_empty() {
             // An update replaces all modifiers, also those of the items.
             for state in &mut states {
+                state.base = self.attribute_base(player, &state.attribute, state.base);
                 let items = self.attribute(player, &state.attribute, state.base);
                 state.modifiers.extend(items.modifiers);
             }
@@ -145,18 +146,21 @@ impl State {
         }
     }
 
-    /// The walking speed of a player: what its effects and sprint add to `items`.
-    pub(crate) fn movement_speed(
+    /// What the effects of a player add to an attribute, on top of `items`.
+    pub(crate) fn with_effects(
         &mut self,
         player: EntityId,
         items: AttributeState,
     ) -> AttributeState {
         let sprinting = self.body(player).stance.sprinting;
-        let row = [attributes::movement_speed()];
-        let states = attributes::states(self.living(player), &row, sprinting);
+        let Some(row) = attributes::row(&items.attribute) else {
+            return items;
+        };
+        let states = attributes::states(self.living(player), &[row], sprinting);
         let Some(mut state) = states.into_iter().next() else {
             return items;
         };
+        state.base = items.base;
         state.modifiers.extend(items.modifiers);
         state
     }

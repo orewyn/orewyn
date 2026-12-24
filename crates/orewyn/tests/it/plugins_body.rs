@@ -1,0 +1,175 @@
+//! `host:players/state` and `host:players/change`: a plugin reads and changes a
+//! player's health, food, experience, effects, attributes and velocity
+//! (ADR i0441).
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Effected, Fought, Seen, TestClient};
+
+use crate::common;
+use common::movement::{PATIENCE, teleport, walk};
+use common::plugins::{self, Dir};
+use common::worlds::{join, seen};
+
+const WINDOW: Duration = Duration::from_millis(700);
+
+const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+    [worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
+    [worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"survival\"\n\
+    physics = \"vanilla:physics\"\n";
+
+async fn start() -> (Instance, Dir, TestClient) {
+    let dir = plugins::package_of("orewyn_test_vitals");
+    let instance = plugins::start(&dir, SURVIVAL).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
+    seen(&mut ann, 500).await;
+    (instance, dir, ann)
+}
+
+/// Runs `/body what` and returns what the client was shown of effects.
+async fn body(ann: &mut TestClient, what: &str) -> Vec<Effected> {
+    ann.command(&format!("body {what}")).await.unwrap();
+    ann.effected_for(WINDOW).await.unwrap()
+}
+
+/// The reply to `/body what`.
+async fn ask(ann: &mut TestClient, what: &str) -> String {
+    ann.command(&format!("body {what}")).await.unwrap();
+    let got = seen(ann, 700).await;
+    let said = got.iter().find_map(|s| match s {
+        Seen::Message(m) => Some(m.clone()),
+        _ => None,
+    });
+    said.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"))
+}
+
+fn count(got: &[Effected], wanted: impl Fn(&Effected) -> bool) -> usize {
+    got.iter().filter(|e| wanted(e)).count()
+}
+
+#[tokio::test]
+async fn a_plugin_sets_health_food_and_experience() {
+    let (_instance, _dir, mut ann) = start().await;
+
+    let got = body(&mut ann, "hurt").await;
+    assert!(got.contains(&Effected::Health(5.0)), "{got:?}");
+    let report = ask(&mut ann, "report").await;
+    assert!(
+        report.starts_with("health 5/20 food 6 saturation 0 level 0"),
+        "{report}"
+    );
+
+    let got = body(&mut ann, "mend").await;
+    assert!(got.contains(&Effected::Health(20.0)), "{got:?}");
+    let report = ask(&mut ann, "report").await;
+    assert!(
+        report.starts_with("health 20/20 food 20 saturation 7 "),
+        "{report}"
+    );
+
+    ann.command("body levels").await.unwrap();
+    let got = seen(&mut ann, 700).await;
+    assert!(
+        got.iter().any(|s| matches!(
+            s,
+            Seen::Experience {
+                level: 5,
+                total: 2,
+                ..
+            }
+        )),
+        "{got:?}"
+    );
+    let report = ask(&mut ann, "report").await;
+    assert!(report.contains("level 5 progress 0.6176"), "{report}");
+
+    let refused = ask(&mut ann, "refused").await;
+    for reason in [
+        "`health=-1` cannot be set",
+        "`food=21` cannot be set",
+        "`progress=1` cannot be set",
+        "no effect `flying`",
+        "a duration is at least 1 tick",
+        "`attack_damage` is no attribute to set",
+        "`gravity` is from -1 to 1",
+        "`0 4 0` is not `x y z`",
+    ] {
+        assert!(refused.contains(reason), "{reason}: {refused}");
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
+    let (_instance, _dir, mut ann) = start().await;
+
+    let got = body(&mut ann, "boost").await;
+    let started = count(&got, |e| matches!(e, Effected::Started { .. }));
+    assert_eq!(started, 2, "{got:?}");
+    let speed = got.iter().any(|e| {
+        matches!(e, Effected::Attribute { amounts, .. }
+            if amounts.iter().any(|a| (a - 0.4).abs() < 1e-6))
+    });
+    assert!(speed, "{got:?}");
+    let report = ask(&mut ann, "report").await;
+    assert!(
+        // Food may already have healed some of the new maximum.
+        report.contains("/30 ") && report.contains("effects [speed 1,night_vision 0] speed 0.25"),
+        "{report}"
+    );
+
+    let got = body(&mut ann, "calm").await;
+    let ended = count(&got, |e| matches!(e, Effected::Ended(_)));
+    assert_eq!(ended, 2, "{got:?}");
+    let report = ask(&mut ann, "report").await;
+    assert!(
+        report.contains("health 20/20 ") && report.contains("effects [] speed 0.1"),
+        "{report}"
+    );
+
+    body(&mut ann, "boost").await;
+    ann.command("body kill").await.unwrap();
+    let fought = ann.fought_for(WINDOW).await.unwrap();
+    assert!(
+        fought.iter().any(|f| matches!(f, Fought::Died(_))),
+        "{fought:?}"
+    );
+    ann.respawn().await.unwrap();
+    let got = seen(&mut ann, 1500).await;
+    assert!(
+        got.iter().any(|s| matches!(s, Seen::Attributes(_))),
+        "{got:?}"
+    );
+    let report = ask(&mut ann, "report").await;
+    assert!(
+        report.contains("health 30/30 ") && report.contains("effects [] speed 0.25"),
+        "{report}"
+    );
+}
+
+#[tokio::test]
+async fn a_launch_is_not_set_back() {
+    let (_instance, _dir, mut ann) = start().await;
+
+    ann.command("body launch").await.unwrap();
+    let fought = ann.fought_for(WINDOW).await.unwrap();
+    let pushed = fought.iter().any(|f| {
+        matches!(f, Fought::Velocity { velocity: (x, y, _), .. }
+            if (x - 0.5).abs() < 0.01 && (y - 1.5).abs() < 0.01)
+    });
+    assert!(pushed, "{fought:?}");
+
+    // The arc that the client flies with that velocity.
+    let (mut at, mut up) = ([0.5, 64.0, 0.5], 1.5);
+    let mut path = Vec::new();
+    for _ in 0..8 {
+        at = [at[0] + 0.45, at[1] + up, at[2]];
+        up = (up - 0.08) * 0.98;
+        path.push(at);
+    }
+    let got = walk(&mut ann, &path).await;
+    assert!(!got.iter().any(teleport), "{got:?}");
+}
