@@ -148,6 +148,10 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         levels: &[(String, i32)],
     ) -> Option<ItemStack>;
 
+    /// The enchantments of an item with these components, by ID with their levels.
+    /// What an enchanted book stores is not among them.
+    fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)>;
+
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;
 

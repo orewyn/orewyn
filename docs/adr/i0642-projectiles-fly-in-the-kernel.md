@@ -17,4 +17,4 @@ Status: accepted
 ## Consequences
 
 - Arrows, tridents and the rest add their numbers and their hit, not a second flight.
-- `ponytail:` projectiles are not saved, water currents do not push them, portals do not take them, only players are hurt by them, bows and crossbows take only plain arrows, they and tridents ignore enchantments, and a thrown ender pearl keeps no chunks loaded ([#640](https://github.com/orewyn/orewyn/issues/640)).
+- `ponytail:` projectiles are not saved, water currents do not push them, portals do not take them, only players are hurt by them, bows and crossbows take only plain arrows, and they and tridents ignore enchantments.

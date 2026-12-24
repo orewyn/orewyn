@@ -9,17 +9,19 @@ use orewyn_shared::world::ChunkPos;
 /// level does more.
 const FULL_LEVEL: u8 = 33;
 
-/// What holds a ticket. These two are the ones that vanilla saves.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What holds a ticket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TicketKind {
     /// `/forceload`.
     Forced,
     /// A traveller came out of a portal here.
     Portal,
+    /// A thrown ender pearl is here, or was a moment ago.
+    EnderPearl,
 }
 
 impl TicketKind {
-    /// Both kinds.
+    /// The kinds that vanilla saves.
     pub const ALL: [Self; 2] = [Self::Forced, Self::Portal];
 
     /// The name in `chunk_tickets.dat`.
@@ -28,6 +30,7 @@ impl TicketKind {
         match self {
             Self::Forced => "minecraft:forced",
             Self::Portal => "minecraft:portal",
+            Self::EnderPearl => "minecraft:ender_pearl",
         }
     }
 
@@ -35,7 +38,7 @@ impl TicketKind {
     #[must_use]
     pub const fn level(self) -> u8 {
         match self {
-            Self::Forced => 31,
+            Self::Forced | Self::EnderPearl => 31,
             Self::Portal => 30,
         }
     }
@@ -46,7 +49,14 @@ impl TicketKind {
         match self {
             Self::Forced => None,
             Self::Portal => Some(300),
+            Self::EnderPearl => Some(40),
         }
+    }
+
+    /// Whether it is kept in the save.
+    #[must_use]
+    pub fn saved(self) -> bool {
+        Self::ALL.contains(&self)
     }
 
     /// How many chunks around stay loaded.
