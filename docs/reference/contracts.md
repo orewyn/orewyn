@@ -175,6 +175,12 @@ Version 0.1.0; implemented by the host.
 - `outline-for-all(target: Handle, number: u32, color: String) -> ()`
 - `clear-outline-for-all(target: Handle, number: u32) -> ()`
 
+## `host:http/send`
+
+Version 0.1.0; implemented by the host.
+
+- `send(request: Vec<u8>) -> u64`
+
 ## `host:http/serve`
 
 Version 0.1.0; implemented by the host.

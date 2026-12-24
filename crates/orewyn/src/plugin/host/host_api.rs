@@ -10,7 +10,7 @@ use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host::host_contracts::{
-    DATABASE, IMAGES, INSTANCE, PROFILES, REGISTRY, STRUCTURES,
+    DATABASE, HTTP_SEND, IMAGES, INSTANCE, PROFILES, REGISTRY, STRUCTURES,
 };
 pub use crate::plugin::host::host_contracts::{HOST_CONTRACTS, read_only};
 

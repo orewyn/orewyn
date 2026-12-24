@@ -22,6 +22,7 @@ pub mod enchanting;
 mod error;
 pub mod facts;
 mod falling;
+pub mod fetch;
 pub mod game_rules;
 mod heightmap;
 pub mod http;

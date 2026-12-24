@@ -18,6 +18,7 @@ pub mod host_dialogs_write;
 pub mod host_display_write;
 pub mod host_entities_read;
 pub mod host_entities_write;
+pub mod host_http_send;
 pub mod host_http_serve;
 pub mod host_images_render;
 pub mod host_instance_read;
@@ -70,6 +71,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_display_write::INFO,
     host_entities_read::INFO,
     host_entities_write::INFO,
+    host_http_send::INFO,
     host_http_serve::INFO,
     host_images_render::INFO,
     host_instance_read::INFO,
@@ -133,6 +135,7 @@ pub fn provide_dynamic(
         "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
         "host:entities/read" => host_entities_read::provide_dynamic(reg, plugin, provider),
         "host:entities/write" => host_entities_write::provide_dynamic(reg, plugin, provider),
+        "host:http/send" => host_http_send::provide_dynamic(reg, plugin, provider),
         "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),
         "host:instance/read" => host_instance_read::provide_dynamic(reg, plugin, provider),

@@ -146,6 +146,16 @@ A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([AD
 - **test**: the address comes from the discovery document, under the TLS rule of the session check. In offline mode the instance connects to it only when a plugin with the permission asks.
 - **review**: names and UUIDs that a plugin asks about go to Mojang. The log holds a failure, not who was asked about.
 
+### Requests of plugins
+
+A plugin with `host:http/send` sends HTTP requests ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`plugins/fetch.rs`, `instance/plugin_fetch`): a request goes only to a host that the config lists for the plugin, at an address that is public unless the host is in `private-hosts`; each redirect is checked again. The connection uses the addresses that were checked.
+- **test**: a request body and an answer body are at most 1 MiB, and a plugin has at most 8 requests open. A request and its redirects have 10 seconds together, and none holds the tick.
+- **review**: the lists are empty by default, so nothing is sent until the admin names a host. No listener is added.
+- **test**: a replay holds each answer and sends nothing.
+- **review**: a URL can carry a secret, so no log line or error holds it. A recording holds the answers, without `set-cookie`.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):

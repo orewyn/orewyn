@@ -76,6 +76,7 @@ mod rays;
 pub mod region;
 pub mod reload;
 pub mod replay;
+mod replies;
 mod rest;
 mod rules;
 mod runner;
@@ -120,6 +121,9 @@ pub const IMAGES_SENDER: &str = "host:images";
 
 /// The sender of the message that carries a profile to a copy.
 pub const PROFILES_SENDER: &str = "host:profiles";
+
+/// The sender of the message that carries what came of an HTTP request.
+pub const FETCH_SENDER: &str = "host:http/send";
 
 /// The sender of the message that carries an HTTP request to a plugin.
 pub const HTTP_SENDER: &str = "host:http";
