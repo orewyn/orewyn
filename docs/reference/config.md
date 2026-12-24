@@ -6,7 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
-| `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port` are used by `standalone` only. |
+| `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port`, where players connect, are used by `standalone` and `proxy`. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
 | `motd` | `"An orewyn server"` | Message of the day in the server list. |

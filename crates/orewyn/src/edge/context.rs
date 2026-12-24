@@ -68,6 +68,7 @@ pub struct EdgeSettings {
 }
 
 /// How players are checked.
+#[derive(Clone)]
 pub enum Auth {
     /// Key exchange, encryption and the session check.
     Online(Arc<SessionService>),

@@ -16,7 +16,7 @@ use tokio_util::task::TaskTracker;
 
 use self::owners::Owners;
 use super::identity;
-use super::protocol::{Gate, VERSION};
+use super::protocol::{Gate, VERSION, ViewSource};
 use crate::config::Member;
 use crate::model::EdgeLink;
 use crate::model::access::Access;
@@ -31,7 +31,7 @@ pub(crate) async fn accept_proxies(
     listen: SocketAddr,
     shutdown: CancellationToken,
     tasks: TaskTracker,
-    kernel: (EdgeLink, Arc<Access>),
+    kernel: (EdgeLink, Arc<Access>, ViewSource),
 ) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
     let identity = identity(member, Role::Game)?;
     let gate = Gate::new(identity.name().clone())?;
@@ -46,7 +46,7 @@ pub(crate) async fn accept_proxies(
     .with_context(|| format!("binding {listen}"))?;
     let addr = listener.local_addr()?;
     tracing::info!(%addr, "listening for proxies");
-    let kernel = (kernel.0, kernel.1, Owners::default(), gate);
+    let kernel = (kernel.0, kernel.1, Owners::default(), gate, kernel.2);
     let accept = tokio::spawn(async move {
         loop {
             let incoming = tokio::select! {
@@ -70,7 +70,7 @@ pub(crate) async fn accept_proxies(
 /// Holds one link until the proxy ends it or the instance stops.
 async fn hold(
     incoming: Incoming,
-    kernel: (EdgeLink, Arc<Access>, Owners, Gate),
+    kernel: (EdgeLink, Arc<Access>, Owners, Gate, ViewSource),
     shutdown: CancellationToken,
 ) {
     let address = incoming.address();

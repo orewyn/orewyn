@@ -3,13 +3,14 @@
 
 mod players;
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
 
 use self::players::{PLAYER_BUDGET, PLAYER_COMMANDS, State, Stay, hand, lock, queue};
-use super::super::protocol::{self, PlayerIdentity, ToGame, ToProxy, Voucher};
+use super::super::protocol::{self, GameView, PlayerIdentity, ToGame, ToProxy, Voucher};
 use crate::model::{Acted, EdgeEvent, EdgeEvents, LoginDecision, LoginRequest};
 use crate::net::link::{LinkError, LinkReceiver, LinkSender};
 
@@ -23,13 +24,14 @@ pub(super) async fn forward(
     receiver: LinkReceiver,
     mut events: EdgeEvents,
     voucher: Voucher,
+    on_view: impl FnMut(GameView) -> anyhow::Result<()> + Send,
 ) -> String {
     let state = Arc::new(Mutex::new(State::default()));
     let (tell, told) = mpsc::channel(TOLD);
     // Two halves, so that a full send queue never stops the reading.
     tokio::select! {
         ended = write(&sender, &mut events, &state, told, &voucher) => ended,
-        ended = read(receiver, &state, tell) => ended,
+        ended = read(receiver, &state, tell, on_view) => ended,
     }
 }
 
@@ -137,6 +139,7 @@ fn came(state: &mut State, event: EdgeEvent) -> Option<ToGame> {
                 to_edge,
                 budget: Arc::new(Semaphore::new(PLAYER_BUDGET)),
                 task,
+                loaded: BTreeMap::new(),
             };
             state.stays.insert(session, stay);
             state.players.insert(profile.uuid, session);
@@ -174,6 +177,7 @@ async fn read(
     mut receiver: LinkReceiver,
     state: &Mutex<State>,
     tell: mpsc::Sender<Told>,
+    mut on_view: impl FnMut(GameView) -> anyhow::Result<()> + Send,
 ) -> String {
     loop {
         let bytes = match receiver.recv().await {
@@ -207,6 +211,11 @@ async fn read(
             Ok(ToProxy::Cookies(names)) => {
                 // A full queue drops this list; the next change sends one again.
                 let _ = tell.try_send(Told::Cookies(names));
+            }
+            Ok(ToProxy::World(view)) => {
+                if let Err(e) = on_view(view) {
+                    return format!("{e:#}");
+                }
             }
             Err(e) => return e.to_string(),
         }
