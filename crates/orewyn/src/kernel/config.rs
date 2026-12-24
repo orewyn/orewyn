@@ -13,8 +13,6 @@ pub struct KernelConfig {
     pub traps_before_disable: u32,
     /// Most plugin copies at world scope, over all worlds.
     pub max_copies: usize,
-    /// The player limit. A login that would pass it is refused at apply.
-    pub max_players: u32,
     /// Sections under which regions merge.
     pub merge_buffer: u32,
     /// Ticks that a gap lasts before its region splits.
@@ -40,7 +38,6 @@ impl Default for KernelConfig {
             status_batch: 256,
             traps_before_disable: 3,
             max_copies: 256,
-            max_players: 20,
             merge_buffer: 1,
             split_delay: 600,
             simulation_distance: 2,

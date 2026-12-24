@@ -153,7 +153,6 @@ impl AccessFiles {
                 .map(|b| (b.uuid, b))
                 .collect(),
             banned_ips,
-            whitelist_on: false,
         })
     }
 
