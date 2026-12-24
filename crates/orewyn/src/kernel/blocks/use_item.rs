@@ -3,7 +3,9 @@
 
 use crate::model::statistics::StatType;
 use crate::model::{Face, GameMode, Hand, UseItem, UseOnBlock};
-use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemUse, Pos, Used};
+use orewyn_shared::world::behaviour::{
+    BlockUse, BlockView, Click, Held, ItemEdit, ItemUse, Pos, Used,
+};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::react::Reactor;
@@ -81,18 +83,29 @@ impl State {
             eyes,
             yaw,
             pitch,
+            facts: self.held_facts(player, hotbar),
+            hungry: self.can_eat(player),
         };
         let Some((reaction, held)) = self.block_answer(player, &used)? else {
             return Ok(false);
         };
+        let (spills, eats) = (reaction.spills.clone(), reaction.eats);
         self.react_now(player, reaction)?;
+        self.spill(player, spills);
+        if let Some(food) = eats {
+            self.eat_from_block(player, food);
+        }
+        self.count_cauldron(player, clicked.block, item.as_deref(), &held);
         let kept = matches!(held, Held::Keep);
         self.used_deed(player, clicked.block, hotbar, kept);
         // Vanilla counts the use of an item that the block took or wore.
         if let Some(item) = item.as_deref().filter(|_| !matches!(held, Held::Keep)) {
             self.count(player, StatType::Used, item, 1);
         }
-        if self.game_mode(player) != GameMode::Creative {
+        // Vanilla takes the dye off the stack itself, in creative mode too.
+        if self.game_mode(player) != GameMode::Creative
+            || matches!(held, Held::Edited(ItemEdit::Undye))
+        {
             self.spend(player, hotbar, held);
         }
         Ok(true)
@@ -160,7 +173,7 @@ impl State {
     }
 
     /// The name of the item in a hotbar slot.
-    fn hotbar_item(&mut self, player: EntityId, hotbar: u8) -> Option<String> {
+    pub(crate) fn hotbar_item(&mut self, player: EntityId, hotbar: u8) -> Option<String> {
         let held = self.inventory(player).hotbar(hotbar)?;
         Some(held.kind.name.clone())
     }
@@ -230,6 +243,7 @@ impl State {
                 self.replace_one(player, hotbar, &item);
                 self.bucket_deed(player, item);
             }
+            Held::Edited(edit) => self.edit_one(player, hotbar, &edit),
             Held::Damage(cost) => self.wear_held(player, hotbar, cost),
         }
         self.show_window(player);

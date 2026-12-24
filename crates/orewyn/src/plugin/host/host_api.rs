@@ -77,20 +77,17 @@ pub fn call(
         ("host:paths/query", f, args) => paths(worlds, &by, f, args),
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
-        ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
-        ("host:advancements/tree", f, args) => host_advancements::call(worlds, &by, f, args),
+        ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
+            data(worlds, &by, contract, f, args)
+        }
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
             .map_err(failed),
-        ("host:bus/send", "send", [Value::Handle(to), Value::Bytes(payload)]) => worlds
-            .bus_send(&by, *to, payload)
-            .map(|()| Value::Unit)
-            .map_err(failed),
-        ("host:bus/send", "send-region", [Value::U64(to), Value::Bytes(payload)]) => worlds
-            .bus_send_region(&by, *to, payload)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("host:bus/send", f, args) => crate::plugin::host::host_queued::bus(worlds, &by, f, args),
+        ("host:schedule/timers", f, args) => {
+            crate::plugin::host::host_queued::timers(worlds, &by, f, args)
+        }
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
         }
@@ -234,4 +231,18 @@ fn paths(
     };
     let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
     Ok(Value::U64(ticket))
+}
+
+fn data(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match contract {
+        "host:loot/tables" => crate::plugin::host::host_loot::call(worlds, by, function, args),
+        "host:advancements/tree" => host_advancements::call(worlds, by, function, args),
+        _ => crate::plugin::host::host_recipes::call(worlds, by, function, args),
+    }
 }

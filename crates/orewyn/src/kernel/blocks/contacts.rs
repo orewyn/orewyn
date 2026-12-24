@@ -2,7 +2,7 @@
 //! tripwires (`Entity.checkInsideBlocks`). The blocks hear of them after the entities moved; the
 //! block ticks look again before they run, as vanilla's ask where entities are then.
 //!
-//! `ponytail:` players, item entities, experience orbs and minecarts and falling blocks only, each where it
+//! `ponytail:` players, item entities, experience orbs, minecarts, falling blocks and arrows only, each where it
 //! is at the end of the tick and not along its path. Entities that plugins spawn press nothing.
 //! Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
 
@@ -31,6 +31,7 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher
         max: [x + half, y + height, z + half],
         living,
         minecart: false,
+        arrow: false,
     }
 }
 
@@ -68,20 +69,19 @@ impl Editor<'_> {
         }
     }
 
-    /// Notes the minecarts where they are now, in place of where they were. For a host with no
-    /// players, which does not run `find_touching`.
-    pub(crate) fn touch_carts(&mut self) {
+    /// Notes the minecarts and `arrows` where they are now, in place of where they were. For
+    /// a host with no players, which does not run `find_touching`.
+    pub(crate) fn touch_moved(&mut self, arrows: impl Iterator<Item = Toucher>) {
         for list in self.chunks.live.touching.values_mut() {
-            list.retain(|t| !t.minecart);
+            list.retain(|t| !t.minecart && !t.arrow);
         }
         self.chunks.live.touching.retain(|_, list| !list.is_empty());
-        let carts: Vec<Toucher> = self
-            .chunks
-            .carts
-            .iter()
+        let carts = self.chunks.carts.iter();
+        let moved: Vec<Toucher> = carts
             .map(|(_, c)| cart_toucher(c.position))
+            .chain(arrows)
             .collect();
-        for t in carts {
+        for t in moved {
             for pos in blocks(&t) {
                 if self.chunks.state(pos).is_some_and(|s| self.touches(s)) {
                     self.chunks.live.touching.entry(pos).or_default().push(t);
@@ -115,6 +115,11 @@ impl State {
             all.entry(world).or_default().push(found);
         }
         for e in self.entities.all.values() {
+            if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher())
+                && self.simulates(e)
+            {
+                all.entry(&e.world).or_default().push(arrow);
+            }
             let Some(loose) = &e.loose else { continue };
             // An entity that does not tick touches nothing.
             if !self.simulates(e) {

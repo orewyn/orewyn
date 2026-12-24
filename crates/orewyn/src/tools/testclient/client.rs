@@ -52,6 +52,9 @@ pub struct TestClient {
     pub(crate) tree: Vec<String>,
     /// The last `(game time, day time)`.
     pub(crate) time: Option<(i64, i64)>,
+    /// Whether the recipe book packets are among what is seen. Every join sends them, so a
+    /// test of something else turns this off.
+    pub recipe_book: bool,
     /// The last world border.
     pub(crate) border: Option<InitializeBorder>,
     /// Whether every received frame is checked to encode again unchanged.
@@ -91,6 +94,7 @@ impl TestClient {
             tree: Vec::new(),
             time: None,
             border: None,
+            recipe_book: true,
             query_answer: None,
             cookies: std::collections::BTreeMap::new(),
         })

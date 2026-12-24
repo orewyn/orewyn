@@ -35,7 +35,7 @@ impl StateHooks for Counter {
 
 In a `#[orewyn::handlers]` block the same methods carry `#[orewyn::save]` and `#[orewyn::restore]`. Entries are keyed by owner: the instance, a world, or a section of a world, so a copy at world or region scope saves its own share.
 
-State that lives in components needs no hooks. If you change a component's layout, write a migration ([plugins design](../../design/plugins.md)).
+State that lives in components needs no hooks. [Timers](events.md#timers) need none either: the host keeps them, so the new code must understand the names that the old code scheduled. If you change a component's layout, write a migration ([plugins design](../../design/plugins.md)).
 
 ## Test it
 

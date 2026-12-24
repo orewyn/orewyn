@@ -114,6 +114,7 @@ impl State {
         let context = LootContext {
             tool: held.as_ref(),
             this_entity: breaker.as_ref(),
+            explosion_radius: loot.explosion_radius,
             block_state: Some(BlockState {
                 block: loot.block,
                 properties: loot.properties,

@@ -46,6 +46,9 @@ block_events!(
     BlockSpread => "orewyn:block/spread",
     /// `orewyn:block/grow`: a block grows, such as a crop or a tree.
     BlockGrow => "orewyn:block/grow",
+    /// `orewyn:block/explode`: an explosion takes the block at `to`; `from` is the block of
+    /// its center and `state` is air.
+    BlockExplode => "orewyn:block/explode",
 );
 
 /// The typed event of a block change, by the name of its event.
@@ -57,6 +60,7 @@ pub(super) fn block(event: &str, c: &pe::BlockChange) -> Option<Raised> {
         BlockFlow::NAME => Raised::BlockFlow(BlockFlow { from, to, state }),
         BlockSpread::NAME => Raised::BlockSpread(BlockSpread { from, to, state }),
         BlockGrow::NAME => Raised::BlockGrow(BlockGrow { from, to, state }),
+        BlockExplode::NAME => Raised::BlockExplode(BlockExplode { from, to, state }),
         _ => return None,
     })
 }

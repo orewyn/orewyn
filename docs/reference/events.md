@@ -18,6 +18,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:block/explode`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:block/flow`
 
 Raised with a world: yes.
@@ -164,6 +172,7 @@ Raised with a world: no.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+| `instance` | string | value | override, set | open: the field keeps its default |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/menu-click`
@@ -228,6 +237,12 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:recipe/load`
+
+Raised with a world: no.
+
+No field: handlers react to it.
 
 ## `orewyn:status/ping`
 

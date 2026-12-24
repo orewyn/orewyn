@@ -40,6 +40,8 @@ mod host_items;
 mod host_loot;
 mod host_menus;
 mod host_npcs;
+mod host_queued;
+mod host_recipes;
 mod host_registry;
 mod host_settings;
 mod host_storage;

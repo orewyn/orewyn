@@ -67,7 +67,8 @@ impl State {
                             .drops
                             .orb_after
                             .insert(player, self.tick + ORB_PAUSE);
-                        self.inventory(player).experience.give(*value);
+                        let left = self.mend(player, *value);
+                        self.inventory(player).experience.give(left);
                         self.send_experience(player);
                         (1, true)
                     }

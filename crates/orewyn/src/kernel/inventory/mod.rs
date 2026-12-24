@@ -20,6 +20,7 @@ mod consume;
 pub(crate) mod container;
 mod crafter;
 mod enchanting;
+pub(crate) mod enchantments;
 mod equip;
 mod experience;
 mod furnace;
@@ -67,6 +68,10 @@ pub(crate) struct Inventory {
     pub windows: i32,
     pub experience: Experience,
     pub book: RecipeBook,
+    /// The attributes that the client was told its items change.
+    pub attributes: Vec<crate::model::AttributeState>,
+    /// Where the boots last did something.
+    pub(crate) footing: enchantments::Footing,
 }
 
 impl Default for Inventory {
@@ -82,6 +87,8 @@ impl Default for Inventory {
             windows: 0,
             experience: Experience::default(),
             book: RecipeBook::default(),
+            attributes: Vec::new(),
+            footing: enchantments::Footing::default(),
         }
     }
 }

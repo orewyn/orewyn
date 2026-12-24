@@ -1,6 +1,6 @@
 //! The events that a tick starts with.
 
-use super::{JOIN, LOGIN, LOOT_LOAD, PING, State};
+use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, State};
 
 /// The event that asks plugins to add their advancements.
 const ADVANCEMENT_LOAD: &str = "orewyn:advancement/load";
@@ -13,8 +13,8 @@ impl State {
     /// tick deferred, world events, joins, logins, then server list requests.
     pub(super) fn raise_all(&mut self) -> Vec<New> {
         let mut first = std::mem::take(&mut self.deferred);
-        if std::mem::take(&mut self.load_events) {
-            first.extend([LOOT_LOAD, ADVANCEMENT_LOAD].map(|event| New {
+        if std::mem::take(&mut self.data_load) {
+            first.extend([LOOT_LOAD, RECIPE_LOAD, ADVANCEMENT_LOAD].map(|event| New {
                 event: event.to_owned(),
                 world: String::new(),
                 region: None,

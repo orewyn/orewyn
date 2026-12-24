@@ -95,6 +95,12 @@ async fn lava_takes_four_and_again_after_the_invulnerability() {
 }
 
 #[tokio::test]
+async fn a_lava_cauldron_burns_as_lava_does() {
+    let hurt = in_block("setblock 0 63 0 lava_cauldron", 2).await;
+    assert_eq!(hurt, [16.0, 12.0]);
+}
+
+#[tokio::test]
 async fn fire_takes_one_and_then_shows_on_the_player() {
     let (instance, mut ann) = standing("survival").await;
     instance.command("setblock 0 63 0 fire");

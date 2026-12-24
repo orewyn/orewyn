@@ -87,9 +87,11 @@ impl State {
             let mut tick = |key| statistics.add(StatType::Custom, key, 1);
             tick("minecraft:play_time");
             tick("minecraft:total_world_time");
-            // ponytail: nobody dies or sleeps yet, so these follow play_time.
             tick("minecraft:time_since_death");
-            tick("minecraft:time_since_rest");
+            // As vanilla: not while in bed.
+            if !self.rest.is_asleep(*player) {
+                tick("minecraft:time_since_rest");
+            }
             if self.bodies.get(player).is_some_and(|b| b.stance.sneaking) {
                 tick("minecraft:sneak_time");
             }

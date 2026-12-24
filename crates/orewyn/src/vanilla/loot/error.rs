@@ -22,6 +22,9 @@ pub enum LootError {
         /// The cause.
         source: serde_json::Error,
     },
+    /// The data was extracted by another version of `extract-data`.
+    #[error(transparent)]
+    Stale(#[from] crate::extraction::Stale),
     /// A value has the wrong shape or names something that does not exist.
     #[error("{at}: {what}")]
     Invalid {

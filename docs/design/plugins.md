@@ -46,6 +46,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
+- `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 
@@ -111,7 +112,7 @@ network          = false
 cluster-services = ["player-data"]
 ```
 
-- roles: game, proxy, or both. Proxy plugins do routing, login checks and chat across the cluster.
+- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service.
 - permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
 - A plugin repository and signing come after v1.
 
@@ -233,7 +234,7 @@ An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The r
 | Plugin feature | Result |
 |---|---|
 | Event listeners, commands, config, inventories, permissions | Converts |
-| Scheduled tasks | Converts. Async tasks become host tasks. |
+| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async tasks become host tasks. |
 | JDBC | Converts. Calls go to a host database service. |
 | Background threads | Needs a fix |
 | Heavy reflection | Needs a fix |

@@ -11,35 +11,12 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 use super::hurt::Blow;
-
-/// The slots that armour is worn in.
-pub(super) const ARMOR: [EquipmentSlot; 4] = [
-    EquipmentSlot::Head,
-    EquipmentSlot::Chest,
-    EquipmentSlot::Legs,
-    EquipmentSlot::Feet,
-];
+use crate::kernel::inventory::enchantments::ARMOR;
 
 /// The part of a burning time that each level of fire protection takes away.
 const FIRE_PROTECTION_PER_LEVEL: f32 = 0.15;
 
 impl State {
-    /// The enchantments of the item in one slot that a fight reads.
-    pub(super) fn enchantments_in(
-        &self,
-        player: EntityId,
-        slot: EquipmentSlot,
-    ) -> Vec<Enchantment> {
-        let inventory = self.inventories.players.get(&player);
-        let item = inventory.and_then(|i| i.shown(slot));
-        let (Some(item), Some(format)) = (item, &self.inventories.data.format) else {
-            return Vec::new();
-        };
-        let all = format.enchantments(&item.components).into_iter();
-        all.filter_map(|(id, level)| Enchantment::named(&id, level))
-            .collect()
-    }
-
     fn worn_enchantments(&self, player: EntityId) -> impl Iterator<Item = Enchantment> {
         ARMOR
             .into_iter()

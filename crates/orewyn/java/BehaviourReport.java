@@ -89,17 +89,25 @@ public final class BehaviourReport {
                 .append(',').append(set.volume())
                 .append(',').append(set.pitch())
                 .append(",\"").append(s.getPistonPushReaction().name().toLowerCase(Locale.ROOT))
-                .append("\",").append(s.hasBlockEntity() ? 1 : 0).append(']');
+                .append("\",").append(s.hasBlockEntity() ? 1 : 0)
+                .append(',').append(blastResistance(s)).append(']');
         }
         out.append("],\"flammable\":{").append(flammable()).append("},\"toggles\":{")
             .append(toggles()).append("},\"use\":{")
             .append("\"minecraft:flint_and_steel\":").append(sound(SoundEvents.FLINTANDSTEEL_USE))
+            .append(",\"tnt_primed\":").append(sound(SoundEvents.TNT_PRIMED))
+            .append(",\"explode\":").append(sound(SoundEvents.GENERIC_EXPLODE.value()))
             .append(",\"minecraft:fire_charge\":").append(sound(SoundEvents.FIRECHARGE_USE))
             .append(named("item.bucket.fill", SoundEvents.BUCKET_FILL))
             .append(named("item.bucket.fill_lava", SoundEvents.BUCKET_FILL_LAVA))
             .append(named("item.bucket.fill_powder_snow", SoundEvents.BUCKET_FILL_POWDER_SNOW))
             .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
             .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
+            .append(named("item.bottle.fill", SoundEvents.BOTTLE_FILL))
+            .append(named("item.bottle.empty", SoundEvents.BOTTLE_EMPTY))
+            .append(named("block.composter.empty", SoundEvents.COMPOSTER_EMPTY))
+            .append(named("block.composter.ready", SoundEvents.COMPOSTER_READY))
+            .append(named("block.cake.add_candle", SoundEvents.CAKE_ADD_CANDLE))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
             .append(signalSounds())
             .append(named("block.tripwire.attach", SoundEvents.TRIPWIRE_ATTACH))
@@ -259,6 +267,15 @@ public final class BehaviourReport {
         Field f = of.getDeclaredField(name);
         f.setAccessible(true);
         return f.get(on);
+    }
+
+    /** What a state takes from an explosion's ray; -1 for air. */
+    private static float blastResistance(BlockState s) {
+        if (s.isAir() && s.getFluidState().isEmpty()) {
+            return -1.0F;
+        }
+        return Math.max(s.getBlock().getExplosionResistance(),
+            s.getFluidState().getExplosionResistance());
     }
 
     /** The odds of `FireBlock` for each block that has any: `"name": [ignite, burn]`. */

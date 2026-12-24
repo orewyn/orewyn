@@ -4,6 +4,9 @@ use std::path::PathBuf;
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
+    /// The data was extracted by another version of `extract-data`.
+    #[error(transparent)]
+    Stale(#[from] crate::extraction::Stale),
     /// A file or directory could not be read.
     #[error("reading {path}: {source}")]
     Io {

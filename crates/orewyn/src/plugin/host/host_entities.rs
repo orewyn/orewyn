@@ -11,6 +11,7 @@ use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_npcs::{Pose, pose};
 
 mod describe;
+mod drive;
 
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
 fn kind(name: &str) -> Result<String, ContractError> {
@@ -114,6 +115,7 @@ pub(crate) fn call(
         region: caller.region,
     };
     match (function, rest) {
+        ("drive", [Value::Bytes(data)]) => drive::drive(worlds, &by, world, data),
         ("entity", [Value::U32(number)]) => worlds
             .read_entity(&by, world, *number, state)
             .map(Value::Str)

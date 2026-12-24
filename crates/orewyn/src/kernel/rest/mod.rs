@@ -1,0 +1,99 @@
+//! Beds, respawn anchors, sleeping and the phantoms that come to those who do not rest
+//! ([ADR i0257](../../../../docs/adr/i0257-sleep-beds-and-respawn-points.md)).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::sleep::Sleepers;
+
+use crate::model::{Message, PlayerCommand, RespawnPoint};
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+mod anchor;
+mod bed;
+mod blocks;
+mod night;
+mod phantom;
+mod point;
+mod wake;
+
+/// What is kept about sleeping and respawn points.
+#[derive(Debug, Default)]
+pub(crate) struct Rest {
+    /// Who lies in a bed.
+    asleep: BTreeMap<EntityId, Asleep>,
+    /// Where each player respawns, if not at the world's spawn.
+    points: BTreeMap<EntityId, RespawnPoint>,
+    /// The sleepers that each world's players were last told of.
+    told: BTreeMap<String, Sleepers>,
+    /// Dead players whose respawn waits for a chunk, and the tick to stop waiting.
+    waiting: BTreeMap<EntityId, u64>,
+    /// The tick of the next phantom spawn of each world.
+    phantoms: BTreeMap<String, u64>,
+}
+
+/// A player in a bed.
+#[derive(Debug, Clone)]
+struct Asleep {
+    world: String,
+    /// The head of the bed.
+    bed: Pos,
+    /// The tick at which it lay down.
+    since: u64,
+    /// Its health in the last tick: less of it wakes the player.
+    health: f32,
+    /// The bed's facing, to find where to stand up.
+    facing: orewyn_shared::world::behaviour::Side,
+}
+
+impl Rest {
+    pub(crate) fn respawn_point(&self, player: EntityId) -> Option<&RespawnPoint> {
+        self.points.get(&player)
+    }
+
+    pub(crate) fn restore_point(&mut self, player: EntityId, point: Option<RespawnPoint>) {
+        match point {
+            Some(point) => self.points.insert(player, point),
+            None => self.points.remove(&player),
+        };
+    }
+
+    pub(crate) fn is_asleep(&self, player: EntityId) -> bool {
+        self.asleep.contains_key(&player)
+    }
+
+    /// The players whose respawn waits.
+    fn waiting(&self) -> BTreeSet<EntityId> {
+        self.waiting.keys().copied().collect()
+    }
+}
+
+impl State {
+    /// One tick of sleeping, waiting respawns and phantoms.
+    pub(crate) fn tick_rest(&mut self) {
+        for player in self.rest.waiting() {
+            self.respawn(player);
+        }
+        self.tick_sleep();
+        self.spawn_phantoms();
+    }
+
+    /// Gets a player who leaves out of its bed and forgets it.
+    pub(crate) fn forget_rest(&mut self, player: EntityId) {
+        self.leave_bed(player);
+        self.rest.points.remove(&player);
+        self.rest.waiting.remove(&player);
+    }
+
+    /// Tells a player a line that its client translates.
+    fn tell_line(&mut self, player: EntityId, key: &str, args: &[u32], overlay: bool) {
+        let message = Message {
+            translatable_params: args.iter().map(ToString::to_string).collect(),
+            ..Message::key(key)
+        };
+        let command = PlayerCommand::SystemMessage { message, overlay };
+        self.send_command(player, command);
+    }
+}

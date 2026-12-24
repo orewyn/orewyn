@@ -113,6 +113,8 @@ pub struct Worlds {
     paths: Mutex<paths::PathBooks>,
     /// The mobs that plugins ask about.
     senses: Mutex<sensors::SenseBooks>,
+    /// What plugins run later.
+    timers: Mutex<timers::TimerBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
 }
@@ -172,6 +174,7 @@ impl Worlds {
             physics: RwLock::default(),
             paths: Mutex::default(),
             senses: Mutex::default(),
+            timers: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
             storage: Mutex::default(),
@@ -202,6 +205,7 @@ mod npcs;
 mod op;
 mod paths;
 mod sensors;
+mod timers;
 pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
 pub(crate) use sensors::SenseBatch;

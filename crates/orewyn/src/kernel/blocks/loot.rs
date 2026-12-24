@@ -18,17 +18,18 @@ impl State {
             broken.extend(blocks.into_iter().map(|b| (world.clone(), b)));
         }
         for (world, (pos, state)) in broken {
-            self.drop_block(&world, pos, state, None);
+            self.drop_block(&world, pos, state, None, None);
         }
     }
 
     /// Drops what the block of `state`, which was at `pos`, gives to `breaker`.
-    pub(super) fn drop_block(
+    pub(crate) fn drop_block(
         &mut self,
         world: &str,
         pos: Pos,
         state: u32,
         breaker: Option<EntityId>,
+        explosion_radius: Option<f32>,
     ) {
         let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
         if !rules.bool(BLOCK_DROPS) {
@@ -71,6 +72,7 @@ impl State {
             properties: &properties,
             tool: held.as_ref(),
             by_player: breaker.is_some(),
+            explosion_radius,
         };
         let stacks = match book.block_drops(loot) {
             Ok(stacks) => stacks,

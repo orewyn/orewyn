@@ -68,8 +68,16 @@ impl State {
                         }
                     }
                 }
-                Change::Remove(id) => self.remove_plugin(&id),
+                Change::Remove(id) => {
+                    self.remove_plugin(&id);
+                    self.worlds.drop_timers(|(p, _)| p == id.as_str());
+                }
                 Change::Rescope { id, slot, world } => {
+                    // The timers of the old scope have no copy. Those that the new
+                    // instance-scope copy set in its start stay.
+                    let instance = slot.is_some();
+                    self.worlds
+                        .drop_timers(|(p, w)| p == id.as_str() && w.is_empty() != instance);
                     self.remove_plugin(&id);
                     self.add_plugin(&id, slot, world);
                 }
@@ -196,14 +204,11 @@ impl State {
 }
 
 impl State {
-    /// The new code edits the loot tables and adds its advancements again, without what the
-    /// old code did.
+    /// The new code edits the loot tables and recipes and adds its advancements again, without
+    /// what the old code did.
     fn forget_edits(&mut self, changes: &[Change]) {
         let loot = self.worlds.loot_book();
         let advancements = self.worlds.advancement_book();
-        if loot.is_none() && advancements.is_none() {
-            return;
-        }
         for change in changes {
             let id = match change {
                 Change::Replace { manifest, .. } => &manifest.id,
@@ -212,10 +217,13 @@ impl State {
             if let Some(book) = &loot {
                 book.forget(id.as_str());
             }
+            if let Some(edits) = &self.inventories.data.edits {
+                edits.forget(id.as_str());
+            }
             if let Some(book) = &advancements {
                 book.forget(id.as_str());
             }
         }
-        self.load_events = true;
+        self.data_load = true;
     }
 }

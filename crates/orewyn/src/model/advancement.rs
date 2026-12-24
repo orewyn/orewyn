@@ -186,4 +186,6 @@ pub enum Deed {
     Crafted(String),
     /// The player unlocked the recipe.
     Unlocked(String),
+    /// The player lay down in a bed.
+    SleptInBed,
 }

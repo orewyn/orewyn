@@ -159,6 +159,7 @@ name = "orewyn-shared"
 version = "0.0.1"
 dependencies = [
  "dlmalloc",
+ "libm",
  "thiserror",
  "wit-bindgen",
 ]
@@ -284,7 +285,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-mobs"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-paths"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-recipes"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
@@ -354,6 +369,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-route"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-saves"
 version = "0.0.2"
 dependencies = [
@@ -384,6 +406,20 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-templates"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-timers"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-timers-idle"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
