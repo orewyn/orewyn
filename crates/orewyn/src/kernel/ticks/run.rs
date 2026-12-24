@@ -48,6 +48,7 @@ impl State {
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
         for (world, chunks) in &mut self.chunks {
+            chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
             let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
             chunks.set_rules(rules);
@@ -65,7 +66,7 @@ impl State {
             }
             let changed = self.blocks.changed.entry(world.clone()).or_default();
             let mut reactor = Reactor {
-                editor: Editor { chunks, changed },
+                editor: Editor::new(chunks, changed),
                 world,
                 actor: None,
                 watched,
@@ -99,7 +100,13 @@ impl Reactor<'_> {
         if taken.left {
             tracing::warn!("more than {MAX_PER_TICK} scheduled ticks are due; the rest wait");
         }
+        if queue == Queue::Blocks {
+            self.editor.chunks.live.due = taken.due.iter().map(|d| d.pos).collect();
+        }
         for Due { pos, name } in taken.due {
+            if queue == Queue::Blocks {
+                self.editor.chunks.live.due.remove(&pos);
+            }
             let chunks = &*self.editor.chunks;
             let Some(state) = chunks.state(pos) else {
                 continue;
@@ -113,6 +120,10 @@ impl Reactor<'_> {
                 Queue::Fluids => provider.fluid_of(state),
             };
             if there != Some(name.as_str()) {
+                continue;
+            }
+            if queue == Queue::Blocks && provider.live().is_some_and(|l| l.acts(state)) {
+                self.editor.live(state, |live, level| live.tick(level, pos));
                 continue;
             }
             let seed = chunks.seed().cast_unsigned();

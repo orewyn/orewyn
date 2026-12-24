@@ -127,10 +127,7 @@ impl State {
                 changed.cues.push(Cue::new(pos, effect));
             }
             if edge && let Some(state) = lid.state {
-                let mut editor = super::write::Editor {
-                    chunks: &mut *chunks,
-                    changed: &mut *changed,
-                };
+                let mut editor = super::write::Editor::new(&mut *chunks, &mut *changed);
                 editor.set(pos, state, true);
             }
             sound = sound.or(lid.sound);

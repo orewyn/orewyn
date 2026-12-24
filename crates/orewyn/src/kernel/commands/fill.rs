@@ -55,7 +55,7 @@ impl State {
             }
         }
         let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
+        let mut editor = Editor::new(chunks, changed);
         let air = editor.chunks.air();
         let (mut count, mut told) = (0u64, Vec::new());
         // Vanilla's order: x first, then y, then z.

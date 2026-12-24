@@ -154,7 +154,7 @@ impl State {
             .get_mut(world)
             .ok_or("this world has no blocks")?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
+        let mut editor = Editor::new(chunks, changed);
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);

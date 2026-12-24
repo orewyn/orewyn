@@ -134,7 +134,7 @@ impl State {
             return Err("the block changed before the event was decided".to_owned());
         }
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        let mut editor = Editor { chunks, changed };
+        let mut editor = Editor::new(chunks, changed);
         for (pos, state) in &change.blocks {
             editor.hear(*pos, *state, None);
             editor.set(*pos, *state, true);

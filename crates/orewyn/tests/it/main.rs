@@ -115,6 +115,7 @@ mod protocol;
 mod query;
 mod read_only;
 use common::recordings;
+mod redstone;
 mod reference_worlds;
 mod reload_components;
 mod reload_players;

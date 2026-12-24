@@ -65,6 +65,12 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         components: &str,
     ) -> Option<ItemStack>;
 
+    /// The output that the block entity of a comparator stores; 0 without one.
+    fn comparator_output(&self, nbt: &[u8]) -> u8;
+
+    /// The block entity of a comparator, `old`, with its output set.
+    fn with_comparator_output(&self, old: &[u8], output: u8) -> Vec<u8>;
+
     /// The data tag that a command writes, such as `{Lock:"key"}`, in the stored form.
     ///
     /// # Errors

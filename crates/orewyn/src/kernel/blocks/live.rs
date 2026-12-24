@@ -1,0 +1,162 @@
+//! The running world as the [`BlockLevel`] of the blocks that change it themselves, such as
+//! redstone ([ADR i0234](../../../../docs/adr/i0234-redstone-runs-inside-the-kernel-writer.md)).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use orewyn_shared::world::behaviour::{
+    BlockLevel, BlockView, LiveBlocks, Pos, Pressing, Side, TorchToggles,
+};
+use orewyn_shared::world::game_rules::GameRules;
+use orewyn_shared::world::ticks::TickPriority;
+
+use super::neighbors::{Update, neighbours};
+use super::write::{Editor, Updates};
+use crate::kernel::chunks::WorldChunks;
+use crate::model::item::ItemData;
+
+/// What a world keeps for its live blocks.
+#[derive(Debug, Default)]
+pub(crate) struct LiveState {
+    /// Torch burnout, which vanilla counts for each world.
+    toggles: TorchToggles,
+    /// The block ticks that are due in this tick and have not run yet.
+    pub(crate) due: BTreeSet<Pos>,
+    /// The living entities that stand on each block.
+    pub(crate) standing: BTreeMap<Pos, u32>,
+    /// The items and the format of block entities, for the signals of containers.
+    pub(crate) items: Option<Arc<ItemData>>,
+}
+
+impl Editor<'_> {
+    /// Runs a hook of the live block of `state`, if it has any.
+    pub(crate) fn live(&mut self, state: u32, hook: impl FnOnce(&dyn LiveBlocks, &mut Self)) {
+        self.live_any(state, |live, level| {
+            if live.acts(state) {
+                hook(live, level);
+            }
+        });
+    }
+
+    /// Runs a hook of the live blocks of the provider of `state`, whether or not it acts.
+    pub(crate) fn live_any(&mut self, state: u32, hook: impl FnOnce(&dyn LiveBlocks, &mut Self)) {
+        let provider = self.chunks.behaviour(state).cloned();
+        if let Some(live) = provider.as_deref().and_then(|p| p.live()) {
+            hook(live, self);
+        }
+    }
+}
+
+impl BlockView for Editor<'_> {
+    fn state(&self, pos: Pos) -> Option<u32> {
+        self.chunks.state(pos)
+    }
+
+    fn light(&self, pos: Pos) -> Option<(u8, u8)> {
+        self.chunks.light(pos)
+    }
+
+    fn sky_darken(&self) -> u8 {
+        self.chunks.sky_darken()
+    }
+
+    fn dimension_type(&self) -> &str {
+        self.chunks.dimension_type()
+    }
+
+    fn biome(&self, pos: Pos) -> Option<u32> {
+        self.chunks.biome(pos)
+    }
+
+    fn game_rules(&self) -> GameRules {
+        self.chunks.game_rules()
+    }
+}
+
+impl BlockLevel for Editor<'_> {
+    fn set(&mut self, pos: Pos, state: u32, neighbours: bool) {
+        self.hear(pos, state, self.actor);
+        let updates = if neighbours {
+            Updates::All
+        } else {
+            Updates::Shapes
+        };
+        self.change(pos, state, updates);
+    }
+
+    fn destroy(&mut self, pos: Pos) {
+        let Some(state) = self.chunks.state(pos) else {
+            return;
+        };
+        self.broke(pos, state);
+        let air = self.left_behind(state, self.chunks.air());
+        self.change(pos, air, Updates::All);
+    }
+
+    fn update_neighbours(&mut self, pos: Pos, block: u32, except: Option<Side>) {
+        let skip = except.map(|side| side.from(pos));
+        self.queue_all(
+            neighbours(pos, block)
+                .filter(|u| !matches!(u, Update::Neighbour { pos, .. } if Some(*pos) == skip)),
+        );
+    }
+
+    fn notify(&mut self, pos: Pos, block: u32) {
+        // The source position is only read by blocks that are not live, and none asks.
+        self.queue_all([Update::Neighbour {
+            pos,
+            source: pos,
+            block,
+        }]);
+    }
+
+    fn shape_update(&mut self, pos: Pos, side: Side) {
+        self.queue_all([Update::Shape { pos, side }]);
+    }
+
+    fn schedule_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority) {
+        self.chunks.schedule_tick(pos, delay, priority);
+    }
+
+    fn will_tick(&self, pos: Pos) -> bool {
+        self.chunks.live.due.contains(&pos)
+    }
+
+    fn game_time(&self) -> u64 {
+        self.chunks.now().cast_unsigned()
+    }
+
+    fn torch_toggles(&mut self) -> &mut TorchToggles {
+        &mut self.chunks.live.toggles
+    }
+
+    fn container_signal(&self, pos: Pos) -> Option<u8> {
+        self.chunks.container_signal(pos)
+    }
+
+    fn entities_on(&self, pos: Pos, kind: Pressing) -> u32 {
+        match kind {
+            Pressing::Arrows => 0,
+            Pressing::All | Pressing::Living => {
+                self.chunks.live.standing.get(&pos).copied().unwrap_or(0)
+            }
+        }
+    }
+
+    fn comparator_output(&self, pos: Pos) -> u8 {
+        self.chunks.comparator_output(pos)
+    }
+
+    fn set_comparator_output(&mut self, pos: Pos, output: u8) {
+        self.chunks.set_comparator_output(pos, output);
+    }
+}
+
+impl WorldChunks {
+    /// The registry index of the block of a state.
+    pub(crate) fn block_of(&self, state: u32) -> u32 {
+        self.registry()
+            .and_then(|r| r.state(state))
+            .map_or(0, |s| s.block)
+    }
+}

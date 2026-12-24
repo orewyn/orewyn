@@ -28,6 +28,7 @@ mod layout;
 mod loot;
 mod pick;
 mod screen;
+mod signal;
 mod view;
 
 pub(crate) use furnace::Furnaces;

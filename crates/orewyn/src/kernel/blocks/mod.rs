@@ -19,9 +19,11 @@ mod entities;
 mod flush;
 mod game_master;
 mod held;
+pub(crate) mod live;
 pub mod neighbors;
 mod place;
 pub(crate) mod react;
+mod updates;
 mod use_item;
 pub(crate) mod write;
 
@@ -187,7 +189,7 @@ impl State {
             .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, updates)))
             .collect();
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        let mut editor = write::Editor { chunks, changed };
+        let mut editor = write::Editor::new(chunks, changed);
         for write in now {
             if let Write::Block(pos, state, updates) = write {
                 editor.set(pos, state, updates);

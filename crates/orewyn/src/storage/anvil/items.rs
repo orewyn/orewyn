@@ -6,7 +6,7 @@
 
 use super::block_data;
 use crate::model::item::{ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable};
-use crate::protocol::{Encode, Nbt, NbtCompound, NbtList};
+use crate::protocol::{Encode, Nbt, NbtCompound};
 
 const DAMAGE: &str = "minecraft:damage";
 
@@ -72,36 +72,13 @@ pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
     c
 }
 
-/// The stacks of a list whose entries have a `Slot`.
-pub(crate) fn read_slots(table: &ItemTable, list: Option<&Nbt>) -> Vec<(u8, ItemStack)> {
-    let Some(Nbt::List(list)) = list else {
-        return Vec::new();
-    };
-    list.items()
-        .iter()
-        .filter_map(Nbt::as_compound)
-        .filter_map(|c| {
-            let slot = u8::try_from(int(c.get("Slot"))?).ok()?;
-            Some((slot, read_stack(table, c)?))
-        })
-        .collect()
-}
-
-/// The list of stacks with their slots.
-pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) -> Nbt {
-    let entries = items
-        .map(|(slot, stack)| {
-            let c = write_stack(stack).with("Slot", Nbt::Byte(slot.cast_signed()));
-            Nbt::Compound(c)
-        })
-        .collect();
-    // All entries are compounds, so the list is never mixed.
-    Nbt::List(NbtList::new(entries).unwrap_or_default())
-}
-
+mod comparator;
 mod cooking;
 mod held;
 mod loot;
+mod slots;
+
+pub(crate) use slots::{read_slots, write_slots};
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -184,6 +161,14 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn comparator_output(&self, nbt: &[u8]) -> u8 {
+        comparator::output(&decode(nbt))
+    }
+
+    fn with_comparator_output(&self, old: &[u8], output: u8) -> Vec<u8> {
+        comparator::with_output(decode(old), output)
     }
 
     fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)> {

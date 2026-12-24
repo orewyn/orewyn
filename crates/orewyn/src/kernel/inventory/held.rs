@@ -100,6 +100,7 @@ impl State {
                 format.filled_by_item(&data.table, &old, entity, size, &item.components)
             {
                 chunks.set_block_entity(*pos, nbt);
+                self.tell_comparators(&world, *pos);
             }
         }
     }
