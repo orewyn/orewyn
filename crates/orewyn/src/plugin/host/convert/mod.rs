@@ -1,7 +1,7 @@
 //! Between the kernel's types and the generated WIT types.
 
 use crate::kernel::{Command, QueryInput, ScopeContext, TickInput, TickOutput, WriteColumn};
-use crate::model::{SampleEntry, Span, StatusRequest, StatusView, Style, Text};
+use crate::model::{Extra, SampleEntry, Span, StatusRequest, StatusView, Style, Text};
 
 mod build_events;
 mod changes;
@@ -15,6 +15,9 @@ use crate::plugin::host::bindings::host::types::handles;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 use crate::plugin::host::bindings::orewyn::status::ping;
 
+/// The level of a line that a plugin logs as a warning.
+const WARN: u8 = 3;
+
 pub(crate) fn text_to_wit(t: &Text) -> Vec<ping::Span> {
     t.spans
         .iter()
@@ -22,22 +25,25 @@ pub(crate) fn text_to_wit(t: &Text) -> Vec<ping::Span> {
             text: s.text.clone(),
             color: s.color.clone(),
             style: s.style.0,
+            extra: s.extra.as_deref().map(Extra::to_parts),
         })
         .collect()
 }
 
-pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Text {
-    Text {
-        spans: spans
-            .into_iter()
-            .map(|s| Span {
-                text: s.text,
-                color: s.color,
-                style: Style(s.style),
-                extra: None,
-            })
-            .collect(),
-    }
+/// A text of a plugin. It refuses a part that the client cannot read; the
+/// kernel checks the items of hovers, which only it knows.
+pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Result<Text, String> {
+    let span = |s: ping::Span| {
+        let extra = s.extra.map(|b| Extra::from_parts(&b, &|_| true));
+        Ok(Span {
+            text: s.text,
+            color: s.color,
+            style: Style(s.style),
+            extra: extra.transpose()?.map(Box::new),
+        })
+    };
+    let spans = spans.into_iter().map(span).collect::<Result<_, String>>()?;
+    Ok(Text { spans })
 }
 
 pub(crate) fn sample_to_wit(s: &SampleEntry) -> ping::SampleEntry {
@@ -148,7 +154,13 @@ pub fn context_to_wit(c: &ScopeContext) -> wit::ScopeContext {
 /// What the guest returned, as the kernel reads it.
 #[must_use]
 pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
-    TickOutput {
+    let mut refused = Vec::new();
+    let decided = out
+        .decided
+        .into_iter()
+        .map(|batch| events::decided_from_wit(batch, &mut refused))
+        .collect();
+    let mut output = TickOutput {
         writes: out
             .writes
             .into_iter()
@@ -172,14 +184,17 @@ pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
                 },
             })
             .collect(),
-        decided: out
-            .decided
-            .into_iter()
-            .map(events::decided_from_wit)
-            .collect(),
+        decided,
         verdict: out.verdict.map(|v| crate::kernel::events::wire::Verdict {
             failed_check: v.failed_check,
         }),
         overran: false,
-    }
+    };
+    output
+        .commands
+        .extend(refused.into_iter().map(|why| Command::Log {
+            level: WARN,
+            message: format!("a decision was dropped: {why}"),
+        }));
+    output
 }

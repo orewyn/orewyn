@@ -26,6 +26,7 @@ mod npc;
 mod packs;
 mod portals;
 mod rest;
+mod richevents;
 mod richtext;
 mod sounds;
 mod tab;
@@ -52,6 +53,7 @@ use npc::Guide;
 use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
+use richevents::RichEvents;
 use richtext::RichText;
 use sounds::Sounds;
 use tab::TabList;
@@ -278,13 +280,68 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Display, RichText, Bossbar, Board, Scores, Particles, TeamMove,
-    Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, LightningStop, Send,
-    NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
-    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
-    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Packs
+    Kicker,
+    Setback,
+    Creative,
+    Info,
+    Settings,
+    Display,
+    RichText,
+    RichEvents,
+    Bossbar,
+    Board,
+    Scores,
+    Particles,
+    TeamMove,
+    Blocks,
+    Moves,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    LightningStop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Sounds,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Traveller,
+    Pacifist,
+    Sturdy,
+    Links,
+    TabList,
+    KeepItems,
+    SeeItems,
+    UnwornItems,
+    Fakes,
+    SeeChanges,
+    StopChanges,
+    Environment,
+    KeepBlocks,
+    SeeBlocks,
+    ChangeDrops,
+    NoDrops,
+    Packs
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

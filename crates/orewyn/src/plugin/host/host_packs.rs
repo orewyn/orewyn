@@ -41,7 +41,7 @@ fn offer(
         sha1: sha1.to_ascii_lowercase(),
         required,
         prompt: (!prompt.is_empty())
-            .then(|| Text::from_wire(prompt).map_err(failed))
+            .then(|| Text::from_wire(prompt, &|_| true).map_err(failed))
             .transpose()?,
     })
 }

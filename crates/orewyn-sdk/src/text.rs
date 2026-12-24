@@ -17,7 +17,7 @@ mod color;
 mod extra;
 mod legacy;
 mod mini;
-mod wire;
+pub(crate) mod wire;
 
 pub use color::{Rgb, gradient};
 pub use extra::{Click, Content, Extra, Hover};
@@ -48,8 +48,7 @@ pub struct Span {
     pub color: Option<String>,
     /// Style bits, see [`style`].
     pub style: u8,
-    /// Clicks, hovers and other parts that few spans have. Calls of
-    /// `orewyn:status` texts, such as an event's chat format, do not carry them.
+    /// Clicks, hovers and other parts that few spans have.
     pub extra: Option<Box<Extra>>,
 }
 
