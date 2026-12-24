@@ -1,0 +1,20 @@
+{
+  "blocks": [
+    {"at": [-3, -1, 0], "state": "minecraft:dirt"},
+    {"at": [-1, -1, 0], "state": "minecraft:clay"},
+    {"at": [1, -1, 0], "state": "minecraft:clay"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:bamboo", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bamboo", "against": [-3, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bamboo", "against": [-3, 1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [-3, 0, 0]},
+    {"do": "step", "ticks": 10},
+    {"do": "use", "item": "minecraft:big_dripleaf", "against": [-1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:big_dripleaf", "against": [-1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bone_meal", "against": [-1, 1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [-1, -1, 0]},
+    {"do": "step", "ticks": 10},
+    {"do": "use", "item": "minecraft:small_dripleaf", "against": [1, -1, 0], "face": "up", "yaw": 90, "pitch": 30}
+  ]
+}

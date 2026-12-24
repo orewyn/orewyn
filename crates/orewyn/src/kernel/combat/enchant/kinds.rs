@@ -71,6 +71,12 @@ pub enum Enchant {
     Riptide,
     /// Impaling.
     Impaling,
+    /// Density.
+    Density,
+    /// Wind burst.
+    WindBurst,
+    /// Lunge.
+    Lunge,
 }
 
 /// One enchantment on an item.
@@ -93,7 +99,7 @@ impl Enchantment {
     }
 }
 
-pub(super) const COUNT: usize = 34;
+pub(super) const COUNT: usize = 37;
 
 pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -130,4 +136,7 @@ pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Loyalty, "loyalty"),
     (Enchant::Riptide, "riptide"),
     (Enchant::Impaling, "impaling"),
+    (Enchant::Density, "density"),
+    (Enchant::WindBurst, "wind_burst"),
+    (Enchant::Lunge, "lunge"),
 ];

@@ -126,15 +126,18 @@ fn start(
         Some(&file.header.seeds),
     )
     .map_err(ReplayRunError::Data)?;
-    let worlds = crate::instance::settings::with_spawns(
+    let mut worlds = crate::instance::settings::with_spawns(
         crate::instance::settings::world_set(config),
         &chunked,
     );
+    crate::instance::hardcore::mark(config, &mut worlds, crate::instance::hardcore::Save::Keep)
+        .map_err(ReplayRunError::Data)?;
     let items = std::sync::Arc::new(
         crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
     );
     let mut players = crate::instance::player_store::settings(config, chunked.physics, &items)
         .map_err(ReplayRunError::Data)?;
+    players.hardcore.clone_from(&worlds.hardcore);
     players.store = players.store.map(super::detached::players);
     players.maps = players.maps.map(super::detached::maps);
     players.advancements = super::detached::advancements(config, &players.items, &registries);
@@ -145,11 +148,7 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            // The services that answer later stay off; the config's facts do not.
-            services: std::sync::Arc::new(crate::plugin::host::HostServices {
-                offline_mode: config.offline_mode(),
-                ..Default::default()
-            }),
+            services: crate::plugin::host::HostServices::unanswered(config.offline_mode()),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),

@@ -31,6 +31,8 @@ pub struct Joined {
     pub own_mode_at_load_start: Option<GameType>,
     /// The position the player was moved to.
     pub position: (f64, f64, f64),
+    /// Whether the join packet shows a hardcore world.
+    pub hardcore: bool,
 }
 
 /// How a keep-alive run ended.
@@ -61,6 +63,7 @@ impl TestClient {
                         l.player_id,
                         l.spawn.game_type,
                         l.spawn.dimension.to_string(),
+                        l.hardcore,
                     ));
                 }
                 Clientbound::GameEvent(e) if e.event == 13 => {
@@ -89,7 +92,7 @@ impl TestClient {
                     })
                     .await?;
                     self.send_packet(&PlayerLoaded).await?;
-                    let (entity_id, game_type, dimension) = joined
+                    let (entity_id, game_type, dimension, hardcore) = joined
                         .ok_or_else(|| ClientError::Unexpected("position before login".into()))?;
                     return Ok(Joined {
                         entity_id,
@@ -98,6 +101,7 @@ impl TestClient {
                         chunks_load_start,
                         own_mode_at_load_start,
                         position: (pos.x, pos.y, pos.z),
+                        hardcore,
                     });
                 }
                 _ => {}

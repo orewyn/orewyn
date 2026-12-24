@@ -22,6 +22,7 @@
 #[path = "../tests/it/kernel/common/mod.rs"]
 mod common;
 
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -52,6 +53,7 @@ fn worlds(n: usize) -> WorldSet {
         })
         .collect();
     WorldSet {
+        hardcore: BTreeSet::new(),
         default: "t:w0".to_owned(),
         max: n,
         worlds,

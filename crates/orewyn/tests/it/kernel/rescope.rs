@@ -69,6 +69,7 @@ fn worlds() -> WorldSet {
         spawn: (0.5, 64.0, 0.5),
     };
     WorldSet {
+        hardcore: std::collections::BTreeSet::new(),
         default: "t:lobby".to_owned(),
         max: 8,
         worlds: vec![w("t:arena"), w("t:lobby")],

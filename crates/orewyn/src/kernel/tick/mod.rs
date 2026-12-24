@@ -117,7 +117,6 @@ pub(crate) struct State {
     pub tick: u64,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
-    /// What plugins read about the instance.
     pub vitals: Arc<crate::model::Vitals>,
     pub tick_times: crate::kernel::vitals::TickTimes,
     pub catalog: Arc<Catalog>,

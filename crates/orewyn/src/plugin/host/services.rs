@@ -27,6 +27,14 @@ pub struct HostServices {
 }
 
 impl HostServices {
+    /// For a replay: the services that answer later stay off, the config's facts do not.
+    pub(crate) fn unanswered(offline_mode: bool) -> std::sync::Arc<Self> {
+        std::sync::Arc::new(Self {
+            offline_mode,
+            ..Self::default()
+        })
+    }
+
     pub(crate) fn settings_read<'a>(&self, folders: impl Iterator<Item = &'a PluginFolder>) {
         let Some(tell) = self.setting_read else {
             return;
