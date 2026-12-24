@@ -3,7 +3,7 @@
 
 mod mover;
 
-pub use mover::{Build, Keys, Mover, Pose};
+pub use mover::{Build, Drive, Keys, Mover, Pose};
 
 /// An axis-aligned box in world coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -99,6 +99,8 @@ pub trait Physics: Send + Sync {
 
     /// The collision boxes of a block state, from the corner of its block.
     fn boxes(&self, state: u32) -> &[Aabb];
+    /// Moves a living entity that is no player on by one tick, steered by `drive`.
+    fn live(&self, blocks: &dyn BlockReader, body: &mut Mover, drive: Drive);
 
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;

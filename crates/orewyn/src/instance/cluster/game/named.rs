@@ -1,0 +1,109 @@
+//! Who may play on a link: a login needs an identity that is signed for this
+//! instance and new, and a join needs such a login that the kernel accepted.
+
+use std::sync::Arc;
+
+use uuid::Uuid;
+
+use super::super::protocol::{PlayerIdentity, ToProxy};
+use super::send::send_commands;
+use super::serve::{Accepted, Players, Stay, lock};
+use crate::model::{ConnectionInfo, LoginDecision, LoginRequest, Text};
+
+impl Players {
+    /// The identity in `token`, or `None` if it is not to be believed.
+    fn open(&mut self, token: &[u8]) -> Option<PlayerIdentity> {
+        let refused = match self.gate.open(&self.proxy, token) {
+            Ok(identity) => return Some(identity),
+            Err(e) => e,
+        };
+        // Once a link: a proxy can cause this as often as it likes.
+        let proxy = &self.proxy.name;
+        if std::mem::replace(&mut self.warned, true) {
+            tracing::debug!(%proxy, "a player's identity is refused: {refused}");
+        } else {
+            tracing::warn!(%proxy, "a player's identity is refused: {refused}");
+        }
+        None
+    }
+
+    /// The newest connection of a player is the one that joins.
+    pub(super) fn join(&mut self, session: u64, uuid: Uuid, mut connection: ConnectionInfo) {
+        let identity = take(&mut lock(&self.accepted), uuid, Vec::pop);
+        let Some(PlayerIdentity { profile, remote_ip }) = identity else {
+            tracing::debug!(player = %uuid, "a join without an accepted login");
+            self.answer(ToProxy::Closed { session });
+            return;
+        };
+        connection.remote_ip = remote_ip;
+        // The operators of this instance, not what the proxy says.
+        connection.operator = self.access.level(uuid);
+        let owner = self.owners.claim(uuid);
+        let commands = self.edge.joined(profile, connection);
+        let task = self
+            .commands
+            .spawn(send_commands(session, commands, self.sender.clone()));
+        if let Some(old) = self.stays.insert(session, Stay { uuid, owner, task }) {
+            self.leave(&old);
+        }
+    }
+
+    /// The oldest connection of a player is the one that ends before play.
+    pub(super) fn abandon(&mut self, uuid: Uuid) {
+        let oldest = |logins: &mut Vec<_>| (!logins.is_empty()).then(|| logins.remove(0));
+        // A login that was never accepted holds no place to give back.
+        if take(&mut lock(&self.accepted), uuid, oldest).is_some() {
+            self.edge.login_abandoned(uuid);
+        }
+    }
+
+    pub(super) fn login(
+        &mut self,
+        id: u64,
+        token: &[u8],
+        mut connection: ConnectionInfo,
+        cookies: Vec<(String, Vec<u8>)>,
+    ) {
+        let Some(PlayerIdentity { profile, remote_ip }) = self.open(token) else {
+            let reason = Text::plain("Your identity could not be verified. Try again.");
+            let decision = LoginDecision::Refuse(reason);
+            // Nobody is named: only an accepted login's UUID is used.
+            let uuid = Uuid::nil();
+            self.answer(ToProxy::Login { id, uuid, decision });
+            return;
+        };
+        connection.remote_ip = remote_ip;
+        let request = LoginRequest {
+            profile,
+            connection,
+            cookies,
+        };
+        let identity = PlayerIdentity {
+            profile: request.profile.clone(),
+            remote_ip,
+        };
+        let edge = self.edge.clone();
+        let accepted = Arc::clone(&self.accepted);
+        self.request(async move {
+            let uuid = request.profile.uuid;
+            let decision = edge.login(request).await;
+            if decision == LoginDecision::Allow {
+                lock(&accepted).entry(uuid).or_default().push(identity);
+            }
+            ToProxy::Login { id, uuid, decision }
+        });
+    }
+}
+
+fn take(
+    accepted: &mut Accepted,
+    uuid: Uuid,
+    one: impl FnOnce(&mut Vec<PlayerIdentity>) -> Option<PlayerIdentity>,
+) -> Option<PlayerIdentity> {
+    let logins = accepted.get_mut(&uuid)?;
+    let taken = one(logins);
+    if logins.is_empty() {
+        accepted.remove(&uuid);
+    }
+    taken
+}

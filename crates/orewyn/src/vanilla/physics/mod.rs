@@ -1,5 +1,5 @@
 //! `vanilla:physics`: the collision of a box with the blocks, and the
-//! movement of a player through them, as vanilla does both
+//! movement of players and other living entities through them, as vanilla does them
 //! ([ADR 0198](../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md),
 //! [ADR 0540](../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
 
@@ -12,7 +12,7 @@ use self::collide::Who;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::BlockRegistry;
-use orewyn_shared::world::physics::{Aabb, BlockReader, Keys, Mover, Physics};
+use orewyn_shared::world::physics::{Aabb, BlockReader, Drive, Keys, Mover, Physics};
 
 /// Why the collision report could not be read.
 #[derive(Debug, thiserror::Error)]
@@ -173,6 +173,10 @@ impl Physics for VanillaPhysics {
 
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys) {
         self.player_tick(blocks, body, keys);
+    }
+
+    fn live(&self, blocks: &dyn BlockReader, body: &mut Mover, drive: Drive) {
+        self.living_tick(blocks, body, drive);
     }
 
     fn is_water(&self, state: u32) -> bool {

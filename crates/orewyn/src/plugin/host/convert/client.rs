@@ -120,6 +120,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerButton { .. }
         | ClientAction::SwapHands
         | ClientAction::Drop { .. }
+        | ClientAction::Spectate(_)
+        | ClientAction::TeleportToEntity(_)
         | ClientAction::PickBlock { .. }
         // `client_to_wit` names the target of an attack; a release raises no event.
         | ClientAction::Attack { .. }

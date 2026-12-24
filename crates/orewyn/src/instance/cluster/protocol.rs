@@ -6,17 +6,22 @@
 //! with a default is read by the version before. A new kind of message is not:
 //! it is sent only on a link whose version has it, and [`VERSION`] goes up.
 
+mod identity;
+
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::ClientAction;
 use crate::model::ClientChange;
+use crate::model::ConnectionInfo;
+use crate::model::LoginDecision;
 use crate::model::PlayerCommand;
-use crate::model::{ConnectionInfo, PlayerProfile};
-use crate::model::{LoginDecision, LoginRequest};
 use crate::model::{StatusDecision, StatusRequest};
 use crate::net::link::Version;
+
+pub use identity::PlayerIdentity;
+pub(crate) use identity::{Gate, Voucher};
 
 /// The version of the messages of this release.
 pub const VERSION: Version = Version(1);
@@ -35,9 +40,10 @@ pub enum ToGame {
     Joined {
         /// Names the stay.
         session: u64,
-        /// Who.
-        profile: PlayerProfile,
-        /// How they connected. The game instance sets the operator level itself.
+        /// Who, as in the accepted [`Self::Login`] that this join uses up.
+        uuid: Uuid,
+        /// How they connected. The game instance sets the operator level
+        /// itself and takes the address from the login's identity.
         connection: ConnectionInfo,
     },
     /// A player left.
@@ -63,8 +69,12 @@ pub enum ToGame {
     Login {
         /// Names the answer.
         id: u64,
-        /// The login.
-        request: LoginRequest,
+        /// Who wants in: a signed [`PlayerIdentity`].
+        identity: Vec<u8>,
+        /// As in [`Self::Joined`].
+        connection: ConnectionInfo,
+        /// The client's cookies, by name: no proof of anything.
+        cookies: Vec<(String, Vec<u8>)>,
     },
     /// An accepted login ended before play.
     LoginAbandoned {

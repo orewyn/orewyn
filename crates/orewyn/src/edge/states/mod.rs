@@ -29,6 +29,7 @@ mod inbound;
 mod interact;
 mod items;
 mod kick;
+mod links;
 pub(crate) mod login;
 pub(crate) mod menu;
 mod npcs;

@@ -7,11 +7,13 @@ use crate::storage::upgrade::block_entities::util::{list, list_at, number, str_a
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
 
+mod entity;
 mod ids;
 
 pub(crate) const FIXER: Fixer = Fixer {
     block_entity: Some(jukebox),
     item: Some(item),
+    entity: Some(entity),
     ..Fixer::new(3945, "attribute modifier ids and jukebox ticks")
 };
 
@@ -28,6 +30,8 @@ fn jukebox(c: &mut NbtCompound) -> Result<(), FixError> {
     }
     Ok(())
 }
+
+use entity::entity;
 
 fn item(c: &mut NbtCompound) -> Result<(), FixError> {
     child(c, "components", |m| {

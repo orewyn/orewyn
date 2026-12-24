@@ -1,5 +1,6 @@
 //! The link listener of a game instance.
 
+mod named;
 mod owners;
 mod send;
 mod serve;
@@ -14,7 +15,8 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use self::owners::Owners;
-use super::{identity, protocol::VERSION};
+use super::identity;
+use super::protocol::{Gate, VERSION};
 use crate::config::Member;
 use crate::model::EdgeLink;
 use crate::model::access::Access;
@@ -32,6 +34,7 @@ pub(crate) async fn accept_proxies(
     kernel: (EdgeLink, Arc<Access>),
 ) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
     let identity = identity(member, Role::Game)?;
+    let gate = Gate::new(identity.name().clone())?;
     let listener = Listener::bind(
         listen,
         &identity,
@@ -43,7 +46,7 @@ pub(crate) async fn accept_proxies(
     .with_context(|| format!("binding {listen}"))?;
     let addr = listener.local_addr()?;
     tracing::info!(%addr, "listening for proxies");
-    let kernel = (kernel.0, kernel.1, Owners::default());
+    let kernel = (kernel.0, kernel.1, Owners::default(), gate);
     let accept = tokio::spawn(async move {
         loop {
             let incoming = tokio::select! {
@@ -67,7 +70,7 @@ pub(crate) async fn accept_proxies(
 /// Holds one link until the proxy ends it or the instance stops.
 async fn hold(
     incoming: Incoming,
-    kernel: (EdgeLink, Arc<Access>, Owners),
+    kernel: (EdgeLink, Arc<Access>, Owners, Gate),
     shutdown: CancellationToken,
 ) {
     let address = incoming.address();
@@ -80,12 +83,13 @@ async fn hold(
         // Debug: anyone who reaches the port can cause this as often as they like.
         Err(e) => return tracing::debug!(%address, "link refused: {e}"),
     };
-    let proxy = link.peer().name.clone();
+    let peer = link.peer().clone();
+    let proxy = peer.name.clone();
     tracing::info!(%proxy, "proxy linked");
     let (sender, receiver) = link.split();
     let ended = tokio::select! {
         () = shutdown.cancelled() => return,
-        ended = serve::serve(sender, receiver, kernel) => ended,
+        ended = serve::serve(peer, sender, receiver, kernel) => ended,
     };
     match ended {
         Ok(()) => tracing::info!(%proxy, "proxy unlinked"),

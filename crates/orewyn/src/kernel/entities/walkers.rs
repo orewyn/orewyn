@@ -1,0 +1,68 @@
+//! The size of each living entity that walks as vanilla's `travel` moves it, of version
+//! 26.4.1, from the server jar: `getDimensions()` and the step height attribute.
+//!
+//! `ponytail:` adults only, copied by hand, so a version change means reading the jar
+//! again; let `cargo xtask extract-data` write them as a report. Left out, and so held
+//! where they are: those that fly, those that swim or walk on lava their own way, the
+//! chicken and the parrot with their slow fall, slimes with their sizes, the shulker
+//! and the armour stand. Upgrade path: the movement of each, with its mob.
+
+/// Name, width, height, eye height and step height.
+pub(super) const WALKERS: &[(&str, f32, f32, f32, f32)] = &[
+    ("armadillo", 0.7, 0.65, 0.26, 0.6),
+    ("bogged", 0.6, 1.99, 1.74, 0.6),
+    ("camel", 1.7, 2.375, 2.275, 1.5),
+    ("camel_husk", 1.7, 2.375, 2.275, 1.5),
+    ("cat", 0.6, 0.7, 0.35, 0.6),
+    ("cave_spider", 0.7, 0.5, 0.45, 0.6),
+    ("copper_golem", 0.49, 0.98, 0.812_5, 1.0),
+    ("cow", 0.9, 1.4, 1.3, 0.6),
+    ("creaking", 0.9, 2.7, 2.3, 1.062_5),
+    ("creeper", 0.6, 1.7, 1.445, 0.6),
+    ("donkey", 1.396_484, 1.5, 1.425, 1.0),
+    ("enderman", 0.6, 2.9, 2.55, 1.0),
+    ("endermite", 0.4, 0.3, 0.13, 0.6),
+    ("evoker", 0.6, 1.95, 1.657_5, 0.6),
+    ("fox", 0.6, 0.7, 0.4, 0.6),
+    ("goat", 0.9, 1.3, 1.105, 0.6),
+    ("hoglin", 1.396_484, 1.4, 1.19, 0.6),
+    ("horse", 1.396_484, 1.6, 1.52, 1.0),
+    ("husk", 0.6, 1.95, 1.74, 0.6),
+    ("illusioner", 0.6, 1.95, 1.657_5, 0.6),
+    ("iron_golem", 1.4, 2.7, 2.295, 1.0),
+    ("llama", 0.9, 1.87, 1.776_5, 1.0),
+    ("mooshroom", 0.9, 1.4, 1.3, 0.6),
+    ("mule", 1.396_484, 1.6, 1.52, 1.0),
+    ("ocelot", 0.6, 0.7, 0.595, 0.6),
+    ("panda", 1.3, 1.25, 1.062_5, 0.6),
+    ("parched", 0.6, 1.99, 1.74, 0.6),
+    ("pig", 0.9, 0.9, 0.765, 0.6),
+    ("piglin", 0.6, 1.95, 1.79, 0.6),
+    ("piglin_brute", 0.6, 1.95, 1.79, 0.6),
+    ("pillager", 0.6, 1.95, 1.657_5, 0.6),
+    ("polar_bear", 1.4, 1.4, 1.19, 0.6),
+    ("rabbit", 0.49, 0.6, 0.59, 0.6),
+    ("ravager", 1.95, 2.2, 1.87, 1.0),
+    ("sheep", 0.9, 1.3, 1.235, 0.6),
+    ("silverfish", 0.4, 0.3, 0.13, 0.6),
+    ("skeleton", 0.6, 1.99, 1.74, 0.6),
+    ("skeleton_horse", 1.396_484, 1.6, 1.52, 1.0),
+    ("sniffer", 1.9, 1.75, 1.05, 0.6),
+    ("snow_golem", 0.7, 1.9, 1.7, 0.6),
+    ("spider", 1.4, 0.9, 0.65, 0.6),
+    ("stray", 0.6, 1.99, 1.74, 0.6),
+    ("sulfur_cube", 0.49, 0.49, 0.175, 0.6),
+    ("trader_llama", 0.9, 1.87, 1.776_5, 1.0),
+    ("villager", 0.6, 1.95, 1.62, 0.6),
+    ("vindicator", 0.6, 1.95, 1.657_5, 0.6),
+    ("wandering_trader", 0.6, 1.95, 1.62, 0.6),
+    ("warden", 0.9, 2.9, 2.465, 0.6),
+    ("witch", 0.6, 1.95, 1.62, 0.6),
+    ("wither_skeleton", 0.7, 2.4, 2.1, 0.6),
+    ("wolf", 0.6, 0.85, 0.68, 0.6),
+    ("zoglin", 1.396_484, 1.4, 1.19, 0.6),
+    ("zombie", 0.6, 1.95, 1.74, 0.6),
+    ("zombie_horse", 1.396_484, 1.6, 1.52, 1.0),
+    ("zombie_villager", 0.6, 1.95, 1.74, 0.6),
+    ("zombified_piglin", 0.6, 1.95, 1.79, 0.6),
+];
