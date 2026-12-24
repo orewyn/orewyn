@@ -29,6 +29,18 @@ fn payload(channel: &str, data: &[u8]) -> String {
 /// What menus, inventory and container screens show.
 fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
+        Seen::Statistics(s) => ("statistics", format!("{s:?}")),
+        Seen::Abilities {
+            may_fly,
+            flying,
+            instabuild,
+            fly_speed,
+        } => (
+            "abilities",
+            format!(
+                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
+            ),
+        ),
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
@@ -138,10 +150,11 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Screen(_)
         | Seen::ScreenData(..)
         | Seen::HeldSlot(_)
+        | Seen::Statistics(_)
+        | Seen::Abilities { .. }
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
         Seen::LowDiskSpace => ("low-disk-space", String::new()),
-        Seen::Statistics(s) => ("statistics", format!("{s:?}")),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
             name,
@@ -194,17 +207,6 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
-        Seen::Abilities {
-            may_fly,
-            flying,
-            instabuild,
-            fly_speed,
-        } => (
-            "abilities",
-            format!(
-                "may-fly {may_fly}, flying {flying}, instabuild {instabuild}, fly-speed {fly_speed}"
-            ),
-        ),
     }
 }
 
