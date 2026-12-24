@@ -11,7 +11,33 @@ use super::block_arg::{self, Predicate};
 use super::block_data::{BlockData, MAX_FILL_DATA};
 use super::blocks::{Change, Mode};
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
+
+/// What `fill ... replace <filter>` matches: the block, and data that it must hold.
+type Filter = (Predicate, Option<BlockData>);
+
+/// The positions of the box, in vanilla's order: x first, then y, then z.
+fn positions([low, high]: [Pos; 2]) -> impl Iterator<Item = Pos> {
+    (low[2]..=high[2]).flat_map(move |z| {
+        (low[1]..=high[1]).flat_map(move |y| (low[0]..=high[0]).map(move |x| [x, y, z]))
+    })
+}
+
+/// Whether the filter lets the block at `pos` be changed.
+fn passes(
+    chunks: &WorldChunks,
+    registry: &BlockRegistry,
+    filter: Option<&Filter>,
+    pos: Pos,
+) -> bool {
+    filter.is_none_or(|(block, data)| {
+        chunks.state(pos).is_some_and(|s| block.holds(registry, s))
+            && data
+                .as_ref()
+                .is_none_or(|d| d.held_by(chunks.block_entity(pos)))
+    })
+}
 
 impl State {
     fn try_fill(&mut self, by: &Source, i: &Invocation) -> Result<String, String> {
@@ -20,6 +46,7 @@ impl State {
         let to = self.block_pos(by, &world, i.arg("to"))?;
         let registry = self.registry_of(&world)?;
         let mut change = Change::of(self, &registry, i)?;
+        let keep = change.mode == Mode::Keep;
         let filter = self.filter(&registry, i)?;
         let low: Pos = std::array::from_fn(|a| from[a].min(to[a]));
         let high: Pos = std::array::from_fn(|a| from[a].max(to[a]));
@@ -54,35 +81,32 @@ impl State {
                 }
             }
         }
+        // Chosen before anything changes: spilling unpacks loot, which a filter could see.
+        let air = chunks.air();
+        let chosen: Vec<Pos> = positions([low, high])
+            .filter(|&pos| {
+                chunks.state(pos).is_some_and(|current| {
+                    !(keep && current != air) && passes(chunks, &registry, filter.as_ref(), pos)
+                })
+            })
+            .collect();
+        if change.mode == Mode::Destroy {
+            for &pos in &chosen {
+                self.empty_container(&world, pos, false);
+            }
+        }
+        let chunks = self
+            .chunks
+            .get_mut(&world)
+            .ok_or("That position is not loaded")?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
         let mut editor = Editor::new(chunks, changed);
-        let air = editor.chunks.air();
         let (mut count, mut told) = (0u64, Vec::new());
-        // Vanilla's order: x first, then y, then z.
-        for z in low[2]..=high[2] {
-            for y in low[1]..=high[1] {
-                for x in low[0]..=high[0] {
-                    let pos = [x, y, z];
-                    let Some(current) = editor.chunks.state(pos) else {
-                        continue;
-                    };
-                    let kept = change.mode == Mode::Keep && current != air;
-                    let filtered = filter.as_ref().is_some_and(|(f, data)| {
-                        !f.holds(&registry, current)
-                            || data
-                                .as_ref()
-                                .is_some_and(|d| !d.held_by(editor.chunks.block_entity(pos)))
-                    });
-                    if kept || filtered {
-                        continue;
-                    }
-                    let (counts, tell) =
-                        change.apply(&mut editor, pos, change.at(air, pos, [low, high]));
-                    count += u64::from(counts);
-                    if tell {
-                        told.push(pos);
-                    }
-                }
+        for pos in chosen {
+            let (counts, tell) = change.apply(&mut editor, pos, change.at(air, pos, [low, high]));
+            count += u64::from(counts);
+            if tell {
+                told.push(pos);
             }
         }
         for pos in told {
@@ -98,11 +122,7 @@ impl State {
     }
 
     /// The filter of `fill`, if the command has one.
-    fn filter(
-        &self,
-        registry: &BlockRegistry,
-        i: &Invocation,
-    ) -> Result<Option<(Predicate, Option<BlockData>)>, String> {
+    fn filter(&self, registry: &BlockRegistry, i: &Invocation) -> Result<Option<Filter>, String> {
         let Some(text) = i.args.get("filter") else {
             return Ok(None);
         };

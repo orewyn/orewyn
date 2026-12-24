@@ -150,6 +150,9 @@ impl State {
         let pos = self.block_pos(by, &world, i.arg("pos"))?;
         let registry = self.registry_of(&world)?;
         let mut change = Change::of(self, &registry, i)?;
+        if change.mode == Mode::Destroy {
+            self.empty_container(&world, pos, false);
+        }
         let failed = || "Could not set the block".to_owned();
         let chunks = self.chunks.get_mut(&world).ok_or_else(failed)?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
