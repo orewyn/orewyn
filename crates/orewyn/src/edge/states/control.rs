@@ -5,6 +5,7 @@
 
 use crate::model::{Abilities, Acted, ClientAction, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;
+use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::generated::play::clientbound::PlayerPosition;
 use crate::protocol::generated::types::{PositionMoveRotation, Vec3d};
 use crate::protocol::{VarInt, marker};
@@ -111,6 +112,7 @@ impl Control {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
+            PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,

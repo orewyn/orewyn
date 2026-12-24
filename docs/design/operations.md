@@ -33,6 +33,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 - The [Query protocol](../guides/operations.md#query) is off by default, binds to localhost, and answers from the edge, never from a tick ([ADR 0700](../adr/0700-the-query-listener.md)).
 - The vanilla management protocol is served on its own listener, off by default, on localhost, with TLS. One table of methods makes both the dispatch and `rpc.discover`, and each call reaches the kernel as a recorded input ([ADR 0697](../adr/0697-the-management-protocol.md)). Its notifications of the access lists come from the store that all commands use ([ADR i0404](../adr/i0404-players-and-access-lists-over-management.md)).
 - One source feeds `--metrics-out` and the Prometheus endpoint ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)).
+- Failing saves and a nearly full disk warn operators, count in the metrics and make a stop exit with status 1 ([ADR i0429](../adr/i0429-warn-operators-of-failing-saves-and-a-full-disk.md)).
 - One module redacts logs and reports: no secrets and no player addresses ([ADR 0251](../adr/0251-one-redaction-module.md)).
 - RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0252](../adr/0252-rcon-runs-the-command-registry.md)). Its password has at least 8 characters ([ADR 0691](../adr/0691-an-rcon-password-has-at-least-8-characters.md)).
 - A panic writes a crash report ([ADR 0253](../adr/0253-crash-reports.md)).

@@ -40,6 +40,7 @@ mod text;
 pub mod time;
 mod tracking;
 mod world;
+mod world_set;
 
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
@@ -70,6 +71,7 @@ pub use reply::HostReply;
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
-pub use text::{Span, Style, Text};
+pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
-pub use world::{ChunkChange, PlayerCommand, WorldInfo, WorldSet};
+pub use world::{ChunkChange, PlayerCommand, WorldInfo};
+pub use world_set::WorldSet;

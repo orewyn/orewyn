@@ -18,6 +18,7 @@ use crate::tools::testclient::world::Seen;
 pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::Ping(p) => Seen::Ping(p.id),
+        Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
         Clientbound::Disconnect(d) => Seen::Disconnected(
@@ -68,7 +69,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
                 return None;
             };
             let at = |v: i32| f64::from(v) / 8.0;
-            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch)
+            Seen::Sound(id, (at(s.x), at(s.y), at(s.z)), s.volume, s.pitch, s.source)
         }
         Clientbound::BlockEvent(e) => {
             Seen::BlockEvent((e.pos.x(), e.pos.y(), e.pos.z()), e.b0, e.b1, e.block.0)
@@ -138,3 +139,5 @@ fn boss(op: &BossEventOperation) -> Option<Seen> {
         _ => return None,
     })
 }
+/// A respawn being read: the world, the position once seen, and the spawn flag.
+pub(crate) type Pending = (String, Option<(f64, f64, f64)>, bool);
