@@ -1,7 +1,9 @@
 //! Text components as JSON, for disconnect reasons.
 
-use crate::model::{Style, Text};
-use serde_json::{Map, Value, json};
+use crate::edge::states::world::node;
+use crate::model::Text;
+use crate::protocol::Nbt;
+use serde_json::{Value, json};
 
 /// A plain text component.
 pub(crate) fn plain(text: &str) -> Value {
@@ -17,35 +19,24 @@ pub(crate) fn translate(key: &str, with: &[&str]) -> Value {
     }
 }
 
-/// A neutral text component as the JSON that the client reads. One
-/// unstyled span is a plain object; more spans go in `extra`.
+/// A neutral text component as the JSON that the client reads. It has the
+/// keys of the network form, so clicks, hovers and the other parts are alike.
 pub(crate) fn component(text: &Text) -> Value {
-    match text.spans.as_slice() {
-        [one] => Value::Object(span(one)),
-        spans => {
-            let extra: Vec<Value> = spans.iter().map(|s| Value::Object(span(s))).collect();
-            json!({ "text": "", "extra": extra })
-        }
-    }
+    node(text).map_or_else(|_| plain(&text.to_plain()), json_of)
 }
 
-fn span(s: &crate::model::Span) -> Map<String, Value> {
-    let mut map = Map::new();
-    map.insert("text".to_owned(), Value::String(s.text.clone()));
-    if let Some(color) = &s.color {
-        map.insert("color".to_owned(), Value::String(color.clone()));
+/// The network form as JSON. Its only bytes are the style flags.
+fn json_of(nbt: Nbt) -> Value {
+    match nbt {
+        Nbt::String(s) => Value::String(s),
+        Nbt::Byte(b) => Value::Bool(b != 0),
+        Nbt::Int(i) => i.into(),
+        Nbt::List(list) => list.into_items().into_iter().map(json_of).collect(),
+        Nbt::Compound(c) => Value::Object(
+            c.into_entries()
+                .map(|(key, value)| (key, json_of(value)))
+                .collect(),
+        ),
+        _ => Value::Null,
     }
-    let flags = [
-        ("bold", Style::BOLD),
-        ("italic", Style::ITALIC),
-        ("underlined", Style::UNDERLINED),
-        ("strikethrough", Style::STRIKETHROUGH),
-        ("obfuscated", Style::OBFUSCATED),
-    ];
-    for (name, bit) in flags {
-        if s.style.has(bit) {
-            map.insert(name.to_owned(), Value::Bool(true));
-        }
-    }
-    map
 }
