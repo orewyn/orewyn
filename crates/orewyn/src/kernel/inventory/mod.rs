@@ -31,6 +31,7 @@ mod held;
 mod layout;
 mod loot;
 mod outside;
+mod payment;
 mod pick;
 mod place;
 mod screen;
@@ -213,6 +214,9 @@ impl State {
             ClientAction::ContainerClosed(window) => self.client_closed(player, *window),
             ClientAction::ContainerButton { window, button } => {
                 self.container_button(player, *window, *button);
+            }
+            ClientAction::SetBeacon { primary, secondary } => {
+                self.set_beacon(player, *primary, *secondary);
             }
             ClientAction::ContainerSlotState {
                 window,

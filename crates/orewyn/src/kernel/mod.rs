@@ -11,6 +11,7 @@
 mod actions;
 mod advancements;
 mod after_moves;
+pub(crate) mod beacons;
 pub mod blocks;
 mod body;
 mod border;

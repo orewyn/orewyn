@@ -10,6 +10,7 @@ use super::cart::FIRST_WINDOW;
 use super::click::Drag;
 use super::container::Kind;
 use super::layout::Open;
+use super::payment::PAYMENT;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -102,6 +103,12 @@ impl State {
         let inventory = self.inventory(player);
         let open = inventory.open.take();
         inventory.drag = Drag::default();
+        // Vanilla drops what still lies in a beacon; it does not go back into the inventory.
+        let payment = open
+            .as_ref()
+            .filter(|o| o.kind == Kind::Beacon)
+            .and_then(|_| inventory.table.get_mut(PAYMENT))
+            .and_then(Option::take);
         let mut left: Vec<ItemStack> = inventory.cursor.take().into_iter().collect();
         left.extend(inventory.table.iter_mut().skip(1).filter_map(Option::take));
         left.extend(
@@ -124,7 +131,10 @@ impl State {
                 self.raise_screen(player, ClientAction::ContainerClose(closed));
             }
         }
-        let had = !left.is_empty();
+        let had = !left.is_empty() || payment.is_some();
+        if let Some(stack) = payment {
+            self.throw_item(player, stack);
+        }
         for stack in left {
             self.store_or_drop(player, stack);
         }
