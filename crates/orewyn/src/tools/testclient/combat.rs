@@ -42,7 +42,7 @@ pub enum Fought {
     },
     /// An entity died and falls over.
     Fell(i32),
-    /// The client died: the message of its death screen, as `key(name,name)`.
+    /// The client died: the message of its death screen, as `key(name,name)`, or empty.
     Died(String),
     /// A system message that the client translates, as `key(name,name)`.
     Translated(String),
@@ -92,7 +92,9 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
             action: a.action,
         },
         Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
-        Clientbound::PlayerCombatKill(k) => Fought::Died(translated(&k.message)?),
+        Clientbound::PlayerCombatKill(k) => {
+            Fought::Died(translated(&k.message).unwrap_or_default())
+        }
         Clientbound::SystemChat(c) => Fought::Translated(translated(&c.content)?),
         Clientbound::GameEvent(e) if e.event == IMMEDIATE_RESPAWN => {
             Fought::ImmediateRespawn(e.param > 0.0)

@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use crate::common;
 use common::building::{item, joined, start, world};
+use common::inventory::Player;
 use common::worlds::seen;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
+use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 
 struct Fight {
     instance: Instance,
@@ -130,7 +131,7 @@ async fn keep_inventory_immediate_respawn_and_silent_deaths_follow_the_rules() {
     let mut f = fight(&rules).await;
     let got = f.kill().await;
     assert!(got.contains(&Fought::ImmediateRespawn(true)), "{got:?}");
-    assert!(got.contains(&Fought::Died(SLAIN.to_owned())), "{got:?}");
+    assert!(got.contains(&Fought::Died(String::new())), "{got:?}");
     let told = |f: &Fought| matches!(f, Fought::Translated(_));
     assert!(!got.iter().any(told), "{got:?}");
 
@@ -138,6 +139,7 @@ async fn keep_inventory_immediate_respawn_and_silent_deaths_follow_the_rules() {
     let got = seen(&mut f.bob, 1_500).await;
     assert_eq!(respawned(&got), Some((0.5, 63.0, 0.5)), "{got:?}");
     assert_eq!(carried(&got), Some(5), "{got:?}");
+    assert!(got.contains(&Seen::HeldSlot(0)), "{got:?}");
     f.instance.shutdown().await;
 }
 
@@ -167,5 +169,29 @@ async fn a_player_who_leaves_while_dead_comes_back_at_the_spawn_point() {
     f.ann.attack(bob_seen).await.unwrap();
     let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
+    f.instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_death_with_a_full_crafting_grid_drops_no_result() {
+    let mut f = fight(&[]).await;
+    f.instance.command("clear Bob");
+    f.instance.command("give Bob oak_log");
+    let mut bob = Player::new(f.bob);
+    bob.wait(300).await;
+    // The log goes from the hotbar into the grid, which shows four planks.
+    bob.pick(36).await;
+    bob.pick(1).await;
+    bob.wait(300).await;
+    assert_eq!(bob.own.total(item("oak_planks")), 4, "{:?}", bob.own);
+    f.bob = bob.client;
+    f.kill().await;
+    let got = seen(&mut f.ann, 500).await;
+    let dropped = |name| {
+        got.iter().any(
+            |s| matches!(s, Seen::Dropped(Dropped::Item(_, stack)) if stack.item == item(name)),
+        )
+    };
+    assert!(dropped("oak_log") && !dropped("oak_planks"), "{got:?}");
     f.instance.shutdown().await;
 }

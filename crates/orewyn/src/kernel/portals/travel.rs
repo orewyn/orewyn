@@ -69,6 +69,10 @@ fn scaled([x, y, z]: [f64; 3], from: Dimension, to: Dimension) -> Pos {
 impl State {
     /// Starts the way through a portal of `kind` at `block` to the world `to`.
     pub(super) fn depart(&mut self, player: EntityId, kind: Kind, block: Pos, to: &str) {
+        // It may have died while a plugin decided.
+        if self.deaths.is_dead(player) {
+            return;
+        }
         let Some((travel, home)) = self.plan(player, kind, block, to) else {
             return;
         };

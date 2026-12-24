@@ -36,8 +36,8 @@ pub enum CombatCommand {
     },
     /// It died: the death screen, or with `immediate` a respawn without one.
     Died {
-        /// Why.
-        message: DeathMessage,
+        /// Why, unless the world's `show_death_messages` rule is off.
+        message: Option<DeathMessage>,
         /// The world's `immediate_respawn` rule.
         immediate: bool,
     },

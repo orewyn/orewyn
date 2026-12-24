@@ -72,6 +72,9 @@ impl State {
         self.deaths.dead.insert(player, self.tick);
         self.deaths.fell.push(player);
         self.lower_shield(player);
+        // A dig and a portal travel end with the player.
+        self.blocks.forget(player);
+        self.portals.forget(player);
         let rules = self.rules_of(&world);
         self.drop_at_death(player, rules.bool(KEEP_INVENTORY));
         self.count_death(player, killer);
@@ -89,7 +92,8 @@ impl State {
             message.key,
             message.args
         );
-        if rules.bool(SHOW_DEATH_MESSAGES) {
+        let shown = rules.bool(SHOW_DEATH_MESSAGES);
+        if shown {
             let everyone: Vec<EntityId> = self.players.values().copied().collect();
             for other in everyone {
                 let told = CombatCommand::Announce(message.clone());
@@ -97,7 +101,7 @@ impl State {
             }
         }
         let died = CombatCommand::Died {
-            message,
+            message: shown.then_some(message),
             immediate: rules.bool(IMMEDIATE_RESPAWN),
         };
         self.send_command(player, PlayerCommand::Combat(died));
@@ -114,6 +118,8 @@ impl State {
         }
         let level = self.experience(player).level;
         let inventory = self.inventory(player);
+        // The result of the crafting grid is only a preview of what closing gave back.
+        inventory.own[0] = None;
         inventory.experience = Experience::default();
         // ponytail: curse of vanishing is not read. Upgrade path: issue 578.
         let dropped: Vec<_> = inventory.own.iter_mut().filter_map(Option::take).collect();
@@ -177,6 +183,8 @@ impl State {
         self.send_command(player, PlayerCommand::Combat(health));
         let experience = self.experience(player);
         self.send_command(player, PlayerCommand::Experience(experience));
+        let selected = self.inventory(player).selected;
+        self.send_command(player, PlayerCommand::HeldSlot(selected));
         self.show_window(player);
         if moved {
             self.enter_game_mode(player);

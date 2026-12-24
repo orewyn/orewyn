@@ -2,7 +2,7 @@
 //! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md),
 //! [ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
 
-use crate::model::{ClientAction, CombatCommand, DeathMessage, Hurt};
+use crate::model::{ClientAction, CombatCommand, DeathMessage, Hurt, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
     Animate, DamageEvent, GameEvent, HurtAnimation, PlayerCombatKill, SetEntityMotion, SetHealth,
@@ -15,6 +15,7 @@ use super::others::Others;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::world::component;
 
 /// ponytail: food does not drain yet; #198 sends the real values.
 const FULL_FOOD: (i32, f32) = (20, 5.0);
@@ -91,7 +92,10 @@ impl Control {
                 io.send(&GameEvent { event, param }).await?;
                 io.send(&PlayerCombatKill {
                     player_id: id,
-                    message: translated(&message)?,
+                    message: match message {
+                        Some(message) => translated(&message)?,
+                        None => component(&Text::default())?,
+                    },
                 })
                 .await
             }
