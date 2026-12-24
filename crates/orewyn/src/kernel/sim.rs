@@ -2,6 +2,7 @@
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
 mod explode;
+mod lectern;
 mod sky;
 
 use crate::kernel::blocks::toucher::Toucher;

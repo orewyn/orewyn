@@ -2,18 +2,19 @@
 //! these hooks, and the engine acts on it through [`LevelHost`].
 
 mod analog;
+mod comparators;
 mod host;
 mod noise;
 mod shape;
 mod sides;
 
+use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockLevel, Click, LiveBlocks, Pistons, Pos, Side, Signals};
-use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::signal::Wires;
-use crate::vanilla::redstone::{BlockId, Direction, Redstone, offset};
+use crate::vanilla::redstone::{BlockId, Redstone};
 use analog::Analog;
-use host::{LevelHost, block_pos, side_of};
+use host::{LevelHost, block_pos};
 pub use shape::Shape;
 
 /// `vanilla:redstone` in a running world.
@@ -91,24 +92,6 @@ impl RedstoneLive {
         self.engine
             .block_of(level.state(pos).unwrap_or(self.engine.air))
     }
-
-    /// `updateNeighbourForOutputSignal`: tells the comparators that read `pos`.
-    fn tell_comparators(&self, level: &mut dyn BlockLevel, pos: BlockPos, source: BlockId) {
-        for dir in Direction::HORIZONTAL {
-            let mut near = offset(pos, dir);
-            let state = level.state(side_of(near)).unwrap_or(self.engine.air);
-            if self.shape(state).conductor {
-                near = offset(near, dir);
-            }
-            let at = side_of(near);
-            if level
-                .state(at)
-                .is_some_and(|s| self.engine.is_comparator(s))
-            {
-                level.notify(at, source.0);
-            }
-        }
-    }
 }
 
 impl LiveBlocks for RedstoneLive {
@@ -158,6 +141,10 @@ impl LiveBlocks for RedstoneLive {
     fn lightning(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine
             .strike_rod(&mut self.host(level), block_pos(pos));
+    }
+
+    fn page_turned(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.turn_page(&mut self.host(level), block_pos(pos));
     }
 
     fn tick(&self, level: &mut dyn BlockLevel, pos: Pos) {

@@ -31,6 +31,8 @@ pub(crate) enum Kind {
     Shelf,
     /// A jukebox: one disc, which plays; no screen.
     Jukebox,
+    /// A lectern: one book, which its screen reads and no hopper moves.
+    Lectern,
 }
 
 impl Kind {
@@ -59,6 +61,7 @@ impl Kind {
             "decorated_pot" => Self::Pot,
             "chiseled_bookshelf" => Self::Bookshelf,
             "jukebox" => Self::Jukebox,
+            "lectern" => Self::Lectern,
             _ if name.ends_with("_shelf") => Self::Shelf,
             _ if name.ends_with("shulker_box") => Self::Shulker,
             _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
@@ -91,6 +94,7 @@ impl Kind {
             Self::Bookshelf => Some(("minecraft:chiseled_bookshelf", 6)),
             Self::Shelf => Some(("minecraft:shelf", 3)),
             Self::Jukebox => Some(("minecraft:jukebox", 1)),
+            Self::Lectern => Some(("minecraft:lectern", 1)),
             Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
             Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
             Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),

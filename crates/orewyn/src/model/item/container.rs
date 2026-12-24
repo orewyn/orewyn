@@ -1,12 +1,10 @@
 //! How a block entity keeps its items: a seam, so that the kernel reads no NBT.
 
-use crate::model::EffectInstance;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
-use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable};
+use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable, LoadedProjectile, PlacedBlock, PotionContents};
 
 /// The timers of a furnace, in ticks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -62,6 +60,8 @@ pub struct ContainerData {
     pub beacon: Option<BeaconData>,
     /// The ticks that a jukebox has played its disc; `None` while it is silent.
     pub song_ticks: Option<u32>,
+    /// The page at which the book of a lectern lies open, from 0.
+    pub page: i32,
 }
 
 /// The powers of a beacon and the levels of its pyramid.
@@ -73,43 +73,6 @@ pub struct BeaconData {
     pub primary: Option<crate::model::Effect>,
     /// The second power, of a full pyramid.
     pub secondary: Option<crate::model::Effect>,
-}
-
-/// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].
-#[derive(Debug, Clone, Copy)]
-pub struct PlacedBlock<'a> {
-    /// Its type, such as `minecraft:chest`.
-    pub block_entity: &'a str,
-    /// How many item slots it has; 0 for none.
-    pub slots: u8,
-    /// Whether the player may apply the item's `block_entity_data` to this type.
-    pub data: bool,
-}
-
-/// What a crossbow holds.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LoadedProjectile {
-    /// The item, such as `minecraft:arrow`.
-    pub name: String,
-    /// Only a creative player picks it up.
-    pub intangible: bool,
-    /// How many copies of it are loaded with it, as by Multishot; nobody picks them up.
-    pub extra: u8,
-    /// Its own components, such as the stars of a firework rocket.
-    pub components: Arc<[u8]>,
-}
-
-/// The changed potion components of one item.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct PotionContents {
-    /// The potion, such as `minecraft:swiftness`.
-    pub potion: Option<String>,
-    /// Effects beside those of the potion.
-    pub custom_effects: Vec<EffectInstance>,
-    /// The RGB colour in place of that of the effects.
-    pub custom_color: Option<u32>,
-    /// What every duration is multiplied by, when the item changes it.
-    pub duration_scale: Option<f32>,
 }
 
 /// Reads and writes the NBT of a container block entity.
@@ -146,6 +109,9 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync + crate::model::TestFo
         count: i32,
         components: &str,
     ) -> Option<ItemStack>;
+
+    /// How many pages the written book or book and quill of these components has.
+    fn pages(&self, components: &[u8]) -> usize;
 
     /// The slot of a chiseled bookshelf that a book last went into or out of, plus one; 0
     /// before the first.
