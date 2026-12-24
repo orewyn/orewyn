@@ -14,6 +14,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod attack;
+mod enchanted;
 mod hurt;
 mod land;
 mod reach;

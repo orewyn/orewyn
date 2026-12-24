@@ -10,6 +10,8 @@ use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+use super::enchanted::ARMOR;
+
 const WIDTH: f64 = 0.6;
 /// How far the eye may be from the box of the target: the range of 3 and vanilla's margin.
 const REACH: f64 = 6.0;
@@ -84,12 +86,8 @@ impl State {
     /// What the armour of a player adds up to.
     pub(super) fn equipment_of(&self, player: EntityId) -> Equipment {
         let mut worn = Equipment::default();
-        for slot in [
-            EquipmentSlot::Head,
-            EquipmentSlot::Chest,
-            EquipmentSlot::Legs,
-            EquipmentSlot::Feet,
-        ] {
+        for slot in ARMOR {
+            worn.enchantments.extend(self.enchantments_in(player, slot));
             let Some(name) = self.item_in(player, slot) else {
                 continue;
             };

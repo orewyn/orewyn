@@ -36,6 +36,7 @@ impl State {
         self.show_hurt(blow, kind.unwrap_or_default());
         self.react_to(blow, &hit, &outcome);
         if outcome.success {
+            self.after_hit(blow);
             for next in &blow.sweep {
                 self.strike(next.clone());
             }
