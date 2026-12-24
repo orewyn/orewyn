@@ -22,7 +22,7 @@ use start::{longest_call, random_uuid};
 use crate::plugin::host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
 use crate::instance::world_providers::{self, WorldProviders};
-use crate::instance::{admin, vanilla};
+use crate::instance::{admin, facts, vanilla};
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -115,6 +115,8 @@ impl Instance {
         commands.seeds = chunked.seeds;
         let spawns = commands.spawns.clone();
         let services = settings::services(config, &link)?;
+        let players = player_store::settings(config, chunked.physics, &items)?;
+        let facts = facts::facts(&config.data_dir, &players.items);
         let host = Host::start(
             &config.plugins,
             config.plugin_limits,
@@ -133,8 +135,9 @@ impl Instance {
                 templates: chunked.templates,
                 generators: chunked.generators.into_values().collect(),
                 commands,
-                players: player_store::settings(config, chunked.physics, &items)?,
+                players,
                 loot: Some(vanilla::loot(&config.data_dir)),
+                facts: Some(facts),
                 services,
             },
         )?;
@@ -142,18 +145,16 @@ impl Instance {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
         let console = link.clone();
-        let mut edge = settings::edge_settings(
-            config,
-            greeting,
-            worlds,
-            Some(chunked.blocks),
-            access,
-            spawns,
-            vanilla::player_type(&config.data_dir)?,
-        );
-        edge.statistics = Arc::new(vanilla::statistic_ids(&config.data_dir)?);
         let ctx = Arc::new(EdgeContext::new(
-            edge,
+            settings::edge_settings(
+                config,
+                greeting,
+                worlds,
+                Some(chunked.blocks),
+                access,
+                spawns,
+                vanilla::edge_ids(&config.data_dir)?,
+            ),
             auth,
             link,
             random_uuid()?,

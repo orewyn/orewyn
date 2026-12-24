@@ -78,8 +78,23 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")
 }
 
+/// The IDs of the registry report that the edge sends.
+pub(crate) struct EdgeIds {
+    /// `minecraft:player` in the entity type registry.
+    pub player_type: i32,
+    /// Those of the statistics.
+    pub statistics: StatIds,
+}
+
+pub(crate) fn edge_ids(data_dir: &Path) -> anyhow::Result<EdgeIds> {
+    Ok(EdgeIds {
+        player_type: player_type(data_dir)?,
+        statistics: statistic_ids(data_dir)?,
+    })
+}
+
 /// The registry IDs that statistics are sent with.
-pub(crate) fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
+fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
     let report = report(data_dir)?;
     let types = entries(&report, "minecraft:stat_type")?;
     let mut ids = StatIds::default();
@@ -105,7 +120,7 @@ pub(crate) fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
 }
 
 /// The entity type ID of a player.
-pub(crate) fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
+fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
     registry_ids(data_dir, "minecraft:entity_type")?
         .get("minecraft:player")
         .copied()

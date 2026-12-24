@@ -38,6 +38,7 @@ mod sounds;
 mod statistics;
 pub(crate) mod status;
 mod time;
+mod travel;
 mod waypoint;
 mod window;
 pub(crate) mod world;

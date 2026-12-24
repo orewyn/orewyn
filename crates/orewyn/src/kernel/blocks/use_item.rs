@@ -55,14 +55,20 @@ impl State {
             .positions
             .get(&player)
             .ok_or("the player is nowhere")?;
+        let yaw = at.yaw;
+        let eyes = [at.x, at.y + EYES, at.z];
+        let pitch = at.pitch;
+        if self.use_live(player, clicked.block, yaw) {
+            return Ok(true);
+        }
         let used = BlockUse {
             pos: clicked.block,
             face: place::side(clicked.face),
             cursor: clicked.cursor,
             item: item.as_deref(),
-            eyes: [at.x, at.y + EYES, at.z],
-            yaw: at.yaw,
-            pitch: at.pitch,
+            eyes,
+            yaw,
+            pitch,
         };
         let Some((reaction, held)) = self.block_answer(player, &used)? else {
             return Ok(false);
@@ -76,6 +82,28 @@ impl State {
             self.spend(player, hotbar, held);
         }
         Ok(true)
+    }
+
+    /// Uses a block that changes the world itself, such as a lever or a repeater. Returns
+    /// whether it did anything.
+    fn use_live(&mut self, player: EntityId, pos: Pos, yaw: f32) -> bool {
+        let Some(world) = self.members.get(&player) else {
+            return false;
+        };
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return false;
+        };
+        let changed = self.blocks.changed.entry(world.clone()).or_default();
+        let mut editor = Editor::new(chunks, changed);
+        editor.actor = Some(player);
+        let Some(state) = editor.chunks.state(pos) else {
+            return false;
+        };
+        let mut used = false;
+        editor.live(state, |live, level| {
+            used = live.use_block(level, pos, yaw);
+        });
+        used
     }
 
     fn block_answer(
@@ -191,7 +219,7 @@ impl State {
             .ok_or("this world has no blocks")?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
         Reactor {
-            editor: Editor { chunks, changed },
+            editor: Editor::new(chunks, changed),
             world,
             actor: Some(player),
             watched,

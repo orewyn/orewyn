@@ -47,6 +47,8 @@ pub enum PlayerCommand {
         /// Ticks of day time for each tick, 0 when the clock is paused.
         rate: f32,
     },
+    /// Stores a cookie on the client, or sends it to another instance.
+    Travel(crate::model::Travel),
     /// Sends a ping; the client answers with a pong of the same ID.
     Ping(i32),
     /// A custom payload for the client: a channel and at most 32767 bytes.

@@ -111,6 +111,7 @@ fn run(dir: &std::path::Path, n: usize) {
             commands: orewyn::kernel::CommandEnv::default(),
             players: orewyn::kernel::PlayerSettings::default(),
             loot: None,
+            facts: None,
         },
     )
     .expect("host starts");

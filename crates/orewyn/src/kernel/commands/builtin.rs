@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, waypoint,
-    world, worldborder,
+    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, transfer,
+    waypoint, world, worldborder,
 };
 
 /// One built-in command.
@@ -98,6 +98,11 @@ builtins! {
         "structure <structure:structure>",
         "biome <biome:biome>",
         "poi <poi:poi>"
+    ];
+    "transfer" [] 3 transfer::transfer, "Sends players to another instance", [
+        "<hostname:word>",
+        "<hostname:word> <port:int(1..65535)>",
+        "<hostname:word> <port:int(1..65535)> <targets:players>"
     ];
     "seed" [] 2 info::seed, "Shows the seed of the world", [""];
     "time" [] 2 world::time, "Sets or asks the time of day", [

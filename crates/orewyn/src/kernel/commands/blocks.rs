@@ -153,7 +153,7 @@ impl State {
         let failed = || "Could not set the block".to_owned();
         let chunks = self.chunks.get_mut(&world).ok_or_else(failed)?;
         let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
+        let mut editor = Editor::new(chunks, changed);
         let air = editor.chunks.air();
         let current = editor.chunks.state(pos);
         if change.mode == Mode::Keep && current != Some(air) {
