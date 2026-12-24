@@ -205,6 +205,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         clocks: crate::kernel::clock::Clocks::default(),
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),
+        pregeneration: crate::kernel::pregen::Pregeneration::default(),
         health: crate::kernel::save_health::SaveHealth::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
