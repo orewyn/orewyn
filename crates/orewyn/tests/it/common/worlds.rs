@@ -29,6 +29,8 @@ pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
         matches!(outcome, LoginOutcome::Finished(_)),
         "{name} did not log in: {outcome:?}"
     );
+    // `recipe_book` turns this back on through `Player::new`.
+    client.recipe_book = false;
     client.configure(None).await.unwrap();
     let joined = client.join().await.unwrap();
     (client, joined)
