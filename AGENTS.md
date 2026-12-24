@@ -68,6 +68,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/redstone/cases` or `tests/blocks/cases`) |
 | Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn/tests/edge/components/cases.txt`) |
+| Record vanilla melee fights | `cargo xtask combat-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/combat/cases`) |
 | Record vanilla falling blocks | `cargo xtask falling-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/falling/cases`) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
 | Record vanilla Query answers | `cargo xtask query-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/query/cases.json`) |

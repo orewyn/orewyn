@@ -74,6 +74,7 @@ fn world(dust: bool) -> ChunkWorld {
         biomes: Strategy::Biomes { global_bits: 7 },
     };
     ChunkWorld {
+        preset: orewyn_shared::world::Preset::Normal,
         providers: Providers {
             generator: Some(Arc::new(Line { dust })),
             blocks: vec![Arc::new(blocks.with_live(Arc::new(live)))],

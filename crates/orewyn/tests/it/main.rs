@@ -70,6 +70,7 @@ mod loot_chests;
 mod management;
 mod management_access;
 mod management_lists;
+mod melee;
 mod model;
 mod movement;
 mod movement_physics;

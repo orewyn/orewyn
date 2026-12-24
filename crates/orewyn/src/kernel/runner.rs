@@ -152,9 +152,7 @@ fn tap(r: Recording) -> crate::kernel::replay::Tap {
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
-    parts
-        .slots
-        .sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
+    parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
     let inspector = Arc::new(Inspector::new(&parts.events_settings.inspector));
     stats.set_inspector(Arc::clone(&inspector));
     let (catalog, components) = declared::declared(&parts);
@@ -171,6 +169,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         places: crate::kernel::places::Places::default(),
         pending_joins: Vec::new(),
         actions: actions::Actions::default(),
+        melee: crate::kernel::melee::Melee::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
             data: Arc::clone(&parts.players.items),

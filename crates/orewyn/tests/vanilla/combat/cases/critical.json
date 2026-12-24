@@ -1,0 +1,15 @@
+{
+"fights": [
+ {"name": "critical", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0, "falling": true}]},
+ {"name": "no critical while sprinting", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0, "falling": true, "sprinting": true}]},
+ {"name": "no critical without cooldown", "attacker": {"weapon": "diamond_sword"}, "victim": {}, "hits": [{"ticks": 0}, {"ticks": 8, "falling": true}]},
+ {"name": "no critical when blind", "attacker": {"weapon": "diamond_sword", "effects": {"blindness": 0}}, "victim": {}, "hits": [{"ticks": 0, "falling": true}]},
+ {"name": "sharpness is not critical", "attacker": {"weapon": "diamond_sword", "enchantments": {"sharpness": 5}}, "victim": {}, "hits": [{"ticks": 0, "falling": true}]},
+ {"name": "strength", "attacker": {"weapon": "diamond_sword", "effects": {"strength": 1}}, "victim": {}, "hits": [{"ticks": 0, "falling": true}]},
+ {"name": "weakness", "attacker": {"weapon": "diamond_sword", "effects": {"weakness": 0}}, "victim": {}, "hits": [{"ticks": 0}]},
+ {"name": "weakness leaves a bare hand harmless", "attacker": {"effects": {"weakness": 0}}, "victim": {}, "hits": [{"ticks": 0}]},
+ {"name": "smite on a zombie", "attacker": {"weapon": "diamond_sword", "enchantments": {"smite": 3}}, "victim": {"type": "zombie"}, "hits": [{"ticks": 0}]},
+ {"name": "smite on a player", "attacker": {"weapon": "diamond_sword", "enchantments": {"smite": 3}}, "victim": {}, "hits": [{"ticks": 0}]},
+ {"name": "bane of arthropods on a spider", "attacker": {"weapon": "diamond_sword", "enchantments": {"bane_of_arthropods": 3}}, "victim": {"type": "spider"}, "hits": [{"ticks": 0}]}
+]
+}
