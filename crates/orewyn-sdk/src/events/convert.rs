@@ -70,6 +70,7 @@ fn text(spans: Vec<p::Span>) -> Text {
         spans
             .into_iter()
             .map(|s| Span {
+                extra: None,
                 text: s.text,
                 color: s.color,
                 style: s.style,

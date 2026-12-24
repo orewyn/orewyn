@@ -58,14 +58,14 @@ fn blocks(worlds: &Worlds, bytes: &[u8]) -> Result<FakeChange, ContractError> {
 
 /// A side as the SDK writes it: a byte that is 1 for glowing letters, the dye ID, then
 /// four lines, each a four-byte length and a text.
-fn side(bytes: &[u8]) -> Result<SignSide, ContractError> {
+fn side(worlds: &Worlds, bytes: &[u8]) -> Result<SignSide, ContractError> {
     let [glowing, dye, lines @ ..] = bytes else {
         return Err(failed("a sign side is cut short"));
     };
     let color = DYES
         .get(usize::from(*dye))
         .ok_or_else(|| failed(format!("no dye colour {dye}")))?;
-    let lines: [_; 4] = texts(lines, MAX_LINE)?
+    let lines: [_; 4] = texts(worlds, lines, MAX_LINE)?
         .try_into()
         .map_err(|_| failed("a sign side has four lines"))?;
     Ok(SignSide {
@@ -97,7 +97,7 @@ fn sign(
     let (pos, state) = block(worlds, at)?;
     let sign = FakeSign {
         hanging: hanging(worlds, state)?,
-        sides: [side(front)?, side(back)?],
+        sides: [side(worlds, front)?, side(worlds, back)?],
     };
     let fake = Fake {
         state,

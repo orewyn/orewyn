@@ -33,7 +33,7 @@ pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Text {
                 text: s.text,
                 color: s.color,
                 style: Style(s.style),
-                suggests: None,
+                extra: None,
             })
             .collect(),
     }

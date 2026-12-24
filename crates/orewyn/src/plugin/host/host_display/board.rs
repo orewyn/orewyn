@@ -1,7 +1,7 @@
 //! The sidebar, team and score calls of `host:display`
 //! ([ADR i0517](../../../../docs/adr/i0517-scores-and-team-rules.md)).
 
-use crate::kernel::Sender;
+use crate::kernel::{Sender, Worlds};
 use crate::model::board::{BoardCommand, ScoreSlot, TeamRules, Who};
 use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Value};
@@ -35,12 +35,15 @@ const TEAM_COLORS: [&str; 16] = [
 
 /// The command of a sidebar, team or score call; `None` for another function.
 pub(super) fn command(
+    worlds: &Worlds,
     by: &Sender<'_>,
     function: &str,
     args: &[Value],
 ) -> Option<Result<PlayerCommand, ContractError>> {
     let command = match (function, args) {
-        ("sidebar", [Value::Bytes(title), Value::Bytes(lines)]) => sidebar(title, lines, None),
+        ("sidebar", [Value::Bytes(title), Value::Bytes(lines)]) => {
+            sidebar(worlds, title, lines, None)
+        }
         (
             "scored-sidebar",
             [
@@ -48,7 +51,7 @@ pub(super) fn command(
                 Value::Bytes(lines),
                 Value::Bytes(scores),
             ],
-        ) => sidebar(title, lines, Some(scores)),
+        ) => sidebar(worlds, title, lines, Some(scores)),
         ("clear-sidebar", []) => Ok(BoardCommand::ClearSidebar),
         (
             "team",
@@ -60,6 +63,7 @@ pub(super) fn command(
                 Value::Str(members),
             ],
         ) => team(
+            worlds,
             by,
             name,
             [prefix, suffix],
@@ -80,10 +84,10 @@ pub(super) fn command(
                 Value::Bool(see_invisible),
             ],
         ) => rules(name_tags, collision, *see_invisible)
-            .and_then(|r| team(by, name, [prefix, suffix], color, members, r)),
+            .and_then(|r| team(worlds, by, name, [prefix, suffix], color, members, r)),
         ("remove-team", [Value::Str(name)]) => team_name(by, name).map(BoardCommand::RemoveTeam),
         ("below-name", [Value::Bytes(title), Value::Str(list)]) => {
-            text(title).and_then(|title| scores(ScoreSlot::BelowName, title, list))
+            text(worlds, title).and_then(|title| scores(ScoreSlot::BelowName, title, list))
         }
         ("list-scores", [Value::Str(list)]) => scores(ScoreSlot::List, Text::default(), list),
         ("clear-below-name", []) => Ok(BoardCommand::ClearScores(ScoreSlot::BelowName)),
@@ -94,11 +98,12 @@ pub(super) fn command(
 }
 
 fn sidebar(
+    worlds: &Worlds,
     title: &[u8],
     lines: &[u8],
     scores: Option<&[u8]>,
 ) -> Result<BoardCommand, ContractError> {
-    let lines = texts(lines, usize::MAX)?;
+    let lines = texts(worlds, lines, usize::MAX)?;
     if lines.len() > SIDEBAR_LINES {
         return Err(failed(format!(
             "the sidebar shows at most {SIDEBAR_LINES} lines, not {}",
@@ -107,7 +112,7 @@ fn sidebar(
     }
     let scores = match scores {
         None => vec![None; lines.len()],
-        Some(bytes) => texts(bytes, usize::MAX)?
+        Some(bytes) => texts(worlds, bytes, usize::MAX)?
             .into_iter()
             .map(|t| Some(t).filter(|t| !t.to_plain().is_empty()))
             .collect(),
@@ -116,7 +121,7 @@ fn sidebar(
         return Err(failed("the sidebar takes one score text for each line"));
     }
     Ok(BoardCommand::Sidebar {
-        title: text(title)?,
+        title: text(worlds, title)?,
         lines: lines.into_iter().zip(scores).collect(),
     })
 }
@@ -155,6 +160,7 @@ fn rules(
 }
 
 fn team(
+    worlds: &Worlds,
     by: &Sender<'_>,
     team: &str,
     [prefix, suffix]: [&[u8]; 2],
@@ -167,8 +173,8 @@ fn team(
     }
     Ok(BoardCommand::Team {
         name: team_name(by, team)?,
-        prefix: text(prefix)?,
-        suffix: text(suffix)?,
+        prefix: text(worlds, prefix)?,
+        suffix: text(worlds, suffix)?,
         color: color.to_owned(),
         members: members
             .lines()

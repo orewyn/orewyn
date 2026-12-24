@@ -10,6 +10,8 @@ use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
 use orewyn::tools::testclient::Seen;
 
+mod richtext;
+
 #[tokio::test]
 async fn a_plugin_shows_a_styled_message_an_action_bar_and_a_title() {
     for scope in SCOPES {

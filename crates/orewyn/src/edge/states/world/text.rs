@@ -1,7 +1,7 @@
 //! Neutral text as the network carries it.
 
 use crate::edge::states::board::TEAM_COLORS;
-use crate::model::Text;
+use crate::model::{Click, Content, Extra, Hover, Span, Style, Text};
 use crate::protocol::{Nbt, NbtCompound, NbtList, TextComponent};
 
 use super::setup;
@@ -10,52 +10,101 @@ use crate::edge::error::EdgeError;
 /// A neutral text as a network text component: one span is a compound,
 /// more are the `extra` list of an empty compound.
 pub(crate) fn component(text: &Text) -> Result<TextComponent, EdgeError> {
-    fn span(s: &crate::model::Span) -> Nbt {
-        let mut c = NbtCompound::default().with("text", Nbt::String(s.text.clone()));
-        // The client leaves on a colour it does not know.
-        if let Some(color) = s.color.as_deref().filter(|c| known(c)) {
-            c.insert("color", Nbt::String(color.to_owned()));
-        }
-        for (name, bit) in [
-            ("bold", crate::model::Style::BOLD),
-            ("italic", crate::model::Style::ITALIC),
-            ("underlined", crate::model::Style::UNDERLINED),
-            ("strikethrough", crate::model::Style::STRIKETHROUGH),
-            ("obfuscated", crate::model::Style::OBFUSCATED),
-        ] {
-            if s.style.has(bit) {
-                c.insert(name, Nbt::Byte(1));
-            }
-        }
-        if let Some(s) = &s.suggests {
-            let action = |action: &str, key: &str, value: Nbt| {
-                let c = NbtCompound::default().with("action", Nbt::String(action.to_owned()));
-                Nbt::Compound(c.with(key, value))
-            };
-            let command = Nbt::String(s.command.clone());
-            c.insert("click_event", action("suggest_command", "command", command));
-            let hint = NbtCompound::default().with("translate", Nbt::String(s.hint.clone()));
-            c.insert(
-                "hover_event",
-                action("show_text", "value", Nbt::Compound(hint)),
-            );
-        }
-        Nbt::Compound(c)
-    }
-    let nbt = match text.spans.as_slice() {
+    TextComponent::from_nbt(node(text)?).map_err(|e| setup(&e))
+}
+
+fn string(value: impl Into<String>) -> Nbt {
+    Nbt::String(value.into())
+}
+
+fn node(text: &Text) -> Result<Nbt, EdgeError> {
+    Ok(match text.spans.as_slice() {
         // The client refuses an empty `extra` list.
-        [] => Nbt::Compound(NbtCompound::default().with("text", Nbt::String(String::new()))),
-        [one] => span(one),
+        [] => Nbt::Compound(NbtCompound::default().with("text", string(""))),
+        [one] => span(one)?,
         spans => {
-            let list = NbtList::new(spans.iter().map(span).collect()).map_err(|e| setup(&e))?;
-            Nbt::Compound(
-                NbtCompound::default()
-                    .with("text", Nbt::String(String::new()))
-                    .with("extra", Nbt::List(list)),
-            )
+            let spans = spans.iter().map(span).collect::<Result<_, _>>()?;
+            let empty = NbtCompound::default().with("text", string(""));
+            Nbt::Compound(empty.with("extra", list(spans)?))
         }
+    })
+}
+
+fn list(items: Vec<Nbt>) -> Result<Nbt, EdgeError> {
+    NbtList::new(items).map(Nbt::List).map_err(|e| setup(&e))
+}
+
+fn span(s: &Span) -> Result<Nbt, EdgeError> {
+    let extra = s.extra.as_deref();
+    let mut c = match extra.map(|e| &e.content) {
+        Some(Content::Translate(args)) => {
+            let mut c = NbtCompound::default().with("translate", string(&s.text));
+            if !args.is_empty() {
+                let args = args.iter().map(node).collect::<Result<_, _>>()?;
+                c.insert("with", list(args)?);
+            }
+            c
+        }
+        Some(Content::Keybind) => NbtCompound::default().with("keybind", string(&s.text)),
+        Some(Content::Literal) | None => NbtCompound::default().with("text", string(&s.text)),
     };
-    TextComponent::from_nbt(nbt).map_err(|e| setup(&e))
+    // The client leaves on a colour it does not know.
+    if let Some(color) = s.color.as_deref().filter(|c| known(c)) {
+        c.insert("color", string(color));
+    }
+    for (name, bit) in [
+        ("bold", Style::BOLD),
+        ("italic", Style::ITALIC),
+        ("underlined", Style::UNDERLINED),
+        ("strikethrough", Style::STRIKETHROUGH),
+        ("obfuscated", Style::OBFUSCATED),
+    ] {
+        if s.style.has(bit) {
+            c.insert(name, Nbt::Byte(1));
+        }
+    }
+    if let Some(extra) = extra {
+        parts(&mut c, extra)?;
+    }
+    Ok(Nbt::Compound(c))
+}
+
+fn action(action: &str, fields: NbtCompound) -> Nbt {
+    Nbt::Compound(fields.with("action", string(action)))
+}
+
+/// The click, the hover, the insertion, the font and the shadow colour.
+fn parts(c: &mut NbtCompound, extra: &Extra) -> Result<(), EdgeError> {
+    let one = |key: &str, value: Nbt| NbtCompound::default().with(key, value);
+    if let Some(click) = &extra.click {
+        let (name, key, value) = match click {
+            Click::Run(v) => ("run_command", "command", v),
+            Click::Suggest(v) => ("suggest_command", "command", v),
+            Click::Url(v) => ("open_url", "url", v),
+            Click::Copy(v) => ("copy_to_clipboard", "value", v),
+        };
+        c.insert("click_event", action(name, one(key, string(value))));
+    }
+    if let Some(hover) = &extra.hover {
+        let event = match hover {
+            Hover::Text(text) => action("show_text", one("value", node(text)?)),
+            Hover::Item { id, count } => {
+                let item = one("id", string(id)).with("count", Nbt::Int(i32::from(*count)));
+                action("show_item", item)
+            }
+        };
+        c.insert("hover_event", event);
+    }
+    if let Some(insertion) = &extra.insertion {
+        c.insert("insertion", string(insertion));
+    }
+    if let Some(font) = &extra.font {
+        c.insert("font", string(font));
+    }
+    if let Some(shadow) = extra.shadow {
+        c.insert("shadow_color", Nbt::Int(shadow.cast_signed()));
+    }
+    Ok(())
 }
 
 /// A message of the management protocol: its translation key, else its text.
@@ -82,7 +131,6 @@ fn known(color: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Span;
 
     #[test]
     fn what_a_client_cannot_read_is_not_sent() {
