@@ -94,6 +94,7 @@ mod plugins_contracts;
 mod plugins_database;
 mod plugins_dialogs;
 mod plugins_display;
+mod plugins_displays;
 mod plugins_entities;
 mod plugins_events;
 mod plugins_facts;

@@ -53,6 +53,15 @@ pub(crate) struct Entity {
 }
 
 impl Entity {
+    /// Sets values of its synchronised data, which the next tracking sends.
+    pub(crate) fn describe(&mut self, metadata: Vec<Metadata>) {
+        for (index, value) in metadata {
+            self.metadata.retain(|(i, _)| *i != index);
+            self.metadata.push((index, value));
+            self.changed.push(index);
+        }
+    }
+
     /// An entity at rest, with the defaults of its type.
     pub(crate) fn new(world: String, uuid: Uuid, kind: EntityKind, position: [f64; 3]) -> Self {
         Self {

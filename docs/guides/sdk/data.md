@@ -208,4 +208,35 @@ fn marker(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 In a query, `q.players()` also gives a handle for each entity row, which no player call accepts. To tell which entity a row is, keep its number in a component.
 
+### Displays and interaction entities
+
+Spawn a `block_display`, `item_display`, `text_display` or `interaction`, then say what it shows with `ctx.describe_entity`. Both apply in the same tick, so clients never see it without. A later call changes only what it sets.
+
+```rust
+use orewyn::entities::{Billboard, EntityData};
+use orewyn::prelude::*;
+
+fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.spawn_entity(world, 1, "text_display", [0.5, 66.0, 0.5], [0.0, 0.0])?;
+    let sign = EntityData::new()
+        .text(&text!("Shop").color("gold"))
+        .billboard(Billboard::Center);
+    ctx.describe_entity(world, 1, &sign)?;
+    ctx.spawn_entity(world, 2, "interaction", [0.5, 64.0, 0.5], [0.0, 0.0])?;
+    ctx.describe_entity(world, 2, &EntityData::new().size(1.0, 2.0))
+}
+# let _ = shop;
+```
+
+| Type | Values of its own |
+|---|---|
+| `block_display` | `block` |
+| `item_display` | `item`, `item_context` |
+| `text_display` | `text`, `line_width`, `background`, `text_opacity`, `text_shadow`, `see_through`, `default_background`, `align` |
+| Every display | `translation`, `scale`, `left_rotation`, `right_rotation`, `billboard`, `brightness`, `view_range`, `shadow`, `size`, `glow_color`, `interpolate`, `teleport_duration` |
+| `interaction` | `size` (what a player can click), `response` |
+| Every entity | `glowing` |
+
+A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
+
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.

@@ -196,11 +196,7 @@ impl State {
             }
             EntityOp::Describe { uuid, metadata } => {
                 if let Some((_, e)) = self.entities.named(uuid) {
-                    for (index, value) in metadata {
-                        e.metadata.retain(|(i, _)| *i != index);
-                        e.metadata.push((index, value));
-                        e.changed.push(index);
-                    }
+                    e.describe(metadata);
                 }
             }
             EntityOp::Ride { rider, vehicle } => self.entities.ride(rider, vehicle),
