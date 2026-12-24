@@ -37,6 +37,12 @@ impl Host for LevelHost<'_> {
         self.level.state(side_of(pos)).is_some()
     }
 
+    fn daylight(&self, pos: BlockPos) -> (i32, f32) {
+        let sky = self.level.light(side_of(pos)).map_or(0, |(sky, _)| sky);
+        let darken = i32::from(self.level.sky_darken());
+        (i32::from(sky) - darken, self.level.sun_angle())
+    }
+
     fn dried(&self, state: u32) -> u32 {
         self.level.dried(state)
     }

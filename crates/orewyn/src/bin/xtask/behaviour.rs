@@ -35,6 +35,7 @@ pub fn run(args: &[String]) -> Result<()> {
             "crates/orewyn/tests/vanilla/transfer",
             "crates/orewyn/tests/vanilla/arrows",
             "crates/orewyn/tests/vanilla/dripleaf",
+            "crates/orewyn/tests/vanilla/daylight",
         ],
     )
 }

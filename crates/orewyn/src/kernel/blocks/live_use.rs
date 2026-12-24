@@ -11,6 +11,7 @@ impl State {
     /// Uses a block that changes the world itself, such as a lever or a repeater. Returns
     /// whether it did anything.
     pub(super) fn use_live(&mut self, player: EntityId, pos: Pos, click: Click) -> bool {
+        let adventures = self.game_mode(player) == GameMode::Adventure;
         let Some(world) = self.members.get(&player) else {
             return false;
         };
@@ -23,6 +24,12 @@ impl State {
         let Some(state) = editor.chunks.state(pos) else {
             return false;
         };
+        // Vanilla lets only a player who may build invert a detector.
+        let registry = editor.chunks.registry();
+        let name = registry.and_then(|r| r.block_name(state));
+        if adventures && name == Some(super::takes_up::DETECTOR) {
+            return false;
+        }
         let mut used = false;
         editor.live(state, |live, level| {
             used = live.use_block(level, pos, click);

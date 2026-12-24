@@ -43,6 +43,7 @@ impl State {
         self.tick_blocks();
         self.tick_dispensers();
         self.tick_block_entities();
+        self.tick_detectors();
         self.tick_spawning();
         self.tick_living();
         self.tick_drops();

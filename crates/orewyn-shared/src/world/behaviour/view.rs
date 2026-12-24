@@ -18,6 +18,12 @@ pub trait BlockView {
         0
     }
 
+    /// The angle of the sun in degrees, 0 at noon; 0 where the dimension has no day. A view
+    /// that wraps another passes it on.
+    fn sun_angle(&self) -> f32 {
+        0.0
+    }
+
     /// Whether it rains or snows in the world.
     fn raining(&self) -> bool {
         false
