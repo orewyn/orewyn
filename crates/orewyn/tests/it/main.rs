@@ -173,6 +173,7 @@ mod selectors;
 mod shutdown;
 mod sounds;
 mod sounds_items;
+mod spawning;
 mod spectator;
 mod statistics;
 mod status;

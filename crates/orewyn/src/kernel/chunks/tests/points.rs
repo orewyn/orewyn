@@ -25,6 +25,7 @@ fn composter(mem: &Arc<Memory>) -> WorldChunks {
     chunk.set_block(AT[0], AT[1], AT[2], 1);
     mem.chunks.lock().unwrap().entry(chunk.pos).or_insert(chunk);
     let providers = Providers {
+        spawning: None,
         generator: None,
         blocks: Vec::new(),
         storage: Some(Arc::<Memory>::clone(mem)),
