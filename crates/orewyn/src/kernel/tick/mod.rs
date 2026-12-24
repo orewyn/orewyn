@@ -87,6 +87,8 @@ pub(crate) struct State {
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
     pub tracking: crate::kernel::tracking::Tracking,
+    /// The spectators that view through an entity.
+    pub cameras: crate::kernel::spectate::Cameras,
     /// The other entities.
     pub entities: crate::kernel::entities::Entities,
     /// The NPCs that plugins spawned.
@@ -187,6 +189,7 @@ impl State {
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
         }
+        self.follow_cameras();
         self.stream_chunks(&changed);
         self.tick_portals();
         self.tick_blocks();

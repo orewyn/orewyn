@@ -7,6 +7,7 @@
 //! each region on the pool, when tracking shows up in tick times.
 
 mod body;
+mod camera;
 mod deliver;
 mod scene;
 mod source;
@@ -52,6 +53,13 @@ pub(crate) struct Tracking {
     waypoints: waypoints::Waypoints,
 }
 
+impl Tracking {
+    /// The entity ID that an NPC is shown with.
+    pub(crate) fn npc_id(&self, uuid: Uuid) -> Option<EntityId> {
+        self.npcs.get(&uuid).map(|(id, _)| *id)
+    }
+}
+
 impl State {
     /// Tells a player's own client its stance. The client starts and keeps a
     /// glide by itself, so only this ends one.
@@ -76,6 +84,7 @@ impl State {
         // into view hears of its cracks a tick later.
         self.show_cracks(&players, &mut outbox);
         self.deliver(scenes, &mut outbox);
+        self.show_cameras(&mut outbox);
         self.show_waypoints(&players, &mut outbox);
         self.tracking.bodies.swings.clear();
         for (entity, commands) in outbox.into_commands() {

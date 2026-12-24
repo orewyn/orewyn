@@ -64,6 +64,9 @@ impl State {
         if self.actions.held.contains_key(&player) {
             return Err("the player is being set back".to_owned());
         }
+        if self.cameras.contains_key(&player) {
+            return Err("the player views through an entity".to_owned());
+        }
         self.checked_move(player, &m).map_err(str::to_owned)
     }
 
@@ -93,7 +96,7 @@ impl State {
             self.refuse_block_action(player, e.seq, &e.action);
             return;
         }
-        if self.actions.held.contains_key(&player) {
+        if self.actions.held.contains_key(&player) || self.cameras.contains_key(&player) {
             return;
         }
         self.set_back(player);

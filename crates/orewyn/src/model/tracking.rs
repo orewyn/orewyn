@@ -151,4 +151,11 @@ pub enum Tracked {
     },
     /// The entity left view.
     Despawn(u64),
+    /// The client views through an entity that it shows, or `None` for its own player.
+    Camera {
+        /// The client's own player.
+        player: Uuid,
+        /// The entity.
+        target: Option<u64>,
+    },
 }

@@ -179,6 +179,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         player_settings: parts.players,
         statistics: BTreeMap::new(),
         bodies: BTreeMap::new(),
+        cameras: BTreeMap::new(),
         moves: BTreeMap::new(),
         tracking: crate::kernel::tracking::Tracking::default(),
         entities: crate::kernel::entities::Entities::default(),

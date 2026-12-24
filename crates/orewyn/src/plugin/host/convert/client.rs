@@ -120,6 +120,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerButton { .. }
         | ClientAction::SwapHands
         | ClientAction::Drop { .. }
+        | ClientAction::Spectate(_)
+        | ClientAction::TeleportToEntity(_)
         | ClientAction::PickBlock { .. } => pe::ClientAction::Pong(0),
     }
 }

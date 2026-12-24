@@ -88,8 +88,7 @@ impl State {
                 self.suggest(player, *id, line);
                 continue;
             }
-            if matches!(a.action, ClientAction::Move(_)) && self.actions.held.contains_key(&player)
-            {
+            if matches!(a.action, ClientAction::Move(_)) && self.ignores_moves(player) {
                 continue;
             }
             if self.item_action(player, &a.action) {
@@ -99,6 +98,18 @@ impl State {
                 // The reach check needs the position of the moves before the action.
                 self.catch_up(&mut last, player);
                 self.pick_block(player, pos, data);
+                continue;
+            }
+            if let ClientAction::Spectate(target) = a.action {
+                // The reach check needs the position of the moves before the click.
+                self.catch_up(&mut last, player);
+                self.pick_camera(player, target);
+                continue;
+            }
+            if let ClientAction::TeleportToEntity(target) = a.action {
+                // The moves before the teleport do not undo it.
+                last.remove(&player);
+                self.teleport_to_entity(player, target);
                 continue;
             }
             if matches!(a.action, ClientAction::RequestStatistics) {
@@ -170,6 +181,11 @@ impl State {
             .pending
             .push((player, self.actions.seq, action));
         true
+    }
+
+    /// A player that is being set back, or views through an entity, does not move itself.
+    fn ignores_moves(&self, player: EntityId) -> bool {
+        self.actions.held.contains_key(&player) || self.cameras.contains_key(&player)
     }
 
     /// Applies the merged move of a player before what depends on its position.

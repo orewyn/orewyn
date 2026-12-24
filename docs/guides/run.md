@@ -65,8 +65,20 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Dropped items: the drop key and throwing from a screen, containers spill what they held, items merge, are picked up and despawn after 5 minutes (not yet saved over a stop). Furnaces pay their experience as orbs. A block broken in survival drops its vanilla loot (ores give no experience yet; a block that water washes away or a decayed leaf drops nothing).
 - The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava, portals, buckets, bone meal and plants that break by themselves ([worlds](../design/worlds.md#sounds-and-block-effects)).
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
+- [Spectating](#spectating): a spectator views through an entity or a player, and goes to players with the spectator menu.
 - A world border for each dimension, which players see and cannot cross or build beyond (`worldborder`, [commands](commands.md#world-border)). It does no harm yet.
 - Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.
+
+## Spectating
+
+A player in spectator mode:
+
+- Clicks an entity within 6 blocks to view through it. Items, experience orbs, displays and markers cannot be clicked.
+- Follows it wherever it goes in its world. Others, spectators included, do not see them meanwhile.
+- Gets their own view back with the sneak key, or when the target is gone or leaves the world, when they are teleported, or when they stop being a spectator. They stay where the target was.
+- Picks a player in the spectator menu (number keys) to go there, in any world, and stays a spectator even where the world's `game-mode` is another one.
+
+Operators use [`/spectate`](commands.md#built-in-commands) to do this for any spectator, at any distance.
 
 ## What does not work
 

@@ -212,6 +212,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
+        // Without the entity ID, which differs between scopes.
+        Seen::Camera(_) => ("camera", String::new()),
         s @ Seen::Abilities { .. } => abilities(&s),
     }
 }
