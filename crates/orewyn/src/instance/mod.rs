@@ -35,6 +35,7 @@ mod spawning;
 mod templates;
 mod upgrade;
 mod vanilla;
+mod watchdog;
 mod world_preset;
 mod world_providers;
 

@@ -5,7 +5,7 @@
 | Failure | Detection | Effect | Recovery |
 |---|---|---|---|
 | Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
-| Native foundation panic | Panic | The game instance | Restart the instance. Players reconnect, or the proxy moves them. |
+| Native foundation panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash | Proxy health check, lost link | Players on that instance | The proxy moves players to another instance or a holding world, if one exists. |
 | Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. |
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
@@ -37,6 +37,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 - One module redacts logs and reports: no secrets and no player addresses ([ADR 0251](../adr/0251-one-redaction-module.md)).
 - RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR 0252](../adr/0252-rcon-runs-the-command-registry.md)). Its password has at least 8 characters ([ADR 0691](../adr/0691-an-rcon-password-has-at-least-8-characters.md)).
 - A panic writes a crash report ([ADR 0253](../adr/0253-crash-reports.md)).
+- A watchdog ends a process whose tick has hung past `max-tick-time-ms`, or whose kernel thread panicked, after the thread has saved what it can ([ADR i0427](../adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
 ## Versioning
 

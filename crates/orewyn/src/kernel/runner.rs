@@ -1,6 +1,7 @@
 //! The kernel thread: a 20 TPS loop.
 
 mod declared;
+mod run;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -17,7 +18,7 @@ use crate::kernel::events::inspector::Inspector;
 use crate::kernel::{actions, blocks, chunks, portals};
 
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::replay::{Recorder, clock};
+use crate::kernel::replay::Recorder;
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
@@ -88,7 +89,7 @@ impl Kernel {
         let stats = Arc::new(KernelStats::default());
         let (worlds, mut st) = (Arc::clone(&parts.worlds), build_state(parts, &stats));
         let flag = Arc::clone(&stop);
-        let thread = pool::spawn_thread("orewyn-kernel", move || run(&mut st, &flag))?;
+        let thread = pool::spawn_thread("orewyn-kernel", move || run::run(&mut st, &flag))?;
         Ok(Self {
             stop,
             stats,
@@ -110,36 +111,6 @@ impl Kernel {
             let _ = t.join();
         }
     }
-}
-
-fn run(state: &mut State, stop: &AtomicBool) {
-    let interval = state.cfg.tick;
-    let mut next = clock::now() + interval;
-    while !stop.load(Ordering::Relaxed) {
-        if state.held() {
-            std::thread::sleep(std::time::Duration::from_millis(1));
-            next = clock::now() + interval;
-            continue;
-        }
-        let started = clock::now();
-        state.run_tick();
-        let took = started.elapsed();
-        state.stats.add_busy(took);
-        if took > interval {
-            tracing::warn!(?took, "a tick took longer than {interval:?}");
-        }
-        let now = clock::now();
-        if next > now {
-            std::thread::sleep(next - now);
-            next += interval;
-        } else {
-            next = now + interval;
-        }
-    }
-    state.stow_all();
-    state.count_leaves();
-    let failed = state.save_all();
-    state.report_unsaved(failed);
 }
 
 fn tap(r: Recording) -> crate::kernel::replay::Tap {
