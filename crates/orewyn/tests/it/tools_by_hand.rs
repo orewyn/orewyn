@@ -1,4 +1,4 @@
-//! Honeycomb and an axe on copper in the hand: what a client sees and hears.
+//! Honeycomb, an axe, a hoe and a shovel in the hand: what a client sees and hears.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -11,7 +11,7 @@ use common::inventory::{Player, some};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
 /// The block beside the player, on the floor.
 const AT: [i32; 3] = [2, 63, 0];
@@ -34,8 +34,19 @@ async fn set(instance: &Instance, ann: &mut TestClient, block: &str) {
 /// Uses `name` on the block and returns what the client sees and hears of it.
 async fn use_on(ann: &mut TestClient, name: &str) -> Vec<Seen> {
     ann.set_creative_slot(HOTBAR, item(name)).await.unwrap();
-    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    seen(ann, 700).await
+    use_and_wait(ann, BlockFace::Up).await
+}
+
+/// Clicks the block and reads until the instance has answered the click, so that a loaded
+/// machine cannot make a test look at the block before it changed.
+async fn use_and_wait(ann: &mut TestClient, face: BlockFace) -> Vec<Seen> {
+    ann.use_item_on(AT, face, 1).await.unwrap();
+    let mut got = seen(ann, 700).await;
+    while !got.iter().any(|s| matches!(s, Seen::BlockAck(1))) {
+        got.extend(seen(ann, 100).await);
+    }
+    got.extend(seen(ann, 200).await);
+    got
 }
 
 /// Asserts the block that is left, and that the client, which has shown the particles of its
@@ -155,5 +166,85 @@ async fn a_waxed_chest_keeps_what_is_in_it() {
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(AT).await;
     assert_eq!(ann.screen().at(0), some("diamond", 3));
+    instance.shutdown().await;
+}
+
+/// Uses `tool` on `before` and asserts the block that is left, and that another player hears it.
+async fn turns(tool: &str, before: &str, after: &str) {
+    let (instance, mut ann) = creative().await;
+    let mut bob = joined(&instance, "Bob").await;
+    set(&instance, &mut ann, before).await;
+    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    use_on(&mut ann, tool).await;
+    assert_blocks(&ann, &[(AT, state_of(after))]);
+    let got = seen(&mut bob, 700).await;
+    let heard = got.iter().any(|s| matches!(s, Seen::Sound(..)));
+    assert_eq!(heard, before != after, "{tool} on {before}: {got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_axe_strips_wood_and_keeps_its_axis() {
+    turns("iron_axe", "oak_log[axis=x]", "stripped_oak_log[axis=x]").await;
+    turns("stone_axe", "crimson_hyphae", "stripped_crimson_hyphae").await;
+}
+
+#[tokio::test]
+async fn others_hear_an_axe_scrape_and_take_off_wax() {
+    turns("iron_axe", "exposed_copper", "copper_block").await;
+    turns("iron_axe", "waxed_copper_block", "copper_block").await;
+}
+
+#[tokio::test]
+async fn a_hoe_tills_dirt_and_a_shovel_makes_a_path() {
+    turns("iron_hoe", "grass_block", "farmland").await;
+    turns("iron_hoe", "coarse_dirt", "dirt").await;
+    turns("iron_shovel", "podzol", "dirt_path").await;
+}
+
+#[tokio::test]
+async fn a_hoe_and_a_shovel_need_air_above_and_not_a_click_from_below() {
+    let (instance, mut ann) = creative().await;
+    for (tool, face) in [
+        ("iron_hoe", BlockFace::Down),
+        ("iron_shovel", BlockFace::Down),
+    ] {
+        set(&instance, &mut ann, "dirt").await;
+        ann.set_creative_slot(HOTBAR, item(tool)).await.unwrap();
+        use_and_wait(&mut ann, face).await;
+        assert_blocks(&ann, &[(AT, state_of("dirt"))]);
+    }
+    instance.command("setblock 2 64 0 stone");
+    for tool in ["iron_hoe", "iron_shovel"] {
+        use_on(&mut ann, tool).await;
+        assert_blocks(&ann, &[(AT, state_of("dirt"))]);
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_hoe_takes_the_roots_out_of_rooted_dirt() {
+    let (instance, mut ann) = creative().await;
+    set(&instance, &mut ann, "rooted_dirt").await;
+    let got = use_on(&mut ann, "iron_hoe").await;
+    assert_blocks(&ann, &[(AT, state_of("dirt"))]);
+    let roots = item("hanging_roots");
+    let dropped = |s: &Seen| matches!(s, Seen::Dropped(Dropped::Item(_, i)) if i.item == roots);
+    assert!(got.iter().any(dropped), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_tool_wears_in_survival() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("give Ann iron_hoe");
+    set(&instance, &mut ann.client, "dirt").await;
+    ann.client.select_slot(0).await.unwrap();
+    ann.use_on(AT).await;
+    assert_blocks(&ann.client, &[(AT, state_of("farmland"))]);
+    ann.wait(500).await;
+    let hoe = ann.own.slots.iter().find(|s| s.1.item == item("iron_hoe"));
+    assert_eq!(hoe.map(|s| s.1.damage), Some(1), "{:?}", ann.own);
     instance.shutdown().await;
 }
