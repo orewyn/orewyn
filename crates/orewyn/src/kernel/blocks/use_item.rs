@@ -90,6 +90,8 @@ impl State {
         };
         self.react_now(player, reaction)?;
         self.count_cauldron(player, clicked.block, item.as_deref(), &held);
+        let kept = matches!(held, Held::Keep);
+        self.used_deed(player, clicked.block, hotbar, kept);
         // Vanilla counts the use of an item that the block took or wore.
         if let Some(item) = item.as_deref().filter(|_| !matches!(held, Held::Keep)) {
             self.count(player, StatType::Used, item, 1);
@@ -231,12 +233,12 @@ impl State {
         match held {
             Held::Keep => return,
             Held::UseOne => self.inventory(player).use_one(hotbar),
-            Held::Becomes(item) => self.replace_one(player, hotbar, &item),
-            Held::Edited(edit) => self.edit_one(player, hotbar, &edit),
-            Held::Damage(cost) => {
-                let broke = self.inventory(player).wear(hotbar, cost);
-                self.count_broken(player, broke);
+            Held::Becomes(item) => {
+                self.replace_one(player, hotbar, &item);
+                self.bucket_deed(player, item);
             }
+            Held::Edited(edit) => self.edit_one(player, hotbar, &edit),
+            Held::Damage(cost) => self.wear_held(player, hotbar, cost),
         }
         self.show_window(player);
     }

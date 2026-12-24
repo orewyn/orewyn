@@ -1,0 +1,12 @@
+# A plugin has no clock, no threads, no sockets and no iteration order that
+# can change between runs. The SDK offers no API for them; clippy refuses them too.
+disallowed-types = [
+    { path = "std::time::SystemTime", reason = "a plugin has no clock: use ctx.tick()" },
+    { path = "std::time::Instant", reason = "a plugin has no clock: use ctx.tick()" },
+    { path = "std::collections::HashMap", reason = "iteration order changes between runs: use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "iteration order changes between runs: use BTreeSet" },
+]
+disallowed-methods = [
+    { path = "std::thread::spawn", reason = "a plugin cannot start threads" },
+]
+disallowed-macros = []

@@ -78,6 +78,13 @@ fn secret_name(key: &str) -> bool {
 /// unspecified addresses stay: they name this machine, not a player.
 #[must_use]
 pub fn text(input: &str) -> String {
+    let out = secrets(input);
+    let out = scrub(&out, |c| c.is_ascii_digit() || c == '.', v4);
+    scrub(&out, |c| c.is_ascii_hexdigit() || c == ':' || c == '.', v6)
+}
+
+/// `input` without protected secrets.
+fn secrets(input: &str) -> String {
     let mut out = input.to_owned();
     {
         let all = SECRETS.lock().unwrap_or_else(PoisonError::into_inner);
@@ -85,8 +92,7 @@ pub fn text(input: &str) -> String {
             out = out.replace(secret.as_str(), SECRET);
         }
     }
-    let out = scrub(&out, |c| c.is_ascii_digit() || c == '.', v4);
-    scrub(&out, |c| c.is_ascii_hexdigit() || c == ':' || c == '.', v6)
+    out
 }
 
 /// An address of a ban that a client sent, in place of which a replay reads
@@ -157,19 +163,31 @@ fn anonymise(connection: &mut ConnectionInfo) {
     connection.host = text(&connection.host);
 }
 
-/// A log output that passes everything through [`text`].
+/// A log output that passes everything through [`text`], or, when player
+/// addresses are shown, only removes the secrets.
 #[derive(Debug, Clone)]
-pub struct Redacted<M>(pub M);
+pub struct Redacted<M> {
+    /// Where the clean lines go.
+    pub to: M,
+    /// Whether player addresses stay (`log.player-addresses`).
+    pub addresses: bool,
+}
 
 /// The writer of one log line.
 #[derive(Debug)]
-pub struct RedactedWriter<W>(W);
+pub struct RedactedWriter<W> {
+    to: W,
+    addresses: bool,
+}
 
 impl<'a, M: MakeWriter<'a>> MakeWriter<'a> for Redacted<M> {
     type Writer = RedactedWriter<M::Writer>;
 
     fn make_writer(&'a self) -> Self::Writer {
-        RedactedWriter(self.0.make_writer())
+        RedactedWriter {
+            to: self.to.make_writer(),
+            addresses: self.addresses,
+        }
     }
 }
 
@@ -177,13 +195,18 @@ impl<W: Write> Write for RedactedWriter<W> {
     /// The subscriber writes one whole event at a time, so a secret is never
     /// split over two calls.
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0
-            .write_all(text(&String::from_utf8_lossy(buf)).as_bytes())?;
+        let line = String::from_utf8_lossy(buf);
+        let clean = if self.addresses {
+            secrets(&line)
+        } else {
+            text(&line)
+        };
+        self.to.write_all(clean.as_bytes())?;
         Ok(buf.len())
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
-        self.0.flush()
+        self.to.flush()
     }
 }
 

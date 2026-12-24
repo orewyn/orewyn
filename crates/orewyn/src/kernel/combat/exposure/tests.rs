@@ -83,6 +83,25 @@ fn powder_snow_freezes_through_and_leather_keeps_the_cold_out() {
 }
 
 #[test]
+fn water_breathing_keeps_the_air_and_the_nautilus_does_not_refill_it() {
+    let mut exposure = Exposure {
+        air: 100,
+        ..Exposure::default()
+    };
+    let mut at = Surroundings {
+        eyes_in_water: true,
+        water_breathing: true,
+        holds_air: true,
+        ..Surroundings::default()
+    };
+    exposure.tick(&at, 1);
+    assert_eq!(exposure.air, 100);
+    at.holds_air = false;
+    exposure.tick(&at, 2);
+    assert_eq!(exposure.air, 104);
+}
+
+#[test]
 fn a_block_that_suffocates_keeps_the_border_from_hurting() {
     let outside = Surroundings {
         border: Some(3.0),

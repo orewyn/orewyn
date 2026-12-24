@@ -9,7 +9,7 @@ use crate::kernel::events::wire::{
     BlockChange, ClientEvent, CommandCall, CommandValue, DamageCall, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{ClientAction, DialogAnswer, DialogValue, DigStage, Face, Hand};
+use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -62,15 +62,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         }),
         ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
         ClientAction::Swing => pe::ClientAction::Swing,
-        ClientAction::Dig(dig) => pe::ClientAction::Dig(pe::Dig {
-            stage: match dig.stage {
-                DigStage::Start => pe::DigStage::Start,
-                DigStage::Abort => pe::DigStage::Abort,
-                DigStage::Finish => pe::DigStage::Finish,
-            },
-            block: block(dig.block),
-            face: face(dig.face),
-        }),
+        ClientAction::Dig(d) => dig(d),
         ClientAction::UseOnBlock(on) => pe::ClientAction::UseOnBlock(pe::UseOnBlock {
             hand: hand(on.hand),
             block: block(on.block),
@@ -124,6 +116,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)
         | ClientAction::ContainerButton { .. }
+        | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)
         | ClientAction::SwapHands
@@ -135,6 +128,18 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::Attack { .. }
         | ClientAction::ReleaseItem => pe::ClientAction::Pong(0),
     }
+}
+
+fn dig(dig: &Dig) -> pe::ClientAction {
+    pe::ClientAction::Dig(pe::Dig {
+        stage: match dig.stage {
+            DigStage::Start => pe::DigStage::Start,
+            DigStage::Abort => pe::DigStage::Abort,
+            DigStage::Finish => pe::DigStage::Finish,
+        },
+        block: block(dig.block),
+        face: face(dig.face),
+    })
 }
 
 fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {

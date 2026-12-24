@@ -130,14 +130,15 @@ A template is a named, read-only world, declared by the admin in config and open
 
 ## Chunk tickets ([ADR i0415](../adr/i0415-chunk-tickets.md))
 
-A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, and a player who comes out of a portal leaves one for 300 ticks.
+A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, a player who comes out of a portal leaves one for 300 ticks, and a thrown ender pearl renews one of 40 ticks in the chunk it is in on every tick of its flight, so that it lands also where no player is near.
 
 | Ticket | Loaded around its chunk | Scheduled ticks | Random ticks |
 |---|---|---|---|
 | Forced | 2 | 1 | The chunk itself |
 | Portal | 3 | 2 | 1 |
+| Ender pearl | 2 | 1 | The chunk itself |
 
-Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet ([#640](https://github.com/orewyn/orewyn/issues/640)).
+Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. The ticket of an ender pearl is not saved, as in vanilla.
 
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 

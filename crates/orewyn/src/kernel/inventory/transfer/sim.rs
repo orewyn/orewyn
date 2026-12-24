@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{Dispensed, Held, Pos};
+use orewyn_shared::world::behaviour::{Dispensed, Flags, Held, Pos};
 
-use super::{Store, ask, dispense, hopper};
+use super::{Store, ask, craft, dispense, hopper};
 use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
@@ -31,6 +31,10 @@ impl Store for Simulated<'_> {
             (Some(format), Some(nbt)) => format.read(&items.table, nbt),
             _ => ContainerData::default(),
         }
+    }
+
+    fn set_state(&mut self, pos: Pos, state: u32) {
+        Editor::new(self.chunks, self.changed).change(pos, state, Flags::SHAPES);
     }
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
@@ -72,6 +76,16 @@ pub(crate) fn fill(
     }
 }
 
+/// Disables slots of the crafter at `pos`, as the set-up of a recorded case does.
+pub(crate) fn disable(chunks: &mut WorldChunks, changed: &mut Changed, pos: Pos, slots: u16) {
+    let mut store = Simulated { chunks, changed };
+    if let Some((kind, _)) = store.container(pos) {
+        let mut data = store.read(pos);
+        data.disabled = slots;
+        store.write(pos, kind, &data);
+    }
+}
+
 /// What the container block at `pos` holds.
 pub(crate) fn contents(chunks: &mut WorldChunks, changed: &mut Changed, pos: Pos) -> ContainerData {
     Simulated { chunks, changed }.read(pos)
@@ -85,6 +99,7 @@ pub(crate) fn tick(chunks: &mut WorldChunks, changed: &mut Changed) {
     for pos in dispensing {
         dispense::dispense(&mut store, pos);
     }
+    craft::cool_down(&mut store);
     for pos in all {
         hopper::tick(&mut store, pos);
     }

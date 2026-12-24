@@ -96,3 +96,20 @@ async fn the_landing_of_a_pearl_costs_five_health() {
     assert!(got.contains(&Fought::Health(15.0)), "{got:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_pearl_lands_after_its_thrower_is_taken_far_away() {
+    let (instance, mut ann, _bob) = pair("ender_pearl 16").await;
+    // Almost straight up, so that it flies for longer than one ticket lasts.
+    throw(&mut ann, (180.0, -85.0), 1).await;
+    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    // Far from the pearl, with no other player near it but Bob.
+    instance.command("tp Ann 5000 63 5000");
+    instance.command("tp Bob 5000 63 5000");
+    let got = seen(&mut ann, 8000).await;
+    let back = got.iter().any(|s| {
+        matches!(s, Seen::Teleport { position: (x, _, z), .. } if x.abs() < 100.0 && z.abs() < 100.0)
+    });
+    assert!(back, "the pearl did not land: {got:?}");
+    instance.shutdown().await;
+}

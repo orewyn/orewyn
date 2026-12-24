@@ -1,6 +1,8 @@
 //! Placing blocks with the held item.
 
 use crate::kernel::minecart::ITEM as CART;
+use crate::model::BlockDeed;
+use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
@@ -48,9 +50,7 @@ impl State {
             && !(sneaking && held.is_some());
         if opens
             && self.reaches(player, used.block)
-            && (self.use_campfire(player, used.block, hotbar)
-                || self.open_container(player, used.block)
-                || self.click_block(player, used, hotbar)?)
+            && self.use_block(player, used, hotbar, held.as_ref())?
         {
             self.swing(player, used.hand);
             return Ok(());
@@ -74,6 +74,8 @@ impl State {
         let (yaw, pitch) = (at.yaw, at.pitch);
         let clicked = Some((used.block, used.face, used.cursor));
         if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
+            self.block_deed(player, BlockDeed::ItemUsedOn, used.block, Some(&held));
+            self.block_deed(player, BlockDeed::Used, used.block, Some(&held));
             self.swing(player, used.hand);
             return Ok(());
         }
@@ -103,6 +105,7 @@ impl State {
         self.count(player, StatType::Used, &held.kind.name, 1);
         if let Some(&(pos, state)) = states.first() {
             self.fill_placed(player, pos, state, &held);
+            self.block_deed(player, BlockDeed::Placed, pos, Some(&held));
         }
         self.swing(player, used.hand);
         if !creative {
@@ -110,6 +113,25 @@ impl State {
             self.show_window(player);
         }
         Ok(())
+    }
+
+    /// A click that the block answers: a campfire, a screen or its own behaviour.
+    fn use_block(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+        held: Option<&ItemStack>,
+    ) -> Result<bool, String> {
+        if self.use_campfire(player, used.block, hotbar) {
+            self.block_deed(player, BlockDeed::ItemUsedOn, used.block, held);
+        } else if self.open_container(player, used.block) {
+            self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
+        } else if !self.click_block(player, used, hotbar)? {
+            return Ok(false);
+        }
+        self.block_deed(player, BlockDeed::Used, used.block, held);
+        Ok(true)
     }
 
     /// Asks the providers in turn what the item places.

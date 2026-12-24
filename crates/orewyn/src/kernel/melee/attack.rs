@@ -8,6 +8,7 @@ use crate::model::{EquipmentSlot, GameMode};
 use crate::kernel::combat::{
     self, AttackState, Cause, CombatData, Source, Swing, in_sweep_range, sweep_damage,
 };
+use crate::kernel::combat::{Attribute, Living};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -72,6 +73,7 @@ impl State {
             .is_some_and(|b| b.stance.sprinting);
         let held = self.item_in(attacker, EquipmentSlot::MainHand);
         let weapon = held.as_deref().and_then(combat::weapon);
+        let enchantments = self.enchantments_in(attacker, EquipmentSlot::MainHand);
         let in_water = self.in_water(attacker);
         let fighter = self.fighter(attacker);
         let living = fighter.living.clone();
@@ -84,8 +86,7 @@ impl State {
             base_damage: 1.0,
             base_knockback: 0.0,
             weapon: weapon.as_ref(),
-            // ponytail: enchantments live in opaque item components; read them with #578.
-            enchantments: &[],
+            enchantments: &enchantments,
             ticks_since_reset: since.map_or(u32::MAX, |t| u32::try_from(t).unwrap_or(u32::MAX)),
             sprinting,
             on_ground,
@@ -94,7 +95,7 @@ impl State {
             in_water,
             riding: false,
             horizontal_speed_sq: speed_sq,
-            movement_speed: 0.1,
+            movement_speed: walking_speed(&living),
         };
         let swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
         let source = Source {
@@ -164,4 +165,10 @@ impl State {
         }
         blows
     }
+}
+
+/// The movement speed attribute with its effects, which bounds a sweep.
+#[expect(clippy::cast_possible_truncation, reason = "as Java casts")]
+fn walking_speed(living: &Living) -> f32 {
+    living.effects.modify(Attribute::MovementSpeed, 0.1) as f32
 }

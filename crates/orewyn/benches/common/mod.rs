@@ -9,6 +9,7 @@
     reason = "a benchmark; each one uses some helpers"
 )]
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -40,7 +41,8 @@ pub fn limits() -> PluginLimits {
 
 pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
     PluginSettings {
-        namespaces: std::collections::BTreeMap::new(),
+        log_levels: BTreeMap::new(),
+        namespaces: BTreeMap::new(),
         approve_all: true,
         dir: dir.to_path_buf(),
         cache_dir: cache.to_path_buf(),
@@ -106,7 +108,7 @@ pub fn pipeline(
         reload,
         config_path: None,
         recording: None,
-        chunk_worlds: std::collections::BTreeMap::new(),
+        chunk_worlds: BTreeMap::new(),
         templates: orewyn::kernel::TemplateWorlds::default(),
         generators: Vec::new(),
         commands: busy_commands(),

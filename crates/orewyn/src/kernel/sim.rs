@@ -3,12 +3,13 @@
 
 use crate::kernel::blocks::toucher::Toucher;
 use crate::kernel::minecart::{Cart, block_of};
+use crate::kernel::projectiles::{Blocks, Flight, Hit};
 use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::behaviour::{BlockView as _, Moving, Pos};
+use orewyn_shared::world::behaviour::{BlockView as _, Moving, Pos, TouchBox};
 use orewyn_shared::world::provider::WorldCtx;
 
 use crate::kernel::blocks::react::{Reactor, Watched};
@@ -25,6 +26,7 @@ pub struct Sim {
     viewers: Vec<ChunkPos>,
     active: BTreeSet<ChunkPos>,
     changed: Changed,
+    shots: Vec<Flight>,
 }
 
 impl Sim {
@@ -47,6 +49,7 @@ impl Sim {
             viewers: area.to_vec(),
             active: area.iter().copied().collect(),
             changed: Changed::default(),
+            shots: Vec::new(),
         };
         for _ in 0..100 {
             if area.iter().all(|&c| sim.chunks.full(c).is_some()) {
@@ -83,6 +86,11 @@ impl Sim {
     /// Fills the slots of the container at `pos`.
     pub fn fill(&mut self, pos: Pos, data: &ContainerData) {
         transfer::fill(&mut self.chunks, &mut self.changed, pos, data);
+    }
+
+    /// Disables the slots of the crafter at `pos`, one bit for each.
+    pub fn disable(&mut self, pos: Pos, slots: u16) {
+        transfer::disable(&mut self.chunks, &mut self.changed, pos, slots);
     }
 
     /// What the container block at `pos` holds.
@@ -127,6 +135,7 @@ impl Sim {
             max: min.map(|v| v + 1.0),
             living: true,
             minecart: false,
+            arrow: false,
         };
         let count = usize::try_from(count).unwrap_or(usize::MAX);
         self.chunks.live.touching.insert(pos, vec![toucher; count]);
@@ -163,6 +172,44 @@ impl Sim {
             .collect()
     }
 
+    /// Lets a projectile fly from the next tick on.
+    pub fn shoot(&mut self, flight: Flight) {
+        self.shots.push(flight);
+    }
+
+    /// Takes away the projectiles that reach into the block at `pos`.
+    pub fn remove_shots(&mut self, pos: Pos) {
+        let block = TouchBox {
+            min: [0.0; 3],
+            max: [1.0; 3],
+        };
+        self.shots
+            .retain(|s| !Toucher::arrow(s.body()).reaches(pos, block));
+    }
+
+    /// Moves the projectiles, as a world without players and mobs does.
+    fn fly(&mut self) {
+        let Some(physics) = self.chunks.providers.physics.clone() else {
+            return;
+        };
+        let chunks = &mut self.chunks;
+        let changed = &mut self.changed;
+        self.shots.retain_mut(|shot| {
+            let hit = shot.advance(&Blocks(chunks), &*physics, &[]);
+            if let Some(Hit::Block(struck)) = hit {
+                Editor::new(chunks, changed).struck(struck, shot.is_arrow());
+                return shot.is_arrow();
+            }
+            true
+        });
+    }
+
+    fn touch(&mut self) {
+        let arrows = self.shots.iter().filter(|s| s.is_arrow());
+        let arrows = arrows.map(|s| Toucher::arrow(s.body()));
+        Editor::new(&mut self.chunks, &mut self.changed).touch_moved(arrows);
+    }
+
     /// The output that the comparator at `pos` stores.
     #[must_use]
     pub fn comparator_output(&self, pos: Pos) -> u8 {
@@ -181,10 +228,10 @@ impl Sim {
         self.chunks.falls.iter().count()
     }
 
-    /// One game tick: the chunks, then scheduled ticks, falling blocks and hoppers.
+    /// One game tick: the chunks, then scheduled ticks, falling blocks, projectiles and hoppers.
     pub fn tick(&mut self) {
         self.chunks.tick(&self.pool, &self.viewers);
-        Editor::new(&mut self.chunks, &mut self.changed).touch_carts();
+        self.touch();
         let mut deferred = Vec::new();
         Reactor {
             editor: Editor::new(&mut self.chunks, &mut self.changed),
@@ -194,9 +241,9 @@ impl Sim {
             deferred: &mut deferred,
         }
         .step(&self.active, &self.active, 0);
-        let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
-        editor.touch_carts();
-        editor.entities_inside();
+        self.fly();
+        self.touch();
+        Editor::new(&mut self.chunks, &mut self.changed).entities_inside();
         transfer::tick_simulated(&mut self.chunks, &mut self.changed);
         self.changed = Changed::default();
     }

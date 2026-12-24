@@ -13,6 +13,21 @@ The terminal that runs the instance is a console at operator level 4. It takes t
 
 When standard input or output is a pipe or a file, or the terminal cannot be drawn on (`TERM=dumb`), each line of standard input is a command, without history or completion.
 
+## Logs
+
+The log goes to standard output and to `logs/latest.log` (`log.dir`; empty writes no file). Before `latest.log` grows over `log.max-size-kib` (10240), and at the first line of a new day, it is renamed to `YYYY-MM-DD-N.log`; `N` counts up within a day, and days are UTC. The oldest rotated files over `log.max-files` (30) are deleted, so the directory holds about `max-size-kib` × (`max-files` + 1) at most. Other files in it are left alone. A restart goes on with `latest.log`.
+
+```toml
+[log]
+level = "info" # off, error, warn, info, debug or trace
+# player-addresses = false
+
+[plugins."acme:arena"]
+log-level = "warn" # this plugin only, and the IDs under it
+```
+
+`log-level` is for the lines a plugin writes itself, and can be quieter or louder than `log.level`. `RUST_LOG` (a list such as `info,orewyn::net=debug`) wins over `log.level`, not over `log-level`. These keys are read at start. `upgrade`, `replay`, `convert` and `--check-plugins` write no files. Two instances that run at once need two directories. If the directory cannot be written, the instance warns and runs with standard output only.
+
 ## Metrics
 
 ```toml
@@ -154,4 +169,4 @@ A panic does not always end the process. If ticks stop, restart the instance.
 
 ## What is redacted
 
-The log and crash reports show `<redacted>` for the RCON password, the management secret and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. The recording in `replay.path` is not redacted: treat it as private.
+The log and crash reports show `<redacted>` for the RCON password, the management secret and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. This holds for standard output and the log files alike. `log.player-addresses = true` keeps the addresses in both, not in crash reports; secrets stay hidden. Log files with addresses are personal data: limit who reads them and keep `log.max-files` no higher than you need. The recording in `replay.path` is not redacted: treat it as private.
