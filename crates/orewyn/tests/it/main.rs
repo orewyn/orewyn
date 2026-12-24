@@ -8,6 +8,7 @@
 )]
 
 mod advancements;
+mod animals_world;
 mod anvil_light;
 mod anvil_world;
 mod beds;

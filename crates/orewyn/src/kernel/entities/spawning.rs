@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod add;
 mod despawn;
+mod newborn;
 
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -30,6 +31,7 @@ impl State {
     pub(crate) fn tick_spawning(&mut self) {
         let players = self.players_who_count();
         self.despawn(&players);
+        self.populate_new_chunks();
         let worlds: Vec<String> = self
             .chunks
             .iter()
