@@ -87,6 +87,7 @@ impl State {
             };
             tracing::error!(target: "orewyn::alert", plugin = %gone, "plugin disabled: {why}");
             self.stats.disabled(gone.to_string(), why);
+            self.publish_running();
         }
     }
 }

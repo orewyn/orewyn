@@ -8,6 +8,7 @@ use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
 use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
+use crate::edge::states::idle::Idle;
 use crate::edge::states::inbound;
 use crate::edge::states::switch::{self, Next, Switching};
 use crate::protocol::generated::play::Serverbound;
@@ -82,6 +83,7 @@ pub(crate) async fn run(
     let start = Instant::now();
     let mut heard = start;
     let mut rate = PacketBudget::new(s.max_packets_per_second, start);
+    let mut idle = Idle::new(start);
     loop {
         tokio::select! {
             () = &mut shutdown => {
@@ -108,6 +110,7 @@ pub(crate) async fn run(
             }
             _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
             _ = ticker.tick() => keep_alive(io, ctx, (start, heard), &mut pending).await?,
+            _ = idle.check.tick() => within_idle_limit(io, ctx, &idle).await?,
             packet = io.next(budget::decode) => {
                 heard = Instant::now();
                 // What arrived with it is handled in this wake-up, up to a limit that
@@ -115,7 +118,7 @@ pub(crate) async fn run(
                 let mut next = Some(packet?);
                 let mut left = PACKETS_PER_WAKE;
                 while let Some(packet) = next {
-                    within_budget(io, &mut rate).await?;
+                    within_budget(io, (&mut rate, &mut idle), &packet, heard).await?;
                     if let (Some(moving), Serverbound::CookieResponse(c)) = (&switching, &packet) {
                         moving.cookie(c);
                     }
@@ -163,11 +166,29 @@ async fn keep_alive(
     })
 }
 
-/// Disconnects a client that sends packets faster than its budget.
+/// Disconnects a player who has done nothing for `player-idle-timeout`.
+async fn within_idle_limit(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    idle: &Idle,
+) -> Result<(), EdgeError> {
+    let minutes = ctx.settings.access.live().player_idle_timeout();
+    if !idle.timed_out(minutes, Instant::now()) {
+        return Ok(());
+    }
+    disconnect(io, "multiplayer.disconnect.idling").await;
+    Err(EdgeError::Refused("idle for too long".into()))
+}
+
+/// Counts a packet: disconnects a client that sends them faster than its
+/// budget, and notes what the player did.
 async fn within_budget(
     io: &mut Io<marker::Play>,
-    rate: &mut PacketBudget,
+    (rate, idle): (&mut PacketBudget, &mut Idle),
+    packet: &Serverbound,
+    heard: Instant,
 ) -> Result<(), EdgeError> {
+    idle.saw(packet, heard);
     if rate.take(Instant::now()) {
         return Ok(());
     }

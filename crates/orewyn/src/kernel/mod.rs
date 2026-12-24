@@ -39,6 +39,7 @@ pub mod grid;
 mod handles;
 mod http;
 mod hunger;
+mod instance_facts;
 mod inventory;
 mod item_events;
 mod kept;

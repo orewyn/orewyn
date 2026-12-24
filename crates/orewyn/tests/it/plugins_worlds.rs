@@ -162,7 +162,9 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
         ],
     )])
     .set("test:world-sampler", BOTH_WORLDS);
-    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    // Without the names that the instance itself puts in the sample.
+    let toml = format!("hide-online-players = true\n{TWO_WORLDS}");
+    let instance = plugins::start(&dir, &toml).await;
     let mut clients = Vec::new();
     for name in ["Ann", "Bob", "Cat"] {
         clients.push(join(&instance, name).await.0);

@@ -31,6 +31,9 @@ pub(crate) async fn run(
         .await?;
     let Serverbound::Intention(hello) = packet;
     Ok(match hello.intention {
+        Intent::Status if !ctx.settings.access.live().status_replies() => {
+            return Err(EdgeError::Refused("status replies are off".into()));
+        }
         Intent::Status => Next::Status(io.into_state(frame_limit::BEFORE_CONFIGURATION), hello),
         _ => Next::Login(io.into_state(frame_limit::BEFORE_CONFIGURATION), hello),
     })
