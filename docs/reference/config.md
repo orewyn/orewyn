@@ -31,6 +31,8 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |
 | `white-list` | `false` | Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops. |
+| `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
+| `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON. |
 | `enforce-secure-chat` | `false` | Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start. |
 | `crash-report-dir` | `"crash-reports"` | Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay. |
 | `commands.disabled` | `[]` | Built-in commands that are turned off, by name, such as `["seed", "me"]`. |

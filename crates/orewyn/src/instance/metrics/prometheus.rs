@@ -35,6 +35,10 @@ pub(super) fn render(stats: &KernelStats, alloc: AllocStats) -> String {
         names::PLUGINS_DISABLED,
         stats.disabled_plugins().len(),
     );
+    value(&mut out, names::SAVE_FAILURES, stats.saves().failures());
+    if let Some(usable) = stats.saves().usable_space() {
+        value(&mut out, names::DISK_USABLE, usable);
+    }
     let plugins = stats.plugin_time();
     head(&mut out, names::PLUGIN_TIME);
     for (id, t) in &plugins {

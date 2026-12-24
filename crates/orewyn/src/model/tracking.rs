@@ -112,6 +112,15 @@ pub enum Tracked {
         /// What it does now.
         stance: Stance,
     },
+    /// An entity picks up an item or an orb, which leaves the view right after.
+    Collect {
+        /// The entity that goes.
+        item: u64,
+        /// The player who takes it.
+        collector: Uuid,
+        /// How many of it.
+        amount: u32,
+    },
     /// What an entity in view holds and wears: the slots that are filled when it comes into
     /// view, then the slots that change.
     Equipment {

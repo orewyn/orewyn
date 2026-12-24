@@ -32,18 +32,10 @@ impl State {
         left
     }
 
-    /// Puts a stack into the inventory where vanilla would also drop it on the ground.
-    ///
-    /// `ponytail:` what does not fit is deleted, with a warning. Upgrade path: items on the
-    /// ground of 0.3.0.
-    pub(crate) fn store_or_delete(&mut self, player: EntityId, stack: ItemStack) {
+    /// Puts a stack into the inventory; what does not fit drops at the player's feet.
+    pub(crate) fn store_or_drop(&mut self, player: EntityId, stack: ItemStack) {
         if let Some(left) = self.store(player, stack) {
-            tracing::warn!(
-                player = %self.player_name(player),
-                item = left.kind.name,
-                count = left.count,
-                "the inventory is full: the items are deleted"
-            );
+            self.throw_item(player, left);
         }
     }
 
@@ -64,5 +56,26 @@ impl State {
             }
         }
         taken
+    }
+
+    /// The drop key: throws one item of the held stack, or all of it. The client took it out
+    /// on its own, so the inventory is sent again.
+    pub(super) fn drop_held(&mut self, player: EntityId, all: bool) {
+        if self.inventory(player).held().is_none() {
+            return;
+        }
+        if self.game_mode(player) != crate::model::GameMode::Spectator {
+            let inventory = self.inventory(player);
+            let held = HOTBAR + usize::from(inventory.selected);
+            let count = if all { u8::MAX } else { 1 };
+            if let Some(stack) = inventory
+                .own
+                .get_mut(held)
+                .and_then(|s| super::click::split(s, count))
+            {
+                self.throw_item(player, stack);
+            }
+        }
+        self.show_window(player);
     }
 }

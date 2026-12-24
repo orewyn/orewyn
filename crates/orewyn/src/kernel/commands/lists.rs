@@ -72,7 +72,7 @@ pub(super) fn op(st: &mut State, by: Source, i: &Invocation) {
     if let Some(p) = player {
         st.set_level(p, OP_LEVEL);
     }
-    st.reply(by, &format!("Made {name} a server operator"));
+    st.success(by, &format!("Made {name} a server operator"));
 }
 
 pub(super) fn deop(st: &mut State, by: Source, i: &Invocation) {
@@ -84,45 +84,50 @@ pub(super) fn deop(st: &mut State, by: Source, i: &Invocation) {
     if let Some(p) = online {
         st.set_level(p, 0);
     }
-    st.reply(by, &format!("Made {name} no longer a server operator"));
+    st.success(by, &format!("Made {name} no longer a server operator"));
 }
 
 pub(super) fn whitelist(st: &mut State, by: Source, i: &Invocation) {
     let access = std::sync::Arc::clone(&st.commands.access);
     let name = i.arg("name");
-    let message = match i.syntax {
+    // `Err` is a failure, which changed nothing.
+    let done: Result<String, String> = match i.syntax {
         0 => {
             access.set_whitelist(true);
-            "Whitelist is now turned on".to_owned()
+            Ok("Whitelist is now turned on".to_owned())
         }
         1 => {
             access.set_whitelist(false);
-            "Whitelist is now turned off".to_owned()
+            Ok("Whitelist is now turned off".to_owned())
         }
         2 => {
             let names = access.whitelisted();
-            format!(
-                "There are {} whitelisted players: {}",
-                names.len(),
-                names.join(", ")
-            )
+            let count = names.len();
+            let names = names.join(", ");
+            return st.answer(
+                by,
+                &format!("There are {count} whitelisted players: {names}"),
+            );
         }
-        3 => match access.reload_whitelist() {
-            Ok(()) => "Reloaded the whitelist".to_owned(),
-            Err(e) => format!("The whitelist was not reloaded: {e}"),
-        },
+        3 => access
+            .reload_whitelist()
+            .map(|()| "Reloaded the whitelist".to_owned())
+            .map_err(|e| format!("The whitelist was not reloaded: {e}")),
         4 => {
             let Some((id, name, _)) = st.named(by, name) else {
                 return;
             };
             if access.whitelist_add(id, &name) {
-                format!("Added {name} to the whitelist")
+                Ok(format!("Added {name} to the whitelist"))
             } else {
-                "Player is already whitelisted".to_owned()
+                Err("Player is already whitelisted".to_owned())
             }
         }
-        _ if access.whitelist_remove(name) => format!("Removed {name} from the whitelist"),
-        _ => "Player is not whitelisted".to_owned(),
+        _ if access.whitelist_remove(name) => Ok(format!("Removed {name} from the whitelist")),
+        _ => Err("Player is not whitelisted".to_owned()),
     };
-    st.reply(by, &message);
+    match done {
+        Ok(message) => st.success(by, &message),
+        Err(why) => st.reply(by, &why),
+    }
 }

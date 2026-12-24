@@ -93,7 +93,7 @@ impl State {
             return false;
         }
         for (_, stack) in taken {
-            self.store_or_delete(player, stack);
+            self.store_or_drop(player, stack);
         }
         self.show_window(player);
         self.wake_campfire(world, pos, data);
