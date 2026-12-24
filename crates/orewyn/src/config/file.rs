@@ -18,6 +18,10 @@ use crate::config::worlds::WorldsFile;
     reason = "the file mirrors flat TOML keys; Config turns them into enums"
 )]
 pub struct ConfigFile {
+    /// What this instance is in a cluster.
+    pub mode: crate::config::cluster::InstanceMode,
+    /// The cluster of a proxy or game instance.
+    pub cluster: crate::config::cluster::ClusterFile,
     /// IP address to listen on.
     pub bind: String,
     /// TCP port.
@@ -112,6 +116,8 @@ pub struct ConfigFile {
 impl Default for ConfigFile {
     fn default() -> Self {
         Self {
+            mode: crate::config::cluster::InstanceMode::default(),
+            cluster: crate::config::cluster::ClusterFile::default(),
             bind: "0.0.0.0".to_owned(),
             port: 25565,
             motd: "An orewyn server".to_owned(),

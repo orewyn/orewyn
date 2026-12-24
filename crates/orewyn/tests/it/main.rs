@@ -21,6 +21,7 @@ mod chat;
 mod chunk_cost;
 mod chunks;
 mod cluster_certs;
+mod cluster_modes;
 mod commands;
 mod commands_block_data;
 mod commands_blocks;

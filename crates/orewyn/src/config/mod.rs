@@ -4,6 +4,7 @@
 #![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod admin;
+mod cluster;
 mod commands;
 mod create;
 mod database;
@@ -29,6 +30,7 @@ mod world_table;
 mod worlds;
 
 pub use admin::{MetricsFile, RconFile, RconSettings};
+pub use cluster::{Cluster, ClusterFile, InstanceMode, Member};
 pub use commands::CommandsFile;
 pub use create::default_file_text;
 pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};
