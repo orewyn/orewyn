@@ -143,6 +143,10 @@ Version 0.1.0; implemented by the host.
 - `clear-fake-blocks(player: Handle, positions: Vec<u8>) -> ()`
 - `clear-all-fake-blocks(player: Handle) -> ()`
 - `block-crack(player: Handle, at: Vec<u8>, stage: u8) -> ()`
+- `outline-player(viewer: Handle, player: Handle, color: String) -> ()`
+- `clear-player-outline(viewer: Handle, player: Handle) -> ()`
+- `outline-player-for-all(player: Handle, color: String) -> ()`
+- `clear-player-outline-for-all(player: Handle) -> ()`
 
 ## `host:entities/read`
 
@@ -166,6 +170,10 @@ Version 0.1.0; implemented by the host.
 - `show(target: Handle, number: u32, viewer: Handle) -> ()`
 - `hide-from-all(target: Handle, number: u32) -> ()`
 - `show-to-all(target: Handle, number: u32) -> ()`
+- `outline(target: Handle, number: u32, viewer: Handle, color: String) -> ()`
+- `clear-outline(target: Handle, number: u32, viewer: Handle) -> ()`
+- `outline-for-all(target: Handle, number: u32, color: String) -> ()`
+- `clear-outline-for-all(target: Handle, number: u32) -> ()`
 
 ## `host:http/serve`
 
@@ -242,6 +250,10 @@ Version 0.1.0; implemented by the host.
 - `show(target: Handle, number: u32, viewer: Handle) -> ()`
 - `hide-from-all(target: Handle, number: u32) -> ()`
 - `show-to-all(target: Handle, number: u32) -> ()`
+- `outline(target: Handle, number: u32, viewer: Handle, color: String) -> ()`
+- `clear-outline(target: Handle, number: u32, viewer: Handle) -> ()`
+- `outline-for-all(target: Handle, number: u32, color: String) -> ()`
+- `clear-outline-for-all(target: Handle, number: u32) -> ()`
 
 ## `host:paths/query`
 

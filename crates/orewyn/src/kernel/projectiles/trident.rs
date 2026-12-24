@@ -144,7 +144,7 @@ impl State {
             hurt = self.projectile_hit(target, &hit);
         }
         if hurt && shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling) {
-            self.channel_entity(world, target);
+            self.channel_entity(world, target, shot.owner);
         }
         if let Some(arrow) = &mut shot.arrow {
             arrow.spent = true;

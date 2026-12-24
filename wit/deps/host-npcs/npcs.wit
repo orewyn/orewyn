@@ -34,4 +34,18 @@ interface write {
 
   /// Takes away all that this plugin hid of the NPC.
   show-to-all: func(target: world-handle, number: u32) -> result<_, string>;
+
+  /// Outlines the NPC with a glow for one viewer, in one of the 16 chat colours,
+  /// such as `red`. A later call changes the colour. Among plugins the last call wins.
+  outline: func(target: world-handle, number: u32, viewer: player-handle, color: string) -> result<_, string>;
+
+  /// Ends the outline for one viewer, also one given to everyone.
+  clear-outline: func(target: world-handle, number: u32, viewer: player-handle) -> result<_, string>;
+
+  /// Outlines the NPC for everyone, also those who join later; it replaces what
+  /// this plugin said for single viewers.
+  outline-for-all: func(target: world-handle, number: u32, color: string) -> result<_, string>;
+
+  /// Ends all outlines that this plugin gave the NPC.
+  clear-outline-for-all: func(target: world-handle, number: u32) -> result<_, string>;
 }

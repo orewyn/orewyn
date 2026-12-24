@@ -9,12 +9,15 @@ use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{Difficulty, MetadataValue, SoundCategory};
+use crate::model::{Deed, Difficulty, MetadataValue, SoundCategory};
 
 /// How far a bolt reaches to each side, and how far above its foot.
 const REACH: f64 = 3.0;
 const HEIGHT: f64 = 6.0;
 const DAMAGE: f32 = 5.0;
+/// How far from a bolt that goes out an entity counts as standing by, and a player hears of it.
+const SIGHT: f64 = 15.0;
+const HEARD: f64 = 256.0;
 /// The metadata indices of a baby, of a charged creeper and of the kind of a mooshroom.
 const BABY: u8 = 16;
 const POWERED: u8 = 17;
@@ -28,12 +31,15 @@ impl State {
             max: [x + REACH, y + HEIGHT + REACH, z + REACH],
         };
         // Players are hurt on every tick of the flash; the pause after a blow spares them.
+        let mut victims = Vec::new();
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
             if self
                 .player_box(world, player)
                 .is_some_and(|b| reach.intersects(&b))
             {
+                bolt.hit.insert(player);
+                victims.push("minecraft:player".to_owned());
                 self.harm(player, "lightning_bolt", DAMAGE);
             }
         }
@@ -41,16 +47,65 @@ impl State {
             .entities
             .all
             .iter()
-            .filter(|(id, e)| e.world == world && !bolt.changed.contains(id) && within(e, &reach))
+            .filter(|(id, e)| e.world == world && !bolt.hit.contains(id) && within(e, &reach))
             .map(|(&id, _)| id)
             .collect();
         for id in near {
-            bolt.changed.insert(id);
+            bolt.hit.insert(id);
+            // Read before the blow, which may turn it into something else.
+            victims.extend(self.entity_type(id));
             if let Some(new) = self.thunder_hit(world, id) {
-                bolt.changed.insert(new);
+                bolt.hit.insert(new);
             }
         }
+        if let Some(by) = bolt.by
+            && !victims.is_empty()
+        {
+            self.deed(by, || Deed::ChanneledLightning { victims });
+        }
         self.strike_carts(world, &reach);
+    }
+
+    fn entity_type(&self, id: EntityId) -> Option<String> {
+        let kind = self.entities.all.get(&id)?.kind.info()?.name;
+        Some(format!("minecraft:{kind}"))
+    }
+
+    /// Tells the players near a bolt that goes out of it, with what stood by unharmed.
+    pub(super) fn bolt_gone(&mut self, world: &str, at: [f64; 3], bolt: &Bolt) {
+        let [x, y, z] = at;
+        let near = Aabb {
+            min: [x - SIGHT, y - SIGHT, z - SIGHT],
+            max: [x + SIGHT, y + HEIGHT + SIGHT, z + SIGHT],
+        };
+        let bystanders: Vec<String> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(id, e)| e.world == world && !bolt.hit.contains(id) && within(e, &near))
+            .filter_map(|(&id, _)| self.entity_type(id))
+            .collect();
+        let players: Vec<EntityId> = self.players.values().copied().collect();
+        for player in players {
+            let sees = self.members.get(&player).is_some_and(|w| w == world)
+                && self.parts.positions.get(&player).is_some_and(|p| {
+                    let square: f64 = p
+                        .block()
+                        .iter()
+                        .zip(at)
+                        .map(|(a, b)| (a - b) * (a - b))
+                        .sum();
+                    square < HEARD * HEARD
+                });
+            if sees {
+                let bystanders = bystanders.clone();
+                self.deed(player, || Deed::LightningStrike {
+                    bolt: at,
+                    blocks_set_on_fire: bolt.fires,
+                    bystanders,
+                });
+            }
+        }
     }
 
     /// What one entity becomes. Returns the mob that took its place.

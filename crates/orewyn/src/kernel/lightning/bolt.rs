@@ -77,6 +77,10 @@ impl State {
             .block_providers()
             .map(|b| b.lightning(chunks, pos, part, &mut bolt.random))
             .collect();
+        if matches!(part, Part::Fire(_)) {
+            let lit: usize = reactions.iter().map(|r| r.changes.len()).sum();
+            bolt.fires += u32::try_from(lit).unwrap_or(0);
+        }
         let mut reactor = Reactor {
             editor,
             world,
