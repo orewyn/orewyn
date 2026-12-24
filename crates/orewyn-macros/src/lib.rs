@@ -47,6 +47,20 @@ pub fn handlers(args: TokenStream, item: TokenStream) -> TokenStream {
     done(handlers::expand(args.into(), item.into()))
 }
 
+/// Makes a method of a `#[orewyn::handlers]` block complete an argument of a command,
+/// as `#[orewyn::suggests("warp <place:word>", "place")]`. See `orewyn::cmd`.
+///
+/// The handlers macro reads it, so on any other item it is an error.
+#[proc_macro_attribute]
+pub fn suggests(_args: TokenStream, item: TokenStream) -> TokenStream {
+    let mut out: TokenStream = quote::quote! {
+        ::core::compile_error!("#[orewyn::suggests] goes on a method of a #[orewyn::handlers] impl block");
+    }
+    .into();
+    out.extend([item]);
+    out
+}
+
 /// Makes a method of a `#[orewyn::handlers]` block a command, such as
 /// `#[orewyn::command("warp <place:spawn|arena>", level = 2)]`. See `orewyn::cmd`.
 ///

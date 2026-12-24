@@ -25,7 +25,7 @@ pub(super) fn act<S: Store>(
 ) -> Option<Held> {
     let front = facing.from(pos);
     let done = match behaviour {
-        Behaviour::DefaultProjectile => store.shoot(pos, facing, stack),
+        b if b.shoots() => store.shoot(pos, facing, stack),
         // ponytail: a stand or a mob gets no name or data from the item. Upgrade path: the
         // item components of entities (issue 680).
         Behaviour::ArmorStand => stand(store, pos, facing),

@@ -1,14 +1,14 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
+mod command;
 mod screen;
 
+pub(super) use command::console_to_wit;
+use command::{command, suggest};
 use screen::screen;
 
-use crate::kernel::events::wire::{
-    BlockChange, ClientEvent, CommandCall, CommandValue, ConsoleCommand, DamageCall, PortalKind,
-    PortalTravel,
-};
+use crate::kernel::events::wire::{BlockChange, ClientEvent, DamageCall, PortalKind, PortalTravel};
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
 
@@ -110,6 +110,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         }),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
+        ClientAction::CommandSuggest(s) => suggest(s),
         // Not events: the kernel never raises them.
         ClientAction::Confirmed(_)
         | ClientAction::RequestStatistics
@@ -161,39 +162,6 @@ fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
             .iter()
             .map(|(k, v)| (k.clone(), value(v)))
             .collect(),
-    }
-}
-
-pub(super) fn console_to_wit(c: &ConsoleCommand) -> pe::ConsoleCommand {
-    pe::ConsoleCommand {
-        console: c.console,
-        command: command_event(&c.line, c.call.as_ref()),
-    }
-}
-
-fn command(line: &str, call: Option<&CommandCall>) -> pe::ClientAction {
-    pe::ClientAction::Command(command_event(line, call))
-}
-
-fn command_event(line: &str, call: Option<&CommandCall>) -> pe::CommandEvent {
-    pe::CommandEvent {
-        line: line.to_owned(),
-        call: call.map(|c| pe::CommandCall {
-            pattern: c.pattern.clone(),
-            args: c.args.iter().map(command_value).collect(),
-        }),
-    }
-}
-
-fn command_value(value: &CommandValue) -> pe::CommandValue {
-    match value {
-        CommandValue::Text(t) => pe::CommandValue::Text(t.clone()),
-        CommandValue::Int(i) => pe::CommandValue::Int(*i),
-        CommandValue::Bool(b) => pe::CommandValue::Flag(*b),
-        CommandValue::Players(p) => {
-            pe::CommandValue::Players(p.iter().map(|h| handle_to_wit(*h)).collect())
-        }
-        CommandValue::Position([x, y, z]) => pe::CommandValue::Position((*x, *y, *z)),
     }
 }
 

@@ -12,9 +12,11 @@ mod particles;
 mod sound;
 mod tab;
 mod team;
+mod unaddressed;
 
 use particles::{batch, particle};
 use team::{team, team_name};
+pub(crate) use unaddressed::unaddressed;
 
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
@@ -98,24 +100,6 @@ fn sidebar_lines(bytes: &[u8]) -> Result<Vec<Text>, ContractError> {
         )));
     }
     Ok(out)
-}
-
-/// Answers the calls of `host:display/write` whose arguments do not start with a player
-/// that the other functions act on.
-pub(crate) fn unaddressed(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    match (function, args) {
-        ("tab-header-all", _) => tab::header_all(worlds, by, args),
-        ("answer-console", [Value::U32(console), Value::Bytes(bytes)]) => worlds
-            .console_answer(by, *console, text(bytes)?.to_plain())
-            .map(|()| Value::Unit)
-            .map_err(failed),
-        _ => crate::plugin::host::host_links::call(worlds, by, function, args),
-    }
 }
 
 /// Answers one call of `host:display/write`, whose first argument is the player.

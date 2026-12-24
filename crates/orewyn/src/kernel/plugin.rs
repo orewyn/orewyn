@@ -110,6 +110,11 @@ pub trait PluginInstance: Send {
     /// instance has a new copy, so the kernel sends every column again.
     fn take_traps(&mut self) -> u32;
 
+    /// The linear memory that the live copy holds; 0 for a native plugin.
+    fn memory_bytes(&mut self) -> u64 {
+        0
+    }
+
     /// The kernel turned the plugin off. Stop providing contracts.
     fn disabled(&mut self) {}
 
