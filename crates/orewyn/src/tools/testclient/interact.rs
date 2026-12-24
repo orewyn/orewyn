@@ -4,11 +4,11 @@
 use crate::protocol::generated::play::serverbound::ClientCommand;
 use crate::protocol::generated::play::serverbound::{
     AcceptTeleportation, ChangeGameMode, Chat, ChatCommand, CommandSuggestion, CustomPayload,
-    PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem, UseItem, UseItemOn,
+    PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem, UseItem,
 };
 use crate::protocol::generated::types::ClientCommandAction;
 use crate::protocol::generated::types::{
-    BlockFace, BlockHit, GameType, InteractionHand, LastSeenUpdate, PlayerActionKind,
+    BlockFace, GameType, InteractionHand, LastSeenUpdate, PlayerActionKind,
 };
 use crate::protocol::{BoundedString, FixedBitSet, Identifier, Position, RestBytes, VarInt};
 
@@ -158,35 +158,6 @@ impl TestClient {
         .await
     }
 
-    /// Uses the held item on a face of the block at `[x, y, z]`: what a
-    /// client sends to place a block. The cursor is the middle of the face.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the position does not fit or the write fails.
-    pub async fn use_item_on(
-        &mut self,
-        block: [i32; 3],
-        face: BlockFace,
-        sequence: i32,
-    ) -> Result<(), ClientError> {
-        let hit = BlockHit {
-            pos: position(block)?,
-            face,
-            cursor_x: 0.5,
-            cursor_y: 1.0,
-            cursor_z: 0.5,
-            inside: false,
-            world_border: false,
-        };
-        self.send_packet(&UseItemOn {
-            hand: InteractionHand::MainHand,
-            hit,
-            sequence: VarInt(sequence),
-        })
-        .await
-    }
-
     /// Uses the held item in the air, looking along `(yaw, pitch)`.
     ///
     /// # Errors
@@ -232,7 +203,7 @@ impl TestClient {
     }
 }
 
-fn position([x, y, z]: [i32; 3]) -> Result<Position, ClientError> {
+pub(super) fn position([x, y, z]: [i32; 3]) -> Result<Position, ClientError> {
     Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))
 }
 

@@ -1,0 +1,27 @@
+{
+"ticks": 15,
+"blocks": [
+ {"at": [-1, 100, 799], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 800], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 801], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 802], "state": "minecraft:stone", "count": 14},
+ {"at": [-1, 100, 803], "state": "minecraft:stone", "count": 14},
+ {"at": [0, 101, 800], "state": "minecraft:lever[face=floor,facing=north]"},
+ {"at": [1, 101, 800], "state": "minecraft:note_block"},
+ {"at": [2, 101, 800], "state": "minecraft:comparator[facing=west]"}
+],
+"actions": [
+ {"tick": 0, "do": "use", "at": [0, 101, 800]},
+ {"tick": 3, "do": "use", "at": [0, 101, 800]},
+ {"tick": 5, "do": "use", "at": [1, 101, 800]},
+ {"tick": 6, "do": "use", "at": [1, 101, 800]},
+ {"tick": 7, "do": "use", "at": [0, 101, 800]},
+ {"tick": 9, "do": "set", "at": [1, 102, 800], "state": "minecraft:stone"},
+ {"tick": 10, "do": "use", "at": [0, 101, 800]},
+ {"tick": 11, "do": "use", "at": [0, 101, 800]}
+],
+"watch": [
+ {"state": [1, 101, 800]},
+ {"signal": [2, 101, 800]}
+]
+}

@@ -41,11 +41,11 @@ pub(crate) async fn effect(io: &mut Io<marker::Play>, heard: WorldEffect) -> Res
             })
             .await
         }
-        Effect::Sound(s) | Effect::PlayerSound(s) => {
-            let source = if matches!(effect, Effect::PlayerSound(_)) {
-                SoundSource::Player
-            } else {
-                SoundSource::Block
+        Effect::Sound(s) | Effect::Record(s) | Effect::PlayerSound(s) => {
+            let source = match effect {
+                Effect::PlayerSound(_) => SoundSource::Player,
+                Effect::Record(_) => SoundSource::Record,
+                _ => SoundSource::Block,
             };
             let [x, y, z] = at.map(eighths);
             io.send(&Sound {

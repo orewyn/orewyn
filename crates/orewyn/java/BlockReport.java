@@ -20,7 +20,8 @@ import net.minecraft.world.level.material.Fluids;
  * collision block, 8 no collision shape, 9 fluid is source (the fluid state of the block is a source), 10 fluid
  * non-empty, 11 fluid falling; bits 12 to 17: the face is sturdy for down, up, north, south, west, east; bits
  * 18 to 21: fluid level (1 to 8, as {@code FluidState.getAmount}); bit 22 is lava (otherwise water); bits 23 to 28: the face supports the centre; bits 29 to 34: the face supports the rim
- * ({@code SupportType.RIGID}); bit 35: redstone conductor.
+ * ({@code SupportType.RIGID}); bit 35: redstone conductor; bits 36 to 40: the instrument that a note block
+ * takes from the block, as the ordinal of {@code NoteBlockInstrument}.
  */
 public final class BlockReport {
     private static final Direction[] DIRS = {
@@ -67,6 +68,7 @@ public final class BlockReport {
                 }
             }
             f |= s.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) ? 1L << 35 : 0;
+            f |= (long) s.instrument().ordinal() << 36;
             out.append(id > 0 ? "," : "").append(f);
         }
         out.append("]\n");

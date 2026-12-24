@@ -1,0 +1,33 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"facts": {
+ "minecraft:comparator[facing=west,mode=compare,powered=false]": {"conductor":false,"sturdy":4161,"instrument":0,"push":"popped","fixed":false,"entity":true},
+ "minecraft:lever[face=floor,facing=north,powered=false]": {"conductor":false,"sturdy":0,"instrument":0,"push":"popped","fixed":false,"entity":false},
+ "minecraft:lever[face=floor,facing=north,powered=true]": {"conductor":false,"sturdy":0,"instrument":0,"push":"popped","fixed":false,"entity":false},
+ "minecraft:note_block[instrument=basedrum,note=0,powered=false]": {"conductor":true,"sturdy":262143,"instrument":4,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:note_block[instrument=basedrum,note=0,powered=true]": {"conductor":true,"sturdy":262143,"instrument":4,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:note_block[instrument=basedrum,note=1,powered=false]": {"conductor":true,"sturdy":262143,"instrument":4,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:note_block[instrument=basedrum,note=2,powered=false]": {"conductor":true,"sturdy":262143,"instrument":4,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:note_block[instrument=basedrum,note=2,powered=true]": {"conductor":true,"sturdy":262143,"instrument":4,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:stone": {"conductor":true,"sturdy":262143,"instrument":1,"push":"push_pull","fixed":false,"entity":false}
+},
+"ticks": [
+ ["minecraft:note_block[instrument=basedrum,note=0,powered=false]",0],
+ ["minecraft:note_block[instrument=basedrum,note=0,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=0,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=0,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=0,powered=false]",0],
+ ["minecraft:note_block[instrument=basedrum,note=0,powered=false]",0],
+ ["minecraft:note_block[instrument=basedrum,note=1,powered=false]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=false]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=false]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0],
+ ["minecraft:note_block[instrument=basedrum,note=2,powered=true]",0]
+]
+}

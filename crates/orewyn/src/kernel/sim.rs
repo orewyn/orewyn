@@ -104,12 +104,13 @@ impl Sim {
 
     /// Uses the block at `pos` as a player who looks toward `yaw` does.
     pub fn use_block(&mut self, pos: Pos, yaw: f32) {
+        let click = orewyn_shared::world::behaviour::Click::looking(yaw);
         let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
         let Some(state) = editor.chunks.state(pos) else {
             return;
         };
         editor.live(state, |live, level| {
-            live.use_block(level, pos, yaw);
+            live.use_block(level, pos, click);
         });
     }
 

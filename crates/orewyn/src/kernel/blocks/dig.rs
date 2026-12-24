@@ -47,6 +47,9 @@ impl State {
                 _ => Ok(()),
             };
         }
+        if dig.stage == DigStage::Start {
+            self.attack_block(player, dig.block);
+        }
         let (tool_speed, correct) = self.mining(player, dig.block);
         let speed = per_tick(traits, tool_speed, correct).ok_or("this block cannot be broken")?;
         match dig.stage {
