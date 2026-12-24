@@ -14,6 +14,10 @@
  [[4,0,1,"minecraft:sticky_piston[extended=false,facing=up]"]],
  [[-1,0,0,"minecraft:anvil[facing=north]"]],
  [[-2,0,0,"minecraft:campfire[facing=east,lit=true,signal_fire=false,waterlogged=false]"]],
- [[-3,0,0,"minecraft:campfire[facing=south,lit=false,signal_fire=false,waterlogged=true]"]]
+ [[-3,0,0,"minecraft:campfire[facing=south,lit=false,signal_fire=false,waterlogged=true]"]],
+ [[0,0,-2,"minecraft:crafter[crafting=false,orientation=north_up,triggered=false]"]],
+ [[1,0,-2,"minecraft:crafter[crafting=false,orientation=west_up,triggered=false]"]],
+ [[2,0,-2,"minecraft:crafter[crafting=false,orientation=up_south,triggered=false]"]],
+ [[3,0,-2,"minecraft:crafter[crafting=false,orientation=down_east,triggered=false]"]]
 ]
 }
