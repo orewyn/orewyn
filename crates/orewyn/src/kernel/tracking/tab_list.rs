@@ -20,6 +20,8 @@ struct Told {
     at: u64,
     entries: BTreeMap<EntityId, TabListing>,
     header: Option<Headers>,
+    /// Whether the edge was told to leave this player out of the ping and Query.
+    vanished: bool,
 }
 
 #[derive(Debug, Default)]
@@ -100,11 +102,18 @@ impl State {
         }
         tab.told.retain(|e, _| tab.roster.contains_key(e));
         let mut out = Outbox::default();
-        let mut headers = Vec::new();
+        let mut commands = Vec::new();
         for me in players {
             let mut told = tab.told.remove(&me.entity).unwrap_or_default();
             if told.at != tab.version {
                 told.at = tab.version;
+                // ponytail: one who joins again stays named until this pass, under a tick;
+                // have the edge read the rules at the join if that matters.
+                let vanished = self.tracking.hidden.vanished(me.uuid);
+                if vanished != told.vanished {
+                    told.vanished = vanished;
+                    commands.push((me.entity, PlayerCommand::Vanished(vanished)));
+                }
                 let now = tab.view(me.entity, &told, &self.tracking.hidden);
                 let list = out.first(me.entity);
                 for (e, entry) in &told.entries {
@@ -124,12 +133,12 @@ impl State {
                     told.header.clone_from(&header);
                     let (header, footer) =
                         header.unwrap_or_else(|| (Text::plain(""), Text::plain("")));
-                    headers.push((me.entity, PlayerCommand::TabList { header, footer }));
+                    commands.push((me.entity, PlayerCommand::TabList { header, footer }));
                 }
             }
             tab.told.insert(me.entity, told);
         }
-        for (player, command) in headers {
+        for (player, command) in commands {
             self.send_command(player, command);
         }
         out

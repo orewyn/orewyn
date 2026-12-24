@@ -243,4 +243,7 @@ pub enum PlayerCommand {
         /// Above the hotbar rather than in the chat.
         overlay: bool,
     },
+    /// Whether a plugin unlisted this player from everyone, so that the server list
+    /// ping and Query leave them out. It is for the edge: the client gets nothing.
+    Vanished(bool),
 }

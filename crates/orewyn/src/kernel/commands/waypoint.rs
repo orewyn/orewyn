@@ -1,5 +1,7 @@
 //! `waypoint`: lists and changes the waypoints of the sender's world, with vanilla's messages.
 
+use std::collections::BTreeSet;
+
 use crate::model::command::Invocation;
 use crate::model::{DEFAULT_WAYPOINT_STYLE, WaypointIcon};
 
@@ -92,11 +94,10 @@ pub(super) fn waypoint(st: &mut State, by: &Source, i: &Invocation) {
 
 fn list(st: &mut State, by: &Source) {
     let world = by.world.clone();
-    let mut names: Vec<String> = st
-        .waypoints_of(&world)
-        .into_iter()
-        .map(|p| st.player_name(p))
-        .collect();
+    let beacons = st.waypoints_of(&world);
+    let told: BTreeSet<_> = st.named_players(by.player).collect();
+    let listed = beacons.into_iter().filter(|p| told.contains(p));
+    let mut names: Vec<String> = listed.map(|p| st.player_name(p)).collect();
     names.sort();
     let message = if names.is_empty() {
         format!("No waypoints in {world}")

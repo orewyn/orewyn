@@ -1,4 +1,4 @@
-//! The commands of the inventory screens and menus.
+//! What is on the client's screen: the inventory screens and menus, and what goes as it leaves.
 
 use uuid::Uuid;
 
@@ -7,7 +7,7 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::menu::closed;
-use crate::edge::states::window;
+use crate::edge::states::{display, window, world};
 use crate::model::{Acted, ClientAction, PlayerCommand};
 use crate::protocol::marker;
 
@@ -51,5 +51,20 @@ impl Control {
             PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
             _ => Ok(()),
         }
+    }
+
+    /// Takes what stays on the client's screen when it leaves this instance.
+    pub(in crate::edge::states) async fn leave(
+        &mut self,
+        io: &mut Io<marker::Play>,
+    ) -> Result<(), EdgeError> {
+        for bar in self.bars.clone() {
+            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
+        }
+        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
+        // The next instance sends only the links that its config has.
+        self.clear_links(io).await?;
+        let none = crate::model::Text::plain("");
+        world::tab_list(io, &none, &none).await
     }
 }

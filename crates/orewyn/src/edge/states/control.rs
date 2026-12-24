@@ -141,18 +141,6 @@ impl Control {
         }
     }
 
-    /// Takes what stays on the client's screen when it leaves this instance.
-    pub(super) async fn leave(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
-        for bar in self.bars.clone() {
-            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
-        }
-        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
-        // The next instance sends only the links that its config has.
-        self.clear_links(io).await?;
-        let none = crate::model::Text::plain("");
-        world::tab_list(io, &none, &none).await
-    }
-
     async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
         super::operator::tell(io, self.entity_id, self.operator_level).await
     }
@@ -190,6 +178,10 @@ impl Control {
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => {
                 self.others.apply(io, ctx, changes, self.entity_id).await
+            }
+            PlayerCommand::Vanished(vanished) => {
+                ctx.roster.set_vanished(player, vanished);
+                Ok(())
             }
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await

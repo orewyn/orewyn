@@ -298,7 +298,7 @@ fn set_up(ctx: &mut Ctx, admin: PlayerHandle, owner: PlayerHandle, world: WorldH
 
 The last argument of the player calls that hide, `unlist`, takes the tab entry too. `..._from_all` also covers those who join later, and `show_...` for one viewer makes an exception to it.
 
-A rule lasts, also across reconnects, until the plugin shows the thing again or stops. It is not saved. A viewer does not see what any plugin hides. An unlisted player is also left out of that viewer's `/list`, its count and its command suggestions; the console and RCON still name everyone. A plugin hides at most 4096 things. Chat, join and death messages and sounds at a place are not hidden.
+A rule lasts, also across reconnects, until the plugin shows the thing again or stops. It is not saved. A viewer does not see what any plugin hides. An unlisted player is also left out of that viewer's `/list`, its count, its command suggestions and its `waypoint list`; the console and RCON still name everyone. A player unlisted with `hide_player_from_all`, whatever single viewers are shown, is also left out of the server list ping, its sample and online count, and of Query, whose full answer is up to 5 seconds old. A plugin hides at most 4096 things. Chat, join and death messages and sounds at a place are not hidden.
 
 ## Rays
 

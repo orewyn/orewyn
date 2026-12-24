@@ -16,6 +16,8 @@ Also since 0.0.5: the types that the kernel drains from the edge derive `serde`,
 
 Since 0.0.6: `PlayerMoved` (a position and rotation from the edge; non-finite values are refused), `EdgeLink::moved` and the bounded moves channel, `Input::Moved` for replays, and `Section`, `RegionKey` ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md), [ADR 0064](../../../../docs/adr/0064-sections-and-footprints.md)).
 
+`PlayerCommand::Vanished` tells a player's edge to leave them out of the server list ping and Query.
+
 Since 0.2.2: `item` (the item stack, item table, recipes, the screen and click types, and the `ContainerFormat` trait).
 
 Since 0.2.0: `SavedPlayer` and `PlayerStore` (player data), `Tracked` and `Stance` (what a client learns about other players) and `PlayerCommand::Payload`. `statistics` holds the counter store of a player and its `stats/<uuid>.json` form; `SavedPlayer` carries it.
