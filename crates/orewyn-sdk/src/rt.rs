@@ -160,6 +160,10 @@ fn run_systems(
             if let Some(reply) = crate::paths::reply(m.seq, &m.payload) {
                 inst.pathed(ctx, &reply);
             }
+        } else if m.from_world == crate::sensors::SENDER {
+            if let Some(reply) = crate::sensors::reply(m.seq, &m.payload) {
+                inst.sensed(ctx, &reply);
+            }
         } else if m.from_world == crate::images::SENDER {
             inst.rendered(ctx, &crate::images::reply(m.seq, &m.payload));
         } else if m.from_world == crate::http::SENDER {

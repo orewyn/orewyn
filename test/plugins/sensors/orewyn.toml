@@ -1,0 +1,16 @@
+# Asks what its mobs see when a player asks, for the harness test of `host:sensors`.
+[[plugin]]
+id = "test:sensors"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:blocks/read",
+    "host:blocks/write",
+    "host:display/write",
+    "host:entities/write",
+    "host:players/message",
+    "host:sensors/read",
+    "host:worlds/read",
+]
