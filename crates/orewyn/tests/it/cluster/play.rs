@@ -12,7 +12,7 @@ use orewyn::protocol::generated::{login, play};
 use orewyn::protocol::{Packet, State};
 use orewyn::tools::testclient::{Captured, TestClient};
 
-use crate::cluster_messages::{WAIT, cluster};
+use super::messages::{WAIT, cluster};
 use crate::common;
 
 /// The game settings, the same on both sides of the comparison.
