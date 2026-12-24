@@ -27,7 +27,7 @@ struct Herd {
 
 #[orewyn::handlers]
 impl Herd {
-    #[orewyn::command("pig <x:int> <y:int> <z:int>")]
+    #[orewyn::command("pig <x:int> <y:int> <z:int>", needs_player)]
     fn pig(&mut self, ctx: &mut Ctx, cmd: &Command, x: i32, y: i32, z: i32) -> Result<(), Error> {
         let world = ctx.world("orewyn:world")?;
         let number = u32::try_from(self.pigs.len()).unwrap_or(0) + 1;
@@ -36,11 +36,11 @@ impl Herd {
         self.world = Some(world);
         self.pigs.push(Pig {
             number,
-            owner: cmd.sender,
+            owner: cmd.player()?,
             walk: None,
             asked: false,
         });
-        ctx.tell(cmd.sender, "A pig.")
+        ctx.tell(cmd.player()?, "A pig.")
     }
 
     #[orewyn::tick]

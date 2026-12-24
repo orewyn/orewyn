@@ -108,6 +108,20 @@ impl Worlds {
         self.push(by, Op::Client { entity, op })
     }
 
+    /// Says something to the command of the console or RCON with this number.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub fn console_answer(
+        &self,
+        by: &Sender<'_>,
+        console: u32,
+        text: String,
+    ) -> Result<(), String> {
+        self.push(by, Op::ConsoleAnswer { console, text })
+    }
+
     /// The client row of a player entity.
     pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
         self.dir.read().ok()?.player_client.get(&entity).cloned()

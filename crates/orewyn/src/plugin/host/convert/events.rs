@@ -8,7 +8,7 @@ use crate::model::SampleEntry;
 use crate::plugin::contracts::Handle;
 use uuid::Uuid;
 
-use super::client::{block_to_wit, client_to_wit, damage_to_wit, portal_to_wit};
+use super::client::{block_to_wit, client_to_wit, console_to_wit, damage_to_wit, portal_to_wit};
 use super::rest::rest_to_wit;
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
 use crate::plugin::host::bindings::host::types::handles::PlayerHandle;
@@ -79,6 +79,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
             name: j.profile.name.clone(),
         }),
         Body::Client(c) => wit::Body::Client(client_to_wit(c)),
+        Body::Console(c) => wit::Body::Console(console_to_wit(c)),
         Body::Block(b) => wit::Body::Block(block_to_wit(b)),
         Body::Portal(p) => wit::Body::Portal(portal_to_wit(p)),
         Body::Rest(call) => rest_to_wit(call),

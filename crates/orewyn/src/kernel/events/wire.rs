@@ -9,7 +9,8 @@ use crate::model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, Sta
 use crate::plugin::DecisionKind;
 use crate::plugin::contracts::Handle;
 
-pub use super::command_call::{CommandCall, CommandValue};
+pub use super::apply_call::{ApplyRequest, Verdict};
+pub use super::command_call::{CommandCall, CommandValue, ConsoleCommand};
 pub use super::damage_call::DamageCall;
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};
@@ -155,6 +156,8 @@ pub enum Body {
     Join(JoinInfo),
     /// Something a client did.
     Client(ClientEvent),
+    /// A command of the console or RCON.
+    Console(ConsoleCommand),
     /// A block that is about to change by itself.
     Block(BlockChange),
     /// A player about to travel through a portal.
@@ -220,26 +223,4 @@ pub struct Reaction {
     pub body: Body,
     /// The resolved fields.
     pub fields: Vec<FieldResult>,
-}
-
-/// The call of an apply hook.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ApplyRequest {
-    /// The event type.
-    pub event: String,
-    /// The event ID.
-    pub id: u64,
-    /// The world, or empty.
-    pub world: String,
-    /// The payload of the event.
-    pub payload: Vec<u8>,
-    /// The resolved fields.
-    pub fields: Vec<FieldResult>,
-}
-
-/// The answer of an apply hook.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct Verdict {
-    /// The check that failed, by name; `None` if the result stands.
-    pub failed_check: Option<String>,
 }
