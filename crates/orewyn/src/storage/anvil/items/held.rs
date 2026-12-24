@@ -22,6 +22,20 @@ pub(super) fn mapped(components: &[u8]) -> bool {
     decode(components).get("minecraft:map_id").is_some()
 }
 
+pub(super) fn pages(components: &[u8]) -> usize {
+    let c = decode(components);
+    let book = c
+        .get("minecraft:written_book_content")
+        .or_else(|| c.get("minecraft:writable_book_content"));
+    match book {
+        Some(Nbt::Compound(book)) => match book.get("pages") {
+            Some(Nbt::List(pages)) => pages.items().len(),
+            _ => 0,
+        },
+        _ => 0,
+    }
+}
+
 pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
     let entity = decode(nbt);
     let mut components = NbtCompound::new();

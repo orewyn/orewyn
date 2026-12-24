@@ -161,7 +161,7 @@ impl State {
     }
 
     /// Plays a sound of the block at `pos` to everyone near.
-    fn block_sound(&mut self, world: &str, pos: Pos, key: &str, pitch: f32) {
+    pub(super) fn block_sound(&mut self, world: &str, pos: Pos, key: &str, pitch: f32) {
         let chunks = self.chunks.get(world);
         let sound = chunks.and_then(|c| {
             let provider = c.behaviour(c.state(pos)?)?;

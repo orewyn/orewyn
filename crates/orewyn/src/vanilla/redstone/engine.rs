@@ -2,6 +2,8 @@
 
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
+mod queries;
+
 use crate::vanilla::redstone::blocks::tripwire::Change;
 use crate::vanilla::redstone::state::{Kind, Prop, Table};
 use crate::vanilla::redstone::{BlockId, Direction, Host};
@@ -30,26 +32,6 @@ impl Redstone {
                 .state_id("minecraft:moving_piston", &[])
                 .unwrap_or(0),
         }
-    }
-
-    /// The block of a state, which is what a scheduled tick and an update name.
-    #[must_use]
-    pub fn block_of(&self, state: u32) -> BlockId {
-        self.table.info(state).block
-    }
-
-    /// Whether this engine gives the block of the state a behaviour.
-    #[must_use]
-    pub fn handles(&self, state: u32) -> bool {
-        !matches!(
-            self.table.info(state).kind,
-            Kind::Other | Kind::Air | Kind::Slime | Kind::Honey
-        )
-    }
-
-    /// Whether the state is a comparator, which reads the signals of the blocks next to it.
-    pub(crate) fn is_comparator(&self, state: u32) -> bool {
-        self.table.info(state).kind == Kind::Comparator
     }
 
     /// The state that a player places for `state` (`getStateForPlacement`): dust takes its
@@ -143,6 +125,7 @@ impl Redstone {
             Kind::Repeater | Kind::Comparator => Self::update_front(h, pos, &i),
             Kind::Lever | Kind::Button { .. } if i.powered => Self::notify_attached(h, pos, &i),
             Kind::LightningRod if i.powered => Self::notify_rod(h, pos, &i),
+            Kind::Lectern if i.powered => Self::notify_below(h, pos, i.block),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } if i.powered || i.power > 0 => {
                 Self::notify_plate(h, pos, i.block);
             }
@@ -197,6 +180,7 @@ impl Redstone {
             Kind::Comparator => self.refresh_comparator(h, pos, state),
             Kind::Button { .. } => self.button_tick(h, pos, state),
             Kind::LightningRod => self.rod_tick(h, pos, state),
+            Kind::Lectern => self.lectern_tick(h, pos, state),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_tick(h, pos, state),
             Kind::Lamp => self.lamp_tick(h, pos, state),
             Kind::Tripwire => self.tripwire_tick(h, pos),

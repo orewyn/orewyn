@@ -25,6 +25,10 @@ pub fn act(w: &mut impl Rig, action: &Value) {
             w.entities(at, u32::try_from(count).unwrap());
         }
         "leave" => w.entities(at, 0),
+        "page" => {
+            let page = action["value"].as_i64().unwrap();
+            w.turn_page(at, i32::try_from(page).unwrap());
+        }
         "cart" => w.cart(at),
         "land" => w.land(at),
         "shoot" => {
