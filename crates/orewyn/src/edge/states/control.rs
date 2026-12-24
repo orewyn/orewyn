@@ -210,6 +210,7 @@ impl Control {
             | PlayerCommand::Chunks(_)
             | PlayerCommand::Forget(_)
             | PlayerCommand::ViewDistance(_)
+            | PlayerCommand::SimulationDistance(_)
             | PlayerCommand::ChunkChanged(_)) => self.chunks.run(io, ctx, c).await,
             PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
             PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,

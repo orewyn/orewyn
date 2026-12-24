@@ -95,7 +95,7 @@ impl State {
             self.send_unrecorded(player, command);
             self.borders.shown.insert(player, world);
         }
-        if self.tick.is_multiple_of(SAVE_EVERY) {
+        if self.autosaves() && self.tick.is_multiple_of(SAVE_EVERY) {
             self.save_borders();
         }
     }

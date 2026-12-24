@@ -79,7 +79,8 @@ async fn a_plugin_moves_a_player_into_the_nether() {
     let text = plugins::config_text(
         &dir,
         &format!(
-            "[worlds]\nview-distance = 2\ndefault = \"orewyn:lobby\"\n\
+            "gamemode = \"spectator\"\n\
+             [worlds]\nview-distance = 2\ndefault = \"orewyn:lobby\"\n\
              [worlds.\"orewyn:lobby\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 64.0, 0.5]\n\
              [worlds.\"orewyn:arena\"]\ntype = \"{NETHER}\"\ngenerator = \"test:flat\"\nspawn = [0.5, 100.0, 0.5]\n"
         ),

@@ -78,7 +78,7 @@ pub(crate) async fn join(
             i32::try_from(ctx.settings.access.live().max_players()).unwrap_or(i32::MAX),
         ),
         chunk_radius: VarInt(i32::try_from(ctx.view_distance()).unwrap_or(2)),
-        simulation_distance: VarInt(i32::try_from(ctx.settings.simulation_distance).unwrap_or(2)),
+        simulation_distance: VarInt(i32::try_from(ctx.simulation_distance()).unwrap_or(2)),
         reduced_debug_info: false,
         show_death_screen: true,
         do_limited_crafting: false,

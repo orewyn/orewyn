@@ -35,7 +35,7 @@ pub(super) fn edge_settings(
         worlds,
         dimension_types: crate::instance::settings::dimension_types(config),
         view_distance: None,
-        simulation_distance: config.regions.simulation_distance_chunks,
+        simulation_distance: None,
         blocks,
         access,
         spawns,
