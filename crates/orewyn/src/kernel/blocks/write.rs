@@ -29,6 +29,8 @@ pub(crate) struct Changed {
     pub pushes: Vec<Push>,
     /// Explosions that are due.
     pub blasts: Vec<Blast>,
+    /// The minecarts whose fuse was lit, by number.
+    pub primed: Vec<u64>,
 }
 
 /// Writes blocks of one world.

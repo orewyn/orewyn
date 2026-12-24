@@ -88,6 +88,10 @@ pub struct WorldChunks {
     pub(super) leaving: BTreeSet<(u64, ChunkPos)>,
     /// Entries that reached `full` since the last report.
     pub(super) ready: BTreeSet<ChunkPos>,
+    /// Generated chunks that are `full` and have no animals yet.
+    pub(crate) newborn: BTreeSet<ChunkPos>,
+    /// The structures that the spawn cycle has read.
+    pub(super) structures: super::structures::Structures,
     pub(crate) tick: u64,
     /// Blocks whose change of this tick may have changed light.
     pub(super) light_changes: Vec<Pos>,
@@ -133,11 +137,7 @@ impl WorldChunks {
         if let (Some(generator), Some(storage)) = (&providers.generator, &providers.storage) {
             generator.use_storage(&ctx, Arc::clone(storage));
         }
-        let plan = providers.generator.as_ref().map(|g| g.plan(&ctx));
-        let pipeline = Pipeline {
-            plan,
-            lighting: providers.lighting.is_some(),
-        };
+        let pipeline = Pipeline::new(&providers, &ctx);
         let seed = ctx.seed.cast_unsigned();
         let mut world = Self {
             shape: Arc::new(Shape::new(&pipeline, settings.view_distance)),
@@ -152,6 +152,8 @@ impl WorldChunks {
             behind: BTreeSet::new(),
             leaving: BTreeSet::new(),
             ready: BTreeSet::new(),
+            newborn: BTreeSet::new(),
+            structures: super::structures::Structures::default(),
             tick: 0,
             light_changes: Vec::new(),
             relight: BTreeSet::new(),

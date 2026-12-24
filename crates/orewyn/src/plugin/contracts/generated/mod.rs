@@ -26,7 +26,10 @@ pub mod host_loot_tables;
 pub mod host_menus_write;
 pub mod host_npcs_write;
 pub mod host_paths_query;
+pub mod host_players_change;
 pub mod host_players_message;
+pub mod host_players_state;
+pub mod host_rays_query;
 pub mod host_recipes_edit;
 pub mod host_registry_read;
 pub mod host_schedule_timers;
@@ -71,7 +74,10 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_menus_write::INFO,
     host_npcs_write::INFO,
     host_paths_query::INFO,
+    host_players_change::INFO,
     host_players_message::INFO,
+    host_players_state::INFO,
+    host_rays_query::INFO,
     host_recipes_edit::INFO,
     host_registry_read::INFO,
     host_schedule_timers::INFO,
@@ -127,7 +133,10 @@ pub fn provide_dynamic(
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
         "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
+        "host:players/change" => host_players_change::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
+        "host:players/state" => host_players_state::provide_dynamic(reg, plugin, provider),
+        "host:rays/query" => host_rays_query::provide_dynamic(reg, plugin, provider),
         "host:recipes/edit" => host_recipes_edit::provide_dynamic(reg, plugin, provider),
         "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),

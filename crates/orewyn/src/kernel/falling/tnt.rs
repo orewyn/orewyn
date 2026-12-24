@@ -64,6 +64,7 @@ impl Editor<'_> {
             fuse: Some(fuse),
             owner,
             time: 0,
+            column: 0,
             distance: 0.0,
             slowed: None,
             nbt: Vec::new(),
@@ -145,6 +146,7 @@ impl Editor<'_> {
                 decay,
                 owner,
                 respawn_point: false,
+                spares_rails: false,
             });
         }
     }

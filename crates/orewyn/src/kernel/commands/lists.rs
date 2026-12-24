@@ -9,9 +9,6 @@ use crate::kernel::players::PROFILE;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The level that `op` gives, vanilla's `op-permission-level`.
-pub(crate) const OP_LEVEL: u8 = 4;
-
 impl State {
     pub(crate) fn player_id(&self, player: EntityId) -> Option<Uuid> {
         let row = self.store.get(player, PROFILE)?;
@@ -61,9 +58,10 @@ pub(super) fn op(st: &mut State, by: &Source, i: &Invocation) {
     if st.commands.access.level(id) > 0 {
         return st.reply(by, "Nothing changed. The player already is an operator");
     }
-    st.commands.access.op(id, &name, OP_LEVEL);
+    let level = st.commands.access.live().operator_level();
+    st.commands.access.op(id, &name, level);
     if let Some(p) = player {
-        st.set_level(p, OP_LEVEL);
+        st.set_level(p, level);
     }
     st.success(by, &format!("Made {name} a server operator"));
 }

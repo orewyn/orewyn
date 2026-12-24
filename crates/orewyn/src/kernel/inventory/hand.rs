@@ -8,6 +8,7 @@ use super::{HOTBAR, Inventory, OFF_HAND, click};
 /// The first slot above the hotbar, and the slots of the hotbar.
 const MAIN: usize = 9;
 const HOTBAR_SLOTS: usize = 9;
+use crate::kernel::item_events::DAMAGE;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -17,10 +18,18 @@ impl Inventory {
         self.own.get(HOTBAR + usize::from(hotbar))?.as_ref()
     }
 
-    /// Costs the tool in a hotbar slot durability; it breaks when none is left.
+    /// The stack that a hand holds.
+    pub(crate) fn in_hand(&self, hand: Hand, hotbar: u8) -> Option<&ItemStack> {
+        match hand {
+            Hand::Main => self.hotbar(hotbar),
+            Hand::Off => self.own.get(OFF_HAND)?.as_ref(),
+        }
+    }
+
+    /// Costs the tool in a slot durability; it breaks when none is left.
     /// Returns the name of a tool that broke.
-    pub(crate) fn wear(&mut self, hotbar: u8, cost: u32) -> Option<String> {
-        let slot = self.own.get_mut(HOTBAR + usize::from(hotbar))?;
+    pub(crate) fn wear(&mut self, at: usize, cost: u32) -> Option<String> {
+        let slot = self.own.get_mut(at)?;
         let held = slot.as_mut()?;
         if cost == 0 || held.kind.max_damage == 0 {
             return None;
@@ -79,29 +88,79 @@ impl Inventory {
 }
 
 impl State {
-    /// Costs the tool in a hotbar slot durability, and counts and tells of it.
+    /// Costs the tool in a hotbar slot durability.
     pub(crate) fn wear_held(&mut self, player: EntityId, hotbar: u8, cost: u32) {
-        let held = self.inventory(player).hotbar(hotbar).cloned();
-        let cost = held
-            .as_ref()
-            .map_or(cost, |h| self.unspared(player, h, cost));
-        let worn = held.filter(|h| cost > 0 && h.kind.max_damage > 0).map(|h| {
-            let left = h
-                .kind
-                .max_damage
-                .saturating_sub(h.damage.saturating_add(cost));
-            let item = DeedItem {
-                name: h.kind.name.clone(),
-                count: h.count,
-            };
-            (item, left)
-        });
-        let broke = self.inventory(player).wear(hotbar, cost);
-        self.count_broken(player, broke);
-        if let Some((item, left)) = worn {
-            let delta = i32::try_from(cost).map_or(i32::MIN, |c| -c);
-            self.deed(player, || Deed::Durability { item, left, delta });
+        self.wear_slot(player, HOTBAR + usize::from(hotbar), cost);
+    }
+
+    /// Costs the tool that a hand holds durability.
+    pub(crate) fn wear_hand(&mut self, player: EntityId, hand: Hand, hotbar: u8, cost: u32) {
+        let at = match hand {
+            Hand::Main => HOTBAR + usize::from(hotbar),
+            Hand::Off => OFF_HAND,
+        };
+        self.wear_slot(player, at, cost);
+    }
+
+    /// Costs the tool in a slot durability, less what Unbreaking spares. A plugin that watches
+    /// `damage-item` decides first.
+    pub(crate) fn wear_slot(&mut self, player: EntityId, at: usize, cost: u32) {
+        let Some(held) = self.inventory(player).own.get(at).cloned().flatten() else {
+            return;
+        };
+        let cost = self.unspared(player, &held, cost);
+        if cost == 0 || held.kind.max_damage == 0 {
+            return;
         }
+        if self.watched(DAMAGE) {
+            self.hold_damage(player, at, held, cost);
+        } else {
+            self.spend_durability(player, at, &held, cost);
+        }
+    }
+
+    /// Takes the durability that the plugins allowed from the same tool: the one in its slot,
+    /// which another wear may have changed by now, or one that was moved elsewhere. It does
+    /// not break a tool whose event did not say so.
+    ///
+    /// ponytail: a tool that left the inventory in the same tick is not worn. Upgrade path:
+    /// follow the stack to the ground or the container.
+    pub(crate) fn apply_wear(
+        &mut self,
+        player: EntityId,
+        slot: usize,
+        stack: &ItemStack,
+        cost: u32,
+        breaks: bool,
+    ) -> Result<(), &'static str> {
+        let own = &self.inventory(player).own;
+        let is_it = |at: &usize| {
+            let there = own.get(*at).and_then(Option::as_ref);
+            there.is_some_and(|s| s.kind.id == stack.kind.id && s.components == stack.components)
+        };
+        let at = [slot].into_iter().chain(0..own.len()).find(is_it);
+        let at = at.ok_or("the item is gone")?;
+        let held = own.get(at).cloned().flatten().ok_or("the item is gone")?;
+        if !breaks && held.damage.saturating_add(cost) >= held.kind.max_damage {
+            return Err("it would break, which the event did not say");
+        }
+        self.spend_durability(player, at, &held, cost);
+        self.show_window(player);
+        Ok(())
+    }
+
+    /// Takes the durability, and counts and tells of it.
+    fn spend_durability(&mut self, player: EntityId, at: usize, held: &ItemStack, cost: u32) {
+        let damage = held.damage.saturating_add(cost);
+        let left = held.kind.max_damage.saturating_sub(damage);
+        let item = DeedItem {
+            name: held.kind.name.clone(),
+            count: held.count,
+        };
+        let broke = self.inventory(player).wear(at, cost);
+        self.count_broken(player, broke);
+        let delta = i32::try_from(cost).map_or(i32::MIN, |c| -c);
+        self.deed(player, || Deed::Durability { item, left, delta });
     }
 
     /// The stack that a hand holds, the main hand's being the hotbar slot `hotbar`.

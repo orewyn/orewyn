@@ -66,6 +66,7 @@ impl State {
             effects,
             absorption,
             food: self.saved_food(entity),
+            exposure: self.saved_exposure(entity),
         };
         let kept = store.save(uuid, &saved);
         if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {

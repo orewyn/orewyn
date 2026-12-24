@@ -33,5 +33,6 @@ impl State {
             .chain(self.world_plugins.iter().map(|w| w.manifest.id.to_string()))
             .collect();
         self.stats.set_plugins(ids.into_iter().collect());
+        self.publish_running();
     }
 }

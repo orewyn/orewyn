@@ -12,12 +12,12 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common::building::{HOTBAR, item, joined, place, start, world};
 use crate::common::inventory::{Player, some};
 
-async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
+pub(crate) async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
     client.others_for(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The entities that appeared: ID and position.
-fn spawned(got: &[Other]) -> Vec<(i32, (f64, f64, f64))> {
+pub(crate) fn spawned(got: &[Other]) -> Vec<(i32, (f64, f64, f64))> {
     got.iter()
         .filter_map(|o| match o {
             Other::Spawned { id, position, .. } => Some((*id, *position)),
@@ -26,7 +26,7 @@ fn spawned(got: &[Other]) -> Vec<(i32, (f64, f64, f64))> {
         .collect()
 }
 
-fn removed(got: &[Other], id: i32) -> bool {
+pub(crate) fn removed(got: &[Other], id: i32) -> bool {
     got.iter()
         .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
 }
@@ -133,7 +133,7 @@ async fn a_cart_is_still_there_after_a_restart() {
 }
 
 /// Sets a cart of `kind` on a rail at x = 2 and returns its entity ID.
-async fn set_down(ann: &mut TestClient, kind: &str) -> i32 {
+pub(crate) async fn set_down(ann: &mut TestClient, kind: &str) -> i32 {
     place(ann, "rail", [2, 62, 2], 1).await;
     others(ann, 300).await;
     ann.set_creative_slot(HOTBAR, item(kind)).await.unwrap();

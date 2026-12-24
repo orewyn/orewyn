@@ -1,63 +1,59 @@
-//! What a line and a small box meet: vanilla's `BlockGetter.clip` with the collision shapes,
-//! and the water that a box is in.
+//! What a line and a small box meet: vanilla's `BlockGetter.clip` with the collision or the
+//! outline shapes and the fluids, and the water that a box is in.
 
+use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
+use orewyn_shared::world::rays::{BlockHit, Blocks, Fluids, MAX_RAY_BLOCKS, Shape};
 
 use crate::vanilla::physics::VanillaPhysics;
+use walk::{floor, walk};
 
-/// Vanilla moves both ends of a line by this share of it, outwards.
-const NUDGE: f64 = 1.0e-7;
+mod walk;
+
 /// The share of the way at which vanilla asks whether it starts inside a shape.
 const INSIDE: f64 = 0.001;
 /// The most blocks that one line crosses: a line of a tick is far shorter.
 const MAX_BLOCKS: usize = 256;
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-fn floor(v: f64) -> i32 {
-    v.floor() as i32
+/// Where the line meets one of `boxes`, which lie at `origin`: the share of the way, and the
+/// side. A line that starts inside one hits at once, as vanilla has it.
+fn meets(boxes: &[Aabb], origin: [f64; 3], from: [f64; 3], to: [f64; 3]) -> Option<(f64, Side)> {
+    let way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    let start = point(from, to, INSIDE);
+    let inside =
+        |b: &Aabb| (0..3).all(|a| b.min.get(a) <= start.get(a) && start.get(a) < b.max.get(a));
+    if boxes.iter().any(|b| inside(&b.moved(origin))) {
+        return Some((INSIDE, against(way)));
+    }
+    let mut best: Option<(f64, Side)> = None;
+    for b in boxes {
+        let limit = best.map_or(1.0, |(t, _)| t);
+        best = b.moved(origin).entered_by(from, to, limit).or(best);
+    }
+    best
 }
 
-/// The walk of a line along one axis: the block, the next one, and the share of the line at
-/// which it gets there.
-struct Axis {
-    block: i32,
-    step: i32,
-    next: f64,
-    every: f64,
+/// The point at the share `t` of the way.
+fn point(from: [f64; 3], to: [f64; 3], t: f64) -> [f64; 3] {
+    let at = |a: f64, b: f64| a + t * (b - a);
+    [at(from[0], to[0]), at(from[1], to[1]), at(from[2], to[2])]
 }
 
-impl Axis {
-    fn new(from: f64, to: f64) -> Self {
-        let way = to - from;
-        let step = if way > 0.0 {
-            1
-        } else if way < 0.0 {
-            -1
-        } else {
-            0
-        };
-        let every = if step == 0 {
-            f64::MAX
-        } else {
-            f64::from(step) / way
-        };
-        let part = from - from.floor();
-        let next = every * if step > 0 { 1.0 - part } else { part };
-        Self {
-            block: floor(from),
-            step,
-            next: if step == 0 { f64::MAX } else { next },
-            every,
-        }
+/// The side that faces back along `way`.
+fn against([x, y, z]: [f64; 3]) -> Side {
+    if y.abs() >= x.abs() && y.abs() >= z.abs() {
+        if y > 0.0 { Side::Down } else { Side::Up }
+    } else if x.abs() > z.abs() {
+        if x > 0.0 { Side::West } else { Side::East }
+    } else if z > 0.0 {
+        Side::North
+    } else {
+        Side::South
     }
+}
 
-    fn walk(&mut self) {
-        self.block = self.block.saturating_add(self.step);
-        self.next += self.every;
-    }
+fn origin([x, y, z]: [i32; 3]) -> [f64; 3] {
+    [f64::from(x), f64::from(y), f64::from(z)]
 }
 
 impl VanillaPhysics {
@@ -68,67 +64,80 @@ impl VanillaPhysics {
         from: [f64; 3],
         to: [f64; 3],
     ) -> Option<[f64; 3]> {
-        if from.map(f64::to_bits) == to.map(f64::to_bits) {
-            return None;
-        }
-        let stretch = |a: f64, b: f64| a + -NUDGE * (b - a);
-        let [fx, fy, fz] = from;
-        let [tx, ty, tz] = to;
-        let mut x = Axis::new(stretch(fx, tx), stretch(tx, fx));
-        let mut y = Axis::new(stretch(fy, ty), stretch(ty, fy));
-        let mut z = Axis::new(stretch(fz, tz), stretch(tz, fz));
-        for _ in 0..MAX_BLOCKS {
-            let block = [x.block, y.block, z.block];
-            if let Some(hit) = self.hit_block(blocks, block, from, to) {
-                return Some(hit);
-            }
-            if x.next > 1.0 && y.next > 1.0 && z.next > 1.0 {
-                break;
-            }
-            if x.next < y.next {
-                if x.next < z.next {
-                    x.walk();
-                } else {
-                    z.walk();
-                }
-            } else if y.next < z.next {
-                y.walk();
-            } else {
-                z.walk();
-            }
-        }
-        None
+        walk(from, to, MAX_BLOCKS, |block| {
+            let [x, y, z] = block;
+            let shape = self.shape(blocks.block(x, y, z)?);
+            meets(shape, origin(block), from, to).map(|(t, _)| point(from, to, t))
+        })
     }
 
-    fn hit_block(
+    /// The first block that `what` names, with the shape of its block or of its fluid,
+    /// whichever the line meets first.
+    pub(super) fn traced(
+        &self,
+        blocks: &dyn BlockReader,
+        from: [f64; 3],
+        to: [f64; 3],
+        what: &Blocks,
+    ) -> Option<BlockHit> {
+        walk(from, to, MAX_RAY_BLOCKS, |pos| {
+            let [x, y, z] = pos;
+            let state = blocks.block(x, y, z)?;
+            if what.through.contains(&state) {
+                return None;
+            }
+            let shape = match what.shape {
+                Shape::Collision => self.shape(state),
+                Shape::Outline => self.outlines.of(state),
+            };
+            let fluid = self.fluid_box(blocks, pos, state, what.fluids);
+            let at = origin(pos);
+            [
+                meets(shape, at, from, to),
+                fluid.and_then(|b| meets(&[b], at, from, to)),
+            ]
+            .into_iter()
+            .flatten()
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(t, face)| BlockHit {
+                pos,
+                face,
+                point: point(from, to, t),
+                state,
+            })
+        })
+    }
+
+    /// The box of the fluid in a block, at the origin, when `fluids` names it.
+    fn fluid_box(
         &self,
         blocks: &dyn BlockReader,
         [x, y, z]: [i32; 3],
-        from: [f64; 3],
-        to: [f64; 3],
-    ) -> Option<[f64; 3]> {
-        let shape = self.shape(blocks.block(x, y, z)?);
-        let origin = [f64::from(x), f64::from(y), f64::from(z)];
-        let way = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-        let along = |t: f64| {
-            [
-                from[0] + t * way[0],
-                from[1] + t * way[1],
-                from[2] + t * way[2],
-            ]
+        state: u32,
+        fluids: Fluids,
+    ) -> Option<Aabb> {
+        let fluid = self.traits_of(Some(state)).fluid?;
+        let named = match fluids {
+            Fluids::None => false,
+            Fluids::Sources => fluid.amount == 8 && !fluid.falling,
+            Fluids::Any => true,
         };
-        let start = along(INSIDE);
-        let inside =
-            |b: &Aabb| (0..3).all(|a| b.min.get(a) <= start.get(a) && start.get(a) < b.max.get(a));
-        if shape.iter().any(|b| inside(&b.moved(origin))) {
-            return Some(start);
+        if !named {
+            return None;
         }
-        let mut best = None;
-        for b in shape {
-            let limit = best.unwrap_or(1.0);
-            best = b.moved(origin).entered(from, to, limit).or(best);
-        }
-        best.map(along)
+        // Vanilla's `FlowingFluid.getHeight`: full below more of the same fluid.
+        let above = self
+            .traits_of(blocks.block(x, y.saturating_add(1), z))
+            .fluid;
+        let height = if above.is_some_and(|a| a.lava == fluid.lava) {
+            1.0
+        } else {
+            f64::from(f32::from(fluid.amount) / 9.0)
+        };
+        Some(Aabb {
+            min: [0.0; 3],
+            max: [1.0, height, 1.0],
+        })
     }
 
     /// Whether the surface of water in a block that `body` touches is above its feet.

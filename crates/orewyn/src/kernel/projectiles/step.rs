@@ -9,6 +9,7 @@ use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Entity;
+use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -54,6 +55,7 @@ impl State {
             self.step_shot(id);
         }
         self.keep_pearls();
+        self.tick_clouds();
         self.tick_spins();
     }
 
@@ -136,11 +138,15 @@ impl State {
 
     /// What the block that a shot hit does, and counts for who shot it.
     fn hit_block(&mut self, world: &str, struck: Struck, shot: &Shot) {
+        self.shatter_pot(world, struck.block);
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let target = Editor::new(chunks, changed).struck(struck, shot.flight.is_arrow());
+        if shot.potion.as_ref().is_some_and(|p| p.is_water()) {
+            self.douse_fires(world, struck, shot.flight.velocity);
+        }
         if let Some(owner) = shot.owner.filter(|_| target) {
             self.count(owner, StatType::Custom, "minecraft:target_hit", 1);
         }
@@ -194,7 +200,18 @@ impl State {
             let body = mob_box(e)?;
             (e.world == world && !shot.has_passed(id)).then_some((id, body))
         });
-        players.chain(mobs).collect()
+        // ponytail: only what burns meets a cart, and only a TNT cart. Upgrade path:
+        // projectiles hit every cart.
+        let burning = shot.arrow.as_ref().is_some_and(|a| a.enchanted.burning);
+        let carts = if burning {
+            self.tnt_carts(world)
+        } else {
+            Vec::new()
+        };
+        let carts = carts
+            .into_iter()
+            .map(|(id, _, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
+        players.chain(mobs).chain(carts).collect()
     }
 }
 

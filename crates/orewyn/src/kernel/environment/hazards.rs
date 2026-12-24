@@ -1,0 +1,91 @@
+//! Magma, sweet berry bushes, and what a player keeps of fire, air and cold between visits.
+
+use orewyn_shared::world::physics::Aabb;
+
+use crate::model::{EquipmentSlot, SavedExposure};
+
+use crate::kernel::combat::{Enchant, Exposure, Surroundings};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+use super::surroundings::{DEFLATE, WIDTH, cells, floor};
+
+/// The least sideways move in a berry bush that scratches.
+const STIRS: f64 = 0.003;
+
+impl State {
+    /// Sets whether magma burns the feet, and spares who wears Frost Walker from it and
+    /// from campfires (`#burn_from_stepping`).
+    ///
+    /// `ponytail:` the block under the middle of the player, as for every block that is
+    /// stepped on. Upgrade path: vanilla's supporting block.
+    pub(super) fn heat_underfoot(&self, player: EntityId, at: &mut Surroundings) {
+        let Some(p) = self.parts.positions.get(&player).copied() else {
+            return;
+        };
+        let body = self.bodies.get(&player);
+        let steps = body.is_some_and(|b| b.on_ground && !b.stance.sneaking);
+        at.magma = steps
+            && self.cells_of(player).is_some_and(|c| {
+                let below = c.name([p.x, p.y - 0.2, p.z].map(floor));
+                below.is_some_and(|(_, name)| name == "minecraft:magma_block")
+            });
+        if !at.magma && at.campfire.is_none() {
+            return;
+        }
+        let worn = self.enchantments_in(player, EquipmentSlot::Feet);
+        if worn.iter().any(|on| on.kind == Enchant::FrostWalker) {
+            at.magma = false;
+            at.campfire = None;
+        }
+    }
+
+    /// A move inside a grown sweet berry bush scratches.
+    pub(crate) fn scratched(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3]) {
+        if (to[0] - from[0]).abs() < STIRS && (to[2] - from[2]).abs() < STIRS {
+            return;
+        }
+        let height = self.player_height(player);
+        let body = Aabb::of_entity(to, WIDTH, height).shrunk(DEFLATE);
+        let bushed = self.cells_of(player).is_some_and(|c| {
+            cells(body).any(|pos| {
+                c.name(pos).is_some_and(|(state, name)| {
+                    name == "minecraft:sweet_berry_bush" && c.property(state, "age") != Some("0")
+                })
+            })
+        });
+        if bushed {
+            self.harm(player, "sweet_berry_bush", 1.0);
+        }
+    }
+
+    /// Takes up the fire, air and cold that a player left with, and shows them.
+    pub(crate) fn join_exposure(&mut self, player: EntityId, saved: Option<SavedExposure>) {
+        let Some(saved) = saved else {
+            return;
+        };
+        let before = Exposure::default();
+        let after = Exposure {
+            air: saved.air,
+            fire: saved.fire,
+            frozen: saved.frozen,
+            ..before
+        };
+        *self.exposure(player) = after;
+        self.show_exposure(player, &before, &after);
+    }
+
+    /// What is saved of a player's fire, air and cold. One who is dead comes back without.
+    pub(crate) fn saved_exposure(&self, player: EntityId) -> SavedExposure {
+        let fighter = self.melee.fighters.get(&player);
+        let alive = fighter.filter(|_| !self.deaths.is_dead(player));
+        alive.map_or_else(SavedExposure::default, |f| {
+            let exposure = f.exposure();
+            SavedExposure {
+                air: exposure.air,
+                fire: exposure.fire,
+                frozen: exposure.frozen,
+            }
+        })
+    }
+}

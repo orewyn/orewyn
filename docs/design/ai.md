@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, and the spawn cycle, with plugins' spawn rules, are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
 
 ## Pathfinding
 
@@ -123,7 +123,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 | World cap | The cap times the chunks within 8 of any player, over 289 |
 | Local cap | The cap for the mobs within 128 blocks of a player |
 | Where | Simulated chunks within 128 blocks of a player, more than 24 blocks from every player and the world spawn point, inside the border |
-| Which mob | The list of the biome at the position, by weight, and its spawn costs |
+| Which mob | The list of the structure at the position if it has one for the category, else that of the biome, by weight; the spawn costs are the biome's |
 | Rules | The placement (on ground, in water, in lava), the light and block rule of the type, and room for its body |
 | When | Every tick; creatures every 400 ticks. The game rules `spawn_mobs` and `spawn_monsters` turn it off |
 | Despawning | At once past 128 blocks (64 for water ambient); past 32 blocks with a chance of 1 in 800 a tick after 600 ticks with no player near. Animals, villagers and golems stay |
@@ -132,11 +132,15 @@ A spectator counts for nothing. A mob that a plugin or an operator spawns by a c
 
 A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them.
 
+A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR i0682](../adr/i0682-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
+
+Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR i0683](../adr/i0683-the-spawn-cycle-reads-structures-from-chunk-data.md)).
+
 Not built:
 
-- The mobs of structures ([issue 683](https://github.com/orewyn/orewyn/issues/683)) and the animals of newly generated chunks ([issue 682](https://github.com/orewyn/orewyn/issues/682)).
+- A structure whose start chunk has not been loaded since the instance started is not seen. This takes a small view distance.
 - The random looks, ages and gear of a new mob, which come with each mob.
-- Saving: a natural mob goes when its chunk unloads.
+- Saving: a natural mob, also an animal of a new chunk, goes when its chunk unloads.
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.
 

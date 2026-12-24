@@ -111,6 +111,13 @@ pub enum ClientAction {
         /// Which button.
         button: i32,
     },
+    /// The powers chosen on a beacon's screen. Not an event.
+    SetBeacon {
+        /// The first power.
+        primary: Option<crate::model::Effect>,
+        /// The second power.
+        secondary: Option<crate::model::Effect>,
+    },
     /// A slot of a crafter's screen was switched on or off. Not an event.
     ContainerSlotState {
         /// The window.

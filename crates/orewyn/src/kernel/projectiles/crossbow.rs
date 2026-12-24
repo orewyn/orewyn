@@ -68,6 +68,8 @@ impl State {
                     crossbow: true,
                     enchanted: enchanted.clone(),
                 }),
+                potion: None,
+                lift: 0.0,
                 sound: (1.0, |_| 1.0, SoundCategory::Player),
             };
             shot += u32::from(self.launch(player, launch).is_some());
@@ -77,15 +79,10 @@ impl State {
         }
         self.count(player, StatType::Used, "minecraft:crossbow", 1);
         held.components = format.load(&held.components, None).into();
-        if mode != GameMode::Creative && held.kind.max_damage > 0 {
-            held.damage += self.unspared(player, &held, shot);
+        self.inventory(player).set_held(hand, hotbar, Some(held));
+        if mode != GameMode::Creative {
+            self.wear_hand(player, hand, hotbar, shot);
         }
-        let broken = held.kind.max_damage > 0 && held.damage >= held.kind.max_damage;
-        if broken {
-            self.count_broken(player, Some(held.kind.name.clone()));
-        }
-        self.inventory(player)
-            .set_held(hand, hotbar, (!broken).then_some(held));
         self.show_window(player);
         true
     }

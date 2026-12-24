@@ -114,7 +114,7 @@ impl State {
     }
 
     /// Sends the block entity again to the clients that see the block.
-    fn show_block_entity(&mut self, world: &str, pos: Pos) {
+    pub(super) fn show_block_entity(&mut self, world: &str, pos: Pos) {
         let entities = self.blocks.entities.entry(world.to_owned()).or_default();
         entities.insert(pos);
     }

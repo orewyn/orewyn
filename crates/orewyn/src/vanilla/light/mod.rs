@@ -120,4 +120,8 @@ impl Lighting for VanillaLighting {
     fn changes_light(&self, old: u32, new: u32) -> bool {
         self.props.class(old) != self.props.class(new)
     }
+
+    fn dampening(&self, state: u32) -> u8 {
+        self.props.get(self.props.class(state)).dampening
+    }
 }

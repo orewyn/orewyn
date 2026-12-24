@@ -208,3 +208,20 @@ fn sky_light_left_out_above_the_terrain_is_full() {
     );
     assert_eq!(read.light.block, chunk.light.block);
 }
+
+/// A finished chunk without light is lit again, and is not taken for a new one: the kernel
+/// gives new animals to chunks below `light` only.
+#[test]
+fn a_finished_chunk_without_light_loads_at_light() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("world");
+    let path = path.to_str().unwrap();
+    let storage = AnvilStorage::new(codec(VERSION));
+    storage.open("orewyn:world", path, &overworld()).unwrap();
+    let chunk = stone_chunk(&codec(VERSION), 0, 0);
+    storage.save("orewyn:world", &[chunk]).unwrap();
+    let loaded = storage
+        .load("orewyn:world", &[ChunkPos { x: 0, z: 0 }])
+        .unwrap();
+    assert_eq!(loaded[0].as_ref().unwrap().status, Status::Light);
+}

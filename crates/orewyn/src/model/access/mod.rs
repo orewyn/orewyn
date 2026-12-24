@@ -87,7 +87,11 @@ impl Access {
         // ponytail: a copy of all lists for each change. Upgrade path: each
         // method names what it changed, when lists are too large to copy.
         let before = self.notices.heard().then(|| lists.clone());
+        let listed = login::listed(&lists);
         let out = f(&mut lists);
+        if !listed.is_subset(&login::listed(&lists)) {
+            self.live.recheck_players();
+        }
         if let Some(before) = before {
             self.notices.send(notices::changes(&before, &lists));
         }
@@ -233,6 +237,7 @@ impl Access {
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .whitelist = whitelist;
+        self.live.recheck_players();
         Ok(())
     }
 }

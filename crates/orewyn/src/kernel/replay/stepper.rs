@@ -24,12 +24,14 @@ impl Stepper {
         Self { state }
     }
 
-    /// Sets the chunk jobs that each world runs in the next ticks, as the recording counted
-    /// them. A world that `jobs` does not name runs none.
-    pub fn set_chunk_jobs(&mut self, jobs: &std::collections::BTreeMap<String, u32>) {
+    /// Sets what the next ticks take from the recording instead of measuring: the chunk
+    /// jobs that each world runs, where one that `record` does not name runs none, and the
+    /// tick time that plugins read.
+    pub fn follow(&mut self, record: &TickRecord) {
         for (world, chunks) in &mut self.state.chunks {
-            chunks.replay_jobs(jobs.get(world).copied().unwrap_or(0));
+            chunks.replay_jobs(record.jobs.get(world).copied().unwrap_or(0));
         }
+        self.state.tick_times.recorded = Some(record.tick_micros);
     }
 
     /// Runs one tick as fast as it goes and returns what the tick recorded.

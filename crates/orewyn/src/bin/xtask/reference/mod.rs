@@ -11,6 +11,7 @@
 //! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
 //! entity and POI files instead (`entities.rs`).
 
+mod animals;
 mod dimension;
 mod entities;
 mod entity_commands;
@@ -61,7 +62,8 @@ pub fn run(args: &[String]) -> Result<()> {
         let scratch = root
             .join(".cache")
             .join(format!("reference-{version}-entities"));
-        return entities::run(&java, &jar, &scratch, &vanilla.join("reference-entities"));
+        entities::run(&java, &jar, &scratch, &vanilla.join("reference-entities"))?;
+        return animals::run(&java, &jar, &scratch, &vanilla.join("reference-animals"));
     }
     if let Some(world) = flag_value(args, "--verify") {
         let scratch = root

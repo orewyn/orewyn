@@ -22,7 +22,7 @@ mod wax;
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
-    LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used,
+    LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used, Vary,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -217,6 +217,10 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn explosion_fire(&self, view: &dyn BlockView, pos: Pos) -> Option<u32> {
         families::fire::for_explosion(&self.world(view), pos)
+    }
+
+    fn named_sound(&self, key: &str, volume: f32, pitch: f32) -> Option<Sound> {
+        self.data.sounds.named(key, volume, (pitch, Vary::No))
     }
 
     fn place_sound(&self, state: u32) -> Option<Sound> {

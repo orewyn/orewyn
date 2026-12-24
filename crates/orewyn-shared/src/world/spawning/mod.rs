@@ -2,16 +2,21 @@
 //! runs the cycle once a tick, and a provider decides what spawns and what despawns
 //! ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)).
 
+use alloc::sync::Arc;
+
 use crate::world::prelude::*;
 
 use crate::world::ChunkPos;
 use crate::world::behaviour::BlockView;
 use crate::world::border::Bounds;
+use crate::world::heightmap::HeightmapKind;
 use crate::world::physics::Aabb;
 
 mod category;
+mod structures;
 
 pub use category::Category;
+pub use structures::{ChunkBounds, StructureBounds};
 
 /// The natural spawning that a plugin declares for a mob of its own, as one entry of a
 /// biome's spawn list
@@ -39,8 +44,20 @@ pub trait SpawnView: BlockView {
     /// where no chunk is full.
     fn top(&self, x: i32, z: i32) -> Option<i32>;
 
+    /// The first free height of a column by one of the heightmaps. `None` where no chunk is
+    /// full.
+    fn surface(&self, x: i32, z: i32, kind: HeightmapKind) -> Option<i32>;
+
     /// The lowest block height of the world.
     fn min_y(&self) -> i32;
+
+    /// The highest block height of the world.
+    fn max_y(&self) -> i32;
+
+    /// The structure starts that reach `chunk`, as far as they are known.
+    fn structures_at(&self, _chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
+        Vec::new()
+    }
 }
 
 /// What one cycle of one world starts from.
@@ -126,6 +143,10 @@ pub enum Fate {
 
 /// The natural spawning of a world.
 pub trait Spawning: Send + Sync {
+    /// What the chunk data that the model does not hold, [`crate::world::Chunk::opaque`],
+    /// says about structures. The kernel keeps the answer for [`SpawnView::structures_at`].
+    fn structures(&self, opaque: &[u8]) -> ChunkBounds;
+
     /// The mobs that appear in this tick, in the order in which they appear.
     fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob>;
 
@@ -146,4 +167,8 @@ pub trait Spawning: Send + Sync {
 
     /// Whether a mob of type `kind`, without `minecraft:`, despawns.
     fn fate(&self, kind: &str, mob: &Watched) -> Fate;
+
+    /// The animals that appear with the newly generated, lit chunk at `chunk`. `cycle` gives
+    /// the seed, the time and the border; its players, mobs and chunks are not read.
+    fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob>;
 }

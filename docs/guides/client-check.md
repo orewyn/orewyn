@@ -8,6 +8,8 @@ cargo xtask client-check --accept-eula --java /path/to/jdk-25/bin/java
 
 `--accept-eula` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA).
 
+To join an instance that is already running and take screenshots, use [`cargo xtask screenshot`](screenshot.md).
+
 ## What it needs
 
 - A JDK 25 or newer (`--java`, or `$JAVA`), with `javac` and `jar` beside `java`.

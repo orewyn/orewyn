@@ -22,6 +22,8 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:worlds/read",
         "host:worlds/manage",
         "host:players/message",
+        "host:players/state",
+        "host:players/change",
         "host:bus/send",
         "host:schedule/timers",
         "host:clients/read",
@@ -48,6 +50,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:images/render",
         "host:paths/find",
         "host:sensors/read",
+        "host:rays/read",
         "host:http/serve",
         "host:instance/read",
     ]

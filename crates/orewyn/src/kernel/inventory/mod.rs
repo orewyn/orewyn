@@ -20,6 +20,7 @@ mod clicking;
 mod consume;
 pub(crate) mod container;
 mod crafter;
+pub(crate) mod display;
 mod enchanting;
 pub(crate) mod enchantments;
 mod equip;
@@ -28,9 +29,11 @@ mod furnace;
 mod give;
 mod hand;
 mod held;
+mod kind;
 mod layout;
 mod loot;
 mod outside;
+mod payment;
 mod pick;
 mod place;
 mod screen;
@@ -72,6 +75,8 @@ pub(crate) struct Inventory {
     pub book: RecipeBook,
     /// The attributes that the client was told its items change.
     pub attributes: Vec<crate::model::AttributeState>,
+    /// The attribute base values that plugins set.
+    pub bases: BTreeMap<&'static str, f64>,
     /// Where the boots last did something.
     pub(crate) footing: enchantments::Footing,
 }
@@ -90,6 +95,7 @@ impl Default for Inventory {
             experience: Experience::default(),
             book: RecipeBook::default(),
             attributes: Vec::new(),
+            bases: BTreeMap::new(),
             footing: enchantments::Footing::default(),
         }
     }
@@ -141,6 +147,8 @@ pub(crate) struct Inventories {
     pub furnaces: Furnaces,
     /// The campfires with food that still cooks.
     pub campfires: BTreeMap<(String, Pos), ContainerData>,
+    /// What waits for plugins to decide on it.
+    pub asked: crate::kernel::item_events::ItemEvents,
 }
 
 impl State {
@@ -210,6 +218,9 @@ impl State {
             ClientAction::ContainerClosed(window) => self.client_closed(player, *window),
             ClientAction::ContainerButton { window, button } => {
                 self.container_button(player, *window, *button);
+            }
+            ClientAction::SetBeacon { primary, secondary } => {
+                self.set_beacon(player, *primary, *secondary);
             }
             ClientAction::ContainerSlotState {
                 window,

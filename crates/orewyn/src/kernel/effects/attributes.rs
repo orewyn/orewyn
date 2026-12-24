@@ -44,10 +44,9 @@ pub(super) fn changed(before: &Known, after: &Known) -> Vec<&'static Row> {
         .collect()
 }
 
-/// The row of the walking speed.
-pub(super) fn movement_speed() -> &'static Row {
-    let [speed, ..] = &ROWS;
-    speed
+/// The row of an attribute, if effects change it.
+pub(super) fn row(attribute: &str) -> Option<&'static Row> {
+    ROWS.iter().find(|r| r.0 == attribute)
 }
 
 /// What the client is told about the attributes of `rows`.

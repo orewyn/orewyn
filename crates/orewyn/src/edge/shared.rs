@@ -75,6 +75,11 @@ impl Shared {
         self.games().values().any(|game| Arc::ptr_eq(game, edge))
     }
 
+    /// The edges of all linked game instances.
+    pub(crate) fn all_games(&self) -> Vec<Arc<EdgeContext>> {
+        self.games().values().cloned().collect()
+    }
+
     /// Where a new player goes: the first linked game instance by name.
     pub(crate) fn first_game(&self) -> Option<Arc<EdgeContext>> {
         self.games().values().next().cloned()

@@ -8,6 +8,7 @@ use super::rays::{Met, exploded};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::events::wire::BlockChange;
+use crate::kernel::minecart::rail;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -15,9 +16,16 @@ use crate::kernel::tick::State;
 const SHORT_FUSE: (u16, i32) = (10, 20);
 
 /// The positions that an explosion takes in the world as it is now, air included.
-pub(crate) fn taken(chunks: &mut WorldChunks, center: [f64; 3], radius: f32) -> Vec<Pos> {
+pub(crate) fn taken(
+    chunks: &mut WorldChunks,
+    center: [f64; 3],
+    radius: f32,
+    spares_rails: bool,
+) -> Vec<Pos> {
     let mut random = std::mem::replace(&mut chunks.blasts, super::super::path::JavaRandom::new(0));
-    let found = exploded(
+    // A rail, or what a rail lies on.
+    let mut spared = Vec::new();
+    let mut found = exploded(
         center,
         radius,
         || random.next_float(),
@@ -28,10 +36,20 @@ pub(crate) fn taken(chunks: &mut WorldChunks, center: [f64; 3], radius: f32) -> 
             let resistance = chunks
                 .state(pos)
                 .and_then(|s| chunks.behaviour(s)?.blast_resistance(s));
+            let rails = spares_rails
+                && resistance.is_some()
+                && [pos, [pos[0], pos[1].saturating_add(1), pos[2]]]
+                    .into_iter()
+                    .any(|p| rail::is_rail(chunks, p));
+            if rails {
+                spared.push(pos);
+                return Met::Block(0.0);
+            }
             resistance.map_or(Met::Air, Met::Block)
         },
     );
     chunks.blasts = random;
+    found.retain(|pos| !spared.contains(pos));
     found
 }
 

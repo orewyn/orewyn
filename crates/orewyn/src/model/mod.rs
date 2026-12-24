@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+mod body;
 mod chunk_bytes;
 mod client;
 mod client_info;
@@ -24,6 +25,7 @@ mod entity;
 mod experience;
 mod hash;
 mod http;
+mod instance_facts;
 mod interaction;
 pub mod item;
 mod link;
@@ -47,6 +49,7 @@ mod reply;
 pub mod rules;
 mod screen;
 pub mod selector;
+mod setting;
 mod sound;
 mod spawns;
 pub mod statistics;
@@ -67,6 +70,7 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
+pub use body::{BodyChange, MAX_VELOCITY, SETTABLE, Settable, Vitals};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
@@ -85,9 +89,10 @@ pub use entity::{
 pub use experience::{Experience, points_for_next_level};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
+pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
-pub use live::{LiveSettings, Setting, SettingName};
+pub use live::LiveSettings;
 pub use login::{LoginDecision, LoginRequest};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
@@ -98,7 +103,9 @@ pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use movement::Movement;
 pub use npc::{Npc, NpcLook, NpcSkin};
-pub use player_data::{PlayerStore, RespawnPoint, SavedFood, SavedItems, SavedPlayer};
+pub use player_data::{
+    PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+};
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
@@ -106,6 +113,7 @@ pub use region::{RegionKey, SECTION_BLOCKS, Section};
 pub use registries::{RegistrySync, Tag};
 pub use reply::HostReply;
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
+pub use setting::{Setting, SettingName};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};

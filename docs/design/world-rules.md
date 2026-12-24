@@ -16,7 +16,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `random_tick_speed` | Random ticks in each section, at most 4096 |
 | `water_source_conversion`, `lava_source_conversion` | Whether a flow between two sources becomes a source |
 | `spread_vines` | Whether vines spread |
-| `tnt_explodes` | Whether TNT can be primed and primed TNT explodes |
+| `tnt_explodes` | Whether TNT and TNT minecarts can be primed and explode |
 | `tnt_explosion_drop_decay` | Whether some of the loot of blocks that TNT takes is lost |
 | `fire_spread_radius_around_player` | 0 stops fire and lava from setting fires. Every other value burns wherever blocks tick |
 | `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |

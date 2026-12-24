@@ -1,5 +1,5 @@
-//! Java's `java.util.Random` sequence, for the start cells of small flyers and the rays of
-//! explosions.
+//! Java's `java.util.Random` sequence, for the start cells of small flyers, the rays of
+//! explosions and TNT minecarts.
 
 /// The linear congruential generator of `LegacyRandomSource`.
 pub(crate) struct JavaRandom(u64);
@@ -21,6 +21,14 @@ impl JavaRandom {
     #[allow(clippy::cast_precision_loss, reason = "24 bits fit")]
     pub(crate) fn next_float(&mut self) -> f32 {
         (self.bits31() >> 7) as f32 * (1.0 / 16_777_216.0)
+    }
+
+    /// `nextDouble()`.
+    #[allow(clippy::cast_precision_loss, reason = "53 bits fit")]
+    pub(crate) fn next_double(&mut self) -> f64 {
+        let high = i64::from(self.bits31() >> 5);
+        let low = i64::from(self.bits31() >> 4);
+        ((high << 27) + low) as f64 * (1.0 / 9_007_199_254_740_992.0)
     }
 
     /// `nextInt(bound)` for a positive `bound`.

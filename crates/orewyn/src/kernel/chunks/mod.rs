@@ -32,6 +32,8 @@ mod settings;
 mod state;
 mod stored;
 mod stream;
+mod structures;
+mod surface;
 mod template;
 #[cfg(test)]
 mod tests;

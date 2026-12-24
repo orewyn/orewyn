@@ -5,6 +5,7 @@
 //! makes an item: every click moves stacks, except a craft, which the recipe book pays for,
 //! and the middle button in creative mode.
 
+use crate::kernel::inventory::payment::PAYMENT_ITEMS;
 use crate::model::item::{ClickMode, Equip, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
 
 mod buttons;
@@ -36,6 +37,8 @@ pub(crate) enum Rule {
     Fuel,
     /// One of any item: what an enchanting table enchants.
     Single,
+    /// One of what pays a beacon.
+    Payment,
     /// A shulker box takes no shulker box.
     NoShulker,
     /// Only the items with these names, without `minecraft:`.
@@ -83,6 +86,7 @@ impl Slot {
         match self.rule {
             Rule::Any => max,
             Rule::Single => 1,
+            Rule::Payment => u8::from(is_one_of(stack, &PAYMENT_ITEMS)),
             Rule::Output | Rule::Result => 0,
             Rule::Wear(at) => u8::from(stack.kind.equip == Some(at)),
             Rule::Fuel => {
