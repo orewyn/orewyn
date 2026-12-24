@@ -2,16 +2,44 @@
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
-    BONE_MEAL, BlockView, Effect, Held, ItemUse, Pos, Side, Used,
+    BONE_MEAL, BlockView, Effect, Held, ItemUse, Lid, Pos, Side, Used,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
-use super::VanillaBlocks;
-use super::families::fluid;
 use super::families::growth::{self, Cx, Dice};
+use super::families::{eyeblossom, fluid};
 use super::family::family;
+use super::{VanillaBlocks, sounds};
 
 impl VanillaBlocks {
+    /// Whether random ticks matter to a state.
+    pub(super) fn has_random_ticks(&self, state: u32) -> bool {
+        self.data.states.has(state, flag::LAVA)
+            || family(&self.world(&Nowhere), state).ticks_randomly()
+            || self.lit_ore(state)
+            || (self.known(state) && eyeblossom::potted(&self.world(&Nowhere), state))
+            || self
+                .growth(&Nowhere, [0, 0, 0], state)
+                .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
+    }
+
+    pub(super) fn effect_of_change(&self, old: u32, new: u32) -> Option<Effect> {
+        let w = self.world(&Nowhere);
+        (self.known(old) && self.known(new))
+            .then(|| sounds::change_effect(&w, &self.data.sounds, old, new))?
+    }
+
+    pub(super) fn effect_of_break(&self, state: u32) -> Option<Effect> {
+        let w = self.world(&Nowhere);
+        self.known(state).then(|| sounds::break_effect(&w, state))?
+    }
+
+    pub(super) fn lid_of(&self, state: u32, open: bool) -> Option<Lid> {
+        let w = self.world(&Nowhere);
+        self.known(state)
+            .then(|| sounds::lid(&w, &self.data.sounds, state, open))?
+    }
+
     /// The growth rules of a state, and what they read.
     pub(super) fn growth<'a>(
         &'a self,

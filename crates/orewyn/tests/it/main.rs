@@ -88,6 +88,7 @@ mod hunger;
 mod import;
 mod items;
 mod kernel;
+mod lightning;
 mod link;
 mod living;
 mod locate_poi;
@@ -223,6 +224,7 @@ mod statistics;
 mod status;
 mod status_effects;
 mod storage;
+mod storms;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;

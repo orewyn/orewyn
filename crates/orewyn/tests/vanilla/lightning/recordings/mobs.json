@@ -1,0 +1,99 @@
+{
+  "version": "26.4.1",
+  "command": "cargo xtask lightning-record --accept-eula",
+  "cases": [
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "zombified_piglin"
+      ],
+      "name": "a pig turns into a zombified piglin"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "pig"
+      ],
+      "name": "a pig on peaceful stays"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "witch"
+      ],
+      "name": "a villager turns into a witch"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "creeper powered"
+      ],
+      "name": "a creeper is charged"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "mooshroom brown"
+      ],
+      "name": "a red mooshroom turns brown"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [],
+      "name": "a turtle dies"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "cow lost 5"
+      ],
+      "name": "a cow is hurt"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "cow lost 0"
+      ],
+      "name": "a cow out of reach is not"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [],
+      "name": "an item burns up"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [],
+      "name": "a minecart breaks"
+    },
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "armor_stand"
+      ],
+      "name": "an armor stand is not converted"
+    }
+  ]
+}

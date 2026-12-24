@@ -1,15 +1,12 @@
 //! The conduit: its water, its frame and Conduit Power.
 //!
-//! `ponytail:` a full frame does not attack hostile mobs, as mobs have no health yet, and the
-//! water of rain does not count, as there is no weather. Upgrade path: mob combat, and #256.
+//! `ponytail:` a full frame does not attack hostile mobs, as mobs have no health yet.
+//! Upgrade path: mob combat.
 
-use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::physics::Aabb;
-
-use crate::kernel::movement::Loaded;
 use crate::kernel::partition::Position;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance};
+use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 /// Vanilla looks at the frame and gives the effect this often.
 const EVERY: u64 = 40;
@@ -87,7 +84,7 @@ impl State {
         if frame < NEEDED { 0 } else { frame }
     }
 
-    /// Conduit Power for the players in water within 16 blocks for each 7 frame blocks.
+    /// Conduit Power for the players in water or rain within 16 blocks for each 7 frame blocks.
     fn give_conduit_power(&mut self, world: &str, pos: Pos, frame: u8) {
         let range = i32::from(frame / 7 * 16);
         let centre = pos.map(f64::from);
@@ -99,7 +96,7 @@ impl State {
             };
             // Between the blocks, as vanilla measures: the player's block to the conduit.
             let away: f64 = (0..3).map(|i| (at[i].floor() - centre[i]).powi(2)).sum();
-            if away >= f64::from(range).powi(2) || !self.in_any_water(world, at) {
+            if away >= f64::from(range).powi(2) || !self.in_water_or_rain(player) {
                 continue;
             }
             self.living(player).add_effect(EffectInstance {
@@ -107,20 +104,6 @@ impl State {
                 ..EffectInstance::new(Effect::ConduitPower, 0, DURATION)
             });
         }
-    }
-
-    /// Whether the body of a player at `feet` touches water.
-    fn in_any_water(&self, world: &str, [x, y, z]: [f64; 3]) -> bool {
-        let Some(chunks) = self.chunks.get(world) else {
-            return false;
-        };
-        chunks.providers.physics.as_ref().is_some_and(|physics| {
-            let body = Aabb {
-                min: [x - 0.3, y, z - 0.3],
-                max: [x + 0.3, y + 1.8, z + 0.3],
-            };
-            physics.wet(&Loaded(Some(chunks)), body)
-        })
     }
 }
 

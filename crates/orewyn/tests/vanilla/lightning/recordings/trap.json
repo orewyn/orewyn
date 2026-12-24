@@ -1,0 +1,22 @@
+{
+  "version": "26.4.1",
+  "command": "cargo xtask lightning-record --accept-eula",
+  "cases": [
+    {
+      "blocks": [
+        []
+      ],
+      "entities": [
+        "skeleton",
+        "skeleton",
+        "skeleton",
+        "skeleton",
+        "skeleton_horse ridden by skeleton",
+        "skeleton_horse ridden by skeleton",
+        "skeleton_horse ridden by skeleton",
+        "skeleton_horse ridden by skeleton"
+      ],
+      "name": "a trap springs into four riders"
+    }
+  ]
+}
