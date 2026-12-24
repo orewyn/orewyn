@@ -22,7 +22,8 @@ impl State {
             return false;
         };
         let kind = self.container_at(world, pos).map(|c| c.0);
-        if kind.is_none_or(|k| !k.has_screen()) {
+        if kind.is_none_or(|k| !k.has_screen() || k == Kind::Lectern && !self.has_book(world, pos))
+        {
             return false;
         }
         if !self.raise_screen(player, ClientAction::ContainerOpen(pos)) {
@@ -38,6 +39,10 @@ impl State {
         let Some((kind, at)) = self.container_at(&world, pos) else {
             return;
         };
+        // A plugin may have held the screen back until the book was gone.
+        if kind == Kind::Lectern && !self.has_book(&world, pos) {
+            return;
+        }
         self.close_screen(player, false);
         self.count_use_of_block(player, pos);
         for &half in &at {
@@ -175,13 +180,20 @@ impl State {
         }
     }
 
-    /// A button of the open screen: a recipe of a stonecutter, or an offer of an
-    /// enchanting table.
+    /// A button of the open screen: a recipe of a stonecutter, an offer of an enchanting
+    /// table, or a page or the book of a lectern.
     pub(crate) fn container_button(&mut self, player: EntityId, window: i32, button: i32) {
         let open = self.inventory(player).open.clone();
         if let Some(open) = open.filter(|o| o.window == window && o.kind == Kind::Enchanting) {
             if self.still_valid(player, &open) {
                 self.enchant(player, &open, button);
+            }
+            return;
+        }
+        let open = self.inventory(player).open.clone();
+        if let Some(open) = open.filter(|o| o.window == window && o.kind == Kind::Lectern) {
+            if self.still_valid(player, &open) {
+                self.lectern_button(player, &open, button);
             }
             return;
         }

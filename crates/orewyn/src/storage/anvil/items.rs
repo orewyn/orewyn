@@ -121,6 +121,7 @@ impl ContainerFormat for VanillaContainers {
             disabled: read_disabled(c.get(DISABLED)),
             beacon: beacon::read(&c),
             song_ticks: display::read_song_ticks(&c),
+            page: display::read_page(&c),
         }
     }
 
@@ -137,9 +138,14 @@ impl ContainerFormat for VanillaContainers {
         brewing::write(&mut c, block_entity, data);
         write_disabled(&mut c, block_entity, data.disabled);
         display::write_song_ticks(&mut c, block_entity, data.song_ticks);
+        display::write_page(&mut c, block_entity, data);
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn pages(&self, components: &[u8]) -> usize {
+        held::pages(components)
     }
 
     fn last_slot(&self, nbt: &[u8]) -> u8 {
