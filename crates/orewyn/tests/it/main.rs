@@ -171,6 +171,7 @@ mod plugins_worlds_more;
 mod poi_claims;
 mod portals;
 mod portals_rules;
+mod potions;
 mod pregenerate;
 mod preset_world;
 mod projectile_flights;

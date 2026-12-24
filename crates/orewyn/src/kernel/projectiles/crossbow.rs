@@ -68,6 +68,8 @@ impl State {
                     crossbow: true,
                     enchanted: enchanted.clone(),
                 }),
+                potion: None,
+                lift: 0.0,
                 sound: (1.0, |_| 1.0, SoundCategory::Player),
             };
             shot += u32::from(self.launch(player, launch).is_some());
