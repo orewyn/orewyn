@@ -20,5 +20,5 @@ A proxy and a game instance exchange [what the edge and the kernel exchange](i02
 
 - A proxy needs the extracted vanilla data, as a standalone instance does.
 - Memory on a proxy grows with the chunks in view, once for all players who see the same.
-- A proxy knows the profiles of its own players only, so players of two proxies on one game instance do not see each other. Sharing them is work for the cluster service.
+- A proxy knows the profiles of its own players from its logins. The game instance tells it of the players of other proxies ([ADR i0653](i0653-players-of-other-proxies.md)).
 - The proxy's `ops.json` decides what its edge allows an operator, the game instance's what commands allow. One list for a cluster is [#276](https://github.com/orewyn/orewyn/issues/276).
