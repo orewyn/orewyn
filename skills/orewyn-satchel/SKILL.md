@@ -120,7 +120,7 @@ assert_eq!(config.plain_text(), "Red alert");
 
 ## What waits for the host
 
-Set the blocks of a shape or of block text with `ctx.fill(world, &positions, state, updates)` and a schematic with `ctx.paste(world, &schematic, at)`: both split over ticks and need `host:blocks/write` (`paste` also `host:blocks/read`). Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`orewyn-extension`): draw particles with `ctx.show`. Do not work around them with a plugin of your own; the design lists each one.
+Set the blocks of a shape or of block text with `ctx.fill(world, &positions, state, updates)` a schematic with `ctx.paste(world, &schematic, at)` and a vanilla structure file (`.nbt`) with `ctx.place(world, &structure, at)`, read with `Structure::read(include_bytes!(..))` from `orewyn::satchel::structure`: all split over ticks and need `host:blocks/write` (`paste` and `place` also `host:blocks/read`). `place` keeps the blocks where the file has a `structure_void`, and does not rotate, mirror or spawn entities. Menus (0.2.2) and holograms (0.3.0) need host features that are not built yet. Sidebars, teams and particles are on `Ctx` (`orewyn-extension`): draw particles with `ctx.show`. Do not work around them with a plugin of your own; the design lists each one.
 
 ## Does not cover
 

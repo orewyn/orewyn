@@ -86,6 +86,8 @@ struct Queue {
     http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
+    /// The sound calls of this tick: by plugin copy and player.
+    sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
 
 /// Limits of the bus and of the world count.
@@ -209,12 +211,14 @@ mod reads;
 mod settings;
 pub use settings::PluginFolder;
 mod scene;
+mod sounds;
 mod structures;
-pub use clients::{ClientOp, ClientRow};
+pub use clients::{ClientOp, ClientRow, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
 pub use npcs::NpcKey;
 pub use scene::Scene;
+pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;
 mod kernel_side;
 pub(crate) use kernel_side::sort_bus;

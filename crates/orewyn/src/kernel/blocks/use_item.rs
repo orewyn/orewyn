@@ -8,7 +8,7 @@ use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::react::Reactor;
 use super::write::Editor;
-use super::{EYES, place};
+use super::{place, reach::EYES};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 

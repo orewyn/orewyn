@@ -8,6 +8,7 @@ use crate::model::client::GameMode;
 use crate::model::experience::Experience;
 use crate::model::item::ItemStack;
 use crate::model::statistics::Statistics;
+use crate::model::waypoint::WaypointIcon;
 
 /// A player as it was when it left.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -31,6 +32,9 @@ pub struct SavedPlayer {
     /// What the player has done, counted.
     #[serde(default)]
     pub statistics: Statistics,
+    /// How the player's waypoint is drawn.
+    #[serde(default)]
+    pub waypoint: WaypointIcon,
 }
 
 /// The items of a player.

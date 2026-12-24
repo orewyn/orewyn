@@ -41,6 +41,7 @@ impl PlayerStore for AnvilPlayers {
                 items: d.items,
                 experience: d.experience,
                 statistics: self.folder.read_statistics(uuid),
+                waypoint: d.waypoint,
             })
         }))
     }
@@ -59,6 +60,7 @@ impl PlayerStore for AnvilPlayers {
             flying: p.flying,
             items: p.items.clone(),
             experience: p.experience,
+            waypoint: p.waypoint.clone(),
         };
         self.folder
             .write_player(uuid, &data, self.data_version)

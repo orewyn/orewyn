@@ -2,8 +2,8 @@
 
 use crate::kernel::plugin::BusMessage;
 use crate::model::{
-    ClientChange, ConnectionInfo, EdgeEvent, HostReply, Input, PlayerCommand, PlayerProfile,
-    SavedPlayer,
+    ClientChange, ConnectionInfo, EdgeEvent, HostReply, Input, Notice, PlayerCommand,
+    PlayerProfile, SavedPlayer,
 };
 use uuid::Uuid;
 
@@ -74,7 +74,7 @@ impl State {
                     }
                 }
                 EdgeEvent::Manage { call, answer } => {
-                    self.note(|| Input::Management(call));
+                    self.note(|| Input::Management(call.clone()));
                     // The client that asked may have gone.
                     let _ = answer.send(self.manage(call));
                 }
@@ -113,6 +113,7 @@ impl State {
                     self.count_leave(uuid);
                     self.save_uuid(uuid);
                     if let Some(entity) = self.players.remove(&uuid) {
+                        self.notify_presence(entity, Notice::Left);
                         self.remove_player(entity);
                     }
                 }
@@ -169,6 +170,7 @@ impl State {
         });
         // The edge ends the old connection first; this is a late leave.
         if let Some(old) = self.players.remove(&profile.uuid) {
+            self.notify_presence(old, Notice::Left);
             self.remove_player(old);
         }
         let entity = self.store.spawn();
@@ -194,6 +196,7 @@ impl State {
         self.join_inventory(entity, saved.as_ref());
         self.join_statistics(entity, profile.uuid, saved.as_ref());
         self.send_tree(entity);
+        self.notify_presence(entity, Notice::Joined);
         let player = self.handles.ensure(entity);
         self.pending_joins
             .push(crate::kernel::events::wire::JoinInfo { player, profile });
@@ -211,6 +214,7 @@ impl State {
         self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
         self.statistics.remove(&entity);
+        self.forget_waypoints(entity);
         self.store.despawn(entity);
     }
 

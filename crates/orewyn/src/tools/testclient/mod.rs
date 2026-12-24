@@ -23,6 +23,7 @@ mod menu;
 mod others;
 mod placed;
 mod play;
+mod seen;
 mod shown;
 mod status;
 mod stub;
@@ -41,8 +42,8 @@ pub use markup::markup;
 pub use menu::ShownItem;
 pub use others::Other;
 pub use play::{Joined, KeptAlive};
+pub use seen::Seen;
 pub use stub::StubSessionService;
-pub use world::Seen;
 
 /// The protocol crate, so tests can name packets and types without
 /// depending on it directly.
