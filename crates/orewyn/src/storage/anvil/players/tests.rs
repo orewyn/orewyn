@@ -1,6 +1,6 @@
 use super::*;
 use crate::model::Effect;
-use crate::model::item::BookSettings;
+use crate::model::item::{BookSettings, ItemStack};
 
 #[test]
 fn player_data_round_trips_and_keeps_unknown_keys() {
