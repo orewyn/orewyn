@@ -1,6 +1,6 @@
 //! What the kernel does with the players of each world.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::model::{Difficulty, GameMode, PlayerStore};
@@ -16,6 +16,8 @@ pub struct PlayerSettings {
     pub game_modes: BTreeMap<String, GameMode>,
     /// The difficulty of the worlds that set `difficulty`.
     pub difficulties: BTreeMap<String, Difficulty>,
+    /// The hardcore worlds.
+    pub hardcore: BTreeSet<String>,
     /// How many chunks away a player sees other players.
     pub view_distance: u32,
     /// The physics of each world that checks moves.
@@ -37,6 +39,7 @@ impl Default for PlayerSettings {
         Self {
             game_modes: BTreeMap::new(),
             difficulties: BTreeMap::new(),
+            hardcore: BTreeSet::new(),
             view_distance: 10,
             physics: BTreeMap::new(),
             store: None,
@@ -57,6 +60,10 @@ impl State {
             .and_then(|w| self.player_settings.game_modes.get(w))
             .copied();
         let now = self.worlds.client_of(entity).map(|c| c.mode);
+        // Who died in a hardcore world stays a spectator.
+        if now == Some(GameMode::Spectator) && self.deaths.is_out(entity) {
+            return;
+        }
         if let Some(mode) = mode.filter(|m| now != Some(*m)) {
             self.apply_client(entity, crate::kernel::worlds::ClientOp::GameMode(mode));
         }
