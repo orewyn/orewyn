@@ -206,13 +206,9 @@ impl Control {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
             PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
-            PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
-            PlayerCommand::Particle {
-                name,
-                position,
-                spread,
-                count,
-            } => particles::spread(io, &name, position, spread, count).await,
+            c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
+                particles::show(io, c).await
+            }
             c @ (PlayerCommand::Sidebar { .. }
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }

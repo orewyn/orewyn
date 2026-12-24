@@ -63,6 +63,7 @@ async fn sprinting_takes_saturation_then_food_and_eating_gives_them_back() {
     let got = watch(&mut ann, 3_000).await;
     let (after, saturation) = last_food(&got).unwrap_or_else(|| panic!("no bread: {got:?}"));
     assert!(after > food && saturation > 0.0, "{food} {after} {got:?}");
+    assert!(got.contains(&Fought::Consumed), "{got:?}");
     instance.shutdown().await;
 }
 

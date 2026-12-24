@@ -19,6 +19,8 @@ pub(crate) use eat::Eating;
 pub(crate) struct Hunger {
     pub(crate) food: FoodData,
     pub(crate) eating: Option<Eating>,
+    /// The client let go before its use was applied.
+    released: bool,
     /// Ticks that the player has lived, which paces the peaceful recovery.
     age: u64,
     /// The health, food and empty saturation that the client was told last.
@@ -92,6 +94,7 @@ impl State {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
             if !self.deaths.is_dead(player) {
+                self.fighter(player).hunger.released = false;
                 self.tick_eating(player);
                 self.digest(player);
             }

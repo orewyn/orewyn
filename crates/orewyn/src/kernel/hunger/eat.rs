@@ -1,16 +1,11 @@
 //! Eating and drinking: a food is used for its ticks, then it feeds.
 
-use orewyn_shared::world::ticks::TickRandom;
-
 use crate::model::statistics::StatType;
-use crate::model::{GameMode, Hand};
+use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 
 use crate::kernel::combat::{Food, food};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// Keeps the random source of food effects apart from others.
-const EAT: u64 = 0xEA7;
 
 /// What a player is eating.
 #[derive(Debug, Clone, Copy)]
@@ -25,14 +20,17 @@ impl State {
     /// The player uses the item in a hand: a food that it may eat starts.
     pub(crate) fn start_eating(&mut self, player: EntityId, hand: Hand) {
         let mode = self.game_mode(player);
-        if mode == GameMode::Spectator || self.fighter(player).hunger.eating.is_some() {
+        let hunger = &self.fighter(player).hunger;
+        if mode == GameMode::Spectator || hunger.released || hunger.eating.is_some() {
             return;
         }
         let Some((slot, item)) = self.in_hand(player, hand) else {
             return;
         };
         let hunger = &mut self.fighter(player).hunger;
-        let eaten = food(&item).filter(|f| f.edible(&hunger.food, mode == GameMode::Creative));
+        // The table's `cake` is a slice of the block; the item cannot be eaten.
+        let eaten = food(&item)
+            .filter(|f| f.name != "cake" && f.edible(&hunger.food, mode == GameMode::Creative));
         hunger.eating = eaten.map(|food| Eating {
             hand,
             slot,
@@ -44,6 +42,13 @@ impl State {
     /// The player let go of its item, or lost it.
     pub(crate) fn stop_eating(&mut self, player: EntityId) {
         self.fighter(player).hunger.eating = None;
+    }
+
+    /// The client let go. A use that a plugin still decides on does not start then.
+    pub(crate) fn release_food(&mut self, player: EntityId) {
+        self.stop_eating(player);
+        let waiting = self.actions.awaits_use(player);
+        self.fighter(player).hunger.released = waiting;
     }
 
     /// Counts down, and feeds when the time is up.
@@ -67,21 +72,16 @@ impl State {
     }
 
     fn finish_eating(&mut self, player: EntityId, eating: Eating) {
-        let mut random = TickRandom::new(&[EAT, player.0, self.tick]);
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "24 bits, which an f32 holds exactly"
-        )]
-        let roll = (random.next_u64() >> 40) as f32 / (1_u32 << 24) as f32;
-        let fighter = self.fighter(player);
-        eating
-            .food
-            .consume(&mut fighter.hunger.food, &mut fighter.living, roll);
+        // ponytail: no side effects yet, as nothing ticks them and they would never end.
+        // Upgrade path: `Food::consume` with a random roll, with issue 199.
+        let data = &mut self.fighter(player).hunger.food;
+        data.eat(eating.food.nutrition, eating.food.saturation_modifier);
         let item = format!("minecraft:{}", eating.food.name);
         self.count(player, StatType::Used, &item, 1);
         if self.game_mode(player) != GameMode::Creative {
             self.use_up(player, eating.slot, &item);
         }
+        self.send_command(player, PlayerCommand::Combat(CombatCommand::Consumed));
         self.send_vitals(player);
     }
 }

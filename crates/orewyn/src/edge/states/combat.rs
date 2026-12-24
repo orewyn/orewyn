@@ -5,8 +5,8 @@
 use crate::model::{ClientAction, CombatCommand, DeathMessage, Hurt, MetadataValue, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
-    Animate, DamageEvent, GameEvent, HurtAnimation, PlayerCombatKill, SetEntityMotion, SetHealth,
-    SystemChat,
+    Animate, DamageEvent, EntityEvent, GameEvent, HurtAnimation, PlayerCombatKill, SetEntityMotion,
+    SetHealth, SystemChat,
 };
 use crate::protocol::{LpVec3, Nbt, NbtCompound, NbtList, TextComponent, VarInt, marker};
 
@@ -18,6 +18,8 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
 
+/// Entity event: the use of an item is over.
+const USE_FINISHED: i8 = 9;
 /// Game event: whether the client respawns without its death screen.
 const IMMEDIATE_RESPAWN: u8 = 11;
 /// Where the entity data keeps the air and the ticks of cold.
@@ -80,6 +82,14 @@ impl Control {
                     health,
                     food,
                     saturation,
+                })
+                .await
+            }
+            CombatCommand::Consumed => {
+                let (entity_id, event_id) = (self.entity_id, USE_FINISHED);
+                io.send(&EntityEvent {
+                    entity_id,
+                    event_id,
                 })
                 .await
             }

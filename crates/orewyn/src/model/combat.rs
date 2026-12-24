@@ -32,6 +32,8 @@ pub enum CombatCommand {
         /// Saturation.
         saturation: f32,
     },
+    /// Its food or drink is used up: the client ends the use.
+    Consumed,
     /// The air it has left, in ticks: the bubbles.
     Air(i32),
     /// The ticks of cold it took up: the frost.

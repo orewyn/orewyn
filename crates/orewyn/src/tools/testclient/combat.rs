@@ -22,6 +22,8 @@ pub enum Fought {
         /// Saturation.
         saturation: f32,
     },
+    /// The food or drink in use is finished.
+    Consumed,
     /// The difficulty that the client was told.
     Difficulty(Difficulty),
     /// An entity took damage: its ID, the damage type ID and who caused it.
@@ -68,6 +70,7 @@ pub enum Fought {
 /// The entity event of the death animation, and the game event of `immediate_respawn`.
 const DEATH_ANIMATION: i8 = 3;
 const IMMEDIATE_RESPAWN: u8 = 11;
+const USE_FINISHED: i8 = 9;
 
 /// `key(argument,argument)` of a translated component.
 fn translated(text: &TextComponent) -> Option<String> {
@@ -111,6 +114,7 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
             let mut found = d.values.items().iter();
             return found.find_map(|(index, value)| vital(*index, value));
         }
+        Clientbound::EntityEvent(e) if e.event_id == USE_FINISHED => Fought::Consumed,
         Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
         Clientbound::PlayerCombatKill(k) => {
             Fought::Died(translated(&k.message).unwrap_or_default())

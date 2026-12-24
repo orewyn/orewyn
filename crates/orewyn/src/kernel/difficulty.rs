@@ -15,7 +15,7 @@ pub(crate) struct Difficulties(BTreeMap<String, Difficulty>);
 impl State {
     /// The difficulty of a world.
     pub(crate) fn difficulty_of(&mut self, world: &str) -> Difficulty {
-        if let Some(&difficulty) = self.difficulties.0.get(world) {
+        if let Some(&difficulty) = self.rules.1.0.get(world) {
             return difficulty;
         }
         let set = self.player_settings.difficulties.get(world).copied();
@@ -27,7 +27,7 @@ impl State {
             })
         });
         let difficulty = difficulty.unwrap_or_default();
-        self.difficulties.0.insert(world.to_owned(), difficulty);
+        self.rules.1.0.insert(world.to_owned(), difficulty);
         difficulty
     }
 
@@ -48,7 +48,7 @@ impl State {
             worlds.push(world.to_owned());
         }
         for other in &worlds {
-            self.difficulties.0.insert(other.clone(), difficulty);
+            self.rules.1.0.insert(other.clone(), difficulty);
         }
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
