@@ -69,4 +69,14 @@ interface manage {
   /// `channel` is `namespace:path`, and `data` is at most 32767 bytes. What
   /// is longer or has another channel is refused with the reason.
   send-payload: func(player: player-handle, channel: string, data: list<u8>) -> result<_, string>;
+
+  /// Stores a cookie on the player's client, which keeps it through a
+  /// transfer and until the player leaves the game. `key` is
+  /// `namespace:path` and `data` is at most 5120 bytes. The player can read
+  /// and change it: sign what another instance must trust.
+  store-cookie: func(player: player-handle, key: string, data: list<u8>) -> result<_, string>;
+
+  /// Sends the player to the instance at `host` and `port`, which must
+  /// accept transfers (`allow-transfers`).
+  transfer: func(player: player-handle, host: string, port: u32) -> result<_, string>;
 }

@@ -1,6 +1,5 @@
 //! Loading the plugins and building the kernel parts, for a running host and for a headless one.
 
-use crate::kernel::path::PathStates;
 use crate::kernel::{Registry, TemplateWorlds};
 use crate::plugin::host::events::kernel_settings;
 use crate::plugin::host::reload::watch;
@@ -102,8 +101,7 @@ pub(crate) fn prepare(
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
-    load_loot(&manifests, &graph.enabled, pipeline);
-    load_paths(&manifests, &graph.enabled, &worlds, pipeline);
+    crate::plugin::host::preload::load_data(&manifests, &graph.enabled, &worlds, pipeline);
     let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
     let registry = Arc::new(Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
@@ -174,50 +172,6 @@ pub(crate) fn prepare(
     ))
 }
 
-/// Reads the loot tables before the first tick when a plugin may use them.
-fn load_loot(
-    manifests: &[crate::plugin::Manifest],
-    enabled: &[PluginId],
-    pipeline: &PipelineSettings<'_>,
-) {
-    let wants = manifests
-        .iter()
-        .filter(|m| enabled.contains(&m.id))
-        .any(|m| m.permissions.request.contains("host:loot/write"));
-    if let Some(loot) = pipeline.loot.as_ref().filter(|_| wants)
-        && let Err(why) = loot.load()
-    {
-        tracing::error!("the loot tables were not read: {why}");
-    }
-}
-
-/// Reads the path data before the first tick when a plugin may ask for paths.
-fn load_paths(
-    manifests: &[crate::plugin::Manifest],
-    enabled: &[PluginId],
-    worlds: &Worlds,
-    pipeline: &PipelineSettings<'_>,
-) {
-    let wants = manifests
-        .iter()
-        .filter(|m| enabled.contains(&m.id))
-        .any(|m| m.permissions.request.contains("host:paths/find"));
-    if !wants {
-        return;
-    }
-    let file = &pipeline.path_report;
-    let read = std::fs::read_to_string(file)
-        .map_err(|e| e.to_string())
-        .and_then(|text| PathStates::from_report(&text).map_err(|e| e.to_string()));
-    match read {
-        Ok(states) => worlds.set_path_states(Arc::new(states)),
-        Err(why) => tracing::error!(
-            "{}: {why}; plugins get no paths, run `cargo xtask extract-data`",
-            file.display()
-        ),
-    }
-}
-
 /// Gives the kernel the folder of each plugin that runs, and gives the
 /// digests of their files.
 /// digests of their files.
@@ -264,6 +218,9 @@ fn worlds_for(
     );
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));
+    }
+    if let Some(facts) = &pipeline.facts {
+        worlds.set_facts(Arc::clone(facts));
     }
     worlds
 }

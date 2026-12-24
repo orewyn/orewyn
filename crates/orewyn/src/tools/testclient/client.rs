@@ -56,6 +56,8 @@ pub struct TestClient {
     pub hello: crate::tools::testclient::configuration::Hello,
     /// Answers login plugin requests, as a proxy does; without it, none.
     pub query_answer: Option<QueryAnswer>,
+    /// The cookies the client has, by name; a login request gets them.
+    pub cookies: std::collections::BTreeMap<String, Vec<u8>>,
 }
 
 impl TestClient {
@@ -84,6 +86,7 @@ impl TestClient {
             time: None,
             border: None,
             query_answer: None,
+            cookies: std::collections::BTreeMap::new(),
         })
     }
 

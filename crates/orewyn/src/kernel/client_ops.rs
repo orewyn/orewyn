@@ -16,6 +16,7 @@ impl State {
         }
         let command = match op {
             ClientOp::Kick(reason) => PlayerCommand::Kick(reason),
+            ClientOp::Disconnect(reason) => PlayerCommand::Disconnect(reason),
             ClientOp::Teleport { position, rotation } => {
                 // The kernel's position is the target from this tick on.
                 let finite = position.iter().all(|v| v.is_finite())

@@ -24,6 +24,7 @@ const HOST_CONTRACTS: [(&str, &str); 24] = [
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:loot/tables", "host:loot/write"),
+    ("host:registry/read", "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
     ("host:database/query", "host:database/use"),

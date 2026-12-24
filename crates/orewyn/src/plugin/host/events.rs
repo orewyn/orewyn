@@ -40,6 +40,8 @@ pub struct PipelineSettings<'a> {
     pub loot: Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>,
     /// The path report of the vanilla data, for `host:paths`.
     pub path_report: std::path::PathBuf,
+    /// The facts of blocks and items, for `host:registry`.
+    pub facts: Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>,
 }
 
 /// The bands that the config sets and the rank list, as plugin IDs.

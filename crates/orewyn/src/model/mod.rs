@@ -21,6 +21,7 @@ pub mod item;
 mod link;
 mod login;
 mod management;
+mod marks;
 mod menu;
 pub mod metrics;
 mod npc;
@@ -39,6 +40,8 @@ mod status;
 mod text;
 pub mod time;
 mod tracking;
+mod travel;
+mod waypoint;
 mod world;
 mod world_set;
 
@@ -55,7 +58,11 @@ pub use http::{HttpAnswer, HttpCall};
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use login::{LoginDecision, LoginRequest};
-pub use management::{ManagedPlayer, ManagementCall, ManagementReply};
+pub use management::{
+    BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
+    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
+};
+pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{PlayerStore, SavedItems, SavedPlayer};
@@ -70,5 +77,9 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
-pub use world::{ChunkChange, PlayerCommand, WorldInfo, marked_tick, tick_mark};
+pub use travel::{MAX_COOKIE, Travel};
+pub use waypoint::{
+    DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
+};
+pub use world::{ChunkChange, PlayerCommand, WorldInfo};
 pub use world_set::WorldSet;

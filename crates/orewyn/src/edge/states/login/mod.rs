@@ -1,6 +1,7 @@
 //! The login state: checks after the handshake, the player's name, the
 //! online, forwarded or offline check, compression, and `login_finished`.
 
+mod cookies;
 mod forwarded;
 mod online;
 pub(crate) mod slot;
@@ -100,12 +101,14 @@ pub(crate) async fn run<'a>(
     // The login event: plugins can refuse the player, and the kernel checks
     // the player limit. After the answer the player counts as logging in;
     // the edge ends that if the login does not reach play.
+    let cookies = cookies::ask(&mut io, ctx).await?;
     let request = LoginRequest {
         profile: PlayerProfile {
             uuid: profile.id,
             name: profile.name.clone(),
         },
         connection,
+        cookies,
     };
     if let LoginDecision::Refuse(reason) = ctx.link.login(request).await {
         tracing::info!(name = %profile.name, "login refused: {}", reason.to_plain());

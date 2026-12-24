@@ -89,6 +89,7 @@ mod npcs;
 pub mod paths;
 pub mod plugin;
 pub mod random;
+pub mod registry;
 pub mod rt;
 mod scope;
 pub mod settings;
@@ -168,6 +169,7 @@ pub mod prelude {
     pub use crate::messages::Message;
     pub use crate::plugin::{Handlers, Plugin};
     pub use crate::random::Random;
+    pub use crate::registry::{BlockProperties, ItemProperties};
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};

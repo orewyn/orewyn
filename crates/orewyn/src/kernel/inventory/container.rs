@@ -6,6 +6,7 @@ use crate::model::item::{CAMPFIRE_SLOTS, ContainerData, CookingKind, ItemStack};
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
+use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
 /// What a block with a screen is.
@@ -162,6 +163,20 @@ impl State {
         chunks.set_block_entity(pos, format.write(&old, entity, data));
         let chunk = orewyn_shared::world::ChunkPos::of_block(pos[0], pos[2]);
         self.blocks.stored.insert((world.to_owned(), chunk));
+        self.tell_comparators(world, pos);
+    }
+
+    /// Tells the comparators that read the container at `pos` that its contents changed.
+    pub(crate) fn tell_comparators(&mut self, world: &str, pos: Pos) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        chunks.live.items = Some(Arc::clone(&self.inventories.data));
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let mut editor = Editor::new(chunks, changed);
+        if let Some(state) = editor.chunks.state(pos) {
+            editor.live_any(state, |live, level| live.output_changed(level, pos));
+        }
     }
 
     /// The slots of one block of a container.
