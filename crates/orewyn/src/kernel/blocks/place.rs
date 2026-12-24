@@ -5,7 +5,7 @@ use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::CartKind;
-use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Held, Placed, Placement, Pos, Side};
 
 use super::effects::Cue;
 use super::write::Editor;
@@ -112,8 +112,7 @@ impl State {
         }
         self.swing(player, used.hand);
         if !creative {
-            self.inventory(player).use_one(hotbar);
-            self.show_window(player);
+            self.spend(player, hotbar, placing_costs(&held.kind.name));
         }
         Ok(())
     }
@@ -226,6 +225,15 @@ impl crate::kernel::partition::Partitions {
                 && overlaps(p.y, p.y + HEIGHT, y)
                 && overlaps(p.z - HALF_WIDTH, p.z + HALF_WIDTH, z)
         })
+    }
+}
+
+/// What placing with `item` costs in survival mode. Powder snow leaves its bucket, as vanilla's
+/// `SolidBucketItem` does.
+fn placing_costs(item: &str) -> Held {
+    match item {
+        "minecraft:powder_snow_bucket" => Held::Becomes("minecraft:bucket".to_owned()),
+        _ => Held::UseOne,
     }
 }
 

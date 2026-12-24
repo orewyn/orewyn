@@ -112,7 +112,7 @@ impl Host for World {
 
     fn entity_count(&self, pos: BlockPos, _: TouchBox, kind: Entities) -> u32 {
         match kind {
-            Entities::Arrows => 0,
+            Entities::Arrows | Entities::Standing => 0,
             Entities::Living => self.entities.get(&pos).copied().unwrap_or(0),
             Entities::Minecarts => u32::from(self.carts.contains(&pos)),
             Entities::All => {

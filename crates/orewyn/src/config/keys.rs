@@ -27,6 +27,10 @@ pub const KEYS: &[&[Key]] = &[
 
 const GENERAL: &[Key] = &[
     Key {
+        name: "config-version",
+        doc: "The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused.",
+    },
+    Key {
         name: "mode",
         doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port`, where players connect, are used by `standalone` and `proxy`.",
     },

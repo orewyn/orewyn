@@ -26,7 +26,7 @@ BedBlock AbstractBedBlock
 BeehiveBlock BeehiveBlock 0.5.2 bees (#810)
 BeetrootBlock CropBlock
 BellBlock BellBlock
-BigDripleafBlock BigDripleafBlock 0.5.2 tilting (#767)
+BigDripleafBlock BigDripleafBlock
 BigDripleafStemBlock BigDripleafStemBlock
 BlastFurnaceBlock AbstractFurnaceBlock
 Block plain

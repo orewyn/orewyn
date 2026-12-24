@@ -42,6 +42,7 @@ mod movement;
 mod npc;
 pub mod particles;
 mod player_data;
+pub(crate) use player_data::full_health;
 mod png;
 pub mod pregen;
 mod profile;

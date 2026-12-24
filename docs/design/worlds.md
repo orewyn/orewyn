@@ -83,6 +83,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A note block plays | A block event, and its instrument's sound in the records category, volume 3 |
 | A bell rings | A block event with the side that it swings to, and its sound, volume 2 |
 | A copper bulb lights or goes out | Its sound |
+| A big dripleaf tilts further or comes back up | Its sound, at a random pitch |
 | TNT is primed by redstone, fire or a player | Its primed sound |
 | Something explodes within 64 blocks | An `explode` packet with the sound and particles, and the push of the player who gets it |
 | A bucket is emptied | Its sound; level event 2001 for a block that the fluid washes away |
@@ -222,7 +223,7 @@ World storage is an exclusive slot for each world. The default foundation is van
 
 ## Blending with old chunks ([ADR i0422](../adr/i0422-blending-with-old-chunks.md))
 
-The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `WorldStorage::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated or decorated again.
+The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `WorldStorage::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated again. A chunk that the old version left half made keeps its terrain, gets the features it never had, and its fluids and leaves next to new terrain are ticked. The surface heights of old chunks are saved in their `blending_data`, so digging the edge of an old chunk does not change how later chunks meet it.
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 

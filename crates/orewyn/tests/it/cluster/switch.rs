@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use orewyn::tools::testclient::{Joined, Seen, TestClient};
 
-use crate::cluster_messages::{WAIT, cluster_of};
-use crate::cluster_play::join;
+use super::messages::{WAIT, cluster_of};
+use super::play::join;
 use crate::common;
 use common::lists::{Lists, offline, run};
 use common::packages::package_of;

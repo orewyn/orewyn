@@ -69,3 +69,27 @@ async fn an_axe_wakes_the_golem_of_a_copper_statue() {
     assert_blocks(&ann, &[(AT, state_of("air"))]);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn pouring_powder_snow_leaves_the_empty_bucket() {
+    let (instance, mut ann) = with_block("creative", "stone").await;
+    ann.set_creative_slot(HOTBAR, item("powder_snow_bucket"))
+        .await
+        .unwrap();
+    seen(&mut ann, 300).await;
+    instance.command("gamemode survival Ann");
+    seen(&mut ann, 300).await;
+    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
+    let got = seen(&mut ann, 800).await;
+    let inventory = got.iter().rev().find_map(|e| match e {
+        Seen::Screen(s) if s.window == 0 => Some(s),
+        _ => None,
+    });
+    let held = inventory.and_then(|s| s.at(36)).map(|s| s.item);
+    assert_eq!(held, Some(item("bucket")), "{got:?}");
+    assert_blocks(
+        &ann,
+        &[([AT[0], AT[1] + 1, AT[2]], state_of("powder_snow"))],
+    );
+    instance.shutdown().await;
+}

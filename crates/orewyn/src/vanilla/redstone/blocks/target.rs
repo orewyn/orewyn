@@ -20,8 +20,9 @@ fn target_strength(point: [f64; 3]) -> u8 {
 }
 
 impl Redstone {
-    /// `onProjectileHit`: a hit nearer to the middle of a face gives more, for longer from an
-    /// arrow. A target that still shows an earlier hit ignores it. False for another block.
+    /// `onProjectileHit`: a big dripleaf tilts all the way. On a target, a hit nearer to the
+    /// middle of a face gives more, for longer from an arrow, and a target that still shows an
+    /// earlier hit ignores it. False for a block that is no target.
     pub fn projectile_hit<H: Host>(
         &self,
         h: &mut H,
@@ -32,6 +33,9 @@ impl Redstone {
         let state = h.state(pos);
         let i = self.table.info(state);
         if i.kind != Kind::Target {
+            if i.kind == Kind::BigDripleaf {
+                self.dripleaf_hit(h, pos, state);
+            }
             return false;
         }
         if !h.has_scheduled_tick(pos, i.block) {

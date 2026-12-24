@@ -27,6 +27,9 @@ pub struct SavedPlayer {
     pub flying: bool,
     /// What the player carried.
     pub items: SavedItems,
+    /// The hit points of the player.
+    #[serde(default = "full_health")]
+    pub health: f32,
     /// The experience of the player.
     #[serde(default)]
     pub experience: Experience,
@@ -54,6 +57,11 @@ pub struct SavedPlayer {
     /// The player's own respawn point.
     #[serde(default)]
     pub respawn: Option<Box<RespawnPoint>>,
+}
+
+/// The health of a player that nothing has hurt.
+pub(crate) const fn full_health() -> f32 {
+    20.0
 }
 
 /// Where a player respawns instead of at the world's spawn point: a bed or a respawn anchor.

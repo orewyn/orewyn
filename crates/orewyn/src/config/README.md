@@ -26,3 +26,5 @@ Since 0.0.6: the `[regions]` table (`merge-buffer-sections`, `split-delay-ticks`
 Since 0.7.0 (in part): the `[metrics]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
 
 Also: the `[log]` table (`LogSettings`, `LogLevel`) and `log-level` in a plugin's table, see [the operations guide](../../../../docs/guides/operations.md#logs).
+
+Since 0.7.3 (in part): `config-version` and the upgrade of an older file (`CONFIG_VERSION`; [ADR i0299](../../../../docs/adr/i0299-version-the-config-schema.md)).
