@@ -118,6 +118,10 @@ pub(crate) struct State {
     pub tick: u64,
     /// Ticks since a player was last online.
     pub empty_ticks: u64,
+    /// Whether the worlds stood still in the last tick.
+    pub paused: bool,
+    /// Whether the simulation distance changed since the start.
+    pub distance_changed: bool,
     /// The players who float, and for how many ticks.
     pub floating: BTreeMap<EntityId, u32>,
     pub cfg: KernelConfig,

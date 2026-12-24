@@ -11,14 +11,16 @@ impl State {
         let seconds = u64::from(self.commands.access.live().world.pause_when_empty_seconds());
         if seconds == 0 || !self.players.is_empty() {
             self.empty_ticks = 0;
+            self.paused = false;
             return false;
         }
         self.empty_ticks = self.empty_ticks.saturating_add(1);
-        let after = seconds.saturating_mul(TICKS_PER_SECOND);
-        if self.empty_ticks == after && self.commands.access.live().world.autosave() {
+        let paused = self.empty_ticks >= seconds.saturating_mul(TICKS_PER_SECOND);
+        if paused && !self.paused && self.autosaves() {
             self.save_all();
         }
-        self.empty_ticks >= after
+        self.paused = paused;
+        paused
     }
 
     /// Keeps the delays of scheduled ticks while the blocks stand still.

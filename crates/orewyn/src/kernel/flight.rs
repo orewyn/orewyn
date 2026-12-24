@@ -77,7 +77,9 @@ impl State {
             .floating
             .keys()
             .copied()
-            .filter(|p| self.deaths.is_dead(*p) || !self.clients.contains_key(p))
+            .filter(|p| {
+                self.deaths.is_dead(*p) || self.rest.is_asleep(*p) || !self.clients.contains_key(p)
+            })
             .collect();
         for player in dead {
             self.floating.remove(&player);

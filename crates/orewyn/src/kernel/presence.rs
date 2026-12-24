@@ -197,6 +197,11 @@ impl State {
             self.restore_player(entity, saved);
         }
         self.join_game_mode(entity, saved.is_some());
+        // A proxy's login packet has the distance that its game instance started with.
+        if self.distance_changed {
+            let distance = self.cfg.simulation_distance;
+            self.send_command(entity, PlayerCommand::SimulationDistance(distance));
+        }
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
         self.show_difficulty(entity);

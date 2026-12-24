@@ -1,5 +1,7 @@
 //! The game rules and the live settings, for the management protocol.
 
+use std::collections::BTreeSet;
+
 use crate::model::{Difficulty, ManagementReply, PlayerCommand, RuleState, Setting, SettingName};
 use orewyn_shared::world::game_rules::{GameRule, RuleKind};
 
@@ -72,9 +74,12 @@ impl State {
 
     /// Vanilla has one difficulty: every world gets it.
     pub(super) fn set_every_difficulty(&mut self, difficulty: Difficulty) -> ManagementReply {
-        let worlds: Vec<String> = self.commands.rules.keys().cloned().collect();
         let default = self.worlds.default_world().to_owned();
-        for world in worlds.iter().chain([&default]) {
+        let mut worlds: BTreeSet<String> = self.commands.rules.keys().cloned().collect();
+        // Void and temporary worlds have no save.
+        worlds.extend(self.chunks.keys().chain(self.members.values()).cloned());
+        worlds.insert(default);
+        for world in &worlds {
             self.set_difficulty(world, difficulty);
         }
         self.default_difficulty()
@@ -82,6 +87,7 @@ impl State {
 
     fn set_simulation_distance(&mut self, chunks: u32) {
         self.cfg.simulation_distance = chunks;
+        self.distance_changed = true;
         self.parts.set_simulation_distance(chunks);
         let players: Vec<_> = self.clients.keys().copied().collect();
         for player in players {
