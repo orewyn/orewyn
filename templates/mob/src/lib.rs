@@ -32,7 +32,7 @@ fn warn<T>(ctx: &mut Ctx, result: Result<T, Error>) {
 
 #[orewyn::handlers]
 impl Worms {
-    #[orewyn::command("worm <x:int> <y:int> <z:int>")]
+    #[orewyn::command("worm <x:int> <y:int> <z:int>", needs_player)]
     fn worm(&mut self, ctx: &mut Ctx, cmd: &Command, x: i32, y: i32, z: i32) -> Result<(), Error> {
         let world = ctx.world("orewyn:world")?;
         let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
@@ -40,7 +40,7 @@ impl Worms {
         ctx.spawn_entity(world, number, LOOKS, at, [0.0; 2])?;
         self.made = number;
         self.world = Some(world);
-        self.worms.push(Worm::new(number, cmd.sender));
+        self.worms.push(Worm::new(number, cmd.player()?));
         Ok(())
     }
 

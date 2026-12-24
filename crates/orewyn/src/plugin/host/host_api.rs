@@ -118,9 +118,6 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
-        ("host:display/write", "answer-console", [Value::U32(console), Value::Bytes(text)]) => {
-            crate::plugin::host::host_display::answer_console(worlds, &by, *console, text)
-        }
         (
             "host:dialogs/write"
             | "host:display/write"
@@ -129,8 +126,8 @@ pub fn call(
             | "host:entities/read"
             | "host:entities/write",
             f,
-            [Value::Handle(h), rest @ ..],
-        ) => shown(worlds, caller, &by, contract, f, *h, rest),
+            args,
+        ) => shown(worlds, caller, &by, contract, f, args),
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
@@ -142,17 +139,23 @@ pub fn call(
 }
 
 /// The contracts about what players see: the first argument is the player or
-/// the world.
+/// the world, but for an answer to the console.
 fn shown(
     worlds: &Worlds,
     caller: &Caller,
     by: &Sender<'_>,
     contract: &str,
     function: &str,
-    first: Handle,
-    rest: &[Value],
+    args: &[Value],
 ) -> Result<Value, ContractError> {
     use crate::plugin::host::{host_dialogs, host_display, host_entities, host_npcs};
+    let (first, rest) = match args {
+        [Value::U32(console), Value::Bytes(text)] if function == "answer-console" => {
+            return host_display::answer_console(worlds, by, *console, text);
+        }
+        [Value::Handle(first), rest @ ..] => (*first, rest),
+        _ => return Err(bad(function)),
+    };
     match contract {
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
