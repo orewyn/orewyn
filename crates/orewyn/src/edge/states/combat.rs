@@ -194,7 +194,18 @@ fn translated(message: &DeathMessage) -> Result<TextComponent, EdgeError> {
     let setup = |e: &dyn std::fmt::Display| EdgeError::Setup(e.to_string());
     let name =
         |n: &String| Nbt::Compound(NbtCompound::default().with("text", Nbt::String(n.clone())));
-    let args = NbtList::new(message.args.iter().map(name).collect()).map_err(|e| setup(&e))?;
+    let link = message.link.as_ref().map(|key| {
+        let inner = NbtCompound::default().with("translate", Nbt::String(key.clone()));
+        let with = NbtList::new(vec![Nbt::Compound(inner)]).map_err(|e| setup(&e))?;
+        Ok::<_, EdgeError>(Nbt::Compound(
+            NbtCompound::default()
+                .with("translate", Nbt::String("chat.square_brackets".to_owned()))
+                .with("with", Nbt::List(with)),
+        ))
+    });
+    let mut args: Vec<Nbt> = message.args.iter().map(name).collect();
+    args.extend(link.transpose()?);
+    let args = NbtList::new(args).map_err(|e| setup(&e))?;
     let component = NbtCompound::default()
         .with("translate", Nbt::String(message.key.clone()))
         .with("with", Nbt::List(args));

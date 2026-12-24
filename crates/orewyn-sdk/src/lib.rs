@@ -172,9 +172,10 @@ pub mod prelude {
         PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
-        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing,
-        StatusView, Step, Value, WorldEvent, WorldEventKind,
+        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerRespawnPoint,
+        PlayerSleep, PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind,
+        Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, Value, WakeReason,
+        WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

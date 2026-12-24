@@ -170,3 +170,12 @@ fn worn(w: &World<'_>, state: State, distance: f64, random: &mut TickRandom) -> 
     let next = w.data.states.default_state(next)?;
     Some(w.with(next, "facing", w.prop(state, "facing")))
 }
+
+/// The part of its speed that a falling block keeps inside a block of `name`.
+pub(crate) fn slows(name: &str) -> Option<f64> {
+    match name {
+        "minecraft:cobweb" => Some(0.05),
+        "minecraft:powder_snow" => Some(1.5),
+        _ => None,
+    }
+}

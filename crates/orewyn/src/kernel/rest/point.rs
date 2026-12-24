@@ -16,6 +16,8 @@ pub(crate) struct Spot {
     pub world: String,
     /// `None` for the world's spawn point.
     pub position: Option<([f64; 3], f32)>,
+    /// The anchor that gave up a charge for this.
+    pub depleted: Option<Pos>,
 }
 
 impl State {
@@ -25,6 +27,7 @@ impl State {
         let fallback = Spot {
             world: self.respawn_world(from),
             position: None,
+            depleted: None,
         };
         let Some(point) = self.rest.points.get(&player).cloned() else {
             return Some(fallback);
@@ -70,6 +73,7 @@ impl State {
         Some(Spot {
             position: Some((self.beside(world, pos, facing), point.yaw)),
             world: point.dimension,
+            depleted: anchor.then_some(pos),
         })
     }
 
