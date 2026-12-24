@@ -5,15 +5,21 @@
 
 use crate::common;
 
+use std::time::Duration;
+
 use common::building::{item, joined, start, world};
 use common::logs;
 use common::movement::PATIENCE;
-use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     WaypointOperation as Op, WaypointTarget as Target,
 };
 use orewyn::tools::testclient::{Seen, TestClient};
+
+/// Everything the client sees for a while, waypoints too.
+async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
+    client.seen_for(Duration::from_millis(ms)).await.unwrap()
+}
 
 /// What a client was told about a waypoint: the operation, the target, and the colour and style.
 type Told = (Op, Target, Option<[u8; 3]>, String);
