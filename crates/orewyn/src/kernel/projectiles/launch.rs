@@ -60,7 +60,7 @@ pub(super) struct Launch {
 }
 
 impl State {
-    /// Throws what the hand holds, if it is a thing to throw or a bow to draw. Returns
+    /// Throws what the hand holds, if it is a thing to throw, or a bow or a trident to draw back. Returns
     /// whether it was.
     pub(crate) fn throw(
         &mut self,
@@ -72,8 +72,8 @@ impl State {
         let Some(stack) = self.held_in(player, hand, hotbar) else {
             return false;
         };
-        if stack.kind.name == "minecraft:bow" {
-            self.draw_bow(player, hand, hotbar, look);
+        if matches!(&*stack.kind.name, "minecraft:bow" | "minecraft:trident") {
+            self.draw(player, hand, hotbar, look);
             return true;
         }
         let Some(kind) = Thrown::of_item(&stack.kind.name) else {
@@ -138,10 +138,10 @@ impl State {
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
         entity.metadata = launch.metadata;
-        let flight = if launch.arrow.is_some() {
-            Flight::arrow(start, velocity)
-        } else {
-            Flight::thrown(start, velocity)
+        let flight = match launch.kind {
+            Thrown::Arrow => Flight::arrow(start, velocity),
+            Thrown::Trident => Flight::trident(start, velocity),
+            _ => Flight::thrown(start, velocity),
         };
         entity.shot = Some(Box::new(Shot {
             kind: launch.kind,

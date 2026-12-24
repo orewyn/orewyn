@@ -1,4 +1,5 @@
-//! What an arrow does where it ends: it hurts, or it sticks and can be picked up.
+//! What an arrow or a trident does where it ends: it hurts, or it sticks and can be picked
+//! up.
 
 use std::sync::Arc;
 
@@ -7,7 +8,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::bow::FLAGS;
 use super::launch::{narrow, unit};
-use super::{Shot, step::Blocks};
+use super::{Shot, Thrown, step::Blocks};
 use crate::kernel::drops::Collected;
 use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
@@ -24,6 +25,8 @@ const SHAKES: u8 = 7;
 const BASE_DAMAGE: f64 = 2.0;
 /// How far the box of a player grows to pick something up: to the sides and up or down.
 const REACH: [f64; 3] = [1.0, 0.5, 1.0];
+/// Ticks in a block after which a trident has done its damage.
+const SPENT_AFTER: u32 = 4;
 /// Keeps the random source of arrows apart from those of the ticks.
 const SALT: u64 = 0xA110;
 
@@ -32,16 +35,19 @@ impl State {
         TickRandom::new(&[self.tick, SALT, id.0])
     }
 
-    fn arrow_sound(&mut self, world: &str, at: [f64; 3], random: &mut TickRandom) {
-        let pitch = 1.2 / (narrow(unit(random)) * 0.2 + 0.9);
-        let category = SoundCategory::Neutral;
-        self.sound_near(world, at, "entity.arrow.hit", category, (1.0, pitch));
+    fn hit_sound(&mut self, world: &str, at: [f64; 3], name: &str, pitch: f32) {
+        self.sound_near(world, at, name, SoundCategory::Neutral, (1.0, pitch));
     }
 
     /// The arrow reached a block in this tick.
     pub(super) fn arrow_stuck(&mut self, world: &str, shot: &mut Shot) {
         let mut random = TickRandom::new(&[self.tick, SALT, shot.flight.ticks.into()]);
-        self.arrow_sound(world, shot.flight.position, &mut random);
+        let name = if shot.kind == Thrown::Trident {
+            "item.trident.hit_ground"
+        } else {
+            "entity.arrow.hit"
+        };
+        self.hit_sound(world, shot.flight.position, name, pitch(&mut random));
         if let Some(arrow) = &mut shot.arrow {
             arrow.shakes = SHAKES;
             arrow.critical = false;
@@ -69,6 +75,7 @@ impl State {
         };
         arrow.shakes = arrow.shakes.saturating_sub(1);
         arrow.stuck_for += 1;
+        arrow.spent |= arrow.stuck_for > SPENT_AFTER;
         if loose {
             arrow.stuck_for = 0;
             shot.flight.stuck = false;
@@ -99,6 +106,8 @@ impl State {
             return;
         };
         let item = shot.arrow.as_ref().and_then(|a| a.item.clone());
+        // A trident goes back to nobody but its thrower.
+        let only = shot.owner.filter(|_| shot.kind == Thrown::Trident);
         let body = shot.flight.body();
         let taker = self.players.iter().find(|&(_, &player)| {
             let reaches = self.player_box(world, player).is_some_and(|own| {
@@ -112,7 +121,7 @@ impl State {
                 let mode = self.worlds.client_of(player).map(|c| c.mode);
                 mode == Some(GameMode::Creative)
             };
-            reaches && (item.is_some() || creative())
+            reaches && only.is_none_or(|o| o == player) && (item.is_some() || creative())
         });
         let Some((&collector, &player)) = taker else {
             return;
@@ -141,9 +150,12 @@ impl State {
         let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
             return;
         };
+        if shot.kind == Thrown::Trident {
+            return self.trident_hit(id, &world, shot, target);
+        }
         let at = shot.flight.position;
         let mut random = self.arrow_random(id);
-        self.arrow_sound(&world, at, &mut random);
+        self.hit_sound(&world, at, "entity.arrow.hit", pitch(&mut random));
         // ponytail: a mob only takes the arrow, until mobs have health (issue 207).
         if !self.members.contains_key(&target) {
             return self.remove_entity(id);
@@ -177,4 +189,9 @@ impl State {
         shot.left_owner = true;
         self.keep_shot(id, shot);
     }
+}
+
+/// Vanilla's pitch of what hits a block or a body.
+fn pitch(random: &mut TickRandom) -> f32 {
+    1.2 / (narrow(unit(random)) * 0.2 + 0.9)
 }

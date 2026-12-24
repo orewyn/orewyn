@@ -52,7 +52,7 @@ impl State {
             }
             Thrown::EnderPearl => self.pearl(&world, shot, before, &mut random),
             // An arrow has a hit of its own.
-            Thrown::Arrow => {}
+            Thrown::Arrow | Thrown::Trident => {}
         }
         self.remove_entity(id);
     }
