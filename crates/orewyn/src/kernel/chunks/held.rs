@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
-use super::world::{Entry, WorldChunks};
+use super::entry::Entry;
+use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
 
 /// The most chunks of one world that wait for the generator with writes.

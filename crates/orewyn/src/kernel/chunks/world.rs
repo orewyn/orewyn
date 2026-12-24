@@ -1,19 +1,19 @@
 //! The chunks of one world, and the tick that moves them forward.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::GameRules;
-use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use super::Providers;
+use super::entry::Entry;
 use super::plan::Pipeline;
 use super::settings::Settings;
 use super::template::Template;
-use super::tickets::{Shape, Wants};
+use super::tickets::Shape;
 use crate::kernel::falling::Fallers;
 use crate::kernel::minecart::Carts;
 use crate::kernel::tick::pool::Pool;
@@ -26,42 +26,6 @@ pub struct Report {
     pub ready: Vec<ChunkPos>,
     /// Chunks that left memory in this tick, in position order.
     pub unloaded: Vec<ChunkPos>,
-}
-
-#[derive(Default)]
-#[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
-pub(super) struct Entry {
-    /// `None` before it is loaded, and when storage could not read it.
-    pub chunk: Option<Arc<Chunk>>,
-    pub loaded: bool,
-    /// A chunk that storage could not read: never generated over, never saved.
-    pub failed: bool,
-    /// Who wants the chunk, and at which status.
-    pub wants: Wants,
-    /// Its place in [`WorldChunks::behind`]: the squared distance to the nearest viewer.
-    pub queued: Option<u64>,
-    /// With no viewer: the tick from which it may leave memory.
-    pub leaves_at: u64,
-    /// Rises with each change; a save records the version that it wrote.
-    pub version: u64,
-    pub saved: u64,
-    pub reported: bool,
-    /// Something in it changed: a copy and a read-only world keep it in memory.
-    pub written: bool,
-    /// The index of its points of interest, made when a query first needs it, once the chunk
-    /// is at `full`. A change of a point or of a claim drops it.
-    pub points: OnceLock<Vec<Point>>,
-}
-
-impl Entry {
-    /// Whether a step can still bring the chunk closer to the status that is wanted.
-    pub fn is_behind(&self) -> bool {
-        !self.failed
-            && self
-                .wants
-                .status()
-                .is_some_and(|w| self.chunk.as_ref().is_none_or(|c| c.status < w))
-    }
 }
 
 /// The chunks of one world.
