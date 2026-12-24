@@ -66,6 +66,13 @@ pub enum MetadataValue {
     Direction(u8),
     /// A painting variant by name.
     Painting(Arc<str>),
+    /// The particles of status effects, as [`crate::model::Effect::bit`]s.
+    EffectParticles {
+        /// The effects that show.
+        shown: u64,
+        /// Those of them that are ambient.
+        faint: u64,
+    },
 }
 
 /// The index of a value in the data of its entity type, and the value.

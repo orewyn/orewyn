@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::model::EffectInstance;
 use crate::model::client::GameMode;
 use crate::model::experience::Experience;
 use crate::model::item::{ItemStack, RecipeBook};
@@ -41,6 +42,12 @@ pub struct SavedPlayer {
     /// How the player's waypoint is drawn.
     #[serde(default)]
     pub waypoint: WaypointIcon,
+    /// The active status effects.
+    #[serde(default)]
+    pub effects: Vec<EffectInstance>,
+    /// The yellow hearts.
+    #[serde(default)]
+    pub absorption: f32,
     /// The player's own respawn point.
     #[serde(default)]
     pub respawn: Option<Box<RespawnPoint>>,

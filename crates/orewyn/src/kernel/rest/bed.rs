@@ -3,6 +3,7 @@
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos, Side};
 
+use crate::model::Deed;
 use crate::model::{GameMode, RespawnPoint};
 
 use super::Asleep;
@@ -137,6 +138,7 @@ impl State {
             return Err("block.minecraft.bed.not_safe");
         }
         self.sleep(player, world, head, facing);
+        self.deed(player, || Deed::SleptInBed);
         Ok(())
     }
 

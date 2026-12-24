@@ -30,7 +30,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
             _ => bail!(USAGE),
         }
     }
-    let config = super::load_config(config)?;
+    let (config, ..) = super::load_config(config)?;
     let report = convert(
         &config,
         &from.context(USAGE)?,

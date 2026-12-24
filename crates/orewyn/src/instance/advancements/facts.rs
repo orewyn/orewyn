@@ -1,0 +1,187 @@
+//! A deed of the kernel as the trigger events and facts of `vanilla::progress`.
+
+use orewyn_shared::world::BiomeRegistry;
+
+use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
+use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
+
+/// The identifier, or `Absent` for a name that is none.
+fn id(name: &str) -> Fact {
+    Id::parse(name).map_or(Fact::Absent, Fact::Id)
+}
+
+fn item(stack: &DeedItem) -> Fact {
+    Fact::record([
+        ("id", id(&stack.name)),
+        ("count", Fact::Number(stack.count.into())),
+    ])
+}
+
+fn held(stack: Option<&DeedItem>) -> Fact {
+    stack.map_or(Fact::Absent, item)
+}
+
+fn position([x, y, z]: [f64; 3]) -> Fact {
+    Fact::record([
+        ("x", Fact::Number(x)),
+        ("y", Fact::Number(y)),
+        ("z", Fact::Number(z)),
+    ])
+}
+
+fn place(biomes: &BiomeRegistry, at: &Whereabouts) -> Fact {
+    let fact = Fact::record([
+        ("position", position(at.position)),
+        ("dimension", id(&at.dimension)),
+    ]);
+    let biome = at.biome.and_then(|b| biomes.name(b));
+    match biome {
+        Some(biome) => fact.with("biome", id(biome)),
+        None => fact,
+    }
+}
+
+fn block(block: &DeedBlock) -> Fact {
+    let state = block
+        .state
+        .iter()
+        .map(|(k, v)| (k.clone(), Fact::Text(v.clone().into())));
+    Fact::record([("id", id(&block.name)), ("state", Fact::record(state))])
+}
+
+fn player(biomes: &BiomeRegistry, doer: &Doer) -> Fact {
+    let slots = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
+    let worn = slots
+        .into_iter()
+        .zip(&doer.equipment)
+        .map(|(slot, stack)| (slot, held(stack.as_ref())));
+    Fact::record([
+        ("type", id("minecraft:player")),
+        ("location", place(biomes, &doer.at)),
+        ("equipment", Fact::record(worn)),
+    ])
+}
+
+/// How far `to` is from `from`, by each axis, on the ground and in a line.
+fn distance([fx, fy, fz]: [f64; 3], [tx, ty, tz]: [f64; 3]) -> Fact {
+    let (x, y, z) = ((tx - fx).abs(), (ty - fy).abs(), (tz - fz).abs());
+    let flat = x.hypot(z);
+    Fact::record([
+        ("x", Fact::Number(x)),
+        ("y", Fact::Number(y)),
+        ("z", Fact::Number(z)),
+        ("horizontal", Fact::Number(flat)),
+        ("absolute", Fact::Number(flat.hypot(y))),
+    ])
+}
+
+fn inventory(
+    event: TriggerEvent,
+    changed: &DeedItem,
+    items: &[DeedItem],
+    [occupied, full, empty]: [u32; 3],
+) -> TriggerEvent {
+    let count = |n: u32| Fact::Number(n.into());
+    let slots = Fact::record([
+        ("occupied", count(occupied)),
+        ("full", count(full)),
+        ("empty", count(empty)),
+    ]);
+    event
+        .with("changed", item(changed))
+        .with("items", Fact::List(items.iter().map(item).collect()))
+        .with("slots", slots)
+}
+
+/// A blow between players, for the one who struck it or the one who was hit.
+fn hit(
+    event: impl Fn(Trigger) -> TriggerEvent,
+    struck: bool,
+    dealt: f32,
+    taken: f32,
+) -> TriggerEvent {
+    let damage = Fact::record([
+        ("dealt", Fact::Number(dealt.into())),
+        ("taken", Fact::Number(taken.into())),
+    ]);
+    if struck {
+        let entity = Fact::record([("type", id("minecraft:player"))]);
+        event(Trigger::PlayerHurtEntity)
+            .with("damage", damage)
+            .with("entity", entity)
+    } else {
+        event(Trigger::EntityHurtPlayer).with("damage", damage)
+    }
+}
+
+/// The events that a deed is, each with the player's own facts.
+pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
+    let me = player(biomes, doer);
+    let event = |trigger| TriggerEvent::new(trigger).with("player", me.clone());
+    let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
+    match deed {
+        Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
+        Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::Inventory {
+            changed,
+            items,
+            slots,
+        } => vec![inventory(
+            event(Trigger::InventoryChanged),
+            changed,
+            items,
+            *slots,
+        )],
+        Deed::Block {
+            how,
+            block: state,
+            at,
+            tool,
+        } => {
+            let trigger = match how {
+                BlockDeed::Placed => Trigger::PlacedBlock,
+                BlockDeed::ItemUsedOn => Trigger::ItemUsedOnBlock,
+                BlockDeed::Used => Trigger::AnyBlockUse,
+                BlockDeed::UsedWithoutItem => Trigger::DefaultBlockUse,
+            };
+            let location = place(biomes, at)
+                .with("block", block(state))
+                .with("tool", held(tool.as_ref()));
+            one(trigger, "location", location)
+        }
+        Deed::Entered(state) => one(Trigger::EnterBlock, "block", block(state)),
+        Deed::ChangedDimension { from, to } => vec![
+            event(Trigger::ChangedDimension)
+                .with("from", id(from))
+                .with("to", id(to)),
+        ],
+        Deed::NetherTravel { start } => vec![
+            event(Trigger::NetherTravel)
+                .with("start_position", place(biomes, start))
+                .with("distance", distance(start.position, doer.at.position)),
+        ],
+        Deed::Hit {
+            struck,
+            dealt,
+            taken,
+        } => vec![hit(event, *struck, *dealt, *taken)],
+        Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(stack)),
+        Deed::Durability {
+            item: tool,
+            left,
+            delta,
+        } => vec![
+            event(Trigger::ItemDurabilityChanged)
+                .with("item", item(tool))
+                .with("durability", Fact::Number((*left).into()))
+                .with("delta", Fact::Number((*delta).into())),
+        ],
+        Deed::ContainerLoot(table) => one(
+            Trigger::PlayerGeneratesContainerLoot,
+            "loot_table",
+            id(table),
+        ),
+        Deed::Crafted(recipe) => one(Trigger::RecipeCrafted, "recipe", id(recipe)),
+        Deed::Unlocked(recipe) => one(Trigger::RecipeUnlocked, "recipe", id(recipe)),
+    }
+}

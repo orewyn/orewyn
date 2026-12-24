@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 
 mod actions;
+mod advancements;
 pub mod blocks;
 mod border;
 mod chat;
@@ -23,6 +24,7 @@ mod copy_ops;
 mod death;
 mod difficulty;
 mod drops;
+mod effects;
 mod entities;
 pub mod entity_tracking;
 mod environment;

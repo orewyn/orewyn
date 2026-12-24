@@ -8,11 +8,13 @@
 
 pub mod access;
 mod action;
+mod advancement;
 mod chunk_bytes;
 mod client;
 mod client_info;
 mod combat;
 pub mod command;
+mod criteria;
 mod dialog;
 mod difficulty;
 mod directory;
@@ -46,6 +48,7 @@ mod sound;
 mod spawns;
 pub mod statistics;
 mod status;
+mod status_effect;
 mod text;
 pub mod tickets;
 pub mod time;
@@ -56,9 +59,15 @@ mod world;
 mod world_set;
 
 pub use action::{Acted, ClientAction, CreativeItem, Movement};
+pub use advancement::{
+    AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
+    Advancements, Announcement, BlockDeed, Deed, DeedBlock, DeedItem, Doer, Earned,
+    PlayerAdvancements, Whereabouts,
+};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
+pub use criteria::AdvancementCriteria;
 pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
@@ -95,8 +104,11 @@ pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
+pub use status_effect::{
+    AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
+};
 pub use text::{Span, Style, Suggestion, Text};
-pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
+pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,

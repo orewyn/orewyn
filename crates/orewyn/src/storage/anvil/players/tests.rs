@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::Effect;
 use crate::model::item::BookSettings;
 
 #[test]
@@ -13,7 +14,11 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
     )]);
     let stick = ItemStack::new(table.get("stick").unwrap(), 3).unwrap();
     assert_eq!(world.read_player(uuid, &table).unwrap(), None);
+    let mut speed = EffectInstance::new(Effect::Speed, 1, 200);
+    speed.hidden = Some(Box::new(EffectInstance::new(Effect::Speed, 0, 900)));
     let data = PlayerData {
+        effects: vec![speed],
+        absorption: 4.0,
         recipes: RecipeBook {
             known: ["minecraft:oak_door".to_owned()].into(),
             highlight: ["minecraft:oak_door".to_owned()].into(),

@@ -5,6 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView as _, Pos, Side};
 use crate::kernel::chunks::chunk_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::tickets::TicketKind;
 
 /// How long a respawn waits for the chunk of its point to load.
 const WAIT: u64 = 200;
@@ -41,7 +42,7 @@ impl State {
             let deadline = self.tick + WAIT;
             if self.tick < *self.rest.waiting.entry(player).or_insert(deadline) {
                 // The ticket of a portal traveller loads and keeps the chunk.
-                self.keep_portal(world, pos.map(f64::from));
+                self.keep_at(world, TicketKind::Portal, pos.map(f64::from));
                 return None;
             }
             // Nothing says that the bed is gone, so the point stays.

@@ -24,6 +24,23 @@ impl Redstone {
         h.set_state(pos, next, Flags::SHAPES);
     }
 
+    /// A crafter acts 4 ticks after a signal arrives at it. Losing the signal ends what it
+    /// shows of a craft.
+    pub(crate) fn crafter_check<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let powered = self.has_neighbor_signal(h, pos);
+        let i = self.table.info(state);
+        if powered == i.triggered {
+            return;
+        }
+        let mut next = self.table.with_bool(state, Prop::Triggered, powered);
+        if powered {
+            h.schedule_tick(pos, i.block, 4, TickPriority::Normal);
+        } else {
+            next = self.table.with_bool(next, Prop::Crafting, false);
+        }
+        h.set_state(pos, next, Flags::SHAPES);
+    }
+
     /// A hopper moves nothing while it has a signal (`checkPoweredState`).
     pub(crate) fn hopper_check<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let enabled = !self.has_neighbor_signal(h, pos);

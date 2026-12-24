@@ -46,6 +46,7 @@ impl State {
         } else if let Some(beside) = self.bedside(entity) {
             position = beside;
         }
+        let (effects, absorption) = self.saved_effects(entity);
         let saved = SavedPlayer {
             dimension,
             position,
@@ -58,9 +59,12 @@ impl State {
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
+            effects,
+            absorption,
             food: self.saved_food(entity),
         };
-        if let Err(e) = store.save(uuid, &saved) {
+        let kept = store.save(uuid, &saved);
+        if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
             tracing::error!(%uuid, "cannot save the player data: {e}");
             self.health.players.insert(uuid);
             self.save_failed(1);
@@ -159,6 +163,7 @@ impl State {
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
+        self.restore_effects(entity, &saved.effects, saved.absorption);
         self.rest
             .restore_point(entity, saved.respawn.as_deref().cloned());
         // A spectator is the mode a client starts in.

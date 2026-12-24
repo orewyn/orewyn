@@ -5,11 +5,12 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{Experience, RespawnPoint, SavedFood, SavedItems, WaypointIcon};
+use crate::model::{EffectInstance, Experience, RespawnPoint, SavedFood, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::storage::anvil::book::{read_book, write_book};
+use crate::storage::anvil::effects::{read_effects, write_effects};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
 use crate::storage::anvil::food::{read_food, write_food};
@@ -41,6 +42,10 @@ pub struct PlayerData {
     pub waypoint: WaypointIcon,
     /// Where the player respawns, if not at the world's spawn point.
     pub respawn: Option<RespawnPoint>,
+    /// The active status effects.
+    pub effects: Vec<EffectInstance>,
+    /// The yellow hearts.
+    pub absorption: f32,
     /// The hunger of the player.
     pub food: SavedFood,
 }
@@ -78,6 +83,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         .is_some_and(|a| a.get("flying") == Some(&Nbt::Byte(1)));
     #[allow(clippy::cast_possible_truncation, reason = "read from an f32")]
     let rotation = [yaw as f32, pitch as f32];
+    let (effects, absorption) = read_effects(root);
     Some(PlayerData {
         dimension: root.get("Dimension")?.as_str()?.to_owned(),
         position,
@@ -89,6 +95,8 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         recipes: read_book(root),
         waypoint: read_icon(root),
         respawn: respawn::read(root),
+        effects,
+        absorption,
         food: read_food(root),
     })
 }
@@ -223,6 +231,7 @@ impl WorldFolder {
         write_book(&mut root, &data.recipes);
         write_icon(&mut root, &data.waypoint);
         respawn::write(&mut root, data.respawn.as_ref());
+        write_effects(&mut root, &data.effects, data.absorption);
         write_food(&mut root, data.food);
         write_gzip_nbt(&path, &root)
     }

@@ -44,6 +44,8 @@ impl PlayerStore for AnvilPlayers {
                 statistics: self.folder.read_statistics(uuid),
                 waypoint: d.waypoint,
                 respawn: d.respawn.map(Box::new),
+                effects: d.effects,
+                absorption: d.absorption,
                 food: d.food,
             })
         }))
@@ -66,6 +68,8 @@ impl PlayerStore for AnvilPlayers {
             recipes: p.recipes.clone(),
             waypoint: p.waypoint.clone(),
             respawn: p.respawn.as_deref().cloned(),
+            effects: p.effects.clone(),
+            absorption: p.absorption,
             food: p.food,
         };
         self.folder

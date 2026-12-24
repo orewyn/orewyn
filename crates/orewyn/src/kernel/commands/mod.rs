@@ -9,6 +9,7 @@ mod builtin;
 mod call;
 mod dialog;
 mod difficulty;
+mod effect;
 mod env;
 mod execute;
 mod feedback;

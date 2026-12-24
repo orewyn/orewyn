@@ -18,6 +18,7 @@ pub(crate) use stack::{read_stack, write_stack};
 mod comparator;
 mod components;
 mod cooking;
+mod crafter;
 mod crossbow;
 mod held;
 mod loot;
@@ -26,6 +27,7 @@ mod slots;
 mod stack;
 
 use cooking::{read_campfire, read_used, write_cooking};
+use crafter::{DISABLED, read_disabled, write_disabled};
 
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
@@ -110,6 +112,7 @@ impl ContainerFormat for VanillaContainers {
             },
             recipes_used: read_used(&c),
             campfire: read_campfire(&c),
+            disabled: read_disabled(c.get(DISABLED)),
         }
     }
 
@@ -119,6 +122,7 @@ impl ContainerFormat for VanillaContainers {
         let items = data.items.iter().map(|(slot, stack)| (*slot, stack));
         c.insert("Items", write_slots(items));
         write_cooking(&mut c, block_entity, data);
+        write_disabled(&mut c, block_entity, data.disabled);
         let mut out = Vec::new();
         c.encode(&mut out);
         out
@@ -165,6 +169,10 @@ impl ContainerFormat for VanillaContainers {
         levels: &[(String, i32)],
     ) -> Option<ItemStack> {
         held::enchant(table, stack, levels)
+    }
+
+    fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {
+        held::enchantments(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {

@@ -65,6 +65,9 @@ pub(super) fn value(
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
+        MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
+            value: super::status_effects::particles(shown, faint),
+        },
         MetadataValue::Painting(ref name) => EntityDataValue::PaintingVariant {
             value: IdOr::Id(ctx.sync.painting_variant(name)),
         },

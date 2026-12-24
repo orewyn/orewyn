@@ -85,6 +85,11 @@ impl Sim {
         transfer::fill(&mut self.chunks, &mut self.changed, pos, data);
     }
 
+    /// Disables the slots of the crafter at `pos`, one bit for each.
+    pub fn disable(&mut self, pos: Pos, slots: u16) {
+        transfer::disable(&mut self.chunks, &mut self.changed, pos, slots);
+    }
+
     /// What the container block at `pos` holds.
     #[must_use]
     pub fn contents(&mut self, pos: Pos) -> ContainerData {

@@ -153,6 +153,14 @@ fn inspector(parts: &KernelParts, stats: &KernelStats) -> Arc<Inspector> {
     inspector
 }
 
+fn inventories(players: &crate::kernel::PlayerSettings) -> crate::kernel::inventory::Inventories {
+    crate::kernel::inventory::Inventories {
+        data: Arc::clone(&players.items),
+        maps: players.maps.clone(),
+        ..Default::default()
+    }
+}
+
 /// What a new state does before its first tick.
 fn start(st: &mut State, world_set: &WorldSet) {
     st.share_settings();
@@ -186,13 +194,10 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         rest: crate::kernel::rest::Rest::default(),
         projectiles: crate::kernel::projectiles::Projectiles::default(),
         blocks: blocks::Blocks::default(),
-        inventories: crate::kernel::inventory::Inventories {
-            data: Arc::clone(&parts.players.items),
-            maps: parts.players.maps.clone(),
-            ..Default::default()
-        },
+        inventories: inventories(&parts.players),
         player_settings: parts.players,
         statistics: BTreeMap::new(),
+        advancements: BTreeMap::new(),
         bodies: BTreeMap::new(),
         cameras: BTreeMap::new(),
         moves: BTreeMap::new(),

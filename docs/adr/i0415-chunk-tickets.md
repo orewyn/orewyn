@@ -18,4 +18,4 @@ The reach and the file were read from a 26.4.1 server, which also loads the file
 
 ## Consequences
 
-Thrown ender pearls have no ticket yet: there are no projectiles to hold one. A pearl ticket is one more kind.
+A thrown ender pearl holds a third kind of ticket (level 31, 40 ticks), renewed in the chunk it is in on every tick that it is in the air. It is not saved ([#640](https://github.com/orewyn/orewyn/issues/640)).

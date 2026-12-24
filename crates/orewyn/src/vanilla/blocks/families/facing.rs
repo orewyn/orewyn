@@ -44,6 +44,25 @@ impl Family for Observer {
     }
 }
 
+/// A crafter faces the player, with its top up, or toward where the player looks when it
+/// faces up or down.
+pub(crate) struct Crafter;
+
+impl Family for Crafter {
+    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
+        let [first, ..] = look::nearest(cx.yaw, cx.pitch);
+        let front = first.opposite();
+        let top = match front {
+            Side::Down => look::horizontal(cx.yaw).opposite(),
+            Side::Up => look::horizontal(cx.yaw),
+            _ => Side::Up,
+        };
+        let value = format!("{}_{}", look::name(front), look::name(top));
+        let state = cx.w.with(cx.block()?, "orientation", &value);
+        Some(vec![(cx.pos, state)])
+    }
+}
+
 /// A piston faces the player, up and down included.
 pub(crate) struct Piston;
 
