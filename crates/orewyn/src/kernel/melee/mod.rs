@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use crate::model::{EquipmentSlot, Hand};
 use crate::plugin::contracts::Handle;
 
-use crate::kernel::combat::{Living, Traits};
+use crate::kernel::combat::{Exposure, Living, Traits, fall_damage};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -34,6 +34,8 @@ pub(crate) struct Fighter {
     peak: Option<f64>,
     /// The square of the horizontal distance of the last move.
     speed_sq: f64,
+    /// Fire, air, cold and the fall so far.
+    exposure: Exposure,
 }
 
 impl Default for Fighter {
@@ -50,6 +52,7 @@ impl Default for Fighter {
             disabled: 0,
             peak: None,
             speed_sq: 0.0,
+            exposure: Exposure::default(),
         }
     }
 }
@@ -74,12 +77,22 @@ impl Melee {
 }
 
 impl State {
+    /// What a player carries from tick to tick about its surroundings.
+    pub(crate) fn exposure(&mut self, player: EntityId) -> &mut Exposure {
+        &mut self.fighter(player).exposure
+    }
+
+    /// The fall damage of a landing, which depends on the effects of the player.
+    pub(crate) fn fall_damage_of(&mut self, player: EntityId, fallen: f64, softened: f32) -> f32 {
+        fall_damage(&self.fighter(player).living, fallen, softened)
+    }
+
     fn fighter(&mut self, player: EntityId) -> &mut Fighter {
         self.melee.fighters.entry(player).or_default()
     }
 
     /// The name of what a player holds or wears in a slot.
-    fn item_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<String> {
+    pub(crate) fn item_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<String> {
         let inventory = self.inventories.players.get(&player)?;
         inventory.shown(slot).map(|s| s.kind.name.clone())
     }

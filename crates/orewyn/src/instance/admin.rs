@@ -7,17 +7,19 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::kernel::KernelStats;
-use crate::model::EdgeLink;
-use crate::model::access::Notices;
+use crate::model::{EdgeLink, Notice};
 use anyhow::Context as _;
 use tokio::net::{TcpListener, UdpSocket};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use crate::instance::management::{self, Management};
+use crate::instance::management::Management;
+mod server;
+
 use crate::instance::metrics::{alloc_stats, http};
 use crate::instance::running::QueryServer;
 use crate::instance::{plugin_http, rcon};
+pub(crate) use server::ManagementServer;
 
 /// The bound listeners, before the kernel runs.
 pub(crate) struct Listeners {
@@ -32,7 +34,7 @@ pub(crate) struct Listeners {
 pub(crate) struct Admin {
     metrics: Option<SocketAddr>,
     rcon: Option<SocketAddr>,
-    management: Option<SocketAddr>,
+    management: ManagementServer,
     http: Option<SocketAddr>,
     query: Option<SocketAddr>,
     stop: CancellationToken,
@@ -84,11 +86,11 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
 }
 
 impl Listeners {
-    /// Starts serving.
+    /// Starts serving the rest.
     pub(crate) fn serve(
         self,
         console: EdgeLink,
-        notices: Notices,
+        management: ManagementServer,
         stats: Arc<KernelStats>,
         answer_query: Option<QueryServer>,
     ) -> Admin {
@@ -104,25 +106,6 @@ impl Listeners {
                 listener,
                 stats,
                 alloc_stats(),
-                stop.clone(),
-                tasks.clone(),
-            ));
-        }
-        let management = self
-            .management
-            .as_ref()
-            .and_then(|(l, _)| l.local_addr().ok());
-        if let Some((listener, loaded)) = self.management {
-            if let Some(addr) = management {
-                tracing::info!(%addr, "management protocol listening");
-            }
-            tasks.spawn(management::serve(
-                listener,
-                loaded,
-                management::Links {
-                    kernel: console.clone(),
-                    notices,
-                },
                 stop.clone(),
                 tasks.clone(),
             ));
@@ -178,7 +161,7 @@ impl Admin {
     }
 
     pub(crate) const fn management_addr(&self) -> Option<SocketAddr> {
-        self.management
+        self.management.address
     }
 
     pub(crate) const fn http_addr(&self) -> Option<SocketAddr> {
@@ -189,10 +172,22 @@ impl Admin {
         self.query
     }
 
-    /// Stops them and lets answers that are being written go out.
-    pub(crate) async fn shutdown(self) {
-        self.stop.cancel();
-        self.tasks.close();
-        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), self.tasks.wait()).await;
+    /// Tells management clients that the instance stops, and stops the other
+    /// tools. The management protocol goes on until
+    /// [`Admin::shutdown_management`].
+    pub(crate) async fn shutdown(&self) {
+        self.management.notices.send(vec![Notice::Stopping]);
+        stop(&self.stop, &self.tasks).await;
     }
+
+    pub(crate) async fn shutdown_management(&self) {
+        stop(&self.management.stop, &self.management.tasks).await;
+    }
+}
+
+/// Stops the tasks and lets answers that are being written go out.
+async fn stop(token: &CancellationToken, tasks: &TaskTracker) {
+    token.cancel();
+    tasks.close();
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(2), tasks.wait()).await;
 }

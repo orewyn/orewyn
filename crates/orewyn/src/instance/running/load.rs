@@ -1,0 +1,104 @@
+//! Reading the data of the instance and starting the kernel with its plugins.
+//! It reads files and compiles plugins, so it does not hold up the runtime.
+
+use std::sync::Arc;
+
+use tokio::runtime::{Handle, RuntimeFlavor};
+
+use crate::config::Config;
+use crate::instance::world_providers::{self, WorldProviders};
+use crate::instance::{commands, facts, player_store, replay, settings, vanilla};
+use crate::kernel::replay::RecordingRequest;
+use crate::model::access::Access;
+use crate::model::{EdgeEvents, EdgeLink};
+use crate::plugin::host::{Host, NativeFoundation, PipelineSettings};
+
+use super::TICK;
+
+/// What the start was asked for.
+pub(super) struct Start<'a> {
+    pub(super) config: &'a Config,
+    pub(super) natives: Vec<Box<dyn NativeFoundation>>,
+    pub(super) recording: Option<RecordingRequest>,
+    pub(super) providers: &'a WorldProviders,
+    pub(super) access: Arc<Access>,
+}
+
+/// The running kernel, and what the listener needs of what was loaded.
+pub(super) struct Loaded {
+    pub(super) host: Host,
+    pub(super) worlds: crate::model::WorldSet,
+    pub(super) blocks: Arc<orewyn_shared::world::BlockRegistry>,
+    pub(super) spawns: crate::model::Spawns,
+    pub(super) registries: crate::model::RegistrySync,
+}
+
+/// Runs `work`, which blocks, so that the other tasks of a runtime with
+/// several threads go on: the management protocol answers during a start.
+pub(super) fn off_the_runtime<T>(work: impl FnOnce() -> T) -> T {
+    if Handle::current().runtime_flavor() == RuntimeFlavor::MultiThread {
+        tokio::task::block_in_place(work)
+    } else {
+        work()
+    }
+}
+
+/// Reads the data and starts the kernel, which takes its events from `events`.
+pub(super) fn load(
+    start: Start<'_>,
+    link: &EdgeLink,
+    events: EdgeEvents,
+) -> anyhow::Result<Loaded> {
+    let Start {
+        config,
+        natives,
+        recording,
+        providers,
+        access,
+    } = start;
+    let registries = vanilla::load(&config.data_dir)?;
+    let items = Arc::new(vanilla::items(&config.data_dir)?);
+    let chunked = world_providers::chunked(config, &registries, providers, TICK, None)?;
+    let recording = replay::record::with_seeds(recording, &chunked.seeds);
+    let worlds = settings::with_spawns(settings::world_set(config), &chunked);
+    let mut commands = commands::env(config, access);
+    commands.directory = crate::instance::directory::of(config)?;
+    commands.seeds = chunked.seeds;
+    commands.dialogs = commands::dialogs(&registries);
+    let spawns = commands.spawns.clone();
+    let services = settings::services(config, link)?;
+    let players = player_store::settings(config, chunked.physics, &items)?;
+    let facts = facts::facts(&config.data_dir, &players.items);
+    let host = Host::start(
+        &config.plugins,
+        config.plugin_limits,
+        &worlds,
+        natives,
+        events,
+        TICK,
+        PipelineSettings {
+            max_players: config.max_players,
+            events: &config.events,
+            regions: config.regions,
+            reload: config.reload,
+            config_path: config.source.clone(),
+            recording,
+            chunk_worlds: chunked.worlds,
+            templates: chunked.templates,
+            generators: chunked.generators.into_values().collect(),
+            commands,
+            players,
+            loot: Some(vanilla::loot(&config.data_dir)),
+            path_report: vanilla::path_report(&config.data_dir),
+            facts: Some(facts),
+            services,
+        },
+    )?;
+    Ok(Loaded {
+        host,
+        worlds,
+        blocks: chunked.blocks,
+        spawns,
+        registries,
+    })
+}

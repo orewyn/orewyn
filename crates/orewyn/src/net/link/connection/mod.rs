@@ -61,6 +61,7 @@ impl Link {
                 queue: out_tx,
                 budget: Arc::new(Semaphore::new(limits.queue_bytes)),
                 max_frame: limits.max_frame,
+                version,
             },
             receiver: LinkReceiver { queue: in_rx },
         }
@@ -102,9 +103,16 @@ pub struct LinkSender {
     queue: mpsc::Sender<Queued>,
     budget: Arc<Semaphore>,
     max_frame: usize,
+    version: Version,
 }
 
 impl LinkSender {
+    /// The message version of the link, as [`Link::version`].
+    #[must_use]
+    pub const fn version(&self) -> Version {
+        self.version
+    }
+
     fn size(&self, message: &[u8]) -> Result<u32, LinkError> {
         let len = message.len();
         u32::try_from(len)

@@ -25,7 +25,7 @@ pub const KEYS: &[&[Key]] = &[
 const GENERAL: &[Key] = &[
     Key {
         name: "mode",
-        doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port` are used by `standalone` only.",
+        doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port`, where players connect, are used by `standalone` and `proxy`.",
     },
     Key {
         name: "bind",
@@ -45,7 +45,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "max-players",
-        doc: "Player count shown as the maximum.",
+        doc: "Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it.",
     },
     Key {
         name: "online-mode",

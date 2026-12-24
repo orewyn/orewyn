@@ -1,0 +1,156 @@
+//! Clients of a proxy see what clients of a standalone instance see
+//! ([ADR i0267](../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
+
+#![allow(clippy::unwrap_used, reason = "tests")]
+
+use std::net::SocketAddr;
+use std::time::{Duration, Instant};
+
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::protocol::generated::{login, play};
+use orewyn::protocol::{Packet, State};
+use orewyn::tools::testclient::{Captured, TestClient};
+
+use crate::cluster_messages::{WAIT, cluster};
+use crate::common;
+
+/// The game settings, the same on both sides of the comparison.
+const WORLDS: &str =
+    "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";
+
+async fn standalone() -> Instance {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let config = Config::from_toml(&format!(
+        "data-dir = {data:?}\nbind = \"127.0.0.1\"\nport = 0\nonline-mode = false\n{WORLDS}"
+    ))
+    .unwrap();
+    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
+    Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap()
+}
+
+/// A client in play, keeping every frame it got.
+async fn join(address: SocketAddr, name: &str) -> TestClient {
+    // A game instance that just started takes no identity for a few seconds.
+    let started = Instant::now();
+    loop {
+        let mut client = TestClient::connect(address).await.unwrap();
+        client.record();
+        match client.join_offline(name).await {
+            Ok(()) => return client,
+            Err(e) => assert!(started.elapsed() < WAIT, "{e}"),
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
+async fn pump(client: &mut TestClient) {
+    let seen = client
+        .pump_play(Instant::now() + Duration::from_secs(3))
+        .await
+        .unwrap();
+    assert!(!seen.closed, "{:?}", seen.reason);
+}
+
+/// The frames that say the same on every run: not those that carry a clock,
+/// a random session or the pace of the chunk batches.
+fn comparable(frames: Vec<Captured>) -> Vec<(u8, Vec<u8>)> {
+    let skipped = [
+        (State::Login, login::clientbound::LoginFinished::ID),
+        (State::Play, play::clientbound::KeepAlive::ID),
+        (State::Play, play::clientbound::Ping::ID),
+        (State::Play, play::clientbound::SetTime::ID),
+        (State::Play, play::clientbound::ChunkBatchStart::ID),
+        (State::Play, play::clientbound::ChunkBatchFinished::ID),
+    ];
+    let mut frames: Vec<(u8, Vec<u8>)> = frames
+        .into_iter()
+        .filter(|f| {
+            !skipped.iter().any(|(state, id)| {
+                *state == f.state && f.payload.first() == u8::try_from(*id).ok().as_ref()
+            })
+        })
+        .map(|f| {
+            let state =
+                u8::from(f.state == State::Play) + 2 * u8::from(f.state == State::Configuration);
+            (state, f.payload)
+        })
+        .collect();
+    // When a chunk batch goes out depends on the client's pace.
+    frames.sort_unstable();
+    frames
+}
+
+/// One session: a player joins, a second one joins, talks and moves.
+async fn session(address: SocketAddr) -> Vec<(u8, Vec<u8>)> {
+    let mut watcher = join(address, "watcher").await;
+    pump(&mut watcher).await;
+    let mut walker = join(address, "walker").await;
+    pump(&mut walker).await;
+    walker.say("hello").await.unwrap();
+    walker.move_to(2.5, 64.0, 2.5).await.unwrap();
+    pump(&mut walker).await;
+    pump(&mut watcher).await;
+    comparable(watcher.take_recording())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_client_of_a_proxy_sees_what_a_client_of_a_standalone_instance_sees() {
+    let alone = standalone().await;
+    let expected = session(alone.local_addr()).await;
+    alone.shutdown().await;
+
+    let dir = tempfile::tempdir().unwrap();
+    let (game, proxy, _) = cluster(dir.path(), "").await;
+    let seen = session(proxy.local_addr()).await;
+    proxy.shutdown().await;
+    game.shutdown().await;
+
+    let only = |a: &[(u8, Vec<u8>)], b: &[(u8, Vec<u8>)]| {
+        let mut left = b.to_vec();
+        a.iter()
+            .filter(|f| match left.iter().position(|g| g == *f) {
+                Some(at) => {
+                    left.swap_remove(at);
+                    false
+                }
+                None => true,
+            })
+            .map(|(state, p)| (*state, p.iter().take(24).copied().collect::<Vec<u8>>()))
+            .collect::<Vec<_>>()
+    };
+    assert!(expected.len() > 40, "{}", expected.len());
+    assert_eq!(
+        only(&expected, &seen),
+        [],
+        "only on the standalone instance"
+    );
+    assert_eq!(only(&seen, &expected), [], "only through the proxy");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_whitelist_of_a_game_instance_holds_behind_a_proxy() {
+    let dir = tempfile::tempdir().unwrap();
+    let list = dir.path().join("whitelist.json");
+    let extra = format!("white-list = true\nwhitelist-file = '{}'\n", list.display());
+    let (game, proxy, _) = cluster(dir.path(), &extra).await;
+    let started = Instant::now();
+    let refused = loop {
+        let mut client = TestClient::connect(proxy.local_addr()).await.unwrap();
+        let error = client
+            .join_offline("stranger")
+            .await
+            .unwrap_err()
+            .to_string();
+        // Before that, the game instance takes no identity at all.
+        if error.contains("white-listed") || started.elapsed() > WAIT {
+            break error;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    };
+    assert!(refused.contains("white-listed"), "{refused}");
+    proxy.shutdown().await;
+    game.shutdown().await;
+}

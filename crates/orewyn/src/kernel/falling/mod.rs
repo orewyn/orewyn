@@ -2,14 +2,16 @@
 //! ([ADR 0630](../../../docs/adr/0630-falling-blocks.md)). What falls and what it lands on is
 //! the block provider's to say.
 //!
-//! `ponytail:` a falling block moves only down: water currents do not push it and it hurts
-//! nothing. Upgrade path: the entity framework of 0.3.0 and damage of 0.3.1.
+//! `ponytail:` a falling block moves only down, water currents do not push it, and of the
+//! heavy blocks only anvils hurt. Upgrade path: the entity framework of 0.3.0, and pointed
+//! dripstone with the environment damage that #197 left.
 
 mod step;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{Chunk, ChunkPos, SavedFall};
 use uuid::Uuid;
 
@@ -40,6 +42,15 @@ pub(crate) struct Fallers {
     /// next save says so.
     chunks: BTreeMap<ChunkPos, BTreeSet<u64>>,
     next: u64,
+    /// The heavy blocks that landed since the last look.
+    pub(crate) struck: Vec<Struck>,
+}
+
+/// A heavy block that landed: where, and what it does to who is there.
+#[derive(Debug)]
+pub(crate) struct Struck {
+    pub at: Aabb,
+    pub damage: f32,
 }
 
 #[allow(
