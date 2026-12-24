@@ -1,12 +1,11 @@
-//! Large builds: blocks and block entities over as many ticks as they take, with shapes, block
-//! text and schematics of [`satchel`](crate::satchel).
+//! Large builds: blocks and block entities over as many ticks as they take, with shapes and
+//! block text of [`satchel`](crate::satchel).
 
 use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::vec::Vec;
 
 use satchel::geom::BlockPos;
-use satchel::schematic::Schematic;
 
 use super::calls::block_bytes;
 use super::{BlockEntity, BlockState};
@@ -44,20 +43,6 @@ fn entity_bytes<'a>(entities: impl Iterator<Item = &'a BlockEntity>) -> Vec<u8> 
         out.extend(u32::try_from(e.nbt.len()).unwrap_or(u32::MAX).to_le_bytes());
         out.extend(&e.nbt);
     }
-    out
-}
-
-/// The NBT of a schematic's block entity with its type as `id`, which `host:blocks` names it
-/// by. `data` is network NBT: the compound tag, its entries and the end tag.
-fn with_id(id: &str, data: &[u8]) -> Vec<u8> {
-    let Some((tag @ 10, entries)) = data.split_first() else {
-        return data.to_vec();
-    };
-    let mut out = Vec::with_capacity(data.len() + id.len() + 7);
-    out.extend([*tag, 8, 0, 2, b'i', b'd']);
-    out.extend(u16::try_from(id.len()).unwrap_or(0).to_be_bytes());
-    out.extend(id.as_bytes());
-    out.extend(entries);
     out
 }
 
@@ -154,46 +139,6 @@ impl Ctx {
     ) -> Result<(), Error> {
         let blocks = positions.iter().map(|p| ([p.x, p.y, p.z], state)).collect();
         self.build(world, blocks, Vec::new(), updates)
-    }
-
-    /// Places a schematic, air included, with its block entities, over as many ticks as it
-    /// takes. Its lowest corner lands at `at` plus its offset. Neighbours do not react, so the
-    /// blocks stay as saved. Needs `host:blocks/read` too, for the states by name.
-    ///
-    /// # Errors
-    ///
-    /// When the schematic names a block state that does not exist, and as [`Ctx::build`].
-    pub fn paste(
-        &mut self,
-        world: WorldHandle,
-        schematic: &Schematic,
-        [x, y, z]: [i32; 3],
-    ) -> Result<(), Error> {
-        let states: Vec<BlockState> = schematic
-            .palette
-            .iter()
-            .map(|name| self.block_state(name))
-            .collect::<Result<_, _>>()?;
-        let [ox, oy, oz] = schematic.offset;
-        let low = [x + ox, y + oy, z + oz];
-        let shift = |p: [i32; 3]| [0, 1, 2].map(|i| low[i].saturating_add(p[i]));
-        let blocks = schematic
-            .blocks()
-            .zip(&schematic.indices)
-            .filter_map(|((p, _), i)| {
-                let state = states.get(usize::try_from(*i).ok()?)?;
-                Some((shift([p.x, p.y, p.z]), *state))
-            })
-            .collect();
-        let entities = schematic
-            .block_entities
-            .iter()
-            .map(|e| BlockEntity {
-                at: shift(e.pos),
-                nbt: with_id(&e.id, &e.data),
-            })
-            .collect();
-        self.build(world, blocks, entities, false)
     }
 
     /// The blocks and block entities of builds that still wait to be written.

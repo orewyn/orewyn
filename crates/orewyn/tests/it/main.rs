@@ -63,6 +63,7 @@ mod items;
 mod kernel;
 mod link;
 mod locate_poi;
+mod locator_bar;
 mod login;
 mod login_places;
 mod loot_chests;

@@ -40,8 +40,7 @@ impl Grid {
     }
 
     fn index(x: i32, y: i32) -> Option<(usize, usize)> {
-        ((0..SIZE).contains(&x) && (0..SIZE).contains(&y))
-            .then_some((java::index(x), java::index(y)))
+        ((0..SIZE).contains(&x) && (0..SIZE).contains(&y)).then(|| (java::index(x), java::index(y)))
     }
 
     /// The cell; blocked outside the grid.
@@ -217,3 +216,6 @@ impl Plan {
             .find(|&d| self.is_room(step(at, d, 1), floor, id))
     }
 }
+
+#[cfg(test)]
+mod tests;

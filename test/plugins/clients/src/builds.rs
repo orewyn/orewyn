@@ -1,9 +1,14 @@
-//! The test plugin of large builds: a batch over one tick's limit and a schematic with a
-//! filled chest (milestone 0.2.1).
+//! The test plugin of large builds: a batch over one tick's limit, a schematic with a filled
+//! chest and a vanilla structure file with one (milestone 0.2.1).
 
 use orewyn::prelude::*;
 use orewyn::satchel::geom::BlockPos;
 use orewyn::satchel::schematic::{BlockEntity, Schematic};
+use orewyn::satchel::structure::Structure;
+
+/// Saved by a structure block of vanilla 26.4.1: stone, a chest with 7 sticks and 2
+/// diamonds, a position left out by a structure void, and stairs above the stone.
+const CORNER: &[u8] = include_bytes!("../chest_corner.nbt");
 
 /// The chest that a schematic holds.
 const CHEST: &str = "minecraft:chest[facing=north,type=single,waterlogged=false]";
@@ -47,6 +52,10 @@ impl Builds {
             data: contents(),
         });
         ctx.paste(world, &chest, [2, 63, 0])?;
+        let corner = Structure::read(CORNER).map_err(|e| Error::new(e.to_string()))?;
+        // Where the structure's void position lands, to show that it keeps the block.
+        ctx.set_blocks(world, &[([1, 63, 2], gold)], false)?;
+        ctx.place(world, &corner, [-1, 63, 2])?;
         Ok(format!("over {over}, waiting {}", ctx.building()))
     }
 }

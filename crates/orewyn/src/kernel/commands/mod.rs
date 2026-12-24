@@ -19,6 +19,7 @@ mod moderation;
 mod players;
 mod talk;
 mod tree;
+mod waypoint;
 mod world;
 mod worldborder;
 
