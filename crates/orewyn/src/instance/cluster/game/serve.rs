@@ -1,7 +1,7 @@
 //! One link of a game instance: what the proxy sends goes into the kernel's
 //! queues as if the edge ran here, and what the kernel answers goes back.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -9,12 +9,12 @@ use tokio::sync::Semaphore;
 use tokio::task::{AbortHandle, JoinSet};
 use uuid::Uuid;
 
-use super::super::protocol::{self, ToGame, ToProxy};
+use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy};
 use super::owners::Owners;
-use super::send::{send, send_commands};
+use super::send::send;
 use crate::model::access::Access;
-use crate::model::{Acted, EdgeLink, LoginDecision};
-use crate::net::link::{LinkReceiver, LinkSender};
+use crate::model::{Acted, EdgeLink};
+use crate::net::link::{LinkReceiver, LinkSender, Peer};
 
 /// Logins and status requests that wait for the kernel at once, for each link.
 const WAITING_REQUESTS: usize = 256;
@@ -23,41 +23,53 @@ const WAITING_REQUESTS: usize = 256;
 const COOKIE_CHECK: Duration = Duration::from_secs(1);
 
 /// One stay of one player on this link.
-struct Stay {
-    uuid: Uuid,
+pub(super) struct Stay {
+    pub(super) uuid: Uuid,
     /// Its name among the stays of every link.
-    owner: u64,
+    pub(super) owner: u64,
     /// The task that sends the player's commands.
-    task: AbortHandle,
+    pub(super) task: AbortHandle,
 }
 
 /// The players of one link.
-struct Players {
-    edge: EdgeLink,
-    access: Arc<Access>,
-    owners: Owners,
-    sender: LinkSender,
+pub(super) struct Players {
+    pub(super) edge: EdgeLink,
+    pub(super) access: Arc<Access>,
+    pub(super) owners: Owners,
+    /// The proxy, whose key its identities are signed with.
+    pub(super) proxy: Peer,
+    pub(super) gate: Gate,
+    /// Whether a refused identity has been warned of.
+    pub(super) warned: bool,
+    pub(super) sender: LinkSender,
     /// By the proxy's session number.
-    stays: BTreeMap<u64, Stay>,
+    pub(super) stays: BTreeMap<u64, Stay>,
     /// One task for each stay; it ends when the kernel lets go of the player.
-    commands: JoinSet<u64>,
+    pub(super) commands: JoinSet<u64>,
     requests: JoinSet<()>,
     waiting: Arc<Semaphore>,
     /// Logins that the kernel accepted and that have not joined: each holds a
-    /// place until it joins or is abandoned.
-    accepted: Arc<Mutex<BTreeSet<Uuid>>>,
+    /// place until it joins or is abandoned. Only these may join.
+    pub(super) accepted: Arc<Mutex<Accepted>>,
 }
+
+/// The signed identities of the accepted logins of each player, oldest first.
+pub(super) type Accepted = BTreeMap<Uuid, Vec<PlayerIdentity>>;
 
 /// Serves the link until it ends; every player of it then leaves.
 pub(super) async fn serve(
+    proxy: Peer,
     sender: LinkSender,
     mut receiver: LinkReceiver,
-    (edge, access, owners): (EdgeLink, Arc<Access>, Owners),
+    (edge, access, owners, gate): (EdgeLink, Arc<Access>, Owners, Gate),
 ) -> Result<(), String> {
     let mut players = Players {
         edge,
         access,
         owners,
+        proxy,
+        gate,
+        warned: false,
         sender,
         stays: BTreeMap::new(),
         commands: JoinSet::new(),
@@ -108,12 +120,12 @@ impl Players {
         // A login still with the kernel may yet be accepted, so wait for it.
         while self.requests.join_next().await.is_some() {}
         let accepted = std::mem::take(&mut *lock(&self.accepted));
-        for uuid in accepted {
-            self.edge.login_abandoned(uuid);
+        for identity in accepted.into_values().flatten() {
+            self.edge.login_abandoned(identity.profile.uuid);
         }
     }
 
-    fn leave(&self, stay: &Stay) {
+    pub(super) fn leave(&self, stay: &Stay) {
         stay.task.abort();
         if self.owners.release(stay.uuid, stay.owner) {
             self.edge.left(stay.uuid);
@@ -132,22 +144,9 @@ impl Players {
         match message {
             ToGame::Joined {
                 session,
-                profile,
-                mut connection,
-            } => {
-                // The operators of this instance, not what the proxy says.
-                connection.operator = self.access.level(profile.uuid);
-                let uuid = profile.uuid;
-                lock(&self.accepted).remove(&uuid);
-                let owner = self.owners.claim(uuid);
-                let commands = self.edge.joined(profile, connection);
-                let task =
-                    self.commands
-                        .spawn(send_commands(session, commands, self.sender.clone()));
-                if let Some(old) = self.stays.insert(session, Stay { uuid, owner, task }) {
-                    self.leave(&old);
-                }
-            }
+                uuid,
+                connection,
+            } => self.join(session, uuid, connection),
             ToGame::Left { session } => {
                 if let Some(stay) = self.stays.remove(&session) {
                     self.leave(&stay);
@@ -164,22 +163,13 @@ impl Players {
                     self.edge.acted(acted);
                 }
             }
-            ToGame::LoginAbandoned { uuid } => {
-                lock(&self.accepted).remove(&uuid);
-                self.edge.login_abandoned(uuid);
-            }
-            ToGame::Login { id, request } => {
-                let edge = self.edge.clone();
-                let accepted = Arc::clone(&self.accepted);
-                self.request(async move {
-                    let uuid = request.profile.uuid;
-                    let decision = edge.login(request).await;
-                    if decision == LoginDecision::Allow {
-                        lock(&accepted).insert(uuid);
-                    }
-                    ToProxy::Login { id, uuid, decision }
-                });
-            }
+            ToGame::LoginAbandoned { uuid } => self.abandon(uuid),
+            ToGame::Login {
+                id,
+                identity,
+                connection,
+                cookies,
+            } => self.login(id, &identity, connection, cookies),
             ToGame::Status { id, request } => {
                 let edge = self.edge.clone();
                 self.request(async move {
@@ -192,7 +182,10 @@ impl Players {
 
     /// Waits for an answer in a task of its own. With too many waiting, the
     /// request is dropped, `false`, and the proxy's own wait ends it.
-    fn request(&mut self, answer: impl Future<Output = ToProxy> + Send + 'static) -> bool {
+    pub(super) fn request(
+        &mut self,
+        answer: impl Future<Output = ToProxy> + Send + 'static,
+    ) -> bool {
         let Ok(place) = Arc::clone(&self.waiting).try_acquire_owned() else {
             tracing::warn!("too many requests wait for the kernel; one was dropped");
             return false;
@@ -207,11 +200,11 @@ impl Players {
         true
     }
 
-    fn answer(&mut self, message: ToProxy) -> bool {
+    pub(super) fn answer(&mut self, message: ToProxy) -> bool {
         self.request(std::future::ready(message))
     }
 }
 
-fn lock(accepted: &Mutex<BTreeSet<Uuid>>) -> std::sync::MutexGuard<'_, BTreeSet<Uuid>> {
+pub(super) fn lock(accepted: &Mutex<Accepted>) -> std::sync::MutexGuard<'_, Accepted> {
     accepted.lock().unwrap_or_else(PoisonError::into_inner)
 }
