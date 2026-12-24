@@ -44,6 +44,12 @@ pub(super) fn changed(before: &Known, after: &Known) -> Vec<&'static Row> {
         .collect()
 }
 
+/// The row of the walking speed.
+pub(super) fn movement_speed() -> &'static Row {
+    let [speed, ..] = &ROWS;
+    speed
+}
+
 /// What the client is told about the attributes of `rows`.
 pub(super) fn states(living: &Living, rows: &[&Row], sprinting: bool) -> Vec<AttributeState> {
     rows.iter()

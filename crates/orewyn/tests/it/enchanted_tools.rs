@@ -23,7 +23,7 @@ const VANISHING: i32 = 41;
 const MINING_EFFICIENCY: i32 = 24;
 
 /// Puts an item with one enchantment and `damage` into a slot of the player's window.
-async fn equip(
+pub(crate) async fn equip(
     instance: &Instance,
     ann: &mut Player,
     slot: i16,
@@ -63,7 +63,7 @@ async fn equip(
     ann.wait(300).await;
 }
 
-async fn ann(instance: &Instance) -> Player {
+pub(crate) async fn ann(instance: &Instance) -> Player {
     Player::new(joined(instance, "Ann").await)
 }
 
