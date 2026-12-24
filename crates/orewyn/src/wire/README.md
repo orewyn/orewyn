@@ -6,6 +6,6 @@ Public API:
 
 - `Encode`, `Decode` and `DecodeError`: the codec traits and their error.
 - `VarInt`, `VarLong`, the length and string helpers.
-- `Nbt`, `NbtCompound`, `NbtList` and `snbt`.
+- `Nbt`, `NbtCompound`, `NbtList` and `snbt`. A string over the 65535 bytes NBT can hold is written cut after its last whole character.
 
 Must not depend on: any I/O, tokio, or other modules.

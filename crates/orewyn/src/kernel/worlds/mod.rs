@@ -212,7 +212,7 @@ mod rays;
 mod sensors;
 mod timers;
 pub use copies::{Catalog, check_template_path};
-pub use op::{Fetch, Op};
+pub use op::{FakeChange, FakeRequest, Fetch, Op};
 pub(crate) use rays::Target;
 pub(crate) use sensors::SenseBatch;
 mod fetch;

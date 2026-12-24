@@ -144,6 +144,7 @@ mod plugins_displays;
 mod plugins_entities;
 mod plugins_events;
 mod plugins_facts;
+mod plugins_fake_blocks;
 mod plugins_foundation;
 mod plugins_generator;
 mod plugins_graph;
