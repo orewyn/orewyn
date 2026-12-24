@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, pistons and sticky pistons, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, pistons and sticky pistons, note blocks, bells, copper bulbs, trapped chests, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
 targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
@@ -44,7 +44,10 @@ It calls the hooks:
 | `indirect_shape_updates` | `updateIndirectNeighbourShapes` | before and after the shape updates of a change |
 | `use_block` | `useWithoutItem` | a player uses the block |
 | `entity_inside` | `entityInside` | an entity touches a plate, button or tripwire |
-| `block_event` | `triggerEvent` | a queued block event of a piston runs |
+| `block_event` | `triggerEvent` | a queued block event of a piston, note block or bell runs |
+| `attack` | `attack` | a survival player starts to break a block |
+| `hit_bell` | `BellBlock.onHit` | a player clicks a bell |
+| `openers_changed` | `ContainerOpenersCounter` | a player opens or closes a trapped chest |
 | `tick_moving` | `PistonMovingBlockEntity.tick` | each tick of a moving block |
 | `will_destroy` | `playerWillDestroy` | a player is about to break a block |
 
@@ -75,6 +78,20 @@ Rust hash map.
 
 Doors read a second position, their other half. A piston is also powered by what would power the
 block above it. Droppers and dispensers (0.4.1) will use `has_quasi_signal`.
+
+## Note blocks, bells, copper bulbs and trapped chests
+
+A note block takes its instrument from the head above it or else the block below, when it is
+placed or one of the two changes; vanilla's ordinal of it is in the block report. It plays when it
+gets power, is used or is hit, unless a block other than a head is right above it. A bell rings
+when it gets power or is clicked on a side that it swings to. A copper bulb turns over on each new
+signal, and comparators read 15 from a lit one. A trapped chest gives one signal for each player
+who has it open, up to 15, and closes the screen of one who leaves its reach. The engine names a
+sound ([`Noise`](../../crates/orewyn/src/vanilla/redstone/host.rs)); the running world turns it into
+the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
+
+Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
+sound of a custom head on a note block, and the game events that sculk sensors hear.
 
 ## Pistons
 
@@ -107,18 +124,21 @@ block writer, and fail at the first tick and watch that differ. After a change t
 
 ## What is verified
 
-44 circuits match the vanilla server on every tick
+48 circuits match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
 gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, pistons (the limit of twelve, slime and honey branches, immovable and popped blocks, quasi-connectivity, short and zero-tick pulses, two flying machines), observers
-(pulses from placed, replaced, broken and powered blocks, and two that face each other) and lost support.
+(pulses from placed, replaced, broken and powered blocks, and two that face each other), note block
+instruments and power, copper bulbs, a powered bell and lost support.
 The kernel run leaves out the primed TNT, which needs an entity.
 
 Not verified against vanilla:
 
 - The `HashSet` order is checked by a unit test against a real Java run; no circuit depends on it.
 - Using a repeater, comparator, door, trapdoor or gate by hand, and toggling a dust dot.
+- Ringing a bell by hand, a trapped chest's signal, and the sounds, which tests check against
+  the bytecode only.
 - Comparators that read item frames; arrows in wooden buttons; weighted plates above three
   entities.
 - The neighbour update limit, which the test host implements and no case reaches.

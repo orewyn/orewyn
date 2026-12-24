@@ -1,5 +1,6 @@
 //! The block states that the engine knows, decoded from the block registry.
 
+mod kinds;
 mod props;
 mod table;
 
@@ -41,6 +42,11 @@ pub(crate) enum Kind {
     TripwireHook,
     Target,
     Observer,
+    NoteBlock,
+    Bell,
+    CopperBulb,
+    TrappedChest,
+    Air,
 }
 
 /// The side of a face-attached block.
@@ -62,6 +68,42 @@ pub(crate) enum Side {
     Up,
 }
 
+/// The values of the `instrument` property of a note block, in the order of vanilla's
+/// `NoteBlockInstrument`, whose ordinal a host answers for a block.
+pub(crate) const INSTRUMENTS: [&str; 27] = [
+    "harp",
+    "basedrum",
+    "snare",
+    "hat",
+    "bass",
+    "flute",
+    "bell",
+    "guitar",
+    "chime",
+    "xylophone",
+    "iron_xylophone",
+    "cow_bell",
+    "didgeridoo",
+    "bit",
+    "banjo",
+    "pling",
+    "trumpet",
+    "trumpet_exposed",
+    "trumpet_oxidized",
+    "trumpet_weathered",
+    "zombie",
+    "skeleton",
+    "creeper",
+    "dragon",
+    "wither_skeleton",
+    "piglin",
+    "custom_head",
+];
+
+/// The first instrument of a mob head. A head sounds from on top of a note block, and lets it
+/// play although the block above is not air.
+pub(crate) const HEADS: u8 = 20;
+
 /// One decoded state.
 #[derive(Debug, Clone, Copy)]
 #[allow(
@@ -82,6 +124,10 @@ pub(crate) struct Info {
     pub power: u8,
     /// Repeater delay setting, 1 to 4.
     pub delay: u8,
+    /// The pitch of a note block, 0 to 24.
+    pub note: u8,
+    /// The index of a note block's instrument in [`INSTRUMENTS`].
+    pub instrument: u8,
     pub powered: bool,
     /// A hopper that no signal holds.
     pub enabled: bool,
@@ -127,6 +173,7 @@ impl Info {
             | Kind::Plate { .. }
             | Kind::WeightedPlate { .. }
             | Kind::TripwireHook
+            | Kind::TrappedChest
             | Kind::Target => dir.is_some(),
             _ => false,
         }

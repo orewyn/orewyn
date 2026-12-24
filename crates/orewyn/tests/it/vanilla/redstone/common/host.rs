@@ -4,7 +4,8 @@
 //! the case format and the oracle with the entities of 0.3.0.
 
 use orewyn::vanilla::redstone::{
-    BlockId, Direction, Entities, Flags, Host, Moving, Pushing, Support, TickPriority, TorchToggles,
+    BlockId, Direction, Entities, Flags, Host, Moving, Noise, Pushing, Support, TickPriority,
+    TorchToggles,
 };
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
@@ -85,6 +86,16 @@ impl Host for World {
 
     fn frame_signal(&self, _pos: BlockPos, _facing: Direction) -> Option<u8> {
         None
+    }
+
+    fn noise(&mut self, _pos: BlockPos, _noise: Noise) {}
+
+    fn instrument(&self, state: u32) -> u8 {
+        self.fact_of(state).instrument
+    }
+
+    fn openers(&self, _pos: BlockPos) -> u32 {
+        0
     }
 
     fn comparator_output(&self, pos: BlockPos) -> u8 {

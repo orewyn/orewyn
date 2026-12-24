@@ -6,6 +6,7 @@
 
 use orewyn_shared::world::BlockRegistry;
 
+use super::INSTRUMENTS;
 use crate::vanilla::redstone::Direction;
 
 /// The properties that the engine changes.
@@ -30,9 +31,11 @@ pub(crate) enum Prop {
     Attached,
     Disarmed,
     Enabled,
+    Note,
+    Instrument,
 }
 
-const NAMES: [(Prop, &str); 19] = [
+const NAMES: [(Prop, &str); 21] = [
     (Prop::Power, "power"),
     (Prop::Powered, "powered"),
     (Prop::Lit, "lit"),
@@ -52,15 +55,21 @@ const NAMES: [(Prop, &str); 19] = [
     (Prop::Attached, "attached"),
     (Prop::Disarmed, "disarmed"),
     (Prop::Enabled, "enabled"),
+    (Prop::Note, "note"),
+    (Prop::Instrument, "instrument"),
 ];
 
 /// The values of one property fit in this many codes.
-const CODES: usize = 16;
+const CODES: usize = 32;
 
 /// The number that stands for a property value.
 fn code(prop: Prop, value: &str) -> u8 {
     if prop == Prop::Facing {
         return Direction::from_name(value).map_or(0, |d| d as u8);
+    }
+    if prop == Prop::Instrument {
+        let at = INSTRUMENTS.iter().position(|n| *n == value);
+        return at.and_then(|at| u8::try_from(at).ok()).unwrap_or(0);
     }
     match value {
         "true" | "subtract" | "upper" | "side" | "sticky" => 1,

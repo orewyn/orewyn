@@ -52,6 +52,7 @@ impl Redstone {
             }
             Kind::Comparator if i.powered => h.comparator_output(pos),
             Kind::Wire | Kind::WeightedPlate { .. } | Kind::Target => i.power,
+            Kind::TrappedChest => u8::try_from(h.openers(pos).min(15)).unwrap_or(15),
             _ => 0,
         }
     }
@@ -76,7 +77,9 @@ impl Redstone {
             Kind::Wire | Kind::Repeater | Kind::Comparator | Kind::Observer => true,
             Kind::Torch | Kind::WallTorch => dir == Direction::Down,
             Kind::Lever | Kind::Button { .. } => dir == i.attached(),
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } => dir == Direction::Up,
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::TrappedChest => {
+                dir == Direction::Up
+            }
             Kind::TripwireHook => dir == i.facing,
             _ => false,
         };
@@ -157,6 +160,10 @@ impl Redstone {
             Kind::RedstoneBlock if !diodes_only => 15,
             Kind::Wire => i.power,
             Kind::Other
+            | Kind::Air
+            | Kind::NoteBlock
+            | Kind::Bell
+            | Kind::CopperBulb
             | Kind::Hopper
             | Kind::Lamp
             | Kind::Tnt

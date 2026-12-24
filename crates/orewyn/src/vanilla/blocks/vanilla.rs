@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::behaviour::{BlockView, LiveBlocks};
-use orewyn_shared::world::behaviour::{Pistons, Pushing};
+use orewyn_shared::world::behaviour::{Pistons, Pushing, Signals};
 
 use crate::vanilla::blocks::data::{Data, LoadError};
 use crate::vanilla::blocks::families::growth::Trees;
@@ -56,6 +56,25 @@ impl VanillaBlocks {
     #[must_use]
     pub fn pistons(&self) -> Option<Pistons> {
         self.data.sounds.pistons()
+    }
+
+    /// What players hear of note blocks, bells and copper bulbs.
+    #[must_use]
+    pub fn signals(&self) -> Option<Signals> {
+        self.data.sounds.signals()
+    }
+
+    /// Vanilla's ordinal of the instrument that a note block takes from a state.
+    #[must_use]
+    pub fn instrument(&self, state: u32) -> u8 {
+        let states = &self.data.states;
+        if state as usize >= states.len() {
+            return 0;
+        }
+        (0..5).fold(0, |ordinal, bit| {
+            let set = states.has(state, 1 << (flag::INSTRUMENT_SHIFT + bit));
+            ordinal | u8::from(set) << bit
+        })
     }
 
     /// Whether a state carries redstone power, and the faces that hold a block: bit

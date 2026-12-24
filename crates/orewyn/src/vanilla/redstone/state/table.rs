@@ -2,7 +2,8 @@
 
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 
-use super::{BlockId, Face, Info, Kind, Prop, Props, Side};
+use super::kinds::kind_of;
+use super::{BlockId, Face, INSTRUMENTS, Info, Kind, Prop, Props, Side};
 use crate::vanilla::redstone::Direction;
 
 /// Every state of a registry, decoded.
@@ -101,6 +102,16 @@ impl Table {
         self.with(id, self.info(id).facing as u8, Prop::Facing, dir as u8)
     }
 
+    /// `id` with the note of a note block.
+    pub(crate) fn with_note(&self, id: u32, note: u8) -> u32 {
+        self.with(id, self.info(id).note, Prop::Note, note)
+    }
+
+    /// `id` with the instrument of a note block.
+    pub(crate) fn with_instrument(&self, id: u32, instrument: u8) -> u32 {
+        self.with(id, self.info(id).instrument, Prop::Instrument, instrument)
+    }
+
     /// `id` with the comparator mode switched.
     pub(crate) fn toggle_mode(&self, id: u32) -> u32 {
         let now = self.info(id).subtract;
@@ -129,6 +140,8 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         upper: false,
         power: 0,
         delay: 1,
+        note: 0,
+        instrument: 0,
         powered: false,
         enabled: false,
         lit: false,
@@ -153,11 +166,16 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
         let on = value == "true";
         match name {
             "facing" => i.facing = Direction::from_name(value).unwrap_or_default(),
-            "face" if value == "floor" => i.face = Face::Floor,
-            "face" if value == "ceiling" => i.face = Face::Ceiling,
+            "face" | "attachment" if value == "floor" => i.face = Face::Floor,
+            "face" | "attachment" if value == "ceiling" => i.face = Face::Ceiling,
             "half" => i.upper = value == "upper",
             "power" => i.power = value.parse().unwrap_or(0),
             "delay" => i.delay = value.parse().unwrap_or(1),
+            "note" => i.note = value.parse().unwrap_or(0),
+            "instrument" => {
+                let at = INSTRUMENTS.iter().position(|n| *n == value);
+                i.instrument = at.and_then(|at| u8::try_from(at).ok()).unwrap_or(0);
+            }
             "powered" => i.powered = on,
             "enabled" => i.enabled = on,
             "lit" => i.lit = on,
@@ -182,52 +200,4 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
         }
     }
     i
-}
-
-/// The kind of a block, by its name.
-fn kind_of(name: &str) -> Kind {
-    let Some(n) = name.strip_prefix("minecraft:") else {
-        return Kind::Other;
-    };
-    let stone = matches!(
-        n,
-        "stone_button"
-            | "polished_blackstone_button"
-            | "stone_pressure_plate"
-            | "polished_blackstone_pressure_plate"
-    );
-    let by_hand = !n.starts_with("iron_");
-    match n {
-        "redstone_wire" => Kind::Wire,
-        "redstone_torch" => Kind::Torch,
-        "redstone_wall_torch" => Kind::WallTorch,
-        "redstone_block" => Kind::RedstoneBlock,
-        "redstone_lamp" => Kind::Lamp,
-        "repeater" => Kind::Repeater,
-        "comparator" => Kind::Comparator,
-        "lever" => Kind::Lever,
-        "hopper" => Kind::Hopper,
-        "tnt" => Kind::Tnt,
-        "piston" => Kind::Piston { sticky: false },
-        "sticky_piston" => Kind::Piston { sticky: true },
-        "piston_head" => Kind::PistonHead,
-        "moving_piston" => Kind::MovingPiston,
-        "slime_block" => Kind::Slime,
-        "honey_block" => Kind::Honey,
-        "tripwire" => Kind::Tripwire,
-        "tripwire_hook" => Kind::TripwireHook,
-        "target" => Kind::Target,
-        "observer" => Kind::Observer,
-        "light_weighted_pressure_plate" => Kind::WeightedPlate { max: 15 },
-        "heavy_weighted_pressure_plate" => Kind::WeightedPlate { max: 150 },
-        _ if n.ends_with("_button") => Kind::Button {
-            ticks: if stone { 20 } else { 30 },
-            wooden: !stone,
-        },
-        _ if n.ends_with("_pressure_plate") => Kind::Plate { wooden: !stone },
-        _ if n.ends_with("_door") => Kind::Door { by_hand },
-        _ if n.ends_with("_trapdoor") => Kind::Trapdoor { by_hand },
-        _ if n.ends_with("_fence_gate") => Kind::Gate,
-        _ => Kind::Other,
-    }
 }

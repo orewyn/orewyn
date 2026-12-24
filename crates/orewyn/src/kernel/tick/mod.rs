@@ -203,6 +203,7 @@ impl State {
         self.stream_chunks(&changed);
         self.tick_portals();
         self.find_touching();
+        self.shut_lost_lids();
         self.tick_blocks();
         self.tick_furnaces();
         self.tick_living();

@@ -3,8 +3,11 @@
 
 mod analog;
 mod host;
+mod noise;
 
-use orewyn_shared::world::behaviour::{BlockLevel, LiveBlocks, Pistons, Pos, Pushing, Side};
+use orewyn_shared::world::behaviour::{
+    BlockLevel, Click, LiveBlocks, Pistons, Pos, Pushing, Side, Signals,
+};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::signal::Wires;
@@ -22,6 +25,8 @@ pub struct Shape {
     pub sturdy: u32,
     /// How a piston meets it.
     pub pushing: Pushing,
+    /// Vanilla's ordinal of the instrument that a note block takes from it.
+    pub instrument: u8,
 }
 
 /// `vanilla:redstone` in a running world.
@@ -31,6 +36,7 @@ pub struct RedstoneLive {
     shapes: Vec<Shape>,
     analog: Vec<Analog>,
     pistons: Option<Pistons>,
+    signals: Option<Signals>,
     /// The index of `sticky_piston` among the blocks of the registry.
     sticky: Option<BlockId>,
 }
@@ -45,6 +51,7 @@ impl RedstoneLive {
             shapes: (0..count).map(shape).collect(),
             analog: (0..count).map(|s| Analog::of(registry, s)).collect(),
             pistons: None,
+            signals: None,
             sticky: registry
                 .block_names()
                 .iter()
@@ -58,6 +65,13 @@ impl RedstoneLive {
     #[must_use]
     pub fn with_pistons(mut self, pistons: Option<Pistons>) -> Self {
         self.pistons = pistons;
+        self
+    }
+
+    /// Note blocks, bells and copper bulbs sound and clients play their block events.
+    #[must_use]
+    pub fn with_signals(mut self, signals: Option<Signals>) -> Self {
+        self.signals = signals;
         self
     }
 
@@ -154,9 +168,27 @@ impl LiveBlocks for RedstoneLive {
         self.engine.tick(&mut self.host(level), block_pos(pos));
     }
 
-    fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool {
+    fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, click: Click) -> bool {
+        let state = level.state(pos).unwrap_or(self.engine.air);
+        // A head goes on top of a note block instead of tuning it.
+        if click.head && click.face == Side::Up && self.engine.is_note_block(state) {
+            return false;
+        }
+        let (host, at) = (&mut self.host(level), block_pos(pos));
+        if self.engine.is_bell(state) {
+            let face = host::direction(click.face);
+            return self.engine.hit_bell(host, at, face, click.height);
+        }
+        self.engine.use_block(host, at, host::facing(click.yaw))
+    }
+
+    fn attack(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.attack(&mut self.host(level), block_pos(pos));
+    }
+
+    fn openers_changed(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine
-            .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
+            .openers_changed(&mut self.host(level), block_pos(pos));
     }
 
     fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> Option<u32> {
@@ -164,12 +196,7 @@ impl LiveBlocks for RedstoneLive {
         let played =
             self.engine
                 .block_event(&mut self.host(level), block_pos(pos), block, id, param);
-        let [plain, sticky] = self.pistons?.blocks;
-        let sent = if self.sticky == Some(block) {
-            sticky
-        } else {
-            plain
-        };
+        let sent = self.sent_block(level.state(pos)?, block)?;
         played.then_some(sent)
     }
 

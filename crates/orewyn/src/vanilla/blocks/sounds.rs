@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{Effect, FIZZ, Lid, Pistons, Sound, Vary};
+use orewyn_shared::world::behaviour::{Effect, FIZZ, Lid, Pistons, Signals, Sound, Vary};
 use serde_json::Value;
 
 use crate::vanilla::blocks::level::World;
@@ -65,6 +65,22 @@ impl Sounds {
         Some(Pistons {
             sounds: [play(extend, 0.25), play(contract, 0.15)],
             blocks: [plain, sticky],
+        })
+    }
+
+    /// What note blocks, bells and copper bulbs sound like, and their block IDs.
+    pub(crate) fn signals(&self) -> Option<Signals> {
+        let id = |key: &str| self.used.get(key).copied();
+        Some(Signals {
+            // One for each of vanilla's instruments; a custom head has no sound.
+            notes: std::array::from_fn(|i| id(&format!("note.{i}"))),
+            bell: id("block.bell.use")?,
+            bulb: [
+                id("block.copper_bulb.turn_off")?,
+                id("block.copper_bulb.turn_on")?,
+            ],
+            note_block: id("id.note_block")?,
+            bell_block: id("id.bell")?,
         })
     }
 
