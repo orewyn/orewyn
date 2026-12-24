@@ -165,7 +165,6 @@ mod plugins_links;
 mod plugins_loot;
 mod plugins_menus;
 mod plugins_npcs;
-mod plugins_outline;
 mod plugins_portals;
 mod plugins_recipes;
 mod plugins_regions;
