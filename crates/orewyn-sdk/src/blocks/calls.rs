@@ -12,7 +12,7 @@ use crate::world::host::blocks::{read, write};
 /// The answer of the host for a position that has none.
 const NONE: u32 = u32::MAX;
 
-pub(super) fn pack(at: &[[i32; 3]]) -> Vec<u8> {
+pub(crate) fn pack(at: &[[i32; 3]]) -> Vec<u8> {
     at.iter()
         .flat_map(|p| p.iter().flat_map(|v| v.to_le_bytes()))
         .collect()
