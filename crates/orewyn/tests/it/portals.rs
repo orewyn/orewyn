@@ -127,8 +127,8 @@ async fn survival_waits_in_the_portal_and_a_broken_frame_ends_it() {
     );
     assert_eq!(arrives(&mut ann).await.dimension, "orewyn:nether");
 
-    instance.command("teleport Ann 0.5 63 0.5");
-    instance.command("gamemode creative Ann");
+    // Ann leaves standing in the Nether portal, in survival. After the restart Ann waits in
+    // it again and comes back to the frame in the overworld.
     drop(ann);
     instance.shutdown().await;
 

@@ -198,6 +198,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "snbt"
+path = "fuzz_targets/snbt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "restore_routing"
 path = "fuzz_targets/restore_routing.rs"
 test = false

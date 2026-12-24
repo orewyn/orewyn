@@ -71,6 +71,29 @@ pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
     }
 }
 
+/// Where the block argument that starts `rest` ends: at the first space outside its
+/// brackets and quotes. So `chest{CustomName:"My chest"}` is one argument.
+fn block_end(rest: &str) -> usize {
+    let (mut depth, mut quote, mut escaped) = (0usize, None, false);
+    for (at, c) in rest.char_indices() {
+        if let Some(open) = quote {
+            if !escaped && c == open {
+                quote = None;
+            }
+            escaped = !escaped && c == '\\';
+            continue;
+        }
+        match c {
+            '{' | '[' => depth += 1,
+            '}' | ']' => depth = depth.saturating_sub(1),
+            '"' | '\'' if depth > 0 => quote = Some(c),
+            ' ' if depth == 0 => return at,
+            _ => {}
+        }
+    }
+    rest.len()
+}
+
 /// Matches one syntax; on failure, how many words fitted.
 fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
     let words = words(line);
@@ -83,6 +106,17 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
                     return Err(at);
                 }
                 at += 1;
+            }
+            Part::Arg {
+                name,
+                kind: ArgKind::Block | ArgKind::BlockPredicate,
+            } => {
+                let start = words.get(at).ok_or(at)?.0;
+                let rest = line.get(start..).unwrap_or_default();
+                let value = rest.get(..block_end(rest)).unwrap_or(rest).trim_end();
+                args.insert(name.clone(), value.to_owned());
+                let end = start + value.len();
+                at += words.iter().skip(at).take_while(|(w, _)| *w < end).count();
             }
             Part::Arg { name, kind } => {
                 let take = match kind {
@@ -145,6 +179,20 @@ mod tests {
                 .filter_map(|s| parse_syntax(s).ok())
                 .collect(),
         }
+    }
+
+    #[test]
+    fn a_block_argument_keeps_the_spaces_inside_its_brackets_and_quotes() {
+        let s = spec(&["<block:block> <mode:keep|strict>"]);
+        for block in [
+            "chest{CustomName:\"My  chest\"}",
+            "sign{a:['b }', \"c\\\" ]\"], d: 1}",
+            "stone[facing=east, half=top]",
+        ] {
+            let got = matches(&s, &format!("{block} keep"));
+            assert_eq!(got.map(|m| m.arg("block").to_owned()).as_deref(), Ok(block));
+        }
+        assert!(matches(&s, "chest{unclosed: 1 keep").is_err());
     }
 
     #[test]

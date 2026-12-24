@@ -28,6 +28,9 @@ pub struct CommandEnv {
     pub borders: BTreeMap<String, BorderSlot>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
     pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    /// The block entity type of each block that has one, for the data of `setblock`
+    /// and `fill`.
+    pub block_entities: Arc<BTreeMap<String, String>>,
     /// The seed of each world that has one.
     pub seeds: BTreeMap<String, i64>,
     /// The ID of a player who has never joined, in offline mode. In online

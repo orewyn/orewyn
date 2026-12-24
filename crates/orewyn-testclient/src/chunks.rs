@@ -1,7 +1,7 @@
 //! The chunks that the client was sent, decoded into the chunk model, so a test can ask for the
 //! block, biome and light at a position.
 
-mod block_entities;
+pub(crate) mod block_entities;
 mod decode;
 
 use std::collections::BTreeMap;

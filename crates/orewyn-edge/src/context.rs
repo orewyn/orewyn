@@ -36,6 +36,10 @@ pub struct EdgeSettings {
     pub compression: Option<u32>,
     /// Accept clients that arrive by a transfer.
     pub allow_transfers: bool,
+    /// The links of the pause menu, as label and URL.
+    pub server_links: Vec<(String, String)>,
+    /// What a player accepts before play, if anything.
+    pub code_of_conduct: Option<crate::CodeOfConduct>,
     /// The persistent worlds and the world that players join.
     pub worlds: WorldSet,
     /// The dimension type of each world by world ID. A world that is not listed is an overworld.

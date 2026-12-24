@@ -4,6 +4,7 @@
 //!
 //! An item that the data does not have is left out, with a warning.
 
+use super::block_data;
 use orewyn_model::item::{ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable};
 use orewyn_protocol::{Encode, Nbt, NbtCompound, NbtList};
 
@@ -100,6 +101,7 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
 
 mod cooking;
 mod held;
+mod loot;
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -144,6 +146,18 @@ impl ContainerFormat for VanillaContainers {
         Ok(out)
     }
 
+    fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String> {
+        block_data::from_text(text)
+    }
+
+    fn with_data(&self, block_entity: &str, data: &[u8]) -> Vec<u8> {
+        block_data::block_entity(block_entity, data)
+    }
+
+    fn holds_data(&self, block_entity: &[u8], data: &[u8]) -> bool {
+        block_data::matches(block_entity, data)
+    }
+
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData {
         let c = decode(nbt);
         let [lit, lit_total, cooked, cook_total] =
@@ -170,6 +184,20 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)> {
+        loot::take(decode(nbt))
+    }
+
+    fn loot_stack(
+        &self,
+        table: &ItemTable,
+        item: &str,
+        count: i32,
+        components: &str,
+    ) -> Option<ItemStack> {
+        loot::stack(table, item, count, components)
     }
 
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {

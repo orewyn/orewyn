@@ -79,6 +79,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `database.url-env` | `""` | An environment variable that holds the URL, so the config file holds no password. Empty uses `database.url`. |
 | `database.max-connections` | `8` | Most connections for each schema. |
 | `database.timeout-ms` | `10000` | Milliseconds one request may take; migrations may take ten times as long. |
+| `join.server-links` | `{}` | Links in the pause menu, as `{ label = "https://…" }`. The labels `bug-report` (vanilla's `bug-report-link`), `community-guidelines`, `support`, `status`, `feedback`, `community`, `website`, `forums`, `news` and `announcements` are shown in the player's language; any other label is shown as written. |
+| `join.enable-code-of-conduct` | `false` | Ask every player to accept the code of conduct before they play. |
+| `join.code-of-conduct-dir` | `"codeofconduct"` | Folder with the code of conduct, one `<language>.txt` for each language, such as `en_us.txt`. A player gets their language, else `en_us`, else the first file. |
+| `join.code-of-conduct-timeout-ms` | `300000` | Milliseconds a player has to accept the code of conduct. This time does not count against `pre-play-timeout-ms`. |
 | `metrics.enabled` | `false` | Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`. |
 | `metrics.bind` | `"127.0.0.1"` | IP address of the metrics endpoint. |
 | `metrics.port` | `9225` | TCP port of the metrics endpoint. |
