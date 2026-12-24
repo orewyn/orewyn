@@ -238,6 +238,16 @@ name = "tracking"
 harness = false
 
 [[example]]
+name = "capture"
+path = "examples/testclient/capture.rs"
+required-features = ["testclient"]
+
+[[example]]
+name = "dump_capture"
+path = "examples/testclient/dump_capture.rs"
+required-features = ["testclient"]
+
+[[example]]
 name = "selector_players"
 path = "examples/testclient/selector_players.rs"
 required-features = ["testclient"]

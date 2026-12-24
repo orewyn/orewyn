@@ -1,4 +1,5 @@
-# The manifest of the compile-fail tests: one plugin that handles pings only.
+# The manifest of the compile-fail tests, and of the examples of the guides: one plugin that
+# handles pings and the spawn of an entity.
 [[plugin]]
 id = "acme:fail"
 version = "1.0.0"
@@ -6,3 +7,5 @@ kind = "extension"
 
 [plugin.events."orewyn:status/ping"]
 sets = ["motd"]
+
+[plugin.events."orewyn:world/entity-spawned"]
