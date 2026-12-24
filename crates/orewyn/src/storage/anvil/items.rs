@@ -6,7 +6,8 @@
 
 use super::block_data;
 use crate::model::item::{
-    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, PlacedBlock,
+    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
+    PlacedBlock,
 };
 use crate::wire::{Encode, Nbt, NbtCompound};
 
@@ -79,6 +80,7 @@ pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
 mod comparator;
 mod components;
 mod cooking;
+mod crossbow;
 mod held;
 mod loot;
 mod placed;
@@ -129,6 +131,14 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         Ok(out)
+    }
+
+    fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile> {
+        crossbow::loaded(components)
+    }
+
+    fn load(&self, components: &[u8], projectile: Option<&LoadedProjectile>) -> Vec<u8> {
+        crossbow::load(components, projectile)
     }
 
     fn check_components(&self, bytes: &[u8]) -> Result<(), String> {
