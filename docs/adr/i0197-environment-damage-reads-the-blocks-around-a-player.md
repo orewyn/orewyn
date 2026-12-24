@@ -20,4 +20,4 @@ Milestone [0.3.1](../milestones/0.3.1.md) asks for vanilla's damage from falls, 
 - Protection plugins stop environment damage as they stop hits.
 - A new hurting block is a match arm, not a provider change; a plugin's own block cannot hurt this way.
 - The six questions of the [security standards](../design/security.md): no new packet, host import, file, listener, queue or config key. A client can spare itself fall damage by lying about the ground, as on a vanilla server.
-- Not built: magma blocks, campfires, lava cauldrons, sweet berry bushes, falling pointed dripstone, the world border, water breathing, rain, and saving fire, air and cold with the player ([#631](https://github.com/orewyn/orewyn/issues/631)).
+- Not built: magma blocks, campfires, lava cauldrons, sweet berry bushes, falling pointed dripstone, water breathing, rain, and saving fire, air and cold with the player ([#631](https://github.com/orewyn/orewyn/issues/631)). The world border, left out here, hurts since [#351](https://github.com/orewyn/orewyn/issues/351), in the same step ([ADR 0710](0710-the-kernel-ticks-and-enforces-the-world-border.md)).

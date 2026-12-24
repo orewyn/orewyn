@@ -68,7 +68,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava, portals, buckets, bone meal and plants that break by themselves ([worlds](../design/worlds.md#sounds-and-block-effects)).
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
 - [Spectating](#spectating): a spectator views through an entity or a player, and goes to players with the spectator menu.
-- A world border for each dimension, which players see and cannot cross or build beyond (`worldborder`, [commands](commands.md#world-border)). It does no harm yet.
+- A world border for each dimension, which players see and cannot cross or build beyond (`worldborder`, [commands](commands.md#world-border)). It hurts a survival or adventure player who is past its safe zone.
 - Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.
 
 ## Spectating
@@ -84,7 +84,7 @@ Operators use [`/spectate`](commands.md#built-in-commands) to do this for any sp
 
 ## What does not work
 
-- No entities or mobs other than players. No hunger. Magma blocks, campfires, lava cauldrons, sweet berry bushes, falling pointed dripstone and the world border do not hurt yet ([#631](https://github.com/orewyn/orewyn/issues/631)).
+- No entities or mobs other than players. No hunger. Magma blocks, campfires, lava cauldrons, sweet berry bushes and falling pointed dripstone do not hurt yet ([#631](https://github.com/orewyn/orewyn/issues/631)).
 - No fluid flow, climbing, block effects on movement or elytra physics.
 - Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. No mobs come with them, ruined portals do not light, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when a player first opens it (treasure maps stay blank, and breaking a container that nobody opened gives nothing), and a block that a player or plugin places gets no block entity.
