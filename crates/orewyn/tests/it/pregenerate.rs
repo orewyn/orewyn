@@ -15,6 +15,7 @@ use orewyn::wire::Nbt;
 use crate::common;
 use common::building::{joined, start, world};
 use common::logs;
+use common::worlds::join;
 
 /// The flat test world in `dir`, with its runs kept beside it.
 fn config(dir: &Path) -> String {
@@ -30,14 +31,35 @@ async fn answers(instance: &Instance, line: &str, answer: &str) {
     waits_for(from, answer).await;
 }
 
+/// Waits up to five minutes: a debug build makes vanilla terrain slowly, and more so beside
+/// other tests.
 async fn waits_for(from: usize, answer: &str) {
-    for _ in 0..1200 {
+    for _ in 0..3000 {
         if logs::has_line_since(from, &[answer]) {
             return;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     panic!("nothing said `{answer}`: {:#?}", logs::lines());
+}
+
+/// Waits until the run has done a chunk.
+async fn some_done(instance: &Instance) {
+    let from = logs::lines().len();
+    for _ in 0..3000 {
+        instance.command("pregenerate status");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let said = logs::lines().split_off(from);
+        let status = "Pregenerating orewyn:world: ";
+        if said
+            .iter()
+            .filter_map(|l| l.split_once(status))
+            .any(|(_, at)| !at.starts_with("0 of"))
+        {
+            return;
+        }
+    }
+    panic!("no chunk was done: {:#?}", logs::lines());
 }
 
 /// The chunks that the save in `dir` holds, fully generated.
@@ -108,7 +130,7 @@ async fn a_run_goes_on_after_a_restart() {
         "Pregenerating 3721 chunks",
     )
     .await;
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    some_done(&instance).await;
     instance.shutdown().await;
 
     let file = std::fs::read(dir.path().join("pregenerate.json")).unwrap();
@@ -182,7 +204,9 @@ async fn the_chunks_are_those_that_a_player_makes() {
     instance.shutdown().await;
 
     let instance = Instance::start(&vanilla(walked.path())).await.unwrap();
-    let _ann = joined(&instance, "Ann").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let seen = ann.wait_for_chunks(25, Duration::from_mins(5)).await;
+    assert!(seen.unwrap(), "{:#?}", logs::lines());
     instance.shutdown().await;
 
     assert_eq!(terrain(made.path()), terrain(walked.path()));
