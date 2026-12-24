@@ -86,6 +86,8 @@ struct Queue {
     http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
+    /// The entities that each plugin has or asked for.
+    entities: std::collections::BTreeSet<EntityKey>,
 }
 
 /// Limits of the bus and of the world count.
@@ -133,6 +135,8 @@ pub struct Worlds {
     storage: Mutex<storage::Storage>,
     /// Each item name with its ID, for menus.
     items: RwLock<std::sync::Arc<BTreeMap<String, i32>>>,
+    /// What plugins read of their entities, published by the kernel.
+    entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -170,6 +174,7 @@ impl Worlds {
             format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
+            entity_views: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             permissions: RwLock::default(),
@@ -205,6 +210,8 @@ mod fetch;
 mod items;
 mod jobs;
 mod permissions;
+mod plugin_entities;
+pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 mod reads;
 mod settings;
 pub use settings::PluginFolder;

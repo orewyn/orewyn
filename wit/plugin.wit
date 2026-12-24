@@ -60,7 +60,20 @@ interface types {
     region-key: u64,
   }
 
-  /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`.
+  /// The entity of an entity event. `plugin` is the ID of the plugin that
+  /// spawned it, or empty; `number` is that plugin's number for it.
+  record entity-info {
+    kind: string,
+    plugin: string,
+    number: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+  }
+
+  /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`,
+  /// or `orewyn:world/entity-spawned` or `orewyn:world/entity-removed`, which
+  /// carry `entity` and no valid `player`.
   /// `other-world` is the world the player came from (entered) or goes to (left),
   /// or empty at join and at disconnect. After a disconnect the player
   /// handle is stale.
@@ -69,6 +82,7 @@ interface types {
     player: player-handle,
     world-name: string,
     other-world: string,
+    entity: option<entity-info>,
   }
 
   /// A message from another copy of the same plugin.
@@ -273,6 +287,8 @@ world world-plugin {
   import host:display/write@0.1.0;
   import host:menus/write@0.1.0;
   import host:npcs/write@0.1.0;
+  import host:entities/read@0.1.0;
+  import host:entities/write@0.1.0;
   import host:blocks/read@0.2.0;
   import host:blocks/write@0.2.0;
   import host:loot/tables@0.1.0;

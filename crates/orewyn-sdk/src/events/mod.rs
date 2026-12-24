@@ -62,7 +62,7 @@ pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
-pub use world_events::{WorldEvent, WorldEventKind};
+pub use world_events::{EventEntity, WorldEvent, WorldEventKind};
 
 /// A decision on one field of one event.
 #[derive(Debug, Clone, PartialEq)]

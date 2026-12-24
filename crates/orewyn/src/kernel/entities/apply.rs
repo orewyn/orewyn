@@ -3,7 +3,7 @@
 use crate::model::Metadata;
 use uuid::Uuid;
 
-use super::{Entities, Entity};
+use super::{Entities, Entity, REMOVED, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::runner::Kernel;
 use crate::kernel::store::EntityId;
@@ -142,6 +142,9 @@ impl Entities {
         self.get_off(id);
         if let Some(e) = self.all.remove(&id) {
             self.by_uuid.remove(&e.uuid);
+            if let Some(key) = &e.owner {
+                self.owned.remove(key);
+            }
         }
     }
 }
@@ -166,24 +169,10 @@ impl State {
                     return;
                 }
                 let id = self.store.spawn();
-                self.entities.by_uuid.insert(uuid, id);
-                let entity = Entity {
-                    world,
-                    uuid,
-                    kind,
-                    data,
-                    position,
-                    rotation: [0.0; 2],
-                    velocity: [0.0; 3],
-                    on_ground: false,
-                    metadata: Vec::new(),
-                    changed: Vec::new(),
-                    pushed: false,
-                    vehicle: None,
-                    riders: Vec::new(),
-                    loose: None,
-                };
-                self.entities.all.insert(id, entity);
+                let mut entity = Entity::new(world, uuid, kind, position);
+                entity.data = data;
+                self.entities.add(id, entity);
+                self.raise_entity(SPAWNED, id);
             }
             EntityOp::Move {
                 uuid,
@@ -224,8 +213,13 @@ impl State {
     }
 
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.raise_entity(REMOVED, id);
+        if let Some(key) = self.entities.all.get(&id).and_then(|e| e.owner.clone()) {
+            self.worlds.forget_entities(|k| *k == key);
+        }
         self.entities.remove(id);
         self.store.despawn(id);
+        self.handles.release(id);
     }
 
     /// Takes away the entities of a world that unloads.

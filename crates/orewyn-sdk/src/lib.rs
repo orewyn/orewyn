@@ -68,6 +68,7 @@ pub mod contracts;
 mod ctx;
 pub mod db;
 pub mod display;
+pub mod entities;
 mod error;
 pub mod events;
 mod export;
@@ -145,14 +146,16 @@ pub mod prelude {
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
     pub use crate::display::{BarColor, Team};
+    #[cfg(orewyn_worlds)]
+    pub use crate::entities::EntityState;
     pub use crate::events::{
         BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions, DigStage,
-        Hand, Kind, LootLoad, Modifier, PlayerChat, PlayerCommand, PlayerContainerClick,
-        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-        PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed,
-        PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing, PlayerUseItem,
-        PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView, Step, Value,
-        WorldEvent, WorldEventKind,
+        EventEntity, Hand, Kind, LootLoad, Modifier, PlayerChat, PlayerCommand,
+        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
+        PlayerContainerOpen, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
+        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
+        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView,
+        Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

@@ -23,7 +23,10 @@ impl State {
             // A player that left has its region from the raise; one that
             // entered gets the region that this tick's map gave it.
             if w.region.is_none() {
-                w.region = self.region_of_handle(w.player);
+                w.region = match &w.entity {
+                    Some(e) => self.region_at_point(&w.world, e.position),
+                    None => self.region_of_handle(w.player),
+                };
             }
             first.push(New {
                 event: w.event.to_owned(),

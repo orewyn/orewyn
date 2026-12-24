@@ -79,6 +79,23 @@ Version 0.1.0; implemented by the host.
 - `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
 
+## `host:entities/read`
+
+Version 0.1.0; implemented by the host.
+
+- `entity(target: Handle, number: u32) -> String`
+- `component(target: Handle, number: u32, component: String) -> Vec<u8>`
+
+## `host:entities/write`
+
+Version 0.1.0; implemented by the host.
+
+- `spawn(target: Handle, number: u32, kind: String, pose: String) -> ()`
+- `teleport(target: Handle, number: u32, pose: String) -> ()`
+- `remove(target: Handle, number: u32) -> ()`
+- `attach(target: Handle, number: u32, component: String, data: Vec<u8>) -> ()`
+- `detach(target: Handle, number: u32, component: String) -> ()`
+
 ## `host:http/serve`
 
 Version 0.1.0; implemented by the host.
