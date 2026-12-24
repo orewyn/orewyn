@@ -139,6 +139,7 @@ pub(crate) fn prepare(
         registry: Arc::clone(&registry),
         handles,
         players: pipeline.players.clone(),
+        vitals: Arc::clone(&pipeline.services.vitals),
         config: kernel_config(limits, pipeline, tick),
         events_settings: kernel_settings(settings, pipeline.events)?,
         recording: None,
@@ -159,14 +160,13 @@ pub(crate) fn prepare(
             natives: natives_ids,
         },
     );
-    let digests = digests(&packages, folder_digests);
     Ok((
         parts,
         Prepared {
             registry,
             report,
             engine,
-            packages: digests,
+            packages: digests(&packages, folder_digests),
             reload: Some((reload, live)),
         },
     ))

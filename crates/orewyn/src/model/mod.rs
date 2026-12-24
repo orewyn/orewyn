@@ -56,6 +56,7 @@ pub mod tickets;
 pub mod time;
 mod tracking;
 mod travel;
+mod vitals;
 mod waypoint;
 mod world;
 mod world_set;
@@ -114,6 +115,7 @@ pub use status_effect::{
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
+pub use vitals::Vitals;
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };

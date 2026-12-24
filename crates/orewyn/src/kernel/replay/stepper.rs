@@ -32,6 +32,11 @@ impl Stepper {
         }
     }
 
+    /// Sets the tick time that plugins read in the next ticks, as the recording noted it.
+    pub fn set_tick_time(&mut self, micros: u32) {
+        self.state.tick_times.recorded = Some(micros);
+    }
+
     /// Runs one tick as fast as it goes and returns what the tick recorded.
     pub fn step(&mut self) -> Option<TickRecord> {
         self.state.run_tick();

@@ -13,6 +13,8 @@ use crate::plugin::host::render::Renderer;
 pub struct HostServices {
     /// `host:instance`: players join without an account.
     pub offline_mode: bool,
+    /// `host:instance`: what the kernel says about the running instance.
+    pub vitals: std::sync::Arc<crate::model::Vitals>,
     /// `host:database`.
     pub database: PluginDb,
     /// `host:structures`.

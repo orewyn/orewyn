@@ -169,6 +169,7 @@ pub fn parts_full(
         .collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();
     let parts = KernelParts {
+        vitals: Arc::default(),
         commands: orewyn::kernel::CommandEnv::default(),
         events,
         slots,

@@ -117,6 +117,9 @@ pub(crate) struct State {
     pub tick: u64,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
+    /// What plugins read about the instance.
+    pub vitals: Arc<crate::model::Vitals>,
+    pub tick_times: crate::kernel::vitals::TickTimes,
     pub catalog: Arc<Catalog>,
     pub inspector: Arc<Inspector>,
     pub next_event: u64,
@@ -163,7 +166,7 @@ impl State {
     }
 
     pub(crate) fn run_tick(&mut self) {
-        self.apply_waiting_reload();
+        self.begin_tick();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);

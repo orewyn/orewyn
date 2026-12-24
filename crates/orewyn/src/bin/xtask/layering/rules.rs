@@ -65,7 +65,14 @@ pub(super) const MODULES: [ModuleRule; 35] = [
     ("plugin::contracts", &[]),
     (
         "plugin::host",
-        &["config", "kernel", "model", "plugin", "plugin::contracts"],
+        &[
+            "config",
+            "kernel",
+            "model",
+            "plugin",
+            "plugin::contracts",
+            "version",
+        ],
     ),
     ("protocol", &["version", "wire"]),
     // The converter and the whole-world storage use every container format; the

@@ -50,6 +50,8 @@ pub struct KernelParts {
     pub templates: chunks::TemplateWorlds,
     /// The rules of players.
     pub players: crate::kernel::PlayerSettings,
+    /// Where the kernel writes what plugins read about the instance.
+    pub vitals: Arc<crate::model::Vitals>,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
@@ -149,6 +151,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
         pool: declared::pool(parts.config.workers),
+        vitals: parts.vitals,
+        tick_times: crate::kernel::vitals::TickTimes::default(),
         pace: pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),

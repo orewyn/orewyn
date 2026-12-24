@@ -1,7 +1,11 @@
-//! The host contract `host:instance/read`: facts that the config of the instance sets.
-//! They do not change while the instance runs, so decide may read them.
+//! The host contract `host:instance/read`: facts about the running instance. They do
+//! not change within a tick, so decide may read them.
 
+use std::sync::Arc;
+
+use crate::model::Vitals;
 use crate::plugin::contracts::Value;
+use crate::version::VERSION_NAME;
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;
@@ -15,12 +19,19 @@ pub(crate) fn link(
     function: &str,
     services: &HostServices,
 ) -> wasmtime::Result<()> {
-    let answer = match function {
-        "offline-mode" => Ok(Value::Bool(services.offline_mode)),
-        other => Err(bad(other)),
+    let offline = services.offline_mode;
+    let vitals = Arc::clone(&services.vitals);
+    let answer: fn(bool, &Vitals) -> Value = match function {
+        "offline-mode" => |offline, _| Value::Bool(offline),
+        "orewyn-version" => |_, _| Value::Str(env!("CARGO_PKG_VERSION").to_owned()),
+        "minecraft-version" => |_, _| Value::Str(VERSION_NAME.to_owned()),
+        "tick-time-micros" => |_, v| Value::U64(v.tick_micros().into()),
+        "max-players" => |_, v| Value::U32(v.max_players()),
+        "plugins" => |_, v| Value::Str(v.plugins()),
+        other => return Err(bad(other).into()),
     };
     def.func_new(function, move |_, _, _, r| {
-        r[0] = result_val(answer.clone());
+        r[0] = result_val(Ok(answer(offline, &vitals)));
         Ok(())
     })
 }
