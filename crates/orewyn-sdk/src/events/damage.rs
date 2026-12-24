@@ -179,6 +179,15 @@ impl Decisions<PlayerDamage> {
         set_resistance, DAMAGE_FIELDS, "resistance", value Set(u32) => |v| Value::Int(i64::from(v)));
 }
 
+/// The typed event of a swing at a player.
+pub(super) fn attack(player: PlayerHandle, seq: u64, target: pe::PlayerHandle) -> Raised {
+    Raised::PlayerAttack(PlayerAttack {
+        player,
+        seq,
+        target: PlayerHandle::from_wit(target),
+    })
+}
+
 /// The typed event of a hit that is about to land.
 pub(super) fn damage(d: pe::DamageRequest) -> Raised {
     #[expect(clippy::cast_precision_loss, reason = "bounded game numbers")]
