@@ -72,6 +72,7 @@ impl State {
         self.deaths.dead.insert(player, self.tick);
         self.deaths.fell.push(player);
         self.lower_shield(player);
+        self.projectiles.lower_bow(player);
         // A dig and a portal travel end with the player.
         self.blocks.forget(player);
         self.portals.forget(player);

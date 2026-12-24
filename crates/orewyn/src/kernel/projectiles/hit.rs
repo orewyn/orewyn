@@ -7,6 +7,7 @@ use super::launch::unit;
 use super::{Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{MetadataValue, SoundCategory};
@@ -34,8 +35,14 @@ impl State {
         let at = shot.flight.position;
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
         if let Some(target) = target.filter(|t| self.members.contains_key(t)) {
-            let knocks_back = shot.kind == Thrown::Snowball;
-            self.thrown_hit(target, shot.owner, shot.flight.velocity, knocks_back);
+            let thrown = Projectile {
+                attacker: shot.owner,
+                velocity: shot.flight.velocity,
+                kind: "thrown",
+                amount: 0.0,
+                knocks_back: shot.kind == Thrown::Snowball,
+            };
+            self.projectile_hit(target, &thrown);
         }
         match shot.kind {
             Thrown::Snowball => self.tracking.status(world.clone(), id, BURST),
@@ -44,6 +51,8 @@ impl State {
                 self.hatch(&world, at, &mut random);
             }
             Thrown::EnderPearl => self.pearl(&world, shot, before, &mut random),
+            // An arrow has a hit of its own.
+            Thrown::Arrow => {}
         }
         self.remove_entity(id);
     }

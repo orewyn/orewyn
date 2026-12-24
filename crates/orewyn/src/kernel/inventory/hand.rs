@@ -4,6 +4,10 @@ use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, Hand};
 
 use super::{HOTBAR, Inventory, OFF_HAND, click};
+
+/// The first slot above the hotbar, and the slots of the hotbar.
+const MAIN: usize = 9;
+const HOTBAR_SLOTS: usize = 9;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -26,6 +30,24 @@ impl Inventory {
             return slot.take().map(|s| s.kind.name.clone());
         }
         None
+    }
+
+    /// The slot of the arrow that a bow takes: the off hand, the hotbar from the left, then
+    /// the rest.
+    pub(crate) fn arrow_slot(&self) -> Option<usize> {
+        let order = [OFF_HAND]
+            .into_iter()
+            .chain(HOTBAR..HOTBAR + HOTBAR_SLOTS)
+            .chain(MAIN..HOTBAR);
+        order.into_iter().find(|&at| {
+            let held = self.own.get(at).and_then(Option::as_ref);
+            held.is_some_and(|s| s.kind.name == "minecraft:arrow")
+        })
+    }
+
+    /// Takes one item out of a slot.
+    pub(crate) fn take_one(&mut self, at: usize) -> Option<ItemStack> {
+        click::split(self.own.get_mut(at)?, 1)
     }
 
     /// Takes one item from what a hand holds.

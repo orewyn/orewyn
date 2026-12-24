@@ -1,4 +1,4 @@
-//! Thrown things in the air: snowballs, eggs and ender pearls
+//! What is in the air: thrown snowballs, eggs and ender pearls, and the arrows of bows
 //! ([ADR i0642](../../../../docs/adr/i0642-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
@@ -7,16 +7,19 @@
 //! issue 191. Water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
 
+mod arrow;
+mod bow;
 mod flight;
 mod hit;
 mod launch;
 mod step;
 
-pub use flight::{Flight, Hit, SIZE};
+pub use flight::{Flight, Hit};
 
 use std::collections::BTreeMap;
 
 use crate::kernel::store::EntityId;
+use crate::model::item::ItemStack;
 
 /// What a thrown thing is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +27,7 @@ pub(crate) enum Thrown {
     Snowball,
     Egg,
     EnderPearl,
+    Arrow,
 }
 
 impl Thrown {
@@ -43,6 +47,7 @@ impl Thrown {
             Self::Snowball => "snowball",
             Self::Egg => "egg",
             Self::EnderPearl => "ender_pearl",
+            Self::Arrow => "arrow",
         }
     }
 
@@ -50,7 +55,7 @@ impl Thrown {
     const fn cooldown(self) -> u64 {
         match self {
             Self::EnderPearl => 20,
-            Self::Snowball | Self::Egg => 0,
+            Self::Snowball | Self::Egg | Self::Arrow => 0,
         }
     }
 
@@ -59,6 +64,7 @@ impl Thrown {
             Self::Snowball => "entity.snowball.throw",
             Self::Egg => "entity.egg.throw",
             Self::EnderPearl => "entity.ender_pearl.throw",
+            Self::Arrow => "entity.arrow.shoot",
         }
     }
 }
@@ -71,6 +77,20 @@ pub(crate) struct Shot {
     owner: Option<EntityId>,
     /// It has been clear of its thrower, whom it can hit from then on.
     left_owner: bool,
+    arrow: Option<Arrow>,
+}
+
+/// What only an arrow keeps.
+#[derive(Debug, Clone)]
+pub(crate) struct Arrow {
+    /// What picking it up gives; `None` for one that only a creative player picks up.
+    item: Option<ItemStack>,
+    /// Shot with a bow that was drawn to the end.
+    critical: bool,
+    /// Ticks that it has stuck in a block.
+    stuck_for: u32,
+    /// Ticks until it can be picked up after it stuck.
+    shakes: u8,
 }
 
 /// What the kernel keeps about thrown things between ticks.
@@ -82,12 +102,20 @@ pub(crate) struct Projectiles {
     ready: BTreeMap<EntityId, u64>,
     /// The last move of each player: the tick, the way and whether it ended on the ground.
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
+    /// The bows that are drawn.
+    draws: BTreeMap<EntityId, bow::Draw>,
 }
 
 impl Projectiles {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ready.remove(&player);
         self.moves.remove(&player);
+        self.lower_bow(player);
+    }
+
+    /// A player who dies lets the bow go without a shot.
+    pub(crate) fn lower_bow(&mut self, player: EntityId) {
+        self.draws.remove(&player);
     }
 
     /// Follows the moves of players, whose speed a throw takes on.
