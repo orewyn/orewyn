@@ -82,9 +82,9 @@ fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
 
 #[orewyn::handlers(id = "test:vitals")]
 impl Body {
-    #[orewyn::command("body <what:word>")]
+    #[orewyn::command("body <what:word>", needs_player)]
     fn body(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<String, Error> {
-        let player = cmd.sender;
+        let player = cmd.player()?;
         match what {
             "report" => return report(ctx, player),
             "refused" => return Ok(refused(ctx, player)),
