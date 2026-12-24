@@ -10,6 +10,7 @@
 mod arrow;
 mod bow;
 mod crossbow;
+mod enchanted;
 mod flight;
 mod hit;
 mod launch;
@@ -104,6 +105,20 @@ pub(crate) struct Arrow {
     spent: bool,
     /// Shot from a crossbow, which its hit sounds of.
     crossbow: bool,
+    enchanted: Enchanted,
+}
+
+/// What the enchantments of the weapon gave an arrow.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Enchanted {
+    /// Added to the damage for each block of speed a tick.
+    damage: f32,
+    knockback: f32,
+    burning: bool,
+    /// The entities that it flies through.
+    piercing: u8,
+    /// Those that it has been through.
+    passed: Vec<EntityId>,
 }
 
 /// What the kernel keeps about thrown things between ticks.

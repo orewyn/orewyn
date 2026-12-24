@@ -1,12 +1,13 @@
 //! Loading a crossbow and shooting it, as vanilla's `CrossbowItem`. The arrow stays in the
 //! item's `charged_projectiles` component in between.
 //!
-//! ponytail: only plain arrows, not fireworks; no enchantments; and the sounds while the
-//! string is drawn are not played.
+//! ponytail: only plain arrows, not fireworks; and the sounds while the string is drawn
+//! are not played.
 
 use super::bow::{Draw, FLAGS};
+use super::enchanted::turns;
 use super::launch::{Launch, narrow, unit};
-use super::{Arrow, Thrown};
+use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -14,8 +15,7 @@ use crate::model::item::{ItemStack, LoadedProjectile};
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
-/// Ticks of a draw that loads, and the speed of the shot.
-const LOAD_TICKS: u64 = 25;
+/// The speed of the shot.
 const SPEED: f64 = 3.15;
 const ARROW: &str = "minecraft:arrow";
 const CRITICAL: i8 = 1;
@@ -43,29 +43,42 @@ impl State {
         }
         let arrow = self.inventories.data.table.get(ARROW);
         let item = arrow.and_then(|kind| ItemStack::new(kind, 1));
-        let launch = Launch {
-            kind: Thrown::Arrow,
-            look,
-            inherits: false,
-            speed: SPEED,
-            metadata: vec![(FLAGS, MetadataValue::Byte(CRITICAL))],
-            arrow: Some(Arrow {
-                item: item.filter(|_| !loaded.intangible),
-                critical: true,
-                stuck_for: 0,
-                shakes: 0,
-                spent: false,
-                crossbow: true,
-            }),
-            sound: (1.0, |_| 1.0, SoundCategory::Player),
-        };
-        if self.launch(player, launch).is_none() {
+        let shooting = self.shooting(&held);
+        let enchanted = Enchanted::of(&shooting);
+        let mut metadata = enchanted.metadata();
+        metadata.push((FLAGS, MetadataValue::Byte(CRITICAL)));
+        let mut shot = 0;
+        let loaded_arrows = loaded.extra.saturating_add(1);
+        for turn in turns(loaded_arrows, shooting.spread) {
+            // Only the arrow in the middle was taken from the inventory.
+            let own = turn == 0.0 && !loaded.intangible;
+            let launch = Launch {
+                kind: Thrown::Arrow,
+                look,
+                turn,
+                inherits: false,
+                speed: SPEED,
+                metadata: metadata.clone(),
+                arrow: Some(Arrow {
+                    item: item.clone().filter(|_| own),
+                    critical: true,
+                    stuck_for: 0,
+                    shakes: 0,
+                    spent: false,
+                    crossbow: true,
+                    enchanted: enchanted.clone(),
+                }),
+                sound: (1.0, |_| 1.0, SoundCategory::Player),
+            };
+            shot += u32::from(self.launch(player, launch).is_some());
+        }
+        if shot == 0 {
             return true;
         }
         self.count(player, StatType::Used, "minecraft:crossbow", 1);
         held.components = format.load(&held.components, None).into();
         if mode != GameMode::Creative && held.kind.max_damage > 0 {
-            held.damage += 1;
+            held.damage += self.unspared(player, &held, shot);
         }
         let broken = held.kind.max_damage > 0 && held.damage >= held.kind.max_damage;
         if broken {
@@ -79,7 +92,11 @@ impl State {
 
     /// A crossbow that was drawn for long enough takes an arrow.
     pub(super) fn load_crossbow(&mut self, player: EntityId, draw: Draw, ticks: u64) {
-        if ticks < LOAD_TICKS {
+        let held = self.held_in(player, draw.hand, draw.hotbar);
+        let Some(shooting) = held.map(|h| self.shooting(&h)) else {
+            return;
+        };
+        if ticks < shooting.load_ticks {
             return;
         }
         let Some(format) = self.inventories.data.format.clone() else {
@@ -99,6 +116,7 @@ impl State {
         let projectile = LoadedProjectile {
             name: ARROW.to_owned(),
             intangible: endless,
+            extra: shooting.projectiles.saturating_sub(1),
         };
         held.components = format.load(&held.components, Some(&projectile)).into();
         self.inventory(player)
