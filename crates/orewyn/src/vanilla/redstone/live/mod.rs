@@ -4,6 +4,7 @@
 mod analog;
 mod host;
 mod noise;
+mod sides;
 
 use orewyn_shared::world::behaviour::{
     BlockLevel, Click, LiveBlocks, Pistons, Pos, Pushing, Side, Signals,
@@ -158,7 +159,7 @@ impl LiveBlocks for RedstoneLive {
     }
 
     fn update_shape(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32, side: Side) -> u32 {
-        let dir = host::direction(side);
+        let dir = sides::direction(side);
         self.engine
             .update_shape(&mut self.host(level), block_pos(pos), state, dir)
     }
@@ -180,10 +181,10 @@ impl LiveBlocks for RedstoneLive {
         }
         let (host, at) = (&mut self.host(level), block_pos(pos));
         if self.engine.is_bell(state) {
-            let face = host::direction(click.face);
+            let face = sides::direction(click.face);
             return self.engine.hit_bell(host, at, face, click.height);
         }
-        self.engine.use_block(host, at, host::facing(click.yaw))
+        self.engine.use_block(host, at, sides::facing(click.yaw))
     }
 
     fn attack(&self, level: &mut dyn BlockLevel, pos: Pos) {

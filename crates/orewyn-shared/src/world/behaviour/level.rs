@@ -22,6 +22,12 @@ pub struct TouchBox {
     pub max: [f64; 3],
 }
 
+/// Where a minecart presses a detector rail (`getSearchBB`).
+pub const DETECTOR: TouchBox = TouchBox {
+    min: [0.2, 0.0, 0.2],
+    max: [0.8, 0.8, 0.8],
+};
+
 /// Which entities press a plate, a button or a tripwire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pressing {

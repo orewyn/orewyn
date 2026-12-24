@@ -164,7 +164,7 @@ impl Family for Rail {
     }
 
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-        w.sturdy_at(pos, Side::Down)
+        w.rigid_below(pos)
     }
 }
 

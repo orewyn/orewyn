@@ -21,6 +21,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -220,9 +224,18 @@ public final class BehaviourOracle {
             case "summon" -> {
                 JsonArray p = action.getAsJsonArray("at");
                 JsonArray m = action.getAsJsonArray("motion");
-                Entity cart = EntityTypes.MINECART.create(level, EntitySpawnReason.COMMAND);
+                Entity cart = summoned(action).create(level, EntitySpawnReason.COMMAND);
                 cart.setPos(p.get(0).getAsDouble(), p.get(1).getAsDouble(), p.get(2).getAsDouble());
                 cart.setDeltaMovement(m.get(0).getAsDouble(), m.get(1).getAsDouble(), m.get(2).getAsDouble());
+                if (action.has("items")) {
+                    fill((Container) cart, action.getAsJsonArray("items"));
+                }
+                if (action.has("stoke")) {
+                    JsonArray from = action.getAsJsonArray("stoke");
+                    ((MinecartFurnace) cart).addFuel(
+                            new Vec3(from.get(0).getAsDouble(), from.get(1).getAsDouble(), from.get(2).getAsDouble()),
+                            new ItemStack(Items.COAL));
+                }
                 level.addFreshEntity(cart);
                 carts.add(cart);
             }
@@ -231,9 +244,14 @@ public final class BehaviourOracle {
         }
     }
 
-    /** Puts stacks, each as slot, item and count, into the container at {@code at}. */
-    private void fill(BlockPos at, JsonArray items) {
-        Container container = (Container) level.getBlockEntity(at);
+    /** The type of the minecart that a summon names. */
+    private static EntityType<?> summoned(JsonObject action) {
+        String kind = action.has("kind") ? action.get("kind").getAsString() : "minecart";
+        return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(kind));
+    }
+
+    /** Puts stacks, each as slot, item and count, into a container. */
+    private void fill(Container container, JsonArray items) {
         for (JsonElement i : items) {
             JsonArray item = i.getAsJsonArray();
             ItemStack stack = new ItemStack(
@@ -246,8 +264,12 @@ public final class BehaviourOracle {
 
     /** The stacks of the container at {@code at}, each as "slot item count". */
     private List<String> slots(BlockPos at) {
+        return slots(level.getBlockEntity(at));
+    }
+
+    private static List<String> slots(Object holder) {
         List<String> slots = new ArrayList<>();
-        if (level.getBlockEntity(at) instanceof Container container) {
+        if (holder instanceof Container container) {
             for (int i = 0; i < container.getContainerSize(); i++) {
                 ItemStack stack = container.getItem(i);
                 if (!stack.isEmpty()) {
@@ -262,6 +284,10 @@ public final class BehaviourOracle {
         Map.Entry<String, JsonElement> e = watch.entrySet().iterator().next();
         if (e.getKey().equals("cart")) {
             return cart(e.getValue().getAsInt());
+        }
+        if (e.getKey().equals("cart_slots")) {
+            int index = e.getValue().getAsInt();
+            return index < carts.size() ? new Gson().toJsonTree(slots(carts.get(index))) : JsonNull.INSTANCE;
         }
         BlockPos at = pos(e.getValue());
         Gson gson = new Gson();
@@ -389,7 +415,7 @@ public final class BehaviourOracle {
                 for (int i = 0; i < count; i++) {
                     place(at, state);
                     if (block.has("items")) {
-                        fill(at, block.getAsJsonArray("items"));
+                        fill((Container) level.getBlockEntity(at), block.getAsJsonArray("items"));
                     }
                     if (block.has("disabled")) {
                         CrafterBlockEntity crafter = (CrafterBlockEntity) level.getBlockEntity(at);
@@ -426,6 +452,8 @@ public final class BehaviourOracle {
         }
         write(out, version, ticks);
         run(() -> {
+            // Twice: a cart with slots drops what it held as it goes.
+            level.getEntitiesOfClass(Entity.class, AABB.of(box)).forEach(Entity::discard);
             level.getEntitiesOfClass(Entity.class, AABB.of(box)).forEach(Entity::discard);
             BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
             level.getBlockTicks().clearArea(box);

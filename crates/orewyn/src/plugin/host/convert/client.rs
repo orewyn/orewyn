@@ -115,6 +115,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::Suggest { .. }
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)
+        | ClientAction::UseEntity { .. }
         | ClientAction::ContainerButton { .. }
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }

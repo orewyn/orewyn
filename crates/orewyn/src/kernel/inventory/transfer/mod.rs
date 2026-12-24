@@ -1,5 +1,5 @@
 //! The one way that items move between containers without a player: hoppers, droppers,
-//! dispensers and the crafter
+//! dispensers, the crafter and hopper minecarts, over blocks and minecarts
 //! ([ADR i0612](../../../../../../docs/adr/i0612-one-item-transfer-module.md)).
 //!
 //! It reaches the world through [`Store`], so a running instance and the simulation that the
@@ -43,6 +43,17 @@ fn ask(chunks: &WorldChunks, used: &Dispensed<'_>) -> Option<(Reaction, Held)> {
     }
 }
 
+/// Where a container is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Place {
+    Block(Pos),
+    /// A minecart, by its number in its world.
+    Cart(u64),
+}
+
+/// A box in the world, by its lowest and highest corner.
+pub(crate) type Area = [[f64; 3]; 2];
+
 /// The world as items move through it.
 pub(crate) trait Store {
     fn chunks(&mut self) -> Option<&mut WorldChunks>;
@@ -50,10 +61,41 @@ pub(crate) trait Store {
     fn items(&self) -> Arc<ItemData>;
 
     /// What the block entity at `pos` holds.
-    fn read(&mut self, pos: Pos) -> ContainerData;
+    fn read_block(&mut self, pos: Pos) -> ContainerData;
 
     /// Keeps the new contents and tells the comparators that read them.
-    fn write(&mut self, pos: Pos, kind: Kind, data: &ContainerData);
+    fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData);
+
+    /// Fills the slots of a cart that still waits for its loot, before they are used.
+    fn unpack_cart(&mut self, _cart: u64) {}
+
+    /// Lets those who look into a cart see its new contents.
+    fn cart_changed(&mut self, _cart: u64) {}
+
+    fn read(&mut self, at: Place) -> ContainerData {
+        match at {
+            Place::Block(pos) => self.read_block(pos),
+            Place::Cart(cart) => {
+                self.unpack_cart(cart);
+                let items = self.items();
+                let held = self.chunks().and_then(|c| c.carts.get(cart));
+                held.map_or_else(ContainerData::default, |c| c.contents(&items))
+            }
+        }
+    }
+
+    fn write(&mut self, at: Place, kind: Kind, data: &ContainerData) {
+        match at {
+            Place::Block(pos) => self.write_block(pos, kind, data),
+            Place::Cart(cart) => {
+                let items = self.items();
+                if let Some(chunks) = self.chunks() {
+                    chunks.set_cart_contents(cart, &items, data);
+                }
+                self.cart_changed(cart);
+            }
+        }
+    }
 
     /// Throws a stack out of the front of the dispenser at `pos`.
     fn throw(&mut self, _pos: Pos, _facing: Side, _stack: ItemStack) {}
@@ -68,22 +110,31 @@ pub(crate) trait Store {
     /// `None` where none of them can.
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held>;
 
-    /// Offers each item stack that lies in the reach of the hopper at `pos` to `take`, which
-    /// returns what is left of it, until one is taken in full. Returns whether one was.
+    /// Offers each item stack that reaches into `area` to `take`, which returns what is left
+    /// of it, until one is taken in full. Returns whether one was.
     fn pick_up(
         &mut self,
-        _pos: Pos,
+        _area: Area,
         _take: &mut dyn FnMut(&mut Self, ItemStack) -> Option<ItemStack>,
     ) -> bool {
         false
     }
 
-    /// The kind of the container at `pos`, and the positions of its slots: both halves of a
-    /// large chest, the first half first. `None` for a block that items cannot move into.
-    fn container(&mut self, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
+    /// The kind of the container at `pos`, and where its slots are: both halves of a large
+    /// chest, the first half first, or else a minecart that reaches into the block. `None`
+    /// where items cannot move into.
+    fn container(&mut self, pos: Pos, skip: Option<u64>) -> Option<(Kind, Vec<Place>)> {
         let chunks = self.chunks()?;
-        let found = resolve(chunks.registry()?, |at| chunks.state(at), pos)?;
-        // A campfire has places but is no container.
-        (found.0 != Kind::Campfire && found.0.entity().is_some()).then_some(found)
+        let block = resolve(chunks.registry()?, |at| chunks.state(at), pos)
+            // A campfire has places but is no container.
+            .filter(|found| found.0 != Kind::Campfire && found.0.entity().is_some());
+        if let Some((kind, at)) = block {
+            return Some((kind, at.into_iter().map(Place::Block).collect()));
+        }
+        // ponytail: the oldest of several carts, where vanilla picks one at random.
+        let min = pos.map(f64::from);
+        let cube = [min, min.map(|v| v + 1.0)];
+        let (cart, kind) = chunks.carts.container_in(cube, skip)?;
+        Some((kind, vec![Place::Cart(cart)]))
     }
 }

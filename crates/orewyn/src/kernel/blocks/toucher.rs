@@ -10,11 +10,13 @@ pub(crate) struct Toucher {
     pub max: [f64; 3],
     pub living: bool,
     pub minecart: bool,
+    /// The comparator signal of a minecart with slots.
+    pub signal: Option<u8>,
 }
 
 impl Toucher {
     /// Whether it reaches into `area` of the block at `pos`; a touching face does not.
-    pub(super) fn reaches(&self, pos: Pos, area: TouchBox) -> bool {
+    pub(crate) fn reaches(&self, pos: Pos, area: TouchBox) -> bool {
         (0..3).all(|i| {
             let block = f64::from(pos[i]);
             self.min[i] < block + area.max[i] && self.max[i] > block + area.min[i]

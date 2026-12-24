@@ -6,13 +6,14 @@ use std::sync::Arc;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
 
-use super::{Store, ask, craft, dispense, hopper};
+use super::{Area, Store, ask, craft, dispense, hopper};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::Content;
 use crate::kernel::inventory::container::Kind;
+use crate::kernel::minecart::block_of;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
@@ -34,14 +35,22 @@ impl Store for Running<'_> {
         Arc::clone(&self.items)
     }
 
-    fn read(&mut self, pos: Pos) -> ContainerData {
+    fn read_block(&mut self, pos: Pos) -> ContainerData {
         if let Some((kind, _)) = self.state.container_at(self.world, pos) {
             self.state.unpack_loot(self.world, pos, kind);
         }
         self.state.read_container(self.world, pos)
     }
 
-    fn write(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
+    fn unpack_cart(&mut self, cart: u64) {
+        self.state.unpack_cart_loot(self.world, cart);
+    }
+
+    fn cart_changed(&mut self, cart: u64) {
+        self.state.show_cart_viewers(self.world, cart, None);
+    }
+
+    fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
         if matches!(kind, Kind::Furnace(_)) {
             self.state.wake_furnace(self.world, pos, data);
         } else {
@@ -84,12 +93,9 @@ impl Store for Running<'_> {
 
     fn pick_up(
         &mut self,
-        [x, y, z]: Pos,
+        [min, max]: Area,
         take: &mut dyn FnMut(&mut Self, ItemStack) -> Option<ItemStack>,
     ) -> bool {
-        // Vanilla's suck area: from the rim of the bowl to the top of the block above.
-        let min = [f64::from(x), f64::from(y) + 11.0 / 16.0, f64::from(z)];
-        let max = [f64::from(x) + 1.0, f64::from(y) + 2.0, f64::from(z) + 1.0];
         let lying: Vec<_> = self
             .state
             .entities
@@ -173,8 +179,10 @@ impl State {
         }
     }
 
-    /// Ticks the hoppers that a player keeps active.
+    /// Ticks the hopper carts and hoppers that a player keeps active.
     pub(crate) fn tick_hoppers(&mut self) {
+        // Entities tick before block entities.
+        self.tick_hopper_carts();
         let worlds: Vec<(String, Vec<Pos>)> = self
             .chunks
             .iter()
@@ -199,6 +207,30 @@ impl State {
                 };
                 hopper::tick(&mut store, pos);
             }
+        }
+    }
+
+    fn tick_hopper_carts(&mut self) {
+        let carts: Vec<(String, u64, [f64; 3])> = self
+            .chunks
+            .iter()
+            .flat_map(|(name, c)| {
+                let carts = c.carts.hoppers().into_iter();
+                carts.map(|(cart, at)| (name.clone(), cart, at))
+            })
+            .collect();
+        for (world, cart, at) in carts {
+            let [x, _, z] = block_of(at);
+            if !self.parts.in_footprint(&world, x, z) {
+                continue;
+            }
+            let items = Arc::clone(&self.inventories.data);
+            let mut store = Running {
+                state: self,
+                world: &world,
+                items,
+            };
+            hopper::tick_cart(&mut store, cart);
         }
     }
 }

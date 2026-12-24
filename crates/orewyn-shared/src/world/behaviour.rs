@@ -21,8 +21,8 @@ pub use effects::{
 };
 pub use fall::{Fall, Landing};
 pub use level::{
-    BlockLevel, Click, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction, Pushing,
-    TorchToggles, TouchBox,
+    BlockLevel, Click, DETECTOR, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction,
+    Pushing, TorchToggles, TouchBox,
 };
 pub use placement::{Placed, Placement};
 pub use side::Side;

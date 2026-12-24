@@ -57,7 +57,7 @@ pub use error::WorldError;
 pub use falling::SavedFall;
 pub use heightmap::{HeightmapKind, Heightmaps};
 pub use light::{ChunkLight, LIGHT_BYTES, LightSection, SectionLight};
-pub use minecart::SavedCart;
+pub use minecart::{CartKind, SavedCart};
 pub use palette::{PaletteKind, PalettedContainer, Strategy, WireView};
 pub use placed::{Frame, PlacedBody, SavedPlaced, Stand};
 pub use pos::{BlockPos, ChunkPos};

@@ -1,7 +1,6 @@
 //! Which slots each screen shows, in the order that the client numbers them, and where a shift
 //! click moves a stack.
 
-use crate::model::Text;
 use crate::model::item::{Equip, ItemStack, Recipes};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -16,6 +15,8 @@ pub(crate) enum SlotRef {
     Own(usize),
     Ender(usize),
     Block(Pos, usize),
+    /// A slot of the minecart whose screen is open.
+    Cart(usize),
     Table(usize),
 }
 
@@ -29,6 +30,8 @@ pub(crate) struct Open {
     pub kind: Kind,
     /// The blocks whose slots show, in order.
     pub at: Vec<Pos>,
+    /// The minecart whose screen it is, which has no blocks.
+    pub cart: Option<u64>,
     /// The recipe that the player chose on a stonecutter.
     pub choice: Option<u16>,
 }
@@ -108,6 +111,9 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
                 Kind::Shulker => Rule::NoShulker,
                 _ => Rule::Any,
             };
+            if open.cart.is_some() {
+                return (0..size).map(|i| (SlotRef::Cart(i), rule(i))).collect();
+            }
             open.at
                 .iter()
                 .flat_map(|at| (0..size).map(move |i| (SlotRef::Block(*at, i), rule(i))))
@@ -212,33 +218,4 @@ fn own_targets(from: usize, stack: &ItemStack) -> Vec<usize> {
     };
     let worn = worn.filter(|_| (9..45).contains(&from));
     worn.into_iter().chain(rest).collect()
-}
-
-/// The screen's ID in the menu registry and its title.
-///
-/// `ponytail:` the titles are English text and not the client's translation. Upgrade path: a
-/// translated text in the model.
-pub(crate) fn menu(open: &Open) -> (i32, Text) {
-    use crate::model::item::CookingKind;
-    let (id, title) = match open.kind {
-        Kind::Rows(_) if open.at.len() == 2 => (5, "Large Chest"),
-        Kind::Rows("minecraft:barrel") => (2, "Barrel"),
-        Kind::Rows(_) => (2, "Chest"),
-        Kind::Ender => (2, "Ender Chest"),
-        Kind::Shulker => (21, "Shulker Box"),
-        Kind::Hopper => (17, "Item Hopper"),
-        Kind::Grid("minecraft:dropper") => (6, "Dropper"),
-        Kind::Grid(_) => (6, "Dispenser"),
-        Kind::Crafter => (7, "Crafter"),
-        Kind::Furnace(CookingKind::Smelting) => (15, "Furnace"),
-        Kind::Furnace(CookingKind::Blasting) => (11, "Blast Furnace"),
-        Kind::Furnace(CookingKind::Smoking) => (23, "Smoker"),
-        Kind::Crafting => (13, "Crafting"),
-        Kind::Stonecutter => (25, "Stonecutter"),
-        Kind::Cartography => (24, "Cartography Table"),
-        Kind::Enchanting => (14, "Enchant"),
-        // No screen opens for a campfire.
-        Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
-    };
-    (id, Text::plain(title))
 }

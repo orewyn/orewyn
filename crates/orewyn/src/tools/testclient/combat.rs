@@ -3,9 +3,11 @@
 use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, KeepAlive};
-use crate::protocol::generated::types::{ClientCommandAction, Difficulty, EntityDataValue};
-use crate::protocol::{Nbt, TextComponent, VarInt};
+use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, Interact, KeepAlive};
+use crate::protocol::generated::types::{
+    ClientCommandAction, Difficulty, EntityDataValue, InteractionHand,
+};
+use crate::protocol::{LpVec3, Nbt, TextComponent, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -149,6 +151,25 @@ impl TestClient {
         })
         .await?;
         self.swing().await
+    }
+
+    /// Uses an entity with a hand, as a right click on it does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn use_entity(
+        &mut self,
+        entity: i32,
+        hand: InteractionHand,
+    ) -> Result<(), ClientError> {
+        self.send_packet(&Interact {
+            entity: VarInt(entity),
+            hand,
+            location: LpVec3::default(),
+            secondary_action: false,
+        })
+        .await
     }
 
     /// Presses the button of the death screen.

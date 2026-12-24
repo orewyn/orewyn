@@ -50,25 +50,37 @@ entities that do not tick press nothing, and entities that plugins spawn press n
 The engine also owns the rails, as `BaseRailBlock` and `RailState` do: a placed rail takes its
 shape from the rails around it, climbs to one a block higher and turns its neighbours towards
 itself; a signal switches a junction of three; powered and activator rails pass a signal along
-eight rails of their own kind; a rail that loses the block below or the one that it climbs on
-breaks. A detector rail is pressed by minecarts only, looks again every 20 ticks, and reads 0
-on a comparator while no cart with a container can stand on it
-([issue 634](https://github.com/orewyn/orewyn/issues/634)). With `vanilla:redstone` off, a rail
-keeps the straight shape of the way the player looked.
+eight rails of their own kind; a rail needs a rigid top below it, which a hopper has, and breaks
+when it loses that block or the one that it climbs on. A detector rail is pressed by minecarts
+only and looks again every 20 ticks. While pressed, its comparator signal is that of the first
+chest or hopper minecart on it, and 0 without one. With `vanilla:redstone` off, a rail keeps the
+straight shape of the way the player looked.
 
 ## Minecarts
 
-`orewyn::kernel::minecart` runs the plain minecart with vanilla's old minecart physics
-([ADR i0633](../adr/i0633-minecarts.md)). The minecart item puts one on a rail. It rides slopes
-and curves, is sped up and braked by powered rails, shakes on a powered activator rail, presses
-detector rails, and is pushed by players and other carts. Hits break it, and in survival it
+`orewyn::kernel::minecart` runs the plain, chest, hopper and furnace minecarts with vanilla's old
+minecart physics ([ADR i0633](../adr/i0633-minecarts.md),
+[ADR i0634](../adr/i0634-minecart-kinds.md)). Their items put them on a rail. A cart rides slopes
+and curves, is sped up and braked by powered rails, presses detector rails, is pushed by players
+and other carts, and stops a moving cart that runs into it. Hits break it, and in survival it
 drops its item unless `doEntityDrops` is off. Carts are saved in their chunk, as vanilla saves
 them.
 
-Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
-the circuits. Seven rides match vanilla in position, speed and direction on every tick.
+- A plain minecart shakes on a powered activator rail.
+- A chest minecart has 27 slots and a hopper minecart 5. A use opens the screen. A cart that
+  breaks drops what it holds, also in creative, unless `doEntityDrops` is off. The fuller a cart
+  is, the sooner it stops.
+- A hopper minecart moves one item a tick from the container above it, or picks up items around
+  it. A powered activator rail switches it off.
+- Hoppers and droppers put into and take from a chest or hopper minecart where no block holds
+  items.
+- A furnace minecart burns coal and charcoal. A use with fuel makes it drive away from the player.
 
-Not built: the other kinds ([issue 634](https://github.com/orewyn/orewyn/issues/634)), riding
+Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
+the circuits. Ten cases match vanilla in position, speed and direction on every tick. Items that
+move between carts and blocks are a case in `tests/vanilla/transfer`.
+
+Not built: the TNT minecart ([issue 722](https://github.com/orewyn/orewyn/issues/722)), riding
 ([issue 635](https://github.com/orewyn/orewyn/issues/635)), the push of flowing water, lava,
 cobweb and slime bounce on a cart, and plugin events for carts. A cart waits at the edge of the
 loaded chunks, where vanilla's goes on into a chunk that does not tick. As in vanilla, nothing

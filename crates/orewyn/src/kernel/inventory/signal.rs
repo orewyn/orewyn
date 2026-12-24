@@ -4,6 +4,32 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
+use crate::model::item::ItemStack;
+use orewyn_shared::world::behaviour::DETECTOR;
+
+/// The signal of `size` slots that hold `stacks`: 0 for none, else 1 to 15 by how full they
+/// are.
+pub(crate) fn fill_signal<'a>(stacks: impl Iterator<Item = &'a ItemStack>, size: usize) -> u8 {
+    let mut any = false;
+    let fill: f32 = stacks
+        .map(|s| {
+            any = true;
+            f32::from(s.count) / f32::from(s.kind.max_stack.max(1))
+        })
+        .sum();
+    if !any {
+        return 0;
+    }
+    #[allow(clippy::cast_precision_loss, reason = "at most 54 slots")]
+    let level = (fill / size as f32 * 14.0).floor();
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "between 0 and 14"
+    )]
+    let level = level.clamp(0.0, 14.0) as u8;
+    level + 1
+}
 
 impl WorldChunks {
     /// Whether a block of the state holds items that comparators count.
@@ -18,6 +44,9 @@ impl WorldChunks {
     /// `ponytail:` a furnace that burns answers with what it held when its contents were last
     /// written. Upgrade path: read the active furnaces with the hoppers of milestone 0.4.1.
     pub(crate) fn container_signal(&self, pos: Pos) -> Option<u8> {
+        if let Some(signal) = self.cart_signal(pos) {
+            return Some(signal);
+        }
         // A large chest answers for both halves at once.
         // ponytail: a chest under a solid block still answers. Upgrade path: vanilla's blocked
         // test with the chest screens.
@@ -35,23 +64,28 @@ impl WorldChunks {
             .filter_map(|&at| self.block_entity(at))
             .flat_map(|nbt| format.read(&data.table, nbt).items)
             .collect();
-        if items.is_empty() {
-            return Some(0);
+        Some(fill_signal(
+            items.iter().map(|(_, s)| s),
+            usize::from(size) * halves.len(),
+        ))
+    }
+
+    /// The signal of the cart with slots on the detector rail at `pos`
+    /// (`DetectorRailBlock.getAnalogOutputSignal`).
+    fn cart_signal(&self, pos: Pos) -> Option<u8> {
+        let state = self.state(pos)?;
+        let registry = self.registry()?;
+        if registry.block_name(state)? != "minecraft:detector_rail"
+            || !registry
+                .state(state)?
+                .pairs()
+                .any(|p| p == ("powered", "true"))
+        {
+            return None;
         }
-        let size = usize::from(size) * halves.len();
-        let fill: f32 = items
-            .iter()
-            .map(|(_, s)| f32::from(s.count) / f32::from(s.kind.max_stack.max(1)))
-            .sum();
-        #[allow(clippy::cast_precision_loss, reason = "at most 54 slots")]
-        let level = (fill / size as f32 * 14.0).floor();
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "between 0 and 14"
-        )]
-        let level = level.clamp(0.0, 14.0) as u8;
-        Some(level + 1)
+        let there = self.live.touching.get(&pos)?;
+        let mut on = there.iter().filter(|t| t.reaches(pos, DETECTOR));
+        on.find_map(|t| t.signal)
     }
 
     pub(crate) fn comparator_output(&self, pos: Pos) -> u8 {

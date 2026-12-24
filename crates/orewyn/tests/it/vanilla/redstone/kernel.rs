@@ -26,9 +26,21 @@ fn describe(registry: &BlockRegistry, state: u32) -> String {
     }
 }
 
+/// The stacks of a container as the oracle writes them.
+fn slots(mut items: Vec<(u8, ItemStack)>) -> Value {
+    items.sort_by_key(|i| i.0);
+    items
+        .iter()
+        .map(|(slot, s)| format!("{slot} {} {}", s.kind.name, s.count))
+        .collect::<Vec<_>>()
+        .into()
+}
+
 struct Kernel<'a> {
     vanilla: &'a Vanilla,
     sim: Sim,
+    /// How many carts the case has summoned.
+    summoned: usize,
 }
 
 fn array(at: BlockPos) -> [i32; 3] {
@@ -53,15 +65,7 @@ impl Rig for Kernel<'_> {
                 super::circuits::moving(block, |state| describe(registry, state))
             }
             "output" => self.sim.comparator_output(at).into(),
-            "slots" => {
-                let mut items = self.sim.contents(at).items;
-                items.sort_by_key(|i| i.0);
-                items
-                    .iter()
-                    .map(|(slot, s)| format!("{slot} {} {}", s.kind.name, s.count))
-                    .collect::<Vec<_>>()
-                    .into()
-            }
+            "slots" => slots(self.sim.contents(at).items),
             "signal" => {
                 let live = &self.vanilla.live;
                 live.best_neighbor_signal(&mut self.sim.level(), at).into()
@@ -95,8 +99,18 @@ impl Rig for Kernel<'_> {
 
     fn cart(&mut self, at: BlockPos) {
         let [x, y, z] = array(at).map(f64::from);
-        self.sim
-            .summon_cart([x + 0.5, y + 0.0625, z + 0.5], [0.0; 3]);
+        let at = [x + 0.5, y + 0.0625, z + 0.5];
+        assert!(self.sim.summon_cart("minecraft:minecart", at, [0.0; 3]));
+    }
+
+    fn summon(&mut self, action: &Value) {
+        super::carts::summon(&mut self.sim, self.vanilla, action, self.summoned);
+        self.summoned += 1;
+    }
+
+    fn cart_slots(&mut self, number: usize) -> Value {
+        let data = self.sim.cart_contents(number);
+        data.map_or(Value::Null, |d| slots(d.items))
     }
 
     fn step(&mut self) {
@@ -110,24 +124,24 @@ impl Rig for Kernel<'_> {
     }
 
     fn fill(&mut self, at: BlockPos, items: &Value) {
-        let items = items
-            .as_array()
-            .unwrap()
-            .iter()
+        let data = contents(self.vanilla, items);
+        self.sim.fill(array(at), &data);
+    }
+}
+
+/// The stacks that a case states, each as slot, item and count.
+pub fn contents(vanilla: &Vanilla, items: &Value) -> ContainerData {
+    let items = items.as_array().unwrap().iter();
+    ContainerData {
+        items: items
             .map(|item| {
                 let slot = u8::try_from(item[0].as_u64().unwrap()).unwrap();
                 let count = u8::try_from(item[2].as_u64().unwrap()).unwrap();
-                let kind = self.vanilla.items.get(item[1].as_str().unwrap()).unwrap();
+                let kind = vanilla.items.get(item[1].as_str().unwrap()).unwrap();
                 (slot, ItemStack::new(kind, count).unwrap())
             })
-            .collect();
-        self.sim.fill(
-            array(at),
-            &ContainerData {
-                items,
-                ..ContainerData::default()
-            },
-        );
+            .collect(),
+        ..ContainerData::default()
     }
 }
 
@@ -148,6 +162,7 @@ fn matches_vanilla(root: &Path) {
             let mut rig = Kernel {
                 vanilla: &vanilla,
                 sim: vanilla.sim(&case),
+                summoned: 0,
             };
             // A primed TNT is an entity that does not exist yet.
             let tnt: Vec<&Value> = case["blocks"]
