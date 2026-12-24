@@ -1,0 +1,15 @@
+# The vanilla overworld in online mode, with every key of its world written out.
+motd = "A vanilla overworld on orewyn"
+max-players = 20
+
+[worlds]
+view-distance = 10
+
+[worlds."orewyn:world"]
+generator = "vanilla:overworld"
+storage   = "vanilla:anvil"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+game-mode = "survival"
+path      = "worlds/world"
+# seed = "my seed"   # empty picks a random seed that the world keeps

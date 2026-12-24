@@ -56,7 +56,8 @@ block_events!(
     BlockIgnite => "orewyn:block/ignite",
     /// `orewyn:block/fade`: a block melts, dies or dries, such as ice, coral or farmland.
     BlockFade => "orewyn:block/fade",
-    /// `orewyn:block/form`: lava or concrete powder sets into a solid block.
+    /// `orewyn:block/form`: lava or concrete powder sets into a solid block, water freezes or
+    /// snow settles.
     BlockForm => "orewyn:block/form",
     /// `orewyn:block/decay`: leaves decay away from logs.
     BlockDecay => "orewyn:block/decay",

@@ -27,6 +27,7 @@ import net.minecraft.world.entity.vehicle.minecart.MinecartFurnace;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ChunkPos;
@@ -272,13 +274,18 @@ public final class BehaviourOracle {
         return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(kind));
     }
 
-    /** Puts stacks, each as slot, item and count, into a container. */
+    /** Puts stacks, each as slot, item, count and maybe a potion, into a container. */
     private void fill(Container container, JsonArray items) {
         for (JsonElement i : items) {
             JsonArray item = i.getAsJsonArray();
             ItemStack stack = new ItemStack(
                     BuiltInRegistries.ITEM.getValue(Identifier.parse(item.get(1).getAsString())),
                     item.get(2).getAsInt());
+            if (item.size() > 3) {
+                Identifier id = Identifier.parse(item.get(3).getAsString());
+                var potion = BuiltInRegistries.POTION.get(id).orElseThrow();
+                stack.set(DataComponents.POTION_CONTENTS, new PotionContents(potion));
+            }
             container.setItem(item.get(0).getAsInt(), stack);
         }
         container.setChanged();

@@ -21,6 +21,8 @@ const DROWNS_AT: i32 = -20;
     reason = "independent facts about the surroundings"
 )]
 pub struct Surroundings {
+    /// Rain falls on the body.
+    pub rain: bool,
     /// The body is in lava.
     pub lava: bool,
     /// The damage of the fire that the body is in: 1, or 2 for soul fire.
@@ -147,7 +149,7 @@ impl Exposure {
             self.fire = self.fire.max(LAVA_SECONDS);
             harms.push(("lava", 4.0));
         }
-        if at.water || at.powder_snow {
+        if at.water || at.rain || at.powder_snow {
             self.fire = self.fire.min(0);
         }
         if at.fire.is_none() && !at.lava && self.fire <= 0 {

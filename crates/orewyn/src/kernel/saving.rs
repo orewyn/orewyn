@@ -58,6 +58,7 @@ impl State {
             mode,
             flying: client.abilities.flying,
             items: self.saved_items(entity),
+            health: self.saved_health(entity),
             recipes: self.saved_book(entity),
             experience: self.experience(entity),
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
@@ -116,6 +117,7 @@ impl State {
         self.flush_chunks();
         let mut failed = self.save_clocks();
         failed.extend(self.save_borders());
+        failed.extend(self.save_weather());
         failed.extend(self.save_tickets());
         failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
@@ -178,6 +180,8 @@ impl State {
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
         self.restore_effects(entity, &saved.effects, saved.absorption);
+        // After the effects, which may raise the maximum.
+        self.restore_health(entity, saved.health);
         self.rest
             .restore_point(entity, saved.respawn.as_deref().cloned());
         // A spectator is the mode a client starts in.

@@ -100,6 +100,9 @@ pub struct Config {
     pub regions: crate::config::regions::RegionSettings,
     /// The file that the config was read from; `None` for text or defaults.
     pub source: Option<PathBuf>,
+    /// The version of the older file that was read; `None` for a current one,
+    /// and for text or defaults.
+    pub upgraded_from: Option<u32>,
 }
 
 impl Default for Config {
@@ -207,6 +210,7 @@ impl Config {
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,
+            upgraded_from: None,
         })
     }
 }

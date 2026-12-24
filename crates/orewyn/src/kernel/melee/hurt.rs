@@ -141,6 +141,7 @@ impl State {
             .map(|c| c.mode)
             .unwrap_or_default();
         let equipment = self.equipment_of(blow.target);
+        let raised = self.raised_shield(blow.target);
         let tick = self.tick;
         let world = self.members.get(&blow.target)?.clone();
         let difficulty = self.difficulty_of(&world);
@@ -151,9 +152,7 @@ impl State {
         let stance = Stance {
             position: at.block(),
             head_yaw: at.yaw,
-            raised_shield: fighter
-                .raised
-                .map(|(since, _)| u32::try_from(tick - since).unwrap_or(u32::MAX)),
+            raised_shield: raised.map(|since| u32::try_from(tick - since).unwrap_or(u32::MAX)),
         };
         fighter
             .living

@@ -2,10 +2,15 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+use std::time::{Duration, Instant};
+
+use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, ItemStack};
+
 use crate::common;
 
+use common::building::registry_id;
 use common::dimensions::{chunks, start};
-use common::worlds::join;
+use common::worlds::{entity_kind, join, seen};
 
 #[tokio::test]
 async fn a_client_in_an_end_world_gets_its_dimension_type() {
@@ -69,5 +74,45 @@ async fn a_client_in_a_vanilla_end_sees_the_main_island() {
     // The ten spikes stand 42 blocks from the middle, the first of them due east.
     let obsidian = id("minecraft:obsidian");
     assert!((0..128).any(|y| client.block_at(42, y, 0) == obsidian));
+    instance.shutdown().await;
+}
+
+/// The frame of an end city ship as vanilla 26.4.1 saved it with seed 12345: `block_pos` and
+/// `Facing` 4 (west), with one elytra in it.
+const BLOCK: [f64; 3] = [-1479.0, 141.0, 137.0];
+const WEST: i32 = 4;
+/// The entity data index of the stack of a frame.
+const FRAME_ITEM: u8 = 9;
+
+#[tokio::test]
+async fn an_end_city_ship_holds_the_elytra_where_vanilla_hangs_it() {
+    let [x, y, z] = BLOCK;
+    let worlds = format!(
+        "[worlds.\"orewyn:end\"]\ntype = \"minecraft:the_end\"\n\
+         seed = \"12345\"\ngame-mode = \"creative\"\ngenerator = \"vanilla:end\"\n\
+         spawn = [{x}, {y}, {z}]\n"
+    );
+    let instance = start(&worlds).await.unwrap();
+    // The entities arrive with their chunks, so nothing may wait for the chunks and skip them.
+    let (mut client, _) = join(&instance, "Ann").await;
+    let frame = entity_kind("item_frame");
+    let deadline = Instant::now() + Duration::from_mins(3);
+    let shown = loop {
+        assert!(Instant::now() < deadline, "no item frame at {x} {y} {z}");
+        seen(&mut client, 500).await;
+        if let Some(found) = client.entities().find(|e| e.kind == frame) {
+            break found.clone();
+        }
+    };
+    assert_eq!(shown.position, (x, y, z));
+    assert_eq!(shown.data, WEST);
+    let elytra = registry_id("item", "elytra");
+    let Some(EntityDataValue::ItemStack { value: stack }) = shown.metadata.get(&FRAME_ITEM) else {
+        panic!("an empty frame: {shown:?}");
+    };
+    let ItemStack::Stack { count, item, .. } = stack else {
+        panic!("an empty frame: {shown:?}");
+    };
+    assert_eq!((count.0, item.0), (1, elytra));
     instance.shutdown().await;
 }

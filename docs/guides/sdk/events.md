@@ -212,7 +212,7 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree or all that a piston moves.
 
-Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, and concrete powder that touches water. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
+Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt, coral that dies, farmland, paths, grass and nylium that turn back to their ground. `form` is lava that sets into obsidian, cobblestone or basalt, concrete powder that touches water, and the ice and snow that the weather leaves. For `piston`, `to` is the farthest block along its facing that the move fills or takes a block from: cancel when either `from` or `to` is in what you protect. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 
 ### Portal travel
 
@@ -245,7 +245,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide and thrown tridents. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;

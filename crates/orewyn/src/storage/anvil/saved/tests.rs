@@ -2,7 +2,7 @@ use crate::vanilla::rules::border::Border;
 use crate::vanilla::rules::game_rules::{
     GameRules, KEEP_INVENTORY, MAX_MINECART_SPEED, RANDOM_TICK_SPEED, RuleValue,
 };
-use crate::vanilla::rules::weather::Weather;
+use orewyn_shared::world::weather::Weather;
 
 use super::*;
 use crate::model::tickets::{Ticket, TicketKind};

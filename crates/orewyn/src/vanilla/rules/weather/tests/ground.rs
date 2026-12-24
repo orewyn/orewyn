@@ -53,7 +53,10 @@ fn snow_needs_snowfall_dark_and_a_floor() {
 #[test]
 fn rain_reaches_only_an_open_block_in_a_rainy_biome() {
     let mut weather = Weather::default();
-    weather.set_rain(Some(5), &mut random());
+    weather.set_rain(
+        Some(5),
+        &mut orewyn_shared::world::ticks::TickRandom::new(&[42]),
+    );
     let levels = WeatherLevels::loaded(&weather);
     let pos = BlockPos::new(0, 70, 0);
     let rain = precipitation(true, temperature(0.8), pos, 63);

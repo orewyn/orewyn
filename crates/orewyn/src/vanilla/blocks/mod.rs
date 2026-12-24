@@ -1,12 +1,11 @@
 //! `vanilla:blocks`, the first-party provider of `orewyn:block-behaviour/api`: which state an item
 //! places, how a block reacts to its neighbours, and what it needs to stand on.
-//!
 //! The rules are one module for each family of blocks, chosen by the Java class of a block
-//! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and, where
-//! behaviour is still missing, the milestone that adds it; a test keeps the table complete.
-//! Support rules of plants are the ones of world generation (`crate::vanilla::worldgen`), so there is
-//! one source.
+//! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and any
+//! missing behaviour's milestone; a test keeps it complete. The support rules of plants are world
+//! generation's (`crate::vanilla::worldgen`): one source.
 
+mod biomes;
 mod data;
 mod dispense;
 mod families;
@@ -18,6 +17,7 @@ mod ticking;
 mod transform;
 mod uses;
 mod vanilla;
+mod weather;
 
 use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid,
@@ -28,8 +28,7 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 use crate::vanilla::worldgen::features::flag;
 
 pub use data::{Data, LoadError};
-use families::eyeblossom;
-use families::growth::Dice;
+use families::{eyeblossom, growth::Dice};
 use family::family;
 use ticking::Nowhere;
 pub use vanilla::VanillaBlocks;
@@ -44,10 +43,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn place(&self, view: &dyn BlockView, p: &Placement<'_>) -> Placed {
-        let Some(blocks) = self.data.items.get(p.item) else {
-            return Placed::NotMine;
-        };
-        family::place(self.world(view), blocks, p).map_or(Placed::Refused, Placed::Blocks)
+        self.placed(view, p)
     }
 
     fn update_shape(
@@ -129,6 +125,14 @@ impl BlockBehaviour for VanillaBlocks {
             return eyeblossom::turn_potted(&self.world(view), pos, state, random);
         }
         self.grow_or_age(view, pos, state, random)
+    }
+
+    fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
+        self.world(view).rains_at(pos)
+    }
+
+    fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
+        weather::tick(&self.world(view), top, random)
     }
 
     fn fluid_of(&self, state: u32) -> Option<&'static str> {
@@ -220,8 +224,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn forms(&self, old: u32, new: u32) -> bool {
-        let w = self.world(&Nowhere);
-        self.known(old) && self.known(new) && families::forms(&w, old, new)
+        self.forms_of(old, new)
     }
 
     fn change_effect(&self, old: u32, new: u32) -> Option<Effect> {

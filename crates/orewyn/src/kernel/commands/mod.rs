@@ -33,6 +33,7 @@ mod talk;
 mod transfer;
 mod tree;
 mod waypoint;
+mod weather;
 mod world;
 mod worldborder;
 

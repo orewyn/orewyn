@@ -10,7 +10,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use crate::model::item::ItemStack;
 use crate::model::{AttributeState, CombatCommand, EffectCommand, EquipmentSlot, PlayerCommand};
 
-use crate::kernel::combat::Enchantment;
+use crate::kernel::combat::{self, Enchantment};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -154,7 +154,10 @@ impl State {
             return cost;
         };
         let all = self.enchantments_of(stack).into_iter();
-        let spare: f32 = all.map(|on| data.enchantments.spare_chance(on)).sum();
+        let armor = combat::armor(&stack.kind.name).is_some();
+        let spare: f32 = all
+            .map(|on| data.enchantments.spare_chance(on, armor))
+            .sum();
         let mut random = TickRandom::new(&[self.tick, player.0, u64::from(stack.damage)]);
         let worn = (0..cost).filter(|_| unit(&mut random) >= spare).count();
         u32::try_from(worn).unwrap_or(u32::MAX)

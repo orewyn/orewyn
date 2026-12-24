@@ -5,11 +5,41 @@ use crate::protocol::generated::play::clientbound::InitializeBorder;
 
 use crate::tools::testclient::client::TestClient;
 
+/// The weather as a client was told it.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Sky {
+    /// Whether rain started and has not stopped.
+    pub raining: bool,
+    /// The rain level, 0 to 1.
+    pub rain: f32,
+    /// The thunder level, 0 to 1.
+    pub thunder: f32,
+}
+
+impl Sky {
+    /// Follows one game event.
+    pub(crate) fn hear(&mut self, event: u8, param: f32) {
+        match event {
+            1 => (self.raining, self.rain) = (true, 0.0),
+            2 => (self.raining, self.rain) = (false, 1.0),
+            7 => self.rain = param,
+            8 => self.thunder = param,
+            _ => {}
+        }
+    }
+}
+
 impl TestClient {
     /// The last `(game time, day time)` that the instance sent.
     #[must_use]
     pub const fn time(&self) -> Option<(i64, i64)> {
         self.time
+    }
+
+    /// The weather as the instance last told it.
+    #[must_use]
+    pub const fn sky(&self) -> Sky {
+        self.sky
     }
 
     /// The world border that the instance last sent.
