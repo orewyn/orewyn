@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use orewyn_shared::world::Preset;
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, DimensionType, Formats, Status,
@@ -99,7 +100,7 @@ pub fn write(data: &Path, at: &Path, chunks: u64) -> Result<(), BenchError> {
         .collect();
     storage.save("template", &all).map_err(failed)?;
     storage
-        .world_ready("template", 0, Some((0, GROUND + 1, 0)), &Default::default())
+        .world_ready("template", 0, Some((0, GROUND + 1, 0)), &Preset::default())
         .map_err(failed)?;
     storage.close("template").map_err(failed)
 }

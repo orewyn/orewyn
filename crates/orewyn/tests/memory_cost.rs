@@ -93,7 +93,7 @@ impl World {
                 world: "orewyn:world".to_owned(),
                 seed: 1,
                 structures: true,
-                preset: Default::default(),
+                preset: orewyn_shared::world::Preset::Normal,
             },
         }
     }

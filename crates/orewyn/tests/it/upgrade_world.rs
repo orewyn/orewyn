@@ -81,7 +81,13 @@ fn a_world_older_than_1_18_is_refused_and_nothing_moves() {
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
     orewyn::storage::anvil::WorldFolder::new(&world)
-        .write_level_info("old", 7, (0, 64, 0), 2730, &Default::default())
+        .write_level_info(
+            "old",
+            7,
+            (0, 64, 0),
+            2730,
+            &orewyn_shared::world::Preset::Normal,
+        )
         .unwrap();
     std::fs::create_dir(world.join("region")).unwrap();
     let error = format!(

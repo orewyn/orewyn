@@ -147,7 +147,7 @@ mod tests {
             Preset::LargeBiomes,
             Preset::Amplified,
             Preset::SingleBiome("minecraft:desert".to_owned()),
-            Preset::Flat(Box::new(Flat::default())),
+            Preset::Flat(Box::default()),
             Preset::Flat(Box::new(flat)),
         ] {
             assert_eq!(read(&write(&preset)), Some(preset));

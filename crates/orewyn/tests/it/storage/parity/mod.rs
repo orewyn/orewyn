@@ -144,7 +144,7 @@ impl Case {
         let chunk = self.empty(x, z);
         let world = WorldCtx {
             structures: false,
-            preset: Default::default(),
+            preset: Preset::Normal,
             world: self.name.to_owned(),
             seed,
         };

@@ -126,7 +126,10 @@ mod tests {
             panic!("not flat");
         };
         assert_eq!(found.height(), 4);
-        assert_eq!(found.layers[1].block, "minecraft:sand");
+        assert_eq!(
+            found.layers.get(1).map(|l| &*l.block),
+            Some("minecraft:sand")
+        );
         assert_eq!(found.structure_sets.unwrap().len(), 2);
     }
 

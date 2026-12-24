@@ -25,7 +25,7 @@ fn no_leaf_of_a_served_area_has_lost_its_tree() {
         world: "minecraft:overworld".into(),
         seed: 12345,
         structures: false,
-        preset: Default::default(),
+        preset: orewyn_shared::world::Preset::Normal,
     };
     let mut area = BTreeMap::new();
     for cx in LOW.0..LOW.0 + SIDE {

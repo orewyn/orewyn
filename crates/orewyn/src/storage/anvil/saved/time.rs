@@ -183,7 +183,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let world = WorldFolder::new(dir.path());
         world
-            .write_level_info("w", 1, (0, 64, 0), 5141, &Default::default())
+            .write_level_info(
+                "w",
+                1,
+                (0, 64, 0),
+                5141,
+                &orewyn_shared::world::Preset::Normal,
+            )
             .unwrap();
         let time = WorldTime {
             game: 30,

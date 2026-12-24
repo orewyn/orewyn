@@ -61,7 +61,7 @@ fn the_conversion_of_a_chunk_stays_within_its_allocation_budget() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: false,
-        preset: Default::default(),
+        preset: orewyn_shared::world::Preset::Normal,
     };
     let formats = Formats {
         blocks: Strategy::Blocks {

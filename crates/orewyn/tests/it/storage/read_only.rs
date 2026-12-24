@@ -94,7 +94,12 @@ fn a_read_only_open_lists_and_loads_chunks_and_changes_no_byte() {
     let writer = storage();
     writer.open("t:a", path, &overworld()).unwrap();
     writer
-        .world_ready("t:a", 7, Some((1, 2, 3)), &Default::default())
+        .world_ready(
+            "t:a",
+            7,
+            Some((1, 2, 3)),
+            &orewyn_shared::world::Preset::Normal,
+        )
         .unwrap();
     writer.save("t:a", &[chunk(0, 0), chunk(-1, 40)]).unwrap();
     writer.close("t:a").unwrap();
@@ -112,7 +117,7 @@ fn a_read_only_open_lists_and_loads_chunks_and_changes_no_byte() {
     assert!(reader.save("t:a", &[chunk(0, 0)]).is_err());
     assert!(
         reader
-            .world_ready("t:a", 1, None, &Default::default())
+            .world_ready("t:a", 1, None, &orewyn_shared::world::Preset::Normal)
             .is_err()
     );
     reader.close("t:a").unwrap();
@@ -149,7 +154,7 @@ fn a_whole_world_file_opens_read_only_and_refuses_writes() {
     assert!(reader.save("t:a", &[chunk(1, 1)]).is_err());
     assert!(
         reader
-            .world_ready("t:a", 1, None, &Default::default())
+            .world_ready("t:a", 1, None, &orewyn_shared::world::Preset::Normal)
             .is_err()
     );
     reader.close("t:a").unwrap();

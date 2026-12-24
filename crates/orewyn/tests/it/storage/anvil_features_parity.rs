@@ -82,7 +82,7 @@ fn check(stem: Stem) {
     if std::env::var("OREWYN_PARITY_DIMENSION").is_ok_and(|only| only != case.name) {
         return;
     }
-    compare_case(&dir, case);
+    compare_case(&dir, &case);
 }
 
 fn check_preset(preset: &str) {
@@ -106,10 +106,10 @@ fn check_preset(preset: &str) {
             "the world spawn of seed {seed}"
         );
     }
-    compare_case(&dir, case);
+    compare_case(&dir, &case);
 }
 
-fn compare_case(dir: &Path, case: Case) {
+fn compare_case(dir: &Path, case: &Case) {
     let seeds = case.recorded_seeds();
     if seeds.is_empty() {
         return;
@@ -131,7 +131,7 @@ fn compare_case(dir: &Path, case: Case) {
     let tallies = std::thread::scope(|scope| {
         let threads: Vec<_> = seeds
             .iter()
-            .map(|seed| scope.spawn(|| compare_seed(&case, dir, seed, limit)))
+            .map(|seed| scope.spawn(|| compare_seed(case, dir, seed, limit)))
             .collect();
         threads
             .into_iter()
@@ -141,7 +141,7 @@ fn compare_case(dir: &Path, case: Case) {
     tallies
         .into_iter()
         .fold(Tally::default(), Tally::merge)
-        .finish(&case);
+        .finish(case);
 }
 
 /// Vanilla ticks the fluids of a chunk when it promotes it, and a flow breaks leaf litter that
