@@ -99,7 +99,8 @@ pub(super) async fn listen(
     let limits = settings::limits(config);
     let listener = Listener::bind(config.bind, limits, ConnectionConfig::default())
         .await
-        .with_context(|| format!("binding {}", config.bind))?;
+        .with_context(|| format!("binding {}", config.bind))?
+        .behind(&config.proxy_protocol_trusted);
     let addr = listener.local_addr()?;
     let accept = tokio::spawn(accept::run(listener, edge, shutdown.clone(), tasks.clone()));
     tracing::info!(%addr, "listening");

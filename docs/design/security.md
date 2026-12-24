@@ -8,7 +8,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 
 | Who | What they control | What they must not reach |
 |---|---|---|
-| A network client before login | Any bytes on TCP 25565, from many addresses | Memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
+| A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
 | A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
 | A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
@@ -41,6 +41,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
+- **test** (`crates/orewyn/tests/it/proxy_protocol.rs`, [ADR i0438](../adr/i0438-proxy-protocol-from-trusted-addresses.md)): a client chooses no address. The PROXY protocol header is off by default; when `proxy-protocol-trusted` names balancers, only they may connect, and each connection starts with a header. The header is at most 2 KiB after its fixed part, must arrive within `login-timeout-ms` in the connection's own task, and takes a place of `max-connections` while it does (fuzz target `proxy_protocol`). A refusal is logged at `debug`.
 - **test** (`crates/orewyn/tests/it/watchdog.rs`): a tick that hangs past `max-tick-time-ms` (on by default) or a panic of the kernel thread ends the process, so that it does not hold players in a world that stands still ([ADR i0427](../adr/i0427-end-a-process-that-no-longer-ticks.md)). Work that a peer can make one tick do stays bounded: the watchdog is no limit on it.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
@@ -155,6 +156,7 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 | `allow-transfers` | `false` | A transfer carries no proof of where the client came from |
 | `max-connections`, `max-connections-per-address` | 1024, 8 | Sockets and tasks have a bound |
 | `login-timeout-ms`, `pre-play-timeout-ms`, `keep-alive-timeout-ms` | 30000, 60000, 30000 | No wait without an end |
+| `proxy-protocol-trusted` | empty | No client can name its own address |
 | `max-logins-per-address-per-minute` | 60 | A reconnect loop cannot spend the session service's patience with the instance |
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
