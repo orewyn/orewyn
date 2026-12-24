@@ -19,6 +19,7 @@ mod entities;
 mod flush;
 mod game_master;
 mod held;
+mod loot;
 pub mod neighbors;
 mod place;
 pub(crate) mod react;
@@ -44,6 +45,7 @@ pub(crate) struct Blocks {
     pub(crate) changed: BTreeMap<String, write::Changed>,
     /// Block entities that a plugin set, by world, to send at the end of the tick.
     pub(crate) entities: BTreeMap<String, BTreeSet<Pos>>,
+    pub(crate) stored: BTreeSet<(String, orewyn_shared::world::ChunkPos)>, // For plugin reads.
     /// Changes that plugins decide on in the next tick.
     pub(crate) deferred: Vec<react::Deferred>,
 }

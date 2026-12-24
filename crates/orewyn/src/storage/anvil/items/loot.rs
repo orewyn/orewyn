@@ -5,8 +5,8 @@ use crate::model::item::{ItemStack, ItemTable};
 use crate::protocol::{Encode, Nbt, NbtCompound};
 use serde_json::Value;
 
-use super::{int, read_stack};
-use crate::storage::json::from_json;
+use super::{int, read_stack, write_stack};
+use crate::storage::json::{from_json, to_json};
 
 /// The loot table and seed of a block entity, and the block entity without them.
 pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
@@ -17,6 +17,13 @@ pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
     let mut rest = Vec::new();
     c.encode(&mut rest);
     Some((table, seed, rest))
+}
+
+/// The changed components of a stack, as JSON.
+pub(super) fn components_json(stack: &ItemStack) -> String {
+    let c = write_stack(stack);
+    let components = c.get("components").map(to_json);
+    components.map_or_else(|| "{}".to_owned(), |v| v.to_string())
 }
 
 /// The stack of one result of a loot table.
@@ -50,6 +57,14 @@ mod tests {
         let got = stack(&table, "minecraft:iron_sword", 1, components).unwrap();
         assert_eq!((got.count, got.damage), (1, 7));
         assert!(!got.components.is_empty());
+    }
+
+    #[test]
+    fn a_tool_reads_back_its_enchantments() {
+        let table = ItemTable::new([ItemKind::plain("minecraft:shears", 1, 1)]);
+        let components = r#"{"minecraft:enchantments":{"minecraft:silk_touch":1}}"#;
+        let got = stack(&table, "minecraft:shears", 1, components).unwrap();
+        assert_eq!(components_json(&got), components);
     }
 
     #[test]

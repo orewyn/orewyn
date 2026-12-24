@@ -39,6 +39,7 @@ mod pace;
 mod partition;
 pub mod path;
 mod pipeline;
+mod places;
 mod player_settings;
 mod plugin;
 mod plugin_input;

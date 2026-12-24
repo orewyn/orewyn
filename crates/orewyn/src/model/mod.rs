@@ -68,7 +68,7 @@ pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
-pub use text::{Span, Style, Text};
+pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
 pub use world::{ChunkChange, PlayerCommand, WorldInfo, marked_tick, tick_mark};
 pub use world_set::WorldSet;

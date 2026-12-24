@@ -10,9 +10,10 @@ use crate::protocol::generated::play::clientbound::{
 use crate::protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
 };
-use crate::protocol::{
-    Identifier, Nbt, NbtCompound, Position, PrefixedVec, RestBytes, TextComponent, VarInt, marker,
-};
+use crate::protocol::{Identifier, Position, PrefixedVec, RestBytes, VarInt, marker};
+
+mod text;
+pub(crate) use text::component;
 
 use super::dimension::dimension_type;
 use crate::edge::context::{Auth, EdgeContext};
@@ -166,43 +167,6 @@ pub(crate) async fn respawn(
     position(io, world, teleports).await?;
     default_spawn(io, world).await?;
     load_start(io).await
-}
-
-/// A system message.
-/// A neutral text as a network text component: one span is a compound,
-/// more are the `extra` list of an empty compound.
-pub(crate) fn component(text: &Text) -> Result<TextComponent, EdgeError> {
-    fn span(s: &crate::model::Span) -> Nbt {
-        let mut c = NbtCompound::default().with("text", Nbt::String(s.text.clone()));
-        if let Some(color) = &s.color {
-            c.insert("color", Nbt::String(color.clone()));
-        }
-        for (name, bit) in [
-            ("bold", crate::model::Style::BOLD),
-            ("italic", crate::model::Style::ITALIC),
-            ("underlined", crate::model::Style::UNDERLINED),
-            ("strikethrough", crate::model::Style::STRIKETHROUGH),
-            ("obfuscated", crate::model::Style::OBFUSCATED),
-        ] {
-            if s.style.has(bit) {
-                c.insert(name, Nbt::Byte(1));
-            }
-        }
-        Nbt::Compound(c)
-    }
-    let nbt = match text.spans.as_slice() {
-        [one] => span(one),
-        spans => {
-            let list = crate::protocol::NbtList::new(spans.iter().map(span).collect())
-                .map_err(|e| setup(&e))?;
-            Nbt::Compound(
-                NbtCompound::default()
-                    .with("text", Nbt::String(String::new()))
-                    .with("extra", Nbt::List(list)),
-            )
-        }
-    };
-    TextComponent::from_nbt(nbt).map_err(|e| setup(&e))
 }
 
 /// Sets the tab list header and footer that the join event resolved.
