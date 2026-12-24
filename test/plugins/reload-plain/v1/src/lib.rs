@@ -43,6 +43,7 @@ impl Guest for Plain {
                             text: format!("v1 frame {count}"),
                             color: None,
                             style: 0,
+                            extra: None,
                         }]),
                         ..PingDecision::default()
                     }

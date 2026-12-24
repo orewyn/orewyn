@@ -72,6 +72,7 @@ impl Guest for Counter {
                         text: format!("v1 frame {}", s.count),
                         color: None,
                         style: 0,
+                        extra: None,
                     }]),
                     ..PingDecision::default()
                 }
