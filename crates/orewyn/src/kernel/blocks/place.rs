@@ -77,7 +77,10 @@ impl State {
             pitch,
             sneaking,
         };
-        let states = self.placed_states(player, &placement)?;
+        let mut states = self.placed_states(player, &placement)?;
+        if let Some((_, state)) = states.first_mut() {
+            *state = self.with_kept_state(player, *state, &held);
+        }
         if states.is_empty() {
             return Ok(());
         }
@@ -85,7 +88,9 @@ impl State {
         self.may_use_game_master(player, &placed, None)?;
         self.inside_border(player, states.iter().map(|(p, _)| *p))?;
         self.put(player, &states)?;
-        self.fill_placed(player, &states, &held);
+        if let Some(&(pos, state)) = states.first() {
+            self.fill_placed(player, pos, state, &held);
+        }
         self.swing(player, used.hand);
         if !creative {
             self.inventory(player).use_one(hotbar);

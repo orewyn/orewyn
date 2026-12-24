@@ -39,6 +39,17 @@ pub struct ContainerData {
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
 }
 
+/// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].
+#[derive(Debug, Clone, Copy)]
+pub struct PlacedBlock<'a> {
+    /// Its type, such as `minecraft:chest`.
+    pub block_entity: &'a str,
+    /// How many item slots it has; 0 for none.
+    pub slots: u8,
+    /// Whether the player may apply the item's `block_entity_data` to this type.
+    pub data: bool,
+}
+
 /// Reads and writes the NBT of a container block entity.
 pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// What a block entity holds. An item that the table does not have is left out.
@@ -101,13 +112,15 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     fn enchanted(&self, components: &[u8]) -> bool;
 
     /// The block entity `old` of a block just placed, with what the item's components keep;
-    /// `None` if they keep nothing. Only slots below `size` are filled.
+    /// `None` if they keep nothing.
     fn filled_by_item(
         &self,
         table: &ItemTable,
         old: &[u8],
-        block_entity: &str,
-        size: u8,
+        block: &PlacedBlock<'_>,
         components: &[u8],
     ) -> Option<Vec<u8>>;
+
+    /// The block state properties that an item with these components places.
+    fn kept_state(&self, components: &[u8]) -> Vec<(String, String)>;
 }

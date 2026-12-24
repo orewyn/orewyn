@@ -14,4 +14,4 @@ The pick key asks for the item of a block. Vanilla answers with `getCloneItemSta
 
 ## Consequences
 
-`data/vanilla` needs a new `cargo xtask extract-data`; the instance refuses to start without `picks`. A new block of a later release needs no code. A block entity component that the server does not name, beside those above, travels in `block_entity_data`. Placing an item does not yet apply `block_entity_data`.
+`data/vanilla` needs a new `cargo xtask extract-data`; the instance refuses to start without `picks`. A new block of a later release needs no code. A block entity component that the server does not name, beside those above, travels in `block_entity_data`. Placing an item applies it (ADR i0492).
