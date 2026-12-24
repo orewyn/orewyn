@@ -106,6 +106,20 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
+id = "test:richtext"
+version = "0.0.11"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+[[plugin]]
 id = "test:bossbar"
 version = "0.0.11"
 kind = "extension"

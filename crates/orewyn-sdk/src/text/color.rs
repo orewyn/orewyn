@@ -92,7 +92,12 @@ pub(super) fn color_name(s: &str) -> Option<String> {
 #[must_use]
 pub fn gradient(words: &str, stops: &[Rgb], style: u8) -> Text {
     let chars: Vec<char> = words.chars().collect();
-    let span = |text: String, color: Option<String>| Span { text, color, style };
+    let span = |text: String, color: Option<String>| Span {
+        text,
+        color,
+        style,
+        extra: None,
+    };
     let Some(last) = chars.len().checked_sub(1).filter(|_| stops.len() > 1) else {
         let color = stops.first().map(|c| c.hex());
         return Text(alloc::vec![span(chars.into_iter().collect(), color)]);
