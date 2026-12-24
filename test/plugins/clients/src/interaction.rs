@@ -84,11 +84,7 @@ impl Hands {
 
     // No player makes buttons.
     #[orewyn::on("orewyn:player/container-craft")]
-    fn craft(
-        &mut self,
-        _: &mut Ctx,
-        ev: &PlayerContainerCraft,
-    ) -> Decisions<PlayerContainerCraft> {
+    fn craft(&mut self, _: &mut Ctx, ev: &PlayerContainerCraft) -> Decisions<PlayerContainerCraft> {
         if ev.item.ends_with("_button") {
             Decisions::new().cancel()
         } else {

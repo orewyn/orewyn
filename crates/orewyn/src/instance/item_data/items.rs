@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::model::item::{Equip, ItemKind, ItemTable, Tool, ToolRule};
+use crate::model::item::{Equip, Food, ItemKind, ItemTable, Tool, ToolRule};
 use anyhow::Context as _;
 use serde_json::Value;
 
@@ -120,6 +120,20 @@ fn tool(components: &Value, blocks: &Tags) -> anyhow::Result<Option<Tool>> {
     }))
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "saturation is a small number"
+)]
+fn food(components: &Value) -> Option<Food> {
+    let food = components.get("minecraft:food")?;
+    Some(Food {
+        nutrition: number(food.get("nutrition"))?,
+        saturation: food.get("saturation")?.as_f64()? as f32,
+        // The reports leave out the default.
+        always_eat: food.get("can_always_eat").and_then(Value::as_bool) == Some(true),
+    })
+}
+
 fn fuel(components: &Value) -> u32 {
     let time = components
         .get("minecraft:cooking_fuel")
@@ -152,6 +166,7 @@ pub(super) fn load(
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.fuel = fuel(c);
         item.dye = dye(c);
+        item.food = food(c);
         item.remainder = REMAINDERS
             .iter()
             .find(|r| r.0 == name)

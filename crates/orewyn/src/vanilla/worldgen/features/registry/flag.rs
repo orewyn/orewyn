@@ -30,3 +30,7 @@ pub const AMOUNT_SHIFT: u32 = 18;
 pub const LAVA: u64 = 1 << 22;
 /// First of six bits: the face supports the centre (`SupportType.CENTER`).
 pub const CENTER_SHIFT: u32 = 23;
+/// First of six bits: the face supports the rim (`SupportType.RIGID`).
+pub const RIGID_SHIFT: u32 = 29;
+/// Carries redstone power through itself (`isRedstoneConductor`).
+pub const CONDUCTOR: u64 = 1 << 35;

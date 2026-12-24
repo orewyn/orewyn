@@ -68,6 +68,12 @@ fn an_unknown_scope_is_refused() {
 }
 
 #[test]
+fn cookies_need_the_login_event_and_a_namespace() {
+    assert!(refused("cookies = [\"acme:ticket\"]").contains("orewyn:player/login"));
+    assert!(refused("cookies = [\"ticket\"]").contains("not a `namespace:path`"));
+}
+
+#[test]
 fn sockets_and_unknown_keys_are_refused() {
     assert!(refused("[permissions]\nnetwork = true").contains("no sockets"));
     assert!(refused("surprise = 1").contains("surprise"));

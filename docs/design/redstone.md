@@ -4,8 +4,7 @@
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
-The crate is built; the plugin is not. It needs the block behaviour contract of 0.2.1 and the
-scheduled ticks of 0.2.3 ([ADR 0175](../adr/0175-the-redstone-engine-is-a-crate-on-a-host-trait.md)).
+It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors and gates, comparators read containers and blocks with a signal of their own, and comparator outputs are saved. Not yet in a running world: entities on pressure plates and arrows in buttons, primed TNT (TNT stays), item frames, and a comparator reads only one half of a double chest.
 
 ## Engine and host
 
@@ -36,11 +35,11 @@ engine relies on:
   behaviour: the engine has no update queue of its own.
 - Scheduled ticks run in order of time, priority and scheduling. A second tick for the same
   position and block is ignored. The game time advances before the ticks run.
-- `torch_toggles` and the comparator outputs live in the region, not in the engine
+- `torch_toggles` and the comparator outputs live with the world, not in the engine
   ([ADR 0178](../adr/0178-redstone-state-belongs-to-the-region.md)).
 
-`crates/orewyn/tests/vanilla/redstone/common/` is a complete host in memory and the shortest reference for
-an integration.
+`crates/orewyn/tests/it/vanilla/redstone/common/` is a complete host in memory. The host of a
+running world is `vanilla::redstone::RedstoneLive` over the kernel's `BlockLevel`.
 
 ## Order
 
@@ -58,9 +57,9 @@ droppers and dispensers (0.4.1) use `has_quasi_signal`.
 
 A case in `crates/orewyn/tests/vanilla/redstone/cases` states the blocks, the inputs of each
 tick, what to watch and how many ticks to run. `cargo xtask behaviour-record --accept-eula`
-writes what vanilla showed on each tick to `tests/redstone/recordings`; no expected value is
-written by hand. `cargo test -p orewyn --test redstone` fails at the first tick and
-watch that differ. After a change to a case, record again.
+writes what vanilla showed on each tick to `tests/vanilla/redstone/recordings`; no expected value is
+written by hand. The tests in `tests/it/vanilla/redstone` run each case on an in-memory host and on the kernel's
+block writer, and fail at the first tick and watch that differ. After a change to a case, record again.
 
 ## What is verified
 
@@ -68,7 +67,8 @@ watch that differ. After a change to a case, record again.
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
-gates, TNT, buttons, plates and lost support.
+gates, TNT, buttons, plates and lost support. The kernel run leaves out the plates and the primed
+TNT, which need entities.
 
 Not verified against vanilla:
 
@@ -77,9 +77,9 @@ Not verified against vanilla:
 - Comparators that read item frames; arrows in wooden buttons; weighted plates above three
   entities.
 - The neighbour update limit, which the test host implements and no case reaches.
-- Regions: a run across regions needs the kernel.
+- Regions: the kernel ticks the blocks of a world in one thread, so there is one region.
 
-Not built: tripwire, targets (0.3.1), sculk sensor output (0.3.4), and the sound of water that a
+Not built in the engine: tripwire, targets (0.3.1), sculk sensor output (0.3.4), and the sound of water that a
 waterlogged trapdoor schedules.
 
 ## Performance

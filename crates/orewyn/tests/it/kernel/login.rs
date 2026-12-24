@@ -22,6 +22,7 @@ fn request_for(name: &str, n: u128) -> LoginRequest {
             name: name.to_owned(),
         },
         connection: request().connection,
+        cookies: Vec::new(),
     }
 }
 

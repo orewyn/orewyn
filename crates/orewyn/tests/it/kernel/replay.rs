@@ -57,6 +57,7 @@ fn input(op: &Op) -> Input {
         Op::Login(n) => Input::Login(LoginRequest {
             profile: profile(*n),
             connection: request().connection,
+            cookies: Vec::new(),
         }),
     }
 }

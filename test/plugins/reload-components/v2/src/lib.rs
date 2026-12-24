@@ -10,7 +10,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::migrating_plugin::exports::orewyn::lifecycle::migrate::Guest as MigrateGuest;
-use orewyn_shared::guest::migrating_plugin::exports::orewyn::lifecycle::state::{Entry, Guest as StateGuest};
+use orewyn_shared::guest::migrating_plugin::exports::orewyn::lifecycle::state::{
+    Entry, Guest as StateGuest,
+};
 use orewyn_shared::guest::migrating_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
