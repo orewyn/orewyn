@@ -86,6 +86,15 @@ impl State {
                 speed.unsigned_abs(),
             );
         }
+        let pushes: Vec<_> = self
+            .blocks
+            .changed
+            .iter_mut()
+            .map(|(world, c)| (world.clone(), std::mem::take(&mut c.pushes)))
+            .collect();
+        for (world, pushes) in pushes {
+            self.push_by_pistons(&world, &pushes);
+        }
     }
 }
 
@@ -98,10 +107,14 @@ impl Reactor<'_> {
         random: &BTreeSet<ChunkPos>,
         random_tick_speed: u32,
     ) {
+        self.editor.chunks.live.pistons.in_tick = true;
         self.scheduled(Queue::Blocks, active);
         self.scheduled(Queue::Fluids, active);
         self.random(random, random_tick_speed);
+        self.editor.run_block_events(active);
         self.editor.step_falls(active);
+        self.editor.tick_moving(active);
+        self.editor.chunks.live.pistons.in_tick = false;
     }
 
     fn scheduled(&mut self, queue: Queue, active: &BTreeSet<ChunkPos>) {

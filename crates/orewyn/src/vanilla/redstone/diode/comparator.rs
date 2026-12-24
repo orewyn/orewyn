@@ -86,14 +86,14 @@ impl Redstone {
         let on = self.should_turn_on(h, pos, &i);
         if i.powered != on {
             let new = self.table.with_bool(state, Prop::Powered, on);
-            h.set_state(pos, new, Flags::Shapes);
+            h.set_state(pos, new, Flags::SHAPES);
         }
         Self::update_front(h, pos, &i);
     }
 
     pub(crate) fn toggle_comparator<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) -> bool {
         let new = self.table.toggle_mode(state);
-        h.set_state(pos, new, Flags::Shapes);
+        h.set_state(pos, new, Flags::SHAPES);
         if self.table.info(h.state(pos)).block == self.table.info(new).block {
             self.refresh_comparator(h, pos, new);
         }

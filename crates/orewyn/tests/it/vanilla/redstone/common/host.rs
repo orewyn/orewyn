@@ -4,10 +4,11 @@
 //! the case format and the oracle with the entities of 0.3.0.
 
 use orewyn::vanilla::redstone::{
-    BlockId, Direction, Entities, Flags, Host, Support, TickPriority, TorchToggles,
+    BlockId, Direction, Entities, Flags, Host, Moving, Pushing, Support, TickPriority, TorchToggles,
 };
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
+use std::rc::Rc;
 
 use super::World;
 
@@ -21,7 +22,7 @@ impl Host for World {
     }
 
     fn destroy(&mut self, pos: BlockPos) {
-        self.write(pos, 0, Flags::NeighborsAndShapes);
+        self.write(pos, 0, Flags::ALL);
     }
 
     fn update_neighbors(&mut self, pos: BlockPos, source: BlockId) {
@@ -100,6 +101,61 @@ impl Host for World {
             Entities::All | Entities::Living => self.entities.get(&pos).copied().unwrap_or(0),
         }
     }
+
+    fn pushing(&self, state: u32) -> Pushing {
+        self.fact_of(state).pushing
+    }
+
+    fn within_border(&self, _pos: BlockPos) -> bool {
+        true
+    }
+
+    fn loaded(&self, _pos: BlockPos) -> bool {
+        true
+    }
+
+    fn dried(&self, state: u32) -> u32 {
+        self.registry.dried(state)
+    }
+
+    fn height(&self) -> (i32, i32) {
+        (-64, 319)
+    }
+
+    fn shaped(&mut self, pos: BlockPos, state: u32) -> u32 {
+        let engine = Rc::clone(&self.engine);
+        Direction::SHAPE_ORDER
+            .into_iter()
+            .fold(state, |state, dir| {
+                engine.update_shape(self, pos, state, dir)
+            })
+    }
+
+    fn drop_resources(&mut self, _pos: BlockPos, _state: u32) {}
+
+    fn block_event(&mut self, pos: BlockPos, block: BlockId, id: u8, param: u8) {
+        self.pistons.queue((pos, block, id, param));
+    }
+
+    fn in_tick(&self) -> bool {
+        self.pistons.in_tick
+    }
+
+    fn moving(&self, pos: BlockPos) -> Option<Moving> {
+        self.pistons.get(pos)
+    }
+
+    fn set_moving(&mut self, pos: BlockPos, moving: Moving) {
+        self.pistons.set(pos, moving);
+    }
+
+    fn remove_moving(&mut self, pos: BlockPos) {
+        self.pistons.remove(pos);
+    }
+
+    fn push_entities(&mut self, _pos: BlockPos, _moving: &Moving, _progress: f32) {}
+
+    fn piston_sound(&mut self, _pos: BlockPos, _extends: bool) {}
 
     fn prime_tnt(&mut self, _pos: BlockPos) -> bool {
         true
