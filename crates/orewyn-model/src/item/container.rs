@@ -51,6 +51,20 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The bytes are no NBT compound, or name no type in `id`.
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String>;
 
+    /// The loot that a block entity has still to be filled with: the loot table, the loot
+    /// seed, and the block entity without the two. `None` if it names no table.
+    fn take_loot(&self, nbt: &[u8]) -> Option<(String, i64, Vec<u8>)>;
+
+    /// One stack that a loot table gave; `components` is a JSON object in the form of
+    /// vanilla's codecs. `None` for an item that the table does not have.
+    fn loot_stack(
+        &self,
+        table: &ItemTable,
+        item: &str,
+        count: i32,
+        components: &str,
+    ) -> Option<ItemStack>;
+
     /// The data tag that a command writes, such as `{Lock:"key"}`, in the stored form.
     ///
     /// # Errors
