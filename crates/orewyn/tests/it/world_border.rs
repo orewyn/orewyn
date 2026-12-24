@@ -11,8 +11,9 @@ use common::movement::{setbacks, teleport, walk, walk_until};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind::StartDestroyBlock as Start;
+use orewyn::tools::testclient::{Fought, TestClient};
+use std::time::Duration;
 
 /// Runs a console line, lets the client hear what follows, and says whether it was answered.
 async fn answers(instance: &Instance, client: &mut TestClient, line: &str, answer: &str) -> bool {
@@ -138,4 +139,33 @@ async fn a_world_that_checks_moves_keeps_the_border_too() {
     let got = walk_until(&mut ann, &[[4.5, 63.0, 0.5], [5.5, 63.0, 0.5]], teleport).await;
     assert_eq!(setbacks(&mut ann, &got).await, [(4.5, 63.0, 0.5)]);
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn past_the_safe_zone_the_border_hurts_by_the_distance() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // The border runs from x = 5.5: the player at x = 0.5 is five blocks out, as far as
+    // the safe zone reaches.
+    instance.command("worldborder damage amount 1");
+    instance.command("worldborder center 10 0");
+    instance.command("worldborder set 10");
+    assert_eq!(healths(&mut ann, 1000).await, Vec::<f32>::new());
+    // A safe zone of 2 leaves three blocks, so three damage, and again once the
+    // invulnerability is over.
+    instance.command("worldborder damage buffer 2");
+    let health = healths(&mut ann, 1500).await;
+    assert!(health.starts_with(&[17.0, 14.0]), "{health:?}");
+    instance.shutdown().await;
+}
+
+/// The health that the client is shown in `ms` milliseconds.
+async fn healths(client: &mut TestClient, ms: u64) -> Vec<f32> {
+    let got = client.fought_for(Duration::from_millis(ms)).await.unwrap();
+    got.iter()
+        .filter_map(|f| match f {
+            Fought::Health(h) => Some(*h),
+            _ => None,
+        })
+        .collect()
 }
