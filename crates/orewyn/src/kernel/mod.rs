@@ -96,6 +96,7 @@ mod ticks;
 mod tracking;
 mod traps;
 mod weather;
+mod world_events;
 mod world_plugin;
 mod worlds;
 mod writes;

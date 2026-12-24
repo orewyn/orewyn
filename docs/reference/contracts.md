@@ -393,6 +393,8 @@ Version 0.4.0; implemented by the host.
 - `unload(target: Handle) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, position: String) -> ()`
+- `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `release-chunk(target: Handle, x: i32, z: i32) -> ()`
 
 ## `host:worlds/read`
 

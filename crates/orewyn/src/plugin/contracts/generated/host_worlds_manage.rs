@@ -28,6 +28,8 @@ pub const INFO: ContractInfo = ContractInfo {
         ("unload", true),
         ("move-player", true),
         ("move-player-to", true),
+        ("keep-chunk", true),
+        ("release-chunk", true),
     ],
 };
 
@@ -75,6 +77,18 @@ pub trait WorldsManage: Send + Sync {
         target: Handle,
         position: String,
     ) -> Result<(), ContractError>;
+    /// `keep-chunk`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn keep_chunk(&self, target: Handle, x: i32, z: i32) -> Result<(), ContractError>;
+    /// `release-chunk`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn release_chunk(&self, target: Handle, x: i32, z: i32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -130,6 +144,18 @@ impl WorldsManage for Guard {
         }
         self.inner.move_player_to(player, target, position)
     }
+    fn keep_chunk(&self, target: Handle, x: i32, z: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.keep_chunk(target, x, z)
+    }
+    fn release_chunk(&self, target: Handle, x: i32, z: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.release_chunk(target, x, z)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -178,6 +204,22 @@ impl DynContract for Adapter {
                 self.0
                     .move_player_to(player, target, position)
                     .map(Value::from)
+            }
+            "keep-chunk" => {
+                let mut a = Args::new("keep-chunk", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let z = a.s32()?;
+                a.done()?;
+                self.0.keep_chunk(target, x, z).map(Value::from)
+            }
+            "release-chunk" => {
+                let mut a = Args::new("release-chunk", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let z = a.s32()?;
+                a.done()?;
+                self.0.release_chunk(target, x, z).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -232,6 +274,18 @@ impl WorldsManage for Proxy {
                 Value::from(target),
                 Value::from(position),
             ],
+        )?)
+    }
+    fn keep_chunk(&self, target: Handle, x: i32, z: i32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "keep-chunk",
+            vec![Value::from(target), Value::from(x), Value::from(z)],
+        )?)
+    }
+    fn release_chunk(&self, target: Handle, x: i32, z: i32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "release-chunk",
+            vec![Value::from(target), Value::from(x), Value::from(z)],
         )?)
     }
 }
