@@ -111,6 +111,7 @@ impl Editor<'_> {
             return;
         };
         let at = cart.position;
+        let before = cart.saved_bits();
         cart.tick(self.chunks, physics);
         let mut to = chunk_at(cart.position);
         // ponytail: a cart waits at the edge of what is loaded, where vanilla's goes on
@@ -119,8 +120,11 @@ impl Editor<'_> {
             cart.position = at;
             to = from;
         }
-        self.chunks.touch(from);
-        self.chunks.touch(to);
+        // A cart at rest leaves its chunk as it was saved.
+        if cart.changed || cart.saved_bits() != before {
+            self.chunks.touch(from);
+            self.chunks.touch(to);
+        }
         let below = !self
             .chunks
             .inside_height(block_of(cart.position)[1].saturating_add(64))

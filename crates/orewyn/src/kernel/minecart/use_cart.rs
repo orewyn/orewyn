@@ -39,6 +39,11 @@ impl State {
         true
     }
 
+    /// Whether `target` is a cart of the player's world.
+    pub(crate) fn is_cart(&self, player: EntityId, target: u64) -> bool {
+        self.cart_of(player, target).is_some()
+    }
+
     /// The number of the cart that clients know as `target`, in the player's world.
     fn cart_of(&self, player: EntityId, target: u64) -> Option<(String, u64)> {
         let world = self.members.get(&player)?;
@@ -62,19 +67,19 @@ impl State {
         away <= REACH * REACH
     }
 
-    /// The attack packet on a cart. Returns `false` when `target` is no cart.
-    pub(crate) fn attack_cart(&mut self, player: EntityId, target: u64) -> bool {
+    /// The attack packet on a cart, `since` ticks into the cooldown of the player.
+    pub(crate) fn attack_cart(&mut self, player: EntityId, target: u64, since: Option<u64>) {
         let Some((world, number)) = self.cart_of(player, target) else {
-            return false;
+            return;
         };
         let mode = self.mode_of(player);
-        let strength = self.blow_strength(player);
+        let strength = self.blow_strength(player, since);
         let Some(mut cart) = self
             .chunks
             .get_mut(&world)
             .and_then(|c| c.carts.take(number))
         else {
-            return true;
+            return;
         };
         let mut breaks = false;
         if mode != GameMode::Spectator && self.reaches_cart(player, &cart) {
@@ -86,7 +91,7 @@ impl State {
         }
         let at = block_of(cart.position);
         let Some(chunks) = self.chunks.get_mut(&world) else {
-            return true;
+            return;
         };
         chunks.touch(super::chunk_at(cart.position));
         let drops = breaks && mode != GameMode::Creative && chunks.game_rules().bool(ENTITY_DROPS);
@@ -96,7 +101,6 @@ impl State {
         if drops {
             self.drop_cart(&world, at);
         }
-        true
     }
 
     fn drop_cart(&mut self, world: &str, at: Pos) {

@@ -1,6 +1,6 @@
 //! Carts that are pushed: by other carts and by players (`AbstractMinecart.push`).
 
-use super::{Cart, Carts, HEIGHT, WIDTH};
+use super::{Cart, Carts, HEIGHT, WIDTH, chunk_at};
 use orewyn_shared::world::physics::Aabb;
 
 /// How far around itself a cart looks for what it meets.
@@ -70,12 +70,14 @@ impl Carts {
         };
         let reach = cart.body().expanded([AROUND, 0.0, AROUND]);
         let reach = reach.expanded([-AROUND, 0.0, -AROUND]);
-        let near: Vec<u64> = self
-            .all
-            .iter()
-            .filter(|(o, c)| **o != id && c.body().intersects(&reach))
-            .map(|(&o, _)| o)
+        let mut near: Vec<u64> = self
+            .around(chunk_at(cart.position))
+            .filter(|&o| {
+                let other = self.all.get(&o);
+                o != id && other.is_some_and(|c| c.body().intersects(&reach))
+            })
             .collect();
+        near.sort_unstable();
         for other in near {
             // `other.push(this)`.
             let (Some(mut a), Some(mut b)) = (self.all.remove(&other), self.all.remove(&id)) else {

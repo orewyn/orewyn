@@ -37,6 +37,25 @@ on a comparator while no cart with a container can stand on it
 ([issue 634](https://github.com/orewyn/orewyn/issues/634)). With `vanilla:redstone` off, a rail
 keeps the straight shape of the way the player looked.
 
+## Minecarts
+
+`orewyn::kernel::minecart` runs the plain minecart with vanilla's old minecart physics
+([ADR i0633](../adr/i0633-minecarts.md)). The minecart item puts one on a rail. It rides slopes
+and curves, is sped up and braked by powered rails, shakes on a powered activator rail, presses
+detector rails, and is pushed by players and other carts. Hits break it, and in survival it
+drops its item unless `doEntityDrops` is off. Carts are saved in their chunk, as vanilla saves
+them.
+
+Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
+the circuits. Seven rides match vanilla in position, speed and direction on every tick.
+
+Not built: the other kinds ([issue 634](https://github.com/orewyn/orewyn/issues/634)), riding
+([issue 635](https://github.com/orewyn/orewyn/issues/635)), the push of flowing water, lava,
+cobweb and slime bounce on a cart, and plugin events for carts. A cart waits at the edge of the
+loaded chunks, where vanilla's goes on into a chunk that does not tick. As in vanilla, nothing
+limits how many carts stand in one place. A storage plugin and Polar worlds keep no carts, as they
+keep no falling blocks.
+
 ## Engine and host
 
 The engine holds only tables decoded from the block registry, so every hook takes `&self` and may

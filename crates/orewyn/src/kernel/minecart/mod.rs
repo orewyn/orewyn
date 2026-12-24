@@ -8,6 +8,7 @@
 mod push;
 mod rail;
 mod ride;
+mod saved;
 mod step;
 mod use_cart;
 
@@ -15,11 +16,10 @@ pub(crate) use use_cart::ITEM;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::{Chunk, ChunkPos, SavedCart};
 use uuid::Uuid;
 
-use crate::kernel::chunks::WorldChunks;
 use crate::model::{Metadata, MetadataValue};
 
 /// The width and height of a minecart.
@@ -69,6 +69,14 @@ impl Cart {
             changed: false,
             nbt: Vec::new(),
         }
+    }
+
+    /// What a save keeps of the cart that a tick can change.
+    fn saved_bits(&self) -> ([u64; 6], u32, bool) {
+        let [x, y, z] = self.position;
+        let [vx, vy, vz] = self.velocity;
+        let numbers = [x, y, z, vx, vy, vz].map(f64::to_bits);
+        (numbers, self.yaw.to_bits(), self.flipped)
     }
 
     /// The values of its synchronised data.
@@ -144,75 +152,5 @@ impl Carts {
         bytes[6] = 0x30 | (bytes[6] & 0x0f);
         bytes[8] = 0x80 | (bytes[8] & 0x3f);
         Uuid::from_bytes(bytes)
-    }
-
-    /// Takes up the carts of a chunk that reached `full`. Once a chunk is tracked, the carts
-    /// here are the truth and what its data holds is old.
-    fn open(&mut self, pos: ChunkPos, carts: &[SavedCart]) {
-        if self.tracks(pos) {
-            return;
-        }
-        for saved in carts {
-            let [yaw, pitch] = saved.rotation;
-            self.add(Cart {
-                velocity: saved.motion,
-                yaw,
-                pitch,
-                flipped: saved.flipped,
-                nbt: saved.nbt.clone(),
-                ..Cart::at(saved.position)
-            });
-        }
-    }
-
-    /// Whether a chunk has or had a cart since it loaded.
-    pub(crate) fn tracks(&self, pos: ChunkPos) -> bool {
-        self.chunks.contains_key(&pos)
-    }
-
-    /// Writes the carts of a chunk into the copy that is saved.
-    pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        let Some(ids) = self.chunks.get(&pos) else {
-            return;
-        };
-        let saved = ids.iter().filter_map(|id| self.all.get(id));
-        chunk.minecarts = Some(
-            saved
-                .map(|c| SavedCart {
-                    position: c.position,
-                    motion: c.velocity,
-                    rotation: [c.yaw, c.pitch],
-                    flipped: c.flipped,
-                    nbt: c.nbt.clone(),
-                })
-                .collect(),
-        );
-    }
-
-    /// Drops the carts of a chunk that left memory.
-    pub(crate) fn close(&mut self, pos: ChunkPos) {
-        for id in self.chunks.remove(&pos).unwrap_or_default() {
-            self.all.remove(&id);
-        }
-    }
-}
-
-impl WorldChunks {
-    /// Takes up the minecarts of a chunk that reached `full`.
-    pub(crate) fn open_carts(&mut self, pos: ChunkPos) {
-        if let Some(chunk) = self.full(pos)
-            && let Some(carts) = &chunk.minecarts
-        {
-            self.carts.open(pos, carts);
-        }
-    }
-}
-
-impl WorldChunks {
-    /// Whether the block of the state conducts redstone power, which starts a cart on a
-    /// powered rail.
-    fn conducts(&self, state: u32) -> bool {
-        let live = self.providers.blocks.iter().filter_map(|p| p.live());
-        live.into_iter().any(|l| l.conducts(state))
     }
 }
