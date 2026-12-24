@@ -3,7 +3,7 @@
 //! game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use crate::model::{Abilities, Acted, ClientAction, GameMode, PlayerCommand, WorldInfo};
+use crate::model::{Abilities, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;
 use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::generated::play::clientbound::PlayerPosition;
@@ -17,9 +17,10 @@ use crate::edge::io::Io;
 use crate::edge::states::board::Board;
 use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
+use crate::edge::states::dialog::DialogView;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
-use crate::edge::states::window::{self, Screens};
+use crate::edge::states::window::Screens;
 use crate::edge::states::{block_view, display, effects, particles, sounds, world};
 
 /// The state of the client that commands change.
@@ -41,6 +42,8 @@ pub(crate) struct Control {
     board: Board,
     /// The menu that is open.
     pub menu: MenuView,
+    /// The plugin dialog that awaits an answer.
+    pub dialog: DialogView,
     /// The inventory and the container screen.
     pub screens: Screens,
     /// The other players the client knows.
@@ -50,6 +53,8 @@ pub(crate) struct Control {
     /// The operator level the client was told.
     operator_level: u8,
 }
+
+mod screen;
 
 impl Control {
     /// The control of the player with this entity ID.
@@ -88,6 +93,7 @@ impl Control {
             closed(ctx, player, menu);
         }
         self.screens.forget();
+        self.dialog.forget();
         world::respawn(io, ctx, to, &mut self.teleports).await?;
         self.screens.resend_own(io).await?;
         // The respawn packet makes the client a spectator again.
@@ -180,47 +186,9 @@ impl Control {
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
-        }
-    }
-
-    /// The commands of the inventory screens and menus.
-    async fn screen(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        player: Uuid,
-        command: PlayerCommand,
-    ) -> Result<(), EdgeError> {
-        match command {
-            PlayerCommand::Window(w) => {
-                if w.menu.is_some()
-                    && let Some(menu) = self.menu.forget()
-                {
-                    closed(ctx, player, menu);
-                }
-                self.screens.show(io, &ctx.components, *w).await
-            }
-            PlayerCommand::CloseWindow(id) => self.screens.close(io, id).await,
-            PlayerCommand::HeldSlot(slot) => window::held_slot(io, slot).await,
-            PlayerCommand::Experience(e) => window::experience(io, e).await,
-            PlayerCommand::OpenMenu(menu) => {
-                // The menu takes the place of a container screen.
-                if let Some(id) = self.screens.forget()
-                    && let Some(a) = Acted::new(player, ClientAction::ContainerClosed(id))
-                {
-                    ctx.link.acted(a);
-                }
-                if let Some(old) = self
-                    .menu
-                    .open(io, &ctx.components, *menu, &self.screens.lower)
-                    .await?
-                {
-                    closed(ctx, player, old);
-                }
-                Ok(())
-            }
-            PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
-            _ => Ok(()),
+            c @ (PlayerCommand::ShowDialog(_)
+            | PlayerCommand::ShowRegistryDialog(_)
+            | PlayerCommand::CloseDialog(_)) => self.dialog.run(io, c).await,
         }
     }
 

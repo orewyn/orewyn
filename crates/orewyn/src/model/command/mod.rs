@@ -14,12 +14,13 @@ pub use tree::{Node, NodeKind, Suggestions, suggest, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
-pub const RESERVED: [&str; 32] = [
+pub const RESERVED: [&str; 33] = [
     "ban",
     "ban-ip",
     "banlist",
     "clear",
     "deop",
+    "dialog",
     "fill",
     "gamemode",
     "gamerule",

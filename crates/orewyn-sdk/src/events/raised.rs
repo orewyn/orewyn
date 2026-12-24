@@ -9,6 +9,7 @@ use super::command::PlayerCommand;
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
+use super::dialog::PlayerDialogAnswer;
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -59,6 +60,8 @@ pub enum Raised {
     PlayerMenuClick(PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
     PlayerMenuClosed(PlayerMenuClosed),
+    /// `orewyn:player/dialog-answer`.
+    PlayerDialogAnswer(PlayerDialogAnswer),
     /// A chat message.
     PlayerChat(PlayerChat),
     /// A command.

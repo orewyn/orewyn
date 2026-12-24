@@ -7,6 +7,8 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
+use std::time::{Duration, Instant};
+
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{Dropped, Screen, Seen, Stack, TestClient};
@@ -26,6 +28,8 @@ pub struct Player {
     /// How many of each item or orb the client saw picked up.
     pub collected: Vec<i32>,
     sequence: i32,
+    /// The last use of a block that the instance says it has handled.
+    acked: i32,
 }
 
 fn empty() -> Screen {
@@ -49,6 +53,7 @@ impl Player {
             experience: None,
             collected: Vec::new(),
             sequence: 0,
+            acked: 0,
         }
     }
 
@@ -69,10 +74,21 @@ impl Player {
                 Seen::Experience { level, total, .. } => self.experience = Some((level, total)),
                 Seen::Dropped(Dropped::Taken(_, _, amount)) => self.collected.push(amount),
                 Seen::Message(m) => messages.push(m),
+                Seen::BlockAck(sequence) => self.acked = sequence,
                 _ => {}
             }
         }
         messages
+    }
+
+    /// Takes in what arrives until `done` holds. For what the client is sure to be told: a
+    /// busy machine or the first use of something can take longer than any fixed wait.
+    pub async fn until(&mut self, done: impl Fn(&Self) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !done(self) {
+            assert!(Instant::now() < deadline, "{:#?}", super::logs::lines());
+            self.wait(100).await;
+        }
     }
 
     /// The window of the open container.
@@ -103,6 +119,9 @@ impl Player {
             .use_item_on(at, BlockFace::Up, self.sequence)
             .await
             .unwrap();
+        // The tick that handles the use can take long, as the first fill of a loot chest does.
+        self.until(|p| p.acked >= p.sequence).await;
+        // A screen that plugins decide on opens a tick after the acknowledgement.
         self.wait(300).await;
     }
 
