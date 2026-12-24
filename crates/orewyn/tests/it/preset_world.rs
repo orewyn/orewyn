@@ -24,10 +24,10 @@ fn config(world: &std::path::Path, preset: &str) -> Config {
 }
 
 /// What a client that joins sees in the middle of its chunk: the state of each height.
-async fn column(config: &Config, heights: &[i32]) -> Vec<u32> {
+async fn column(config: &Config, name: &str, heights: &[i32]) -> Vec<u32> {
     let instance = Instance::start(config).await.expect("instance starts");
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    client.login("Steve", |_, _| {}).await.unwrap();
+    client.login(name, |_, _| {}).await.unwrap();
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
     assert!(
@@ -65,9 +65,30 @@ async fn a_flat_world_shows_its_layers_and_stays_flat() {
     let flat = "preset = \"flat\"\n[worlds.\"orewyn:world\".flat]\n\
         layers = [\"minecraft:bedrock\", \"minecraft:sand\", \"minecraft:sandstone\"]\n\
         structure-sets = []\n";
-    assert_eq!(column(&config(&world, flat), &heights).await, want);
+    assert_eq!(column(&config(&world, flat), "Steve", &heights).await, want);
     // The save says that it is flat, so the config need not.
-    assert_eq!(column(&config(&world, ""), &heights).await, want);
+    assert_eq!(column(&config(&world, ""), "Steve", &heights).await, want);
+}
+
+/// orewyn writes `normal` for every new world, so that must not take the config's preset away.
+#[tokio::test]
+async fn a_stored_normal_world_takes_the_preset_of_the_config() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = dir.path().join("world");
+    let air = common::flat::registry()
+        .state_id_or_default("minecraft:air", &[])
+        .unwrap();
+    // The start alone writes the files of a new world, with `normal` as its overworld.
+    let normal = config(&world, "spawn = [0.5, 100.0, 0.5]\n");
+    Instance::start(&normal)
+        .await
+        .expect("instance starts")
+        .shutdown()
+        .await;
+    let void = "preset = \"flat\"\n[worlds.\"orewyn:world\".flat]\nlayers = []\n";
+    // A chunk that the first run cannot have made.
+    let void = format!("spawn = [4000.5, 64.0, 4000.5]\n{void}");
+    assert_eq!(column(&config(&world, &void), "Steve", &[-64]).await, [air]);
 }
 
 #[tokio::test]

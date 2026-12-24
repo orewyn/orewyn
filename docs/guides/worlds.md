@@ -69,11 +69,11 @@ preset    = "single_biome_surface"
 biome     = "minecraft:desert"
 ```
 
-- `flat.layers` go from the bottom of the world up, as `block` or `count*block`, at most 384 blocks together. Without the key the layers are vanilla's: bedrock, two dirt and grass. A block is placed in its default state.
+- `flat.layers` go from the bottom of the world up, as `block` or `count*block`, at most 384 blocks together. Without the key the layers are vanilla's: bedrock, two dirt and grass. `[]` is a void world. A block is placed in its default state.
 - A layer that does not block motion, such as snow, is placed with the other layers. Vanilla places it after the features.
 - A block, biome or structure set that does not exist stops the start.
-- A world that storage holds keeps its own preset, as it keeps its seed: the `preset` key is then ignored, with a warning when they differ. So a superflat, large biomes, amplified or single biome world saved by vanilla goes on generating the same terrain with no `preset`. Anvil and Linear worlds keep the preset in `data/minecraft/world_gen_settings.dat`. Slime and Polar files keep none, so set `preset` for them.
-- A preset that orewyn does not make (debug, or a generator of a data pack) is not read, and the config's preset is used.
+- A world that storage holds with another preset than `normal` keeps it: the `preset` key is then ignored, with a warning when they differ. So a superflat, large biomes, amplified or single biome world saved by vanilla goes on generating the same terrain with no `preset`. Anvil and Linear worlds keep the preset in `data/minecraft/world_gen_settings.dat`. Slime and Polar files keep none, so set `preset` for them.
+- A stored `normal` leaves the config's `preset` to apply, also to the new chunks of an old normal world. So does a preset that orewyn does not make (debug, or a generator of a data pack) or that names a block, biome or structure set that only a data pack has.
 - A copy of a template takes the template's preset.
 
 ## Read-only worlds

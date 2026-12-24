@@ -20,7 +20,8 @@ pub const PRESETS: [&str; 5] = [
 #[serde(deny_unknown_fields, default)]
 pub struct FlatTable {
     /// The layers from the bottom up, each `namespace:block` or `count*namespace:block`.
-    pub layers: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub layers: Option<Vec<String>>,
     /// Whether the features of the biome are placed.
     pub features: bool,
     /// Whether lava lakes are placed.
@@ -73,9 +74,8 @@ pub(crate) fn parse(preset: &str, biome: &str, flat: Option<&FlatTable>) -> Resu
 }
 
 fn apply(settings: &mut Flat, table: &FlatTable) -> Result<(), String> {
-    if !table.layers.is_empty() {
-        settings.layers = table
-            .layers
+    if let Some(layers) = &table.layers {
+        settings.layers = layers
             .iter()
             .map(|text| layer(text))
             .collect::<Result<_, _>>()?;
@@ -114,7 +114,7 @@ mod tests {
 
     fn flat(layers: &[&str]) -> Result<Preset, String> {
         let table = FlatTable {
-            layers: layers.iter().map(|l| (*l).to_owned()).collect(),
+            layers: Some(layers.iter().map(|l| (*l).to_owned()).collect()),
             ..FlatTable::default()
         };
         parse("flat", "", Some(&table))
@@ -131,6 +131,14 @@ mod tests {
             Some("minecraft:sand")
         );
         assert_eq!(found.structure_sets.unwrap().len(), 2);
+    }
+
+    #[test]
+    fn no_layers_are_a_void() {
+        let Ok(Preset::Flat(found)) = flat(&[]) else {
+            panic!("not flat");
+        };
+        assert_eq!(found.height(), 0);
     }
 
     #[test]

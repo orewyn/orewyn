@@ -34,7 +34,7 @@ pub struct WorldTable {
     pub game_mode: String,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
-    /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset that storage holds wins over this key.
+    /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
     pub preset: String,
     /// The biome of the `flat` and `single_biome_surface` presets. Empty: `minecraft:plains`.
     pub biome: String,

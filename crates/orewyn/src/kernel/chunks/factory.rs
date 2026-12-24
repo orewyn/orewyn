@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use orewyn_shared::world::Preset;
 use orewyn_shared::world::behaviour::BlockBehaviour;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{Lighting, WorldCtx, WorldGenerator};
@@ -58,12 +59,16 @@ impl TemplateWorlds {
             .as_ref()
             .and_then(|id| self.generators.get(id));
         let settings = self.settings.clone()?;
-        let ctx = WorldCtx {
+        let mut ctx = WorldCtx {
             world: world.to_owned(),
             seed: req.seed.or_else(|| template?.seed).unwrap_or(0),
             structures: true,
             preset: template.map(|t| t.preset.clone()).unwrap_or_default(),
         };
+        // A template can keep a preset that names what only a data pack has.
+        if generator.is_some_and(|g| g.dimension_types(&ctx).is_err()) {
+            ctx.preset = Preset::Normal;
+        }
         let providers = Providers {
             generator: generator.cloned(),
             storage: None,
