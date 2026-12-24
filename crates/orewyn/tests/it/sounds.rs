@@ -1,4 +1,4 @@
-//! The sounds and block effects of what players do, at vanilla's range (issue 408).
+//! The sounds and block effects of what players do, at vanilla's range (issues 408 and 477).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -7,7 +7,9 @@ use crate::common;
 use common::building::{HOTBAR, dig, joined, place, start, state, state_of, world};
 use common::worlds::seen;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, PlayerActionKind, SoundSource,
+};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 const FLOOR: [i32; 3] = [2, 62, 0];
@@ -16,7 +18,7 @@ const AT: (i32, i32, i32) = (2, 63, 0);
 const MIDDLE: (f64, f64, f64) = (2.5, 63.5, 0.5);
 
 /// The protocol ID of an entry of a registry of the data generator.
-fn id(registry: &str, name: &str) -> i32 {
+pub fn id(registry: &str, name: &str) -> i32 {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../data/vanilla/26.4.1/reports/registries.json"
@@ -27,8 +29,21 @@ fn id(registry: &str, name: &str) -> i32 {
     i32::try_from(id.as_i64().unwrap()).unwrap()
 }
 
-fn sound(name: &str, at: (f64, f64, f64), volume: f32, pitch: f32) -> Seen {
-    Seen::Sound(id("minecraft:sound_event", name), at, volume, pitch)
+pub fn sound(name: &str, at: (f64, f64, f64), volume: f32, pitch: f32) -> Seen {
+    let id = id("minecraft:sound_event", name);
+    Seen::Sound(id, at, volume, pitch, SoundSource::Block)
+}
+
+/// Checks that the pitch of each sound is in vanilla's random range and sets it to the lowest,
+/// so that the rest compares exactly.
+pub fn varied(mut got: Vec<Seen>, low: f32, high: f32) -> Vec<Seen> {
+    for seen in &mut got {
+        if let Seen::Sound(.., pitch, _) = seen {
+            assert!((low..=high).contains(pitch), "pitch {pitch}");
+            *pitch = low;
+        }
+    }
+    got
 }
 
 fn broke(pos: (i32, i32, i32), block: Option<u32>) -> Seen {
@@ -37,7 +52,7 @@ fn broke(pos: (i32, i32, i32), block: Option<u32>) -> Seen {
 }
 
 /// Only the sounds, level events and block events of what a client saw.
-async fn heard(client: &mut TestClient) -> Vec<Seen> {
+pub async fn heard(client: &mut TestClient) -> Vec<Seen> {
     let mut got = seen(client, 500).await;
     got.retain(|s| {
         matches!(
@@ -66,7 +81,7 @@ async fn click(client: &mut TestClient, at: [i32; 3], sequence: i32) {
         .unwrap();
 }
 
-async fn start_three() -> (Instance, [TestClient; 3]) {
+pub async fn start_three() -> (Instance, [TestClient; 3]) {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut players = three(&instance).await;
     for p in &mut players {
@@ -101,15 +116,25 @@ async fn others_hear_a_door_open_close_and_break() {
     let (instance, [mut ann, mut bob, _carl]) = start_three().await;
     place(&mut ann, "oak_door", FLOOR, 1).await;
     let _ = heard(&mut bob).await;
-    let door = |name| sound(name, MIDDLE, 1.0, 0.95);
-    click(&mut ann, PLACED, 2).await;
-    assert_eq!(heard(&mut bob).await, [door("block.wooden_door.open")]);
-    click(&mut ann, PLACED, 3).await;
-    assert_eq!(heard(&mut bob).await, [door("block.wooden_door.close")]);
+    let door = |name: &str| sound(name, MIDDLE, 1.0, 0.9);
+    let mut pitches = Vec::new();
+    let turns = ["open", "close", "open", "close"];
+    for (sequence, turn) in (2..).zip(turns) {
+        click(&mut ann, PLACED, sequence).await;
+        let got = heard(&mut bob).await;
+        pitches.extend(got.iter().filter_map(|s| match s {
+            Seen::Sound(.., pitch, _) => Some(pitch.to_bits()),
+            _ => None,
+        }));
+        let name = format!("block.wooden_door.{turn}");
+        assert_eq!(varied(got, 0.9, 1.0), [door(&name)]);
+    }
+    pitches.dedup();
+    assert!(pitches.len() > 1, "the pitch is random: {pitches:?}");
     assert_eq!(heard(&mut ann).await, []);
 
     ann.set_creative_slot(HOTBAR, -1).await.unwrap();
-    dig(&mut ann, PlayerActionKind::StartDestroyBlock, PLACED, 4).await;
+    dig(&mut ann, PlayerActionKind::StartDestroyBlock, PLACED, 6).await;
     let got = heard(&mut bob).await;
     assert_eq!(got.len(), 2, "both halves: {got:?}");
     assert_eq!(heard(&mut ann).await, []);
@@ -125,14 +150,20 @@ async fn others_see_and_hear_a_chest_lid() {
     let lid = |viewers, name| {
         [
             Seen::BlockEvent(AT, 1, viewers, chest),
-            sound(name, MIDDLE, 0.5, 0.95),
+            sound(name, MIDDLE, 0.5, 0.9),
         ]
     };
     click(&mut ann, PLACED, 2).await;
-    assert_eq!(heard(&mut bob).await, lid(1, "block.chest.open"));
+    assert_eq!(
+        varied(heard(&mut bob).await, 0.9, 1.0),
+        lid(1, "block.chest.open")
+    );
     // Leaving closes the screen.
     drop(ann);
-    assert_eq!(heard(&mut bob).await, lid(0, "block.chest.close"));
+    assert_eq!(
+        varied(heard(&mut bob).await, 0.9, 1.0),
+        lid(0, "block.chest.close")
+    );
     instance.shutdown().await;
 }
 
@@ -141,8 +172,8 @@ async fn fire_lava_and_unsupported_blocks_are_heard() {
     let (instance, [mut ann, mut bob, _carl]) = start_three().await;
     place(&mut ann, "flint_and_steel", FLOOR, 1).await;
     assert_eq!(
-        heard(&mut bob).await,
-        [sound("item.flintandsteel.use", MIDDLE, 1.0, 1.0)]
+        varied(heard(&mut bob).await, 0.8, 1.2),
+        [sound("item.flintandsteel.use", MIDDLE, 1.0, 0.8)]
     );
 
     instance.command("setblock 5 63 3 torch");
@@ -165,10 +196,10 @@ async fn a_large_chest_moves_both_lids_with_one_sound() {
     place(&mut ann, "chest", [3, 62, 0], 2).await;
     let _ = heard(&mut bob).await;
     click(&mut ann, PLACED, 3).await;
-    let got = heard(&mut bob).await;
+    let got = varied(heard(&mut bob).await, 0.9, 1.0);
     let lids = got.iter().filter(|s| matches!(s, Seen::BlockEvent(..)));
     assert_eq!(lids.count(), 2, "{got:?}");
-    let between = sound("block.chest.open", (3.0, 63.5, 0.5), 0.5, 0.95);
+    let between = sound("block.chest.open", (3.0, 63.5, 0.5), 0.5, 0.9);
     assert!(got.contains(&between), "{got:?}");
     assert_eq!(got.len(), 3, "{got:?}");
     instance.shutdown().await;
