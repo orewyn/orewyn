@@ -2,7 +2,7 @@
 
 use super::Kind;
 use super::piece::Piece;
-use crate::vanilla::worldgen::features::ChestCart;
+use crate::vanilla::worldgen::features::StructureEntity;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::random::RandomSource;
 use crate::vanilla::worldgen::structure::coded::{BoxSpec, Brush};
@@ -185,7 +185,7 @@ fn chest_cart(brush: &mut Brush<'_, '_, '_>, at: [i32; 3]) {
     let rail = brush.state("minecraft:rail", &[("shape", shape)]);
     brush.set(rail, at);
     let seed = brush.ctx.random.next_long();
-    brush.ctx.region.add_chest_cart(ChestCart {
+    brush.ctx.region.add_entity(StructureEntity::ChestCart {
         at: frame.world(at),
         loot_table: LOOT,
         seed,

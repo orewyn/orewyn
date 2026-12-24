@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::{Frame, PlacedBody};
+use orewyn_shared::world::{Frame, PlacedBody, hanging_middle};
 
 use super::{Planned, geometry, hanging, taken};
 use crate::kernel::chunks::WorldChunks;
@@ -34,7 +34,7 @@ impl State {
         } else {
             "item_frame"
         };
-        let at = geometry::middle(block, face, [1, 1]);
+        let at = hanging_middle(block, face, [1, 1]);
         Some(hanging(body, vec![block], at, face, name, random))
     }
 }

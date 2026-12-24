@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use orewyn::storage::anvil::Regions;
 use orewyn::storage::anvil::entity::{Entity, EntityChunk};
 use orewyn::vanilla::worldgen::features::FeatureWorld;
+use orewyn::vanilla::worldgen::features::StructureEntity;
 use orewyn::vanilla::worldgen::structure::BBox;
 use orewyn::wire::Nbt;
 
@@ -42,10 +43,16 @@ pub fn compare_carts(
     let inside = |at: [i32; 3]| boxes.iter().any(|b| within(b, at));
     let data = world.region().chunk((x, z)).unwrap();
     let mine: Carts = data
-        .chest_carts()
+        .entities()
         .iter()
-        .filter(|cart| inside(cart.at))
-        .map(|cart| (cart.at, cart.loot_table.to_owned(), cart.seed))
+        .filter_map(|entity| match *entity {
+            StructureEntity::ChestCart {
+                at,
+                loot_table,
+                seed,
+            } if inside(at) => Some((at, loot_table.to_owned(), seed)),
+            _ => None,
+        })
         .collect();
     let theirs: Carts = recorded_carts(recorded, (x, z))
         .into_iter()
