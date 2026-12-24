@@ -227,6 +227,7 @@ mod status;
 mod status_effects;
 mod storage;
 mod storms;
+mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;
