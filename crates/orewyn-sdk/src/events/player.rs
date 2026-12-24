@@ -4,9 +4,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Step, Value};
+use super::{Decisions, Event, Raised, Step};
 use crate::handles::PlayerHandle;
-use crate::text::Text;
 
 /// `orewyn:player/login`: raised after the session check and before login success.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,6 +137,11 @@ pub const LOGIN_FIELDS: &[FieldDef] = &[
         rule: Rule::Value,
         kinds: &[Kind::Override, Kind::Set],
     },
+    FieldDef {
+        field: "instance",
+        rule: Rule::Value,
+        kinds: &[Kind::Override, Kind::Set],
+    },
 ];
 
 /// The fields of `orewyn:player/join`.
@@ -226,15 +230,6 @@ impl Cancellable for PlayerMove {
 
 impl Cancellable for PlayerLogin {
     const FIELDS: &'static [FieldDef] = LOGIN_FIELDS;
-}
-
-impl Decisions<PlayerLogin> {
-    decide_fn!(
-        /// Sets the text that a refused player reads.
-        set_reason, LOGIN_FIELDS, "reason", into Set(impl Into<Text>) => Value::Text);
-    decide_fn!(
-        /// Sets the refusal text at override rank.
-        override_reason, LOGIN_FIELDS, "reason", into Override(impl Into<Text>) => Value::Text);
 }
 
 impl Decisions<PlayerJoin> {

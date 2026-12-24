@@ -23,7 +23,7 @@ const THROW_SPEED: f64 = 1.5;
 const SCATTER: f64 = 0.017_227_5;
 /// How far below the eyes a throw starts.
 const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
-const RADIANS: f32 = 0.017_453_292;
+pub(super) const RADIANS: f32 = 0.017_453_292;
 /// Keeps the random source of throws apart from those of the ticks.
 const SALT: u64 = 0x7480;
 /// How far a sound of volume 1 or less carries.
@@ -52,6 +52,8 @@ pub(super) struct Launch {
     pub kind: Thrown,
     /// `[yaw, pitch]`.
     pub look: [f32; 2],
+    /// Degrees to turn the way aside, as for the outer arrows of Multishot.
+    pub turn: f32,
     pub speed: f64,
     /// The movement of the player adds to the velocity.
     pub inherits: bool,
@@ -106,6 +108,7 @@ impl State {
         let launch = Launch {
             kind,
             look,
+            turn: 0.0,
             inherits: true,
             speed: THROW_SPEED,
             metadata: vec![(ITEM, MetadataValue::Item(shown))],
@@ -140,6 +143,7 @@ impl State {
         let mut random = TickRandom::new(&[self.tick, SALT, made]);
         let [yaw, pitch] = launch.look;
         let aim = aim(yaw, pitch, launch.speed, &mut random);
+        let aim = super::enchanted::turned(aim, [yaw, pitch], launch.turn);
         let taken = if launch.inherits {
             self.projectiles.inherited(player, self.tick)
         } else {

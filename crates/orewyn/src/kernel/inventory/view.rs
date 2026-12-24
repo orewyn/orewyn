@@ -191,6 +191,10 @@ impl State {
                 recipes: std::sync::Arc::clone(&data.recipes.cutting),
                 selected: o.choice,
             });
+        let smithing = open
+            .as_ref()
+            .filter(|o| o.kind == Kind::Smithing)
+            .map(|_| data.recipes.smithing_sets());
         let crafter = open.as_ref().and_then(|o| self.crafter_screen(o));
         let slots = board.slots.into_iter().take(layout.visible);
         let window = Window {
@@ -203,6 +207,7 @@ impl State {
             stonecutter,
             crafter,
             enchanting,
+            smithing,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
         self.publish_inventory(player);

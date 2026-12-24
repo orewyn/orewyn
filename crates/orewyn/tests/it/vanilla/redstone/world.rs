@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use orewyn::kernel::sim::Sim;
 use orewyn::kernel::{Providers, Settings};
-use orewyn::model::item::{ItemData, ItemKind, ItemTable, Recipes, Shaped, Shapeless};
+use orewyn::model::item::{ItemData, ItemKind, ItemStack, ItemTable, Recipes, Shaped, Shapeless};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
 use orewyn::vanilla::physics::VanillaPhysics;
@@ -65,10 +65,14 @@ fn items() -> ItemTable {
 fn recipes(items: &ItemTable) -> Recipes {
     let id = |name: &str| items.get(&format!("minecraft:{name}")).unwrap().id;
     let one = |name: &str| Some([id(name)].into());
+    let made = |name: &str, count| {
+        let kind = items.get(&format!("minecraft:{name}")).unwrap();
+        ItemStack::new(kind, count).unwrap()
+    };
     let shaped = |width, pattern: Vec<_>, result: &str, count| Shaped {
         width,
         pattern,
-        result: (id(result), count),
+        result: made(result, count),
     };
     let cake = [
         "milk_bucket",
@@ -86,7 +90,7 @@ fn recipes(items: &ItemTable) -> Recipes {
         ],
         shapeless: vec![Shapeless {
             ingredients: vec![[id("oak_log")].into()],
-            result: (id("oak_planks"), 4),
+            result: made("oak_planks", 4),
         }],
         ..Recipes::default()
     }

@@ -25,6 +25,14 @@ impl ContractCatalog for Catalog {
     }
 }
 
+/// Why a plugin does not load on an instance of `role`.
+const fn wrong_role(role: Role) -> &'static str {
+    match role {
+        Role::Game => "it runs only in proxy instances",
+        Role::Proxy => "it runs only in game instances",
+    }
+}
+
 /// The plugins that are off before the graph is resolved, with the reason.
 ///
 /// # Errors
@@ -49,12 +57,17 @@ pub fn initial_off(
              set it to false in the config to approve them one by one"
         );
     }
+    let role = if settings.proxy {
+        Role::Proxy
+    } else {
+        Role::Game
+    };
     let mut off = BTreeMap::new();
     for m in manifests {
         if !toggles.enabled(&m.id) {
             off.insert(m.id.clone(), "turned off in the config".to_owned());
-        } else if !m.roles.contains(&Role::Game) {
-            off.insert(m.id.clone(), "it runs only in proxy instances".to_owned());
+        } else if !m.roles.contains(&role) {
+            off.insert(m.id.clone(), wrong_role(role).to_owned());
         } else if !settings.approve_all {
             let missing = missing_approvals(m, &approvals);
             if !missing.is_empty() {

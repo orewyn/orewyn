@@ -52,6 +52,8 @@ pub struct BlockUse<'a> {
     pub pitch: f32,
     /// What the components of the held item say.
     pub facts: ItemFacts,
+    /// Whether the player can eat now: it is hungry, or in creative mode.
+    pub hungry: bool,
 }
 
 /// The components of an item that a block cares about. A provider does not read item data.
@@ -63,6 +65,8 @@ pub struct ItemFacts {
     pub dyed: bool,
     /// It has a banner pattern, `minecraft:banner_patterns`.
     pub patterned: bool,
+    /// The chance in percent that a composter gains a layer from it; 0 for none.
+    pub compost: u8,
 }
 
 /// A change of the components of one held item, which keeps the rest of them.
@@ -80,6 +84,10 @@ pub enum ItemEdit {
 
 /// What a use of an item, or a click on a block, does.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(
+    clippy::large_enum_variant,
+    reason = "made once for a click and matched at once; a box would cost an allocation"
+)]
 pub enum Used {
     /// The provider does nothing with this use; the next one is asked.
     NotMine,

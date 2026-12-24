@@ -1,7 +1,10 @@
 //! Which slots each screen shows, in the order that the client numbers them, and where a shift
 //! click moves a stack.
 
-use crate::model::Text;
+mod menu;
+
+pub(crate) use menu::menu;
+
 use crate::model::item::{Equip, ItemStack, Recipes};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -94,6 +97,12 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(ITEM), Rule::Single),
             (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
+        Kind::Smithing => [1, 2, 3, 0]
+            .map(|i| {
+                let rule = if i == 0 { Rule::Result } else { Rule::Any };
+                (SlotRef::Table(i), rule)
+            })
+            .into(),
         Kind::Crafting => (0..10)
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
@@ -121,6 +130,7 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Crafting => (0, 1, Make::Craft(3)),
         Kind::Stonecutter => (1, 0, Make::Cut(open.choice)),
         Kind::Cartography => (2, 0, Make::Chart),
+        Kind::Smithing => (3, 0, Make::Smith),
         _ => return None,
     };
     Some(Grid {
@@ -165,7 +175,7 @@ pub(crate) fn targets(
         // What a station takes goes back as the crafting grid does.
         let input = match open.kind {
             Kind::Crafting => from > 0,
-            Kind::Stonecutter | Kind::Cartography => from + 1 < upper,
+            Kind::Stonecutter | Kind::Cartography | Kind::Smithing => from + 1 < upper,
             _ => false,
         };
         return if input {
@@ -189,6 +199,10 @@ pub(crate) fn targets(
         // Anything else goes to the item slot, one of it.
         Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],
         Kind::Enchanting => vec![0],
+        Kind::Smithing => {
+            let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
+            place.map_or(other, |at| vec![at])
+        }
         Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }
@@ -212,33 +226,4 @@ fn own_targets(from: usize, stack: &ItemStack) -> Vec<usize> {
     };
     let worn = worn.filter(|_| (9..45).contains(&from));
     worn.into_iter().chain(rest).collect()
-}
-
-/// The screen's ID in the menu registry and its title.
-///
-/// `ponytail:` the titles are English text and not the client's translation. Upgrade path: a
-/// translated text in the model.
-pub(crate) fn menu(open: &Open) -> (i32, Text) {
-    use crate::model::item::CookingKind;
-    let (id, title) = match open.kind {
-        Kind::Rows(_) if open.at.len() == 2 => (5, "Large Chest"),
-        Kind::Rows("minecraft:barrel") => (2, "Barrel"),
-        Kind::Rows(_) => (2, "Chest"),
-        Kind::Ender => (2, "Ender Chest"),
-        Kind::Shulker => (21, "Shulker Box"),
-        Kind::Hopper => (17, "Item Hopper"),
-        Kind::Grid("minecraft:dropper") => (6, "Dropper"),
-        Kind::Grid(_) => (6, "Dispenser"),
-        Kind::Crafter => (7, "Crafter"),
-        Kind::Furnace(CookingKind::Smelting) => (15, "Furnace"),
-        Kind::Furnace(CookingKind::Blasting) => (11, "Blast Furnace"),
-        Kind::Furnace(CookingKind::Smoking) => (23, "Smoker"),
-        Kind::Crafting => (13, "Crafting"),
-        Kind::Stonecutter => (25, "Stonecutter"),
-        Kind::Cartography => (24, "Cartography Table"),
-        Kind::Enchanting => (14, "Enchant"),
-        // No screen opens for a campfire.
-        Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
-    };
-    (id, Text::plain(title))
 }

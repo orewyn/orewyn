@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{Dispensed, Flags, Held, Pos};
+use orewyn_shared::world::ticks::Reaction;
 
 use super::{Store, ask, craft, dispense, hopper};
 use crate::kernel::blocks::react::{Reactor, Watched};
@@ -39,6 +40,11 @@ impl Store for Simulated<'_> {
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
         let (reaction, held) = ask(self.chunks, used)?;
+        self.react(reaction);
+        Some(held)
+    }
+
+    fn react(&mut self, reaction: Reaction) {
         let mut deferred = Vec::new();
         Reactor {
             editor: Editor::new(self.chunks, self.changed),
@@ -48,7 +54,6 @@ impl Store for Simulated<'_> {
             deferred: &mut deferred,
         }
         .react(reaction);
-        Some(held)
     }
 
     fn write(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {

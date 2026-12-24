@@ -1,0 +1,6 @@
+# The recipes of the instance are ready for edits. Raised in the first tick and after each
+# reload. It has no field: plugins react and change recipes with `host:recipes/edit`
+# (docs/adr/i0445-plugins-edit-recipes.md). It has no world, so instance-scope copies get it.
+
+[event."orewyn:recipe/load"]
+world = false

@@ -8,8 +8,8 @@ use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
-use super::Store;
 use super::holder::Holder;
+use super::{Store, composter};
 use crate::kernel::inventory::container::Kind;
 
 /// Ticks between two moves of a hopper.
@@ -124,6 +124,10 @@ fn eject<S: Store>(store: &mut S, pos: Pos, facing: Side) -> bool {
     };
     let to = facing.from(pos);
     let face = facing.opposite();
+    if (0..own.slots.len()).any(|slot| composter::feed(store, &mut own, slot, to) == Some(true)) {
+        own.save(store);
+        return true;
+    }
     let Some(mut into) = Holder::at(store, to).filter(|h| !h.is_full(face)) else {
         return false;
     };
@@ -154,6 +158,12 @@ fn suck<S: Store>(store: &mut S, pos: Pos) -> bool {
     };
     let above = Side::Up.from(pos);
     let was_empty = own.is_empty();
+    if let Some(taken) = composter::extract(store, &mut own, above) {
+        if taken {
+            own.save(store);
+        }
+        return taken;
+    }
     let Some(mut from) = Holder::at(store, above) else {
         return store.pick_up(pos, &mut |store, stack| {
             let count = stack.count;

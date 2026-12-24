@@ -1,5 +1,5 @@
 //! What players and entities do to a block: before a player breaks it (`playerWillDestroy`),
-//! and when an entity reaches into it (`entityInside`).
+//! when an entity reaches into it (`entityInside`) or walks on it (`stepOn`).
 
 use orewyn_shared::world::BlockPos;
 
@@ -18,6 +18,22 @@ impl Redstone {
                 | Kind::Tripwire
                 | Kind::DetectorRail
         )
+    }
+
+    /// `stepOn`: an entity that does not sneak is on the block at `pos`.
+    pub fn step_on<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        if self.table.info(h.state(pos)).kind == Kind::RedstoneOre {
+            self.light_ore(h, pos);
+        }
+    }
+
+    /// Redstone ore glows once something touches it; a random tick puts it out.
+    pub(crate) fn light_ore<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        if !self.table.info(state).lit {
+            let lit = self.table.with_bool(state, Prop::Lit, true);
+            h.set_state(pos, lit, Flags::ALL);
+        }
     }
 
     /// A player is about to break the block at `pos` (`playerWillDestroy`). Shears disarm a
