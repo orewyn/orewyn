@@ -11,7 +11,7 @@ pub(in crate::kernel::inventory) use targets::worn_slot;
 use crate::model::item::Equip;
 use orewyn_shared::world::behaviour::Pos;
 
-use super::click::{CHART_MAPS, Grid, Make, Rule};
+use super::click::{Grid, Make, Rule};
 use super::container::Kind;
 use super::enchanting::{ITEM, LAPIS};
 use super::payment::PAYMENT;
@@ -97,7 +97,7 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(0), Rule::Result),
         ],
         Kind::Cartography => vec![
-            (SlotRef::Table(1), Rule::Only(&CHART_MAPS)),
+            (SlotRef::Table(1), Rule::Mapped),
             (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
             (SlotRef::Table(0), Rule::Result),
         ],

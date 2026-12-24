@@ -20,6 +20,9 @@ pub struct ItemUse<'a> {
     pub pitch: f32,
     /// How far the player reaches a block, in blocks.
     pub reach: f64,
+    /// Whether a shield in the other hand waits for this use, so that a tool leaves the
+    /// block as it is: the player holds one and does not sneak.
+    pub shielded: bool,
 }
 
 /// An item that a dispenser gives out.

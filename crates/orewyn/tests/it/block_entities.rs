@@ -5,8 +5,6 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::protocol::Nbt;
@@ -53,14 +51,7 @@ async fn a_client_receives_the_spawner_of_a_generated_dungeon() {
     ));
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    assert!(
-        client
-            .wait_for_chunks(25, Duration::from_mins(2))
-            .await
-            .unwrap(),
-        "{:#?}",
-        common::logs::lines()
-    );
+    common::worlds::generated_chunks(&mut client).await;
     let (x, y, z) = SPAWNER;
     let (kind, data) = client.block_entity_at(x, y, z).expect("the spawner");
     assert_eq!(kind, type_id("minecraft:mob_spawner"));

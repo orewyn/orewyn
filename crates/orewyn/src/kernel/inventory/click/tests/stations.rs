@@ -97,6 +97,7 @@ proptest! {
     fn a_cartography_table_never_makes_or_loses_items(clicks in clicks()) {
         // Copying turns a map and an empty map into two maps.
         let mut screen = station(Make::Chart, &[(0, 1, 20), (1, 2, 30), (8, 2, 7)]);
+        screen.board.maps = Some(&FakeMaps);
         let before = owned(&screen);
         for (mode, slot, button) in clicks {
             screen.click(mode, slot, button);
@@ -112,6 +113,10 @@ struct FakeMaps;
 const MARKED: u32 = u32::MAX;
 
 impl Maps for FakeMaps {
+    fn saved(&self, _: &ItemStack) -> bool {
+        true
+    }
+
     fn offer(&self, map: &ItemStack, _: MapChange) -> Option<ItemStack> {
         let mut out = map.with_count(1)?;
         out.damage = MARKED;

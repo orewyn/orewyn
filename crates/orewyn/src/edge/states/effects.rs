@@ -42,6 +42,15 @@ pub(crate) async fn effect(io: &mut Io<marker::Play>, heard: WorldEffect) -> Res
             })
             .await
         }
+        Effect::Particles { event } => {
+            io.send(&LevelEvent {
+                event_type: event,
+                pos,
+                data: 0,
+                global,
+            })
+            .await
+        }
         Effect::Sound(s) | Effect::Record(s) | Effect::PlayerSound(s) => {
             let source = match effect {
                 Effect::PlayerSound(_) => SoundSource::Player,

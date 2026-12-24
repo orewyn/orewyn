@@ -181,6 +181,10 @@ impl Control {
             PlayerCommand::Others(changes) => {
                 self.others.apply(io, ctx, changes, self.entity_id).await
             }
+            PlayerCommand::Vanished(vanished) => {
+                ctx.roster.set_vanished(player, vanished);
+                Ok(())
+            }
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }

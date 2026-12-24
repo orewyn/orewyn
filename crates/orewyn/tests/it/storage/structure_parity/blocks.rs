@@ -51,6 +51,8 @@ pub struct Tally {
     pub unsupported_plants: usize,
     pub entities: usize,
     pub wrong_entities: Vec<String>,
+    /// The recorded chest minecarts compared; also counted in `entities`.
+    pub carts: usize,
     /// How often each pair of (generated, recorded) block names differs.
     pub kinds: BTreeMap<(String, String), usize>,
     pub saved: usize,
@@ -68,6 +70,8 @@ pub struct Group {
     /// The blocks that the structures grow outside their boxes. When there are any, only they
     /// are compared there, so that the features around a structure do not count against it.
     pub grows: &'static [&'static str],
+    /// Whether only chunks where vanilla spawned a chest minecart are compared.
+    pub carts: bool,
 }
 
 impl Group {
@@ -78,6 +82,7 @@ impl Group {
             below: 0,
             beside: 0,
             grows: &[],
+            carts: false,
         }
     }
 }
@@ -130,7 +135,7 @@ pub fn compare(
     }
 }
 
-fn within(b: &BBox, [x, y, z]: [i32; 3]) -> bool {
+pub fn within(b: &BBox, [x, y, z]: [i32; 3]) -> bool {
     (b.min[0]..=b.max[0]).contains(&x)
         && (b.min[1]..=b.max[1]).contains(&y)
         && (b.min[2]..=b.max[2]).contains(&z)

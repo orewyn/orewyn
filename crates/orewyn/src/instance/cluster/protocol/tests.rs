@@ -30,6 +30,7 @@ fn a_command_comes_back_as_it_left() {
         PlayerCommand::Chunks(vec![chunk(1), chunk(2)]),
         PlayerCommand::Forget(vec![(1, -1)]),
         PlayerCommand::ClearTitle,
+        PlayerCommand::Vanished(true),
     ] {
         let sent = ToProxy::Command {
             session: 7,

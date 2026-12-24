@@ -17,6 +17,11 @@ pub(super) fn encoded(c: &NbtCompound) -> Vec<u8> {
     out
 }
 
+/// Whether these components name a map, which is all that a cartography table asks.
+pub(super) fn mapped(components: &[u8]) -> bool {
+    decode(components).get("minecraft:map_id").is_some()
+}
+
 pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
     let entity = decode(nbt);
     let mut components = NbtCompound::new();

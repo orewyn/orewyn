@@ -3,11 +3,10 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Area, Store, ask, craft, dispense, hopper};
+use super::{Area, Store, ask, craft, dispense, jukebox};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
@@ -22,6 +21,7 @@ use crate::model::item::{ContainerData, ItemData, ItemStack};
 const ITEM: f64 = 0.125;
 
 mod carts;
+mod ticks;
 
 struct Running<'a> {
     state: &'a mut State,
@@ -56,6 +56,9 @@ impl Store for Running<'_> {
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
         self.state.put_contents(self.world, pos, kind, data);
         self.state.show_viewers(self.world, pos, None);
+        if kind == Kind::Jukebox {
+            jukebox::written(self, pos, data);
+        }
     }
 
     fn throw(&mut self, pos: Pos, facing: Side, stack: ItemStack) {
@@ -86,6 +89,17 @@ impl Store for Running<'_> {
 
     fn block_entity_written(&mut self, pos: Pos) {
         self.state.block_entity_written(self.world, pos);
+    }
+
+    fn set_record(&mut self, pos: Pos, state: u32) {
+        self.state.write_blocks(self.world, &[(pos, state)], true);
+    }
+
+    fn signal_changed(&mut self, pos: Pos) {
+        let changed = self.state.blocks.changed.entry(self.world.to_owned());
+        if let Some(chunks) = self.state.chunks.get_mut(self.world) {
+            Editor::new(chunks, changed.or_default()).notify(pos);
+        }
     }
 
     fn set_state(&mut self, pos: Pos, state: u32) {
@@ -171,6 +185,7 @@ impl State {
             Some(Kind::Crafter) if craft::crafting(chunks, pos) => {
                 chunks.live.crafting.insert(pos, 1);
             }
+            Some(Kind::Jukebox) => self.wake_jukebox(world, pos),
             _ => {}
         }
     }
@@ -207,37 +222,6 @@ impl State {
                 world: &world,
                 items,
             });
-        }
-    }
-
-    /// Ticks the hopper carts and hoppers that a player keeps active.
-    pub(crate) fn tick_hoppers(&mut self) {
-        // Entities tick before block entities.
-        self.tick_hopper_carts();
-        let worlds: Vec<(String, Vec<Pos>)> = self
-            .chunks
-            .iter()
-            .map(|(name, c)| (name.clone(), c.live.hoppers.in_order()))
-            .filter(|(_, hoppers)| !hoppers.is_empty())
-            .collect();
-        for (world, hoppers) in worlds {
-            for pos in hoppers {
-                let [x, _, z] = pos;
-                let loaded = self
-                    .chunks
-                    .get(&world)
-                    .is_some_and(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-                if !loaded || !self.parts.in_footprint(&world, x, z) {
-                    continue;
-                }
-                let items = Arc::clone(&self.inventories.data);
-                let mut store = Running {
-                    state: self,
-                    world: &world,
-                    items,
-                };
-                hopper::tick(&mut store, pos);
-            }
         }
     }
 }

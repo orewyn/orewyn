@@ -64,6 +64,11 @@ pub enum Effect {
         /// What the event takes, such as the state of the broken block.
         data: i32,
     },
+    /// A level event that the client of the player who acts has shown itself already.
+    Particles {
+        /// The level event.
+        event: i32,
+    },
     /// A sound of a block, in the `blocks` category.
     Sound(Sound),
     /// A sound of a block in the `records` category, as a note block's.

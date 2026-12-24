@@ -12,7 +12,8 @@ A cartography table scales a map with paper and locks it with a glass pane. Both
 - As in vanilla, the output carries `map_post_processing`, which clients are sent and which is never saved. The new ID is chosen when a player takes it, and the files are written once the click counts, so a click that a plugin cancels uses no ID.
 - A scaled map is empty, one step further out on the grid of its scale. A locked map keeps its drawing and banner markers. Explorer maps lock but do not scale.
 - A read-only default world, or one that no folder keeps, offers neither: the new map could not be saved.
+- As in vanilla, the first slot takes any item with a `map_id` component and nothing else, and no copy is offered for a map without saved data. A copy writes nothing, so a read-only world offers it.
 
 ## Consequences
 
-The maps open in vanilla. Nothing draws maps yet, and a map is read from disk on the tick thread at each click on the table; the maps milestone keeps loaded maps in memory. Where vanilla differs: a map item without saved data is still copied, and the first slot takes map items by name, not by their `map_id` component. Each scale or lock costs one item and writes one small file, as in vanilla; a `map_id` from a creative client is only a number in a file name.
+The maps open in vanilla. Nothing draws maps yet, and a map is read from disk on the tick thread at each click on the table; the maps milestone keeps loaded maps in memory. Each scale or lock costs one item and writes one small file, as in vanilla; a `map_id` from a creative client is only a number in a file name.

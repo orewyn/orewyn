@@ -8,7 +8,10 @@ use std::sync::Arc;
 
 use orewyn::kernel::sim::Sim;
 use orewyn::kernel::{Providers, Settings};
-use orewyn::model::item::{ItemData, ItemKind, ItemStack, ItemTable, Recipes, Shaped, Shapeless};
+use orewyn::model::item::{
+    Brewing, BrewingRecipe, ItemData, ItemKind, ItemStack, ItemTable, PotionIngredient, Recipes,
+    Shaped, Shapeless, Song,
+};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
 use orewyn::vanilla::physics::VanillaPhysics;
@@ -55,12 +58,30 @@ fn items() -> ItemTable {
         ("glowstone", 64, 0),
         ("shulker_box", 1, 0),
         ("red_shulker_box", 1, 0),
+        ("book", 64, 0),
+        ("enchanted_book", 1, 0),
+        ("pumpkin_pie", 64, 0),
+        ("bone_meal", 64, 0),
+        ("nether_wart", 64, 0),
+        ("glass_bottle", 64, 0),
+        ("music_disc_11", 1, 0),
     ];
     ItemTable::new(named.iter().zip(1..).map(|(&(name, stack, damage), id)| {
         let mut kind = ItemKind::plain(format!("minecraft:{name}"), id, stack);
         kind.max_damage = damage;
         if name == "milk_bucket" {
             kind.remainder = Some("minecraft:bucket".into());
+        }
+        if name == "pumpkin_pie" {
+            kind.compost = 100;
+        }
+        if name == "music_disc_11" {
+            // 71 seconds, and the second that vanilla plays past them.
+            kind.song = Some(Song {
+                id: 0,
+                ticks: 1440,
+                output: 11,
+            });
         }
         kind
     }))
@@ -88,7 +109,19 @@ fn recipes(items: &ItemTable) -> Recipes {
         "sugar",
     ];
     let cake = cake.into_iter().chain(["wheat"; 3]).map(one).collect();
+    // The stand of the hopper cases takes nether wart and glass bottles.
+    let any = |name: &str| PotionIngredient {
+        item: id(name),
+        potions: None,
+    };
+    let mut brewing = Brewing::default();
+    brewing.add(BrewingRecipe {
+        input: any("glass_bottle"),
+        reagent: any("nether_wart"),
+        result: made("glass_bottle", 1),
+    });
     Recipes {
+        brewing,
         shaped: vec![
             shaped(3, cake, "cake", 1),
             shaped(1, vec![one("oak_planks"), one("oak_planks")], "stick", 4),

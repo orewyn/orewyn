@@ -37,6 +37,8 @@ mod read_only;
 mod replay;
 #[path = "structure_parity/blocks.rs"]
 mod structure_blocks;
+#[path = "structure_parity/carts.rs"]
+mod structure_carts;
 #[path = "structure_parity/groups.rs"]
 mod structure_groups;
 #[path = "structure_parity/nbt.rs"]
