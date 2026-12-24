@@ -55,13 +55,11 @@ pub fn write_string(s: &str, out: &mut Vec<u8>) {
         for &unit in c.encode_utf16(&mut [0; 2]).iter() {
             write_unit(unit, out);
         }
-        match u16::try_from(out.len() - start - 2) {
-            Ok(fits) => len = fits,
-            Err(_) => {
-                out.truncate(whole);
-                break;
-            }
-        }
+        let Ok(fits) = u16::try_from(out.len() - start - 2) else {
+            out.truncate(whole);
+            break;
+        };
+        len = fits;
     }
     out[start..start + 2].copy_from_slice(&len.to_be_bytes());
 }
