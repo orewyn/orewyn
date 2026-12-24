@@ -111,6 +111,7 @@ impl State {
             .members
             .iter()
             .filter(|(e, _)| !self.portals.travels.contains_key(e) && !self.cameras.contains_key(e))
+            .filter(|(e, _)| !self.deaths.is_dead(**e))
             .filter_map(|(&e, world)| {
                 let chunks = self.chunks.get(world)?;
                 Some((e, touched(chunks, *self.parts.positions.get(&e)?)))

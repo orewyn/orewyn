@@ -6,6 +6,7 @@ Purpose: developer tasks, run with `cargo xtask <task>`.
 - `codegen [--check]`: generate `crates/orewyn/src/protocol/generated/` and `crates/orewyn/src/version.rs` from `schema/java/`.
 - `extract-data`: download the vanilla server jar, run the data generator, and copy what orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
 - `path-record --accept-eula`: ask the mobs of the vanilla server for the paths of `crates/orewyn/tests/path` ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla)).
+- `ai-record --accept-eula`: play the goal and brain cases of `crates/orewyn-shared/tests/ai` on vanilla's classes ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla-1)).
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
 - `docs [--check]`: generate `docs/reference/`.
 

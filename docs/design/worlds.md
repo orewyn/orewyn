@@ -121,6 +121,17 @@ A template is a named, read-only world, declared by the admin in config and open
 - Blocks of a copy change as in every world: by players and by `host:blocks/write` ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)). A plugin write to a temporary world also loads the chunks that it needs, and waits for the generator where a chunk is not finished ([ADR 0693](../adr/0693-writes-to-unloaded-chunks-of-temporary-worlds.md)).
 - The edge builds the packet of a shared chunk once for all its viewers ([ADR 0150](../adr/0150-libdeflate-and-batched-writes.md)).
 
+## Chunk tickets ([ADR i0415](../adr/i0415-chunk-tickets.md))
+
+A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, and a player who comes out of a portal leaves one for 300 ticks.
+
+| Ticket | Loaded around its chunk | Scheduled ticks | Random ticks |
+|---|---|---|---|
+| Forced | 2 | 1 | The chunk itself |
+| Portal | 3 | 2 | 1 |
+
+Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet, as there are no projectiles.
+
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 
 Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's [points of interest](#entity-and-point-of-interest-files-adr-0221). Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.

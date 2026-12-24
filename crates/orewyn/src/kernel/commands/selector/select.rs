@@ -159,8 +159,13 @@ impl State {
         let origin = [0, 1, 2].map(|i| s.origin[i].unwrap_or(by.position[i]));
         let player = EntityKind::by_name("player");
         let players_only = matches!(s.base, Base::Players | Base::Nearest | Base::Random);
+        // As vanilla, `@e` and `@n` find no dead player; `@a`, `@p` and `@r` do.
+        let living_only = matches!(s.base, Base::Entities | Base::NearestEntity);
         let mut found = Vec::new();
         for seen in self.seen() {
+            if living_only && self.deaths.is_dead(seen.id) {
+                continue;
+            }
             let kept = match s.base {
                 Base::Executor => by.executor == Some(seen.id),
                 _ => !players_only || Some(seen.kind) == player,

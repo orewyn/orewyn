@@ -75,7 +75,7 @@ impl State {
                 continue;
             };
             let mode = self.worlds.client_of(player).map(|c| c.mode);
-            if mode == Some(GameMode::Spectator) {
+            if mode == Some(GameMode::Spectator) || self.deaths.is_dead(player) {
                 continue;
             }
             let height = self.player_height(player);

@@ -37,6 +37,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
+| `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
@@ -62,7 +63,7 @@ A player is named by name or by a [selector](#selectors). A coordinate is a numb
 | `@a` | Every player |
 | `@e` | Every entity |
 
-A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag` and `team`. Once a place or a distance is asked for, only the world of the command is searched.
+As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag` and `team`. Once a place or a distance is asked for, only the world of the command is searched.
 
 Where orewyn differs:
 
@@ -113,6 +114,10 @@ Where orewyn differs:
 `locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR i0168](../adr/i0168-a-span-suggests-a-command.md)); `y` is `~` for a structure and a point of interest.
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
+
+## Force loading
+
+`forceload add` keeps the chunk of a block column loaded and ticking with nobody near it, or all chunks of the area between two columns, at most 256 in one command. `~` counts from where you are. The chunks stay forced over a restart, and vanilla finds them in a shared save. [What ticks around them](../design/worlds.md#chunk-tickets-adr-i0415). As vanilla, but the coordinates are not completed or checked as you type.
 
 ## Time
 

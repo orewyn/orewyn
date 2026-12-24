@@ -12,6 +12,7 @@ mod env;
 mod execute;
 mod feedback;
 mod fill;
+mod forceload;
 mod gamerule;
 mod info;
 mod items;
