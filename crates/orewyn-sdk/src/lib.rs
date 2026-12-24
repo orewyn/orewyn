@@ -27,6 +27,7 @@
 //! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`advancements`] | Advancements |
 //! | [`loot`] | Loot tables |
 //! | [`recipe`] | Recipes |
@@ -102,6 +103,7 @@ pub mod paths;
 #[cfg(orewyn_worlds)]
 pub mod players;
 pub mod plugin;
+pub mod profiles;
 pub mod random;
 pub mod rays;
 pub mod recipe;

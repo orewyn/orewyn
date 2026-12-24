@@ -1,5 +1,5 @@
 //! The answer of a host service that does not answer in the call: the database, the
-//! structure search and the renderer.
+//! structure search, the renderer and the profile service.
 
 use std::sync::mpsc::TrySendError;
 
@@ -18,7 +18,8 @@ pub struct HostReply {
     /// The number that the request got.
     pub ticket: u64,
     /// The reply in the form of the service: `orewyn_shared::world::db`,
-    /// `orewyn_shared::world::structures` or `orewyn_shared::world::images`.
+    /// `orewyn_shared::world::structures`, `orewyn_shared::world::images` or
+    /// `orewyn_shared::world::profiles`.
     pub bytes: Vec<u8>,
 }
 
@@ -51,10 +52,22 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Rendered(reply))
     }
 
+    /// Gives the kernel a looked up profile.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn profiled(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Profiled(reply))
+    }
+
     fn send_reply(&self, event: EdgeEvent) -> Result<(), Box<HostReply>> {
         match self.presence.try_send(event) {
             Err(TrySendError::Full(
-                EdgeEvent::Database(reply) | EdgeEvent::Located(reply) | EdgeEvent::Rendered(reply),
+                EdgeEvent::Database(reply)
+                | EdgeEvent::Located(reply)
+                | EdgeEvent::Rendered(reply)
+                | EdgeEvent::Profiled(reply),
             )) => Err(reply),
             _ => Ok(()),
         }

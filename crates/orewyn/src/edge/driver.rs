@@ -149,6 +149,7 @@ async fn until_asked(
             }
             let ctx = player.ctx;
             connection.operator = ctx.settings.access.level(profile.id);
+            connection.client.skin = login::signed_skin(&profile);
             tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
             // The slot ends the login if configuration fails or a deadline passes.
             let io = configuration::begin(player.io, &ctx, &mut connection.client).await?;

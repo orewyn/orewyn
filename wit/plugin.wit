@@ -323,6 +323,7 @@ world world-plugin {
   import host:sensors/query@0.1.0;
   import host:rays/query@0.1.0;
   import host:images/render@0.1.0;
+  import host:profiles/lookup@0.1.0;
   import host:http/serve@0.1.0;
   import host:instance/read@0.1.0;
   import host:data/read@0.1.0;

@@ -44,7 +44,7 @@ async fn serve(incoming: Incoming, ctx: Arc<EdgeContext>) {
     };
     match opened {
         Ok(Ok((conn, permit, admission))) => {
-            crate::edge::serve(conn, admission, ctx).await;
+            Box::pin(crate::edge::serve(conn, admission, ctx)).await;
             drop(permit);
         }
         // Debug: anyone who reaches the port can cause these as often as they like.
