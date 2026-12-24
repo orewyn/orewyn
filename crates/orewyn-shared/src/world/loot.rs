@@ -43,6 +43,8 @@ pub struct BlockLoot<'a> {
     pub tool: Option<&'a LootStack>,
     /// Whether a player broke it.
     pub by_player: bool,
+    /// The radius of the explosion that took it, where its loot decays.
+    pub explosion_radius: Option<f32>,
 }
 
 /// Loot tables that plugins read, edit and roll.

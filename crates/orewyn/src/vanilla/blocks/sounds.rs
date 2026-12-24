@@ -96,6 +96,12 @@ impl Sounds {
         self.named(item, 1.0, pitch).map(Effect::Sound)
     }
 
+    /// The sounds of TNT that is primed and of an explosion.
+    pub fn explosions(&self) -> Option<[Sound; 2]> {
+        let plain = |key| self.named(key, 1.0, exactly(1.0));
+        plain("tnt_primed").zip(plain("explode")).map(Into::into)
+    }
+
     /// The sound of `key` in the report's `use` table.
     pub fn named(&self, key: &str, volume: f32, pitch: (f32, Vary)) -> Option<Sound> {
         Some(sound(*self.used.get(key)?, volume, pitch))

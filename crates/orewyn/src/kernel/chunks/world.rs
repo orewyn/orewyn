@@ -106,6 +106,8 @@ pub struct WorldChunks {
     pub(crate) falls: Fallers,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
+    /// Draws what vanilla draws from the random source of a level for explosions.
+    pub(crate) blasts: crate::kernel::path::JavaRandom,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
@@ -128,6 +130,7 @@ impl WorldChunks {
             plan,
             lighting: providers.lighting.is_some(),
         };
+        let seed = ctx.seed.cast_unsigned();
         let mut world = Self {
             shape: Arc::new(Shape::new(&pipeline, settings.view_distance)),
             ctx,
@@ -151,6 +154,7 @@ impl WorldChunks {
             links: crate::kernel::portals::Links::default(),
             falls: Fallers::default(),
             placed: BTreeSet::new(),
+            blasts: crate::kernel::path::JavaRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),

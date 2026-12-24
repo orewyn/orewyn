@@ -1,0 +1,129 @@
+//! What an explosion does to blocks: the rays, the event, the loot and the TNT that it lights.
+
+use orewyn_shared::world::behaviour::{BlockView as _, Flags, Pos};
+use orewyn_shared::world::ticks::Cause;
+
+use super::Blast;
+use super::rays::{Met, exploded};
+use crate::kernel::blocks::write::Editor;
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::events::wire::BlockChange;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The fuse of TNT that an explosion lit: from an eighth to three eighths of the usual one.
+const SHORT_FUSE: (u16, i32) = (10, 20);
+
+/// The positions that an explosion takes in the world as it is now, air included.
+pub(crate) fn taken(chunks: &mut WorldChunks, center: [f64; 3], radius: f32) -> Vec<Pos> {
+    let mut random = std::mem::replace(&mut chunks.blasts, super::super::path::JavaRandom::new(0));
+    let found = exploded(
+        center,
+        radius,
+        || random.next_float(),
+        |pos| {
+            if !chunks.inside_height(pos[1]) {
+                return Met::Outside;
+            }
+            let resistance = chunks
+                .state(pos)
+                .and_then(|s| chunks.behaviour(s)?.blast_resistance(s));
+            resistance.map_or(Met::Air, Met::Block)
+        },
+    );
+    chunks.blasts = random;
+    found
+}
+
+/// Vanilla takes the blocks in a random order.
+fn shuffled(chunks: &mut WorldChunks, mut blocks: Vec<Pos>) -> Vec<Pos> {
+    for last in (1..blocks.len()).rev() {
+        let bound = i32::try_from(last + 1).unwrap_or(i32::MAX);
+        let other = usize::try_from(chunks.blasts.next_int(bound)).unwrap_or(0);
+        blocks.swap(last, other);
+    }
+    blocks
+}
+
+impl State {
+    /// Takes the blocks of an explosion, or raises `orewyn:block/explode` for each when a
+    /// plugin watches it.
+    pub(super) fn blow_up(&mut self, world: &str, blast: Blast, blocks: Vec<Pos>) {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "radii are small whole numbers"
+        )]
+        let cause = Cause::Explosion(blast.decay.then_some(blast.radius as u8));
+        let watched = self.watched_changes().watches(cause);
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let from = blast.center.map(|v| v.floor() as i32);
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        for pos in shuffled(chunks, blocks) {
+            let Some(chunks) = self.chunks.get_mut(world) else {
+                return;
+            };
+            let air = chunks.air();
+            let Some(was) = chunks.state(pos).filter(|&s| s != air) else {
+                continue;
+            };
+            if watched {
+                let change = BlockChange {
+                    from,
+                    blocks: vec![(pos, air)],
+                    was,
+                    cause,
+                    owner: blast.owner,
+                };
+                self.defer_change(world, change);
+            } else {
+                self.blow_block(world, pos, cause, blast.owner);
+            }
+        }
+    }
+
+    /// Takes one block: its loot drops, or TNT is primed with a short fuse.
+    pub(crate) fn blow_block(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        cause: Cause,
+        owner: Option<EntityId>,
+    ) {
+        let Cause::Explosion(radius) = cause else {
+            return;
+        };
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let air = chunks.air();
+        let Some(state) = chunks.state(pos).filter(|&s| s != air) else {
+            return;
+        };
+        let explosive = chunks
+            .behaviour(state)
+            .is_some_and(|b| b.is_explosive(state));
+        if !explosive {
+            self.empty_container(world, pos, false);
+        }
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let (short, spread) = SHORT_FUSE;
+        let fuse = short + u16::try_from(chunks.blasts.next_int(spread)).unwrap_or(0);
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let mut editor = Editor::new(chunks, changed);
+        if explosive {
+            editor.spawn_tnt(pos, fuse, owner);
+        }
+        editor.change(pos, air, Flags::ALL);
+        if !explosive {
+            self.drop_block(world, pos, state, None, radius.map(f32::from));
+        }
+    }
+}

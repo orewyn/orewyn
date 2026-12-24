@@ -120,7 +120,9 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
         command
             .arg(only.join("cases.json"))
             .arg(only.join("recording.json"));
-    } else if let [only] = tests.as_slice() {
+    } else if let [only] = tests.as_slice()
+        && oracle != "BehaviourOracle"
+    {
         command.arg(only.join("cases")).arg(only.join("recordings"));
     } else {
         command.args(&tests);

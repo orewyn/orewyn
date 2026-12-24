@@ -11,6 +11,7 @@ use orewyn::kernel::{Providers, Settings};
 use orewyn::model::item::{ItemData, ItemKind, ItemTable};
 use orewyn::storage::anvil::VanillaContainers;
 use orewyn::vanilla::blocks::VanillaBlocks;
+use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn::vanilla::redstone::{RedstoneLive, Shape};
 use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_shared::world::{BlockRegistry, ChunkPos, Dimension, Formats, Strategy};
@@ -25,6 +26,7 @@ pub struct Vanilla {
     pub states: StateRegistry,
     blocks: Arc<VanillaBlocks>,
     pub live: Arc<RedstoneLive>,
+    physics: Arc<VanillaPhysics>,
     /// The items that the cases name.
     pub items: ItemTable,
 }
@@ -60,7 +62,10 @@ impl Vanilla {
                 pushing: blocks.pushing(state),
             }
         }));
+        let collision = std::fs::read_to_string(data.join("reports/collision.json")).unwrap();
+        let physics = VanillaPhysics::from_report(&collision, &registry()).unwrap();
         Self {
+            physics: Arc::new(physics),
             registry: registry(),
             states: StateRegistry::load(data).unwrap(),
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
@@ -97,6 +102,8 @@ impl Vanilla {
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],
+            // Without physics there is no TNT entity, and TNT stays a block.
+            physics: Some(Arc::<VanillaPhysics>::clone(&self.physics)),
             ..Providers::default()
         };
         // Every block of a case, with a chunk around it for what reaches further.

@@ -30,14 +30,14 @@ pub(crate) struct Projectile {
 
 /// Extra knockback along a yaw.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Push {
+pub(crate) struct Push {
     pub power: f64,
     pub yaw: f32,
 }
 
 /// One hit that may happen.
 #[derive(Debug, Clone)]
-pub(super) struct Blow {
+pub(crate) struct Blow {
     pub target: EntityId,
     pub source: Source,
     pub amount: f32,
@@ -51,7 +51,7 @@ pub(super) struct Blow {
 }
 
 impl Blow {
-    pub(super) fn new(target: EntityId, source: Source, amount: f32) -> Self {
+    pub(crate) fn new(target: EntityId, source: Source, amount: f32) -> Self {
         Self {
             target,
             source,
@@ -103,7 +103,7 @@ impl State {
     }
 
     /// Deals a blow: now, or after the plugins decided when one watches.
-    pub(super) fn strike(&mut self, blow: Blow) {
+    pub(crate) fn strike(&mut self, blow: Blow) {
         if self.watched(DAMAGE) {
             self.melee.asked.push(blow);
         } else {

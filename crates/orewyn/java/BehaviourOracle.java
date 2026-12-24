@@ -35,6 +35,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -89,13 +90,17 @@ public final class BehaviourOracle {
                 server.tickRateManager().setFrozen(true);
                 return null;
             });
+            // The redstone or falling cases, then the block and transfer cases if there are any,
+            // then the version.
             String version = args[args.length - 1];
             each(Path.of(args[0]), (file, out) -> oracle.record(file, out, version));
             for (int i = 2; i < args.length - 1; i++) {
                 each(Path.of(args[i]), (file, out) -> oracle.record(file, out, version));
             }
-            BlockOracle blocks = new BlockOracle(oracle);
-            each(Path.of(args[1]), (file, out) -> blocks.record(file, out, version));
+            if (args.length > 2) {
+                BlockOracle blocks = new BlockOracle(oracle);
+                each(Path.of(args[1]), (file, out) -> blocks.record(file, out, version));
+            }
         } finally {
             server.halt(false);
         }
@@ -204,6 +209,12 @@ public final class BehaviourOracle {
                     stand.setNoGravity(true);
                     level.addFreshEntity(stand);
                 }
+            }
+            case "explode" -> {
+                // TNT that stands on the block at `at`, with the random source that the rays draw from seeded.
+                level.getRandom().setSeed(action.get("seed").getAsLong());
+                level.explode(null, at.getX() + 0.5, at.getY() + 0.06125, at.getZ() + 0.5,
+                        action.get("radius").getAsFloat(), false, Level.ExplosionInteraction.TNT);
             }
             case "leave" -> level.getEntitiesOfClass(Entity.class, new AABB(at)).forEach(Entity::discard);
             default -> throw new IllegalArgumentException(action.toString());

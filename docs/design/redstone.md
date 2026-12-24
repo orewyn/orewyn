@@ -7,8 +7,8 @@ experimental redstone variant off.
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
 targets, observers, hoppers, droppers, dispensers, pistons and sticky pistons, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
-targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
-[issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
+targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)) and item frames. A powered TNT is
+primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
 
 ## Hoppers
 
@@ -123,7 +123,6 @@ a chunk section border), torches and burnout, repeater delay, lock and priority,
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
 gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, pistons (the limit of twelve, slime and honey branches, immovable and popped blocks, quasi-connectivity, short and zero-tick pulses, two flying machines), observers
 (pulses from placed, replaced, broken and powered blocks, and two that face each other) and lost support.
-The kernel run leaves out the primed TNT, which needs an entity.
 
 Not verified against vanilla:
 
