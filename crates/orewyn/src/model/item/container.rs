@@ -60,6 +60,8 @@ pub struct ContainerData {
     pub disabled: u16,
     /// What a beacon keeps; `None` for every other block.
     pub beacon: Option<BeaconData>,
+    /// The ticks that a jukebox has played its disc; `None` while it is silent.
+    pub song_ticks: Option<u32>,
 }
 
 /// The powers of a beacon and the levels of its pyramid.

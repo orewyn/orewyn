@@ -28,7 +28,7 @@ pub use container::{
     LoadedProjectile, PlacedBlock, PotionContents,
 };
 pub use food::Food;
-pub use kind::{Equip, ItemKind};
+pub use kind::{Equip, ItemKind, Song};
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};

@@ -127,6 +127,7 @@ impl Holder {
             Kind::Crafter => self.spreads_to(slot, stack),
             Kind::Shulker => !stack.kind.name.ends_with("shulker_box"),
             Kind::Bookshelf => is_book(stack) && self.slots[slot].is_none(),
+            Kind::Jukebox => stack.kind.song.is_some() && self.slots[slot].is_none(),
             Kind::Brewing if BOTTLES.contains(&slot) => {
                 self.slots[slot].is_none() && self.items.recipes.brewing.takes_input(stack.kind.id)
             }
