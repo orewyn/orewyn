@@ -81,6 +81,18 @@ impl Store for Running<'_> {
         self.state.body_in(self.world, pos)
     }
 
+    fn equip(&mut self, pos: Pos, stack: &ItemStack) -> bool {
+        self.state.dress_player(self.world, pos, stack) || dispense::dress_stand(self, pos, stack)
+    }
+
+    fn dressed(&mut self, stand: [u8; 16], slot: usize, worn: &[u8]) {
+        self.state.stand_dressed(self.world, stand, slot, worn);
+    }
+
+    fn equip_sound(&mut self, at: [f64; 3], name: &str, player: bool) {
+        self.state.equip_sound(self.world, at, name, player);
+    }
+
     fn sound(&mut self, at: [f64; 3], name: &str, volume: f32, pitch: f32) {
         let category = SoundCategory::Block;
         self.state

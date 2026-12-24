@@ -12,6 +12,8 @@ fn red(member: &str) -> Team {
     Team::new()
         .prefix(text!("[Red] ").color("red"))
         .color("red")
+        // Listed twice on purpose: the client must be told the name once.
+        .member(member)
         .member(member)
 }
 

@@ -1,5 +1,7 @@
 //! The teams.
 
+use std::collections::BTreeSet;
+
 use crate::model::Text;
 use crate::model::board::{TeamRules, Who};
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;
@@ -56,10 +58,14 @@ impl Board {
         parameters: TeamParameters,
         members: &[String],
     ) -> Result<(), EdgeError> {
-        let changes = match self.teams.insert(team.to_owned(), members.to_vec()) {
+        // A vanilla client that is told twice that a name left disconnects.
+        let mut seen = BTreeSet::new();
+        let mut members = members.to_vec();
+        members.retain(|m| seen.insert(m.clone()));
+        let changes = match self.teams.insert(team.to_owned(), members.clone()) {
             None => vec![TeamChange::Add {
                 parameters,
-                players: players(members)?,
+                players: players(&members)?,
             }],
             Some(old) => {
                 let left: Vec<_> = old

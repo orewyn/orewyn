@@ -7,7 +7,7 @@ use crate::model::{EntityLook, Metadata, MetadataValue};
 use orewyn_shared::world::{ChunkPos, Frame, PlacedBody, SavedPlaced, Stand};
 use uuid::Uuid;
 
-use super::body::Worn;
+use super::body::{Bodies, Worn};
 use super::scene::{Scene, input, turned};
 use super::source::Source;
 use crate::kernel::entity_tracking::EntityKind;
@@ -66,6 +66,24 @@ impl State {
         }
         self.tracking.placed = kept;
         self.tracking.bodies.stands = stands;
+    }
+
+    /// Shows that the armour stand `uuid` of `world` got `stack` into the slot of `index`
+    /// of its equipment.
+    pub(crate) fn stand_dressed(&mut self, world: &str, uuid: [u8; 16], index: usize, nbt: &[u8]) {
+        let key = (world.to_owned(), uuid);
+        let stack = stack(&self.player_settings.items, nbt);
+        let bodies = &mut self.tracking.bodies;
+        // A stand that nobody tracks yet is read as a whole when it is.
+        let Some(&id) = self.tracking.placed.get(&key) else {
+            return;
+        };
+        if let Some(worn) = bodies.stands.get_mut(&id).and_then(|w| w.get_mut(index)) {
+            worn.clone_from(&stack);
+            bodies
+                .dressed
+                .extend(Bodies::slot(index).map(|s| (id, (s, stack))));
+        }
     }
 
     /// The UUID and look of a placed entity, for its spawn.

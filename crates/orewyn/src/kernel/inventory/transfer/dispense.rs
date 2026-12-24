@@ -18,6 +18,9 @@ const FAILED: i32 = 1001;
 const SMOKE: i32 = 2000;
 
 mod act;
+mod equip;
+
+pub(super) use equip::dress_stand;
 mod behaviour;
 
 /// Which way the block at `pos` faces, and whether it is a dispenser and no dropper.
