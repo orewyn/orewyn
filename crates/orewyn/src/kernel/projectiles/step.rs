@@ -54,6 +54,7 @@ impl State {
             self.step_shot(id);
         }
         self.keep_pearls();
+        self.tick_spins();
     }
 
     /// Renews the ticket of the chunk of each ender pearl in the air, as vanilla does, so that
@@ -83,6 +84,9 @@ impl State {
             return;
         };
         let world = entity.world.clone();
+        if shot.returns() {
+            return self.step_return(id, &world, shot);
+        }
         if shot.flight.stuck {
             return self.step_stuck(id, &world, shot);
         }

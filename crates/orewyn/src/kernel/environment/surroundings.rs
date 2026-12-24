@@ -184,6 +184,11 @@ impl State {
         self.surroundings(player).is_some_and(|s| s.eyes_in_water)
     }
 
+    /// Whether any of a player's body is in water.
+    pub(crate) fn body_in_water(&self, player: EntityId) -> bool {
+        self.in_blocks(player).is_some_and(|s| s.water)
+    }
+
     pub(super) fn surroundings(&self, player: EntityId) -> Option<Surroundings> {
         let mut at = self.in_blocks(player)?;
         let p = self.parts.positions.get(&player)?;
