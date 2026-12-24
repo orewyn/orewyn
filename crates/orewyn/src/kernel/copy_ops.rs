@@ -27,6 +27,8 @@ impl State {
     /// Drops the chunks of a world that unloaded.
     pub(crate) fn unload_chunks(&mut self, id: &str) {
         self.chunks.remove(id);
+        self.parts
+            .set_circuits(id, std::collections::BTreeSet::new());
         self.worlds.drop_chunks(id);
         self.worlds.drop_generator(id);
         self.blocks.changed.remove(id);

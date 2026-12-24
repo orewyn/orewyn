@@ -11,6 +11,7 @@ use super::dimension::Dimension;
 use super::order;
 use super::pack;
 use super::plan::Batch;
+use super::preset::Preset;
 use super::server::Server;
 
 /// How long one batch may take to reach `full`.
@@ -53,6 +54,8 @@ pub struct Config {
     pub data_format: u64,
     /// The jar of the agent that records the decoration order.
     pub agent: PathBuf,
+    /// The world preset of `--preset`; `None` records the normal world.
+    pub preset: Option<&'static Preset>,
 }
 
 impl Config {
@@ -73,6 +76,9 @@ impl Config {
         if self.set == Set::Structures {
             // A later line of a properties file wins over the recorder's `false`.
             extra.push_str("generate-structures=true\n");
+        }
+        if let Some(preset) = self.preset {
+            extra.push_str(preset.properties);
         }
         let mut command = std::process::Command::new(&self.java);
         let mut agent = std::ffi::OsString::from("-javaagent:");

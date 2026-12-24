@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use orewyn_shared::world::Preset;
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Status};
@@ -81,6 +82,8 @@ pub struct ExportJob {
     pub dimension: DimensionType,
     /// The seed of the world.
     pub seed: i64,
+    /// The overworld preset of the world.
+    pub preset: Preset,
     /// The spawn point of the world.
     pub spawn: (i32, i32, i32),
 }

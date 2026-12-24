@@ -198,6 +198,7 @@ impl State {
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
+        self.publish_entities();
         self.flush_blocks();
         self.track_entities();
         self.autosave_players();

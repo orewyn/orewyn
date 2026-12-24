@@ -35,6 +35,7 @@ impl Sim {
             world: "sim".to_owned(),
             seed: 0,
             structures: false,
+            preset: orewyn_shared::world::Preset::Normal,
         };
         let chunks = WorldChunks::new(ctx, providers, settings);
         let mut sim = Self {

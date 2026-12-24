@@ -20,6 +20,7 @@ mod management;
 mod network;
 mod plugin_values;
 mod plugins;
+mod preset;
 mod query;
 mod regions;
 mod reload;
@@ -47,6 +48,7 @@ pub use management::{
 };
 pub use plugin_values::plugin_values;
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
+pub use preset::{FlatTable, PRESETS};
 pub use query::QueryFile;
 pub use regions::{RegionSettings, RegionsFile, TickFile};
 pub use reload::{ReloadFile, ReloadSettings};

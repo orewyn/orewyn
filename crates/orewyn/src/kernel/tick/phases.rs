@@ -46,6 +46,13 @@ impl State {
     }
 
     /// The region that the player of a handle is in, if it is in one.
+    /// The region that holds a position of a world, if one does.
+    pub(crate) fn region_at_point(&self, world: &str, at: [f64; 3]) -> Option<RegionKey> {
+        #[allow(clippy::cast_possible_truncation, reason = "a position is in range")]
+        let [x, z] = [at[0].floor() as i32, at[2].floor() as i32];
+        self.parts.region_at(world, x, z)
+    }
+
     pub(crate) fn region_of_handle(&self, player: Handle) -> Option<RegionKey> {
         let entity = self.handles.resolve(player)?;
         self.parts.region_of(entity).map(|(_, k)| *k)
@@ -66,6 +73,11 @@ impl State {
 
     /// Brings the region maps up to date and logs what changed.
     fn update_regions(&mut self) {
+        for (world, chunks) in &mut self.chunks {
+            if let Some(sections) = chunks.changed_circuit_sections() {
+                self.parts.set_circuits(world, sections);
+            }
+        }
         let changes = self.parts.update(self.tick, &self.members);
         if !changes.is_empty() || self.parts.changed() {
             self.worlds.set_regions(self.parts.snapshot());

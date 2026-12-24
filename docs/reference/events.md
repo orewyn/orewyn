@@ -231,6 +231,18 @@ Raised with a world: no.
 | `sample` | entries | set-ops | add, remove | open: the field keeps its default |
 | `version-name` | string | value | override, set | open: the field keeps its default |
 
+## `orewyn:world/entity-removed`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:world/entity-spawned`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/player-entered`
 
 Raised with a world: yes.

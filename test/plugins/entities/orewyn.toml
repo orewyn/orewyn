@@ -1,0 +1,28 @@
+# The plugin of the host:entities tests, safe at every scope; the test runs it
+# at all three.
+[[plugin]]
+id = "test:entities"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:worlds/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+[plugin.events."orewyn:world/entity-spawned"]
+[plugin.events."orewyn:world/entity-removed"]
+
+[plugin.components."test:mark"]
+size = 4
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+# The entities that carry the component.
+[plugin.queries.marked]
+read = ["test:mark"]

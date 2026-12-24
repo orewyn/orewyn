@@ -30,6 +30,7 @@ mod settings;
 mod templates;
 mod upgrade;
 mod vanilla;
+mod world_preset;
 mod world_providers;
 
 pub use crate::plugin::Report;

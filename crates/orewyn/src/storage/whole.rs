@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
 use crate::storage::file::write_atomic;
 
@@ -187,6 +187,7 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
         world: &str,
         seed: i64,
         spawn: Option<(i32, i32, i32)>,
+        _: &Preset,
     ) -> Result<(), String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
