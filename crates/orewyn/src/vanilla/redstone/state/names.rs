@@ -42,6 +42,7 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "note_block" => Kind::NoteBlock,
         "bell" => Kind::Bell,
         "trapped_chest" => Kind::TrappedChest,
+        "jukebox" => Kind::Jukebox,
         "air" | "cave_air" | "void_air" => Kind::Air,
         _ if n.ends_with("copper_bulb") => Kind::CopperBulb,
         _ if n.ends_with("_shelf") => Kind::Shelf,

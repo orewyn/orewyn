@@ -20,7 +20,4 @@ and each has a block entity from the start, so that a loaded chunk finds it agai
 
 A recorded vanilla item sorter checks the code that players run. Not covered yet:
 
-- Composters, chiseled bookshelves, decorated pots, jukeboxes, brewing stands and crafters take
-  and give nothing.
-- A full block above a hopper does not stop it from picking up items.
 - Hoppers do not sleep and their cooldown is not saved.

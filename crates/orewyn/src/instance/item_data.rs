@@ -9,6 +9,7 @@ mod load;
 mod paintings;
 mod recipes;
 mod smithing;
+mod songs;
 mod special;
 #[cfg(test)]
 mod tests;

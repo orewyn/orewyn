@@ -45,6 +45,9 @@ pub struct ItemKind {
     /// not compost.
     #[serde(default)]
     pub compost: u8,
+    /// The `jukebox_playable` component: the song that a jukebox plays from it.
+    #[serde(default)]
+    pub song: Option<Song>,
     /// The `dye` component: the colour, numbered as vanilla's `DyeColor`.
     #[serde(default)]
     pub dye: Option<u8>,
@@ -56,6 +59,17 @@ pub struct ItemKind {
     pub food: Option<Food>,
     /// What is left in the slot after it is used in crafting or as fuel.
     pub remainder: Option<String>,
+}
+
+/// A song of the `jukebox_song` registry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Song {
+    /// Its number in the registry that clients hold.
+    pub id: i32,
+    /// How long a jukebox plays it, in ticks.
+    pub ticks: u32,
+    /// What a comparator reads from a jukebox that holds it.
+    pub output: u8,
 }
 
 impl ItemKind {
@@ -74,6 +88,7 @@ impl ItemKind {
             fuel: 0,
             brewing_uses: 0,
             compost: 0,
+            song: None,
             dye: None,
             trim_material: None,
             food: None,
