@@ -44,6 +44,7 @@ mod spawns;
 pub mod statistics;
 mod status;
 mod text;
+pub mod tickets;
 pub mod time;
 mod tracking;
 mod travel;
@@ -51,10 +52,10 @@ mod waypoint;
 mod world;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
+pub use action::{Acted, ClientAction, CreativeItem, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
-pub use combat::{CombatCommand, Hurt};
+pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
@@ -75,7 +76,7 @@ pub use management::{
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
 };
 pub use marks::{marked_tick, tick_mark};
-pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
+pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{PlayerStore, SavedItems, SavedPlayer};
 pub use png::{PngError, check_png_64x64};

@@ -1,4 +1,4 @@
-//! The saved files of the world rules: `game_rules.dat`, `weather.dat` and
+//! The saved files of the world rules: `game_rules.dat`, `weather.dat`, `chunk_tickets.dat` and
 //! `world_border.dat`; and the maps, `maps/<id>.dat` and `maps/last_id.dat`.
 //!
 //! In 26.4.1 each is gzip NBT `{data: {...}, DataVersion}` under
@@ -13,12 +13,14 @@
 mod border;
 mod maps;
 mod rules;
+mod tickets;
 mod time;
 mod weather;
 
 pub use border::AnvilBorder;
 pub use maps::AnvilMaps;
 pub use rules::AnvilRules;
+pub use tickets::AnvilTickets;
 pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
 
 use std::path::{Path, PathBuf};

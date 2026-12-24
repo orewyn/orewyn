@@ -119,6 +119,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         // Not events: the kernel never raises them.
         ClientAction::Confirmed(_)
         | ClientAction::RequestStatistics
+        | ClientAction::Respawn
         | ClientAction::Suggest { .. }
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)

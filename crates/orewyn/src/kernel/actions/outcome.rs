@@ -47,6 +47,10 @@ impl State {
         let Some(player) = self.handles.resolve(e.player) else {
             return Ok(());
         };
+        // It died while the event waited.
+        if self.deaths.is_dead(player) {
+            return Ok(());
+        }
         if matches!(
             e.action,
             ClientAction::ContainerClick(_)

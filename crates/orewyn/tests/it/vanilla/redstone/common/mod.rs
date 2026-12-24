@@ -12,6 +12,7 @@
 
 mod facts;
 mod host;
+mod pistons;
 mod store;
 mod updater;
 mod world;

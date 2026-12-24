@@ -36,12 +36,7 @@ pub(super) fn edge_settings(
         keep_alive_interval: config.keep_alive_interval,
         keep_alive_timeout: config.keep_alive_timeout,
         worlds,
-        dimension_types: config
-            .worlds
-            .worlds
-            .iter()
-            .map(|w| (w.id.clone(), w.dimension.clone()))
-            .collect(),
+        dimension_types: crate::instance::settings::dimension_types(config),
         view_distance: config.worlds.view_distance,
         simulation_distance: config.regions.simulation_distance_chunks,
         blocks,

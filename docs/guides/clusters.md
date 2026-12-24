@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): a proxy links its game instances, but players cannot join through it yet. To run a cluster that players can use today, put [Velocity](velocity.md) in front of standalone instances.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, but it sends all of them to one game instance. To spread players over several instances today, put [Velocity](velocity.md) in front of standalone instances.
 
 ## Make the certificates
 
@@ -38,7 +38,7 @@ listen = "10.0.0.11:25566"
 
 The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR i0550](../adr/i0550-game-build.md)). It refuses `standalone` and `proxy`.
 
-A proxy runs no world and no plugin. It dials every game instance in `cluster.games`, and dials one again when its link ends.
+A proxy runs no world and no plugin. Players connect to it on `bind` and `port`. It dials every game instance in `cluster.games`, and dials one again when its link ends.
 
 ```toml
 mode = "proxy"
@@ -53,6 +53,16 @@ game-2 = "10.0.0.12:25566"
 ```
 
 The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `metrics`, `rcon`, `management`, `http` and `query` on a proxy.
+
+## What players see
+
+Every player goes to the first game instance of `cluster.games` by name. While it is not linked, the proxy closes new connections, and a lost link disconnects its players.
+
+| Set on the proxy | Set on the game instance |
+|---|---|
+| `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against |
+
+The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance do not see each other.
 
 ## The link
 

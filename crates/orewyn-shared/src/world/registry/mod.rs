@@ -2,6 +2,7 @@
 
 mod biomes;
 mod blocks;
+mod dried;
 #[cfg(feature = "report")]
 mod report;
 

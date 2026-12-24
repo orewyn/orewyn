@@ -12,6 +12,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
 | Tracking | Deciding which entities each player sees and what to tell them when one changes. |
 | Watcher | A player as tracking sees it: a position and a view distance. |
+| Goal | One thing a mob may do, with a priority and the control flags it takes; a goal selector runs them. |
+| Brain | The memories, sensors, activities and behaviours with which a mob chooses what to do. |
+| Activity | A set of behaviours of a brain that may start while it is active, such as work or fight. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
 | Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn::net::link`). |

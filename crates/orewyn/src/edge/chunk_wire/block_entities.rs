@@ -28,6 +28,7 @@ fn sent(kind: &str, key: &str) -> bool {
         | "end_gateway"
         | "hanging_sign"
         | "jigsaw"
+        | "piston"
         | "sign"
         | "skull"
         | "structure_block"

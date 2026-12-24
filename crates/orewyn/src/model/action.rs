@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
-use crate::model::menu::MenuId;
+use crate::model::menu::{MenuClick, MenuId};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 
 /// One movement packet. A packet that only turns has no position, one that
@@ -27,20 +27,6 @@ pub struct Movement {
     pub on_ground: bool,
     /// The client says it pushes against a wall.
     pub horizontal_collision: bool,
-}
-
-/// A click on a slot of a menu.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct MenuClick {
-    /// Which menu.
-    pub menu: MenuId,
-    /// The slot, 0 at the top left.
-    pub slot: u8,
-    /// The mouse button: 0 left, 1 right.
-    pub button: u8,
-    /// Whether the player held shift.
-    pub shift: bool,
 }
 
 /// An item that a creative client sends.
@@ -67,6 +53,8 @@ pub enum ClientAction {
     Pong(i32),
     /// The client opened the statistics screen. Not an event.
     RequestStatistics,
+    /// The button of the death screen. Not an event.
+    Respawn,
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     Swing,
     /// `orewyn:player/attack`: a melee hit on another player, by its stable kernel ID.
@@ -195,6 +183,7 @@ impl ClientAction {
             Self::Command(_) => Some("orewyn:player/command"),
             Self::Confirmed(_)
             | Self::RequestStatistics
+            | Self::Respawn
             | Self::Suggest { .. }
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)

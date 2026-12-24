@@ -11,6 +11,7 @@ mod dialog;
 mod env;
 mod feedback;
 mod fill;
+mod forceload;
 mod gamerule;
 mod info;
 mod items;
