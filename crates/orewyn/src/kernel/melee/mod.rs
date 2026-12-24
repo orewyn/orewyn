@@ -15,6 +15,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod attack;
+mod blow;
 mod enchanted;
 mod hurt;
 
@@ -25,7 +26,7 @@ mod spear;
 mod strength;
 mod wear;
 
-pub(crate) use hurt::{Blow, Projectile};
+pub(crate) use blow::{Blow, Projectile};
 
 const PLAYER_HEALTH: f32 = 20.0;
 
