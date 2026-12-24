@@ -206,7 +206,7 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## Entities of a plugin
 
-A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them.
+A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them. To make such an entity walk and choose what to do, see [mobs](mobs.md).
 
 ```rust
 use orewyn::prelude::*;

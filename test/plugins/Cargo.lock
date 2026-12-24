@@ -159,6 +159,7 @@ name = "orewyn-shared"
 version = "0.0.1"
 dependencies = [
  "dlmalloc",
+ "libm",
  "thiserror",
  "wit-bindgen",
 ]
@@ -271,6 +272,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-loot"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-mobs"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

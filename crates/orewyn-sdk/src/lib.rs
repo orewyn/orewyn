@@ -19,6 +19,7 @@
 //! | [`cmd`] | Commands: `#[orewyn::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`messages`] | The host message bus |
+//! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
@@ -90,6 +91,7 @@ pub mod loot;
 pub mod manifest;
 pub mod menus;
 pub mod messages;
+pub mod mobs;
 mod npcs;
 pub mod paths;
 pub mod plugin;
@@ -207,4 +209,5 @@ mod guides {
     guide!(Limits, "limits.md");
     guide!(Satchel, "satchel.md");
     guide!(Generators, "generators.md");
+    guide!(Mobs, "mobs.md");
 }
