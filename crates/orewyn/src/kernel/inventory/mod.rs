@@ -14,6 +14,7 @@ use crate::kernel::tick::State;
 mod allowed;
 mod book;
 mod campfire;
+mod cart;
 pub(crate) mod click;
 mod clicking;
 mod consume;
@@ -33,9 +34,10 @@ mod outside;
 mod pick;
 mod place;
 mod screen;
-mod signal;
+pub(crate) mod signal;
 mod spots;
 pub(crate) mod transfer;
+mod valid;
 mod view;
 
 pub(crate) use furnace::Furnaces;
@@ -225,6 +227,7 @@ impl State {
             }
             ClientAction::Drop { all } => self.drop_held(player, *all),
             ClientAction::ReleaseItem => self.release_item(player),
+            ClientAction::Stab => self.stab(player),
             _ => return self.book_action(player, action),
         }
         true

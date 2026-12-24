@@ -115,6 +115,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::Suggest { .. }
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)
+        | ClientAction::UseEntity { .. }
         | ClientAction::ContainerButton { .. }
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
@@ -126,7 +127,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::PickBlock { .. }
         // `client_to_wit` names the target of an attack; a release raises no event.
         | ClientAction::Attack { .. }
-        | ClientAction::ReleaseItem => pe::ClientAction::Pong(0),
+        | ClientAction::ReleaseItem
+        | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
 }
 

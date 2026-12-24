@@ -13,21 +13,21 @@ AmethystClusterBlock AbstractCrystalClusterBlock
 AnvilBlock AnvilBlock 0.5.0 opening
 AttachedStemBlock plain
 AzaleaBlock plain
-BambooSaplingBlock plain
-BambooStalkBlock plain 0.5.2 its shape
+BambooSaplingBlock BambooSaplingBlock
+BambooStalkBlock BambooStalkBlock
 BannerBlock AbstractBannerBlock
 BarrelBlock BarrelBlock
 BarrierBlock plain
-BaseCoralFanBlock BaseCoralFanBlock
-BaseCoralPlantBlock plain
-BaseCoralWallFanBlock BaseCoralFanBlock
+BaseCoralFanBlock BaseCoralPlantTypeBlock
+BaseCoralPlantBlock BaseCoralPlantTypeBlock
+BaseCoralWallFanBlock BaseCoralPlantTypeBlock
 BeaconBlock plain 0.5.0 opening
 BedBlock AbstractBedBlock
 BeehiveBlock plain 0.5.2 its own shapes and uses
 BeetrootBlock CropBlock
 BellBlock BellBlock
-BigDripleafBlock plain 0.5.2 its own shapes and uses
-BigDripleafStemBlock plain 0.5.2 its own shapes and uses
+BigDripleafBlock BigDripleafBlock 0.5.2 tilting (#767)
+BigDripleafStemBlock BigDripleafStemBlock
 BlastFurnaceBlock AbstractFurnaceBlock
 Block plain
 BonemealableFeaturePlacerBlock plain
@@ -49,15 +49,15 @@ CarpetBlock plain
 CarrotBlock CropBlock
 CartographyTableBlock plain
 CarvedPumpkinBlock plain
-CauldronBlock plain
+CauldronBlock AbstractCauldronBlock
 CaveVinesBlock GrowingPlantBlock
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
 ChainBlock RotatedPillarBlock
 ChestBlock ChestBlock
 ChiseledBookShelfBlock plain 0.5.2 opening
-ChorusFlowerBlock plain 0.5.2 its own shapes and uses
-ChorusPlantBlock plain 0.5.2 its own shapes and uses
+ChorusFlowerBlock ChorusFlowerBlock
+ChorusPlantBlock ChorusPlantBlock
 CocoaBlock CocoaBlock
 ColoredFallingBlock FallingBlock
 CommandBlock plain 0.5.2 its own shapes and uses
@@ -68,10 +68,10 @@ ConduitBlock plain 0.5.2 its own shapes and uses
 CopperBulbBlock plain
 CopperChestBlock ChestBlock
 CopperGolemStatueBlock plain 0.5.2 its own shapes and uses
-CoralBlock plain 0.5.2 its own shapes and uses
-CoralFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
-CoralPlantBlock plain 0.5.2 its own shapes and uses
-CoralWallFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
+CoralBlock CoralBlock
+CoralFanBlock BaseCoralPlantTypeBlock
+CoralPlantBlock BaseCoralPlantTypeBlock
+CoralWallFanBlock BaseCoralPlantTypeBlock
 CrafterBlock CrafterBlock
 CraftingTableBlock plain
 CreakingHeartBlock plain 0.5.2 its own shapes and uses
@@ -100,7 +100,7 @@ FenceBlock FenceBlock
 FenceGateBlock FenceGateBlock
 FireBlock FireBlock
 FireflyBushBlock plain
-FlowerBedBlock plain 0.5.2 its own shapes and uses
+FlowerBedBlock FlowerBedBlock
 FlowerBlock plain
 FlowerPotBlock plain 0.5.2 its own shapes and uses
 FrogspawnBlock plain 0.3.3 hatching into tadpoles
@@ -111,16 +111,16 @@ GlowLichenBlock MultifaceBlock
 GrassBlock SnowyBlock
 GrindstoneBlock FaceAttachedHorizontalDirectionalBlock 0.5.0 opening
 HalfTransparentBlock plain
-HangingMossBlock plain 0.5.2 its own shapes and uses
+HangingMossBlock HangingMossBlock
 HangingRootsBlock HangingRootsBlock
 HayBlock RotatedPillarBlock
 HeavyCoreBlock plain
 HoneyBlock plain
 HopperBlock HopperBlock 0.4.1 moving and powered parts
-HugeMushroomBlock plain 0.5.2 its own shapes and uses
+HugeMushroomBlock HugeMushroomBlock
 IceBlock plain
 IceCrystalBlock AbstractCrystalClusterBlock
-IcicleBlock plain 0.5.2 its own shapes and uses
+IcicleBlock SpeleothemBlock
 InfestedBlock plain
 InfestedRotatedPillarBlock plain
 IronBarsBlock IronBarsBlock
@@ -130,22 +130,22 @@ KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
 LanternBlock LanternBlock
-LavaCauldronBlock plain
-LayeredCauldronBlock plain
-LeafLitterBlock plain 0.5.2 its own shapes and uses
+LavaCauldronBlock AbstractCauldronBlock
+LayeredCauldronBlock AbstractCauldronBlock
+LeafLitterBlock LeafLitterBlock
 LeavesBlock LeavesBlock
 LecternBlock plain 0.5.2 opening
 LeverBlock FaceAttachedHorizontalDirectionalBlock
 LightBlock plain
 LightningRodBlock RodBlock 0.5.2 redstone signals, with lightning
-LilyPadBlock plain 0.5.2 its own shapes and uses
+LilyPadBlock plain
 LiquidBlock LiquidBlock
 LoomBlock plain 0.5.0 opening
 MagmaBlock plain
 MangroveLeavesBlock LeavesBlock
 MangrovePropaguleBlock plain
 MangroveRootsBlock plain
-MossyCarpetBlock plain 0.5.2 its own shapes and uses
+MossyCarpetBlock MossyCarpetBlock
 MovingPistonBlock plain
 MudBlock plain
 MultifaceBlock MultifaceBlock
@@ -167,9 +167,9 @@ PistonHeadBlock plain
 PitcherCropBlock DoublePlantBlock
 PlayerHeadBlock AbstractSkullBlock
 PlayerWallHeadBlock AbstractSkullBlock
-PointedDripstoneBlock plain 0.5.2 its own shapes and uses
+PointedDripstoneBlock SpeleothemBlock
 PotatoBlock CropBlock
-PotentSulfurBlock plain 0.5.2 its own shapes and uses
+PotentSulfurBlock PotentSulfurBlock
 PowderSnowBlock plain 0.2.3 flowing
 PoweredBlock plain
 PoweredRailBlock BaseRailBlock
@@ -192,7 +192,7 @@ SculkBlock plain 0.3.1 spreading when a mob dies
 SculkCatalystBlock plain 0.3.1 spreading when a mob dies
 SculkSensorBlock plain 0.4.0 redstone output, with vibrations
 SculkShriekerBlock plain 0.4.0 redstone output, with vibrations
-SculkVeinBlock MultifaceBlock 0.5.2 its own shapes and uses
+SculkVeinBlock MultifaceBlock
 SeaPickleBlock SeaPickleBlock
 SeagrassBlock plain
 ShelfBlock plain 0.5.2 opening
@@ -202,7 +202,7 @@ ShulkerBoxBlock ShulkerBoxBlock
 SkullBlock AbstractSkullBlock
 SlabBlock SlabBlock
 SlimeBlock plain
-SmallDripleafBlock SmallDripleafBlock 0.5.2 its own shapes and uses
+SmallDripleafBlock SmallDripleafBlock
 SmithingTableBlock plain 0.5.0 opening
 SmokerBlock AbstractFurnaceBlock
 SnifferEggBlock plain 0.3.3 hatching into sniffers
@@ -223,7 +223,7 @@ StrawBedBlock AbstractBedBlock
 StructureBlock plain 0.5.2 its own shapes and uses
 StructureVoidBlock plain
 SugarCaneBlock plain
-SulfurSpikeBlock plain 0.5.2 its own shapes and uses
+SulfurSpikeBlock SpeleothemBlock
 SweetBerryBushBlock plain
 TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock

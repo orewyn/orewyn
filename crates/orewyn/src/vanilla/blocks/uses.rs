@@ -50,6 +50,9 @@ impl VanillaBlocks {
             return self.bone_meal(view, used, random);
         }
         let w = self.world(view);
+        if let done @ (Used::Done { .. } | Used::Refused) = families::plants::lily_pad(&w, used) {
+            return done;
+        }
         match fluid::use_item(&w, used) {
             Used::NotMine => families::fire::ignite::use_item(&w, used),
             done => done,

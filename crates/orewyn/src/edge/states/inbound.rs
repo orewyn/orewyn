@@ -126,7 +126,9 @@ pub(super) fn incoming(
 
 /// The packets of the recipe book, of attacks and of what a player does with blocks and items.
 fn other(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: &Serverbound) {
-    let action = control.attack(packet);
+    let action = control
+        .attack(packet)
+        .or_else(|| control.use_entity(packet));
     let action = action.or_else(|| recipe_book::action(packet));
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
         acted(ctx, profile, action);

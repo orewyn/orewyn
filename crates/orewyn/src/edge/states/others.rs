@@ -37,6 +37,11 @@ pub(crate) const fn game_type(mode: GameMode) -> GameType {
 }
 
 impl Others {
+    /// The client has its own entry from the join, so a change of it adds no profile.
+    pub(crate) fn listed_self(&mut self, uuid: Uuid) {
+        self.listed.insert(uuid);
+    }
+
     /// The client forgot every entity: it got a respawn.
     pub(crate) fn respawned(&mut self) {
         self.shown.clear();
@@ -52,7 +57,7 @@ impl Others {
     ) -> Result<(), EdgeError> {
         for change in changes {
             match change {
-                Tracked::List { uuid, mode } => self.list(io, ctx, uuid, mode).await?,
+                Tracked::List(entry) => self.list(io, ctx, *entry).await?,
                 Tracked::Unlist(uuid) => {
                     if self.listed.remove(&uuid) {
                         let profile_ids = PrefixedVec::new(vec![uuid])

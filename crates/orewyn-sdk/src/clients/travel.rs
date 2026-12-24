@@ -1,4 +1,4 @@
-//! Sends a player to another instance, with cookies that it takes along.
+//! Moves a player to another instance, with cookies that it takes along.
 
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -32,5 +32,17 @@ impl Ctx {
     /// When the handle is stale, or `host` or `port` is not one.
     pub fn transfer(&mut self, player: PlayerHandle, host: &str, port: u16) -> Result<(), Error> {
         Ok(manage::transfer(player.to_wit(), host, port.into())?)
+    }
+
+    /// Behind a proxy, moves a player to the game instance `instance` of its
+    /// cluster without a reconnect. Store the cookies first. The call succeeds
+    /// when the move is asked for; if the proxy cannot make it, it tells the
+    /// player why and they stay.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or `instance` is not an instance name.
+    pub fn send_to_instance(&mut self, player: PlayerHandle, instance: &str) -> Result<(), Error> {
+        Ok(manage::send_to_instance(player.to_wit(), instance)?)
     }
 }

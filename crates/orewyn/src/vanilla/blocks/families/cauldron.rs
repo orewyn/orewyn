@@ -1,9 +1,11 @@
 //! Cauldrons: vanilla's `CauldronInteractions`, what a click with an item does to each.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, ItemEdit, Pos, Side, Used, Vary};
-use orewyn_shared::world::ticks::Reaction;
+use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::fluid::{Fluid, Kind};
+use super::speleothem;
+use crate::vanilla::blocks::family::Family;
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
 
@@ -45,6 +47,55 @@ fn lower(level: u8) -> Content {
     match level {
         0 | 1 => Content::Empty,
         more => Content::Water(more - 1),
+    }
+}
+
+/// What a stalactite drips into a cauldron.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Fill {
+    Water,
+    Lava,
+}
+
+/// The content after one drop of `fill`; `None` where it takes none.
+fn dripped(content: Content, fill: Fill) -> Option<Content> {
+    match (content, fill) {
+        (Content::Empty, Fill::Water) => Some(Content::Water(1)),
+        (Content::Empty, Fill::Lava) => Some(Content::Lava),
+        (Content::Water(level @ 1..=2), Fill::Water) => Some(Content::Water(level + 1)),
+        _ => None,
+    }
+}
+
+/// Whether the block of `state` is a cauldron that a drop of `fill` changes.
+pub(crate) fn takes(w: &World<'_>, state: State, fill: Fill) -> bool {
+    Content::of(w, state).is_some_and(|c| dripped(c, fill).is_some())
+}
+
+/// A cauldron, which a drop reaches by a scheduled tick.
+pub(crate) struct Cauldron;
+
+impl Family for Cauldron {
+    fn scheduled_tick(
+        &self,
+        w: &World<'_>,
+        pos: Pos,
+        state: State,
+        _: &mut TickRandom,
+    ) -> Reaction {
+        let Some(fill) = speleothem::dripping(w, pos) else {
+            return Reaction::default();
+        };
+        let next = Content::of(w, state).and_then(|c| dripped(c, fill));
+        let Some(state) = next.and_then(|c| c.state(w)) else {
+            return Reaction::default();
+        };
+        let event = if fill == Fill::Lava { 1046 } else { 1047 };
+        Reaction {
+            blocks: vec![(pos, state)],
+            effects: vec![(pos, Effect::Level { event, data: 0 })],
+            ..Reaction::default()
+        }
     }
 }
 

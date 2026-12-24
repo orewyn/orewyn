@@ -39,7 +39,7 @@ impl PluginInstance for Bomb {
     }
 }
 
-fn reports(dir: &Path) -> Vec<String> {
+pub(crate) fn reports(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -51,10 +51,10 @@ fn reports(dir: &Path) -> Vec<String> {
 }
 
 /// Set in the process that runs the test below alone.
-const ALONE: &str = "OREWYN_CRASH_TEST_ALONE";
+pub(crate) const ALONE: &str = "OREWYN_CRASH_TEST_ALONE";
 
 /// A config with secrets to redact, in `dir`, that writes its crash reports to `out`.
-fn write_config(dir: &Path, out: &Path) -> std::path::PathBuf {
+pub(crate) fn write_config(dir: &Path, out: &Path) -> std::path::PathBuf {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let file = dir.join("orewyn.toml");
     let text = format!(
@@ -79,14 +79,13 @@ fn write_config(dir: &Path, out: &Path) -> std::path::PathBuf {
     file
 }
 
-/// Runs one test of this binary in a new process, with [`ALONE`] set.
-fn run_alone(name: &str) {
-    let status = std::process::Command::new(std::env::current_exe().unwrap())
+/// Runs one test of this binary in a new process, with [`ALONE`] set to `value`.
+pub(crate) fn run_alone(name: &str, value: &std::ffi::OsStr) -> std::process::ExitStatus {
+    std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", name, "--nocapture"])
-        .env(ALONE, "1")
+        .env(ALONE, value)
         .status()
-        .unwrap();
-    assert!(status.success(), "the test failed in its own process");
+        .unwrap()
 }
 
 /// The crash reporter replaces the panic hook of the whole process. Under `cargo test` the
@@ -95,7 +94,9 @@ fn run_alone(name: &str) {
 #[tokio::test]
 async fn a_panic_writes_a_redacted_report_with_the_replay() {
     if std::env::var_os(ALONE).is_none() {
-        run_alone("crash::a_panic_writes_a_redacted_report_with_the_replay");
+        let name = "crash::a_panic_writes_a_redacted_report_with_the_replay";
+        let status = run_alone(name, "1".as_ref());
+        assert!(status.success(), "the test failed in its own process");
         return;
     }
     let dir = tempfile::tempdir().unwrap();

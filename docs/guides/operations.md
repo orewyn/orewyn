@@ -165,7 +165,14 @@ Differences from vanilla:
 
 A panic writes a text report to `crash-reports/` (`crash-report-dir`): the version, the panic and its backtrace, the plugins, and the config with secrets and plugin settings hidden. With `replay.record = true` or `--record`, a copy of the recording is next to it, with player addresses removed; [run it again](replay.md) to see the last ticks. Read a report before you send it: player names and UUIDs are in the replay.
 
-A panic does not always end the process. If ticks stop, restart the instance.
+## A hung or crashed tick
+
+An instance that no longer ticks ends with status 1, so that a service manager restarts it:
+
+- One tick that runs longer than `max-tick-time-ms` (60000, as vanilla's `max-tick-time`; at least 1000; 0 turns the limit off) writes a crash report. Nothing that only the tick holds is saved, so changes since the last save are lost.
+- A panic of the kernel thread writes a crash report, then saves as a stop does, also with the limit off. The tick that panicked may be half saved.
+
+A panic elsewhere, such as in one connection, writes a report and leaves the process running. A proxy does not tick and has no such limit.
 
 ## What is redacted
 

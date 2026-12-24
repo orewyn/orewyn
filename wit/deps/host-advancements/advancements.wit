@@ -1,0 +1,15 @@
+package host:advancements@0.1.0;
+
+/// The advancements of the instance: add your own beside vanilla's. Needs the
+/// permission `host:advancements/write`.
+///
+/// Advancements are kept for each plugin, so adding one again changes nothing. The
+/// host drops them when the plugin is reloaded or removed, then raises
+/// `orewyn:advancement/load` again. Players keep their progress.
+///
+/// orewyn:contract host
+interface tree {
+  /// Adds the advancement `name`, such as `example:root`, or replaces yours of that name, with `json` in the
+  /// form of vanilla's data.
+  add: func(name: string, json: string) -> result<_, string>;
+}

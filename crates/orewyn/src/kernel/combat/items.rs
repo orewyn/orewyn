@@ -29,15 +29,15 @@ pub struct ArmorStats {
 type Baseline = (f32, f32);
 
 /// Per tool material: name, damage bonus, then the baselines of the axe and
-/// the hoe, which differ by material.
-const TOOLS: &[(&str, f32, Baseline, Baseline)] = &[
-    ("wooden", 0.0, (6.0, -3.2), (0.0, -3.0)),
-    ("stone", 1.0, (7.0, -3.2), (-1.0, -2.0)),
-    ("copper", 1.0, (7.0, -3.2), (-1.0, -2.0)),
-    ("iron", 2.0, (6.0, -3.1), (-2.0, -1.0)),
-    ("golden", 0.0, (6.0, -3.0), (0.0, -3.0)),
-    ("diamond", 3.0, (5.0, -3.0), (-3.0, 0.0)),
-    ("netherite", 4.0, (5.0, -3.0), (-4.0, 0.0)),
+/// the hoe, which differ by material, and the attack speed of the spear.
+const TOOLS: &[(&str, f32, Baseline, Baseline, f32)] = &[
+    ("wooden", 0.0, (6.0, -3.2), (0.0, -3.0), -2.461_538),
+    ("stone", 1.0, (7.0, -3.2), (-1.0, -2.0), -2.666_666_6),
+    ("copper", 1.0, (7.0, -3.2), (-1.0, -2.0), -2.823_529_5),
+    ("iron", 2.0, (6.0, -3.1), (-2.0, -1.0), -2.947_368_4),
+    ("golden", 0.0, (6.0, -3.0), (0.0, -3.0), -2.947_368_4),
+    ("diamond", 3.0, (5.0, -3.0), (-3.0, 0.0), -3.047_619),
+    ("netherite", 4.0, (5.0, -3.0), (-4.0, 0.0), -3.130_434_8),
 ];
 
 /// The weapon with this item ID. `None` for anything that attacks like a
@@ -58,13 +58,15 @@ pub fn weapon(id: &str) -> Option<WeaponStats> {
         _ => {}
     }
     let (material, tool) = name.split_once('_')?;
-    let &(_, bonus, axe, hoe) = TOOLS.iter().find(|t| t.0 == material)?;
+    let &(_, bonus, axe, hoe, spear) = TOOLS.iter().find(|t| t.0 == material)?;
     let (baseline, speed) = match tool {
         "sword" => (3.0, -2.4),
         "shovel" => (1.5, -3.0),
         "pickaxe" => (1.0, -2.8),
         "axe" => axe,
         "hoe" => hoe,
+        // A spear hits with its material alone.
+        "spear" => (0.0, spear),
         _ => return None,
     };
     Some(WeaponStats {

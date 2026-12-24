@@ -4,7 +4,6 @@
 mod explode;
 
 use crate::kernel::blocks::toucher::Toucher;
-use crate::kernel::minecart::{Cart, block_of};
 use crate::kernel::projectiles::{Blocks, Flight, Hit};
 use std::collections::BTreeSet;
 use std::io;
@@ -23,7 +22,7 @@ use crate::model::item::{ContainerData, ItemData};
 
 /// A world of the given providers that the caller ticks.
 pub struct Sim {
-    chunks: WorldChunks,
+    pub(crate) chunks: WorldChunks,
     pool: Pool,
     viewers: Vec<ChunkPos>,
     active: BTreeSet<ChunkPos>,
@@ -138,40 +137,10 @@ impl Sim {
             living: true,
             minecart: false,
             arrow: false,
+            signal: None,
         };
         let count = usize::try_from(count).unwrap_or(usize::MAX);
         self.chunks.live.touching.insert(pos, vec![toucher; count]);
-    }
-
-    /// Puts a minecart into the block at `pos`, which then rides as any cart does.
-    pub fn summon_cart(&mut self, position: [f64; 3], velocity: [f64; 3]) {
-        let mut cart = Cart::at(position);
-        cart.velocity = velocity;
-        self.chunks.carts.add(cart);
-    }
-
-    /// Takes away the minecarts in the block at `pos`.
-    pub fn remove_carts(&mut self, pos: Pos) {
-        let here: Vec<u64> = self
-            .chunks
-            .carts
-            .iter()
-            .filter(|(_, c)| block_of(c.position) == pos)
-            .map(|(id, _)| id)
-            .collect();
-        for id in here {
-            self.chunks.carts.take(id);
-        }
-    }
-
-    /// The position and velocity of each minecart, in the order in which they appeared.
-    #[must_use]
-    pub fn carts(&self) -> Vec<([f64; 3], [f64; 3], f32)> {
-        self.chunks
-            .carts
-            .iter()
-            .map(|(_, c)| (c.position, c.velocity, c.yaw))
-            .collect()
     }
 
     /// Lets a projectile fly from the next tick on.

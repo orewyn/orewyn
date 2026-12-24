@@ -38,7 +38,7 @@ It names the event, the field, the kind, the band and every plugin. Apply either
 
 ## Login and join
 
-`orewyn:player/login` can be cancelled with a reason; a cancel in the protection band is lifted only by an Allow in the admin band. On a [proxy](clusters.md#plugins), its field `instance` picks the game instance. If a plugin that checks logins fails or times out, logins are refused until you turn the plugin off, and the refusal says which plugin it was. `orewyn:player/join` has the pipeline fields `tab-header` and `tab-footer`.
+`orewyn:player/login` can be cancelled with a reason; a cancel in the protection band is lifted only by an Allow in the admin band. On a [proxy](clusters.md#plugins), its field `instance` picks the game instance. If a plugin that checks logins fails or times out, logins are refused until you turn the plugin off, and the refusal says which plugin it was. `orewyn:player/join` has the pipeline fields `tab-header` and `tab-footer`; to change them later, a plugin calls `tab-header` of `host:display/write`, which beats what the join set until the plugin takes it away.
 
 ## The inspector
 

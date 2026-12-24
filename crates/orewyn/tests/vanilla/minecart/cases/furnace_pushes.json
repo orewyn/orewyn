@@ -1,0 +1,27 @@
+{
+"ticks": 80,
+"blocks": [
+ {"at": [0, 99, 620], "state": "minecraft:stone", "count": 32, "toward": "east"},
+ {"at": [0, 100, 620], "state": "minecraft:rail[shape=east_west]", "count": 32, "toward": "east"},
+ {"at": [0, 99, 622], "state": "minecraft:stone", "count": 32, "toward": "east"},
+ {"at": [0, 100, 622], "state": "minecraft:rail[shape=east_west]", "count": 32, "toward": "east"},
+ {"at": [0, 99, 624], "state": "minecraft:stone", "count": 32, "toward": "east"},
+ {"at": [0, 100, 624], "state": "minecraft:rail[shape=east_west]", "count": 32, "toward": "east"}
+],
+"actions": [
+ {"tick": 1, "do": "summon", "at": [2.5, 100.0625, 620.5], "motion": [0, 0, 0], "kind": "minecraft:furnace_minecart", "stoke": [1.5, 100.0, 620.5]},
+ {"tick": 1, "do": "summon", "at": [6.5, 100.0625, 620.5], "motion": [0, 0, 0]},
+ {"tick": 1, "do": "summon", "at": [8.5, 100.0625, 622.5], "motion": [0, 0, 0], "kind": "minecraft:furnace_minecart"},
+ {"tick": 1, "do": "summon", "at": [2.5, 100.0625, 622.5], "motion": [0.4, 0, 0]},
+ {"tick": 1, "do": "summon", "at": [2.5, 100.0625, 624.5], "motion": [0, 0, 0], "kind": "minecraft:furnace_minecart", "stoke": [1.5, 100.0, 624.5]},
+ {"tick": 1, "do": "summon", "at": [20.5, 100.0625, 624.5], "motion": [-0.3, 0, 0], "kind": "minecraft:chest_minecart"}
+],
+"watch": [
+ {"cart": 0},
+ {"cart": 1},
+ {"cart": 2},
+ {"cart": 3},
+ {"cart": 4},
+ {"cart": 5}
+]
+}

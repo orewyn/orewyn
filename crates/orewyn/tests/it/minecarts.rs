@@ -4,10 +4,13 @@
 
 use std::time::Duration;
 
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, ContainerInput, InteractionHand,
+};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{item, joined, place, start, world};
+use crate::common::building::{HOTBAR, item, joined, place, start, world};
+use crate::common::inventory::{Player, some};
 
 async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
     client.others_for(Duration::from_millis(ms)).await.unwrap()
@@ -38,7 +41,7 @@ fn last_at(got: &[Other], entity: i32) -> Option<(f64, f64, f64)> {
 
 async fn use_cart(client: &mut TestClient, rail: [i32; 3], sequence: i32) {
     client
-        .set_creative_slot(crate::common::building::HOTBAR, item("minecart"))
+        .set_creative_slot(HOTBAR, item("minecart"))
         .await
         .unwrap();
     client
@@ -126,5 +129,109 @@ async fn a_cart_is_still_there_after_a_restart() {
     ann.attack(id).await.unwrap();
     let got = others(&mut ann, 1500).await;
     assert!(removed(&got, id) && spawned(&got).is_empty(), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Sets a cart of `kind` on a rail at x = 2 and returns its entity ID.
+async fn set_down(ann: &mut TestClient, kind: &str) -> i32 {
+    place(ann, "rail", [2, 62, 2], 1).await;
+    others(ann, 300).await;
+    ann.set_creative_slot(HOTBAR, item(kind)).await.unwrap();
+    ann.use_item_on([2, 63, 2], BlockFace::Up, 2).await.unwrap();
+    let got = others(ann, 1000).await;
+    let [(id, _)] = spawned(&got)[..] else {
+        panic!("{got:?}");
+    };
+    id
+}
+
+#[tokio::test]
+async fn a_chest_cart_opens_keeps_what_is_put_in_and_drops_it_when_broken() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let id = set_down(&mut ann, "chest_minecart").await;
+    ann.set_creative_slot(HOTBAR + 1, item("apple"))
+        .await
+        .unwrap();
+    let mut ann = Player::new(ann);
+    ann.client
+        .use_entity(id, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    ann.until(|p| p.open.is_some()).await;
+    assert_eq!(ann.screen().size, 63, "{:?}", ann.screen());
+    // The second slot of the hotbar is slot 55 of this screen.
+    ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
+        .await;
+    ann.until(|p| p.screen().at(0) == some("apple", 1)).await;
+    ann.close().await;
+    ann.client
+        .use_entity(id, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    ann.until(|p| p.open.is_some()).await;
+    assert_eq!(ann.screen().at(0), some("apple", 1));
+    ann.close().await;
+
+    ann.client.attack(id).await.unwrap();
+    let got = others(&mut ann.client, 1500).await;
+    // In creative the cart leaves no item, but what it held falls out.
+    assert!(removed(&got, id), "{got:?}");
+    assert_eq!(spawned(&got).len(), 1, "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_furnace_cart_that_takes_coal_drives_away_from_the_player() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    for (sequence, x) in (10..).zip(3..7) {
+        place(&mut ann, "rail", [x, 62, 2], sequence).await;
+    }
+    let id = set_down(&mut ann, "furnace_minecart").await;
+    ann.set_creative_slot(HOTBAR, item("coal")).await.unwrap();
+    ann.use_entity(id, InteractionHand::MainHand).await.unwrap();
+    let got = others(&mut ann, 2000).await;
+    // Ann stands west of the cart, so it drives east.
+    let at = last_at(&got, id).unwrap();
+    assert!(at.0 > 3.5, "{at:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_chest_cart_keeps_its_items_over_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&dir.path().join("world")));
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let id = set_down(&mut ann, "chest_minecart").await;
+    ann.set_creative_slot(HOTBAR + 1, item("apple"))
+        .await
+        .unwrap();
+    let mut ann = Player::new(ann);
+    ann.client
+        .use_entity(id, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    ann.until(|p| p.open.is_some()).await;
+    ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
+        .await;
+    ann.until(|p| p.screen().at(0) == some("apple", 1)).await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let (mut ann, _) = crate::common::worlds::join(&instance, "Ann").await;
+    let got = others(&mut ann, 3000).await;
+    let [(id, _)] = spawned(&got)[..] else {
+        panic!("{got:?}");
+    };
+    let mut ann = Player::new(ann);
+    ann.client
+        .use_entity(id, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    ann.until(|p| p.open.is_some()).await;
+    assert_eq!(ann.screen().at(0), some("apple", 1));
     instance.shutdown().await;
 }

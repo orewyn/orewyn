@@ -63,7 +63,7 @@ impl Cells<'_> {
         Some((state, self.registry.block_name(state)?))
     }
 
-    fn property(&self, state: u32, name: &str) -> Option<&str> {
+    pub(super) fn property(&self, state: u32, name: &str) -> Option<&str> {
         let properties = &self.registry.state(state)?.properties;
         let found = properties.iter().find(|(k, _)| &**k == name);
         found.map(|(_, v)| &**v)
