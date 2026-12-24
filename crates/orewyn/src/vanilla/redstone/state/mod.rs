@@ -35,6 +35,7 @@ pub(crate) enum Kind {
     Tripwire,
     TripwireHook,
     Target,
+    Observer,
 }
 
 /// The side of a face-attached block.
@@ -103,6 +104,8 @@ impl Info {
         match self.kind {
             Kind::Wire => true,
             Kind::Repeater => dir.is_some_and(|d| d.same_axis(self.facing)),
+            // Only its back gives a signal.
+            Kind::Observer => dir == Some(self.facing),
             Kind::RedstoneBlock
             | Kind::Torch
             | Kind::WallTorch
