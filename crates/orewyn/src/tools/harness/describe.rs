@@ -26,6 +26,16 @@ fn payload(channel: &str, data: &[u8]) -> String {
     format!("{channel} {}", String::from_utf8_lossy(data))
 }
 
+/// What the client is sent to keep or to act on.
+fn sent(seen: Seen) -> (&'static str, String) {
+    match seen {
+        Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
+        Seen::Cookie(key, data) => ("cookie", payload(&key, &data)),
+        Seen::Transfer(host, port) => ("transfer", format!("{host}:{port}")),
+        other => ("screen", format!("{other:?}")),
+    }
+}
+
 /// What menus, inventory and container screens show.
 fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
@@ -75,7 +85,7 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::LevelEvent(event, (x, y, z), data, _) => {
             ("level-event", format!("{event} {data} at {x},{y},{z}"))
         }
-        Seen::Sound(id, (x, y, z), volume, pitch) => (
+        Seen::Sound(id, (x, y, z), volume, pitch, _) => (
             "sound",
             format!("{id} at {x:.1},{y:.1},{z:.1} {volume:.2} {pitch:.2}"),
         ),
@@ -98,6 +108,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::HeldSlot(_)
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
+        Seen::LowDiskSpace => ("low-disk-space", String::new()),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
             name,
@@ -153,9 +164,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
-        Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
-        Seen::Cookie(key, data) => ("cookie", payload(&key, &data)),
-        Seen::Transfer(host, port) => ("transfer", format!("{host}:{port}")),
+        s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         Seen::Abilities {

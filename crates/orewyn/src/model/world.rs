@@ -1,6 +1,5 @@
 //! Worlds and what the kernel tells the edge about a player.
 
-use crate::model::chunk_change::ChunkChange;
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
 
@@ -33,9 +32,26 @@ pub struct WorldInfo {
     pub spawn: (f64, f64, f64),
 }
 
+/// What changed in a chunk that the client has, to show it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChunkChange {
+    /// The chunk as it is now, for a client that has not been sent it yet.
+    pub chunk: std::sync::Arc<orewyn_shared::world::Chunk>,
+    /// The new state of each changed block, in position order.
+    pub blocks: Vec<([i32; 3], u32)>,
+    /// The blocks whose block entity changed; `chunk` holds the new data.
+    pub entities: Vec<[i32; 3]>,
+    /// The light sections that changed, as bits: 0 is the section below the world.
+    pub sky_light: u64,
+    /// The same for block light.
+    pub block_light: u64,
+}
+
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerCommand {
+    /// The disk is nearly full or a save failed: an operator is warned.
+    LowDiskSpace,
     /// The whole world border, on each change.
     Border(Box<orewyn_shared::world::border::Border>),
     /// A sound, a level event or a block event.
@@ -196,43 +212,4 @@ pub enum PlayerCommand {
         /// How many.
         count: u32,
     },
-}
-
-/// The worlds that an instance starts with.
-#[derive(Debug, Clone, PartialEq)]
-pub struct WorldSet {
-    /// The world players join.
-    pub default: String,
-    /// The most worlds, persistent and temporary.
-    pub max: usize,
-    /// The persistent worlds, in world-ID order.
-    pub worlds: Vec<WorldInfo>,
-}
-
-impl Default for WorldSet {
-    /// One world, `orewyn:world`, at the spawn point of 0.0.1.
-    fn default() -> Self {
-        Self {
-            default: "orewyn:world".to_owned(),
-            max: 64,
-            worlds: vec![WorldInfo {
-                id: "orewyn:world".to_owned(),
-                spawn: (0.5, 64.0, 0.5),
-            }],
-        }
-    }
-}
-
-impl WorldSet {
-    /// The world with this ID.
-    #[must_use]
-    pub fn get(&self, id: &str) -> Option<&WorldInfo> {
-        self.worlds.iter().find(|w| w.id == id)
-    }
-
-    /// The default world.
-    #[must_use]
-    pub fn default_world(&self) -> Option<&WorldInfo> {
-        self.get(&self.default)
-    }
 }

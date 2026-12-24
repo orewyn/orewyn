@@ -2,14 +2,14 @@
 
 use std::time::Duration;
 
-use crate::net::NetError;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
+use crate::protocol::generated::types::SoundSource;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
-use crate::tools::testclient::shown::simple;
+use crate::tools::testclient::shown::{Pending, simple};
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +25,8 @@ pub enum Seen {
     },
     /// A system message, as [`crate::tools::testclient::markup`].
     Message(String),
+    /// The operator warning of a full disk or a failing save.
+    LowDiskSpace,
     /// A custom payload: its channel and its bytes.
     Payload(String, Vec<u8>),
     /// A cookie to keep: name and bytes.
@@ -99,8 +101,9 @@ pub enum Seen {
     Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
-    /// A sound: its ID in the sound registry, the place, the volume and the pitch.
-    Sound(i32, (f64, f64, f64), f32, f32),
+    /// A sound: its ID in the sound registry, the place, the volume, the pitch and the
+    /// category.
+    Sound(i32, (f64, f64, f64), f32, f32, SoundSource),
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
@@ -226,27 +229,4 @@ impl TestClient {
             }
         }
     }
-
-    /// Every thing seen within `time`, in order. A connection that closes after something was
-    /// seen ends the wait, and the next call fails.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection or a bad packet.
-    pub async fn seen_for(&mut self, time: Duration) -> Result<Vec<Seen>, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
-        let mut out = Vec::new();
-        while let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now()) {
-            match self.next_seen(left).await {
-                Ok(Some(s)) => out.push(s),
-                Ok(None) => break,
-                Err(ClientError::Net(NetError::Closed)) if !out.is_empty() => break,
-                Err(e) => return Err(e),
-            }
-        }
-        Ok(out)
-    }
 }
-
-/// A respawn being read: the world, the position once seen, and the spawn flag.
-type Pending = (String, Option<(f64, f64, f64)>, bool);

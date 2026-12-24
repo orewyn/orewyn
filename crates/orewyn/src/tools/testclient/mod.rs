@@ -14,6 +14,7 @@ mod codec;
 mod commands;
 mod configuration;
 mod error;
+mod gather;
 mod gestures;
 mod interact;
 mod inventory;

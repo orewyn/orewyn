@@ -35,3 +35,16 @@ pub(super) fn ranks(list: &[PluginId]) -> BTreeMap<PluginId, u32> {
         .map(|(i, p)| (p.clone(), u32::try_from(i).unwrap_or(u32::MAX)))
         .collect()
 }
+
+/// The entities of the worlds, split into regions as the config says.
+pub(super) fn partitions(
+    config: &crate::kernel::config::KernelConfig,
+) -> crate::kernel::partition::Partitions {
+    crate::kernel::partition::Partitions::new(
+        crate::kernel::region::Settings {
+            buffer: config.merge_buffer,
+            split_delay: config.split_delay,
+        },
+        config.simulation_distance,
+    )
+}
