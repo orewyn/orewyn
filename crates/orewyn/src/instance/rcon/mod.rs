@@ -1,7 +1,9 @@
 //! RCON, the vanilla remote console
 //! ([ADR 0252](../../../../docs/adr/0252-rcon-runs-the-command-registry.md)).
 //! A wrong password closes the connection, and five of them from one address
-//! refuse it for five minutes.
+//! refuse it for five minutes. One address has a share of the connections that
+//! have not sent the password
+//! ([ADR i0668](../../../../docs/adr/i0668-one-address-has-a-share-of-the-rcon-places.md)).
 
 mod protocol;
 
@@ -17,10 +19,13 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::{Guard, same};
+use crate::instance::places::{Place, Places};
 use protocol::{COMMAND, LOGIN, RESPONSE};
 
 /// Most RCON connections at once.
 const MAX_CONNECTIONS: usize = 16;
+/// Most of them that one address holds before it has sent the password.
+const MAX_PENDING_PER_ADDRESS: usize = 4;
 /// Time to send the password.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(10);
 /// Time between two commands before the connection is closed.
@@ -50,6 +55,7 @@ pub(crate) async fn serve(
         stop: stop.clone(),
     });
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let pending = Places::new(MAX_CONNECTIONS, MAX_PENDING_PER_ADDRESS);
     loop {
         let accepted = tokio::select! {
             a = listener.accept() => a,
@@ -65,9 +71,12 @@ pub(crate) async fn serve(
         let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
             continue;
         };
+        let Some(place) = pending.take(peer.ip()) else {
+            continue;
+        };
         let rcon = Arc::clone(&rcon);
         tasks.spawn(async move {
-            if let Err(e) = rcon.client(stream, peer.ip()).await {
+            if let Err(e) = rcon.client(stream, peer.ip(), place).await {
                 tracing::debug!("RCON connection ended: {e}");
             }
             drop(slot);
@@ -98,8 +107,18 @@ impl Rcon {
         }
     }
 
-    async fn client(&self, mut stream: TcpStream, address: IpAddr) -> io::Result<()> {
-        let Some(login) = self.next(&mut stream, LOGIN_TIMEOUT).await? else {
+    async fn client(
+        &self,
+        mut stream: TcpStream,
+        address: IpAddr,
+        pending: Place,
+    ) -> io::Result<()> {
+        let login = self.next(&mut stream, LOGIN_TIMEOUT).await;
+        // However the login went, the connection is no longer pending. Given
+        // back before the answer or the close, so the address can connect
+        // again at once.
+        drop(pending);
+        let Some(login) = login? else {
             return Ok(());
         };
         // Checked again here: other connections may have failed meanwhile.

@@ -190,6 +190,7 @@ mod projectiles;
 mod protocol;
 mod proxy_protocol;
 mod query;
+mod rcon_places;
 mod read_only;
 mod recipe_book;
 use common::recordings;
