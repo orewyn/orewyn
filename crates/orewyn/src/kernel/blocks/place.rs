@@ -109,11 +109,15 @@ impl State {
         if self.watched(PLACE_BLOCK) {
             return self.hold_place(player, used.block, placing);
         }
-        self.place(player, &placing)
+        self.place_blocks(player, &placing)
     }
 
     /// Puts the blocks in the world and takes the item.
-    pub(super) fn place(&mut self, player: EntityId, placing: &Placing) -> Result<(), String> {
+    pub(super) fn place_blocks(
+        &mut self,
+        player: EntityId,
+        placing: &Placing,
+    ) -> Result<(), String> {
         let Placing {
             hotbar,
             creative,

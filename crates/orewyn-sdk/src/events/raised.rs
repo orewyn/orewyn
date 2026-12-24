@@ -6,6 +6,10 @@ use alloc::vec::Vec;
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
+use super::change::{
+    PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
+    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::containers::{
@@ -96,6 +100,24 @@ pub enum Raised {
     PlayerBreakBlock(PlayerBreakBlock),
     /// `orewyn:player/place-block`.
     PlayerPlaceBlock(PlayerPlaceBlock),
+    /// `orewyn:player/toggle-sneak`.
+    PlayerToggleSneak(PlayerToggleSneak),
+    /// `orewyn:player/toggle-sprint`.
+    PlayerToggleSprint(PlayerToggleSprint),
+    /// `orewyn:player/toggle-glide`.
+    PlayerToggleGlide(PlayerToggleGlide),
+    /// `orewyn:player/toggle-flight`.
+    PlayerToggleFlight(PlayerToggleFlight),
+    /// `orewyn:player/jump`.
+    PlayerJump(PlayerJump),
+    /// `orewyn:player/settings`.
+    PlayerSettings(PlayerSettings),
+    /// `orewyn:player/swap-hands`.
+    PlayerSwapHands(PlayerSwapHands),
+    /// `orewyn:player/teleport`.
+    PlayerTeleport(PlayerTeleport),
+    /// `orewyn:player/game-mode`.
+    PlayerGameMode(PlayerGameMode),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.

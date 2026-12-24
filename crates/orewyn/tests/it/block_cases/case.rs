@@ -32,6 +32,8 @@ pub enum Step {
         pitch: f32,
     },
     Break(Pos),
+    /// The time of day, in ticks, from here on.
+    Time(u64),
     /// So many ticks of scheduled block ticks.
     Ticks(u64),
     /// One random tick of the block, tried so many times.
@@ -131,6 +133,7 @@ fn step(v: &Value) -> Step {
         },
         "break" => Step::Break(pos(&v["at"])),
         "step" => Step::Ticks(count("ticks")),
+        "time" => Step::Time(count("at_time")),
         "random" => Step::Random {
             at: pos(&v["at"]),
             times: count("times"),
@@ -181,7 +184,7 @@ impl Case {
         let named = self.steps.iter().filter_map(|(s, _)| match s {
             Step::Use(u) => Some(u.against),
             Step::Break(at) | Step::Random { at, .. } => Some(*at),
-            Step::Ticks(_) | Step::Air { .. } => None,
+            Step::Ticks(_) | Step::Time(_) | Step::Air { .. } => None,
         });
         let all: Vec<Pos> = self.setup.iter().map(|(p, _)| *p).chain(named).collect();
         let low = [0, 1, 2].map(|i| all.iter().map(|p| p[i]).min().unwrap() - 2);

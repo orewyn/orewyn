@@ -347,6 +347,80 @@ interface events {
     container-drag(container-drag),
     /// `orewyn:player/container-close`.
     container-close(opened-container),
+    /// `orewyn:player/swap-hands`: the items of the two hands are about to trade places.
+    swap-hands,
+  }
+
+  /// A game mode, by its vanilla name.
+  enum game-mode-kind {
+    survival,
+    creative,
+    adventure,
+    spectator,
+  }
+
+  /// Who asks for a teleport.
+  enum teleport-cause {
+    /// The `teleport` command.
+    command,
+    /// A plugin.
+    plugin,
+    /// A thrown ender pearl.
+    ender-pearl,
+    /// The teleport menu of a spectator.
+    spectator-menu,
+  }
+
+  /// A teleport that is about to happen: the body of `orewyn:player/teleport`.
+  record teleport-change {
+    /// The ID of the world that the player arrives in.
+    %world: string,
+    /// Where the player arrives.
+    position: position,
+    rotation: rotation,
+    cause: teleport-cause,
+  }
+
+  /// Who changes a game mode.
+  enum game-mode-cause {
+    /// The `gamemode` command.
+    command,
+    /// A plugin.
+    plugin,
+    /// The world that the player enters sets it.
+    %world,
+  }
+
+  /// A change of game mode that is about to happen: the body of `orewyn:player/game-mode`.
+  record game-mode-change {
+    %from: game-mode-kind,
+    to: game-mode-kind,
+    cause: game-mode-cause,
+  }
+
+  /// What a player changed, or is about to.
+  variant player-change {
+    /// `orewyn:player/toggle-sneak`: whether the player sneaks now.
+    sneak(bool),
+    /// `orewyn:player/toggle-sprint`: whether the player sprints now.
+    sprint(bool),
+    /// `orewyn:player/toggle-glide`: whether the player starts to glide, or stopped.
+    glide(bool),
+    /// `orewyn:player/toggle-flight`: whether the player starts to fly, or stops.
+    flight(bool),
+    /// `orewyn:player/jump`.
+    jump,
+    /// `orewyn:player/settings`: the client sent its settings again.
+    settings,
+    /// `orewyn:player/teleport`.
+    teleport(teleport-change),
+    /// `orewyn:player/game-mode`.
+    game-mode(game-mode-change),
+  }
+
+  record change-request {
+    player: player-handle,
+    change: player-change,
   }
 
   /// A block that is about to change by itself: the body of `orewyn:block/flow`,

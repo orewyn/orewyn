@@ -55,12 +55,14 @@ impl State {
         let Some(mut item) = self.held_in(player, draw.hand, draw.hotbar) else {
             return;
         };
+        // Unbreaking may spare the throw, which then raises nothing.
+        let cost = self.unspared(player, &item, 1);
         // A creative player keeps its trident, and the thrown one gives nobody a trident.
         let watched = self.watched(DAMAGE_ITEM);
         let thrown = (!endless).then(|| {
             item.count = 1;
             // A plugin that watches `damage-item` decides first.
-            item.damage += u32::from(!watched);
+            item.damage += if watched { 0 } else { cost };
             item.clone()
         });
         let launch = Launch {
@@ -87,8 +89,8 @@ impl State {
         let Some(flying) = self.launch(player, launch) else {
             return;
         };
-        if watched && !endless {
-            self.hold_thrown_damage(player, flying, &item, 1);
+        if watched && !endless && cost > 0 {
+            self.hold_thrown_damage(player, flying, &item, cost);
         }
         self.count(player, StatType::Used, "minecraft:trident", 1);
         if !endless {

@@ -88,6 +88,7 @@ impl State {
             match &core.body {
                 Body::Console(c) => self.console_done(c.console, work.resolution.cancelled),
                 Body::Client(e) if work.resolution.cancelled => self.cancel_action(e),
+                Body::Change(c) if work.resolution.cancelled => self.cancel_change(c),
                 Body::Damage(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.drop_damage(call);
                 }

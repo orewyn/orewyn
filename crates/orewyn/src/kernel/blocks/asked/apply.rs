@@ -78,7 +78,7 @@ impl State {
                 if held.is_none_or(|s| !s.same_as(&placing.held)) {
                     return Err("the item is gone".to_owned());
                 }
-                self.place(player, &placing)
+                self.place_blocks(player, &placing)
             }
             Intent::Break {
                 pos,

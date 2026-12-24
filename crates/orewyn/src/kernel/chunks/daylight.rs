@@ -30,9 +30,27 @@ pub(super) fn darkening(day_time: u64) -> u8 {
     darken
 }
 
+/// The `eyeblossom_open` track of the same timeline: from dusk until just before sunrise.
+pub(super) fn eyeblossoms_open(day_time: u64) -> bool {
+    (12_600..23_401).contains(&(day_time % 24_000))
+}
+
 #[cfg(test)]
 mod darkening_tests {
-    use super::darkening;
+    use super::{darkening, eyeblossoms_open};
+
+    #[test]
+    fn eyeblossoms_are_open_from_dusk_to_dawn() {
+        for (time, want) in [
+            (12_599, false),
+            (12_600, true),
+            (23_400, true),
+            (23_401, false),
+            (24_000 + 18_000, true),
+        ] {
+            assert_eq!(eyeblossoms_open(time), want, "{time}");
+        }
+    }
 
     /// The values of vanilla's `day` timeline.
     #[test]

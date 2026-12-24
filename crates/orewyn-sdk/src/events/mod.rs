@@ -23,6 +23,7 @@
 mod advancement;
 mod block;
 mod build;
+mod change;
 mod chat;
 mod client;
 mod command;
@@ -54,6 +55,10 @@ pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 pub use build::{
     BREAK_FIELDS, BlockDrop, BlockUpdate, PLACE_FIELDS, PlayerBreakBlock, PlayerPlaceBlock,
+};
+pub use change::{
+    GameModeCause, PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
+    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, TeleportCause,
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};
