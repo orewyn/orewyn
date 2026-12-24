@@ -187,6 +187,7 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
+            PlayerCommand::ViewDistance(chunks) => self.chunks.radius(io, chunks).await,
             PlayerCommand::ChunkChanged(c) => {
                 let reg = ctx.settings.blocks.as_deref();
                 self.chunks.changed(io, &c, reg).await

@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 
-use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord};
+use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, RuleState};
 
 /// Something that happened, for the clients of the management protocol.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,4 +41,6 @@ pub enum Notice {
     IpBanned(IpBanRecord),
     /// The ban of an address was lifted.
     IpPardoned(IpAddr),
+    /// A game rule of the default world changed.
+    RuleChanged(RuleState),
 }

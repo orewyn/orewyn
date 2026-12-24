@@ -115,6 +115,8 @@ pub struct WorldChunks {
     pub(super) ran: u32,
     /// Saves that failed since they were last counted.
     pub(super) save_failures: u64,
+    /// Whether the view distance changed since the world loaded.
+    pub(super) view_changed: bool,
 }
 
 impl WorldChunks {
@@ -154,6 +156,7 @@ impl WorldChunks {
             counted: None,
             ran: 0,
             save_failures: 0,
+            view_changed: false,
         };
         world.find_random_states();
         world.find_circuit_states();

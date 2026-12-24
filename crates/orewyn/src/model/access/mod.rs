@@ -14,9 +14,11 @@ mod time;
 
 use std::collections::BTreeMap;
 use std::net::IpAddr;
-use std::sync::{PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
 use uuid::Uuid;
+
+use crate::model::{LiveSettings, Setting};
 
 use bans::{Ban, IpBan};
 pub use files::{AccessError, AccessFiles};
@@ -31,7 +33,6 @@ struct Lists {
     whitelist: BTreeMap<Uuid, Player>,
     banned: BTreeMap<Uuid, Ban>,
     banned_ips: BTreeMap<IpAddr, IpBan>,
-    whitelist_on: bool,
 }
 
 /// The access lists of an instance.
@@ -40,6 +41,8 @@ pub struct Access {
     files: Option<AccessFiles>,
     lists: RwLock<Lists>,
     notices: Notices,
+    /// Holds whether the whitelist is on.
+    live: Arc<LiveSettings>,
 }
 
 impl Access {
@@ -48,13 +51,13 @@ impl Access {
     /// # Errors
     ///
     /// A file cannot be read or is not in the vanilla format.
-    pub fn load(files: AccessFiles, whitelist_on: bool) -> Result<Self, AccessError> {
-        let mut lists = files.read()?;
-        lists.whitelist_on = whitelist_on;
+    pub fn load(files: AccessFiles, live: Arc<LiveSettings>) -> Result<Self, AccessError> {
+        let lists = files.read()?;
         Ok(Self {
             files: Some(files),
             lists: RwLock::new(lists),
             notices: Notices::default(),
+            live,
         })
     }
 
@@ -71,6 +74,7 @@ impl Access {
             files: None,
             lists: RwLock::new(self.read(Clone::clone)),
             notices: Notices::default(),
+            live: Arc::new(self.live.detached()),
         }
     }
 
@@ -197,10 +201,13 @@ impl Access {
 
     /// Turns the whitelist on or off, until the instance stops.
     pub fn set_whitelist(&self, on: bool) {
-        self.lists
-            .write()
-            .unwrap_or_else(PoisonError::into_inner)
-            .whitelist_on = on;
+        self.live.set(Setting::UseAllowlist(on));
+    }
+
+    /// The settings that can change while the instance runs.
+    #[must_use]
+    pub fn live(&self) -> &LiveSettings {
+        &self.live
     }
 
     /// Reads `whitelist.json` again.

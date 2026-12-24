@@ -37,7 +37,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "motd",
-        doc: "Message of the day in the server list.",
+        doc: "Message of the day in the server list. The management method `serversettings/motd/set` changes it until the instance stops.",
     },
     Key {
         name: "favicon",
@@ -45,7 +45,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "max-players",
-        doc: "Player count shown as the maximum.",
+        doc: "Player count shown as the maximum. The management method `serversettings/max_players/set` changes it until the instance stops.",
     },
     Key {
         name: "online-mode",
@@ -57,7 +57,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "allow-transfers",
-        doc: "Accept clients that arrive by a transfer from another server.",
+        doc: "Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops.",
     },
     Key {
         name: "max-connections",
@@ -136,7 +136,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "worlds.view-distance",
-        doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet.",
+        doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet. The management method `serversettings/view_distance/set` changes it until the instance stops.",
     },
     Key {
         name: "worlds.keep-upgrade-backup",

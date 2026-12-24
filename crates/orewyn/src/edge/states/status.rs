@@ -72,11 +72,11 @@ async fn decide(ctx: &EdgeContext, connection: &crate::model::ConnectionInfo) ->
 pub(crate) fn defaults(ctx: &EdgeContext) -> StatusView {
     let s = &ctx.settings;
     StatusView {
-        motd: Text::plain(s.motd.clone()),
+        motd: Text::plain(s.access.live().motd()),
         version_name: VERSION_NAME.to_owned(),
         protocol: PROTOCOL_VERSION,
         online: ctx.online(),
-        max: s.max_players,
+        max: s.access.live().max_players(),
         sample: Vec::new(),
         favicon: s.favicon.clone(),
     }

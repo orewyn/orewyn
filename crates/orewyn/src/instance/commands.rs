@@ -31,7 +31,8 @@ pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
         banned_players: config.banned_players_file.clone(),
         banned_ips: config.banned_ips_file.clone(),
     };
-    Access::load(files, config.white_list).context("reading the access lists")
+    Access::load(files, Arc::new(crate::instance::settings::live(config)))
+        .context("reading the access lists")
 }
 
 /// The blocks of each block tag, empty without the vanilla data.

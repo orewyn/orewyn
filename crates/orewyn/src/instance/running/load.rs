@@ -77,7 +77,6 @@ pub(super) fn load(
         events,
         TICK,
         PipelineSettings {
-            max_players: config.max_players,
             events: &config.events,
             regions: config.regions,
             reload: config.reload,

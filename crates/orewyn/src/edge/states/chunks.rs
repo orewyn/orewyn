@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use crate::model::ChunkChange;
 use crate::protocol::generated::play::clientbound::{
-    ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter,
+    ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter, SetChunkCacheRadius,
 };
 use crate::protocol::{VarInt, marker};
 use orewyn_shared::world::BlockRegistry;
@@ -97,6 +97,16 @@ impl ChunkOut {
     /// Notes that the chunk goes to the client, and says whether the client holds it already.
     fn holds(&mut self, x: i32, z: i32) -> bool {
         !self.held.insert((x, z))
+    }
+
+    /// Tells the client how many chunks around it to show.
+    pub(crate) async fn radius(
+        &self,
+        io: &mut Io<marker::Play>,
+        chunks: u32,
+    ) -> Result<(), EdgeError> {
+        let radius = VarInt(i32::try_from(chunks).unwrap_or(2));
+        io.send(&SetChunkCacheRadius { radius }).await
     }
 
     /// Sets the centre of the view.

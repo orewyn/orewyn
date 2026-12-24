@@ -31,6 +31,8 @@ pub struct ChunkChange {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
+    /// The chunks around the player that the client shows from now on.
+    ViewDistance(u32),
     /// The disk is nearly full or a save failed: an operator is warned.
     LowDiskSpace,
     /// The whole world border, on each change.
