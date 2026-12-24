@@ -19,7 +19,7 @@ use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::{State, flag};
 
 pub(crate) use bubble::Bubble;
-pub(crate) use bucket::use_item;
+pub(crate) use bucket::{dispense, use_item};
 pub(crate) use mix::mixed;
 pub(crate) use shape::Holds;
 

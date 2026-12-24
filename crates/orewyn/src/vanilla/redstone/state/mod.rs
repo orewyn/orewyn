@@ -25,15 +25,28 @@ pub(crate) enum Kind {
     Repeater,
     Comparator,
     Lever,
-    Button { ticks: u32, wooden: bool },
-    Plate { wooden: bool },
-    WeightedPlate { max: u32 },
+    Button {
+        ticks: u32,
+        wooden: bool,
+    },
+    Plate {
+        wooden: bool,
+    },
+    WeightedPlate {
+        max: u32,
+    },
     Lamp,
-    Door { by_hand: bool },
-    Trapdoor { by_hand: bool },
+    Door {
+        by_hand: bool,
+    },
+    Trapdoor {
+        by_hand: bool,
+    },
     Gate,
     Tnt,
-    Piston { sticky: bool },
+    Piston {
+        sticky: bool,
+    },
     PistonHead,
     MovingPiston,
     Slime,
@@ -47,6 +60,8 @@ pub(crate) enum Kind {
     CopperBulb,
     TrappedChest,
     Air,
+    /// A dispenser or a dropper.
+    Dispenser,
 }
 
 /// The side of a face-attached block.
@@ -131,6 +146,8 @@ pub(crate) struct Info {
     pub powered: bool,
     /// A hopper that no signal holds.
     pub enabled: bool,
+    /// A dispenser that has seen its signal.
+    pub triggered: bool,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,

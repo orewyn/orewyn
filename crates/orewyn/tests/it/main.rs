@@ -48,6 +48,7 @@ mod convert;
 mod crash;
 mod day_cycle;
 mod death;
+mod dispensers;
 mod drops;
 mod edge;
 mod end_world;

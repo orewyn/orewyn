@@ -8,6 +8,7 @@
 mod merge;
 mod pickup;
 mod step;
+mod thrown;
 
 pub(crate) use step::size_of;
 

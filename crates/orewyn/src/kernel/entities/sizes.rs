@@ -1,0 +1,121 @@
+//! The size of each living entity that is no player, of version 26.4.1, from the server
+//! jar: `getDimensions()` of each entity type that has default attributes.
+//!
+//! `ponytail:` adults of the smallest size only, copied by a script, so a version change
+//! means reading the jar again; let `cargo xtask extract-data` write them as a report.
+
+/// Name, width, height and eye height, in the order of the names.
+const LIVING: &[(&str, f32, f32, f32)] = &[
+    ("allay", 0.35, 0.6, 0.36),
+    ("armadillo", 0.7, 0.65, 0.26),
+    ("armor_stand", 0.5, 1.975, 1.777_5),
+    ("axolotl", 0.75, 0.42, 0.275_1),
+    ("bat", 0.5, 0.9, 0.45),
+    ("bee", 0.55, 0.5, 0.3),
+    ("blaze", 0.6, 1.8, 1.53),
+    ("bogged", 0.6, 1.99, 1.74),
+    ("breeze", 0.6, 1.77, 1.345_2),
+    ("camel", 1.7, 2.375, 2.275),
+    ("camel_husk", 1.7, 2.375, 2.275),
+    ("cat", 0.6, 0.7, 0.35),
+    ("cave_spider", 0.7, 0.5, 0.45),
+    ("chicken", 0.4, 0.7, 0.644),
+    ("cod", 0.5, 0.3, 0.195),
+    ("copper_golem", 0.49, 0.98, 0.812_5),
+    ("cow", 0.9, 1.4, 1.3),
+    ("creaking", 0.9, 2.7, 2.3),
+    ("creeper", 0.6, 1.7, 1.445),
+    ("dolphin", 0.9, 0.6, 0.3),
+    ("donkey", 1.396_484, 1.5, 1.425),
+    ("drowned", 0.6, 1.95, 1.74),
+    ("elder_guardian", 1.997_5, 1.997_5, 0.998_75),
+    ("ender_dragon", 16.0, 8.0, 6.8),
+    ("enderman", 0.6, 2.9, 2.55),
+    ("endermite", 0.4, 0.3, 0.13),
+    ("evoker", 0.6, 1.95, 1.657_5),
+    ("fox", 0.6, 0.7, 0.4),
+    ("frog", 0.5, 0.5, 0.425),
+    ("frostbite", 0.6, 1.95, 1.74),
+    ("ghast", 4.0, 4.0, 2.6),
+    ("giant", 3.6, 12.0, 10.44),
+    ("glow_squid", 0.8, 0.8, 0.4),
+    ("goat", 0.9, 1.3, 1.105),
+    ("guardian", 0.85, 0.85, 0.425),
+    ("happy_ghast", 4.0, 4.0, 2.6),
+    ("hoglin", 1.396_484, 1.4, 1.19),
+    ("horse", 1.396_484, 1.6, 1.52),
+    ("husk", 0.6, 1.95, 1.74),
+    ("illusioner", 0.6, 1.95, 1.657_5),
+    ("iron_golem", 1.4, 2.7, 2.295),
+    ("llama", 0.9, 1.87, 1.776_5),
+    ("magma_cube", 0.52, 0.52, 0.325),
+    ("mannequin", 0.6, 1.8, 1.62),
+    ("mooshroom", 0.9, 1.4, 1.3),
+    ("mule", 1.396_484, 1.6, 1.52),
+    ("nautilus", 0.875, 0.95, 0.275_1),
+    ("ocelot", 0.6, 0.7, 0.595),
+    ("panda", 1.3, 1.25, 1.062_5),
+    ("parched", 0.6, 1.99, 1.74),
+    ("parrot", 0.5, 0.9, 0.54),
+    ("phantom", 0.9, 0.5, 0.175),
+    ("pig", 0.9, 0.9, 0.765),
+    ("piglin", 0.6, 1.95, 1.79),
+    ("piglin_brute", 0.6, 1.95, 1.79),
+    ("pillager", 0.6, 1.95, 1.657_5),
+    ("polar_bear", 1.4, 1.4, 1.19),
+    ("pufferfish", 0.7, 0.7, 0.455),
+    ("rabbit", 0.49, 0.6, 0.59),
+    ("ravager", 1.95, 2.2, 1.87),
+    ("salmon", 0.7, 0.4, 0.26),
+    ("sheep", 0.9, 1.3, 1.235),
+    ("shulker", 1.0, 1.0, 0.5),
+    ("silverfish", 0.4, 0.3, 0.13),
+    ("skeleton", 0.6, 1.99, 1.74),
+    ("skeleton_horse", 1.396_484, 1.6, 1.52),
+    ("slime", 0.52, 0.52, 0.325),
+    ("sniffer", 1.9, 1.75, 1.05),
+    ("snow_golem", 0.7, 1.9, 1.7),
+    ("spider", 1.4, 0.9, 0.65),
+    ("squid", 0.8, 0.8, 0.4),
+    ("stray", 0.6, 1.99, 1.74),
+    ("strider", 0.9, 1.7, 1.445),
+    ("sulfur_cube", 0.49, 0.49, 0.175),
+    ("tadpole", 0.4, 0.3, 0.195),
+    ("trader_llama", 0.9, 1.87, 1.776_5),
+    ("tropical_fish", 0.5, 0.4, 0.26),
+    ("turtle", 1.2, 0.4, 0.34),
+    ("vex", 0.4, 0.8, 0.518_75),
+    ("villager", 0.6, 1.95, 1.62),
+    ("vindicator", 0.6, 1.95, 1.657_5),
+    ("wandering_trader", 0.6, 1.95, 1.62),
+    ("warden", 0.9, 2.9, 2.465),
+    ("witch", 0.6, 1.95, 1.62),
+    ("wither", 0.9, 3.5, 2.975),
+    ("wither_skeleton", 0.7, 2.4, 2.1),
+    ("wolf", 0.6, 0.85, 0.68),
+    ("zoglin", 1.396_484, 1.4, 1.19),
+    ("zombie", 0.6, 1.95, 1.74),
+    ("zombie_horse", 1.396_484, 1.6, 1.52),
+    ("zombie_nautilus", 0.875, 0.95, 0.275_1),
+    ("zombie_villager", 0.6, 1.95, 1.74),
+    ("zombified_piglin", 0.6, 1.95, 1.79),
+];
+
+/// The width, height and eye height of a living entity; `None` for an entity that lives
+/// not, such as an item, and for a player, whose size follows its pose.
+pub(crate) fn living_size(name: &str) -> Option<(f32, f32, f32)> {
+    let at = LIVING.binary_search_by_key(&name, |row| row.0).ok()?;
+    LIVING
+        .get(at)
+        .map(|&(_, width, height, eyes)| (width, height, eyes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_is_in_the_order_of_the_names() {
+        assert!(LIVING.is_sorted_by_key(|row| row.0));
+    }
+}

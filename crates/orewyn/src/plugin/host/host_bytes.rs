@@ -57,7 +57,7 @@ pub(crate) fn link(
                 Ok::<Unit, _>((ask(&cx, &args).map(|_| ()).map_err(|e| e.to_string()),))
             })
         }
-        ("host:paths/query", "find") => {
+        ("host:paths/query", "find") | ("host:sensors/query", "sense") => {
             def.func_wrap(function, move |cx, (w, b): (WorldHandle, Vec<u8>)| {
                 let args = [handle(w), Value::Bytes(b)];
                 Ok::<(Result<u64, String>,), _>((match ask(&cx, &args) {

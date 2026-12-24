@@ -205,6 +205,7 @@ impl State {
         self.find_touching();
         self.shut_lost_lids();
         self.tick_blocks();
+        self.tick_dispensers();
         self.tick_furnaces();
         self.tick_living();
         self.tick_drops();
@@ -219,6 +220,7 @@ impl State {
         self.publish_entities();
         self.flush_blocks();
         self.tick_paths();
+        self.tick_sensors();
         self.track_entities();
         self.autosave_players();
         self.end_autosave(autosave);

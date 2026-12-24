@@ -81,6 +81,10 @@ impl Host for LevelHost<'_> {
         self.level.set(side_of(pos), state, flags);
     }
 
+    fn dispense(&mut self, pos: BlockPos) {
+        self.level.dispense(side_of(pos));
+    }
+
     fn destroy(&mut self, pos: BlockPos) {
         self.level.destroy(side_of(pos));
     }

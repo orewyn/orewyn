@@ -1,7 +1,7 @@
 //! One world whose blocks tick on demand, with no players, clients or plugins: for the tests
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
-use crate::kernel::blocks::live::Toucher;
+use crate::kernel::blocks::contacts::Toucher;
 use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;

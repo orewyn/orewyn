@@ -73,6 +73,9 @@ pub trait BlockLevel: BlockView {
     /// Queues a block event (`blockEvent`), which runs after the scheduled ticks of the tick
     /// and reaches the clients when [`LiveBlocks::block_event`] says so.
     fn block_event(&mut self, pos: Pos, block: u32, id: u8, param: u8);
+    /// Queues the dispenser or dropper at `pos`, which gives out an item after the scheduled
+    /// ticks of the tick.
+    fn dispense(&mut self, pos: Pos);
     /// Whether the tick of the level runs (`isHandlingTick`).
     fn in_tick(&self) -> bool;
     /// The moving block at `pos`, if there is one.

@@ -1,0 +1,19 @@
+package host:sensors@0.1.0;
+
+/// Tells mobs what is near them, as vanilla's sensors of living entities and players do.
+/// Needs the permission `host:sensors/read`.
+///
+/// orewyn:contract host
+interface query {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Asks about many mobs in a world at once. `queries` is the bytes of a list of
+  /// `orewyn_world::sensors::SenseQuery`; each names an entity that the plugin spawned.
+  ///
+  /// The call returns a ticket. The answers arrive in the next tick as one bus message
+  /// from `host:sensors` whose sequence number is the ticket and whose bytes are a list of
+  /// `orewyn_world::sensors::SenseAnswer`. A plugin asks about at most 4096 mobs in a
+  /// tick: a call that would pass it takes none and fails with an error that starts with
+  /// `busy`. A decide handler cannot call it.
+  sense: func(target: world-handle, queries: list<u8>) -> result<u64, string>;
+}
