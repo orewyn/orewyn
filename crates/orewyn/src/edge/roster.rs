@@ -16,6 +16,8 @@ pub(crate) struct Member {
     pub skin_parts: u8,
     /// Whether the server list may name them, from the client's settings.
     pub allows_listing: bool,
+    /// Whether a plugin unlisted them from everyone, as the kernel says.
+    pub vanished: bool,
 }
 
 /// Who is in play.
@@ -41,11 +43,25 @@ impl Roster {
         }
     }
 
+    pub(crate) fn set_vanished(&self, uuid: Uuid, vanished: bool) {
+        if let Some(member) = self.lock().get_mut(&uuid) {
+            member.vanished = vanished;
+        }
+    }
+
+    /// How many players the server list and Query do not count.
+    pub(crate) fn vanished(&self) -> u32 {
+        let members = self.lock();
+        let vanished = members.values().filter(|m| m.vanished).count();
+        u32::try_from(vanished).unwrap_or(u32::MAX)
+    }
+
     /// The players as a server list may name them.
     pub(crate) fn listed(&self) -> Vec<(Uuid, String)> {
         let listed = self.lock();
         listed
             .values()
+            .filter(|m| !m.vanished)
             .map(|m| {
                 if m.allows_listing {
                     (m.profile.id, m.profile.name.clone())
@@ -56,11 +72,12 @@ impl Roster {
             .collect()
     }
 
-    /// The names of the players, sorted.
+    /// The names of the players that Query gives, sorted.
     pub(crate) fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = self
             .lock()
             .values()
+            .filter(|m| !m.vanished)
             .map(|m| m.profile.name.clone())
             .collect();
         names.sort_unstable();

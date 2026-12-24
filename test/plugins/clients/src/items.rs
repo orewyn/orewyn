@@ -31,6 +31,19 @@ impl KeepItems {
     }
 }
 
+/// Keeps every item unworn, and lets everything else happen.
+#[orewyn::plugin(id = "test:items-unworn")]
+#[derive(Default)]
+pub(crate) struct UnwornItems;
+
+#[orewyn::handlers(id = "test:items-unworn")]
+impl UnwornItems {
+    #[orewyn::on("orewyn:player/damage-item")]
+    fn damaged(&mut self, _: &mut Ctx, _: &PlayerDamageItem) -> Decisions<PlayerDamageItem> {
+        Decisions::new().cancel()
+    }
+}
+
 /// Says what it hears about items, and lets it all happen.
 #[orewyn::plugin(id = "test:items-see")]
 #[derive(Default)]

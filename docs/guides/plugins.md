@@ -188,7 +188,7 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
 | `orewyn:player/drop-item` | none | A player is about to drop an item. Cancel it and the item stays where it was |
-| `orewyn:player/pickup-item` | none | A player is about to pick up an item. Cancel it and the item stays on the ground |
+| `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
 | `orewyn:player/damage-item` | none | An item is about to lose durability, or with `breaks` to break. Cancel it and the item stays as it is |
 | `host:dialogs/write` | `host:dialogs/write` | `show` a form with a title, text, inputs (text, checkbox, one of several options, slider) and buttons, and `close` it. A click on a button is the event `orewyn:player/dialog-answer`, with the ID of the plugin and the value of each input; the host takes one answer to each dialog it showed, and only values that fit |

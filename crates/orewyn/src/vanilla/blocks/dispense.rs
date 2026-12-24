@@ -12,6 +12,7 @@ use crate::vanilla::worldgen::features::flag;
 /// What a player would click for the same effect.
 fn click<'a>(dispensed: &Dispensed<'a>, pos: Pos, side: Side) -> ItemUse<'a> {
     ItemUse {
+        shielded: false,
         item: dispensed.item,
         clicked: Some((pos, side, [0.5; 3])),
         eyes: pos.map(f64::from),

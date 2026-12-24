@@ -172,7 +172,7 @@ impl State {
         loaded: &LoadedProjectile,
         look: [f32; 2],
         turn: f32,
-    ) -> Option<()> {
+    ) -> Option<EntityId> {
         let kind = self.inventories.data.table.get(ROCKET)?;
         let mut stack = ItemStack::new(kind, 1)?;
         stack.components = Arc::clone(&loaded.components);

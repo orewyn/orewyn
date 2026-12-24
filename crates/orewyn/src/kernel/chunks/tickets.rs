@@ -10,8 +10,9 @@ use std::sync::Arc;
 
 use orewyn_shared::world::{ChunkPos, Status};
 
+use super::entry::Entry;
 use super::plan::{self, Pipeline};
-use super::world::{Entry, WorldChunks};
+use super::world::WorldChunks;
 
 /// The chunks that a viewer at `(0, 0)` needs, and the status of each, in position order.
 pub(super) struct Shape(Vec<(ChunkPos, Status)>);

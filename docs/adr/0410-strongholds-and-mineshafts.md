@@ -1,6 +1,6 @@
 # 0410. Strongholds and mineshafts
 
-Status: accepted
+Status: accepted; the chest minecart is superseded by [i0762](i0762-mineshaft-chest-minecarts.md)
 
 ## Context
 

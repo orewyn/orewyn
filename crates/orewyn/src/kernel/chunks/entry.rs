@@ -1,0 +1,44 @@
+//! The book-keeping of one chunk that [`WorldChunks`](super::WorldChunks) holds in memory.
+
+use std::sync::{Arc, OnceLock};
+
+use orewyn_shared::world::Chunk;
+use orewyn_shared::world::poi::Point;
+
+use super::tickets::Wants;
+
+#[derive(Default)]
+#[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
+pub(super) struct Entry {
+    /// `None` before it is loaded, and when storage could not read it.
+    pub chunk: Option<Arc<Chunk>>,
+    pub loaded: bool,
+    /// A chunk that storage could not read: never generated over, never saved.
+    pub failed: bool,
+    /// Who wants the chunk, and at which status.
+    pub wants: Wants,
+    /// Its place in [`WorldChunks::behind`]: the squared distance to the nearest viewer.
+    pub queued: Option<u64>,
+    /// With no viewer: the tick from which it may leave memory.
+    pub leaves_at: u64,
+    /// Rises with each change; a save records the version that it wrote.
+    pub version: u64,
+    pub saved: u64,
+    pub reported: bool,
+    /// Something in it changed: a copy and a read-only world keep it in memory.
+    pub written: bool,
+    /// The index of its points of interest, made when a query first needs it, once the chunk
+    /// is at `full`. A change of a point or of a claim drops it.
+    pub points: OnceLock<Vec<Point>>,
+}
+
+impl Entry {
+    /// Whether a step can still bring the chunk closer to the status that is wanted.
+    pub fn is_behind(&self) -> bool {
+        !self.failed
+            && self
+                .wants
+                .status()
+                .is_some_and(|w| self.chunk.as_ref().is_none_or(|c| c.status < w))
+    }
+}
