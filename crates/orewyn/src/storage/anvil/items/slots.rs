@@ -1,8 +1,8 @@
-//! Item stacks as compounds, listed by slot.
+//! Item stacks listed by slot.
 
-use super::{DAMAGE, int, read_stack};
+use super::{int, read_stack, write_stack};
 use crate::model::item::{ItemStack, ItemTable};
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtList};
 
 /// The stacks of a list whose entries have a `Slot`.
 pub(crate) fn read_slots(table: &ItemTable, list: Option<&Nbt>) -> Vec<(u8, ItemStack)> {
@@ -29,28 +29,4 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
         .collect();
     // All entries are compounds, so the list is never mixed.
     Nbt::List(NbtList::new(entries).unwrap_or_default())
-}
-
-/// The compound of one stack.
-pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
-    let mut c = NbtCompound::new()
-        .with("id", Nbt::String(stack.kind.name.clone()))
-        .with("count", Nbt::Int(stack.count.into()));
-    let mut input = &*stack.components;
-    let mut components = if input.is_empty() {
-        NbtCompound::new()
-    } else {
-        NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-            tracing::error!(item = stack.kind.name, "bad item components: {e}");
-            NbtCompound::new()
-        })
-    };
-    if stack.damage > 0 {
-        let damage = i32::try_from(stack.damage).unwrap_or(i32::MAX);
-        components.insert(DAMAGE, Nbt::Int(damage));
-    }
-    if components.iter().next().is_some() {
-        c.insert("components", Nbt::Compound(components));
-    }
-    c
 }
