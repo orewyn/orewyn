@@ -30,6 +30,7 @@ mod damage;
 mod decisions;
 mod dialog;
 mod interaction;
+mod login;
 mod loot;
 mod player;
 mod portal;

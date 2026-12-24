@@ -35,7 +35,7 @@ pub(super) struct Loaded {
 
 /// Runs `work`, which blocks, so that the other tasks of a runtime with
 /// several threads go on: the management protocol answers during a start.
-pub(super) fn off_the_runtime<T>(work: impl FnOnce() -> T) -> T {
+pub(crate) fn off_the_runtime<T>(work: impl FnOnce() -> T) -> T {
     if Handle::current().runtime_flavor() == RuntimeFlavor::MultiThread {
         tokio::task::block_in_place(work)
     } else {

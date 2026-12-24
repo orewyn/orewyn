@@ -41,6 +41,7 @@ pub fn limits() -> PluginLimits {
 
 pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
     PluginSettings {
+        proxy: false,
         log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
         approve_all: true,

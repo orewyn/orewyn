@@ -27,7 +27,11 @@ fn listed(slots: &[(u8, Item)]) -> String {
 
 fn kit(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.clear_inventory(player)?;
-    ctx.set_slot(player, slot::HEAD, Some(&Item::new("iron_helmet").damage(3)))?;
+    ctx.set_slot(
+        player,
+        slot::HEAD,
+        Some(&Item::new("iron_helmet").damage(3)),
+    )?;
     let bread = Item::new("bread")
         .count(16)
         .name(text!("Lunch").color("gold"))
@@ -102,7 +106,12 @@ fn write_back(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let world = ctx.world("orewyn:world")?;
     let chest = ctx.container(world, CHEST)?;
     let slots: Vec<(u8, Option<Item>)> = (0..chest.size)
-        .map(|n| (n, chest.slots.iter().find(|s| s.0 == n).map(|s| s.1.clone())))
+        .map(|n| {
+            (
+                n,
+                chest.slots.iter().find(|s| s.0 == n).map(|s| s.1.clone()),
+            )
+        })
         .collect();
     ctx.set_container(world, CHEST, &slots)?;
     // Moves stacks about under the player's hands, and leaves nothing behind.

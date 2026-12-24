@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use self::players::{PLAYER_BUDGET, PLAYER_COMMANDS, State, Stay, hand, lock, queue};
 use super::super::protocol::{self, GameView, PlayerIdentity, ToGame, ToProxy, Voucher};
-use crate::model::{Acted, EdgeEvent, EdgeEvents, LoginDecision, LoginRequest};
+use crate::model::{Acted, EdgeEvent, EdgeEvents, LoginRequest};
 use crate::net::link::{LinkError, LinkReceiver, LinkSender};
 
 /// What the reading half may have asked of the writing one and not yet got.
@@ -195,7 +195,7 @@ async fn read(
             Ok(ToProxy::Closed { session }) => lock(state).end(session),
             Ok(ToProxy::Login { id, uuid, decision }) => {
                 let reply = lock(state).logins.remove(&id);
-                let allowed = decision == LoginDecision::Allow;
+                let allowed = decision.allows();
                 let taken = reply.is_some_and(|reply| reply.send(decision).is_ok());
                 // Nobody will join, so the game instance takes the place back.
                 if allowed && !taken && tell.try_send(Told::Abandoned(uuid)).is_err() {
