@@ -1,0 +1,15 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[-3,0,0,"minecraft:brain_coral_block"]],
+ [[-2,0,0,"minecraft:brain_coral[waterlogged=false]"]],
+ [[-1,0,0,"minecraft:tube_coral_fan[waterlogged=false]"]],
+ [],
+ [[2,0,0,"minecraft:fire_coral[waterlogged=true]"]],
+ [[-1,0,0,"minecraft:dead_tube_coral_fan[waterlogged=false]"],[-2,0,0,"minecraft:dead_brain_coral[waterlogged=false]"],[-3,0,0,"minecraft:dead_brain_coral_block"]],
+ [[0,0,0,"minecraft:dead_bubble_coral[waterlogged=false]"]],
+ [[0,0,0,"minecraft:air"],[0,-1,0,"minecraft:air"]],
+ [[-3,0,1,"minecraft:air"]]
+]
+}
