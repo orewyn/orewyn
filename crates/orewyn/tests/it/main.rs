@@ -144,6 +144,7 @@ mod plugins_foundation;
 mod plugins_generator;
 mod plugins_graph;
 mod plugins_harness;
+mod plugins_hide;
 mod plugins_http;
 mod plugins_interaction;
 mod plugins_inventory;

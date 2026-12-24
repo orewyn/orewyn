@@ -4,11 +4,12 @@
 
 use std::sync::Arc;
 
-use crate::kernel::{Sender, Worlds};
+use crate::kernel::{Hide, Sender, Worlds};
 use crate::model::{Npc, NpcLook, NpcSkin};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_hidden;
 
 /// The longest name that a game profile has.
 const MAX_NAME: usize = 16;
@@ -93,6 +94,10 @@ pub(crate) fn call(
     world: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
+    let subject = |number| Hide::Npc(world, number);
+    if let Some(done) = host_hidden::numbered(worlds, by, function, rest, subject) {
+        return done;
+    }
     let done = match (function, rest) {
         (
             "spawn",

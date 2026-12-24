@@ -3,11 +3,12 @@
 //! What a plugin gives is checked here, before it reaches the kernel.
 
 use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::{EntityChange, EntityView, Sender, Worlds};
+use crate::kernel::{EntityChange, EntityView, Hide, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::Caller;
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_hidden;
 use crate::plugin::host::host_npcs::{Pose, pose};
 
 mod describe;
@@ -114,6 +115,10 @@ pub(crate) fn call(
         world: caller.world.as_deref(),
         region: caller.region,
     };
+    let subject = |number| Hide::Entity(world, number);
+    if let Some(done) = host_hidden::numbered(worlds, &by, function, rest, subject) {
+        return done;
+    }
     match (function, rest) {
         ("drive", [Value::Bytes(data)]) => drive::drive(worlds, &by, world, data),
         ("entity", [Value::U32(number)]) => worlds

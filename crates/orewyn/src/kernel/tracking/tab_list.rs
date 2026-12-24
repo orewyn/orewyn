@@ -7,6 +7,7 @@ use crate::model::{GameMode, PlayerCommand, TabEntry, TabListing, Text, Tracked}
 use uuid::Uuid;
 
 use super::deliver::Outbox;
+use super::hidden::Hidden;
 use super::scene::Player;
 use super::tab_overrides::{Headers, Overrides};
 use crate::kernel::store::EntityId;
@@ -45,6 +46,11 @@ impl TabList {
         self.version += 1;
     }
 
+    /// Has every client told again what differs, as after a change of what is hidden.
+    pub(crate) fn changed(&mut self) {
+        self.version += 1;
+    }
+
     /// Keeps the header and footer that the join event resolved.
     pub(crate) fn joined(&mut self, player: EntityId, header: Text, footer: Text) {
         self.joined.insert(player, (header, footer));
@@ -53,8 +59,15 @@ impl TabList {
 
     /// What `viewer` should see: everyone else, and itself once a plugin changed its
     /// own entry, which the client has from its join.
-    fn view(&self, viewer: EntityId, told: &Told) -> BTreeMap<EntityId, TabListing> {
-        let entries = self.roster.iter().filter_map(|(&target, &(uuid, mode))| {
+    fn view(
+        &self,
+        viewer: EntityId,
+        told: &Told,
+        hidden: &Hidden,
+    ) -> BTreeMap<EntityId, TabListing> {
+        let roster = self.roster.iter();
+        let seen = roster.filter(|(target, _)| !hidden.unlists(viewer, **target));
+        let entries = seen.filter_map(|(&target, &(uuid, mode))| {
             let change = self.overrides.entry(viewer, target);
             let own_and_unchanged = target == viewer
                 && change == TabEntry::default()
@@ -92,7 +105,7 @@ impl State {
             let mut told = tab.told.remove(&me.entity).unwrap_or_default();
             if told.at != tab.version {
                 told.at = tab.version;
-                let now = tab.view(me.entity, &told);
+                let now = tab.view(me.entity, &told, &self.tracking.hidden);
                 let list = out.first(me.entity);
                 for (e, entry) in &told.entries {
                     if !now.contains_key(e) {
