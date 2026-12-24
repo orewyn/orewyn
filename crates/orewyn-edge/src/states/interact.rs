@@ -41,6 +41,10 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
             slot: s.slot,
             item: super::items::creative(codec, &s.item),
         },
+        Serverbound::PickItemFromBlock(p) => ClientAction::PickBlock {
+            pos: block(p.pos),
+            data: p.include_data,
+        },
         Serverbound::CustomPayload(p) => ClientAction::Payload(Payload {
             channel: p.channel.as_str().to_owned(),
             data: p.data.to_vec(),

@@ -2,10 +2,11 @@
 
 use orewyn_protocol::generated::configuration::Clientbound;
 use orewyn_protocol::generated::configuration::serverbound::{
-    ClientInformation, CustomPayload, FinishConfiguration, KeepAlive, Pong, SelectKnownPacks,
+    AcceptCodeOfConduct, ClientInformation, CustomPayload, FinishConfiguration, KeepAlive, Pong,
+    SelectKnownPacks,
 };
 use orewyn_protocol::generated::types::{
-    ChatVisibility, ClientOptions, HumanoidArm, KnownPack, ParticleStatus,
+    ChatVisibility, ClientOptions, HumanoidArm, KnownPack, ParticleStatus, ServerLink,
 };
 use orewyn_protocol::{BoundedString, Identifier, PrefixedVec, RestBytes, write_str};
 
@@ -25,6 +26,12 @@ pub struct Configured {
     pub tag_registries: usize,
     /// The disconnect reason, if the server ended the connection.
     pub disconnected: Option<String>,
+    /// The links of the pause menu.
+    pub links: Vec<ServerLink>,
+    /// The code of conduct the server asked to accept.
+    pub code_of_conduct: Option<String>,
+    /// Keep-alives answered.
+    pub keep_alives: usize,
 }
 
 /// What the client says about itself in configuration.
@@ -36,6 +43,8 @@ pub struct Hello {
     pub locale: String,
     /// Sent on `minecraft:register` when not empty.
     pub channels: Vec<String>,
+    /// Whether the player accepts the code of conduct at once.
+    pub accepts_code_of_conduct: bool,
 }
 
 impl Default for Hello {
@@ -45,6 +54,7 @@ impl Default for Hello {
             brand: "vanilla".to_owned(),
             locale: "en_us".to_owned(),
             channels: Vec::new(),
+            accepts_code_of_conduct: true,
         }
     }
 }
@@ -53,6 +63,9 @@ impl TestClient {
     /// Runs configuration as a vanilla client does: sends its settings and
     /// brand, answers known packs with `answer_packs` (or the offered packs
     /// when `None`), and finishes.
+    ///
+    /// A player who does not accept the code of conduct never finishes:
+    /// call [`TestClient::accept_code_of_conduct`] after a timeout.
     ///
     /// # Errors
     ///
@@ -63,6 +76,29 @@ impl TestClient {
     ) -> Result<Configured, ClientError> {
         self.send_hello().await?;
         let mut seen = Configured::default();
+        self.read_configuration(answer_packs, &mut seen).await?;
+        Ok(seen)
+    }
+
+    /// Accepts the code of conduct.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the connection fails.
+    pub async fn accept_code_of_conduct(&mut self) -> Result<(), ClientError> {
+        self.send_packet(&AcceptCodeOfConduct).await
+    }
+
+    /// Reads configuration packets into `seen` until play or a disconnect.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a timeout, a closed connection or a bad packet.
+    pub async fn read_configuration(
+        &mut self,
+        answer_packs: Option<Vec<KnownPack>>,
+        seen: &mut Configured,
+    ) -> Result<(), ClientError> {
         loop {
             match self
                 .recv_packet("a configuration packet", Clientbound::decode)
@@ -89,16 +125,26 @@ impl TestClient {
                         .push((r.registry.to_string(), r.entries.len()));
                 }
                 Clientbound::UpdateTags(t) => seen.tag_registries = t.registries.len(),
-                Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
+                Clientbound::ServerLinks(l) => seen.links = l.links.to_vec(),
+                Clientbound::CodeOfConduct(c) => {
+                    seen.code_of_conduct = Some(c.text.as_str().to_owned());
+                    if self.hello.accepts_code_of_conduct {
+                        self.accept_code_of_conduct().await?;
+                    }
+                }
+                Clientbound::KeepAlive(k) => {
+                    seen.keep_alives += 1;
+                    self.send_packet(&KeepAlive { id: k.id }).await?;
+                }
                 Clientbound::Ping(p) => self.send_packet(&Pong { id: p.id }).await?,
                 Clientbound::Disconnect(d) => {
                     seen.disconnected = Some(d.reason.plain_text().unwrap_or("?").to_owned());
-                    return Ok(seen);
+                    return Ok(());
                 }
                 Clientbound::FinishConfiguration(_) => {
                     self.send_packet(&FinishConfiguration).await?;
                     self.state = orewyn_protocol::State::Play;
-                    return Ok(seen);
+                    return Ok(());
                 }
                 _ => {}
             }

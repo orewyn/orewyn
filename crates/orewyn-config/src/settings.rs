@@ -1,12 +1,13 @@
 //! Typed settings, checked once when the file is read.
 
 use std::net::{IpAddr, SocketAddr};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::admin::{self, RconSettings};
 use crate::file::ConfigFile;
 use crate::limits::{self, PluginLimits};
+use crate::network::positive;
 use crate::plugins::{self, PluginSettings};
 use crate::templates::{self, TemplateSettings};
 use crate::worlds::{self, WorldSettings};
@@ -76,6 +77,7 @@ pub struct Config {
     pub mode: Mode,
     pub compression: Compression,
     pub allow_transfers: bool,
+    pub join: crate::join::JoinSettings,
     pub max_connections: usize,
     pub max_connections_per_address: usize,
     pub keep_alive_interval: Duration,
@@ -97,6 +99,8 @@ pub struct Config {
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
+    /// The management protocol, when it is on.
+    pub management: Option<crate::management::ManagementSettings>,
     /// Where the HTTP listener of the plugins listens, when it is on.
     pub http: Option<SocketAddr>,
     /// Where the Query protocol is answered, when it is on.
@@ -137,38 +141,7 @@ pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError
     }
 }
 
-fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> {
-    if n == 0 {
-        return Err(value(key, "must be at least 1"));
-    }
-    usize::try_from(n).map_err(|_| value(key, "too large"))
-}
-
 impl Config {
-    /// Reads and checks a config file.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the file cannot be read, is not valid TOML, or has a bad value.
-    pub fn load(path: &Path) -> Result<Self, ConfigError> {
-        let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
-            path: path.to_owned(),
-            source,
-        })?;
-        let mut config = Self::from_toml(&text)?;
-        config.source = Some(path.to_owned());
-        Ok(config)
-    }
-
-    /// Parses and checks TOML text.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the text is not valid TOML or has a bad value.
-    pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
-        Self::from_file(toml::from_str(text)?)
-    }
-
     /// Checks a parsed file.
     ///
     /// # Errors
@@ -196,6 +169,7 @@ impl Config {
             ));
         }
         crate::network::check(&f)?;
+        let join = crate::join::settings(&f.join)?;
         Ok(Self {
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
@@ -208,6 +182,7 @@ impl Config {
             },
             compression,
             allow_transfers: f.allow_transfers,
+            join,
             max_connections: positive("max-connections", f.max_connections)?,
             max_connections_per_address: positive(
                 "max-connections-per-address",
@@ -231,6 +206,7 @@ impl Config {
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
+            management: crate::management::settings(f.management)?,
             http: crate::http::settings(&f.http)?,
             query: crate::query::settings(&f.query, f.port)?,
             forwarding: crate::forwarding::settings(f.forwarding)?,

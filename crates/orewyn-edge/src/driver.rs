@@ -7,12 +7,14 @@ use orewyn_net::auth::session::Profile;
 use orewyn_net::{Admission, Connection};
 use orewyn_protocol::generated::handshake::serverbound::Intention;
 use orewyn_protocol::marker;
+use tokio::time::timeout_at;
 
 use crate::context::EdgeContext;
 use crate::error::EdgeError;
 use crate::io::Io;
 use crate::roster::Member;
-use crate::states::{configuration, handshake, login, play, status};
+use crate::states::login::slot::LoginSlot;
+use crate::states::{conduct, configuration, handshake, login, play, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
 /// down. Errors are logged here, not returned: one bad client never
@@ -21,13 +23,10 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     let peer = conn.peer();
     // Before play, shutdown just drops the connection. In play, the state
     // itself tells the player why it ends.
-    // The whole way to play has one deadline, so a client cannot hold a
-    // connection and a player's place by sending a packet now and then.
-    let deadline = ctx.settings.pre_play_timeout;
+    // The way to play has deadlines, so a client cannot hold a connection
+    // and a player's place by sending a packet now and then.
     let before_play = tokio::select! {
-        r = tokio::time::timeout(deadline, until_play(Io::accepted(conn), admission, &ctx, peer.ip())) => {
-            r.unwrap_or(Err(EdgeError::Timeout { waiting_for: "the client to reach play", after: deadline }))
-        }
+        r = Box::pin(before_play(Io::accepted(conn), admission, &ctx, peer.ip())) => r,
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
@@ -68,14 +67,57 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     }
 }
 
-/// Runs the states before play. Returns the play connection and the
-/// player's profile, or `None` after a status ping.
-async fn until_play(
+/// Runs the states before play within `pre-play-timeout-ms`. The time a
+/// player reads the code of conduct has its own limit and does not count.
+async fn before_play(
     io: Io<marker::Handshake>,
     admission: Admission,
     ctx: &EdgeContext,
     remote_ip: std::net::IpAddr,
 ) -> Result<Option<(Io<marker::Play>, Profile, ConnectionInfo)>, EdgeError> {
+    let after = ctx.settings.pre_play_timeout;
+    let mut deadline = tokio::time::Instant::now() + after;
+    let late = |_| EdgeError::Timeout {
+        waiting_for: "the client to reach play",
+        after,
+    };
+    let joining = until_conduct(io, admission, ctx, remote_ip);
+    let Some(mut joining) = timeout_at(deadline, joining).await.map_err(late)?? else {
+        return Ok(None);
+    };
+    let asked = tokio::time::Instant::now();
+    conduct::wait(&mut joining.io, ctx, &mut joining.connection.client).await?;
+    deadline += asked.elapsed();
+    // A ban or the whitelist may have changed while the player was reading.
+    let remote_ip = joining.connection.remote_ip;
+    let access = &ctx.settings.access;
+    if let Some(refused) = access.refusal(joining.profile.id, remote_ip) {
+        configuration::disconnect(&mut joining.io, "You may no longer join").await;
+        return Err(EdgeError::Refused(format!("{refused:?}")));
+    }
+    let finish = configuration::finish(joining.io, ctx, &mut joining.connection.client);
+    let io = timeout_at(deadline, finish).await.map_err(late)??;
+    joining.slot.reached_play();
+    Ok(Some((io, joining.profile, joining.connection)))
+}
+
+/// A player in configuration who is not yet through it.
+struct Joining<'a> {
+    io: Io<marker::Configuration>,
+    profile: Profile,
+    connection: ConnectionInfo,
+    /// Ends the login if the connection does not reach play.
+    slot: LoginSlot<'a>,
+}
+
+/// Runs the states up to the code of conduct, or returns `None` after a
+/// status ping.
+async fn until_conduct(
+    io: Io<marker::Handshake>,
+    admission: Admission,
+    ctx: &EdgeContext,
+    remote_ip: std::net::IpAddr,
+) -> Result<Option<Joining<'_>>, EdgeError> {
     match handshake::run(io, ctx).await? {
         handshake::Next::Status(io, hello) => {
             if let Admission::Refused(_) = admission {
@@ -96,11 +138,15 @@ async fn until_play(
             }
             connection.operator = ctx.settings.access.level(profile.id);
             tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
-            // The slot ends the login if configuration fails or the deadline passes.
-            let (io, client) = configuration::run(player.io, ctx).await?;
+            // The slot ends the login if configuration fails or a deadline passes.
+            let (io, client) = configuration::begin(player.io, ctx).await?;
             connection.client = client;
-            player.slot.reached_play();
-            Ok(Some((io, profile, connection)))
+            Ok(Some(Joining {
+                io,
+                profile,
+                connection,
+                slot: player.slot,
+            }))
         }
     }
 }

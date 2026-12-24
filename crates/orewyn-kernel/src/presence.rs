@@ -61,6 +61,11 @@ impl State {
                         let _ = answer.send(said);
                     }
                 }
+                EdgeEvent::Manage { call, answer } => {
+                    self.note(|| Input::Management(call));
+                    // The client that asked may have gone.
+                    let _ = answer.send(self.manage(call));
+                }
                 EdgeEvent::Complete { line, answer } => {
                     // The console that asked may have gone.
                     let _ = answer.send(self.complete_console(&line));

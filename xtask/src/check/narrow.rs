@@ -1,7 +1,7 @@
 //! The tests of the changed files, for `cargo xtask check --changed`: the tests
 //! written in or beside each file, and no others. The crate that depends on a
 //! changed one is linted but not tested; the thread that watches main runs
-//! everything ([ADR 0715](../../../docs/adr/0715-test-only-the-changed-files.md)).
+//! everything ([ADR i0479](../../../docs/adr/i0479-test-only-the-changed-files.md)).
 //! The rules read only paths and file text, so a change always selects the same.
 
 use std::collections::BTreeSet;

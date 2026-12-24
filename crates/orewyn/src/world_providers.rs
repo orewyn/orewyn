@@ -31,7 +31,7 @@ pub(crate) struct Chunked {
     /// The physics of each world that names one.
     pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// The block states, for the edge.
-    pub blocks: Option<Arc<BlockRegistry>>,
+    pub blocks: Arc<BlockRegistry>,
     /// What temporary worlds are made from.
     pub templates: TemplateWorlds,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
@@ -78,22 +78,23 @@ pub(crate) fn chunked(
     tick: Duration,
     replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<Chunked> {
+    let loads = |w: &orewyn_config::WorldDef| {
+        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
+    };
+    // Every instance reads the registries, also one with void worlds only: a plugin can name
+    // block states and build in a temporary world there.
+    // ponytail: an instance where no plugin ever builds pays about 75 MB for it. Upgrade path:
+    // read them when the first plugin that may use blocks loads, also at a reload.
+    let (blocks, biomes) = crate::vanilla::registries(&config.data_dir, sync)?;
     let mut out = Chunked {
         worlds: BTreeMap::new(),
         spawns: BTreeMap::new(),
         seeds: BTreeMap::new(),
-        blocks: None,
+        blocks: Arc::clone(&blocks),
         physics: BTreeMap::new(),
         templates: TemplateWorlds::default(),
         generators: BTreeMap::new(),
     };
-    let loads = |w: &orewyn_config::WorldDef| {
-        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
-    };
-    if !config.worlds.worlds.iter().any(loads) && config.templates.templates.is_empty() {
-        return Ok(out);
-    }
-    let (blocks, biomes) = crate::vanilla::registries(&config.data_dir, sync)?;
     let mut p = p.clone();
     crate::first_party::add(&mut p, config, &blocks, &biomes)?;
     let p = &p;
@@ -135,7 +136,6 @@ pub(crate) fn chunked(
         p.generators.insert(id.clone(), g);
     }
     out.templates = crate::templates::open(&shared, &p)?;
-    out.blocks = Some(Arc::clone(&blocks));
     Ok(out)
 }
 

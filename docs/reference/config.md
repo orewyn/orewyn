@@ -79,6 +79,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `database.url-env` | `""` | An environment variable that holds the URL, so the config file holds no password. Empty uses `database.url`. |
 | `database.max-connections` | `8` | Most connections for each schema. |
 | `database.timeout-ms` | `10000` | Milliseconds one request may take; migrations may take ten times as long. |
+| `join.server-links` | `{}` | Links in the pause menu, as `{ label = "https://…" }`. The labels `bug-report` (vanilla's `bug-report-link`), `community-guidelines`, `support`, `status`, `feedback`, `community`, `website`, `forums`, `news` and `announcements` are shown in the player's language; any other label is shown as written. |
+| `join.enable-code-of-conduct` | `false` | Ask every player to accept the code of conduct before they play. |
+| `join.code-of-conduct-dir` | `"codeofconduct"` | Folder with the code of conduct, one `<language>.txt` for each language, such as `en_us.txt`. A player gets their language, else `en_us`, else the first file. |
+| `join.code-of-conduct-timeout-ms` | `300000` | Milliseconds a player has to accept the code of conduct. This time does not count against `pre-play-timeout-ms`. |
 | `metrics.enabled` | `false` | Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`. |
 | `metrics.bind` | `"127.0.0.1"` | IP address of the metrics endpoint. |
 | `metrics.port` | `9225` | TCP port of the metrics endpoint. |
@@ -86,6 +90,15 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
 | `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
 | `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, has at least 8 characters, and is redacted from logs and crash reports. |
+| `management.enabled` | `false` | Serve the Minecraft Server Management Protocol: JSON-RPC 2.0 over WebSocket (vanilla: `management-server-enabled`). |
+| `management.bind` | `"127.0.0.1"` | IP address of the management protocol (vanilla: `management-server-host`). |
+| `management.port` | `25585` | TCP port of the management protocol (vanilla: `management-server-port`, which defaults to a random port). |
+| `management.secret` | `""` | The secret that a client sends: 40 letters and digits (vanilla: `management-server-secret`). `OREWYN_MANAGEMENT_SECRET` wins over it, and `management.secret-file` is read when both are empty. The instance does not start without a secret. It is redacted from logs and crash reports. |
+| `management.secret-file` | `""` | A file with the secret. |
+| `management.allowed-origins` | `[]` | The `Origin` values that a browser may send with the secret in `Sec-WebSocket-Protocol` (vanilla: `management-server-allowed-origins`). Empty lets no browser in. A client that sends `Authorization: Bearer` is not checked, as in vanilla. |
+| `management.tls` | `true` | Encrypt the connection with TLS (vanilla: `management-server-tls-enabled`). |
+| `management.tls-certificate` | `""` | The certificate chain, a PEM file. Needed when `management.tls` is on. |
+| `management.tls-key` | `""` | The private key of the certificate, a PEM file. |
 | `http.enabled` | `false` | Serve HTTP for the plugins that have the permission `host:http/serve`, at `http://<bind>:<port>/<namespace>/<name>/`. The instance checks no password: each plugin checks its own callers. |
 | `http.bind` | `"127.0.0.1"` | IP address of the HTTP listener. On localhost, only requests whose `Host` is localhost are taken. It has no TLS: put a reverse proxy in front to reach it from other machines. |
 | `http.port` | `8765` | TCP port of the HTTP listener. |

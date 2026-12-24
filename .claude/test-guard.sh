@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuses a test run that is wider than the changed files (ADR 0715): a
+# Refuses a test run that is wider than the changed files (ADR i0479): a
 # `cargo test` or `cargo nextest run` that names no test, or the whole
 # workspace. The hook gets the tool call as JSON.
 command=$(jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0

@@ -49,7 +49,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 |---|---|
 | Set up Cargo, once for each checkout | `sh tools/sha256-cargo.sh` ([ADR 0605](docs/adr/0605-satchel-in-its-own-repository.md)) |
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR 0715](docs/adr/0715-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook |
+| Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR i0479](docs/adr/i0479-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook |
 | All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
 | Build | `cargo build --workspace` |
@@ -130,7 +130,7 @@ This repository follows [orewyn/template](https://github.com/orewyn/template) wi
 |---|---|
 | Design, one topic per file | `docs/design/` |
 | Background: problem, domain, constraints, research | `docs/context/` |
-| Decisions | `docs/adr/NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md); take the next free number, `cargo xtask check` refuses a number used twice |
+| Decisions | `docs/adr/iNNNN-title.md` from [the template](docs/adr/.TEMPLATE.md), where NNNN is the number of the issue (`i0473-title.md`); a second ADR of the same issue is `iNNNN.2-title.md` ([ADR i0473](docs/adr/i0473-adr-numbers-come-from-issues.md)) |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |

@@ -1,5 +1,5 @@
 # orewyn-test-guard
 
-A project's cloud threads do not run the hooks of a repository's `.claude/settings.json`. They do load the plugins of the owner's claude.ai account, so this plugin runs [`.claude/test-guard.sh`](../../.claude/test-guard.sh) from the checkout ([ADR 0715](../../docs/adr/0715-test-only-the-changed-files.md)).
+A project's cloud threads do not run the hooks of a repository's `.claude/settings.json`. They do load the plugins of the owner's claude.ai account, so this plugin runs [`.claude/test-guard.sh`](../../.claude/test-guard.sh) from the checkout ([ADR i0479](../../docs/adr/i0479-test-only-the-changed-files.md)).
 
 Install once: zip this folder, upload the zip at <https://claude.ai/customize/plugins>, then start a new thread. A change to the guard needs no new upload.

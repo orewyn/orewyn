@@ -1,5 +1,5 @@
 //! The block arguments of `setblock` and `fill`: `name[property=value,...]`, and in a filter
-//! also a tag written with `#`.
+//! also a tag written with `#`. Both may end in the data of a block entity, `{...}`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -36,13 +36,19 @@ pub(super) fn full_id(name: &str) -> String {
     }
 }
 
-/// The name and the properties that a word writes.
-fn split(text: &str) -> Result<(String, Vec<(String, String)>), String> {
-    if text.contains('{') {
-        return Err("Block data is not supported yet".to_owned());
-    }
+/// The name, the properties and the data that an argument writes.
+type Parts<'a> = (String, Vec<(String, String)>, Option<&'a str>);
+
+fn split(text: &str) -> Result<Parts<'_>, String> {
+    let (text, data) = match text.find('{') {
+        Some(at) => {
+            let (text, data) = text.split_at_checked(at).unwrap_or((text, ""));
+            (text, Some(data))
+        }
+        None => (text, None),
+    };
     let Some((name, rest)) = text.split_once('[') else {
-        return Ok((full_id(text), Vec::new()));
+        return Ok((full_id(text), Vec::new(), data));
     };
     let name = full_id(name);
     let inside = rest
@@ -50,11 +56,12 @@ fn split(text: &str) -> Result<(String, Vec<(String, String)>), String> {
         .ok_or("Expected closing ] for block state properties")?;
     let mut properties: Vec<(String, String)> = Vec::new();
     for pair in inside.split(',').filter(|p| !p.is_empty()) {
-        let Some((key, value)) = pair.split_once('=') else {
+        let Some((key, value)) = pair.trim().split_once('=') else {
             return Err(format!(
                 "Expected value for property '{pair}' on block {name}"
             ));
         };
+        let (key, value) = (key.trim(), value.trim());
         if properties.iter().any(|(k, _)| k == key) {
             return Err(format!(
                 "Property '{key}' can only be set once for block {name}"
@@ -62,7 +69,7 @@ fn split(text: &str) -> Result<(String, Vec<(String, String)>), String> {
         }
         properties.push((key.to_owned(), value.to_owned()));
     }
-    Ok((name, properties))
+    Ok((name, properties, data))
 }
 
 /// Checks that each property is one of the block and takes its value.
@@ -93,12 +100,16 @@ fn check(
     Ok(())
 }
 
-/// The state that a block argument names; what it does not say is the block's default.
-pub(super) fn state(registry: &BlockRegistry, text: &str) -> Result<u32, String> {
+/// The state that a block argument names, and the data that it writes; what it does not say
+/// about the state is the block's default.
+pub(super) fn state<'a>(
+    registry: &BlockRegistry,
+    text: &'a str,
+) -> Result<(u32, Option<&'a str>), String> {
     if text.starts_with('#') {
         return Err("Tags aren't allowed here; only actual blocks are".to_owned());
     }
-    let (name, properties) = split(text)?;
+    let (name, properties, data) = split(text)?;
     check(registry, &name, &properties)?;
     let pairs: Vec<(&str, &str)> = properties
         .iter()
@@ -106,16 +117,17 @@ pub(super) fn state(registry: &BlockRegistry, text: &str) -> Result<u32, String>
         .collect();
     registry
         .state_id_or_default(&name, &pairs)
+        .map(|state| (state, data))
         .ok_or_else(|| format!("Unknown block type '{name}'"))
 }
 
-/// What a filter argument means.
-pub(super) fn predicate(
+/// What a filter argument means, and the data that it asks of the block entity.
+pub(super) fn predicate<'a>(
     registry: &BlockRegistry,
     tags: &BTreeMap<String, BTreeSet<String>>,
-    text: &str,
-) -> Result<Predicate, String> {
-    let (name, properties) = split(text)?;
+    text: &'a str,
+) -> Result<(Predicate, Option<&'a str>), String> {
+    let (name, properties, data) = split(text)?;
     let blocks = if let Some(tag) = name.strip_prefix('#') {
         tags.get(tag)
             .cloned()
@@ -124,5 +136,5 @@ pub(super) fn predicate(
         check(registry, &name, &properties)?;
         BTreeSet::from([name])
     };
-    Ok(Predicate { blocks, properties })
+    Ok((Predicate { blocks, properties }, data))
 }

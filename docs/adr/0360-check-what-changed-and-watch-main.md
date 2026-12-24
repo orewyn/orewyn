@@ -1,6 +1,6 @@
 # 0360. A push checks what it changed; one thread checks main
 
-Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 0014](0014-pre-commit-checks-instead-of-ci.md); its bench gate step is removed by [ADR 0505](0505-performance-does-not-block-merges.md); its `pre-push` hook is removed by [ADR 0621](0621-no-tests-before-a-push.md); its merge pause is removed by [ADR 0673](0673-a-failing-main-does-not-pause-merges.md); its test selection is replaced by [ADR 0715](0715-test-only-the-changed-files.md))
+Status: accepted (changes [ADR 0147](0147-hooks-install-themselves.md) and [ADR 0014](0014-pre-commit-checks-instead-of-ci.md); its bench gate step is removed by [ADR 0505](0505-performance-does-not-block-merges.md); its `pre-push` hook is removed by [ADR 0621](0621-no-tests-before-a-push.md); its merge pause is removed by [ADR 0673](0673-a-failing-main-does-not-pause-merges.md); its test selection is replaced by [ADR i0479](i0479-test-only-the-changed-files.md))
 
 ## Context
 

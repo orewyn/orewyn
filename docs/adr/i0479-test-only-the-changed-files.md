@@ -1,4 +1,4 @@
-# 0715. A change runs only the tests of its files
+# i0479. A change runs only the tests of its files
 
 Status: accepted (changes [ADR 0360](0360-check-what-changed-and-watch-main.md))
 

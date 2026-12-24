@@ -24,7 +24,13 @@ use crate::{flag_value, workspace_root};
 const NOTICE: &str = include_str!("NOTICE");
 
 /// Reports that orewyn uses.
-const REPORTS: [&str; 3] = ["packets.json", "blocks.json", "registries.json"];
+const REPORTS: [&str; 4] = [
+    "packets.json",
+    "blocks.json",
+    "registries.json",
+    // What the management protocol of vanilla serves; its test compares with it.
+    "json-rpc-api-schema.json",
+];
 
 pub fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();

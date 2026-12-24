@@ -1,12 +1,16 @@
-//! ADR files are named `NNNN-title.md` and no two share a number. The file
-//! to copy, `.TEMPLATE.md`, is not an ADR.
+//! A new ADR is named after its issue: `iNNNN-title.md`, then
+//! `iNNNN.2-title.md` for a second one of that issue
+//! ([ADR i0473](../../../docs/adr/i0473-adr-numbers-come-from-issues.md)).
+//! Issue numbers are unique, so two pull requests cannot take the same one.
+//! Older ADRs keep their `NNNN-title.md`; `.TEMPLATE.md` is not an ADR.
 //!
-//! Threads that work at the same time each take "the next number"; without
-//! this check two decisions end up as the same `ADR NNNN`.
+//! "New" means a file that `docs/adr/` did not have where the branch left
+//! `origin/main`.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use anyhow::Result;
 
@@ -19,69 +23,168 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
         names.push(entry?.file_name().to_string_lossy().into_owned());
     }
     names.retain(|name| name != TEMPLATE);
-    names.sort();
-    problems.extend(name_problems(&names));
+    problems.extend(name_problems(names, on_main(root)?.as_ref()));
     Ok(())
 }
 
-/// The problems in a sorted list of file names.
-fn name_problems(names: &[String]) -> Vec<String> {
+/// The ADR file names where the branch left `origin/main`, or `None` when
+/// there is no `origin/main` to compare with.
+fn on_main(root: &Path) -> Result<Option<BTreeSet<String>>> {
+    let git = |args: &[&str]| -> Result<Option<String>> {
+        let output = Command::new("git").current_dir(root).args(args).output()?;
+        let text = String::from_utf8_lossy(&output.stdout).into_owned();
+        Ok(output.status.success().then_some(text))
+    };
+    let Some(base) = git(&["merge-base", "origin/main", "HEAD"])? else {
+        return Ok(None);
+    };
+    let tree = git(&["ls-tree", "--name-only", base.trim(), "docs/adr/"])?;
+    Ok(tree.map(|paths| {
+        paths
+            .lines()
+            .filter_map(|path| path.strip_prefix("docs/adr/"))
+            .map(str::to_owned)
+            .collect()
+    }))
+}
+
+/// The problems of the file names, given the names that main has.
+fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec<String> {
+    let is_new = |name: &str| main.is_some_and(|main| !main.contains(name));
+    // Main's files first, so that the new file of a clash is the one to rename.
+    names.sort_by_key(|name| (is_new(name), name.clone()));
+    let old_numbers: BTreeSet<&str> = main
+        .into_iter()
+        .flatten()
+        .filter_map(|name| parse(name))
+        .map(|(id, _)| id)
+        .collect();
+    let mut taken: BTreeSet<&str> = BTreeSet::new();
     let mut problems = Vec::new();
-    let mut by_number: BTreeMap<&str, &str> = BTreeMap::new();
-    for name in names {
-        let Some(number) = number_of(name) else {
+    for name in &names {
+        let Some((id, title)) = parse(name) else {
             problems.push(format!(
-                "docs/adr/{name}: name it NNNN-title.md, in lower case with hyphens"
+                "docs/adr/{name}: name it iNNNN-title.md after its issue, with at least four \
+                 digits, in lower case with hyphens"
             ));
             continue;
         };
-        if let Some(first) = by_number.insert(number, name) {
+        let issue = id.starts_with('i');
+        let fresh = taken.insert(id);
+        if !issue && is_new(name) && (!fresh || !old_numbers.contains(id)) {
             problems.push(format!(
-                "docs/adr/{name}: {number} is taken by {first}; take the next free number"
+                "docs/adr/{name}: a new ADR takes the number of its issue: name it \
+                 iNNNN-{title}.md (issue 473 gives i0473-{title}.md)"
             ));
+        } else if !fresh {
+            problems.push(if issue {
+                let next = second_name(id, &names);
+                format!("docs/adr/{name}: {id} is taken; name it {next}-{title}.md")
+            } else {
+                format!("docs/adr/{name}: {id} is taken; an ADR number is used once")
+            });
         }
     }
     problems
 }
 
-/// The four digits of a well-formed ADR file name.
-fn number_of(name: &str) -> Option<&str> {
-    let (number, rest) = name.split_once('-')?;
+/// The first free `iNNNN.K` for another ADR of the issue of `id`.
+fn second_name(id: &str, names: &[String]) -> String {
+    let issue = id.split_once('.').map_or(id, |(issue, _)| issue);
+    let mut k = 2;
+    while names
+        .iter()
+        .any(|name| parse(name).is_some_and(|(id, _)| id == format!("{issue}.{k}")))
+    {
+        k += 1;
+    }
+    format!("{issue}.{k}")
+}
+
+/// The number and the title of a well-formed ADR file name. The number is
+/// `NNNN`, `iNNNN` or `iNNNN.K` with `K` from 2.
+fn parse(name: &str) -> Option<(&str, &str)> {
+    let (id, rest) = name.split_once('-')?;
     let title = rest.strip_suffix(".md")?;
-    let digits = number.len() == 4 && number.bytes().all(|b| b.is_ascii_digit());
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let number = match id.strip_prefix('i') {
+        Some(issue) => {
+            let (issue, k) = issue
+                .split_once('.')
+                .map_or((issue, None), |(i, k)| (i, Some(k)));
+            let padded = issue.len() == 4 || (issue.len() > 4 && !issue.starts_with('0'));
+            let suffix = k.is_none_or(|k| digits(k) && !k.starts_with('0') && k != "1");
+            digits(issue) && padded && suffix
+        }
+        None => id.len() == 4 && digits(id),
+    };
     let kebab = !title.is_empty()
         && title
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'.'));
-    (digits && kebab).then_some(number)
+    (number && kebab).then_some((id, title))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn problems(names: &[&str]) -> Vec<String> {
-        let names: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
-        name_problems(&names)
+    /// The problems of a branch that adds `new` to a main that has `main`.
+    fn problems(main: &[&str], new: &[&str]) -> Vec<String> {
+        let names = main.iter().chain(new).map(|n| (*n).to_owned()).collect();
+        let main = main.iter().map(|n| (*n).to_owned()).collect();
+        name_problems(names, Some(&main))
     }
 
     #[test]
-    fn distinct_numbers_pass() {
-        assert!(problems(&["0001-a.md", "0002-b-0.1.0.md"]).is_empty());
+    fn old_names_and_issue_names_pass() {
+        let new = ["i0473-c.md", "i0473.2-d.md", "i12000-e.md"];
+        assert_eq!(problems(&["0001-a.md", "0002-b-0.1.0.md"], &new), [""; 0]);
     }
 
     #[test]
-    fn a_number_used_twice_is_a_problem() {
-        let found = problems(&["0119-biomes.md", "0119-host-blocks.md"]);
-        assert_eq!(found.len(), 1);
-        assert!(found[0].contains("0119-biomes.md"), "{found:?}");
+    fn a_new_old_style_number_is_told_the_issue_form() {
+        for new in ["0712-b.md", "0001-b.md"] {
+            let found = problems(&["0001-a.md"], &[new]);
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].contains("iNNNN-b.md"), "{found:?}");
+        }
+    }
+
+    #[test]
+    fn a_retitled_old_adr_passes() {
+        let main = BTreeSet::from(["0001-a.md".to_owned()]);
+        let found = name_problems(vec!["0001-better.md".to_owned()], Some(&main));
+        assert_eq!(found, [""; 0]);
+    }
+
+    #[test]
+    fn a_second_adr_of_an_issue_is_told_its_name() {
+        let found = problems(&["i0473-z.md"], &["i0473-a.md"]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("docs/adr/i0473-a.md"), "{found:?}");
+        assert!(found[0].contains("i0473.2-a.md"), "{found:?}");
+        let third = problems(&["i0473-a.md", "i0473.2-b.md"], &["i0473.2-c.md"]);
+        assert!(third[0].contains("i0473.3-c.md"), "{third:?}");
     }
 
     #[test]
     fn a_badly_named_file_is_a_problem() {
-        assert_eq!(
-            problems(&["notes.md", "12-short.md", "0003-Upper.md"]).len(),
-            3
-        );
+        let new = [
+            "notes.md",
+            "12-short.md",
+            "0003-Upper.md",
+            "i473-unpadded.md",
+            "i00473-padded.md",
+            "i0473.1-first.md",
+        ];
+        assert_eq!(problems(&[], &new).len(), new.len());
+    }
+
+    #[test]
+    fn without_a_main_only_form_and_clashes_count() {
+        let names = ["0001-a.md", "0001-b.md", "0712-c.md"];
+        let found = name_problems(names.map(str::to_owned).to_vec(), None);
+        assert_eq!(found.len(), 1, "{found:?}");
     }
 }

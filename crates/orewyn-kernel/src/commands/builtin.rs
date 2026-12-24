@@ -3,7 +3,7 @@
 use orewyn_model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, gamerule, info, items, lists, locate, moderation, players, talk, world,
+    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, talk, world,
     worldborder,
 };
 
@@ -87,7 +87,7 @@ builtins! {
         "<pos:block_pos> <block:block>",
         "<pos:block_pos> <block:block> <mode:destroy|keep|replace|strict>"
     ];
-    "fill" [] 2 blocks::fill, "Changes a box of blocks", [
+    "fill" [] 2 fill::fill, "Changes a box of blocks", [
         "<from:block_pos> <to:block_pos> <block:block>",
         "<from:block_pos> <to:block_pos> <block:block> <mode:destroy|hollow|keep|outline|strict>",
         "<from:block_pos> <to:block_pos> <block:block> replace",

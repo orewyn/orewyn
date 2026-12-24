@@ -1,17 +1,17 @@
 //! The tables of one instance with the edits of its plugins.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use orewyn_world::loot::{LootBook, Refused};
+use orewyn_world::loot::{ContainerLoot, LootBook, LootStack, Refused};
 use serde_json::{Value, json};
 
-use crate::loot::context::LootContext;
 use crate::loot::item::{Id, id};
+use crate::loot::random::RandomSequences;
 use crate::loot::tables::LootTables;
-use crate::worldgen::random::LegacyRandom;
+
+mod rolls;
 
 /// The longest JSON of one edit, in bytes.
 const MAX_JSON: usize = 64 * 1024;
@@ -40,6 +40,8 @@ struct State {
     /// pools, and the last plugin's whole table wins.
     // ponytail: plugin ID order; follow `events.rank` when two plugins need another one.
     edits: BTreeMap<Id, BTreeMap<String, Edit>>,
+    /// The random sequences of each world.
+    sequences: BTreeMap<String, RandomSequences>,
 }
 
 impl Book {
@@ -59,6 +61,7 @@ impl Book {
             *state = Some(State {
                 tables,
                 edits: BTreeMap::new(),
+                sequences: BTreeMap::new(),
             });
         }
         state
@@ -191,33 +194,15 @@ impl LootBook for Book {
     }
 
     fn roll(&self, table: &str, seed: i64) -> Result<String, Refused> {
-        self.with(|state| {
-            let name = id(table);
-            let table = state
-                .tables
-                .get(&name)
-                .ok_or_else(|| format!("there is no loot table `{name}`"))?;
-            let mut out = Vec::new();
-            let context = LootContext::default();
-            let mut random = LegacyRandom::new(seed);
-            state
-                .tables
-                .roller()
-                .roll(table, &context, &mut random, &mut out);
-            let mut lines = String::new();
-            for stack in out {
-                let stack = stack.to_json();
-                let components = stack
-                    .get("components")
-                    .cloned()
-                    .unwrap_or_else(|| json!({}));
-                let item = stack.get("id").and_then(Value::as_str).unwrap_or_default();
-                let count = stack.get("count").and_then(Value::as_i64).unwrap_or(0);
-                // Writing to a `String` cannot fail.
-                let _ = writeln!(lines, "{item}\t{count}\t{components}");
-            }
-            Ok(lines)
-        })
+        self.with(|state| state.lines(table, seed))
+    }
+
+    fn fill(
+        &self,
+        loot: ContainerLoot<'_>,
+        free: Vec<usize>,
+    ) -> Result<Vec<(usize, LootStack)>, Refused> {
+        self.with(|state| state.fill(loot, free))
     }
 
     fn forget(&self, plugin: &str) {
