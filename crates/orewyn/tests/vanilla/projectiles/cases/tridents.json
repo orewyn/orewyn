@@ -1,0 +1,23 @@
+{
+"ticks": 60,
+"area": [[0, 98, 96], [200, 140, 124]],
+"blocks": [
+ {"from": [0, 99, 96], "to": [200, 99, 124], "state": "minecraft:stone"},
+ {"from": [14, 100, 101], "to": [14, 108, 101], "state": "minecraft:stone"},
+ {"from": [8, 100, 104], "to": [8, 100, 104], "state": "minecraft:oak_fence"},
+ {"from": [6, 100, 107], "to": [40, 104, 109], "state": "minecraft:glass"},
+ {"from": [7, 100, 108], "to": [39, 104, 108], "state": "minecraft:water"}
+],
+"targets": [[10.5, 100.0, 112.5], [20.5, 100.0, 116.66], [20.5, 100.0, 120.95]],
+"throws": [
+ {"kind": "trident", "position": [2.5, 101.52, 98.5], "velocity": [3.0, 0.0, 0.0]},
+ {"kind": "trident", "position": [2.5, 101.9, 101.5], "velocity": [3.0, 0.1, 0.02]},
+ {"kind": "trident", "position": [2.5, 101.9, 104.5], "velocity": [1.1, -0.05, 0.0]},
+ {"kind": "trident", "position": [8.5, 103.5, 108.5], "velocity": [2.0, 0.2, 0.0]},
+ {"kind": "trident", "position": [2.5, 101.5, 112.5], "velocity": [2.0, 0.1, 0.0]},
+ {"kind": "trident", "position": [2.5, 101.5, 116.0], "velocity": [2.4, 0.2, 0.0]},
+ {"kind": "trident", "position": [2.5, 101.5, 120.5], "velocity": [2.4, 0.2, 0.0]},
+ {"kind": "trident", "position": [50.5, 110.0, 122.5], "velocity": [1.5, 1.5, 0.0]},
+ {"kind": "trident", "position": [60.3, 120.0, 100.7], "velocity": [0.0, -2.5, 0.0]}
+]
+}

@@ -69,8 +69,13 @@ impl State {
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
-        let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) =
-            self.in_the_way(&world, &shot).into_iter().unzip();
+        let spent = shot.arrow.as_ref().is_some_and(|a| a.spent);
+        let in_the_way = if spent {
+            Vec::new()
+        } else {
+            self.in_the_way(&world, &shot)
+        };
+        let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) = in_the_way.into_iter().unzip();
         let Some(chunks) = self.chunks.get(&world) else {
             return;
         };
