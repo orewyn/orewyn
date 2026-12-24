@@ -167,6 +167,7 @@ mod recipe_book;
 use common::recordings;
 mod redstone;
 mod redstone_contacts;
+mod redstone_ore;
 mod reference_worlds;
 mod reload_components;
 mod reload_players;

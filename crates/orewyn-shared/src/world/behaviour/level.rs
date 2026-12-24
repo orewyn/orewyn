@@ -164,6 +164,8 @@ pub trait LiveBlocks: Send + Sync {
     }
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
+    /// An entity that does not sneak is on the block at `pos` (`stepOn`).
+    fn step_on(&self, _level: &mut dyn BlockLevel, _pos: Pos) {}
     /// A projectile hit the block at `pos` at `point` (`onProjectileHit`), an arrow or a
     /// trident if `arrow`. Returns whether it was a target.
     fn projectile_hit(
