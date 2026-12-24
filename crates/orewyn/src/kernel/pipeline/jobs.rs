@@ -90,6 +90,9 @@ impl State {
         for ((i, _), took) in &done {
             if let Some(slot) = self.slots.get(*i) {
                 self.stats.add_plugin_time(&slot.id().to_string(), *took);
+                if let Some(profiler) = &mut self.diagnostics.profiler {
+                    profiler.record(slot.id(), *took);
+                }
             }
         }
         done.into_iter().map(|(result, _)| result).collect()

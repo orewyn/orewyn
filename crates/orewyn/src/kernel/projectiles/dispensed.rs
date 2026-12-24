@@ -14,14 +14,70 @@ use crate::model::{MetadataValue, SoundCategory};
 
 /// The metadata index of the item that a thrown thing shows.
 const ITEM: u8 = 8;
-/// Vanilla's speed and scatter of a dispensed projectile.
-const POWER: f64 = 1.1;
-const UNCERTAINTY: f64 = 6.0;
-/// How far from the middle of the dispenser it starts, and how much higher.
-const AHEAD: f64 = 0.7;
-const RAISED: f64 = 0.1;
 /// Keeps the random source of these shots apart from that of throws.
 const SALT: u64 = 0xD161;
+/// How far to each side a wind charge strays on each axis.
+const WIND_SPREAD: f64 = 0.114_850_000_000_000_01;
+
+/// How a kind of projectile leaves a dispenser: vanilla's `data/minecraft/dispense_behavior`.
+struct Config {
+    /// How far from the middle of the dispenser it starts, and how much higher.
+    ahead: f64,
+    raised: f64,
+    /// Its speed, and how much the way scatters.
+    speed: f64,
+    scatter: f64,
+}
+
+impl Config {
+    const fn of(kind: Thrown) -> Self {
+        let (ahead, raised, speed, uncertainty) = match kind {
+            Thrown::SplashPotion | Thrown::LingeringPotion => (0.7, 0.1, 1.375, 3.0),
+            // Vanilla's wind charge ignores the power and the uncertainty of its data.
+            Thrown::WindCharge => (1.0, 0.0, 1.0, 0.0),
+            Thrown::Rocket => (0.500_009_999_999_747_4, 0.0, 0.5, 1.0),
+            _ => (0.7, 0.1, 1.1, 6.0),
+        };
+        let scatter = match kind {
+            Thrown::WindCharge => WIND_SPREAD,
+            _ => SCATTER * uncertainty,
+        };
+        Self {
+            ahead,
+            raised,
+            speed,
+            scatter,
+        }
+    }
+}
+
+/// What a dispensed item flies as, with its entity type.
+fn shot_of(item: &str) -> Option<(Thrown, &str)> {
+    let name = item.strip_prefix("minecraft:")?;
+    Some(match name {
+        "arrow" | "tipped_arrow" => (Thrown::Arrow, "arrow"),
+        "spectral_arrow" => (Thrown::Arrow, name),
+        "snowball" | "ice_ball" => (Thrown::Snowball, name),
+        "egg" | "blue_egg" | "brown_egg" => (Thrown::Egg, "egg"),
+        "splash_potion" => (Thrown::SplashPotion, name),
+        "lingering_potion" => (Thrown::LingeringPotion, name),
+        "wind_charge" => (Thrown::WindCharge, name),
+        "firework_rocket" => (Thrown::Rocket, name),
+        _ => return None,
+    })
+}
+
+/// The sound of a shot, with its volume and pitch.
+fn shot_sound(kind: Thrown, random: &mut TickRandom) -> (&'static str, (f32, f32)) {
+    match kind {
+        Thrown::WindCharge => {
+            let pitch = narrow(unit(random)) / 6.0 + 1.0 / 3.0;
+            ("entity.wind_charge.throw", (0.5, pitch))
+        }
+        Thrown::Rocket => ("entity.firework_rocket.shoot", (1.0, 1.2)),
+        _ => ("block.dispenser.launch", (1.0, 1.2)),
+    }
+}
 
 impl State {
     /// Shoots what `stack` is out of the front of the dispenser at `pos`.
@@ -36,38 +92,46 @@ impl State {
         facing: Side,
         stack: &ItemStack,
     ) -> bool {
-        let Some(name) = stack.kind.name.strip_prefix("minecraft:") else {
+        let Some((kind, entity_name)) = shot_of(&stack.kind.name) else {
             return false;
-        };
-        let (kind, entity_name) = match name {
-            "arrow" | "tipped_arrow" => (Thrown::Arrow, "arrow"),
-            "spectral_arrow" => (Thrown::Arrow, name),
-            "snowball" | "ice_ball" => (Thrown::Snowball, name),
-            _ => (Thrown::Egg, "egg"),
         };
         let Some(entity_kind) = EntityKind::by_name(entity_name) else {
             return false;
         };
+        let mut one = stack.clone();
+        one.count = 1;
+        // A rocket flies the way it is shot, as out of a crossbow.
+        let (rocket, mut metadata) = match kind {
+            Thrown::Rocket => {
+                let (rocket, metadata) = self.angled_rocket(&one);
+                (Some(rocket), metadata)
+            }
+            // A wind charge shows its own look.
+            Thrown::WindCharge | Thrown::Arrow => (None, Vec::new()),
+            _ => (None, vec![(ITEM, MetadataValue::Item(one.clone()))]),
+        };
+        let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
+            .then(|| Box::new(self.potion_of(&one)));
+        let config = Config::of(kind);
         self.projectiles.made += 1;
         let made = self.projectiles.made;
         let mut random = TickRandom::new(&[self.tick, SALT, made]);
         let [x, y, z] = pos;
         let step = facing.from([0; 3]).map(f64::from);
         let middle = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
-        let mut start = [0, 1, 2].map(|i| middle[i] + AHEAD * step[i]);
-        start[1] += RAISED;
-        let spread = SCATTER * UNCERTAINTY;
-        let velocity = step.map(|v| (v + spread * (unit(&mut random) - unit(&mut random))) * POWER);
+        let mut start = [0, 1, 2].map(|i| middle[i] + config.ahead * step[i]);
+        start[1] += config.raised;
+        let velocity = step
+            .map(|v| (v + config.scatter * (unit(&mut random) - unit(&mut random))) * config.speed);
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, made);
         let mut entity = Entity::new(world.to_owned(), uuid, entity_kind, start);
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
-        let mut one = stack.clone();
-        one.count = 1;
+        entity.metadata.append(&mut metadata);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
-            item: Some(one.clone()),
+            item: Some(one),
             critical: false,
             stuck_for: 0,
             shakes: 0,
@@ -75,13 +139,12 @@ impl State {
             crossbow: false,
             enchanted: Enchanted::default(),
         });
-        if arrow.is_none() {
-            entity.metadata = vec![(ITEM, MetadataValue::Item(one))];
-        }
-        let flight = if kind == Thrown::Arrow {
-            Flight::arrow(start, velocity)
-        } else {
-            Flight::thrown(start, velocity)
+        let flight = match kind {
+            Thrown::Arrow => Flight::arrow(start, velocity),
+            Thrown::SplashPotion | Thrown::LingeringPotion => Flight::potion(start, velocity),
+            Thrown::WindCharge => Flight::wind(start, velocity),
+            Thrown::Rocket => Flight::rocket(start, velocity, true),
+            _ => Flight::thrown(start, velocity),
         };
         entity.shot = Some(Box::new(Shot {
             kind,
@@ -89,22 +152,19 @@ impl State {
             owner: None,
             left_owner: true,
             arrow,
-            rocket: None,
-            potion: None,
+            rocket,
+            potion,
         }));
         let id = self.store.spawn();
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
-        let pitch = narrow(1.2);
-        let category = SoundCategory::Block;
+        let (name, sound) = shot_sound(kind, &mut random);
         let mouth = [0, 1, 2].map(|i| middle[i] + 0.5 * step[i]);
-        self.sound_near(
-            world,
-            mouth,
-            "block.dispenser.launch",
-            category,
-            (1.0, pitch),
-        );
+        self.sound_near(world, mouth, name, SoundCategory::Block, sound);
+        if kind == Thrown::Rocket {
+            let launch = "entity.firework_rocket.launch";
+            self.sound_near(world, start, launch, SoundCategory::Ambient, (3.0, 1.0));
+        }
         true
     }
 }

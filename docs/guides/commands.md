@@ -54,6 +54,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `whitelist on|off|list|reload|add <name>|remove <name>` | 3 | Manages the whitelist |
 | `op <name>`, `deop <name>` | 3 | Gives operator level `op-permission-level` (4 by default) or takes it |
 | `pregenerate start <radius> [<x> <z>]`, `pregenerate start border`, `pregenerate pause|resume|cancel|status` | 4 | [Generates your world ahead of its players](worlds.md#generate-a-world-ahead-of-its-players) |
+| `profiler start|stop` | 4 | [Measures what each plugin costs](operations.md#plugin-profiler) |
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.

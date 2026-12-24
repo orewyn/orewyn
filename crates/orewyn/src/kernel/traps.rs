@@ -33,10 +33,13 @@ impl State {
             let n = slot.instance.take_traps();
             if n > 0 {
                 let id = slot.manifest.id.clone();
-                let total = self.trap_totals.entry(id.clone()).or_default();
+                let total = self.diagnostics.trap_totals.entry(id.clone()).or_default();
                 *total = total.saturating_add(n);
                 slot.traps = *total;
                 slot.state.reset();
+                if let Some(profiler) = &mut self.diagnostics.profiler {
+                    profiler.trapped(&id, n);
+                }
                 let world = slot.world.clone().unwrap_or_default();
                 tracing::warn!(plugin = %id, %world, traps = *total, limit, "the plugin trapped; a new copy runs it");
                 if *total >= limit && !off.contains(&id) {
@@ -80,7 +83,7 @@ impl State {
             self.drop_fakes(gone.as_str());
             self.drop_entities_of(gone.as_str());
             self.worlds.drop_timers(|(p, _)| p == gone.as_str());
-            let total = self.trap_totals.get(id).copied().unwrap_or(0);
+            let total = self.diagnostics.trap_totals.get(id).copied().unwrap_or(0);
             let why = if &gone == id {
                 format!(
                     "{total} traps, the limit is {}",

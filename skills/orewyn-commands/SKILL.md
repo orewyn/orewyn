@@ -66,7 +66,20 @@ Test a command by running it: `.at(step, "alice", Action::Command("warp arena".i
 
 ## Patterns
 
-The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `&str` or `String`; `int`, `int(1..5)` give `i32` or `i64`; `bool` gives `bool`; `player` gives `PlayerHandle`; `players` gives `&[PlayerHandle]` or `Vec<PlayerHandle>` (both take a name or a selector such as `@a[distance=..5]`, which needs level 2); `position` gives `[f64; 3]` (a whole x or z without `~` is the middle of the block, as in vanilla). One parameter for each argument, in order, after `ctx` and `cmd`. Methods with one name are forms of one command; literal words beat arguments.
+The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `&str` or `String`; `int`, `int(1..5)` give `i32` or `i64`; `bool` gives `bool`; `player` gives `PlayerHandle`; `players` gives `&[PlayerHandle]` or `Vec<PlayerHandle>` (both take a name or a selector such as `@a[distance=..5]`, which needs level 2); `position` gives `[f64; 3]` (a whole x or z without `~` is the middle of the block, as in vanilla); `decimal` and `decimal(0..1)` give `f64`; `duration` (`90`, `4.5s`, `2d`) gives `orewyn::cmd::Duration`; `item`, `block` and `world` give the ID or state as `&str`; `entity` gives `orewyn::cmd::Entity` and `entities` `&[Entity]` (UUID, type, position, player handle); `offline_player` gives `orewyn::cmd::Profile` (UUID, name, handle if online). A last argument written `[name:kind]` may be left out and takes an `Option`. One parameter for each argument, in order, after `ctx` and `cmd`. Methods with one name are forms of one command; literal words beat arguments.
+
+## Completions of your own
+
+The client completes choices, players, items and blocks by itself. For words that the plugin knows only when asked, add a method with the command's exact pattern and the argument's name. It returns the words; the instance keeps those that start with what is typed. Needs `host:display/write`.
+
+```rust,ignore
+// skills/orewyn-commands/examples/warps/src/lib.rs
+    #[orewyn::suggests("home <name:word>", "name")]
+    fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        // A real plugin lists the homes of `at.player`.
+        Vec::from([String::from("base")])
+    }
+```
 
 ## Options
 
@@ -76,7 +89,7 @@ The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `
 
 ## Limits
 
-A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. `/execute` cannot run a plugin command. RCON shows only what the command says while it runs. Completions are choices and player names; a plugin cannot compute them.
+A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. `/execute` cannot run a plugin command. RCON shows only what the command says while it runs. An item takes no components, and no argument is a rotation.
 
 ## Does not cover
 

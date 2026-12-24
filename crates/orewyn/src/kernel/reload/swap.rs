@@ -55,7 +55,7 @@ impl State {
                 Change::Replace {
                     manifest, factory, ..
                 } => {
-                    self.trap_totals.remove(&manifest.id);
+                    self.diagnostics.trap_totals.remove(&manifest.id);
                     if let Some(wp) = self
                         .world_plugins
                         .iter_mut()
@@ -101,7 +101,7 @@ impl State {
         self.drop_links(id.as_str());
         self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());
-        self.trap_totals.remove(id);
+        self.diagnostics.trap_totals.remove(id);
         tracing::info!(plugin = %id, "plugin removed by a reload");
     }
 

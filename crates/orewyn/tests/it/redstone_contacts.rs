@@ -4,6 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 mod dripleaves;
+mod mobs;
 
 use crate::bows::shoot;
 use crate::common;

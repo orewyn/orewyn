@@ -7,6 +7,7 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod completion;
 mod console;
 mod dialog;
 mod difficulty;
@@ -25,6 +26,7 @@ mod lookup;
 mod moderation;
 mod players;
 mod pregenerate;
+mod profiler;
 mod recipes;
 mod selector;
 mod source;
@@ -42,6 +44,7 @@ use std::collections::BTreeMap;
 use crate::model::command::{self, CommandSpec, Invocation};
 use crate::plugin::Manifest;
 
+pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
 pub use env::CommandEnv;
 pub(crate) use locate::Locating;
@@ -173,7 +176,10 @@ impl State {
             .ok_or_else(|| format!("Unknown or incomplete command: {name}"))?;
         let invocation = command::matches(&spec, args).map_err(|m| {
             let head = args.get(..m.at).unwrap_or(args);
-            format!("Incorrect argument for command: {name} {head}<--[HERE]")
+            let why = m
+                .why
+                .unwrap_or_else(|| "Incorrect argument for command".to_owned());
+            format!("{why}: {name} {head}<--[HERE]")
         })?;
         Ok(Parsed { spec, invocation })
     }
@@ -206,7 +212,9 @@ impl State {
     /// Runs a command that is a line or the end of one.
     fn run_part(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let ran = self.try_command(source, line);
-        if let Err(why) = &ran {
+        if let Err(why) = ran.as_ref()
+            && !why.is_empty()
+        {
             self.reply(source, why);
         }
         ran
