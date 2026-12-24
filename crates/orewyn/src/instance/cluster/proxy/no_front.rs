@@ -14,10 +14,12 @@ use std::sync::Arc;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
+use uuid::Uuid;
 
 use crate::config::Config;
-use crate::instance::cluster::protocol::GameView;
+use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::model::EdgeLink;
+use crate::net::auth::session::ProfileProperty;
 
 pub(super) struct Front {
     pub(super) players: CancellationToken,
@@ -43,7 +45,15 @@ impl Front {
 pub(super) struct GameEdge;
 
 impl GameEdge {
-    pub(super) fn view(&mut self, _: GameView) -> anyhow::Result<()> {
+    pub(super) fn view(&self, _: GameView) -> anyhow::Result<()> {
         Ok(())
     }
+
+    pub(super) fn properties(&self, _: Uuid) -> Vec<ProfileProperty> {
+        Vec::new()
+    }
+
+    pub(super) fn introduce(&self, _: PlayerCard) {}
+
+    pub(super) fn forget(&self, _: Uuid, _: u64) {}
 }

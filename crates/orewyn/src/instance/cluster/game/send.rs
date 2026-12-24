@@ -3,6 +3,7 @@
 use tokio::sync::mpsc;
 
 use super::super::protocol::{self, ToProxy, command_messages};
+use super::others::Introductions;
 use crate::model::PlayerCommand;
 use crate::net::link::{LinkError, LinkSender};
 
@@ -13,13 +14,20 @@ pub(super) async fn send_commands(
     session: u64,
     mut commands: mpsc::Receiver<PlayerCommand>,
     sender: LinkSender,
+    mut others: Introductions,
 ) -> u64 {
     while let Some(command) = commands.recv().await {
         if !protocol::has_command(sender.version(), &command) {
             tracing::warn!("the proxy is too old for a system message, which was left out");
             continue;
         }
-        for message in command_messages(session, command) {
+        let (before, after) = if sender.version() >= protocol::OTHER_PROXIES {
+            (others.before(&command), others.after(&command))
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        let messages = before.into_iter().chain(command_messages(session, command));
+        for message in messages.chain(after) {
             if send(&sender, &message).await.is_err() {
                 return session;
             }

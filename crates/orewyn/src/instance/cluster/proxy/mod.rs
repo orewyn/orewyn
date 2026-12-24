@@ -190,14 +190,17 @@ async fn keep(
                         None => channels.remove(name.as_str()),
                     };
                 };
-                let mut players = front.game(name.as_str(), edge.clone());
+                let players = front.game(name.as_str(), edge.clone());
                 set(Some(edge));
                 linked.send_modify(|linked| {
                     linked.insert(name.to_string());
                 });
                 let voucher = Voucher::new(identity.signer().clone(), name.clone());
-                let on_view = move |view| players.view(view);
-                let ended = forward::forward(sender, receiver, events, voucher, on_view).await;
+                // The block owns the edge, which leaves with the link.
+                let ended = async move {
+                    forward::forward(sender, receiver, events, voucher, &players).await
+                }
+                .await;
                 set(None);
                 linked.send_modify(|linked| {
                     linked.remove(name.as_str());
