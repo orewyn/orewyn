@@ -8,6 +8,7 @@ use super::effects::Cue;
 use super::neighbors::{NeighbourQueue, Update, neighbours, shapes};
 use super::pistons::Push;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::explosion::Blast;
 use crate::kernel::store::EntityId;
 
 /// The changes of one tick in one world, waiting to be sent.
@@ -26,6 +27,8 @@ pub(crate) struct Changed {
     pub broken: Vec<(Pos, u32)>,
     /// Moving blocks that moved on, for the entities in their way.
     pub pushes: Vec<Push>,
+    /// Explosions that are due.
+    pub blasts: Vec<Blast>,
 }
 
 /// Writes blocks of one world.

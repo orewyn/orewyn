@@ -3,8 +3,10 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{PickItemFromBlock, SetCreativeModeSlot};
-use crate::protocol::generated::types::{UntrustedComponentPatch, UntrustedItemStack};
-use crate::protocol::{Patch, Position, VarInt};
+use crate::protocol::generated::types::{
+    DataComponent, UntrustedComponentPatch, UntrustedItemStack,
+};
+use crate::protocol::{Delimited, Patch, Position, VarInt};
 use orewyn_shared::world::ChunkPos;
 
 use crate::tools::testclient::chunks::{View, block_entities};
@@ -19,14 +21,30 @@ impl TestClient {
     ///
     /// Fails if the write fails.
     pub async fn set_creative_slot(&mut self, slot: i16, item: i32) -> Result<(), ClientError> {
+        self.set_creative_stack(slot, item, 1, Vec::new()).await
+    }
+
+    /// Puts `count` of an item with changed `components` in an inventory slot, as a creative
+    /// client does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn set_creative_stack(
+        &mut self,
+        slot: i16,
+        item: i32,
+        count: i32,
+        components: Vec<DataComponent>,
+    ) -> Result<(), ClientError> {
         self.send_packet(&SetCreativeModeSlot {
             slot,
             item: UntrustedItemStack::Stack {
-                count: VarInt(1),
+                count: VarInt(count),
                 item: VarInt(item),
                 components: UntrustedComponentPatch {
                     changes: Patch {
-                        added: Vec::new(),
+                        added: components.into_iter().map(Delimited).collect(),
                         removed: Vec::new(),
                     },
                 },

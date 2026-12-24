@@ -36,13 +36,19 @@ pub fn plain(extra: &str) -> Config {
 
 /// The ID of an item in the registry of the data generator.
 pub fn item(name: &str) -> i32 {
+    registry_id("item", name)
+}
+
+/// The ID of an entry of a vanilla registry, such as `stone` in `item`.
+pub fn registry_id(registry: &str, name: &str) -> i32 {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../data/vanilla/26.4.1/reports/registries.json"
     );
     let report: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let id = &report["minecraft:item"]["entries"][format!("minecraft:{name}")]["protocol_id"];
+    let entries = &report[format!("minecraft:{registry}")]["entries"];
+    let id = &entries[format!("minecraft:{name}")]["protocol_id"];
     i32::try_from(id.as_i64().unwrap()).unwrap()
 }
 

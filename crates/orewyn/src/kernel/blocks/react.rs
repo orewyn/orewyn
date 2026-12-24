@@ -2,21 +2,24 @@
 //! at once when nobody watches its event; otherwise it waits one tick to be decided
 //! ([ADR 0510](../../../../docs/adr/0510-block-events-and-fluid-ticks.md)).
 
-use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::ticks::{Cause, Change, Reaction};
 
+use super::Blocks;
 use super::effects::Cue;
 use super::write::Editor;
 use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{BlockChange, Body};
+use crate::kernel::falling::FUSE;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The events of the changes that blocks make by themselves.
-const EVENTS: [(Cause, &str); 3] = [
+const EVENTS: [(Cause, &str); 4] = [
     (Cause::Flow, "orewyn:block/flow"),
     (Cause::Spread, "orewyn:block/spread"),
     (Cause::Grow, "orewyn:block/grow"),
+    (Cause::Explosion(None), "orewyn:block/explode"),
 ];
 
 const fn index(cause: Cause) -> usize {
@@ -24,18 +27,24 @@ const fn index(cause: Cause) -> usize {
         Cause::Flow => 0,
         Cause::Spread => 1,
         Cause::Grow => 2,
+        Cause::Explosion(_) => 3,
     }
 }
 
 /// Which causes have a plugin that watches their event.
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Watched([bool; 3]);
+pub(crate) struct Watched([bool; 4]);
+
+impl Watched {
+    pub(crate) fn watches(self, cause: Cause) -> bool {
+        self.0[index(cause)]
+    }
+}
 
 /// A change that waits for the plugins.
 #[derive(Debug)]
 pub(crate) struct Deferred {
     world: String,
-    cause: Cause,
     change: BlockChange,
 }
 
@@ -71,16 +80,18 @@ impl Reactor<'_> {
         for pos in reaction.falls {
             self.editor.fall(pos);
         }
+        for pos in reaction.primes {
+            self.editor.light_tnt(pos, self.actor);
+        }
     }
 
     fn change(&mut self, change: Change) {
         let Some(&(to, _)) = change.blocks.first() else {
             return;
         };
-        if !self.watched.0[index(change.cause)] {
+        if !self.watched.watches(change.cause) {
             for (pos, state) in change.blocks {
-                self.editor.hear(pos, state, None);
-                self.editor.set(pos, state, true);
+                self.editor.apply(change.cause, pos, state);
             }
             return;
         }
@@ -89,19 +100,52 @@ impl Reactor<'_> {
         };
         self.deferred.push(Deferred {
             world: self.world.to_owned(),
-            cause: change.cause,
             change: BlockChange {
                 from: change.from,
                 blocks: change.blocks,
                 was,
+                cause: change.cause,
+                owner: None,
             },
         });
+    }
+}
+
+impl Editor<'_> {
+    /// Sets one block of a change. Fire that burns TNT primes it.
+    fn apply(&mut self, cause: Cause, pos: Pos, state: u32) {
+        let burnt = cause == Cause::Spread
+            && self.chunks.state(pos).is_some_and(|s| {
+                let provider = self.chunks.behaviour(s);
+                provider.is_some_and(|b| b.is_explosive(s))
+            });
+        if burnt && self.spawn_tnt(pos, FUSE, None) {
+            self.hiss(pos);
+        }
+        self.hear(pos, state, None);
+        self.set(pos, state, true);
+    }
+}
+
+impl Blocks {
+    /// Drops the explosions and the held back changes of a world that starts over.
+    pub(crate) fn forget_explosions(&mut self, world: &str) {
+        self.blasts.retain(|(w, _)| w != world);
+        self.deferred.retain(|d| d.world != world);
     }
 }
 
 impl State {
     pub(crate) fn watched_changes(&self) -> Watched {
         Watched(EVENTS.map(|(_, event)| self.watched(event)))
+    }
+
+    /// Holds a change back until the plugins have decided on it.
+    pub(crate) fn defer_change(&mut self, world: &str, change: BlockChange) {
+        self.blocks.deferred.push(Deferred {
+            world: world.to_owned(),
+            change,
+        });
     }
 
     /// The events of the changes that the last tick held back.
@@ -111,7 +155,7 @@ impl State {
             .filter_map(|d| {
                 let &([x, _, z], _) = d.change.blocks.first()?;
                 Some(New {
-                    event: EVENTS[index(d.cause)].1.to_owned(),
+                    event: EVENTS[index(d.change.cause)].1.to_owned(),
                     region: self.parts.region_at(&d.world, x, z),
                     world: d.world,
                     body: Body::Block(d.change),
@@ -132,11 +176,14 @@ impl State {
         if chunks.state(to) != Some(change.was) {
             return Err("the block changed before the event was decided".to_owned());
         }
+        if matches!(change.cause, Cause::Explosion(_)) {
+            self.blow_block(world, to, change.cause, change.owner);
+            return Ok(());
+        }
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = Editor::new(chunks, changed);
         for (pos, state) in &change.blocks {
-            editor.hear(*pos, *state, None);
-            editor.set(*pos, *state, true);
+            editor.apply(change.cause, *pos, *state);
         }
         Ok(())
     }

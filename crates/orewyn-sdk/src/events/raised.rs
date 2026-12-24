@@ -3,7 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::block::{BlockFlow, BlockGrow, BlockSpread};
+use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
 use super::containers::{
@@ -80,6 +80,8 @@ pub enum Raised {
     BlockSpread(BlockSpread),
     /// `orewyn:block/grow`.
     BlockGrow(BlockGrow),
+    /// `orewyn:block/explode`.
+    BlockExplode(BlockExplode),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
     /// `orewyn:recipe/load`.

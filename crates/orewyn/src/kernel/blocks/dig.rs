@@ -203,7 +203,7 @@ impl State {
         }
         if harvests {
             let world = world.clone();
-            self.drop_block(&world, pos, state, Some(player));
+            self.drop_block(&world, pos, state, Some(player), None);
         }
         Ok(())
     }

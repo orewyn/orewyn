@@ -1,12 +1,16 @@
-//! Blocks that fall: the falling entities of each world, their flight and landing
-//! ([ADR 0630](../../../docs/adr/0630-falling-blocks.md)). What falls and what it lands on is
+//! Blocks in the air: the falling blocks and the primed TNT of each world, their flight,
+//! landing and end ([ADR 0630](../../../docs/adr/0630-falling-blocks.md),
+//! [ADR i0202](../../../docs/adr/i0202-explosions.md)). What falls and what it lands on is
 //! the block provider's to say.
 //!
-//! `ponytail:` a falling block moves only down, water currents do not push it, and of the
-//! heavy blocks only anvils hurt. Upgrade path: the entity framework of 0.3.0, and pointed
-//! dripstone with the environment damage that #197 left.
+//! `ponytail:` a falling block moves only down, water currents push neither falling blocks nor
+//! TNT, and of the heavy blocks only anvils hurt. Upgrade path: the entity framework of 0.3.0,
+//! and pointed dripstone with the environment damage that #197 left.
 
 mod step;
+mod tnt;
+
+pub(crate) use tnt::FUSE;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,14 +20,19 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedFall};
 use uuid::Uuid;
 
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::store::EntityId;
 
 /// One block in the air.
 #[derive(Debug)]
 pub(crate) struct Faller {
     pub state: u32,
     pub position: [f64; 3],
-    /// Blocks per tick, downwards negative.
-    pub velocity: f64,
+    /// Blocks per tick. A falling block moves sideways only when an explosion pushed it.
+    pub velocity: [f64; 3],
+    /// Ticks until primed TNT explodes; `None` for a falling block.
+    pub fuse: Option<u16>,
+    /// The player who lit it, whom its explosion's damage is of.
+    pub owner: Option<EntityId>,
     time: u32,
     /// How far it has fallen since it was last held.
     distance: f64,
@@ -67,6 +76,30 @@ fn chunk_at(position: [f64; 3]) -> ChunkPos {
 }
 
 impl Fallers {
+    /// Moves the block `id`, which was in the chunk `from`, to the index of where it is now.
+    /// Returns that chunk if it is another, which then has a change to save.
+    fn moved(&mut self, id: u64, from: ChunkPos) -> Option<ChunkPos> {
+        let to = chunk_at(self.all.get(&id)?.position);
+        if to == from {
+            return None;
+        }
+        if let Some(ids) = self.chunks.get_mut(&from) {
+            ids.remove(&id);
+        }
+        self.chunks.entry(to).or_default().insert(id);
+        Some(to)
+    }
+
+    /// Lets `push` change the velocity of each block in the air, given its position and
+    /// whether it is TNT.
+    pub(crate) fn push(&mut self, mut push: impl FnMut([f64; 3], bool) -> Option<[f64; 3]>) {
+        for f in self.all.values_mut() {
+            if let Some(by) = push(f.position, f.fuse.is_some()) {
+                f.velocity = std::array::from_fn(|a| f.velocity[a] + by[a]);
+            }
+        }
+    }
+
     fn add(&mut self, faller: Faller) {
         let id = self.next;
         self.next += 1;
@@ -105,7 +138,9 @@ impl Fallers {
             self.add(Faller {
                 state: f.state,
                 position: f.position,
-                velocity: f.motion[1],
+                velocity: f.motion,
+                fuse: f.fuse,
+                owner: None,
                 time: f.time,
                 distance: 0.0,
                 slowed: None,
@@ -130,7 +165,8 @@ impl Fallers {
                 .map(|f| SavedFall {
                     state: f.state,
                     position: f.position,
-                    motion: [0.0, f.velocity, 0.0],
+                    motion: f.velocity,
+                    fuse: f.fuse,
                     time: f.time,
                     nbt: f.nbt.clone(),
                 })
