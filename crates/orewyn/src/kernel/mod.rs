@@ -23,6 +23,7 @@ mod copy_ops;
 mod drops;
 mod entities;
 pub mod entity_tracking;
+mod environment;
 mod event_settings;
 pub mod events;
 mod export_ops;

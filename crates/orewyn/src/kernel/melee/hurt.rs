@@ -62,6 +62,14 @@ impl State {
         }
     }
 
+    /// Hurts a player by its surroundings, through the same event and stages as a hit.
+    pub(crate) fn harm(&mut self, player: EntityId, kind: &str, amount: f32) {
+        let data = self.player_settings.combat.as_ref();
+        if let Some(kind) = data.and_then(|d| d.kind(kind)) {
+            self.strike(Blow::new(player, Source::environment(kind), amount));
+        }
+    }
+
     /// The hit of a blow against the target as it is now.
     pub(super) fn prepare_blow(&mut self, blow: &Blow) -> Option<PendingHit> {
         let data = self.player_settings.combat.clone()?;

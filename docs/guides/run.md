@@ -1,6 +1,6 @@
 # Run orewyn
 
-This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. There are no mobs, health or damage yet.
+This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. There are no mobs yet.
 
 ## What you need
 
@@ -62,6 +62,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. A block placed from an item keeps what the item holds; only an operator gives signs, lecterns, command blocks and spawners their data. On an entity it does nothing yet.
 - Melee between players, as in vanilla: health, armour, the attack cooldown, critical hits, sweeping, shields and knockback, unless the `pvp` game rule is off. Nobody dies yet: a player who would is healed in full.
+- Damage from the surroundings, as in vanilla: falls, fire and soul fire, lava, drowning, suffocation, cactus, falling anvils, the void and powder snow, with the flames, air bubbles and frost. Creative and spectator players only fall out of the world.
 - A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes (which keep their contents when broken), crafting (also dyeing and other special recipes), stonecutter, a cartography table that copies, scales and locks maps (maps are not drawn yet), furnaces, campfires and tools.
 - Dropped items: the drop key and throwing from a screen, containers spill what they held, items merge, are picked up and despawn after 5 minutes (not yet saved over a stop). Furnaces pay their experience as orbs. A block broken in survival drops its vanilla loot (ores give no experience yet; a block that water washes away or a decayed leaf drops nothing).
 - The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava, portals, buckets, bone meal and plants that break by themselves ([worlds](../design/worlds.md#sounds-and-block-effects)).
@@ -71,7 +72,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 
 ## What does not work
 
-- No entities or mobs other than players. Only a player's hit hurts: no falls, fire or hunger, and no death.
+- No entities or mobs other than players. No hunger and no death. Magma blocks, campfires, lava cauldrons, sweet berry bushes, falling pointed dripstone and the world border do not hurt yet ([#631](https://github.com/orewyn/orewyn/issues/631)).
 - No fluid flow, climbing, block effects on movement or elytra physics.
 - Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. No mobs come with them, ruined portals do not light, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when a player first opens it (treasure maps stay blank, and breaking a container that nobody opened gives nothing), and a block that a player or plugin places gets no block entity.

@@ -1,7 +1,7 @@
 //! The packets of combat: health, knockback, and what a hurt looks like
 //! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
 
-use crate::model::{ClientAction, CombatCommand, Hurt};
+use crate::model::{ClientAction, CombatCommand, Hurt, MetadataValue};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
     Animate, DamageEvent, HurtAnimation, SetEntityMotion, SetHealth,
@@ -9,6 +9,7 @@ use crate::protocol::generated::play::clientbound::{
 use crate::protocol::{LpVec3, VarInt, marker};
 
 use super::control::Control;
+use super::entity::data;
 use super::others::Others;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -16,6 +17,9 @@ use crate::edge::io::Io;
 
 /// ponytail: food does not drain yet; #198 sends the real values.
 const FULL_FOOD: (i32, f32) = (20, 5.0);
+/// Where the entity data keeps the air and the ticks of cold.
+const AIR: u8 = 1;
+const FROZEN: u8 = 7;
 const CRITICAL: u8 = 1;
 const MAGIC_CRITICAL: u8 = 2;
 
@@ -72,6 +76,8 @@ impl Control {
                 })
                 .await
             }
+            CombatCommand::Air(air) => entry(io, ctx, self.entity_id, AIR, air).await,
+            CombatCommand::Frozen(frozen) => entry(io, ctx, self.entity_id, FROZEN, frozen).await,
             CombatCommand::Velocity([x, y, z]) => {
                 let movement = LpVec3::from_xyz(x, y, z);
                 io.send(&SetEntityMotion { id, movement }).await
@@ -83,6 +89,18 @@ impl Control {
             }
         }
     }
+}
+
+/// One number of the client's own entity data.
+async fn entry(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    entity: i32,
+    index: u8,
+    value: i32,
+) -> Result<(), EdgeError> {
+    io.send(&data(ctx, entity, &[(index, MetadataValue::Int(value))])?)
+        .await
 }
 
 /// The flash and sound of a hurt entity, and the particles of a critical hit.

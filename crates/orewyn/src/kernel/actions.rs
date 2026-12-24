@@ -209,6 +209,7 @@ impl State {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
+            self.fell(player, old.block(), new.block(), m.on_ground);
             self.count_move(
                 player,
                 &Step {

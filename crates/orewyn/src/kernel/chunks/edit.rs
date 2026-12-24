@@ -182,6 +182,11 @@ impl WorldChunks {
         self.settings.blocks.clone()
     }
 
+    /// The lowest block of the world.
+    pub(crate) fn min_y(&self) -> i32 {
+        self.settings.dimension.min_y
+    }
+
     /// Whether a block of this height is one of the world.
     pub(crate) fn in_build_height(&self, y: i32) -> bool {
         let d = self.settings.dimension;

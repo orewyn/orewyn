@@ -5,6 +5,7 @@ use std::time::Duration;
 use crate::protocol::VarInt;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{Attack, KeepAlive};
+use crate::protocol::generated::types::EntityDataValue;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -32,6 +33,12 @@ pub enum Fought {
         /// Blocks per tick.
         velocity: (f64, f64, f64),
     },
+    /// The air of an entity, in ticks.
+    Air(i32),
+    /// The ticks of cold of an entity.
+    Frozen(i32),
+    /// Whether flames show on an entity.
+    Burning(bool),
     /// An entity played an animation: 1 is a critical hit.
     Animated {
         /// The entity.
@@ -58,8 +65,22 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
             id: a.id.0,
             action: a.action,
         },
+        Clientbound::SetEntityData(d) => {
+            let mut found = d.values.items().iter();
+            return found.find_map(|(index, value)| vital(*index, value));
+        }
         _ => return None,
     })
+}
+
+/// The entity data that the surroundings change.
+fn vital(index: u8, value: &EntityDataValue) -> Option<Fought> {
+    match (index, value) {
+        (0, EntityDataValue::Byte { value }) => Some(Fought::Burning(value & 1 == 1)),
+        (1, EntityDataValue::Int { value }) => Some(Fought::Air(value.0)),
+        (7, EntityDataValue::Int { value }) => Some(Fought::Frozen(value.0)),
+        _ => None,
+    }
 }
 
 impl TestClient {

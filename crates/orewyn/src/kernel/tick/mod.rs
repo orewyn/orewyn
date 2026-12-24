@@ -200,6 +200,7 @@ impl State {
         self.tick_drops();
         self.count_time();
         self.tick_contacts();
+        self.tick_environment();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
