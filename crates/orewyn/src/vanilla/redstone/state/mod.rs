@@ -123,6 +123,8 @@ pub(crate) struct Info {
     /// Repeater delay setting, 1 to 4.
     pub delay: u8,
     pub powered: bool,
+    /// A hopper that no signal holds.
+    pub enabled: bool,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,

@@ -6,11 +6,12 @@ use std::sync::Arc;
 use std::path::Path;
 
 use crate::model::item::{
-    Cooking, CookingKind, Cut, Ingredient, ItemTable, Recipes, Shaped, Shapeless,
+    Book, Cooking, CookingKind, Cut, Ingredient, ItemTable, Recipes, Shaped, Shapeless,
 };
 use anyhow::Context as _;
 use serde_json::Value;
 
+use super::book::Groups;
 use super::{Tags, json};
 
 /// The recipe types that are not built, with the milestone that builds each.
@@ -46,7 +47,7 @@ impl Reader<'_> {
         Ok((item.context("an unknown result")?.id, u8::try_from(count)?))
     }
 
-    fn shaped(&self, recipe: &Value) -> anyhow::Result<Shaped> {
+    pub(super) fn shaped(&self, recipe: &Value) -> anyhow::Result<Shaped> {
         let key = recipe.get("key").context("no key")?;
         let rows = recipe.get("pattern").and_then(Value::as_array);
         let rows: Vec<&str> = rows
@@ -73,7 +74,7 @@ impl Reader<'_> {
         })
     }
 
-    fn shapeless(&self, recipe: &Value) -> anyhow::Result<Shapeless> {
+    pub(super) fn shapeless(&self, recipe: &Value) -> anyhow::Result<Shapeless> {
         let list = recipe.get("ingredients").and_then(Value::as_array);
         let ingredients = list.context("no ingredients")?.iter();
         Ok(Shapeless {
@@ -169,6 +170,8 @@ pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Re
     let reader = Reader { items, tags };
     let mut out = Recipes::default();
     let mut cuts = Vec::new();
+    let mut book = Vec::new();
+    let mut groups = Groups::default();
     for file in files {
         let recipe = json(&file)?;
         let name = file
@@ -176,6 +179,7 @@ pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Re
             .and_then(|n| n.to_str())
             .unwrap_or_default();
         let what = || file.display().to_string();
+        book.extend(reader.book(&mut groups, name, &recipe).with_context(what)?);
         if recipe.get("type").and_then(Value::as_str) == Some("minecraft:stonecutting") {
             cuts.push(reader.cut(&recipe).with_context(what)?);
         } else {
@@ -183,5 +187,6 @@ pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Re
         }
     }
     out.cutting = cuts.into();
+    out.book = Book::new(book);
     Ok(out)
 }

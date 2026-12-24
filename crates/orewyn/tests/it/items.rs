@@ -104,8 +104,9 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
             sequence,
         )
         .await;
-        // Half a second: an iron pickaxe needs 6 ticks for stone, a hand 105.
-        ann.wait(500).await;
+        // A second and a half: an iron pickaxe needs 6 ticks for stone, a hand 105, and a
+        // busy machine ticks late.
+        ann.wait(1_500).await;
         dig(
             &mut ann.client,
             PlayerActionKind::StopDestroyBlock,

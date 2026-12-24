@@ -39,4 +39,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The kernel's events, plugin-added advancements through the SDK, their packets, rewards (experience, loot, recipes, functions), storage of their files, the recipe book, and a `triggers` scenario in `orewyn-bench`.
+The kernel's events, plugin-added advancements through the SDK, their packets, rewards (experience, loot, recipes, functions), storage of their files, and a `triggers` scenario in `orewyn-bench`.

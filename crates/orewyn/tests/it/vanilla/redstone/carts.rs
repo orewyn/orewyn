@@ -8,7 +8,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::circuits::read;
-use super::kernel::Vanilla;
+use super::world::Vanilla;
 
 /// How far a number may be from vanilla's: the positions and speeds are sums of the same
 /// doubles, and the yaw comes from vanilla's table of `atan2`.

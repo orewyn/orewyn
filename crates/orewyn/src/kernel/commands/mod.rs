@@ -20,6 +20,7 @@ mod locate;
 mod lookup;
 mod moderation;
 mod players;
+mod recipes;
 mod talk;
 mod transfer;
 mod tree;

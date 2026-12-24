@@ -61,7 +61,9 @@ impl State {
         let [x, y, z] = pos.map(|c| i64::from(c).cast_unsigned());
         let mut random = TickRandom::new(&[self.tick, x, y, z]);
         let mut points = 0_u32;
-        for (recipe, times) in std::mem::take(&mut data.recipes_used) {
+        let used = std::mem::take(&mut data.recipes_used);
+        self.award_recipes(player, used.iter().map(|u| u.0.as_str()));
+        for (recipe, times) in used {
             let value = self
                 .inventories
                 .data

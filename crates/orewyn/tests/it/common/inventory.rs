@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
-use orewyn::tools::testclient::{Dropped, Screen, Seen, Stack, TestClient};
+use orewyn::tools::testclient::{BookSeen, Dropped, Screen, Seen, Stack, TestClient};
 
 use super::building::item;
 use super::worlds::seen;
@@ -27,6 +27,8 @@ pub struct Player {
     pub experience: Option<(i32, i32)>,
     /// How many of each item or orb the client saw picked up.
     pub collected: Vec<i32>,
+    /// What the client was told about its recipe book.
+    pub book: Vec<BookSeen>,
     sequence: i32,
     /// The last use of a block that the instance says it has handled.
     acked: i32,
@@ -52,6 +54,7 @@ impl Player {
             data: std::collections::BTreeMap::new(),
             experience: None,
             collected: Vec::new(),
+            book: Vec::new(),
             sequence: 0,
             acked: 0,
         }
@@ -74,6 +77,7 @@ impl Player {
                 Seen::Experience { level, total, .. } => self.experience = Some((level, total)),
                 Seen::Dropped(Dropped::Taken(_, _, amount)) => self.collected.push(amount),
                 Seen::Message(m) => messages.push(m),
+                Seen::Book(b) => self.book.push(b),
                 Seen::BlockAck(sequence) => self.acked = sequence,
                 _ => {}
             }
