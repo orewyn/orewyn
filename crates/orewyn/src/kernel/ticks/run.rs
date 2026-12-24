@@ -113,6 +113,7 @@ impl Reactor<'_> {
         self.random(random, random_tick_speed);
         self.editor.run_block_events(active);
         self.editor.step_falls(active);
+        self.editor.step_carts(active);
         self.editor.tick_moving(active);
         self.editor.chunks.live.pistons.in_tick = false;
     }

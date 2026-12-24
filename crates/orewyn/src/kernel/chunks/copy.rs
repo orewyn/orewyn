@@ -11,6 +11,7 @@ use super::world::WorldChunks;
 impl WorldChunks {
     /// Drops every change and every loaded chunk; they load again from the template.
     pub(crate) fn reset(&mut self) {
+        self.carts.clear();
         self.entries.clear();
         self.circuits.clear();
         self.viewers.clear();
@@ -43,8 +44,9 @@ impl WorldChunks {
         let mut out = self.full_chunks();
         // The blocks in the air are the world's to say, not the loaded chunk's.
         for (pos, chunk) in &mut out {
-            if self.falls.tracks(*pos) {
+            if self.falls.tracks(*pos) || self.carts.tracks(*pos) {
                 self.falls.save(*pos, Arc::make_mut(chunk));
+                self.carts.save(*pos, Arc::make_mut(chunk));
             }
         }
         if let Some(t) = &self.template {
