@@ -4,7 +4,10 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::advancement::{AdvancementLoad, AdvancementReward};
-use super::block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+use super::block::{
+    BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
+    BlockPiston, BlockSpread,
+};
 use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
 use super::change::{
     PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
@@ -128,6 +131,18 @@ pub enum Raised {
     BlockGrow(BlockGrow),
     /// `orewyn:block/explode`.
     BlockExplode(BlockExplode),
+    /// `orewyn:block/burn`.
+    BlockBurn(BlockBurn),
+    /// `orewyn:block/ignite`.
+    BlockIgnite(BlockIgnite),
+    /// `orewyn:block/fade`.
+    BlockFade(BlockFade),
+    /// `orewyn:block/form`.
+    BlockForm(BlockForm),
+    /// `orewyn:block/decay`.
+    BlockDecay(BlockDecay),
+    /// `orewyn:block/piston`.
+    BlockPiston(BlockPiston),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
     /// `orewyn:recipe/load`.

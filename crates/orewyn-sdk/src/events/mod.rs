@@ -52,7 +52,10 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 pub use advancement::{AdvancementLoad, AdvancementReward};
-pub use block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
+pub use block::{
+    BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
+    BlockPiston, BlockSpread,
+};
 pub use build::{
     BREAK_FIELDS, BlockDrop, BlockUpdate, PLACE_FIELDS, PlayerBreakBlock, PlayerPlaceBlock,
 };

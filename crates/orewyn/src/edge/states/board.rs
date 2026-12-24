@@ -22,7 +22,7 @@ pub(crate) use team::TEAM_COLORS;
 pub(crate) struct Board {
     /// The sidebar's line count, if the client shows it.
     sidebar: Option<usize>,
-    /// The teams the client knows, with their members.
+    /// The teams the client knows, with their members: each name on one team.
     teams: BTreeMap<String, Vec<String>>,
     /// The places that show numbers, with the names that have one.
     scores: BTreeMap<ScoreSlot, BTreeSet<String>>,

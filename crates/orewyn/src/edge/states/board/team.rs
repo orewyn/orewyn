@@ -62,6 +62,13 @@ impl Board {
         let mut seen = BTreeSet::new();
         let mut members = members.to_vec();
         members.retain(|m| seen.insert(m.clone()));
+        // The client keeps a name on one team and moves it to the newest, and
+        // disconnects when told that it left a team it is not on.
+        for (other, names) in &mut self.teams {
+            if other != team {
+                names.retain(|m| !seen.contains(m));
+            }
+        }
         let changes = match self.teams.insert(team.to_owned(), members.clone()) {
             None => vec![TeamChange::Add {
                 parameters,

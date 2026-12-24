@@ -26,7 +26,7 @@ fn covered(cx: Cx<'_>) -> bool {
 }
 
 fn dirt(cx: Cx<'_>) -> Reaction {
-    set(vec![(cx.pos, cx.default_of("minecraft:dirt"))])
+    cx.fade(cx.default_of("minecraft:dirt"))
 }
 
 pub(crate) struct Farmland;
