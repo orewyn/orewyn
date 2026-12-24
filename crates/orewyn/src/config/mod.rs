@@ -9,6 +9,7 @@ mod commands;
 mod create;
 mod database;
 mod defaults;
+mod error;
 mod events;
 mod file;
 mod forwarding;
