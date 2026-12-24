@@ -60,6 +60,31 @@ impl Board {
     }
 }
 
+/// `test:team-move`: moves a member from one team to another and back, and
+/// each time drops it from the team that no longer has it.
+#[orewyn::plugin(id = "test:team-move")]
+pub struct TeamMove;
+
+#[orewyn::handlers(id = "test:team-move")]
+impl TeamMove {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !joined(event) {
+            return;
+        }
+        let ann = Team::new().member("Ann");
+        for (name, team) in [
+            ("a", &ann),
+            ("b", &ann),
+            ("a", &Team::new()),
+            ("a", &ann),
+            ("b", &Team::new()),
+        ] {
+            let _ = ctx.team(event.player, name, team);
+        }
+    }
+}
+
 /// `test:particles`: shows each player who joins 20 flames around a point,
 /// drops a particle that needs options, and refuses a count that is too high.
 /// Then shows one frame with options and a velocity, and a block that does

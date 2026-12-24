@@ -134,6 +134,40 @@ async fn a_plugin_shows_changes_and_removes_a_sidebar_and_a_team() {
     }
 }
 
+/// A vanilla client keeps a name on one team only and disconnects when told
+/// that it left a team it is not on.
+#[tokio::test]
+async fn a_member_moved_to_another_team_does_not_leave_the_old_one() {
+    let ann = || vec!["Ann".to_owned()];
+    for scope in SCOPES {
+        let instance = plugins::start(&only("test:team-move", scope), TWO_WORLDS).await;
+        let (mut client, _) = join(&instance, "Ann").await;
+        let got: Vec<_> = seen(&mut client, 1000)
+            .await
+            .into_iter()
+            .map(|s| match s {
+                Seen::Team { members, .. } => ("team", members),
+                Seen::TeamJoined(_, names) => ("joined", names),
+                Seen::TeamLeft(_, names) => ("left", names),
+                other => panic!("unexpected {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("team", ann()),   // a is added with Ann
+                ("team", ann()),   // b is added with Ann, who moves to it
+                ("team", vec![]),  // a drops her: nothing to leave
+                ("team", vec![]),  // a lists her again
+                ("joined", ann()), // and she moves back
+                ("team", vec![]),  // b drops her: nothing to leave
+            ],
+            "at scope {scope:?}"
+        );
+        instance.shutdown().await;
+    }
+}
+
 #[tokio::test]
 async fn a_plugin_shows_particles_and_a_count_too_high_is_refused() {
     for scope in SCOPES {
