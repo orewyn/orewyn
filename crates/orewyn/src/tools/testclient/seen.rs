@@ -5,6 +5,9 @@ use crate::protocol::generated::types::SoundSource;
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Seen {
+    /// `start_configuration`: the client forgot its world. Follow it with
+    /// [`crate::tools::testclient::TestClient::reconfigure`].
+    Reconfigure,
     /// A world change: `respawn`, the spawn position, and level chunks load start.
     Respawn {
         /// The dimension name.

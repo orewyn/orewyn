@@ -23,6 +23,7 @@ impl TestClient {
             };
             match packet {
                 Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
+                Clientbound::StartConfiguration(_) => return Ok(Some(Seen::Reconfigure)),
                 Clientbound::AwardStats(a) => {
                     let stats = a.stats.iter();
                     let stats = stats.map(|s| (s.stat.stat_type.0, s.stat.value.0, s.value.0));

@@ -189,6 +189,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             ),
         ),
         Seen::Disconnected(r) => ("disconnected", r),
+        // Only a proxy moves a player, and a scenario runs one instance.
+        Seen::Reconfigure => ("reconfigure", String::new()),
         // `heard` leaves these out of the observations.
         Seen::Waypoint(_) => ("waypoint", String::new()),
         Seen::Teleport {

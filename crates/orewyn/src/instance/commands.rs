@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use crate::model::RegistrySync;
 
-use crate::config::{Config, Mode, WorldDef};
+use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
 use crate::model::Spawns;
 use crate::model::access::{Access, AccessFiles};
@@ -162,8 +162,13 @@ pub(crate) fn dialogs(sync: &RegistrySync) -> Arc<[String]> {
 /// The command settings of an instance.
 pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
+    let mut disabled: BTreeSet<String> = config.commands.disabled.iter().cloned().collect();
+    // Only the players of a proxy can be moved, and those are on a game instance.
+    if !matches!(config.cluster, Cluster::Game { .. }) {
+        disabled.insert("instance".to_owned());
+    }
     CommandEnv {
-        disabled: config.commands.disabled.iter().cloned().collect(),
+        disabled,
         permissions: config.commands.permissions.clone(),
         access,
         spawns: Spawns::default(),

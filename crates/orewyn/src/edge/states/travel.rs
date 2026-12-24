@@ -23,5 +23,7 @@ pub(super) async fn send(io: &mut Io<marker::Play>, travel: Travel) -> Result<()
             })
             .await
         }
+        // Play takes this one itself: it ends the state.
+        Travel::Switch { .. } => Ok(()),
     }
 }

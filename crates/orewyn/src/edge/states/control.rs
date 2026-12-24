@@ -136,6 +136,16 @@ impl Control {
         }
     }
 
+    /// Takes what stays on the client's screen when it leaves this instance.
+    pub(super) async fn leave(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        for bar in self.bars.clone() {
+            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
+        }
+        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
+        let none = crate::model::Text::plain("");
+        world::tab_list(io, &none, &none).await
+    }
+
     async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
         super::operator::tell(io, self.entity_id, self.operator_level).await
     }
