@@ -35,7 +35,9 @@ async fn a_proxy_plugin_routes_and_checks_players_by_name() {
         package.path.display().to_string()
     );
     let game = offline(&ops, &format!("max-players = 100\n{plugins}"));
-    let (games, proxy) = cluster_with(dir.path(), &[&game, &game], &plugins).await;
+    // The crowd below comes from one address.
+    let front = format!("max-connections-per-address = 64\n{plugins}");
+    let (games, proxy) = cluster_with(dir.path(), &[&game, &game], &front).await;
 
     // Each side loads the plugins of its role only.
     assert_eq!(proxy.load_report().loaded, ["test:route"]);
