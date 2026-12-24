@@ -129,6 +129,7 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
+            PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,
             PlayerCommand::Teleport { position, rotation } => {

@@ -3,26 +3,6 @@
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
 
-/// The ping IDs below this are the tick marks of a test harness.
-const MARKS_END: i32 = i32::MIN / 2;
-
-/// The ping ID that marks the end of tick `tick` for a test harness. It is far below the IDs
-/// that a plugin is likely to choose, so the harness can tell the two apart.
-#[must_use]
-pub fn tick_mark(tick: u64) -> i32 {
-    // Stops at the end of the range after 2^30 ticks, almost two years.
-    let offset = i32::try_from(tick).unwrap_or(i32::MAX);
-    i32::MIN.saturating_add(offset).min(MARKS_END - 1)
-}
-
-/// The tick that the ping `id` marks, if it is a tick mark.
-#[must_use]
-pub fn marked_tick(id: i32) -> Option<u64> {
-    (id < MARKS_END)
-        .then(|| u64::try_from(i64::from(id) - i64::from(i32::MIN)).ok())
-        .flatten()
-}
-
 /// A world as the edge needs it: the dimension name and the spawn point.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorldInfo {
@@ -102,6 +82,8 @@ pub enum PlayerCommand {
     },
     /// End the connection with this reason.
     Kick(Text),
+    /// End the connection with a reason that the client may translate.
+    Disconnect(crate::model::management::Message),
     /// Move the player within its world: a setback. The edge drops the
     /// client's moves until the client confirms the teleport.
     Teleport {

@@ -60,6 +60,38 @@ fn three(text: &str, separator: char) -> Option<[i64; 3]> {
     ])
 }
 
+/// An ISO 8601 instant as Java reads it: `2030-01-01T12:00:00Z`, with an
+/// offset in place of `Z` and a fraction of a second, which is dropped.
+#[must_use]
+pub fn parse_iso_time(text: &str) -> Option<i64> {
+    let (day, rest) = text.split_once('T')?;
+    let at = rest.find(['Z', 'z', '+', '-'])?;
+    let (clock, zone) = rest.split_at(at);
+    let clock = clock.split('.').next()?;
+    let zone = match zone {
+        "Z" | "z" => "+0000".to_owned(),
+        offset => offset.replace(':', ""),
+    };
+    (zone.len() == 5).then_some(())?;
+    parse(&format!("{day} {clock} {zone}"))
+}
+
+/// `at` in seconds since 1970 as ISO 8601.
+#[must_use]
+pub fn iso_time(at: i64) -> String {
+    format(at).replacen(' ', "T", 1).replace(" +0000", "Z")
+}
+
+/// An ISO 8601 instant in the format of the files.
+pub(super) fn file_time(iso: &str) -> Option<String> {
+    parse_iso_time(iso).map(format)
+}
+
+/// An `expires` of a file as ISO 8601; `None` for `forever`.
+pub(super) fn iso_from_file(expires: &str) -> Option<String> {
+    parse(expires).map(iso_time)
+}
+
 /// The time now.
 pub(super) fn now() -> String {
     format(seconds())
@@ -81,5 +113,21 @@ mod tests {
         assert_eq!(parse("2025-01-01 01:00:00 +0100"), Some(1_735_689_600));
         assert!(passed("2000-02-29 12:00:00 +0000"));
         assert!(!passed("forever"));
+    }
+
+    #[test]
+    fn iso_times_are_javas() {
+        let at = Some(1_735_689_600);
+        for text in [
+            "2025-01-01T00:00:00Z",
+            "2025-01-01T01:00:00+01:00",
+            "2025-01-01T00:00:00.5Z",
+        ] {
+            assert_eq!(parse_iso_time(text), at, "{text}");
+        }
+        assert_eq!(iso_time(1_735_689_600), "2025-01-01T00:00:00Z");
+        for text in ["2025-01-01", "2025-01-01T00:00:00", "soon"] {
+            assert_eq!(parse_iso_time(text), None, "{text}");
+        }
     }
 }

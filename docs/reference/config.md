@@ -26,7 +26,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `services-discovery-url` | `"https://discovery.minecraftservices.com/minecraft/client"` | URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests. |
 | `session-timeout-ms` | `10000` | Milliseconds each request to the session service may take. |
 | `data-dir` | `"data/vanilla"` | Directory created by `cargo xtask extract-data`. |
-| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator. |
+| `ops-file` | `"ops.json"` | The operators, in vanilla's `ops.json` format: a list of `{"uuid", "name", "level"}` with levels 0 to 4. It is read at start and written by `op`, `deop` and the management protocol. A missing file means that nobody is an operator. |
 | `whitelist-file` | `"whitelist.json"` | The players that may join while the whitelist is on, in vanilla's `whitelist.json` format. |
 | `banned-players-file` | `"banned-players.json"` | The banned players, in vanilla's `banned-players.json` format. |
 | `banned-ips-file` | `"banned-ips.json"` | The banned addresses, in vanilla's `banned-ips.json` format. |

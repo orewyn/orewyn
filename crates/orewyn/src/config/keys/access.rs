@@ -5,7 +5,7 @@ use crate::config::Key;
 pub(super) const KEYS: &[Key] = &[
     Key {
         name: "ops-file",
-        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 1 to 4. It is read at start and written by `op` and `deop`. A missing file means that nobody is an operator.",
+        doc: "The operators, in vanilla's `ops.json` format: a list of `{\"uuid\", \"name\", \"level\"}` with levels 0 to 4. It is read at start and written by `op`, `deop` and the management protocol. A missing file means that nobody is an operator.",
     },
     Key {
         name: "whitelist-file",

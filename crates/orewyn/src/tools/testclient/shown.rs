@@ -22,9 +22,9 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
-        Clientbound::Disconnect(d) => {
-            Seen::Disconnected(d.reason.plain_text().unwrap_or_default().to_owned())
-        }
+        Clientbound::Disconnect(d) => Seen::Disconnected(
+            crate::tools::testclient::play::reason_of(&d.reason).unwrap_or_default(),
+        ),
         Clientbound::PlayerPosition(p) => {
             let pos = &p.change.position;
             Seen::Teleport {
