@@ -17,6 +17,7 @@ mod environment;
 mod events;
 mod fakes;
 mod hide;
+mod hits;
 mod interaction;
 mod items;
 mod lightning;
@@ -27,6 +28,7 @@ mod packs;
 mod portals;
 mod rest;
 mod richtext;
+mod screens;
 mod sounds;
 mod tab;
 mod travel;
@@ -43,6 +45,7 @@ use environment::Environment;
 use events::{Moves, Payloads, Pings};
 use fakes::Fakes;
 use hide::Hiding;
+use hits::Hits;
 use interaction::Hands;
 use items::{KeepItems, SeeItems, UnwornItems};
 use lightning::LightningStop;
@@ -53,6 +56,7 @@ use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
 use richtext::RichText;
+use screens::Screens;
 use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
@@ -329,13 +333,70 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Config, Display, RichText, Bossbar, Board, Scores, Particles, TeamMove,
-    Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, LightningStop, Send,
-    NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
-    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
-    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Packs
+    Kicker,
+    Setback,
+    Creative,
+    Info,
+    Settings,
+    Config,
+    Display,
+    RichText,
+    Bossbar,
+    Board,
+    Scores,
+    Particles,
+    TeamMove,
+    Blocks,
+    Moves,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    LightningStop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Sounds,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Traveller,
+    Pacifist,
+    Sturdy,
+    Links,
+    TabList,
+    KeepItems,
+    SeeItems,
+    UnwornItems,
+    Fakes,
+    SeeChanges,
+    StopChanges,
+    Environment,
+    KeepBlocks,
+    SeeBlocks,
+    ChangeDrops,
+    NoDrops,
+    Screens,
+    Packs,
+    Hits
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.
