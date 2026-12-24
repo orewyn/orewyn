@@ -1,6 +1,6 @@
 //! Entity chunks in region files.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::super::{Entity, EntityChunk};
 use super::shapes;
@@ -66,7 +66,7 @@ fn another_data_version_is_refused() {
 fn an_unreadable_entity_list_is_an_error() {
     let text = NbtCompound::new().with("Entities", Nbt::String("x".into()));
     assert!(EntityChunk::decode(&text, "t").is_err());
-    let numbers = crate::protocol::NbtList::new(vec![Nbt::Int(1)]).unwrap();
+    let numbers = crate::wire::NbtList::new(vec![Nbt::Int(1)]).unwrap();
     let numbers = NbtCompound::new().with("Entities", Nbt::List(numbers));
     assert!(EntityChunk::decode(&numbers, "t").is_err());
 }

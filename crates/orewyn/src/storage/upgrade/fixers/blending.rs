@@ -1,6 +1,6 @@
 //! What the blending steps share.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::nbt_values::int;
 

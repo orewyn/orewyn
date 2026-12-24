@@ -1,7 +1,7 @@
 //! Copying books and banners, repairing, tipped arrows and decorated pots.
 
 use crate::model::item::{ItemStack, Made};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::stack::{components, entries, number, with};
 use super::{Placed, Special};

@@ -11,7 +11,7 @@ mod zoom;
 
 use std::sync::Arc;
 
-use crate::protocol::{Decode, Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::provider::WorldUpgrader;
 
 use crate::storage::anvil::error::AnvilError;

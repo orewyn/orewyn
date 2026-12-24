@@ -1,7 +1,7 @@
 //! Big-endian numbers and booleans.
 
 use super::{Decode, Encode, take_array};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 macro_rules! be_number {
     ($($t:ty),*) => {$(

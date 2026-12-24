@@ -1,6 +1,6 @@
 //! 4766: the time of day is the total ticks of the overworld clock.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt_values::{boolean, int};

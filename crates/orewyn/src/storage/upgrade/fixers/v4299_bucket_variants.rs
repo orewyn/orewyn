@@ -1,6 +1,6 @@
 //! 1.21.5: the variants of mob buckets and paintings get their own components.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{dye_name, int_at, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

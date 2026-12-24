@@ -1,6 +1,6 @@
 //! `BlockEntityTag`: the entries with a component of their own leave it.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
     compound, dye_name, ensure_namespaced, int_at, list, list_at, str_at, text_tag,

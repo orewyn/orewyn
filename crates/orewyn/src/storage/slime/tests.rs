@@ -1,6 +1,6 @@
-use crate::protocol::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
 use crate::storage::anvil::{ENTITIES_KEY, POI_KEY, Registries};
 use crate::storage::upgrade::VanillaUpgrade;
+use crate::wire::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{
     BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, ChunkPos, Dimension, SectionLight, Status,

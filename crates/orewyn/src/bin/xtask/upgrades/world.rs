@@ -5,8 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::{REGION_CHUNKS, RegionFile};
+use orewyn::wire::{Nbt, NbtCompound};
 
 pub type Chunks = BTreeMap<(i32, i32), NbtCompound>;
 

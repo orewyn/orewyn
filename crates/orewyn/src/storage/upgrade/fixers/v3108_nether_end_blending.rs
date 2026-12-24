@@ -1,6 +1,6 @@
 //! 3108: only the overworld has blending data.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use super::blending;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

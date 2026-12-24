@@ -1,6 +1,6 @@
 //! Beds have no block entity: it leaves chunks and items.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound_at, list, list_at, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

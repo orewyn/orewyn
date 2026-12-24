@@ -1,6 +1,6 @@
 //! Small NBT reads and writes that the block entity and item steps share.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 /// `name` with the `minecraft` namespace if it has none.
 pub(crate) fn ensure_namespaced(name: &str) -> String {

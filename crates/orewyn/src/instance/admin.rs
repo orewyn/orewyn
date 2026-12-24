@@ -16,7 +16,8 @@ use tokio_util::task::TaskTracker;
 
 use crate::instance::management::{self, Management};
 use crate::instance::metrics::{alloc_stats, http};
-use crate::instance::{plugin_http, query, rcon};
+use crate::instance::running::QueryServer;
+use crate::instance::{plugin_http, rcon};
 
 /// The bound listeners, before the kernel runs.
 pub(crate) struct Listeners {
@@ -89,7 +90,7 @@ impl Listeners {
         console: EdgeLink,
         notices: Notices,
         stats: Arc<KernelStats>,
-        game: query::Game,
+        answer_query: Option<QueryServer>,
     ) -> Admin {
         let stop = CancellationToken::new();
         let tasks = TaskTracker::new();
@@ -151,9 +152,9 @@ impl Listeners {
             ));
         }
         let query = self.query.as_ref().and_then(|s| s.local_addr().ok());
-        if let (Some(socket), Some(addr)) = (self.query, query) {
+        if let (Some(socket), Some(addr), Some(answer)) = (self.query, query, answer_query) {
             tracing::info!(%addr, "answering Query");
-            tasks.spawn(query::serve(socket, game, stop.clone()));
+            tasks.spawn(answer(socket, stop.clone()));
         }
         Admin {
             metrics,

@@ -1,6 +1,6 @@
 //! 1.20: signs get a front and a back text.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text::EMPTY;
 use crate::storage::upgrade::block_entities::util::{bool_tag, list, str_at, text_tag};

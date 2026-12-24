@@ -1,6 +1,6 @@
 //! 1.21.4: furnace timers are renamed.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{rename_key, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

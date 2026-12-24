@@ -1,6 +1,6 @@
 //! The packet trait and the markers for states and directions.
 
-use crate::protocol::codec::{Decode, Encode};
+use crate::wire::codec::{Decode, Encode};
 
 /// A protocol state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

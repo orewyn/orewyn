@@ -1,7 +1,7 @@
 //! The `block_ticks` and `fluid_ticks` lists of a chunk: compounds of `i` (the name), `x`, `y`,
 //! `z`, `t` (the delay) and `p` (the priority).
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{BlockPos, ChunkPos};
 

@@ -1,6 +1,6 @@
 //! Item components that come from outside the instance.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 /// Empty, or one network NBT compound.
 pub(super) fn check(bytes: &[u8]) -> Result<(), String> {

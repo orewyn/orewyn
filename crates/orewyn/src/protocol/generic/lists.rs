@@ -1,7 +1,7 @@
 //! Lists without a count prefix, and lists that share one presence mask.
 
-use crate::protocol::codec::{Decode, Encode, read_len, reserve_for, write_len};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::{Decode, Encode, read_len, reserve_for, write_len};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 /// Keyed items until an end byte, such as entity data: each item is a key
 /// byte that is never `END`, then a value; the byte `END` closes the list.

@@ -1,6 +1,6 @@
 //! The `structures` key of a chunk, as vanilla writes it.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::structures::{
     ChunkStructures, CodedPiece, JigsawPiece, PieceJunction, SavedPiece, StructureStart,
 };
