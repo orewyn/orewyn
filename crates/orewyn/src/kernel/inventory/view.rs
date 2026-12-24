@@ -53,7 +53,8 @@ impl State {
             .iter()
             .map(|&(at, mut rule)| {
                 // A disabled slot of a crafter takes nothing.
-                if matches!(at, SlotRef::Block(_, i) if disabled & 1 << i != 0) {
+                // Only a crafter has any, and its slots are numbered below 16.
+                if matches!(at, SlotRef::Block(_, i) if i < 16 && disabled & 1 << i != 0) {
                     rule = Rule::Output;
                 }
                 let stack = match at {
