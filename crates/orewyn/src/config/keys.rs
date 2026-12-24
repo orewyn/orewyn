@@ -69,6 +69,10 @@ const GENERAL: &[Key] = &[
         doc: "Most open connections from one IP address.",
     },
     Key {
+        name: "proxy-protocol-trusted",
+        doc: "Addresses and networks of the TCP load balancers in front of the game port, such as `[\"10.0.0.5\", \"10.1.0.0/16\"]`. When it is not empty, every connection must come from one of them and start with a PROXY protocol header, version 1 or 2, and the address in the header is the player's address for limits, bans and plugins; any other connection is closed. Empty, the default, is off. Only list addresses that nobody else can send from. Read at start.",
+    },
+    Key {
         name: "keep-alive-interval-ms",
         doc: "Milliseconds between keep-alives (vanilla: 15000).",
     },

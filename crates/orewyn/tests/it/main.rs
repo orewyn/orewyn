@@ -165,6 +165,7 @@ mod preset_world;
 mod projectile_flights;
 mod projectiles;
 mod protocol;
+mod proxy_protocol;
 mod query;
 mod read_only;
 mod recipe_book;

@@ -83,6 +83,7 @@ pub struct Config {
     pub join: crate::config::join::JoinSettings,
     pub max_connections: usize,
     pub max_connections_per_address: usize,
+    pub proxy_protocol_trusted: Vec<(IpAddr, u8)>,
     pub keep_alive_interval: Duration,
     pub keep_alive_timeout: Duration,
     pub login_timeout: Duration,
@@ -190,6 +191,9 @@ impl Config {
             max_connections_per_address: positive(
                 "max-connections-per-address",
                 f.max_connections_per_address,
+            )?,
+            proxy_protocol_trusted: crate::config::proxy_protocol::settings(
+                &f.proxy_protocol_trusted,
             )?,
             keep_alive_interval: Duration::from_millis(f.keep_alive_interval_ms),
             keep_alive_timeout: Duration::from_millis(f.keep_alive_timeout_ms),
