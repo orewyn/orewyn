@@ -2,7 +2,9 @@
 //! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
 
 mod book;
+mod edits;
 mod items;
+mod load;
 mod paintings;
 mod recipes;
 mod special;
@@ -72,8 +74,16 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         dir: version.join("data/minecraft/tags").join(registry),
     };
     let table = items::load(&version, ids, &tags("block"))?;
-    let recipes = recipes::load(&version, &table, &tags("item"))?;
+    let recipes = load::recipes(
+        &version,
+        &table,
+        &tags("item"),
+        &VanillaContainers,
+        &edits::Changes::default(),
+    )?;
+    let edits = edits::Editor::new(version.clone(), table.clone());
     Ok(Arc::new(ItemData {
+        edits: Some(edits),
         table,
         recipes,
         paintings: paintings::load(&version, &tags("painting_variant"))?,

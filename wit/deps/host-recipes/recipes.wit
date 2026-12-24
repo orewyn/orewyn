@@ -1,0 +1,18 @@
+package host:recipes@0.1.0;
+
+/// The recipes of the instance: add crafting, cooking, stonecutting and smithing recipes, and
+/// remove vanilla ones. Needs the permission `host:recipes/write`.
+///
+/// Edits are kept for each plugin, so doing one again changes nothing. The host drops them when
+/// the plugin is reloaded or removed, then raises `orewyn:recipe/load` again. They apply from
+/// the next tick.
+///
+/// orewyn:contract host
+interface edit {
+  /// Adds the recipe `recipe`, such as `my_plugin:key`, or replaces the recipe of that ID, with
+  /// `json` in the form of vanilla's data. The result may have `count` and `components`.
+  add: func(recipe: string, json: string) -> result<_, string>;
+
+  /// Removes the vanilla recipe `recipe`, such as `minecraft:oak_door`.
+  remove: func(recipe: string) -> result<_, string>;
+}

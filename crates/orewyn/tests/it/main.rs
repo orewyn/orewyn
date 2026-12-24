@@ -140,6 +140,7 @@ mod plugins_loot;
 mod plugins_menus;
 mod plugins_npcs;
 mod plugins_portals;
+mod plugins_recipes;
 mod plugins_regions;
 mod plugins_regions_bus;
 mod plugins_regions_calls;
