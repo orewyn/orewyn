@@ -28,6 +28,8 @@ mod updates;
 mod use_item;
 pub(crate) mod write;
 
+pub(crate) use held::uses_item;
+
 /// A player's reach from the eyes: vanilla's 4.5 or 5 and its allowance of 1.
 const REACH: f64 = 6.0;
 /// The height of the eyes of a standing player.
@@ -56,14 +58,6 @@ impl Blocks {
         self.digging.remove(&player);
         self.acks.remove(&player);
     }
-}
-
-/// Whether the client may have used up an item on its own.
-pub(crate) const fn uses_item(action: &ClientAction) -> bool {
-    matches!(
-        action,
-        ClientAction::UseOnBlock(_) | ClientAction::UseItem(_)
-    )
 }
 
 impl State {
