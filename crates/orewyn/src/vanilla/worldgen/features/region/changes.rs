@@ -4,10 +4,11 @@
 use crate::vanilla::worldgen::math::java;
 use orewyn_shared::world::Compound;
 
-use super::ChunkData;
+use super::{ChestCart, ChunkData};
 use crate::vanilla::worldgen::features::registry::State;
 
-/// The blocks, block entities and notes that differ and the post processing marks that were added.
+/// The blocks, block entities and notes that differ, and the post processing marks and chest
+/// minecarts that were added.
 ///
 /// Whatever else decoration comes to write into [`ChunkData`] belongs here too, or a served
 /// chunk loses it.
@@ -19,6 +20,7 @@ pub struct ChunkChanges {
     /// `None` where the block entity was removed.
     block_entities: Vec<([i32; 3], Option<Compound>)>,
     notes: Vec<([i32; 3], [i32; 2])>,
+    chest_carts: Vec<ChestCart>,
 }
 
 impl ChunkChanges {
@@ -67,7 +69,9 @@ impl ChunkData {
             .filter(|(key, value)| before.notes.get(*key) != Some(*value))
             .map(|(key, value)| (*key, *value))
             .collect();
+        let carts = self.chest_carts.get(before.chest_carts.len()..);
         ChunkChanges {
+            chest_carts: carts.unwrap_or_default().to_vec(),
             notes,
             block_entities: written.chain(removed).collect(),
             states,
@@ -85,6 +89,7 @@ impl ChunkData {
         }
         self.post_process.extend_from_slice(&changes.post_process);
         self.notes.extend(changes.notes.iter().copied());
+        self.chest_carts.extend_from_slice(&changes.chest_carts);
         for (pos, data) in &changes.block_entities {
             self.replace_block_entity(*pos, data.as_ref());
         }
@@ -97,7 +102,7 @@ mod tests {
 
     use orewyn_shared::world::Tag;
 
-    use super::ChunkData;
+    use super::{ChestCart, ChunkData};
     use crate::vanilla::worldgen::biome::ChunkBiomes;
 
     #[test]
@@ -114,11 +119,17 @@ mod tests {
         after.notes.insert([0, 64, 0], [71, 70]);
         after.replace_block_entity([4, 5, 6], None);
         after.replace_block_entity([7, 8, 9], Some(&data("new")));
+        after.chest_carts.push(ChestCart {
+            at: [1, 2, 3],
+            loot_table: "minecraft:chests/abandoned_mineshaft",
+            seed: 5,
+        });
         let changes = after.changes_since(&before);
         before.apply(&changes);
         assert_eq!(before.states, after.states);
         assert_eq!(before.post_process, after.post_process);
         assert_eq!(before.block_entities, after.block_entities);
         assert_eq!(before.notes, after.notes);
+        assert_eq!(before.chest_carts, after.chest_carts);
     }
 }

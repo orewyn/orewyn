@@ -23,6 +23,7 @@ use orewyn::vanilla::worldgen::structure::{BBox, Catalog, Start, WorldStructures
 use crate::storage::parity::{Case, case, read_json, vanilla_dir};
 use crate::storage::replay::{Plan, Pos, order, pair};
 use crate::storage::structure_blocks::{Group, Tally, compare, compare_entities};
+use crate::storage::structure_carts::compare_carts;
 use crate::storage::structure_groups::{END, NETHER, OVERWORLD};
 use crate::storage::structure_nbt::same_saved_starts;
 
@@ -67,6 +68,13 @@ fn compare_seed(
         return;
     };
     let structures = Rc::new(WorldStructures::new(Arc::clone(catalog)));
+    let mut recorded = (manifest["entities"] == true).then(|| {
+        let folder = WorldFolder::new(recording);
+        folder.entities(case.stem.dimension_type, false).unwrap()
+    });
+    if recorded.is_none() {
+        case.missing("the recording has no entities: it is older than the chest minecarts");
+    }
     let seed = manifest["seed"].as_i64().unwrap();
     let mut world = FeatureWorld::for_stem(dir, case.stem, seed).unwrap();
     world.set_structures(Rc::clone(&structures));
@@ -111,6 +119,9 @@ fn compare_seed(
                 tally,
             );
             compare_entities(world, &want, &boxes, tally);
+            if let Some(regions) = &mut recorded {
+                compare_carts(world, regions, (x, z), &boxes, tally);
+            }
             let own = structures.starts(world.terrain(), (x, z)).unwrap();
             let own: Vec<_> = own
                 .iter()
@@ -167,11 +178,12 @@ fn check(stem: Stem, groups: &[Group]) {
         tally.wrong_saved.len()
     );
     eprintln!(
-        "{} structure chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities, {} differ",
+        "{} structure chunks, {} blocks compared, {wrong} differ, {} plants lost their support; {} block entities and minecarts ({} minecarts), {} differ",
         tally.chunks,
         tally.blocks,
         tally.unsupported_plants,
         tally.entities,
+        tally.carts,
         tally.wrong_entities.len()
     );
     assert!(tally.chunks > 0, "no structure chunk was compared");

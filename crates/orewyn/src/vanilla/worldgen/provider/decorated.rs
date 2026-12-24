@@ -194,6 +194,7 @@ impl VanillaGenerator {
         convert::biomes(chunk, data.biomes(), &self.biomes)?;
         if let Some(encode) = self.encode_entity {
             convert::block_entities(chunk, data, encode);
+            convert::chest_carts(chunk, data, encode);
         }
         for (kind, map) in MAPS {
             let heights = world
