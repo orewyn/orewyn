@@ -12,7 +12,10 @@
 use crate::common;
 use crate::support;
 
-use orewyn::instance::upgrade_world;
+use std::time::Duration;
+
+use orewyn::instance::{Instance, upgrade_world};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 use crate::recordings;
 use support::{config, copy_tree, differences, start, view};
@@ -99,4 +102,50 @@ fn a_world_older_than_1_18_is_refused_and_nothing_moves() {
         "{error}"
     );
     assert!(world.join("region").is_dir() && !world.join("upgrade-backup").exists());
+}
+
+/// The biome of every 4 blocks of the 5 by 5 chunks around `centre`, as a client gets them.
+async fn biomes_around(world: &std::path::Path, centre: (i32, i32)) -> Vec<Option<u32>> {
+    let spawn = [centre.0 * 16 + 8, 200, centre.1 * 16 + 8];
+    let instance = Instance::start(&support::config_at(world, "", spawn))
+        .await
+        .expect("instance starts");
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    assert!(matches!(
+        client.login("Steve", |_, _| {}).await.unwrap(),
+        LoginOutcome::Finished(_)
+    ));
+    client.configure(None).await.unwrap();
+    client.join().await.unwrap();
+    let got = client.wait_for_chunks(25, Duration::from_mins(2)).await;
+    assert!(got.unwrap(), "{:#?}", common::logs::lines());
+    let row = |c: i32| ((c - 2) * 16..(c + 3) * 16).step_by(4);
+    let mut out = Vec::new();
+    for y in (-64..320).step_by(4) {
+        for z in row(centre.1) {
+            out.extend(row(centre.0).map(|x| client.biome_at(x, y, z)));
+        }
+    }
+    out
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn biomes_next_to_an_upgraded_world_reach_the_client_as_vanillas() {
+    common::logs::capture();
+    for reference in recordings::upgrades() {
+        if !reference.join("blended").is_dir() {
+            recordings::skip(&format!("{}: no blended chunks", reference.display()));
+            continue;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let (ours, theirs) = (dir.path().join("ours"), dir.path().join("theirs"));
+        copy_tree(&reference.join("blend_input"), &ours);
+        copy_tree(&reference.join("blended"), &theirs);
+        // North of the old chunks, where old biomes reach into the new ones.
+        let centre = (3, -8);
+        let got = biomes_around(&ours, centre).await;
+        let want = biomes_around(&theirs, centre).await;
+        let wrong = got.iter().zip(&want).filter(|(a, b)| a != b).count();
+        assert_eq!(wrong, 0, "{}", reference.display());
+    }
 }

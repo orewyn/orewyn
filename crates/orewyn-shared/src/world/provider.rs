@@ -14,10 +14,11 @@ use crate::world::light::{ChunkLight, LightSection};
 use crate::world::prelude::*;
 use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan};
+use alloc::sync::Arc;
 
 mod storage;
 mod upgrade;
-pub use storage::WorldStorage;
+pub use storage::{OldChunk, WorldStorage};
 pub use upgrade::WorldUpgrader;
 
 /// A neighbour chunk, with its offset from the chunk that is made.
@@ -67,6 +68,11 @@ pub struct Found {
 pub trait WorldGenerator: Send + Sync {
     /// The steps that the generator can take, with the neighbours each needs.
     fn plan(&self, world: &WorldCtx) -> StatusPlan;
+
+    /// Tells the generator that `world` keeps its chunks in `storage`, so that it can blend
+    /// new terrain with the chunks of an older version ([`WorldStorage::old_chunk`]).
+    /// The default generator does not blend.
+    fn use_storage(&self, _world: &WorldCtx, _storage: Arc<dyn WorldStorage>) {}
 
     /// Whether a new chunk of `world` comes with the animals of its biome, which the
     /// spawning of the world places.
