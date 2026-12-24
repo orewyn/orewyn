@@ -40,6 +40,7 @@ impl VanillaGenerator {
         );
         made.encode = self.encode;
         made.encode_entity = self.encode_entity;
+        made.read_entity = self.read_entity;
         made.preset = preset;
         made
     }
