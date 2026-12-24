@@ -41,12 +41,14 @@ pub(crate) fn call(
                 .map(|tree| Value::Bytes(encode(&tree)))
                 .map_err(|e| failed(format!("{path}: {e}")))
         }
+        // The one function of `host:settings/write`; the linker checks its permission.
+        ("add", _) => add(worlds, plugin, function, args),
         (f, _) => Err(bad(f)),
     }
 }
 
 /// Answers one call of `host:settings/write`.
-pub(crate) fn write(
+fn add(
     worlds: &Worlds,
     plugin: &str,
     function: &str,

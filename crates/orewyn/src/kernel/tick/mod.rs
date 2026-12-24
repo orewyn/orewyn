@@ -173,6 +173,7 @@ impl State {
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
+        self.apply_added_keys();
         self.prepare();
         let first = self.raise_all();
         let insp = Arc::clone(&self.inspector);

@@ -26,7 +26,6 @@ const TIMERS: &str = "host:schedule/timers";
 impl State {
     /// Prepare: presence, movements, then the region map and the partitions.
     pub(crate) fn prepare(&mut self) {
-        self.apply_added_keys();
         self.apply_presence();
         self.kick_unlisted();
         self.moves.clear();

@@ -10,7 +10,7 @@ pub use crate::model::{FolderChange, PluginFolder};
 use super::Worlds;
 
 /// A key that a plugin added, on its way to the file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct FolderWrite {
     /// The plugin whose folder has the file.
     pub plugin: String,
