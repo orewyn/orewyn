@@ -13,9 +13,7 @@ use crate::protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
 use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use super::gestures;
-use crate::edge::context::EdgeContext;
-use crate::edge::error::EdgeError;
-use crate::edge::io::Io;
+use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// What this client knows about the others.
 #[derive(Debug, Default)]
