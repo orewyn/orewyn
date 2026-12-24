@@ -4,8 +4,7 @@
 //! orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
-use crate::model::item::RecipeBook;
-use crate::model::item::{ItemStack, ItemTable};
+use crate::model::item::{ItemStack, ItemTable, RecipeBook};
 use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
