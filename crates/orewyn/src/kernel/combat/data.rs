@@ -12,6 +12,9 @@ use super::source::{DamageKind, DamageTag, DamageType, Scaling};
 /// Why the combat data could not be loaded.
 #[derive(Debug, thiserror::Error)]
 pub enum DataError {
+    /// The data was extracted by another version of `extract-data`.
+    #[error(transparent)]
+    Stale(#[from] crate::extraction::Stale),
     /// A file or directory could not be read.
     #[error("cannot read {path}: {source}")]
     Read {
@@ -45,6 +48,7 @@ impl CombatData {
     ///
     /// A missing file or an unknown shape.
     pub fn load(version_dir: &Path) -> Result<Self, DataError> {
+        crate::extraction::check(version_dir)?;
         let root = version_dir.join("data/minecraft");
         Ok(Self {
             types: load_types(&root)?,

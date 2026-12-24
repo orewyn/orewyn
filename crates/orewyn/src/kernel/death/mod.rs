@@ -15,6 +15,7 @@ use crate::kernel::combat::{DamageKind, death_experience, death_message};
 use crate::kernel::lifecycle::{ENTERED, LEFT};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::ClientOp;
 
 mod place;
 
@@ -140,6 +141,11 @@ impl State {
 
     fn count_death(&mut self, player: EntityId, killer: Option<EntityId>) {
         self.count(player, StatType::Custom, "minecraft:deaths", 1);
+        // As vanilla: phantoms start over.
+        if let Some(statistics) = self.statistics.get_mut(&player) {
+            statistics.reset(StatType::Custom, "minecraft:time_since_rest");
+            statistics.reset(StatType::Custom, "minecraft:time_since_death");
+        }
         if let Some(killer) = killer {
             self.count(player, StatType::KilledBy, "minecraft:player", 1);
             self.count(killer, StatType::Killed, "minecraft:player", 1);
@@ -155,7 +161,11 @@ impl State {
         let Some(from) = self.members.get(&player).cloned() else {
             return;
         };
-        let to = self.respawn_world(&from);
+        // The chunk of its bed or anchor may have to load first.
+        let Some(spot) = self.respawn_spot(player, &from) else {
+            return;
+        };
+        let to = spot.world;
         let Some(row) = self.worlds.row(&to) else {
             return;
         };
@@ -186,6 +196,10 @@ impl State {
         };
         self.send_command(player, revive);
         self.actions.teleported(player);
+        if let Some((position, yaw)) = spot.position {
+            let rotation = [yaw, 0.0];
+            self.apply_client(player, ClientOp::Teleport { position, rotation });
+        }
         self.send_vitals(player);
         self.show_difficulty(player);
         let experience = self.experience(player);

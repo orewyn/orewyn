@@ -104,6 +104,7 @@ pub(crate) struct State {
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
+    pub rest: crate::kernel::rest::Rest,
     pub projectiles: crate::kernel::projectiles::Projectiles,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
@@ -223,6 +224,7 @@ impl State {
         self.tick_environment();
         self.tick_status_effects();
         self.tick_hunger();
+        self.tick_rest();
         self.tick_advancements();
         self.run_systems();
         self.settle_traps();

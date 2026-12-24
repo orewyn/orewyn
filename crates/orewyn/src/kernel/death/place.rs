@@ -8,8 +8,8 @@ impl State {
     /// The world that a player who died in `world` respawns in: the one that a Nether or an
     /// End leads back to, as vanilla returns to the Overworld, and otherwise the same one.
     ///
-    /// `ponytail:` the spawn point is the world's, with no spread by `respawn_radius` (as at
-    /// a join), and no bed or anchor. Upgrade path: issue 257.
+    /// `ponytail:` without a bed or an anchor the spawn point is the world's, with no spread
+    /// by `respawn_radius` (as at a join). Upgrade path: the spawn search of issue 207.
     pub(crate) fn respawn_world(&self, world: &str) -> String {
         let back = self.chunks.get(world).and_then(|chunks| {
             let links = chunks.links();
