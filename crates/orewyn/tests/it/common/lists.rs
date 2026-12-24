@@ -27,6 +27,10 @@ impl Lists {
         lists
     }
 
+    pub fn path(&self, file: &str) -> String {
+        self.dir.join(file).display().to_string()
+    }
+
     pub fn write(&self, file: &str, text: &str) {
         std::fs::write(self.dir.join(file), text).unwrap();
     }

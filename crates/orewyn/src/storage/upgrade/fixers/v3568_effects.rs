@@ -1,14 +1,17 @@
 //! 1.20.2: status effects are named, not numbered.
 
-use crate::wire::NbtCompound;
+use crate::wire::{Nbt, NbtCompound};
 
-use crate::storage::upgrade::block_entities::util::{int_at, rename_key, str_at, text_tag};
+use crate::storage::upgrade::block_entities::util::{
+    int_at, is_id, list, rename_key, str_at, text_tag,
+};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::{child, each};
 
 pub(crate) const FIXER: Fixer = Fixer {
     block_entity: Some(beacon),
     item: Some(item),
+    entity: Some(entity),
     ..Fixer::new(3568, "status effect ids")
 };
 
@@ -87,6 +90,30 @@ fn item(c: &mut NbtCompound) -> Result<(), FixError> {
     }
 }
 
-pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+    if is_id(c, "minecraft:mooshroom") {
+        stew(c);
+    } else if is_id(c, "minecraft:arrow") {
+        instances(c, "CustomPotionEffects", "custom_potion_effects")?;
+    } else if is_id(c, "minecraft:area_effect_cloud") {
+        instances(c, "Effects", "effects")?;
+    }
     instances(c, "ActiveEffects", "active_effects")
+}
+
+/// A brown mooshroom's stew effect becomes a list of one.
+fn stew(c: &mut NbtCompound) {
+    let mut entry = c.clone();
+    name_effect(&mut entry, "EffectId", "id");
+    let mut out = NbtCompound::new();
+    if let Some(id) = entry.remove("id").filter(|_| c.get("EffectId").is_some()) {
+        out.insert("id", id);
+    }
+    if let Some(duration) = c.remove("EffectDuration") {
+        out.insert("duration", duration);
+    }
+    c.remove("EffectId");
+    if out.iter().next().is_some() {
+        c.insert("stew_effects", list(vec![Nbt::Compound(out)]));
+    }
 }

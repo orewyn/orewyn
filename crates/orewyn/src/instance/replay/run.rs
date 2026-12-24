@@ -154,6 +154,7 @@ fn start(
                 // ponytail: nor the borders, which the header would record too.
                 borders: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
+                directory: crate::instance::directory::replayed(config),
                 ..crate::instance::commands::env(
                     config,
                     std::sync::Arc::new(
