@@ -74,6 +74,7 @@ secret-file = "management.secret"
 # bind = "127.0.0.1"
 # port = 25585
 # allowed-origins = ["https://panel.example"]
+# status-heartbeat-interval = 0
 ```
 
 Make a secret of 40 letters and digits, and a certificate for the name that clients use. A self-signed one for this machine:
@@ -95,6 +96,10 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 | Method | What it does |
 |---|---|
 | `minecraft:server/status` | Returns `started`, the players online and the version |
+| `minecraft:server/save` | Saves the worlds and the players as a stop does; `false` if something was not saved |
+| `minecraft:server/stop` | Stops the instance, as the `stop` command does |
+| `minecraft:server/system_message` | Shows a `literal` or `translatable` message in the chat, or above the hotbar with `overlay`, to all players or to those in `receivingPlayers` |
+| `minecraft:serversettings/status_heartbeat_interval` | Reads the seconds between two status heartbeats; `/set` changes them until the instance stops |
 | `minecraft:players` | Lists the players online |
 | `minecraft:players/kick` | Disconnects players, with a `literal` or `translatable` message |
 | `minecraft:allowlist` | The whitelist: get, and `/set`, `/add`, `/remove`, `/clear` |
@@ -104,13 +109,27 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 
 Each list method returns the list after the change. A change holds for the next login and is written to the vanilla list file, as when a command makes it. A ban of a player online, or of their address, disconnects them. `expires` is an ISO 8601 instant such as `2027-01-01T00:00:00Z`; without it a ban lasts until it is lifted.
 
-A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change.
+A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change. It also gets these under `minecraft:notification/server/`:
+
+| Notification | When |
+|---|---|
+| `started` | The instance has started |
+| `stopping` | The instance stops; it is followed by `saving`, `saved` and then the end of the connection |
+| `saving`, `saved` | Around the periodic save of worlds and players, `server/save` and the save of a stop |
+| `activity` | A player tried to log in; at most once every 30 seconds |
+| `status` | Every `management.status-heartbeat-interval` seconds, with what `server/status` answers; never at 0, the default |
+
+As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 
 Differences from vanilla:
 
+- `server/save` answers when everything is written, with or without `flush`, and answers `false` if something was not.
+- `server/system_message` refuses a `receivingPlayers` that is not a list of players, where vanilla sends to everyone, and a text of more than 32767 bytes.
+- `activity` is sent for logins in offline mode and behind a proxy too.
+- A new heartbeat interval is not written to the config file.
+- `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.
-- `bypassesPlayerLimit` is kept in `ops.json` and does not yet let a player into a full instance ([#425](https://github.com/orewyn/orewyn/issues/425)).
 
 `minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
 

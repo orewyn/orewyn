@@ -3,9 +3,11 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
 
 use crate::common;
+use crate::common::lists::{Lists, offline};
 
 async fn logged_in(instance: &Instance, name: &str) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
@@ -77,5 +79,28 @@ async fn a_second_login_keeps_its_place_when_the_player_in_play_leaves() {
     abandon(first).await;
     let _other = logged_in(&instance, "Other").await;
     assert_full(&instance, "Third").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn only_an_operator_with_the_flag_joins_a_full_instance() {
+    let lists = Lists::new("bypass");
+    let entry = |name: &str, level: u8, bypasses: bool| {
+        let uuid = offline_uuid(name);
+        format!(
+            r#"{{"uuid":"{uuid}","name":"{name}","level":{level},"bypassesPlayerLimit":{bypasses}}}"#
+        )
+    };
+    let ops = [entry("Ann", 4, false), entry("Vip", 0, true)];
+    lists.write("ops.json", &format!("[{}]", ops.join(",")));
+    let instance = common::start(&offline(&lists, "max-players = 1")).await;
+    let mut first = logged_in(&instance, "Steve").await;
+    finish(&mut first).await;
+    assert_full(&instance, "Alex").await;
+    assert_full(&instance, "Ann").await;
+    let mut vip = logged_in(&instance, "Vip").await;
+    finish(&mut vip).await;
+    assert_stays(&mut vip).await;
+    assert_stays(&mut first).await;
     instance.shutdown().await;
 }

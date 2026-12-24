@@ -19,6 +19,7 @@ mod held;
 mod jobs;
 mod kept;
 mod load;
+mod placed;
 mod plan;
 mod points;
 mod portals;

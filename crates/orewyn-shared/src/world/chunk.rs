@@ -3,7 +3,6 @@
 use crate::world::prelude::*;
 use alloc::collections::BTreeMap;
 
-use crate::world::SavedFall;
 use crate::world::dimension::Dimension;
 use crate::world::heightmap::Heightmaps;
 use crate::world::light::ChunkLight;
@@ -12,6 +11,7 @@ use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::section::ChunkSection;
 use crate::world::status::Status;
 use crate::world::ticks::ChunkTicks;
+use crate::world::{SavedFall, SavedPlaced};
 
 /// A block entity as data: a position and an NBT compound. Nothing runs it in 0.1.0.
 ///
@@ -56,6 +56,9 @@ pub struct Chunk {
     /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds
     /// them; a running world states the list, empty when the last one has landed.
     pub falling: Option<Vec<SavedFall>>,
+    /// The armour stands, item frames and paintings among its entities. `None` for a chunk
+    /// that has had none.
+    pub placed: Option<Vec<SavedPlaced>>,
     /// The tickets taken at the points of interest of its blocks. A point with no entry has
     /// all its tickets free ([`crate::world::poi::points_in`]).
     pub claims: BTreeMap<BlockPos, i32>,
@@ -89,6 +92,7 @@ impl Chunk {
             block_entities: BTreeMap::new(),
             ticks: ChunkTicks::default(),
             falling: None,
+            placed: None,
             claims: BTreeMap::new(),
             opaque: Vec::new(),
             formats,

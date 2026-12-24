@@ -198,7 +198,8 @@ impl Control {
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle
             | PlayerCommand::BossBar { .. }
-            | PlayerCommand::RemoveBossBar(_)) => display::show(io, &mut self.bars, &c).await,
+            | PlayerCommand::RemoveBossBar(_)
+            | PlayerCommand::SystemMessage { .. }) => display::show(io, &mut self.bars, &c).await,
             PlayerCommand::Sound(from, sound) => {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }

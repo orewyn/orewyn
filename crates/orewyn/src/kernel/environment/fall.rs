@@ -1,0 +1,120 @@
+//! Falls and what falls on a player.
+
+use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::physics::Aabb;
+
+use crate::model::GameMode;
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+use super::surroundings::floor;
+
+/// Below the feet, where vanilla looks for the block that is landed on.
+const ON: f64 = 0.2;
+
+impl State {
+    /// Follows one move of a player, and hurts it when it lands after a long fall.
+    pub(crate) fn fell(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3], ground: bool) {
+        let at = self.in_blocks(player);
+        let soft = at.is_some_and(|at| at.water || at.powder_snow);
+        let stance = self.body(player).stance;
+        let held = soft || self.may_fly(player) || self.holds_a_fall(player, to);
+        let drop = from[1] - to[1];
+        let exposure = self.exposure(player);
+        if held {
+            exposure.fallen = 0.0;
+            return;
+        }
+        exposure.fallen += drop.max(0.0);
+        // A gentle glide forgets the fall.
+        if stance.gliding && drop < 0.5 {
+            exposure.fallen = exposure.fallen.min(1.0);
+        }
+        if at.is_some_and(|at| at.lava) {
+            exposure.fallen /= 2.0;
+        }
+        if !ground {
+            // Rising starts the fall again.
+            if drop < 0.0 {
+                exposure.fallen = 0.0;
+            }
+            return;
+        }
+        let fallen = std::mem::take(&mut exposure.fallen);
+        let (shorter, softer) = self.landing(player, to);
+        let damage = self.fall_damage_of(player, fallen * shorter, softer);
+        if damage > 0.0 {
+            self.harm(player, "fall", damage);
+        }
+    }
+
+    fn may_fly(&self, player: EntityId) -> bool {
+        let row = self.worlds.client_of(player);
+        row.is_some_and(|row| row.abilities.may_fly)
+    }
+
+    /// The name of the block at a point, without `minecraft:`.
+    fn block_at(&self, player: EntityId, at: [f64; 3]) -> Option<&str> {
+        let cells = self.cells_of(player)?;
+        let pos = at.map(floor);
+        let state = cells.chunks.state(pos)?;
+        let name = cells.registry.block_name(state)?;
+        Some(name.trim_start_matches("minecraft:"))
+    }
+
+    /// Ladders, vines and cobwebs: a fall starts again below them.
+    fn holds_a_fall(&self, player: EntityId, to: [f64; 3]) -> bool {
+        self.block_at(player, to).is_some_and(|name| {
+            name.contains("vine")
+                || matches!(
+                    name,
+                    "ladder" | "scaffolding" | "cobweb" | "sweet_berry_bush"
+                )
+        })
+    }
+
+    /// What the block that is landed on does: how much of the fall counts, and how much of
+    /// the damage.
+    fn landing(&self, player: EntityId, [x, y, z]: [f64; 3]) -> (f64, f32) {
+        match self.block_at(player, [x, y - ON, z]) {
+            Some("hay_block" | "honey_block") => (1.0, 0.2),
+            Some("slime_block") => (1.0, 0.0),
+            Some(bed) if bed.ends_with("_bed") => (0.5, 1.0),
+            _ => (1.0, 1.0),
+        }
+    }
+
+    /// The blocks that landed with a weight in this tick hurt the players under them.
+    pub(super) fn drop_on_players(&mut self) {
+        let mut landed = Vec::new();
+        for (world, chunks) in &mut self.chunks {
+            let struck = std::mem::take(&mut chunks.falls.struck);
+            landed.extend(struck.into_iter().map(|s| (world.clone(), s)));
+        }
+        let mut hits = Vec::new();
+        for (world, struck) in landed {
+            for &player in self.players.values() {
+                let Some(p) = self.parts.positions.get(&player) else {
+                    continue;
+                };
+                let height = self.player_height(player);
+                let body = Aabb::of_entity([p.x, p.y, p.z], 0.6, height);
+                if self.members.get(&player) == Some(&world) && body.intersects(&struck.at) {
+                    hits.push((player, struck.damage));
+                }
+            }
+        }
+        for (player, damage) in hits {
+            let mode = self.worlds.client_of(player).map(|c| c.mode);
+            if mode != Some(GameMode::Spectator) {
+                self.harm(player, "falling_anvil", damage);
+            }
+        }
+    }
+
+    /// A teleport ends a fall.
+    pub(crate) fn forget_fall(&mut self, player: EntityId) {
+        self.exposure(player).fallen = 0.0;
+    }
+}

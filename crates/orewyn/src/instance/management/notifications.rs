@@ -4,24 +4,23 @@
 use crate::model::Notice;
 use serde_json::{Value, json};
 
-use super::schema::{IP_BAN, OPERATOR, PLAYER, Schema, USER_BAN};
+use super::schema::{IP_BAN, OPERATOR, PLAYER, SERVER_STATE, Schema, USER_BAN};
 
 /// One notification.
 pub(super) struct Notification {
     pub(super) name: &'static str,
     pub(super) description: &'static str,
-    pub(super) param: (&'static str, Schema),
+    pub(super) param: Option<(&'static str, Schema)>,
 }
 
-/// `ID "name" "description" schema;`, with the values of vanilla. Each calls
-/// its parameter `player`.
+/// `ID "name" "description" parameter;`, with the values of vanilla.
 macro_rules! notifications {
-    ($($id:ident $name:literal $description:literal $schema:expr;)+) => {
+    ($($id:ident $name:literal $description:literal $param:expr;)+) => {
         $(
             const $id: Notification = Notification {
                 name: concat!("minecraft:notification/", $name),
                 description: $description,
-                param: ("player", $schema),
+                param: $param,
             };
         )+
         /// Every notification that this build sends.
@@ -29,32 +28,66 @@ macro_rules! notifications {
     };
 }
 
-notifications! {
-    JOINED "players/joined" "Player joined" PLAYER;
-    LEFT "players/left" "Player left" PLAYER;
-    OPPED "operators/added" "Player was oped" OPERATOR;
-    DEOPPED "operators/removed" "Player was deoped" OPERATOR;
-    ALLOWED "allowlist/added" "Player was added to allowlist" PLAYER;
-    DISALLOWED "allowlist/removed" "Player was removed from allowlist" PLAYER;
-    IP_BANNED "ip_bans/added" "Ip was added to ip ban list" IP_BAN;
-    IP_PARDONED "ip_bans/removed" "Ip was removed from ip ban list" Schema::String;
-    BANNED "bans/added" "Player was added to ban list" USER_BAN;
-    PARDONED "bans/removed" "Player was removed from ban list" PLAYER;
+/// Each parameter about a player is called `player`.
+macro_rules! player {
+    ($schema:expr) => {
+        Some(("player", $schema))
+    };
 }
 
-/// The message of one notice.
-pub(super) fn message(notice: &Notice) -> Value {
+notifications! {
+    STARTED "server/started" "Server started" None;
+    STOPPING "server/stopping" "Server shutting down" None;
+    SAVING "server/saving" "Server save started" None;
+    SAVED "server/saved" "Server save completed" None;
+    ACTIVITY "server/activity"
+        "Server activity occurred. Rate limited to 1 notification per 30 seconds" None;
+    STATUS "server/status" "Server status heartbeat, including before the server has spun up"
+        Some(("status", SERVER_STATE));
+    JOINED "players/joined" "Player joined" player!(PLAYER);
+    LEFT "players/left" "Player left" player!(PLAYER);
+    OPPED "operators/added" "Player was oped" player!(OPERATOR);
+    DEOPPED "operators/removed" "Player was deoped" player!(OPERATOR);
+    ALLOWED "allowlist/added" "Player was added to allowlist" player!(PLAYER);
+    DISALLOWED "allowlist/removed" "Player was removed from allowlist" player!(PLAYER);
+    IP_BANNED "ip_bans/added" "Ip was added to ip ban list" player!(IP_BAN);
+    IP_PARDONED "ip_bans/removed" "Ip was removed from ip ban list" player!(Schema::String);
+    BANNED "bans/added" "Player was added to ban list" player!(USER_BAN);
+    PARDONED "bans/removed" "Player was removed from ban list" player!(PLAYER);
+}
+
+fn notification(kind: &Notification, params: &[Value]) -> Value {
+    let mut message = json!({ "jsonrpc": "2.0", "method": kind.name });
+    if !params.is_empty() {
+        message["params"] = json!(params);
+    }
+    message
+}
+
+/// The message of the heartbeat, with what `server/status` answers.
+pub(super) fn heartbeat(status: Value) -> Value {
+    notification(&STATUS, &[status])
+}
+
+/// The message of one notice; `None` for one that is not sent as it is.
+pub(super) fn message(notice: &Notice) -> Option<Value> {
     let (kind, value) = match notice {
-        Notice::Joined(p) => (JOINED, json!(p)),
-        Notice::Left(p) => (LEFT, json!(p)),
-        Notice::Allowed(p) => (ALLOWED, json!(p)),
-        Notice::Disallowed(p) => (DISALLOWED, json!(p)),
-        Notice::Opped(o) => (OPPED, json!(o)),
-        Notice::Deopped(o) => (DEOPPED, json!(o)),
-        Notice::Banned(b) => (BANNED, json!(b)),
-        Notice::Pardoned(p) => (PARDONED, json!(p)),
-        Notice::IpBanned(b) => (IP_BANNED, json!(b)),
-        Notice::IpPardoned(ip) => (IP_PARDONED, json!(ip)),
+        Notice::LoginAttempt | Notice::Heartbeat => return None,
+        Notice::Started => (STARTED, None),
+        Notice::Stopping => (STOPPING, None),
+        Notice::Saving => (SAVING, None),
+        Notice::Saved => (SAVED, None),
+        Notice::Activity => (ACTIVITY, None),
+        Notice::Joined(p) => (JOINED, Some(json!(p))),
+        Notice::Left(p) => (LEFT, Some(json!(p))),
+        Notice::Allowed(p) => (ALLOWED, Some(json!(p))),
+        Notice::Disallowed(p) => (DISALLOWED, Some(json!(p))),
+        Notice::Opped(o) => (OPPED, Some(json!(o))),
+        Notice::Deopped(o) => (DEOPPED, Some(json!(o))),
+        Notice::Banned(b) => (BANNED, Some(json!(b))),
+        Notice::Pardoned(p) => (PARDONED, Some(json!(p))),
+        Notice::IpBanned(b) => (IP_BANNED, Some(json!(b))),
+        Notice::IpPardoned(ip) => (IP_PARDONED, Some(json!(ip))),
     };
-    json!({ "jsonrpc": "2.0", "method": kind.name, "params": [value] })
+    Some(notification(&kind, value.as_slice()))
 }
