@@ -137,7 +137,7 @@ impl State {
                 (true, None) => self.arrow_stuck(&world, &mut shot),
             }
         }
-        self.douse(id, &world, &mut shot);
+        self.douse(id, &world, &mut shot, before);
         if gone {
             self.remove_entity(id);
             return;

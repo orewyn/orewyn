@@ -15,9 +15,9 @@ mod level;
 mod look;
 mod sounds;
 mod ticking;
+mod transform;
 mod uses;
 mod vanilla;
-mod wax;
 mod weather;
 
 use orewyn_shared::world::behaviour::{

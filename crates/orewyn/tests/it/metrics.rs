@@ -1,0 +1,108 @@
+//! The metrics endpoint, through its network interface.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    reason = "tests fail loudly"
+)]
+
+use crate::common;
+
+use std::net::{Ipv4Addr, SocketAddr};
+use std::time::Duration;
+
+use common::plugins;
+use common::replays::{motd_plugin, traffic};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::{TcpSocket, TcpStream};
+
+async fn get(addr: SocketAddr, path: &str) -> String {
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let request = format!("GET {path} HTTP/1.1\r\nHost: x\r\n\r\n");
+    s.write_all(request.as_bytes()).await.unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).await.unwrap();
+    out
+}
+
+/// The value of the first sample line that starts with `name`.
+fn sample(text: &str, name: &str) -> f64 {
+    text.lines()
+        .find_map(|l| l.strip_prefix(name)?.rsplit(' ').next()?.parse().ok())
+        .unwrap_or_else(|| panic!("no sample {name} in {text}"))
+}
+
+#[tokio::test]
+async fn the_endpoint_serves_the_instance_in_prometheus_text() {
+    let dir = motd_plugin();
+    let instance = plugins::start(&dir, "[metrics]\nenabled = true\nport = 0\n").await;
+    let addr = instance.metrics_addr().expect("metrics are on");
+    assert!(addr.ip().is_loopback(), "localhost by default");
+    traffic(instance.local_addr()).await;
+    let mut player = TestClient::connect(instance.local_addr()).await.unwrap();
+    let outcome = player.login("Bo", |_, _| {}).await.unwrap();
+    assert!(matches!(outcome, LoginOutcome::Finished(_)));
+    player.configure(None).await.unwrap();
+    player.join().await.unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    let answer = get(addr, "/metrics").await;
+    assert!(answer.starts_with("HTTP/1.1 200 OK\r\n"), "{answer}");
+    assert!(answer.contains("# TYPE orewyn_tick_duration_seconds histogram"));
+    assert!(sample(&answer, "orewyn_players ") >= 1.0);
+    assert!(sample(&answer, "orewyn_entities ") >= 1.0);
+    assert!(sample(&answer, "orewyn_ticks_total ") > 1.0);
+    assert!(sample(&answer, "orewyn_tick_duration_seconds_count ") > 1.0);
+    assert!(
+        sample(
+            &answer,
+            "orewyn_plugin_calls_total{plugin=\"test:fields/motd\"}"
+        ) >= 1.0
+    );
+    // Reading does not reset: the next scrape has at least as many ticks.
+    let again = get(addr, "/metrics").await;
+    assert!(
+        sample(&again, "orewyn_tick_duration_seconds_count ")
+            >= sample(&answer, "orewyn_tick_duration_seconds_count ")
+    );
+    assert!(get(addr, "/").await.starts_with("HTTP/1.1 404"));
+    drop(player);
+    instance.shutdown().await;
+}
+
+/// A connection from another loopback address than the clients of `get`.
+async fn from_another_address(addr: SocketAddr) -> TcpStream {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket
+        .bind((Ipv4Addr::new(127, 0, 0, 2), 0).into())
+        .unwrap();
+    socket.connect(addr).await.unwrap()
+}
+
+#[tokio::test]
+async fn one_address_has_only_a_share_of_the_metrics_places() {
+    const SHARE: usize = 4;
+    let instance =
+        common::start("online-mode = false\n[metrics]\nenabled = true\nport = 0\n").await;
+    let addr = instance.metrics_addr().expect("metrics are on");
+    // Silent connections keep their places until the request runs out of time.
+    let mut held = Vec::new();
+    for _ in 0..SHARE {
+        held.push(from_another_address(addr).await);
+    }
+    let mut over = from_another_address(addr).await;
+    let read = tokio::time::timeout(Duration::from_secs(2), over.read(&mut [0; 1])).await;
+    assert!(
+        matches!(read, Ok(Ok(0) | Err(_))),
+        "over the share: {read:?}"
+    );
+    assert!(
+        get(addr, "/metrics")
+            .await
+            .starts_with("HTTP/1.1 200 OK\r\n")
+    );
+    drop(held);
+    instance.shutdown().await;
+}

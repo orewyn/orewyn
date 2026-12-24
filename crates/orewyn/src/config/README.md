@@ -7,6 +7,7 @@ Public API:
 - `Config::load(path)`, `Config::from_toml(text)` and `Config::default()`.
 - `KEYS`: the documented list of keys, used by `cargo xtask docs`.
 - `ConfigError`.
+- `import(server, properties)`: a config from a vanilla `server.properties`, for `orewyn import` ([configure](../../../../docs/guides/configure.md#start-from-a-vanilla-server)).
 
 Must not depend on: other orewyn crates, or any Java packet type.
 

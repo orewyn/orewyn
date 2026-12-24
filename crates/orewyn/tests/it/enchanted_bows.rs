@@ -109,6 +109,19 @@ async fn a_flame_arrow_sets_alight_and_infinity_keeps_the_arrow() {
 }
 
 #[tokio::test]
+async fn a_flame_arrow_melts_powder_snow() {
+    let (instance, mut ann, _bob) = pair("bow", (FLAME, 1)).await;
+    instance.command("fill 2 63 0 4 65 0 powder_snow");
+    ann.wait(600).await;
+    shoot(&mut ann.client, EAST, 1300).await;
+    ann.wait(800).await;
+    let air = |x, y| ann.client.block_at(x, y, 0) == ann.client.block_at(x, 70, 0);
+    let melted = (2..=4).any(|x| (63..=65).any(|y| air(x, y)));
+    assert!(melted, "no powder snow melted");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn multishot_loads_and_shoots_three_arrows() {
     let (instance, mut ann, mut bob) = pair("crossbow", (MULTISHOT, 1)).await;
     crossbow(&mut ann, 1600).await;

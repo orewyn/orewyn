@@ -2,6 +2,21 @@
 
 An instance reads `orewyn.toml` from the folder it runs in, or the file given with `--config`. The first start writes the file with every key at its default and a comment on each. Every key is optional. The [config reference](../reference/config.md) lists them all; this guide says which to set for what.
 
+## Start from a vanilla server
+
+```sh
+orewyn import /srv/vanilla --config orewyn/orewyn.toml
+```
+
+The command reads the folder of a vanilla server and writes a config (`orewyn.toml` in the current folder without `--config`). Start the instance in the folder of that file.
+
+- The values of `server.properties` become keys. The command prints each property that it did not carry over, or carried with a change, and why.
+- `ops.json`, `whitelist.json`, `banned-players.json` and `banned-ips.json` are copied next to the config.
+- The overworld, the Nether and the End become the worlds `orewyn:world`, `orewyn:world_nether` and `orewyn:world_the_end`. They stay in the vanilla folder, and the instance saves into them: copy the server folder first to keep it for vanilla, and import the copy.
+- RCON and Query listen on localhost only, also where vanilla listened on every address. The management protocol is carried only with TLS off, since orewyn reads PEM files and not a Java keystore.
+
+The command changes nothing in the vanilla folder and overwrites no file.
+
 ## Who can join
 
 | Key | What it decides |

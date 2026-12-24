@@ -18,7 +18,7 @@ fn transforms(file: &str) -> Option<Vec<Value>> {
 }
 
 #[test]
-fn every_rule_of_vanilla_for_copper_holds() {
+fn every_rule_of_vanilla_for_names_holds() {
     let mut checked = 0;
     for file in ["honeycomb.json", "axe.json"] {
         let Some(transforms) = transforms(file) else {
@@ -29,8 +29,8 @@ fn every_rule_of_vanilla_for_copper_holds() {
                 Some("wax_on") => Change::Wax,
                 Some("scrape") => Change::Scrape,
                 Some("wax_off") => Change::Unwax,
-                // Stripping wood.
-                _ => continue,
+                None => Change::Strip,
+                other => panic!("{file}: {other:?}"),
             };
             let sound = format!("minecraft:{}", change.sound());
             assert_eq!(transform["sound"], sound.as_str());
@@ -38,12 +38,13 @@ fn every_rule_of_vanilla_for_copper_holds() {
             for rule in rules.as_array().expect("a list of rules") {
                 let from = rule["if_true"]["blocks"].as_str().expect("one block");
                 let to = &rule["then"]["source"]["id"];
-                let ours = change.block(from);
+                let ours = change.named(from);
                 assert_eq!(ours.as_deref(), to.as_str(), "{file}: {from}");
                 checked += 1;
             }
         }
     }
-    // Fifteen kinds of copper at four stages: waxed and unwaxed, and three scraped.
-    assert_eq!(checked, 15 * (4 + 4 + 3));
+    // Fifteen kinds of copper at four stages: waxed and unwaxed, and three scraped. And 25
+    // kinds of wood stripped.
+    assert_eq!(checked, 15 * (4 + 4 + 3) + 25);
 }

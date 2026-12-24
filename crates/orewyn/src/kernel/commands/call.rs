@@ -29,7 +29,8 @@ impl State {
             }
             ArgKind::Bool => CommandValue::Bool(text == "true"),
             ArgKind::Position | ArgKind::BlockPos => {
-                let at = self.vec3(by, text, false);
+                // As vanilla: a position is centred, a block position is a whole block.
+                let at = self.vec3(by, text, matches!(kind, ArgKind::Position));
                 CommandValue::Position(at.ok_or_else(|| not("a position"))?)
             }
             ArgKind::Player | ArgKind::Players => {
