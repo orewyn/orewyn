@@ -7,8 +7,8 @@ experimental redstone variant off.
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires and
 targets, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
-targets ([issue 201](https://github.com/orewyn/orewyn/issues/201)), primed TNT (TNT stays,
-[issue 202](https://github.com/orewyn/orewyn/issues/202)) and item frames.
+targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
+[issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
 
 ## Entities
 
@@ -91,7 +91,7 @@ Not verified against vanilla:
 - Regions: the kernel ticks the blocks of a world in one thread, so there is one region.
 
 Not built in the engine: a hit on a target, sculk sensor output, which needs vibrations
-([issue 220](https://github.com/orewyn/orewyn/issues/220)), and the sound of water that a
+([issue 601](https://github.com/orewyn/orewyn/issues/601)), and the sound of water that a
 waterlogged trapdoor schedules.
 
 ## Performance

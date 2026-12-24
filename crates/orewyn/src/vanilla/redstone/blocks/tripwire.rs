@@ -218,7 +218,7 @@ impl Redstone {
     }
 
     // ponytail: nothing hits a target yet, so it only loses a power that no hit gave it.
-    // Upgrade path: the projectiles of issue 201.
+    // Upgrade path: the projectiles of issue 599.
     pub(crate) fn target_placed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         if i.power > 0 && !h.has_scheduled_tick(pos, i.block) {
