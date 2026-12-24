@@ -19,9 +19,9 @@ mod parts;
 mod spawns;
 mod subscription;
 
+pub use crate::model::is_identifier;
 pub(crate) use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
-pub use cookies::is_identifier;
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
 pub use parts::{

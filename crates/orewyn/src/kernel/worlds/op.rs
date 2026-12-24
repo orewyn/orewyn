@@ -73,6 +73,8 @@ pub enum Op {
     /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
     /// whether the neighbours react.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
+    /// Something to cause in a world, from `host:blocks/write`: the world and what.
+    Cause(String, crate::kernel::Deed),
     /// Block entities to set, from `host:blocks/write`: the world, positions with NBT.
     SetBlockEntities(String, Vec<([i32; 3], Vec<u8>)>),
     /// A change of what a player carries, from `host:inventory/write`.

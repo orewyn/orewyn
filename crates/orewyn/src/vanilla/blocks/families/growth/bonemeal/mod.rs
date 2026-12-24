@@ -63,6 +63,23 @@ pub(crate) fn bonemeal(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
     }
 }
 
+/// `generateTree`: the tree or huge mushroom of the plant at once, with no roll and no light.
+pub(crate) fn tree_now(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
+    let is = |class| cx.w.is(cx.state, class);
+    let hanging = is("MangrovePropaguleBlock") && cx.w.prop(cx.state, "hanging") == "true";
+    let feature = if is("AzaleaBlock") {
+        "azalea_tree".to_owned()
+    } else if is("MushroomBlock") {
+        format!(
+            "huge_{}",
+            cx.w.name(cx.state).trim_start_matches("minecraft:")
+        )
+    } else {
+        return (is("SaplingBlock") && !hanging).then(|| tree::grow(cx, dice));
+    };
+    Some(featured(cx, dice, &feature, cx.pos, &[cx.pos]))
+}
+
 fn rolled(
     dice: &mut Dice<'_>,
     chance: f32,

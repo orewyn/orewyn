@@ -25,9 +25,19 @@ pub enum BuildAct {
         /// The ID of the held item.
         item: String,
     },
+    /// `orewyn:player/use-bucket`.
+    Bucket {
+        /// The ID of the bucket.
+        item: String,
+    },
+    /// `orewyn:player/ignite`.
+    Ignite {
+        /// The ID of the held item.
+        item: String,
+    },
 }
 
-/// What a break or a place event carries.
+/// What one of these events carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BuildCall {
     /// Who builds.

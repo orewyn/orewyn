@@ -385,6 +385,18 @@ interface events {
     item: string,
   }
 
+  /// A player about to use a bucket or light something: the body of
+  /// `orewyn:player/use-bucket` and `orewyn:player/ignite`.
+  record use-request {
+    player: player-handle,
+    /// The block that changes.
+    block: block-position,
+    /// Every block that changes.
+    updates: list<block-update>,
+    /// The ID of the held item.
+    item: string,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `orewyn:player/move`.

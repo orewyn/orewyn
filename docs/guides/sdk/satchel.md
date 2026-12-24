@@ -110,3 +110,32 @@ assert_eq!(rainbow.0.len(), 7);
 `mini` reads a subset of [MiniMessage](https://docs.advntr.dev/minimessage/format.html): colour tags (`<red>`, `<#ff8800>`, `<color:red>`), style tags (`<b>`, `<i>`, `<u>`, `<st>`, `<obf>` and their long names), `<gradient:a:b:...>`, closing tags and `<reset>`. A tag it does not know stays as text, and `\<` is a plain `<`. `legacy` reads `&` or `§` codes, with `&#rrggbb` for hex; a colour code clears the style, as the client does.
 
 The status ping's MOTD takes a `Text` now; `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take one ([0.0.11](../../milestones/0.0.11.md)).
+
+## Clicks, hovers, translations and fonts
+
+A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does.
+
+```rust
+use orewyn::text::{Rgb, Text};
+
+let line = Text::plain("[Home]")
+    .run_command("/home")
+    .hover(Text::plain("Go home"))
+    .then(Text::plain(" [Site]").open_url("https://example.org"))
+    .then(Text::plain(" [Prize]").hover_item("diamond", 3))
+    .then(Text::translate("death.attack.lava", [Text::plain("Ann")]))
+    .then(Text::keybind("key.jump"))
+    .then(Text::plain("small").font("uniform").shadow(Rgb(0, 0, 0), 128));
+assert_eq!(line.0.len(), 6);
+```
+
+| Method | What the client does |
+|---|---|
+| `run_command`, `suggest_command` | A click sends the command, or puts it into the chat field |
+| `open_url`, `copy_to_clipboard` | A click asks to open an `http` or `https` address, or copies |
+| `hover`, `hover_item` | The mouse shows a text, or an item's tooltip |
+| `Text::translate`, `Text::keybind` | The words are a translation key with arguments, or the player's key for a binding |
+| `insertion` | A shift-click puts the words into the chat field |
+| `font`, `shadow` | The font, and the colour of the shadow |
+
+Messages, the action bar, titles, boss bars, the scoreboard, the tab list, menu and dialog texts and item names carry these parts. The host refuses a part that the client cannot read, such as another kind of address or an item that does not exist. The texts of `orewyn:status`, which events use for the MOTD, chat formats and kick messages, carry colours and styles only. Item names and lore are not checked by the host, as for other item components.

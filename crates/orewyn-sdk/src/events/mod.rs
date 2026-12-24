@@ -46,6 +46,7 @@ mod recipe;
 mod resource_pack;
 mod rest;
 mod status;
+mod use_item;
 mod world_events;
 
 #[cfg(test)]
@@ -96,6 +97,7 @@ pub use resource_pack::{PackState, PlayerResourcePack};
 pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
+pub use use_item::{PlayerIgnite, PlayerUseBucket};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind};
 
 /// A decision on one field of one event.

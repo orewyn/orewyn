@@ -13,6 +13,7 @@ const ALL: [&str; 48] = [
     "test:info",
     "test:settings",
     "test:display",
+    "test:richtext",
     "test:bossbar",
     "test:board",
     "test:scores",

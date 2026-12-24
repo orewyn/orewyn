@@ -31,6 +31,8 @@ struct Sticks {
     end_portal: u32,
 }
 
+impl orewyn_shared::world::behaviour::Grows for Sticks {}
+
 impl BlockBehaviour for Sticks {
     fn claims(&self, _: &str) -> bool {
         false
