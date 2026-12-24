@@ -23,9 +23,9 @@ impl TabList {
     }
 
     /// Sets the header of the sender alone.
-    #[orewyn::command("tab mine <text:word>")]
+    #[orewyn::command("tab mine <text:word>", needs_player)]
     fn mine(&mut self, ctx: &mut Ctx, cmd: &Command, text: &str) -> Result<(), Error> {
-        ctx.tab_header(cmd.sender, &Text::plain(text), &text!(""))
+        ctx.tab_header(cmd.player()?, &Text::plain(text), &text!(""))
     }
 
     /// Renames players and places them in the list.
@@ -45,10 +45,10 @@ impl TabList {
     }
 
     /// Takes players off the sender's own list.
-    #[orewyn::command("tab hide <who:players>")]
+    #[orewyn::command("tab hide <who:players>", needs_player)]
     fn hide(&mut self, ctx: &mut Ctx, cmd: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
         let entry = TabEntry::new().listed(false);
         who.iter()
-            .try_for_each(|&p| ctx.tab_entry_for(cmd.sender, p, &entry))
+            .try_for_each(|&p| ctx.tab_entry_for(cmd.player()?, p, &entry))
     }
 }
