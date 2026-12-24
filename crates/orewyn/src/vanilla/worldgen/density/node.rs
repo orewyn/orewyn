@@ -30,6 +30,19 @@ pub(super) enum Unary {
     Sign,
 }
 
+/// The blend functions, which read the thread's [`Blender`].
+///
+/// [`Blender`]: crate::vanilla::worldgen::blending::Blender
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Blend {
+    /// `blend_alpha`.
+    Alpha,
+    /// `blend_offset`.
+    Offset,
+    /// `blend_density` of its input.
+    Density(Id),
+}
+
 /// A binary operator, with the special cases that vanilla compiles for constants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Binary {
@@ -102,6 +115,8 @@ pub(super) enum Node {
     Lerp(Id, Id, Id),
     /// `end_outer_islands`.
     EndIslands(EndIslands),
+    /// What blending with old chunks adds, only in a graph compiled for it.
+    Blend(Blend),
     /// `distance_to_point`: the point and the metric.
     DistanceToPoint([i32; 3], Metric),
 }

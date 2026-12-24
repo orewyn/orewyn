@@ -31,7 +31,7 @@ pub struct WorldTable {
     pub physics: String,
     /// The storage settings, for example the folder of an Anvil world.
     pub path: String,
-    /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode and join as spectators.
+    /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode, and new players get `gamemode`.
     #[serde(rename = "game-mode")]
     pub game_mode: String,
     /// `peaceful`, `easy`, `normal` or `hard`. Empty: the difficulty of the saved world, else `easy`. Worlds that share a save should set the same one.
@@ -110,7 +110,6 @@ impl WorldTable {
             lighting: "vanilla:lighting".to_owned(),
             physics: "vanilla:physics".to_owned(),
             path: "worlds/world".to_owned(),
-            game_mode: "survival".to_owned(),
             ..Self::default()
         }
     }

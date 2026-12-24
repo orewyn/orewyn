@@ -5,9 +5,10 @@
 use crate::vanilla::worldgen::math::java;
 use std::ptr;
 
+use super::blend;
 use super::graph::Graph;
 use super::java_float::{clamp, lerp, max, min};
-use super::node::{Binary, Id, Node};
+use super::node::{Binary, Blend, Id, Node};
 use super::ops::unary;
 use super::volume_eval::VolumeEval;
 use crate::vanilla::worldgen::noise::Noise;
@@ -97,6 +98,9 @@ impl<'g> PointEval<'g> {
             Node::Lerp(alpha, first, second) => self.lerp([*alpha, *first, *second], x, y, z),
             Node::Gradient(g) => g.sample(x, y, z),
             Node::EndIslands(e) => e.sample_value(x, z),
+            Node::Blend(Blend::Alpha) => blend::alpha(x, z),
+            Node::Blend(Blend::Offset) => blend::offset(x, z),
+            Node::Blend(Blend::Density(i)) => blend::density(x, y, z, at(*i)),
             Node::DistanceToPoint([px, py, pz], metric) => {
                 metric.compute(java::i2f(px - x), java::i2f(py - y), java::i2f(pz - z))
             }

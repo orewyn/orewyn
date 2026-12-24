@@ -7,6 +7,9 @@ use super::ClientOp;
 use crate::kernel::chunks::CopyRequest;
 use crate::kernel::store::EntityId;
 
+mod fakes;
+pub use fakes::{FakeChange, FakeRequest};
+
 /// One `fetch`: what to read, and the copy that gets the answer.
 #[derive(Debug)]
 pub struct Fetch {
@@ -137,10 +140,12 @@ pub enum Op {
         /// The text.
         text: Text,
     },
+    /// A value to store on a chunk or a block, from `host:data/write`.
+    Data(super::DataWrite),
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
     /// A change of one player's fake blocks, from `host:display/write`.
-    Fake(super::FakeRequest),
+    Fake(FakeRequest),
     /// A change of the tab list, from `host:display/write`.
     Tab {
         /// The plugin that asked.

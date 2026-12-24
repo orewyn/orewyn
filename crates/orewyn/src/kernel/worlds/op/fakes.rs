@@ -3,8 +3,9 @@
 use crate::model::Fake;
 use crate::plugin::contracts::Handle;
 
-use super::{Op, Sender, Worlds};
+use super::Op;
 use crate::kernel::store::EntityId;
+use crate::kernel::worlds::{Sender, Worlds};
 
 /// One change of a player's fake blocks.
 #[derive(Debug)]

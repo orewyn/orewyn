@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::wire::NbtCompound;
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::provider::UPGRADE_CHUNK;
 use orewyn_shared::world::{Chunk, ChunkPos, HeightmapKind, Status};
 
@@ -40,6 +40,16 @@ impl Source<'_> {
         }
         finish(&mut chunk, self.codec);
         Ok(Some(chunk))
+    }
+
+    /// The `blending_data` of the chunk at `pos`, which only a chunk of an older version
+    /// has.
+    pub(crate) fn blending_data(
+        &mut self,
+        pos: ChunkPos,
+    ) -> Result<Option<NbtCompound>, AnvilError> {
+        let nbt = self.current(pos, false)?;
+        Ok(nbt.and_then(|n| n.get("blending_data").and_then(Nbt::as_compound).cloned()))
     }
 
     /// The NBT at `pos` in the current format.

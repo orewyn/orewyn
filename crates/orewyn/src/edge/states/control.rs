@@ -200,6 +200,7 @@ impl Control {
             | PlayerCommand::Chunks(_)
             | PlayerCommand::Forget(_)
             | PlayerCommand::ViewDistance(_)
+            | PlayerCommand::SimulationDistance(_)
             | PlayerCommand::ChunkChanged(_)
             | PlayerCommand::FakeBlocks(_)
             | PlayerCommand::Blocks(_)

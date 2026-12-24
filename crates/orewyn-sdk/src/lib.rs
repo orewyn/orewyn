@@ -77,6 +77,7 @@ pub mod commands;
 pub mod components;
 pub mod contracts;
 mod ctx;
+pub mod data;
 pub mod db;
 pub mod dialogs;
 pub mod display;
@@ -168,6 +169,9 @@ pub mod prelude {
     pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
+    #[cfg(orewyn_worlds)]
+    pub use crate::data::Data;
+    pub use crate::data::DataValue;
     pub use crate::dialogs::{Dialog, DialogInput};
     pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team};
     #[cfg(orewyn_worlds)]

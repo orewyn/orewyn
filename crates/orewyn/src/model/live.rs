@@ -7,6 +7,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{PoisonError, RwLock};
 
+use crate::model::live_world::WorldLive;
 use crate::model::{Setting, SettingName};
 
 /// The values of [`Setting`]. Read by the edge and the kernel on each use.
@@ -24,6 +25,8 @@ pub struct LiveSettings {
     operator_level: AtomicU32,
     /// Set when a player may have to leave; the kernel takes it each tick.
     recheck_players: AtomicBool,
+    /// The settings of the worlds.
+    pub(crate) world: WorldLive,
 }
 
 /// The defaults of the config keys, for lists that have no config behind them.
@@ -41,6 +44,7 @@ impl Default for LiveSettings {
             player_idle_timeout: AtomicU32::new(0),
             operator_level: AtomicU32::new(4),
             recheck_players: AtomicBool::new(false),
+            world: WorldLive::default(),
         }
     }
 }
@@ -74,6 +78,7 @@ impl LiveSettings {
             Setting::HideOnlinePlayers(v) => self.hide_online_players.store(v, ORDER),
             Setting::PlayerIdleTimeout(v) => self.player_idle_timeout.store(v, ORDER),
             Setting::OperatorUserPermissionLevel(v) => self.operator_level.store(v, ORDER),
+            other => self.world.set(&other),
         }
     }
 
@@ -81,6 +86,9 @@ impl LiveSettings {
     #[must_use]
     pub fn get(&self, name: SettingName) -> Setting {
         use SettingName as N;
+        if let Some(setting) = self.world.get(name) {
+            return setting;
+        }
         match name {
             N::Motd => Setting::Motd(self.motd()),
             N::MaxPlayers => Setting::MaxPlayers(self.max_players()),
@@ -94,6 +102,8 @@ impl LiveSettings {
             N::OperatorUserPermissionLevel => {
                 Setting::OperatorUserPermissionLevel(self.operator_level().into())
             }
+            // Answered by `world` above.
+            _ => Setting::Autosave(self.world.autosave()),
         }
     }
 
@@ -167,6 +177,12 @@ impl LiveSettings {
     #[must_use]
     pub fn accept_transfers(&self) -> bool {
         self.accept_transfers.load(Ordering::Relaxed)
+    }
+
+    /// The simulation distance in chunks.
+    #[must_use]
+    pub fn simulation_distance(&self) -> u32 {
+        self.world.simulation_distance()
     }
 
     /// The view distance in chunks.

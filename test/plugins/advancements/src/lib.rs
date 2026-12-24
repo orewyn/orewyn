@@ -9,7 +9,8 @@ use alloc::string::String;
 use orewyn::events::{AdvancementLoad, AdvancementReward, LootLoad, PlayerUseOnBlock, Reaction};
 use orewyn::prelude::*;
 
-const PRIZE: &str = r#"{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:diamond"}]}]}"#;
+const PRIZE: &str =
+    r#"{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:diamond"}]}]}"#;
 
 fn advancement(parent: Option<&str>, icon: &str) -> String {
     let parent = parent.map_or_else(String::new, |p| format!(r#""parent":"{p}","#));
@@ -86,4 +87,3 @@ impl Advancements {
         }
     }
 }
-

@@ -83,9 +83,14 @@ straight shape of the way the player looked.
 minecart physics ([ADR i0633](../adr/i0633-minecarts.md),
 [ADR i0634](../adr/i0634-minecart-kinds.md)). Their items put them on a rail. A cart rides slopes
 and curves, is sped up and braked by powered rails, presses detector rails, is pushed by players
-and other carts, and stops a moving cart that runs into it. Hits break it, and in survival it
-drops its item unless `doEntityDrops` is off. Carts are saved in their chunk, as vanilla saves
-them.
+and other carts, and stops a moving cart that runs into it. Carts are saved in their chunk, as
+vanilla saves them.
+
+Hits, arrows, tridents, explosions, fire and lava damage a cart, and enough damage breaks it into
+its item unless `doEntityDrops` is off ([ADR i0786](../adr/i0786-minecart-damage.md)). A hit or a
+projectile of a player in creative takes it away without the item. A snowball, egg or ender pearl
+only wobbles it. An explosion also pushes it. A wind burst
+pushes it and does not harm it.
 
 - A plain minecart shakes on a powered activator rail.
 - A chest minecart has 27 slots and a hopper minecart 5. A use opens the screen. A cart that
@@ -98,8 +103,8 @@ them.
 - A furnace minecart burns coal and charcoal. A use with fuel makes it drive away from the player.
 - A TNT minecart is lit by a powered activator rail and explodes four seconds later. It explodes
   at once when it falls three blocks or more, when it runs into a wall fast enough with speed left
-  along the wall, and when a burning arrow hits it. Fire, lava and a hit while it moves light it
-  with a short, random fuse of at most 38 ticks. The faster it goes, the stronger the explosion, and
+  along the wall, and when a burning arrow hits it. Fire, lava, an explosion, and damage that
+  would break it while it moves light it with a short, random fuse of at most 38 ticks. The faster it goes, the stronger the explosion, and
   a lit cart leaves rails and what they lie on. With `tnt_explodes` off it is not lit, and one that
   would explode stays, or goes without a trace if it was lit
   ([ADR i0722](../adr/i0722-tnt-minecart.md)).
@@ -109,8 +114,7 @@ the circuits. Sixteen cases match vanilla in position, speed and direction on ev
 move between carts and blocks are a case in `tests/vanilla/transfer`.
 
 Not built: riding
-([issue 635](https://github.com/orewyn/orewyn/issues/635)), damage to carts other than TNT ones
-from fire, lava and projectiles, damage and push from explosions, the push of flowing water, lava,
+([issue 635](https://github.com/orewyn/orewyn/issues/635)), the push of flowing water, lava,
 cobweb and slime bounce on a cart, and plugin events for carts. A cart waits at the edge of the
 loaded chunks, where vanilla's goes on into a chunk that does not tick. As in vanilla, nothing
 limits how many carts stand in one place. A storage plugin and Polar worlds keep no carts, as they

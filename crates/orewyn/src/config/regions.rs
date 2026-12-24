@@ -23,7 +23,7 @@ impl Default for RegionsFile {
         Self {
             merge_buffer_sections: 1,
             split_delay_ticks: 600,
-            simulation_distance_chunks: 2,
+            simulation_distance_chunks: 10,
         }
     }
 }
@@ -73,7 +73,7 @@ impl Default for RegionSettings {
         Self {
             merge_buffer_sections: 1,
             split_delay_ticks: 600,
-            simulation_distance_chunks: 2,
+            simulation_distance_chunks: 10,
             workers: 0,
             max_call_rounds: 8,
             random_tick_speed: 3,

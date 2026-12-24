@@ -1,5 +1,6 @@
 //! The kernel's side of the worlds: taking the queue and updating the directory.
 
+use super::plugin_data;
 use super::{Op, Sent, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
@@ -11,6 +12,7 @@ impl Worlds {
         };
         q.this_tick.clear();
         q.sounds.clear();
+        q.data = plugin_data::Waiting::default();
         q.op_seq.clear();
         // By sender, then in the order that sender asked, whatever thread ran first.
         let mut ops = std::mem::take(&mut q.ops);

@@ -18,6 +18,8 @@ pub struct WorldInfo {
 pub enum PlayerCommand {
     /// The chunks around the player that the client shows from now on.
     ViewDistance(u32),
+    /// The chunks around the player that the client simulates from now on.
+    SimulationDistance(u32),
     /// The disk is nearly full or a save failed: an operator is warned.
     LowDiskSpace,
     /// The whole world border, on each change.

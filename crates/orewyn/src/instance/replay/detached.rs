@@ -9,7 +9,7 @@ use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::Point;
-use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::provider::{OldChunk, WorldStorage};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 use uuid::Uuid;
 
@@ -51,6 +51,21 @@ impl WorldStorage for DetachedWorlds {
         }
         drop(absent);
         self.inner.load(world, chunks)
+    }
+
+    fn may_hold_old_chunks(&self, world: &str) -> bool {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        let new = absent.contains(world);
+        drop(absent);
+        !new && self.inner.may_hold_old_chunks(world)
+    }
+
+    fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
+        if self.may_hold_old_chunks(world) {
+            self.inner.old_chunk(world, pos)
+        } else {
+            Ok(None)
+        }
     }
 
     fn preset(&self, world: &str) -> Result<Option<Preset>, String> {
