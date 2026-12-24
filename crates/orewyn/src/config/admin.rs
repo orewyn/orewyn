@@ -4,6 +4,7 @@
 
 use std::fmt;
 use std::net::{IpAddr, SocketAddr};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +32,20 @@ impl Default for MetricsFile {
             port: 9225,
         }
     }
+}
+
+/// Below this, an ordinary slow tick would end the process.
+const MIN_TICK_TIME_MS: u64 = 1000;
+
+/// `max-tick-time-ms`: `None` for 0.
+pub(crate) fn max_tick_time(ms: u64) -> Result<Option<Duration>, ConfigError> {
+    if ms > 0 && ms < MIN_TICK_TIME_MS {
+        return Err(bad(
+            "max-tick-time-ms",
+            &format!("must be at least {MIN_TICK_TIME_MS}, or 0 for no limit"),
+        ));
+    }
+    Ok((ms > 0).then(|| Duration::from_millis(ms)))
 }
 
 /// The `[rcon]` table as written.

@@ -9,6 +9,7 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 | `online-mode` | Mojang checks each player. Turn it off only on a machine that nobody else can reach. |
 | `white-list` | Only players on the whitelist and operators join. `whitelist on` and `off` change it until the instance stops. |
 | `max-players`, `max-connections`, `max-connections-per-address`, `max-logins-per-address-per-minute` | The limits against floods. |
+| `proxy-protocol-trusted` | The load balancers in front of the game port, so that players keep their own address ([clusters](clusters.md#a-load-balancer)). |
 | `forwarding.mode` | `"velocity"` accepts players from a [Velocity proxy](velocity.md) only. |
 
 Operators, bans and the whitelist are vanilla's four JSON files ([commands](commands.md#operators-bans-and-the-whitelist)).

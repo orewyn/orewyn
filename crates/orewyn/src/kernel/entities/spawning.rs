@@ -3,20 +3,21 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+mod add;
+mod despawn;
+
+use crate::kernel::tick::State;
+use crate::model::GameMode;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::{SPAWN_MOBS, SPAWN_MONSTERS};
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::spawning::{Cycle, Fate, NewMob, Watched};
-use orewyn_shared::world::ticks::TickRandom;
-
-use super::{Entity, Natural, SPAWNED};
-use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::store::EntityId;
-use crate::kernel::tick::State;
-use crate::model::GameMode;
+use orewyn_shared::world::spawning::{Category, Counted, Cycle, NewMob, SpawnRule};
 
 /// Keeps the random numbers of spawning apart from others of the same tick.
 const SALT: u64 = 0x4D4F_4253;
+
+/// The first number of the plugin mobs that the cycle spawns.
+const NATURAL_NUMBERS: u32 = 1 << 31;
 
 /// Chunks around a player that may spawn: the centre within 128 blocks.
 const REACH: i32 = 8;
@@ -59,65 +60,6 @@ impl State {
         players
     }
 
-    fn despawn(&mut self, players: &BTreeMap<String, Vec<[f64; 3]>>) {
-        let mut gone = Vec::new();
-        let mut kept = Vec::new();
-        for (&id, e) in &self.entities.all {
-            let Some(mob) = e.natural else { continue };
-            let at = chunk_of(e.position);
-            let Some(chunks) = self.chunks.get(&e.world) else {
-                continue;
-            };
-            if chunks.full(at).is_none() {
-                gone.push(id);
-                continue;
-            }
-            let (Some(spawning), Some(kind)) = (&chunks.providers.spawning, e.kind.info()) else {
-                continue;
-            };
-            // A rider stays with what it rides.
-            if e.vehicle.is_some() || !self.simulates(e) {
-                continue;
-            }
-            let near = players.get(&e.world).into_iter().flatten();
-            let nearest = near
-                .map(|p| distance_sq(*p, e.position))
-                .min_by(f64::total_cmp);
-            let step = spawning.idle_step(chunks, kind.name, e.position);
-            let (age, idle) = (mob.age.saturating_add(1), mob.idle.saturating_add(step));
-            let fate = nearest.map_or(Fate::Stays, |distance_sq| {
-                let seed = chunks.seed().cast_unsigned();
-                let watched = Watched {
-                    distance_sq,
-                    age,
-                    idle,
-                    roll: TickRandom::new(&[seed, self.tick, SALT, id.0]).next_u64(),
-                };
-                spawning.fate(kind.name, &watched)
-            });
-            match fate {
-                Fate::Gone => gone.push(id),
-                Fate::Near => kept.push((
-                    id,
-                    Natural {
-                        age,
-                        idle: 0,
-                        ..mob
-                    },
-                )),
-                Fate::Stays => kept.push((id, Natural { age, idle, ..mob })),
-            }
-        }
-        for (id, mob) in kept {
-            if let Some(e) = self.entities.all.get_mut(&id) {
-                e.natural = Some(mob);
-            }
-        }
-        for id in gone {
-            self.remove_entity(id);
-        }
-    }
-
     fn spawn_in_world(&mut self, world: &str, players: &[[f64; 3]]) {
         let rules = self.rules_of(world);
         if !rules.bool(SPAWN_MOBS) {
@@ -134,22 +76,34 @@ impl State {
         let Some(spawning) = &view.providers.spawning else {
             return;
         };
+        let plugins = self.spawn_rules(world);
+        let declared: Vec<&SpawnRule> = plugins.iter().map(|(_, rule)| *rule).collect();
         let cycle = Cycle {
             seed: view.seed(),
             tick: self.tick,
             day_time,
             players,
             mobs: &mobs,
+            rules: &declared,
             bodies: &bodies,
             chunks: &chunks,
             spawn_point,
             border,
             monsters: rules.bool(SPAWN_MONSTERS),
         };
-        let new = spawning.cycle(view, &cycle);
+        // The plugin and category of each mob, before the borrow of the rules ends.
+        let new: Vec<(NewMob, Option<(String, Category)>)> = spawning
+            .cycle(view, &cycle)
+            .into_iter()
+            .map(|mob| {
+                let by = mob.rule.and_then(|r| plugins.get(r));
+                let by = by.map(|&(id, rule)| (id.to_owned(), rule.category));
+                (mob, by)
+            })
+            .collect();
         let seed = view.seed().cast_unsigned();
-        for mob in new {
-            self.add_natural(world, seed, &mob);
+        for (mob, by) in new {
+            self.add_natural(world, seed, &mob, by);
         }
     }
 
@@ -179,11 +133,7 @@ impl State {
     }
 
     /// The mobs that count towards the caps, and the bodies that take up room.
-    fn living_in(
-        &self,
-        world: &str,
-        players: &[[f64; 3]],
-    ) -> (Vec<(&'static str, [f64; 3])>, Vec<Aabb>) {
+    fn living_in(&self, world: &str, players: &[[f64; 3]]) -> (Vec<Counted<'static>>, Vec<Aabb>) {
         let mut mobs = Vec::new();
         let (width, height) = PLAYER;
         let mut bodies: Vec<Aabb> = players
@@ -199,35 +149,17 @@ impl State {
             if let Some((width, height)) = size {
                 bodies.push(Aabb::of_entity(e.position, width, height));
             }
-            if e.natural.is_some()
+            if let Some(mob) = e.natural
                 && let Some(kind) = e.kind.info()
             {
-                mobs.push((kind.name, e.position));
+                mobs.push(Counted {
+                    kind: kind.name,
+                    category: mob.category,
+                    position: e.position,
+                });
             }
         }
         (mobs, bodies)
-    }
-
-    pub(crate) fn add_natural(&mut self, world: &str, seed: u64, mob: &NewMob) -> Option<EntityId> {
-        let kind = EntityKind::by_name(&mob.kind)?;
-        // The entity ID is new in every world, so the UUID is too.
-        let id = self.store.spawn();
-        let mut random = TickRandom::new(&[seed, self.tick, SALT, id.0]);
-        let uuid = uuid::Builder::from_random_bytes(
-            (u128::from(random.next_u64()) << 64 | u128::from(random.next_u64())).to_be_bytes(),
-        )
-        .into_uuid();
-        let mut entity = Entity::new(world.to_owned(), uuid, kind, mob.position);
-        entity.rotation = [mob.yaw, 0.0];
-        entity.natural = Some(Natural {
-            width: mob.width,
-            height: mob.height,
-            age: 0,
-            idle: 0,
-        });
-        self.entities.add(id, entity);
-        self.raise_entity(SPAWNED, id);
-        Some(id)
     }
 }
 

@@ -17,6 +17,14 @@ pub trait Rig {
     fn entities(&mut self, at: BlockPos, count: u32);
     fn cart(&mut self, at: BlockPos);
     fn step(&mut self);
+    /// Summons a minecart of any kind, as the action states it.
+    fn summon(&mut self, _action: &Value) {
+        panic!("this host has no summoned carts");
+    }
+    /// What the `n`th summoned cart holds.
+    fn cart_slots(&mut self, _number: usize) -> Value {
+        panic!("this host holds no items");
+    }
     /// Shoots an arrow or throws something else from `from` with `motion`.
     fn shoot(&mut self, _arrow: bool, _from: [f64; 3], _motion: [f64; 3]) {
         panic!("this host flies nothing");

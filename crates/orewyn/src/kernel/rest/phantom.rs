@@ -100,9 +100,10 @@ impl State {
                 yaw: 0.0,
                 width: 0.9,
                 height: 0.5,
+                rule: None,
             };
             // As a mob of the spawn cycle, so that it goes when no player is near.
-            self.add_natural(world, seed, &mob);
+            self.add_natural(world, seed, &mob, None);
         }
     }
 }

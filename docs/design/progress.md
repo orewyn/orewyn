@@ -7,6 +7,16 @@
 - **Catalogue**: every advancement, loaded once from `data/vanilla/` or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR 0184](../adr/0184-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
 - **Progress**: one player's criteria with their times. `handle` takes a trigger event, `grant` and `revoke` serve commands, and `take_update` gives the client's changes: what became visible or hidden, and the progress of visible advancements.
 
+## Plugin advancements
+
+A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR i0610](../adr/i0610-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
+
+| Reward | Given as |
+|---|---|
+| `experience`, `recipes` | As vanilla |
+| `loot` | A roll of each table, plugin tables too, into the inventory; what does not fit drops |
+| `function` | The event `orewyn:advancement/reward`, which plugins react to |
+
 ## Statistics
 
 `orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)).
@@ -65,4 +75,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The triggers that wait in the table above, plugin-added advancements through the SDK, loot and function rewards, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.
+The triggers that wait in the table above, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.

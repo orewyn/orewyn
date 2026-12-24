@@ -29,4 +29,7 @@ pub enum Landing {
     ///
     /// `ponytail:` vanilla drops the block as an item. Upgrade path: the item entities of 0.3.0.
     Break,
+    /// It breaks into its drops where it lands, with this level event: a stalactite or an
+    /// icicle.
+    Shatter(i32),
 }

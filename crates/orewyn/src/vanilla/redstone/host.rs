@@ -96,6 +96,9 @@ pub trait Host {
     /// The analog output of the block at `pos` seen from `face`, or `None` for a block with
     /// none (`hasAnalogOutputSignal`, `getAnalogOutputSignal`).
     fn container_signal(&self, pos: BlockPos, face: Direction) -> Option<u8>;
+    /// Tells the comparators that read the block at `pos` that its signal may have changed
+    /// (`updateNeighbourForOutputSignal`).
+    fn output_changed(&mut self, _pos: BlockPos) {}
     /// The output of the one item frame at `pos` that faces `facing`, if there is exactly one.
     fn frame_signal(&self, pos: BlockPos, facing: Direction) -> Option<u8>;
     /// The output that the comparator at `pos` stores in its block entity; 0 for a new one.

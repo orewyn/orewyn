@@ -1,5 +1,5 @@
 //! The host contract `host:display`: styled messages, the action bar,
-//! titles, boss bars, the sidebar, teams, particles and sounds ([ADR 0118](../../../docs/adr/0118-host-display.md)).
+//! titles, boss bars, the sidebar, teams, particles, sounds and the tab list ([ADR 0118](../../../docs/adr/0118-host-display.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
@@ -7,6 +7,7 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 
 mod particles;
 mod sound;
+mod tab;
 
 use particles::{batch, particle};
 
@@ -139,6 +140,21 @@ fn team(
     })
 }
 
+/// Answers the calls of `host:display/write` whose arguments do not start with a player
+/// that the other functions act on.
+pub(crate) fn unaddressed(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    if function == "tab-header-all" {
+        tab::header_all(worlds, by, args)
+    } else {
+        crate::plugin::host::host_links::call(worlds, by, function, args)
+    }
+}
+
 /// Answers one call of `host:display/write`; the player handle is the first
 /// argument of every function.
 pub(crate) fn call(
@@ -149,6 +165,9 @@ pub(crate) fn call(
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     if let Some(done) = sound::call(worlds, by, function, player, rest) {
+        return done.map(|()| Value::Unit);
+    }
+    if let Some(done) = tab::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }
     let command = match (function, rest) {

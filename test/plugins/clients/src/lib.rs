@@ -17,7 +17,9 @@ mod links;
 mod menu;
 mod npc;
 mod portals;
+mod rest;
 mod sounds;
+mod tab;
 mod travel;
 
 use board::{Board, Particles};
@@ -32,7 +34,9 @@ use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
 use portals::{Send, Stop};
+use rest::{KeepInBed, NoRest};
 use sounds::Sounds;
+use tab::TabList;
 use travel::Traveller;
 
 fn joined(event: &WorldEvent) -> bool {
@@ -257,8 +261,8 @@ impl Bossbar {
 orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
-    Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop,
-    Send, Traveller, Pacifist, Sturdy, Links
+    NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
+    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

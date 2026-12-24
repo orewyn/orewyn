@@ -17,7 +17,7 @@ use crate::model::item::PaintingKind;
 use crate::model::statistics::StatType;
 use id::uuid;
 
-use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom, UseOnBlock};
+use crate::model::{NamedSound, SoundCategory, UseOnBlock};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
@@ -25,9 +25,6 @@ use crate::kernel::tick::State;
 
 /// Keeps the random source of a placement apart from the others.
 const HANG: u64 = 0x4A26;
-
-/// How far a sound of volume 1 is heard.
-const HEARD: f64 = 16.0;
 
 /// What a use of the item on a block would put into the world.
 struct Planned {
@@ -96,22 +93,7 @@ impl State {
         if !chunks.add_placed(planned.entity) {
             return Err("outside the loaded world".to_owned());
         }
-        let [x, y, z] = planned.from;
-        let near: Vec<EntityId> = self
-            .parts
-            .positions
-            .iter()
-            .filter(|(e, p)| {
-                let (dx, dy, dz) = (p.x - x, p.y - y, p.z - z);
-                self.members.get(e) == Some(&world) && dx * dx + dy * dy + dz * dz < HEARD * HEARD
-            })
-            .map(|(&e, _)| e)
-            .collect();
-        for listener in near {
-            let sound = planned.sound.clone();
-            let at = SoundFrom::Place(planned.from);
-            self.send_command(listener, PlayerCommand::Sound(at, sound));
-        }
+        self.play_named(&world, planned.from, &planned.sound);
         Ok(())
     }
 

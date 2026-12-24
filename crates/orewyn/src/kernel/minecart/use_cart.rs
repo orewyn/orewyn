@@ -1,6 +1,7 @@
 //! What a player does to a cart: putting one on a rail with the item, and hitting it until it
 //! breaks (`MinecartItem.useOn`, `VehicleEntity.hurtServer`).
 
+use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
 use orewyn_shared::world::physics::Aabb;
@@ -8,11 +9,10 @@ use orewyn_shared::world::physics::Aabb;
 use super::{Cart, HEIGHT, WIDTH, block_of, rail};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::GameMode;
 use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
+use crate::model::{GameMode, Hand};
 
-pub(crate) const ITEM: &str = "minecraft:minecart";
 /// The damage above which a cart breaks.
 const BREAKS_AT: f32 = 40.0;
 /// How far from the eyes a player reaches an entity, as far as for a player.
@@ -20,8 +20,8 @@ const REACH: f64 = 3.0;
 const EYES: f64 = 1.62;
 
 impl State {
-    /// The item on the block at `pos`. Returns whether a cart appeared.
-    pub(crate) fn place_cart(&mut self, player: EntityId, pos: Pos) -> bool {
+    /// The item of a cart of `kind` on the block at `pos`. Returns whether it appeared.
+    pub(crate) fn place_cart(&mut self, player: EntityId, pos: Pos, kind: CartKind) -> bool {
         let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
@@ -34,7 +34,9 @@ impl State {
         let [x, y, z] = pos.map(f64::from);
         let lift = if track.ascending.is_some() { 0.5 } else { 0.0 };
         let position = [x + 0.5, y + 0.0625 + lift, z + 0.5];
-        chunks.carts.add(Cart::at(position));
+        let mut cart = Cart::at(position);
+        cart.kind = kind;
+        chunks.carts.add(cart);
         chunks.touch(super::chunk_at(position));
         true
     }
@@ -67,6 +69,65 @@ impl State {
         away <= REACH * REACH
     }
 
+    /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel
+    /// (`Entity.interact`).
+    pub(crate) fn use_cart(&mut self, player: EntityId, target: u64, hand: Hand) {
+        let Some((world, number)) = self.cart_of(player, target) else {
+            return;
+        };
+        if self.mode_of(player) == GameMode::Spectator
+            || !self.cart_in_reach(player, &world, number)
+        {
+            return;
+        }
+        let held = self.chunks.get(&world).and_then(|c| c.carts.get(number));
+        let Some(kind) = held.map(|c| c.kind) else {
+            return;
+        };
+        match kind {
+            CartKind::Chest | CartKind::Hopper { .. } => self.open_cart(player, number),
+            CartKind::Furnace { .. } => self.stoke_cart(player, &world, number, hand),
+            CartKind::Plain => {}
+        }
+    }
+
+    fn stoke_cart(&mut self, player: EntityId, world: &str, number: u64, hand: Hand) {
+        self.sync_held(player);
+        let slot = match hand {
+            Hand::Main => Some(36 + usize::from(self.inventory(player).selected)),
+            Hand::Off => Some(45),
+        };
+        let item = slot
+            .and_then(|s| self.inventory(player).own.get(s)?.as_ref())
+            .map(|s| s.kind.name.clone());
+        let Some(p) = self.parts.positions.get(&player).copied() else {
+            return;
+        };
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let Some(cart) = chunks.carts.get_mut(number) else {
+            return;
+        };
+        let takes = cart.stoke(item.as_deref(), [p.x, p.y, p.z]);
+        let chunk = super::chunk_at(cart.position);
+        chunks.touch(chunk);
+        if takes && self.mode_of(player) != GameMode::Creative {
+            let held = slot.and_then(|s| self.inventory(player).own.get_mut(s));
+            if let Some(held) = held {
+                *held = held.take().and_then(|s| s.with_count(s.count - 1));
+                self.show_window(player);
+            }
+        }
+    }
+
+    /// Whether the player stands in the world of the cart, near enough to use it.
+    pub(crate) fn cart_in_reach(&self, player: EntityId, world: &str, number: u64) -> bool {
+        let same = self.members.get(&player).is_some_and(|w| w == world);
+        let cart = self.chunks.get(world).and_then(|c| c.carts.get(number));
+        same && cart.is_some_and(|c| self.reaches_cart(player, c))
+    }
+
     /// The attack packet on a cart, `since` ticks into the cooldown of the player.
     pub(crate) fn attack_cart(&mut self, player: EntityId, target: u64, since: Option<u64>) {
         let Some((world, number)) = self.cart_of(player, target) else {
@@ -94,17 +155,39 @@ impl State {
             return;
         };
         chunks.touch(super::chunk_at(cart.position));
-        let drops = breaks && mode != GameMode::Creative && chunks.game_rules().bool(ENTITY_DROPS);
+        let drops = breaks && chunks.game_rules().bool(ENTITY_DROPS);
+        let id = cart.kind.id();
+        // Back in its place: a broken cart still has its loot to fill and its items to drop.
+        chunks.carts.put(number, cart);
         if !breaks {
-            chunks.carts.put(number, cart);
+            return;
         }
         if drops {
-            self.drop_cart(&world, at);
+            self.drop_contents(&world, number, at);
+        }
+        if let Some(chunks) = self.chunks.get_mut(&world) {
+            chunks.carts.take(number);
+        }
+        if drops && mode != GameMode::Creative {
+            self.drop_cart(&world, at, id);
         }
     }
 
-    fn drop_cart(&mut self, world: &str, at: Pos) {
-        let kind = self.inventories.data.table.get(ITEM);
+    /// `Containers.dropContents`: what a cart held lies where it broke, also in creative.
+    // ponytail: whole stacks, where vanilla splits them into heaps of 10 to 30. Upgrade path:
+    // the random source of vanilla's drops.
+    fn drop_contents(&mut self, world: &str, cart: u64, at: Pos) {
+        self.unpack_cart_loot(world, cart);
+        let held = self.chunks.get(world).and_then(|c| c.carts.get(cart));
+        let held = held.filter(|c| c.holds().is_some());
+        let data = held.map(|c| c.contents(&self.inventories.data));
+        for (_, stack) in data.map(|d| d.items).unwrap_or_default() {
+            self.drop_from_block(world, at, stack);
+        }
+    }
+
+    fn drop_cart(&mut self, world: &str, at: Pos, item: &str) {
+        let kind = self.inventories.data.table.get(item);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
             self.drop_from_block(world, at, stack);
         }
@@ -131,8 +214,8 @@ impl State {
     }
 
     /// Counts a placed cart as used and takes it from a player who is not in creative.
-    pub(crate) fn used_cart(&mut self, player: EntityId, hotbar: u8, creative: bool) {
-        self.count(player, StatType::Used, ITEM, 1);
+    pub(crate) fn used_cart(&mut self, player: EntityId, hotbar: u8, item: &str, creative: bool) {
+        self.count(player, StatType::Used, item, 1);
         if !creative {
             self.inventory(player).use_one(hotbar);
             self.show_window(player);

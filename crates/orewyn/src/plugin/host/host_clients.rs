@@ -63,6 +63,9 @@ pub(crate) fn call(
         ("host:clients/manage", "transfer", [Value::Str(host), Value::U32(port)]) => {
             travel::transfer(host, *port)?
         }
+        ("host:clients/manage", "send-to-instance", [Value::Str(instance)]) => {
+            travel::switch(instance)?
+        }
         ("host:clients/manage", "set-abilities", [Value::Str(text)]) => {
             ClientOp::Abilities(Abilities::from_text(text, row.abilities).map_err(failed)?)
         }

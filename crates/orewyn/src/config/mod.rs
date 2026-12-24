@@ -22,6 +22,7 @@ mod network;
 mod plugin_values;
 mod plugins;
 mod preset;
+mod proxy_protocol;
 mod query;
 mod regions;
 mod reload;

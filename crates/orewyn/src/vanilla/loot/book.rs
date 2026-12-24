@@ -194,6 +194,10 @@ impl LootBook for Book {
         })
     }
 
+    fn reward(&self, world: &str, world_seed: i64, table: &str) -> Result<Vec<LootStack>, Refused> {
+        self.with(|state| state.reward(world, world_seed, table))
+    }
+
     fn roll(&self, table: &str, seed: i64) -> Result<String, Refused> {
         self.with(|state| state.lines(table, seed))
     }

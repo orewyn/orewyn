@@ -173,7 +173,7 @@ pub(crate) async fn respawn(
     load_start(io).await
 }
 
-/// Sets the tab list header and footer that the join event resolved.
+/// Sets the tab list header and footer.
 pub(crate) async fn tab_list(
     io: &mut Io<marker::Play>,
     header: &Text,

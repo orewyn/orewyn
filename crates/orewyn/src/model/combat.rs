@@ -18,6 +18,8 @@ pub struct DeathMessage {
     pub key: String,
     /// The names that fill it: the victim, then whoever else it names.
     pub args: Vec<String>,
+    /// A translation key shown in square brackets as the last argument.
+    pub link: Option<String>,
 }
 
 /// What a fight does to a client's own entity.

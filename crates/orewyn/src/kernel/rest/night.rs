@@ -7,6 +7,8 @@ use orewyn_shared::world::sleep::Sleepers;
 
 use crate::model::GameMode;
 
+use super::Asleep;
+use crate::kernel::events::wire::WakeReason;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -17,27 +19,14 @@ const DARK: u8 = 4;
 
 impl State {
     pub(super) fn tick_sleep(&mut self) {
-        let ended: Vec<EntityId> = self
+        let ended: Vec<(EntityId, WakeReason)> = self
             .rest
             .asleep
             .iter()
-            .filter(|&(&p, a)| {
-                let gone = self.members.get(&p) != Some(&a.world) || self.deaths.is_dead(p);
-                let moved = self.parts.positions.get(&p).is_some_and(|at| {
-                    let [x, _, z] = a.bed.map(f64::from);
-                    let [px, _, pz] = at.block();
-                    (px - x - 0.5).abs() > 1.0 || (pz - z - 0.5).abs() > 1.0
-                });
-                let light = self
-                    .chunks
-                    .get(&a.world)
-                    .is_some_and(|c| c.sky_darken() < DARK);
-                gone || moved || light || !self.is_bed(&a.world, a.bed)
-            })
-            .map(|(&p, _)| p)
+            .filter_map(|(&p, a)| Some((p, self.must_wake(p, a)?)))
             .collect();
-        for player in ended {
-            self.leave_bed(player);
+        for (player, reason) in ended {
+            self.get_up(player, reason);
         }
         let asleep: Vec<EntityId> = self.rest.asleep.keys().copied().collect();
         for player in asleep {
@@ -49,10 +38,33 @@ impl State {
                 before
             });
             if before.is_some_and(|b| health < b) {
-                self.leave_bed(player);
+                self.get_up(player, WakeReason::Hurt);
             }
         }
         self.count_sleepers();
+    }
+
+    /// Why a sleeper cannot stay in its bed, if it cannot.
+    fn must_wake(&self, player: EntityId, asleep: &Asleep) -> Option<WakeReason> {
+        if self.deaths.is_dead(player) {
+            return Some(WakeReason::Hurt);
+        }
+        let moved = self.parts.positions.get(&player).is_some_and(|at| {
+            let [x, _, z] = asleep.bed.map(f64::from);
+            let [px, _, pz] = at.block();
+            (px - x - 0.5).abs() > 1.0 || (pz - z - 0.5).abs() > 1.0
+        });
+        if moved || self.members.get(&player) != Some(&asleep.world) {
+            return Some(WakeReason::Moved);
+        }
+        let day = self
+            .chunks
+            .get(&asleep.world)
+            .is_some_and(|c| c.sky_darken() < DARK);
+        if day {
+            return Some(WakeReason::Day);
+        }
+        (!self.is_bed(&asleep.world, asleep.bed)).then_some(WakeReason::BedGone)
     }
 
     fn count_sleepers(&mut self) {
@@ -118,7 +130,7 @@ impl State {
             .map(|(&p, _)| p)
             .collect();
         for player in sleepers {
-            self.leave_bed(player);
+            self.get_up(player, WakeReason::Day);
         }
         self.rest.told.remove(world);
     }

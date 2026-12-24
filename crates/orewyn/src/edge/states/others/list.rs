@@ -1,11 +1,12 @@
-//! The tab list entry of another player.
+//! The tab list entry of a player.
 
-use crate::model::GameMode;
+use crate::model::TabListing;
 use crate::protocol::generated::play::clientbound::PlayerInfoUpdate;
 use crate::protocol::generated::types::{PlayerInfoAdd, PlayerInfoEntry};
-use crate::protocol::{Masked, MaskedVec, Uuid, marker};
+use crate::protocol::{Masked, MaskedVec, VarInt, marker};
 
 use super::{Others, game_type};
+use crate::edge::states::world::component;
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 impl Others {
@@ -13,9 +14,9 @@ impl Others {
         &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
-        uuid: Uuid,
-        mode: GameMode,
+        shown: TabListing,
     ) -> Result<(), EdgeError> {
+        let uuid = shown.uuid;
         let new = !self.listed.contains(&uuid);
         let add_player = if new {
             // A player that left again has no profile to add.
@@ -30,15 +31,19 @@ impl Others {
         } else {
             None
         };
+        let name = shown.name.as_ref().map(component).transpose()?;
+        // A new entry has no name of its own and order 0 without these fields.
+        let display_name = (!new || name.is_some()).then_some(name);
+        let list_order = (!new || shown.order != 0).then_some(VarInt(shown.order));
         let entry = PlayerInfoEntry {
             profile_id: uuid,
-            listed: new.then_some(true),
+            listed: Some(shown.listed),
             add_player,
             chat_session: None,
-            game_mode: Some(game_type(mode)),
+            game_mode: Some(game_type(shown.mode)),
             latency: None,
-            display_name: None,
-            list_order: None,
+            display_name,
+            list_order,
             show_hat: None,
         };
         let entries = MaskedVec::new(entry.mask(), vec![entry])

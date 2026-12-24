@@ -42,6 +42,8 @@ pub struct ConfigFile {
     pub max_connections: u32,
     /// Most open connections from one IP address.
     pub max_connections_per_address: u32,
+    /// Load balancers whose PROXY protocol header names the client; empty is off.
+    pub proxy_protocol_trusted: Vec<String>,
     /// Milliseconds between keep-alives.
     pub keep_alive_interval_ms: u64,
     /// Milliseconds a client has to answer a keep-alive.
@@ -83,6 +85,8 @@ pub struct ConfigFile {
     pub commands: crate::config::commands::CommandsFile,
     /// The level of the log and the files it is kept in.
     pub log: crate::config::log::LogFile,
+    /// Longest one tick may run before the process ends; 0 for no limit.
+    pub max_tick_time_ms: u64,
     /// Directory for crash reports.
     pub crash_report_dir: String,
     /// Accepting players from a proxy.
@@ -136,6 +140,7 @@ impl Default for ConfigFile {
             allow_transfers: false,
             max_connections: 1024,
             max_connections_per_address: 8,
+            proxy_protocol_trusted: Vec::new(),
             keep_alive_interval_ms: 15_000,
             keep_alive_timeout_ms: 30_000,
             login_timeout_ms: 30_000,
@@ -157,6 +162,7 @@ impl Default for ConfigFile {
             broadcast_rcon_to_ops: true,
             commands: crate::config::commands::CommandsFile::default(),
             log: crate::config::log::LogFile::default(),
+            max_tick_time_ms: 60_000,
             crash_report_dir: "crash-reports".to_owned(),
             forwarding: crate::config::forwarding::ForwardingFile::default(),
             worlds: WorldsFile::default(),

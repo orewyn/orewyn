@@ -52,7 +52,8 @@ let step = pig
 - Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either.
 - A new entity is there from the next tick.
 - Do not teleport a mob to walk it: it would pass through walls.
-- Your mobs are outside vanilla's spawn cycle. Despawn them yourself: sense with `follow_range` 128 and remove a mob with no `players`.
+- Mobs that you spawn are outside vanilla's spawn cycle. Despawn them yourself: sense with `follow_range` 128 and remove a mob with no `players`.
+- Mobs that should appear by themselves go in `[plugin.spawns.<type>]` (category, biomes, light, weight, group), not in a tick that spawns them. Take them in at `orewyn:world/entity-spawned`; their numbers start at 2^31. The cycle despawns them.
 - Mobs kept in memory stand still after a reload unless you keep their numbers (`orewyn-reload`).
 
 ## Does not cover

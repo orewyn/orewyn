@@ -1,7 +1,7 @@
 //! The numbers of the cycle, against those of vanilla 26.4.1.
 
+use super::Category;
 use super::VanillaSpawning;
-use super::category::Category;
 use super::kinds::Traits;
 use super::rules::is_slime_chunk;
 

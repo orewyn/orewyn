@@ -5,9 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::spawning::{Cycle, SpawnView};
 
+use super::Category;
 use super::VanillaSpawning;
-use super::category::Category;
-use super::data::Kind;
 use crate::vanilla::worldgen::math::java::d2i;
 
 /// A player counts for the chunks whose centre is this near, over the ground.
@@ -34,16 +33,22 @@ impl Tally {
             spawnable: spawnable_chunks(cycle.players),
             charges: Vec::new(),
         };
-        for &(name, position) in cycle.mobs {
-            let Some(index) = spawning.data.kinds.iter().position(|k| k.name == name) else {
+        for mob in cycle.mobs {
+            let kinds = &spawning.data.kinds;
+            let Some(index) = kinds.iter().position(|k| k.name == mob.kind) else {
                 continue;
             };
-            let Some(kind) = spawning.data.kinds.get(index) else {
+            let Some(category) = mob
+                .category
+                .or_else(|| kinds.get(index).map(|k| k.category))
+            else {
                 continue;
             };
-            let pos = position.map(|c| d2i(c.floor()));
-            tally.charge(cost(spawning, view, index, pos), pos);
-            tally.count(kind.category, ChunkPos::of_block(pos[0], pos[2]));
+            let pos = mob.position.map(|c| d2i(c.floor()));
+            if mob.category.is_none() {
+                tally.charge(cost(spawning, view, index, pos), pos);
+            }
+            tally.count(category, ChunkPos::of_block(pos[0], pos[2]));
         }
         tally
     }
@@ -107,10 +112,10 @@ impl Tally {
         potential * charge <= budget
     }
 
-    pub(super) fn add(&mut self, kind: &Kind, cost: Option<(f64, f64)>, feet: [f64; 3]) {
+    pub(super) fn add(&mut self, category: Category, cost: Option<(f64, f64)>, feet: [f64; 3]) {
         let pos = feet.map(|c| d2i(c.floor()));
         self.charge(cost, pos);
-        self.count(kind.category, ChunkPos::of_block(pos[0], pos[2]));
+        self.count(category, ChunkPos::of_block(pos[0], pos[2]));
     }
 }
 

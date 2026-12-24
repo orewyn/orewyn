@@ -1,10 +1,10 @@
 //! Placing blocks with the held item.
 
-use crate::kernel::minecart::ITEM as CART;
 use crate::model::BlockDeed;
 use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
+use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
 
 use super::effects::Cue;
@@ -59,9 +59,9 @@ impl State {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
-        if held.kind.name == CART {
-            if self.place_cart(player, used.block) {
-                self.used_cart(player, hotbar, creative);
+        if let Some(cart) = CartKind::of(&held.kind.name) {
+            if self.place_cart(player, used.block, cart) {
+                self.used_cart(player, hotbar, &held.kind.name, creative);
                 self.swing(player, used.hand);
             }
             return Ok(());
