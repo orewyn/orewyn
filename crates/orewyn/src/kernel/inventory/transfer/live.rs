@@ -7,20 +7,21 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Area, Store, ask, cart_tick, craft, dispense, hopper};
+use super::{Area, Store, ask, craft, dispense, hopper};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::Content;
 use crate::kernel::inventory::container::Kind;
-use crate::kernel::minecart::block_of;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 /// Half the width of an item entity, which is also half its height.
 const ITEM: f64 = 0.125;
+
+mod carts;
 
 struct Running<'a> {
     state: &'a mut State,
@@ -241,30 +242,6 @@ impl State {
                 };
                 hopper::tick(&mut store, pos);
             }
-        }
-    }
-
-    fn tick_hopper_carts(&mut self) {
-        let carts: Vec<(String, u64, [f64; 3])> = self
-            .chunks
-            .iter()
-            .flat_map(|(name, c)| {
-                let carts = c.carts.hoppers().into_iter();
-                carts.map(|(cart, at)| (name.clone(), cart, at))
-            })
-            .collect();
-        for (world, cart, at) in carts {
-            let [x, _, z] = block_of(at);
-            if !self.parts.in_footprint(&world, x, z) {
-                continue;
-            }
-            let items = Arc::clone(&self.inventories.data);
-            let mut store = Running {
-                state: self,
-                world: &world,
-                items,
-            };
-            cart_tick::tick_cart(&mut store, cart);
         }
     }
 }
