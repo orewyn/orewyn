@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/mobs.md", "crates/orewyn-sdk/src/mobs.rs", "template
 
 [fingerprint]
 "crates/orewyn-sdk/src/mobs.rs" = "450747af39f66482"
-"docs/guides/sdk/mobs.md" = "4ea7143dd7b029a9"
+"docs/guides/sdk/mobs.md" = "29b7656229f3c82f"
 "skills/orewyn-mob/examples/herd/Cargo.toml" = "d6776b08d693a63c"
 "skills/orewyn-mob/examples/herd/README.md" = "a949777af3fc4c9c"
 "skills/orewyn-mob/examples/herd/clippy.toml" = "ed22a16db49a56e0"

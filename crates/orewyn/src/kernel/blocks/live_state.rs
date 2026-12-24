@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{Pos, TorchToggles};
 
+use super::held_back::HeldBack;
 use super::pistons::PistonState;
 use super::toucher::Toucher;
 use crate::kernel::inventory::transfer::{Hoppers, Playing};
@@ -40,4 +41,5 @@ pub(crate) struct LiveState {
     pub(crate) test_run: Option<crate::kernel::testing::TestRun>,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
+    pub(crate) held: HeldBack,
 }

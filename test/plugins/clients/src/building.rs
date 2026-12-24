@@ -1,0 +1,84 @@
+//! The test plugins of `orewyn:player/break-block` and `place-block`.
+
+use orewyn::prelude::*;
+
+/// Keeps every block as it is.
+#[orewyn::plugin(id = "test:build-stop")]
+#[derive(Default)]
+pub(crate) struct KeepBlocks;
+
+#[orewyn::handlers(id = "test:build-stop")]
+impl KeepBlocks {
+    #[orewyn::on("orewyn:player/break-block")]
+    fn broke(&mut self, _: &mut Ctx, _: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+        Decisions::new().cancel()
+    }
+
+    #[orewyn::on("orewyn:player/place-block")]
+    fn placed(&mut self, _: &mut Ctx, _: &PlayerPlaceBlock) -> Decisions<PlayerPlaceBlock> {
+        Decisions::new().cancel()
+    }
+}
+
+/// Says what it hears about blocks, and lets it all happen.
+#[orewyn::plugin(id = "test:build-see")]
+#[derive(Default)]
+pub(crate) struct SeeBlocks;
+
+#[orewyn::handlers(id = "test:build-see")]
+impl SeeBlocks {
+    #[orewyn::react("orewyn:player/break-block")]
+    fn broke(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerBreakBlock>) {
+        let e = &r.event;
+        let tool = e.tool.as_deref().unwrap_or("-");
+        let drops: String = e
+            .drops
+            .iter()
+            .map(|d| format!(" {}*{}", d.item, d.count))
+            .collect();
+        let text = format!("break {tool} {}{drops}", e.updates.len());
+        let _ = ctx.tell(e.player, &text);
+    }
+
+    #[orewyn::react("orewyn:player/place-block")]
+    fn placed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPlaceBlock>) {
+        let e = &r.event;
+        let text = format!("place {} {}", e.item, e.updates.len());
+        let _ = ctx.tell(e.player, &text);
+    }
+}
+
+/// Drops nothing at all.
+#[orewyn::plugin(id = "test:build-none")]
+#[derive(Default)]
+pub(crate) struct NoDrops;
+
+#[orewyn::handlers(id = "test:build-none")]
+impl NoDrops {
+    #[orewyn::on("orewyn:player/break-block")]
+    fn broke(&mut self, _: &mut Ctx, e: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+        let none = Decisions::new();
+        e.drops
+            .iter()
+            .fold(none, |d, drop| d.remove_drop(drop.clone()))
+    }
+}
+
+/// Swaps what a block drops for two diamonds and seven experience points.
+#[orewyn::plugin(id = "test:build-change")]
+#[derive(Default)]
+pub(crate) struct ChangeDrops;
+
+#[orewyn::handlers(id = "test:build-change")]
+impl ChangeDrops {
+    #[orewyn::on("orewyn:player/break-block")]
+    fn broke(&mut self, _: &mut Ctx, e: &PlayerBreakBlock) -> Decisions<PlayerBreakBlock> {
+        let mut decisions = Decisions::new();
+        for drop in &e.drops {
+            decisions = decisions.remove_drop(drop.clone());
+        }
+        decisions
+            .add_drop(BlockDrop::new("minecraft:diamond", 2))
+            .set_experience(7)
+    }
+}

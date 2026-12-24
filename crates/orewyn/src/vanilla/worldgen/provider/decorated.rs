@@ -215,6 +215,9 @@ impl VanillaGenerator {
         }
         // The structure data of this chunk is saved with it, whether or not its terrain is kept.
         chunk.opaque = self.saved(local, world.terrain(), pos, Some(data))?;
+        if let (Some(encode), Some(keep)) = (self.encode_entity, self.keep_entities) {
+            keep(&mut chunk.opaque, &entities::mobs(data, encode))?;
+        }
         if let Some(old) = self.old_chunk(pos).filter(|old| half_made(old)) {
             self.border_ticks(world.region(), &old, chunk);
         }

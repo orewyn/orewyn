@@ -98,7 +98,10 @@ fn worldgen(
                 VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
                     .saving_structures(crate::storage::anvil::structures_opaque)
                     .saving_block_entities(crate::storage::anvil::block_entity_nbt)
-                    .placing_entities(crate::storage::anvil::placed_entity),
+                    .placing_entities(crate::storage::anvil::placed_entity)
+                    .keeping_mobs(|opaque, mobs| {
+                        crate::storage::anvil::add_entities(opaque, mobs).map_err(|e| e.to_string())
+                    }),
             ),
         );
     }
