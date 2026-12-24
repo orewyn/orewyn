@@ -143,6 +143,7 @@ mod preset_world;
 mod protocol;
 mod query;
 mod read_only;
+mod recipe_book;
 use common::recordings;
 mod redstone;
 mod redstone_contacts;

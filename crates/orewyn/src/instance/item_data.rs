@@ -1,6 +1,7 @@
 //! The items, tags and recipes of `data/vanilla`, as the kernel wants them
 //! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
 
+mod book;
 mod items;
 mod paintings;
 mod recipes;

@@ -4,9 +4,9 @@ use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag};
+use super::click::{Board, Drag, Grid, Make, Slot};
 use super::container::Kind;
-use super::layout::{self, Open, SlotRef};
+use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -85,21 +85,63 @@ impl State {
             cursor,
             spill,
             thrown,
+            taken,
             ..
         } = board;
         self.inventory(player).cursor = cursor;
+        self.award_taken(player, taken.as_ref(), layout.grid.as_ref(), &before);
+        self.apply_slots(
+            player,
+            open.as_ref(),
+            &layout,
+            &before,
+            &slots,
+            (spill, thrown),
+        );
+    }
+
+    /// Unlocks the recipe of what a click took from a crafting grid.
+    fn award_taken(
+        &mut self,
+        player: EntityId,
+        taken: Option<&ItemStack>,
+        grid: Option<&Grid>,
+        before: &[Slot],
+    ) {
+        if let (Some(made), Some(grid)) = (taken, grid)
+            && let Make::Craft(_) = grid.make
+        {
+            let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
+            let items: Vec<i32> = inputs
+                .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
+                .collect();
+            self.award_crafted(player, made.kind.id, &items);
+        }
+    }
+
+    /// Writes back the slots that differ, gives back what has no slot and what is thrown,
+    /// and shows it all to whoever looks.
+    pub(super) fn apply_slots(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+        layout: &Layout,
+        before: &[Slot],
+        slots: &[Slot],
+        (spill, thrown): (Vec<ItemStack>, Vec<ItemStack>),
+    ) {
         let changed: Vec<(SlotRef, Option<ItemStack>)> = layout
             .slots
             .iter()
-            .zip(before.iter().zip(&slots))
+            .zip(before.iter().zip(slots))
             .filter(|(_, (a, b))| a.stack != b.stack)
             .map(|((at, _), (_, b))| (*at, b.stack.clone()))
             .collect();
         self.forget_choice(player, &changed);
-        let blocks = self.write_back(player, open.as_ref(), changed);
+        let blocks = self.write_back(player, open, changed);
         self.give_back(player, spill, thrown);
         self.show_window(player);
-        self.after_click(player, open.as_ref(), blocks);
+        self.after_click(player, open, blocks);
     }
 
     /// `None` if the click counts now. A craft or a drag may wait for the plugins
