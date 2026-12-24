@@ -62,6 +62,20 @@ Rows come in entity-ID order, and the columns of one query line up: row `i` of e
 
 Reading a column is a slice over memory the host copied in: no per-row call. The benchmark in the [milestone report](../../milestones/0.0.8.md) shows the cost at 1, 100 and 10,000 rows. Prefer one query for many rows over many calls.
 
+## Sense what is near
+
+`ctx.sense(world, &queries)` asks what many mobs see, as vanilla's sensors of living entities and players do (permission `host:sensors/read`). A query is `SenseQuery::new(id, number)` for an entity that the plugin spawned, with `follow_range` and `attack_target` to set. The answers arrive in the next tick at `#[orewyn::sensed]`, one for each query. `senses` is `None` when there is no such mob. Its `players` and `entities` are sorted from the nearest, and `visible` and `attackable` say what the mob sees and may attack; `nearest_attackable_player()` picks the usual target. Vanilla's sensors run every 20 ticks, so spread the mobs over ticks: a plugin asks about at most 4,096 a tick, and a call past that fails with an error that `orewyn::sensors::is_busy` knows ([ADR i0637](../../adr/i0637-sensors-answer-many-mobs-in-one-call.md)).
+
+```rust
+use orewyn::prelude::*;
+use orewyn::sensors::{SenseQuery, Sensing};
+
+fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.sense(world, &[SenseQuery::new(1, 7)])?;
+    Ok(())
+}
+```
+
 ## Find paths
 
 `ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR i0204](../../adr/i0204-plugins-ask-for-paths.md)).

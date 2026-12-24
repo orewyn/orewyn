@@ -19,7 +19,7 @@ const SNEAKING: f64 = 1.5;
 /// How far below the world a thing is gone.
 const VOID: f64 = 64.0;
 
-struct Blocks<'a>(&'a WorldChunks);
+pub(super) struct Blocks<'a>(pub(super) &'a WorldChunks);
 
 impl BlockReader for Blocks<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
@@ -60,14 +60,22 @@ impl State {
             return;
         };
         let world = entity.world.clone();
+        if shot.flight.stuck {
+            return self.step_stuck(id, &world, shot);
+        }
         let Some(chunks) = self.chunks.get(&world) else {
             return;
         };
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
-        let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) =
-            self.in_the_way(&world, &shot).into_iter().unzip();
+        let spent = shot.arrow.as_ref().is_some_and(|a| a.spent);
+        let in_the_way = if spent {
+            Vec::new()
+        } else {
+            self.in_the_way(&world, &shot)
+        };
+        let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) = in_the_way.into_iter().unzip();
         let Some(chunks) = self.chunks.get(&world) else {
             return;
         };
@@ -82,23 +90,34 @@ impl State {
                 Hit::Entity(index) => targets.get(index).copied(),
                 Hit::Block => None,
             };
-            self.hit(id, &shot, before, target);
-            return;
+            match (shot.arrow.is_some(), target) {
+                (false, _) => return self.hit(id, &shot, before, target),
+                (true, Some(target)) => return self.arrow_hit(id, shot, target),
+                (true, None) => self.arrow_stuck(&world, &mut shot),
+            }
         }
         if gone {
             self.remove_entity(id);
             return;
         }
+        self.keep_shot(id, shot);
+    }
+
+    /// Writes what a shot became into its entity.
+    pub(super) fn keep_shot(&mut self, id: EntityId, shot: Box<Shot>) {
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.position = shot.flight.position;
             e.velocity = shot.flight.velocity;
-            e.rotation = facing(shot.flight.velocity);
+            // What stands still points as it came.
+            if !shot.flight.stuck {
+                e.rotation = facing(shot.flight.velocity);
+            }
             e.shot = Some(shot);
         }
     }
 
     /// The box of a player that a thing can hit.
-    fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
+    pub(super) fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
         let there = self.members.get(&player).is_some_and(|w| w == world);
         let mode = self.worlds.client_of(player).map(|c| c.mode);
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);

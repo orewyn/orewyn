@@ -25,7 +25,7 @@ pub use level::{
 pub use placement::{Placed, Placement};
 pub use side::Side;
 pub use traits::Traits;
-pub use use_item::{BlockUse, Held, ItemUse, Used};
+pub use use_item::{BlockUse, Dispensed, Held, ItemUse, Used};
 pub use view::BlockView;
 
 /// A block position `[x, y, z]`.
@@ -138,6 +138,17 @@ pub trait BlockBehaviour: Send + Sync {
         &self,
         _view: &dyn BlockView,
         _used: &ItemUse<'_>,
+        _random: &mut TickRandom,
+    ) -> Used {
+        Used::NotMine
+    }
+
+    /// A dispenser uses `item` on the block in front of it, as vanilla's dispense behaviours
+    /// do, such as a bucket of water.
+    fn dispense(
+        &self,
+        _view: &dyn BlockView,
+        _dispensed: &Dispensed<'_>,
         _random: &mut TickRandom,
     ) -> Used {
         Used::NotMine

@@ -35,6 +35,21 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
             pour(w, target, kind).or_else(|| pour(w, side.from(target), kind))
         }
     };
+    used_up(done)
+}
+
+/// What a dispenser does with a bucket at `front`: the block in front of it.
+pub(crate) fn dispense(w: &World<'_>, item: &str, front: Pos) -> Used {
+    let done = match item {
+        "minecraft:bucket" => fill(w, front),
+        "minecraft:water_bucket" => pour(w, front, Kind::Water),
+        "minecraft:lava_bucket" => pour(w, front, Kind::Lava),
+        _ => return Used::NotMine,
+    };
+    used_up(done)
+}
+
+fn used_up(done: Option<Done>) -> Used {
     done.map_or(Used::Refused, |done| Used::Done {
         reaction: Reaction {
             effects: done.effects.into_iter().map(|e| (done.at, e)).collect(),

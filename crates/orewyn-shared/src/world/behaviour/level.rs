@@ -31,6 +31,8 @@ pub enum Pressing {
     Living,
     /// Arrows only.
     Arrows,
+    /// Minecarts only.
+    Minecarts,
 }
 
 /// The world as a live block sees it (vanilla's `Level`). Changes apply before the call
@@ -47,6 +49,9 @@ pub trait BlockLevel: BlockView {
     /// Queues a block event (`blockEvent`), which runs after the scheduled ticks of the tick
     /// and reaches the clients when [`LiveBlocks::block_event`] says so.
     fn block_event(&mut self, pos: Pos, block: u32, id: u8, param: u8);
+    /// Queues the dispenser or dropper at `pos`, which gives out an item after the scheduled
+    /// ticks of the tick.
+    fn dispense(&mut self, pos: Pos);
     /// Whether the tick of the level runs (`isHandlingTick`).
     fn in_tick(&self) -> bool;
     /// The moving block at `pos`, if there is one.
@@ -116,6 +121,10 @@ pub trait LiveBlocks: Send + Sync {
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool;
     /// Whether entities that touch a block of the state matter to it.
     fn touches(&self, state: u32) -> bool;
+    /// Whether the block of the state conducts redstone power (`isRedstoneConductor`).
+    fn conducts(&self, _state: u32) -> bool {
+        false
+    }
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// A player is about to break the block at `pos` (`playerWillDestroy`), with shears or

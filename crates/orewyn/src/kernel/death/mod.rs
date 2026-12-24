@@ -72,6 +72,7 @@ impl State {
         self.deaths.dead.insert(player, self.tick);
         self.deaths.fell.push(player);
         self.lower_shield(player);
+        self.projectiles.lower_bow(player);
         // A dig and a portal travel end with the player.
         self.blocks.forget(player);
         self.portals.forget(player);
@@ -120,7 +121,11 @@ impl State {
         let inventory = self.inventory(player);
         // The result of the crafting grid is only a preview of what closing gave back.
         inventory.own[0] = None;
-        inventory.experience = Experience::default();
+        // The seed of the enchanting table stays, as vanilla.
+        inventory.experience = Experience {
+            enchantment_seed: inventory.experience.enchantment_seed,
+            ..Experience::default()
+        };
         // ponytail: curse of vanishing is not read. Upgrade path: issue 578.
         let dropped: Vec<_> = inventory.own.iter_mut().filter_map(Option::take).collect();
         for stack in dropped {

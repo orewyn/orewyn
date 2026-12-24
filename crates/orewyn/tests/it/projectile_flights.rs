@@ -49,7 +49,13 @@ fn flights_match_vanilla_tick_for_tick() {
     let report = vanilla::dir().join("reports/collision.json");
     let report = std::fs::read_to_string(report).expect("run `cargo xtask extract-data`");
     let physics = VanillaPhysics::from_report(&report, &registry).expect("the collision report");
-    for name in ["open_air", "blocks_and_water", "targets"] {
+    for name in [
+        "open_air",
+        "blocks_and_water",
+        "targets",
+        "arrows",
+        "tridents",
+    ] {
         let case = read("cases", name);
         let recording = read("recordings", name);
         let blocks = case["blocks"].as_array().expect("blocks").iter();
@@ -78,22 +84,31 @@ fn flights_match_vanilla_tick_for_tick() {
             .iter()
             .zip(recording["flights"].as_array().expect("flights"))
         {
-            let mut ours = Flight::new(three(&throw["position"]), three(&throw["velocity"]));
+            let (position, velocity) = (three(&throw["position"]), three(&throw["velocity"]));
+            let arrow = throw["kind"] == "arrow" || throw["kind"] == "trident";
+            let mut ours = match throw["kind"].as_str() {
+                Some("arrow") => Flight::arrow(position, velocity),
+                Some("trident") => Flight::trident(position, velocity),
+                _ => Flight::thrown(position, velocity),
+            };
             let ticks = flight.as_array().expect("ticks");
+            let trident = throw["kind"] == "trident";
+            // A trident hits one entity, then nothing.
+            let mut spent = false;
             for (tick, at) in ticks.iter().enumerate() {
-                let hit: Option<Hit> = ours.advance(&area, &physics, &targets);
+                let in_the_way = if spent { &[][..] } else { &targets };
+                let hit: Option<Hit> = ours.advance(&area, &physics, in_the_way);
+                let bounced = trident && matches!(hit, Some(Hit::Entity(_)));
+                spent |= bounced;
                 let at = floats(at);
+                // An arrow or a trident stays in a block; all else that hits is gone.
+                let gone = !bounced && hit.is_some_and(|h| !(arrow && h == Hit::Block));
                 let mut seen = ours.position.to_vec();
-                if hit.is_none() {
+                if !gone {
                     seen.extend(ours.velocity);
                 }
                 assert_eq!(seen, at, "{name}, {throw}, tick {}", tick + 1);
-                assert_eq!(
-                    hit.is_some(),
-                    at.len() == 3,
-                    "{name}, {throw}, tick {}",
-                    tick + 1
-                );
+                assert_eq!(gone, at.len() == 3, "{name}, {throw}, tick {}", tick + 1);
             }
         }
     }

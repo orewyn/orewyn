@@ -21,7 +21,7 @@ use crate::{flag_value, workspace_root};
 const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n\
                           gamemode=creative\n";
 
-/// Records the circuits and the block cases.
+/// Records the circuits, the block cases and the minecart rides.
 pub fn run(args: &[String]) -> Result<()> {
     record(
         args,
@@ -29,6 +29,7 @@ pub fn run(args: &[String]) -> Result<()> {
         &[
             "crates/orewyn/tests/vanilla/redstone",
             "crates/orewyn/tests/vanilla/blocks",
+            "crates/orewyn/tests/vanilla/minecart",
             "crates/orewyn/tests/vanilla/transfer",
         ],
     )

@@ -2,12 +2,15 @@
 
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 
+use super::names::kind_of;
 use super::{BlockId, Face, Info, Kind, Prop, Props, Side};
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 /// Every state of a registry, decoded.
 #[derive(Debug, Clone)]
 pub(crate) struct Table {
+    kinds: Vec<Kind>,
     infos: Vec<Info>,
     props: Vec<Props>,
 }
@@ -38,7 +41,11 @@ impl Table {
                 _ => Props::of(registry, states),
             })
             .collect();
-        Self { infos, props }
+        Self {
+            kinds,
+            infos,
+            props,
+        }
     }
 
     /// The decoded state. An unknown ID is air-like.
@@ -47,6 +54,17 @@ impl Table {
             .get(id as usize)
             .copied()
             .unwrap_or_else(|| blank(Kind::Other, BlockId(0)))
+    }
+
+    /// The kind of a block.
+    pub(crate) fn kind_of(&self, block: BlockId) -> Kind {
+        let kind = self.kinds.get(block.0 as usize);
+        kind.copied().unwrap_or(Kind::Other)
+    }
+
+    /// `id` with the shape of a rail set.
+    pub(crate) fn with_shape(&self, id: u32, shape: RailShape) -> u32 {
+        self.with(id, self.info(id).shape as u8, Prop::Shape, shape as u8)
     }
 
     fn with(&self, id: u32, current: u8, prop: Prop, value: u8) -> u32 {
@@ -62,6 +80,7 @@ impl Table {
         let now = match prop {
             Prop::Powered => i.powered,
             Prop::Enabled => i.enabled,
+            Prop::Triggered => i.triggered,
             Prop::Lit => i.lit,
             Prop::Open => i.open,
             Prop::Extended => i.extended,
@@ -131,6 +150,7 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         delay: 1,
         powered: false,
         enabled: false,
+        triggered: false,
         lit: false,
         open: false,
         locked: false,
@@ -140,6 +160,7 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         short: false,
         attached: false,
         disarmed: false,
+        shape: RailShape::default(),
         sides: [Side::None; 4],
     }
 }
@@ -160,12 +181,14 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "delay" => i.delay = value.parse().unwrap_or(1),
             "powered" => i.powered = on,
             "enabled" => i.enabled = on,
+            "triggered" => i.triggered = on,
             "lit" => i.lit = on,
             "open" => i.open = on,
             "locked" => i.locked = on,
             "attached" => i.attached = on,
             "disarmed" => i.disarmed = on,
             "mode" => i.subtract = value == "subtract",
+            "shape" => i.shape = RailShape::from_name(value).unwrap_or_default(),
             "extended" => i.extended = on,
             "type" => i.sticky = value == "sticky",
             "short" => i.short = on,
@@ -182,52 +205,4 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
         }
     }
     i
-}
-
-/// The kind of a block, by its name.
-fn kind_of(name: &str) -> Kind {
-    let Some(n) = name.strip_prefix("minecraft:") else {
-        return Kind::Other;
-    };
-    let stone = matches!(
-        n,
-        "stone_button"
-            | "polished_blackstone_button"
-            | "stone_pressure_plate"
-            | "polished_blackstone_pressure_plate"
-    );
-    let by_hand = !n.starts_with("iron_");
-    match n {
-        "redstone_wire" => Kind::Wire,
-        "redstone_torch" => Kind::Torch,
-        "redstone_wall_torch" => Kind::WallTorch,
-        "redstone_block" => Kind::RedstoneBlock,
-        "redstone_lamp" => Kind::Lamp,
-        "repeater" => Kind::Repeater,
-        "comparator" => Kind::Comparator,
-        "lever" => Kind::Lever,
-        "hopper" => Kind::Hopper,
-        "tnt" => Kind::Tnt,
-        "piston" => Kind::Piston { sticky: false },
-        "sticky_piston" => Kind::Piston { sticky: true },
-        "piston_head" => Kind::PistonHead,
-        "moving_piston" => Kind::MovingPiston,
-        "slime_block" => Kind::Slime,
-        "honey_block" => Kind::Honey,
-        "tripwire" => Kind::Tripwire,
-        "tripwire_hook" => Kind::TripwireHook,
-        "target" => Kind::Target,
-        "observer" => Kind::Observer,
-        "light_weighted_pressure_plate" => Kind::WeightedPlate { max: 15 },
-        "heavy_weighted_pressure_plate" => Kind::WeightedPlate { max: 150 },
-        _ if n.ends_with("_button") => Kind::Button {
-            ticks: if stone { 20 } else { 30 },
-            wooden: !stone,
-        },
-        _ if n.ends_with("_pressure_plate") => Kind::Plate { wooden: !stone },
-        _ if n.ends_with("_door") => Kind::Door { by_hand },
-        _ if n.ends_with("_trapdoor") => Kind::Trapdoor { by_hand },
-        _ if n.ends_with("_fence_gate") => Kind::Gate,
-        _ => Kind::Other,
-    }
 }

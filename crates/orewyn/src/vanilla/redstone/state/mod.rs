@@ -1,9 +1,11 @@
 //! The block states that the engine knows, decoded from the block registry.
 
+mod names;
 mod props;
 mod table;
 
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 pub(crate) use props::{Prop, Props};
 pub(crate) use table::Table;
@@ -24,15 +26,28 @@ pub(crate) enum Kind {
     Repeater,
     Comparator,
     Lever,
-    Button { ticks: u32, wooden: bool },
-    Plate { wooden: bool },
-    WeightedPlate { max: u32 },
+    Button {
+        ticks: u32,
+        wooden: bool,
+    },
+    Plate {
+        wooden: bool,
+    },
+    WeightedPlate {
+        max: u32,
+    },
     Lamp,
-    Door { by_hand: bool },
-    Trapdoor { by_hand: bool },
+    Door {
+        by_hand: bool,
+    },
+    Trapdoor {
+        by_hand: bool,
+    },
     Gate,
     Tnt,
-    Piston { sticky: bool },
+    Piston {
+        sticky: bool,
+    },
     PistonHead,
     MovingPiston,
     Slime,
@@ -41,6 +56,35 @@ pub(crate) enum Kind {
     TripwireHook,
     Target,
     Observer,
+    Rail,
+    /// Powered and activator rails.
+    PoweredRail,
+    DetectorRail,
+    /// A dispenser or a dropper.
+    Dispenser,
+}
+
+impl Kind {
+    /// `isSignalSource`, of the blocks that the engine knows.
+    ///
+    /// `ponytail:` trapped chests, daylight detectors, lecterns and jukeboxes are not known.
+    /// Upgrade path: add them with their signals.
+    pub(crate) fn is_signal_source(self) -> bool {
+        !matches!(
+            self,
+            Self::Other
+                | Self::Hopper
+                | Self::Lamp
+                | Self::Door { .. }
+                | Self::Trapdoor { .. }
+                | Self::Gate
+                | Self::Tnt
+                | Self::Tripwire
+                | Self::Rail
+                | Self::PoweredRail
+                | Self::Dispenser
+        )
+    }
 }
 
 /// The side of a face-attached block.
@@ -85,10 +129,14 @@ pub(crate) struct Info {
     pub powered: bool,
     /// A hopper that no signal holds.
     pub enabled: bool,
+    /// A dispenser that has seen its signal.
+    pub triggered: bool,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    /// The `shape` of a rail.
+    pub shape: RailShape,
     pub extended: bool,
     /// A piston head or moving piston of a sticky piston.
     pub sticky: bool,
@@ -127,7 +175,8 @@ impl Info {
             | Kind::Plate { .. }
             | Kind::WeightedPlate { .. }
             | Kind::TripwireHook
-            | Kind::Target => dir.is_some(),
+            | Kind::Target
+            | Kind::DetectorRail => dir.is_some(),
             _ => false,
         }
     }

@@ -10,6 +10,7 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
+use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, Pose};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn next(client: &mut TestClient) -> Seen {
@@ -45,6 +46,18 @@ fn spawns(seen: &[Other]) -> Vec<(i32, (f64, f64, f64))> {
         .collect()
 }
 
+/// Whether the entity `npc` was shown sneaking: the shared flags and the pose.
+fn sneaks(seen: &[Other], npc: i32) -> bool {
+    let flags = (0, EntityDataValue::Byte { value: 2 });
+    let pose = EntityDataValue::Pose {
+        value: Pose::Crouching,
+    };
+    seen.iter().any(|o| {
+        matches!(o, Other::Described { id, values }
+            if *id == npc && values.contains(&flags) && values.contains(&(6, pose.clone())))
+    })
+}
+
 #[tokio::test]
 async fn a_plugin_spawns_moves_renames_and_removes_an_npc() {
     for scope in SCOPES {
@@ -75,11 +88,7 @@ async fn a_plugin_spawns_moves_renames_and_removes_an_npc() {
             position: (2.5, 64.0, 3.5),
             rotation: (90.0, 0.0),
         }));
-        assert!(seen.contains(&Other::Posed {
-            id: first,
-            flags: 2,
-            pose: 5
-        }));
+        assert!(sneaks(&seen, first), "{scope}: {seen:?}");
         // The rename takes the first entity away, the removal the second.
         for id in [first, second] {
             assert!(

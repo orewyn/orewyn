@@ -32,7 +32,7 @@ async fn standalone() -> Instance {
 }
 
 /// A client in play, keeping every frame it got.
-async fn join(address: SocketAddr, name: &str) -> TestClient {
+pub(crate) async fn join(address: SocketAddr, name: &str) -> TestClient {
     // A game instance that just started takes no identity for a few seconds.
     let started = Instant::now();
     loop {
