@@ -10,8 +10,11 @@ pub(super) enum Behaviour {
     EmptyBucket,
     FilledBucket,
     FlintAndSteel,
+    GlassBottle,
     Glowstone,
     Honeycomb,
+    Potion,
+    Shears,
     ShulkerBox,
     SpawnEgg,
     Tnt,
@@ -23,7 +26,12 @@ impl Behaviour {
     pub(super) const fn throws(self) -> bool {
         matches!(
             self,
-            Self::EmptyBucket | Self::FilledBucket | Self::Glowstone | Self::Honeycomb
+            Self::EmptyBucket
+                | Self::FilledBucket
+                | Self::GlassBottle
+                | Self::Glowstone
+                | Self::Honeycomb
+                | Self::Potion
         )
     }
 }
@@ -36,11 +44,15 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "arrow" | "tipped_arrow" | "spectral_arrow" | "snowball" | "ice_ball" | "egg"
         | "blue_egg" | "brown_egg" => Behaviour::DefaultProjectile,
         "bucket" => Behaviour::EmptyBucket,
-        // ponytail: fish and powder snow buckets are thrown out until they are built (#680).
-        "water_bucket" | "lava_bucket" => Behaviour::FilledBucket,
+        // ponytail: fish buckets are thrown out until they are built (#680).
+        "water_bucket" | "lava_bucket" | "powder_snow_bucket" => Behaviour::FilledBucket,
         "flint_and_steel" => Behaviour::FlintAndSteel,
+        "glass_bottle" => Behaviour::GlassBottle,
         "glowstone" => Behaviour::Glowstone,
         "honeycomb" => Behaviour::Honeycomb,
+        "potion" => Behaviour::Potion,
+        // ponytail: shears cut a full hive only. Upgrade path: shearing of mobs (#680).
+        "shears" => Behaviour::Shears,
         "tnt" => Behaviour::Tnt,
         name if name.ends_with("shulker_box") => Behaviour::ShulkerBox,
         name if name.ends_with("_spawn_egg") => Behaviour::SpawnEgg,

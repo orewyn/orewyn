@@ -31,6 +31,8 @@ pub(super) fn act<S: Store>(
         Behaviour::ArmorStand => stand(store, pos, facing),
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
         Behaviour::Tnt => store.prime(front),
+        // Only a bottle of water makes mud.
+        Behaviour::Potion if !water(store, stack) => false,
         // A shulker box is a full block, so nothing may stand where it goes.
         Behaviour::ShulkerBox if store.occupied(front) => false,
         Behaviour::ShulkerBox => {
@@ -64,6 +66,11 @@ fn ask<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> Op
         from: pos,
         facing,
     })
+}
+
+fn water<S: Store>(store: &mut S, stack: &ItemStack) -> bool {
+    let format = store.items().format.clone();
+    format.is_some_and(|f| f.facts(&stack.components).water_potion)
 }
 
 /// A source of its own for what the dispenser at `at` makes appear in this tick.

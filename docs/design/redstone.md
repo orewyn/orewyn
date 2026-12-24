@@ -35,6 +35,10 @@ behaviour is not built:
 | Item | What happens | Where it cannot |
 |---|---|---|
 | Water and lava buckets, empty bucket | Pours or fills | Thrown out |
+| Powder snow bucket | Places powder snow in the air in front | Thrown out |
+| Glass bottle | Takes the honey of a full beehive or bee nest, else fills from any water in front, which stays | Thrown out |
+| Water bottle | Turns dirt, coarse dirt and rooted dirt into mud, without splash particles; the bottle stays | Thrown out, as is every other potion |
+| Shears | Cuts the combs out of a full beehive or bee nest; not yet wool from mobs | Stays, with the click of an empty one |
 | Flint and steel, bone meal | Lights or grows | Stays, with the click of an empty one |
 | Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
 | Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
