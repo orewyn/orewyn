@@ -5,15 +5,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, Tracked};
-use crate::protocol::generated::play::clientbound::{
-    PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities,
-};
-use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
-use crate::protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
+use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEntities};
+use crate::protocol::generated::types::GameType;
+use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
 use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
+
+mod list;
 
 /// What this client knows about the others.
 #[derive(Debug, Default)]
@@ -107,6 +107,11 @@ impl Others {
                         gestures::cracks(io, client, block, stage).await?;
                     }
                 }
+                Tracked::Died(id) => {
+                    if let Some(&(id, _)) = self.shown.get(&id) {
+                        gestures::died(io, id).await?;
+                    }
+                }
                 Tracked::Despawn(id) => self.despawn(io, id).await?,
                 Tracked::Camera { player, target } => {
                     self.camera(io, ctx, player, target).await?;
@@ -191,44 +196,5 @@ impl Others {
             .map_err(|_| EdgeError::Setup("entity removal".into()))?;
         io.send(&RemoveEntities { entity_ids }).await?;
         self.forget_npc(io, uuid).await
-    }
-
-    async fn list(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        uuid: Uuid,
-        mode: GameMode,
-    ) -> Result<(), EdgeError> {
-        let new = !self.listed.contains(&uuid);
-        let add_player = if new {
-            // A player that left again has no profile to add.
-            let Some(member) = ctx.roster.get(uuid) else {
-                return Ok(());
-            };
-            let wire = crate::edge::states::login::wire_profile(&member.profile);
-            Some(PlayerInfoAdd {
-                name: wire.name,
-                properties: wire.properties,
-            })
-        } else {
-            None
-        };
-        let entry = PlayerInfoEntry {
-            profile_id: uuid,
-            listed: new.then_some(true),
-            add_player,
-            chat_session: None,
-            game_mode: Some(game_type(mode)),
-            latency: None,
-            display_name: None,
-            list_order: None,
-            show_hat: None,
-        };
-        let entries = MaskedVec::new(entry.mask(), vec![entry])
-            .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
-        io.send(&PlayerInfoUpdate { entries }).await?;
-        self.listed.insert(uuid);
-        Ok(())
     }
 }

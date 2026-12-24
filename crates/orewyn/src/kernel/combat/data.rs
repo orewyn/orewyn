@@ -139,8 +139,13 @@ fn load_type(path: &Path, name: String) -> Result<DamageType, DataError> {
         Some("always") => Scaling::Always,
         other => return Err(content(path, format!("scaling {other:?}"))),
     };
+    let message_id = json["message_id"]
+        .as_str()
+        .ok_or_else(|| content(path, "no message_id"))?
+        .to_owned();
     Ok(DamageType {
         name,
+        message_id,
         exhaustion,
         scaling,
         tags: 0,
