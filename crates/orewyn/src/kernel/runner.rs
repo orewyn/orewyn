@@ -153,6 +153,16 @@ fn inspector(parts: &KernelParts, stats: &KernelStats) -> Arc<Inspector> {
     inspector
 }
 
+/// What a new state does before its first tick.
+fn start(st: &mut State, world_set: &WorldSet) {
+    st.share_settings();
+    st.define_host_components();
+    st.publish_plugins();
+    st.load_persistent(world_set);
+    st.publish_commands();
+    st.publish_templates();
+}
+
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
@@ -173,6 +183,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         actions: actions::Actions::default(),
         melee: crate::kernel::melee::Melee::default(),
         deaths: crate::kernel::death::Deaths::default(),
+        rest: crate::kernel::rest::Rest::default(),
         projectiles: crate::kernel::projectiles::Projectiles::default(),
         blocks: blocks::Blocks::default(),
         inventories: crate::kernel::inventory::Inventories {
@@ -228,11 +239,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         stats: Arc::clone(stats),
         tap: parts.recording.map(tap),
     };
-    st.share_settings();
-    st.define_host_components();
-    st.publish_plugins();
-    st.load_persistent(&parts.world_set);
-    st.publish_commands();
-    st.publish_templates();
+    start(&mut st, &parts.world_set);
     st
 }

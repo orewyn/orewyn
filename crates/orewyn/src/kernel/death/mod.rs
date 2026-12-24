@@ -15,6 +15,7 @@ use crate::kernel::combat::{DamageKind, death_experience, death_message};
 use crate::kernel::lifecycle::{ENTERED, LEFT};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::ClientOp;
 
 mod place;
 
@@ -149,7 +150,11 @@ impl State {
         let Some(from) = self.members.get(&player).cloned() else {
             return;
         };
-        let to = self.respawn_world(&from);
+        // The chunk of its bed or anchor may have to load first.
+        let Some(spot) = self.respawn_spot(player, &from) else {
+            return;
+        };
+        let to = spot.world;
         let Some(row) = self.worlds.row(&to) else {
             return;
         };
@@ -180,6 +185,10 @@ impl State {
         };
         self.send_command(player, revive);
         self.actions.teleported(player);
+        if let Some((position, yaw)) = spot.position {
+            let rotation = [yaw, 0.0];
+            self.apply_client(player, ClientOp::Teleport { position, rotation });
+        }
         let health = CombatCommand::Health(self.health_of(player));
         self.send_command(player, PlayerCommand::Combat(health));
         let experience = self.experience(player);

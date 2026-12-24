@@ -47,7 +47,9 @@ impl State {
             && !(sneaking && held.is_some());
         if opens
             && self.reaches(player, used.block)
-            && (self.use_campfire(player, used.block, hotbar)
+            && (self.use_bed(player, used.block)
+                || self.use_anchor(player, used.block, hotbar)
+                || self.use_campfire(player, used.block, hotbar)
                 || self.open_container(player, used.block)
                 || self.click_block(player, used, hotbar)?)
         {

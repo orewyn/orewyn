@@ -43,6 +43,7 @@ impl PlayerStore for AnvilPlayers {
                 recipes: d.recipes,
                 statistics: self.folder.read_statistics(uuid),
                 waypoint: d.waypoint,
+                respawn: d.respawn.map(Box::new),
             })
         }))
     }
@@ -63,6 +64,7 @@ impl PlayerStore for AnvilPlayers {
             experience: p.experience,
             recipes: p.recipes.clone(),
             waypoint: p.waypoint.clone(),
+            respawn: p.respawn.as_deref().cloned(),
         };
         self.folder
             .write_player(uuid, &data, self.data_version)

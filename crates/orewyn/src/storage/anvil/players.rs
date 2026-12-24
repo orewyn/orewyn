@@ -5,7 +5,7 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, SavedItems, WaypointIcon};
+use crate::model::{DEFAULT_WAYPOINT_STYLE, Experience, RespawnPoint, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
@@ -37,7 +37,11 @@ pub struct PlayerData {
     pub recipes: RecipeBook,
     /// How the player's waypoint is drawn.
     pub waypoint: WaypointIcon,
+    /// Where the player respawns, if not at the world's spawn point.
+    pub respawn: Option<RespawnPoint>,
 }
+
+mod respawn;
 
 fn floats<const N: usize>(
     nbt: Option<&Nbt>,
@@ -80,6 +84,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         experience: read_experience(root),
         recipes: read_book(root),
         waypoint: read_icon(root),
+        respawn: respawn::read(root),
     })
 }
 
@@ -242,6 +247,7 @@ impl WorldFolder {
         write_experience(&mut root, data.experience);
         write_book(&mut root, &data.recipes);
         write_icon(&mut root, &data.waypoint);
+        respawn::write(&mut root, data.respawn.as_ref());
         write_gzip_nbt(&path, &root)
     }
 }

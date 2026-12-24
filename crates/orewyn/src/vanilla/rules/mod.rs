@@ -10,8 +10,7 @@
 //! caller seeds, so a run can be repeated.
 
 mod pos;
-pub mod sleep;
 pub mod weather;
 
-pub use orewyn_shared::world::{border, game_rules};
+pub use orewyn_shared::world::{border, game_rules, sleep};
 pub use pos::BlockPos;

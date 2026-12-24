@@ -31,6 +31,8 @@ pub enum Pose {
     Swimming,
     /// Sneaking.
     Crouching,
+    /// Lying in a bed.
+    Sleeping,
 }
 
 /// One value of an entity's synchronised data.
@@ -58,6 +60,8 @@ pub enum MetadataValue {
     Quaternion([f32; 4]),
     /// Three angles in degrees, such as the pose of a limb.
     Rotations([f32; 3]),
+    /// A block position or none, such as where a sleeper's bed is.
+    OptionalPos(Option<[i32; 3]>),
     /// A side of a block, 0 (down) to 5 (east).
     Direction(u8),
     /// A painting variant by name.

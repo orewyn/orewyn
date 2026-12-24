@@ -38,6 +38,22 @@ pub struct SavedPlayer {
     /// How the player's waypoint is drawn.
     #[serde(default)]
     pub waypoint: WaypointIcon,
+    /// The player's own respawn point.
+    #[serde(default)]
+    pub respawn: Option<Box<RespawnPoint>>,
+}
+
+/// Where a player respawns instead of at the world's spawn point: a bed or a respawn anchor.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RespawnPoint {
+    /// The world ID.
+    pub dimension: String,
+    /// The head of the bed, or the anchor.
+    pub pos: [i32; 3],
+    /// Where the player looks when it respawns.
+    pub yaw: f32,
+    /// Holds even without its block.
+    pub forced: bool,
 }
 
 /// The items of a player.

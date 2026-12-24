@@ -54,6 +54,7 @@ mod query;
 pub mod region;
 pub mod reload;
 pub mod replay;
+mod rest;
 mod rules;
 mod runner;
 mod save_health;

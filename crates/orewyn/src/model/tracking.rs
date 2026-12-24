@@ -32,7 +32,13 @@ pub struct Stance {
     /// Shows flames.
     #[serde(default)]
     pub burning: bool,
+    /// The head of the bed that the player lies in.
+    #[serde(default)]
+    pub sleeping: Option<[i32; 3]>,
 }
+
+/// The index of a living entity's sleeping position in its data.
+const SLEEPING_POS: u8 = 14;
 
 impl Stance {
     /// The entity data that shows the stance: the shared flags and the pose.
@@ -43,7 +49,9 @@ impl Stance {
             | i8::from(self.sprinting) << 3
             | i8::from(self.swimming) << 4
             | if self.gliding { i8::MIN } else { 0 };
-        let pose = if self.gliding {
+        let pose = if self.sleeping.is_some() {
+            Pose::Sleeping
+        } else if self.gliding {
             Pose::FallFlying
         } else if self.swimming {
             Pose::Swimming
@@ -55,6 +63,7 @@ impl Stance {
         vec![
             (0, MetadataValue::Byte(flags)),
             (6, MetadataValue::Pose(pose)),
+            (SLEEPING_POS, MetadataValue::OptionalPos(self.sleeping)),
         ]
     }
 

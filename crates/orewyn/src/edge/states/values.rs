@@ -41,6 +41,7 @@ pub(super) fn value(
                 ModelPose::FallFlying => Pose::FallFlying,
                 ModelPose::Swimming => Pose::Swimming,
                 ModelPose::Crouching => Pose::Crouching,
+                ModelPose::Sleeping => Pose::Sleeping,
             },
         },
         MetadataValue::Text(ref text) => EntityDataValue::Component {
@@ -57,6 +58,9 @@ pub(super) fn value(
         },
         MetadataValue::Rotations([x, y, z]) => EntityDataValue::Rotations {
             value: Vec3f { x, y, z },
+        },
+        MetadataValue::OptionalPos(at) => EntityDataValue::OptionalBlockPos {
+            value: at.and_then(|[x, y, z]| crate::protocol::Position::new(x, y, z).ok()),
         },
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),

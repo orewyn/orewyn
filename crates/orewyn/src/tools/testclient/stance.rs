@@ -40,6 +40,15 @@ impl TestClient {
         self.player_command(action).await
     }
 
+    /// Presses the button that leaves the bed.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn leave_bed(&mut self) -> Result<(), ClientError> {
+        self.player_command(PlayerCommandKind::StopSleeping).await
+    }
+
     /// Starts gliding with an elytra.
     ///
     /// # Errors

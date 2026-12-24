@@ -9,6 +9,7 @@
 
 mod anvil_light;
 mod anvil_world;
+mod beds;
 mod bench;
 mod block_cases;
 mod block_drops;
