@@ -167,6 +167,7 @@ impl Redstone {
             Kind::Piston { .. } => self.check_piston(h, pos),
             Kind::PistonHead => self.head_neighbor_changed(h, pos, &i, source),
             Kind::Hopper => self.hopper_check(h, pos, state),
+            Kind::Dispenser => self.dispenser_check(h, pos, state),
             _ => {}
         }
     }
@@ -186,6 +187,7 @@ impl Redstone {
             Kind::Target => self.target_tick(h, pos, state),
             Kind::Observer => self.observer_tick(h, pos, state),
             Kind::DetectorRail => self.detector_tick(h, pos, state),
+            Kind::Dispenser => h.dispense(pos),
             _ => {}
         }
     }

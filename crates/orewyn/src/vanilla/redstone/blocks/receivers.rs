@@ -9,6 +9,21 @@ use crate::vanilla::redstone::{Direction, Flags, Host, Redstone, TickPriority, o
 const LAMP_OFF: u32 = 4;
 
 impl Redstone {
+    /// A dispenser or dropper acts 4 ticks after a signal arrives, which the block above it
+    /// gets for it too.
+    pub(crate) fn dispenser_check<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
+        let powered = self.has_quasi_signal(h, pos);
+        let i = self.table.info(state);
+        if powered == i.triggered {
+            return;
+        }
+        if powered {
+            h.schedule_tick(pos, i.block, 4, TickPriority::Normal);
+        }
+        let next = self.table.with_bool(state, Prop::Triggered, powered);
+        h.set_state(pos, next, Flags::SHAPES);
+    }
+
     /// A hopper moves nothing while it has a signal (`checkPoweredState`).
     pub(crate) fn hopper_check<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let enabled = !self.has_neighbor_signal(h, pos);

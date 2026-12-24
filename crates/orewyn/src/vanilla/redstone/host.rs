@@ -41,6 +41,9 @@ pub trait Host {
     /// then [`crate::vanilla::redstone::Redstone::placed`]), then, as `flags` say, the neighbour updates, the
     /// analog output updates and the shape updates.
     fn set_state(&mut self, pos: BlockPos, state: u32, flags: Flags);
+    /// The dispenser or dropper at `pos` gives out an item (`dispenseFrom`). A host with no
+    /// items does nothing.
+    fn dispense(&mut self, _pos: BlockPos) {}
     /// `Level.destroyBlock`: drops the items and removes the block, with flags 3.
     fn destroy(&mut self, pos: BlockPos);
     /// `updateNeighborsAt`: queues a notification of the six neighbours of `pos`, in

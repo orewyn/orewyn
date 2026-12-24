@@ -76,6 +76,7 @@ pub fn call(
             crate::plugin::host::host_storage::call(worlds, &by, f, args)
         }
         ("host:paths/query", f, args) => paths(worlds, &by, f, args),
+        ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
@@ -205,6 +206,20 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
+}
+
+/// Answers `host:sensors/query`.
+fn sensors(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
+        return Err(bad(function));
+    };
+    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
+    Ok(Value::U64(ticket))
 }
 
 /// Answers `host:paths/query`.

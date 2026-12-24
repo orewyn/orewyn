@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
-use super::live::Toucher;
+use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::drops::size_of;
 use crate::kernel::minecart::{HEIGHT, WIDTH};

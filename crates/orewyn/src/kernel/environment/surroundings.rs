@@ -12,7 +12,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The width of a player.
-const WIDTH: f64 = 0.6;
+pub(super) const WIDTH: f64 = 0.6;
 /// What vanilla shrinks a box by before it looks for the blocks in it.
 const DEFLATE: f64 = 1.0e-3;
 /// How far under the world the void starts to hurt.

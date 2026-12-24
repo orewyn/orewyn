@@ -60,6 +60,8 @@ pub(crate) enum Kind {
     /// Powered and activator rails.
     PoweredRail,
     DetectorRail,
+    /// A dispenser or a dropper.
+    Dispenser,
 }
 
 impl Kind {
@@ -80,6 +82,7 @@ impl Kind {
                 | Self::Tripwire
                 | Self::Rail
                 | Self::PoweredRail
+                | Self::Dispenser
         )
     }
 }
@@ -126,6 +129,8 @@ pub(crate) struct Info {
     pub powered: bool,
     /// A hopper that no signal holds.
     pub enabled: bool,
+    /// A dispenser that has seen its signal.
+    pub triggered: bool,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,

@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, pistons and sticky pistons and the four rails, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, pistons and sticky pistons and the four rails, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
 targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
@@ -19,6 +19,16 @@ Comparators read them. The code is `kernel::inventory::transfer`
 
 The cases in `tests/vanilla/transfer` are recorded like circuit cases and also watch the slots of
 containers. The item sorter matches vanilla on each of 1,000 ticks.
+
+## Droppers and dispensers
+
+A signal at the block or above it makes a dropper or dispenser give out one item 4 ticks later,
+from one of its filled slots. A dropper puts it into the container that it faces, or throws it
+out. A dispenser pours and fills water and lava buckets, lights with flint and steel and grows
+with bone meal, asking the block providers (`BlockProvider::dispense`); it throws out every other
+item. The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680),
+and a test lists them. Players hear and see vanilla's level events. Cases:
+`tests/vanilla/transfer`.
 
 ## Entities
 

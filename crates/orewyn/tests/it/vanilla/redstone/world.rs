@@ -31,6 +31,25 @@ pub struct Vanilla {
     pub items: ItemTable,
 }
 
+/// The items that the cases name, with the stack size and durability that matter to them.
+fn items() -> ItemTable {
+    let named = [
+        ("cobblestone", 64, 0),
+        ("stone", 64, 0),
+        ("dirt", 64, 0),
+        ("paper", 64, 0),
+        ("bucket", 16, 0),
+        ("water_bucket", 1, 0),
+        ("lava_bucket", 1, 0),
+        ("flint_and_steel", 1, 64),
+    ];
+    ItemTable::new(named.iter().zip(1..).map(|(&(name, stack, damage), id)| {
+        let mut kind = ItemKind::plain(format!("minecraft:{name}"), id, stack);
+        kind.max_damage = damage;
+        kind
+    }))
+}
+
 impl Vanilla {
     pub fn load() -> Self {
         let data = Path::new(DATA);
@@ -51,12 +70,7 @@ impl Vanilla {
             blocks: Arc::new(blocks.with_live(Arc::<RedstoneLive>::clone(&live))),
             live,
             physics: Arc::new(physics),
-            items: ItemTable::new(
-                ["cobblestone", "stone", "dirt", "paper"]
-                    .iter()
-                    .zip(1..)
-                    .map(|(name, id)| ItemKind::plain(format!("minecraft:{name}"), id, 64)),
-            ),
+            items: items(),
         }
     }
 

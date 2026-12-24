@@ -17,6 +17,8 @@ mod land;
 mod reach;
 mod strength;
 
+pub(crate) use hurt::Projectile;
+
 const PLAYER_HEALTH: f32 = 20.0;
 
 /// What combat keeps about one player.

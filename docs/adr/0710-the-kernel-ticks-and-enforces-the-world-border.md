@@ -16,4 +16,4 @@ Status: accepted
 
 ## Consequences
 
-A world with no physics provider keeps its border too. A replay does not record borders and starts from the default one. Harm outside the border is not applied yet.
+A world with no physics provider keeps its border too. A replay does not record borders and starts from the default one. Harm outside the border is applied by the environment step ([#351](https://github.com/orewyn/orewyn/issues/351), [ADR i0197](i0197-environment-damage-reads-the-blocks-around-a-player.md)).

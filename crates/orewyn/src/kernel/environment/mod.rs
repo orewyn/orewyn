@@ -1,10 +1,12 @@
-//! What the world does to players: once a tick the blocks around them, the falling blocks that
-//! hit them and, on each move, their falls
+//! What the world does to players: once a tick the blocks around them, the world border, the
+//! falling blocks that hit them and, on each move, their falls
 //! ([ADR i0197](../../../../docs/adr/i0197-environment-damage-reads-the-blocks-around-a-player.md)).
 //! The rules are [`crate::kernel::combat`]'s; a hit goes through the same event and stages as a
 //! melee hit.
 
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
+use orewyn_shared::world::border::Bounds;
+use orewyn_shared::world::physics::Aabb;
 
 use crate::kernel::combat::{Exposure, Surroundings};
 use crate::kernel::store::EntityId;
@@ -33,6 +35,7 @@ impl State {
         let Some(mut at) = self.surroundings(player) else {
             return;
         };
+        at.border = self.border_harm(player);
         // Creative and spectator players only fall out of the world.
         if spared {
             at = Surroundings {
@@ -52,6 +55,21 @@ impl State {
         for (kind, amount) in harms {
             self.harm(player, kind, amount);
         }
+    }
+
+    /// What the border of a player's world does to it now.
+    fn border_harm(&mut self, player: EntityId) -> Option<f32> {
+        let p = *self.parts.positions.get(&player)?;
+        let height = self.player_height(player);
+        let body = Aabb::of_entity([p.x, p.y, p.z], surroundings::WIDTH, height);
+        let area = Bounds {
+            min_x: body.min[0],
+            min_z: body.min[2],
+            max_x: body.max[0],
+            max_z: body.max[2],
+        };
+        let world = self.members.get(&player)?.clone();
+        self.border_of(&world).damage((p.x, p.z), area)
     }
 
     /// Tells the clients about the flames, the air bubbles and the frost.

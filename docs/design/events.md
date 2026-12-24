@@ -57,7 +57,7 @@ Two decisions of the same kind on one field:
 - Two decisions with the same value are not a conflict.
 - Modifiers from all plugins always combine. Cancels do not conflict: one is sufficient.
 
-A contract can split an ordered calculation into named stages. Example: damage has armour, enchantments, resistance and absorption stages. Each stage is a field with its own decisions. The kernel's combat rules already split a hit this way: a field is an input of a stage (armour points, toughness, resistance level, protection points, absorption), and the arithmetic runs after the decisions ([ADR 0220](../adr/0220-pure-combat-rules.md)). `orewyn:player/damage` carries these fields in thousandths, and `resistance` as a level ([ADR i0196](../adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). Melee between players raises it, and so does what else hurts a player, such as a thrown snowball or the landing of an ender pearl.
+A contract can split an ordered calculation into named stages. Example: damage has armour, enchantments, resistance and absorption stages. Each stage is a field with its own decisions. The kernel's combat rules already split a hit this way: a field is an input of a stage (armour points, toughness, resistance level, protection points, absorption), and the arithmetic runs after the decisions ([ADR 0220](../adr/0220-pure-combat-rules.md)). `orewyn:player/damage` carries these fields in thousandths, and `resistance` as a level ([ADR i0196](../adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). Melee between players raises it, and so does what else hurts a player, such as a thrown snowball, an arrow or the landing of an ender pearl.
 
 The contract that defines an event sets a merge rule for each field:
 

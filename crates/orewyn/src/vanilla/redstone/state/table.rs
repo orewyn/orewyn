@@ -80,6 +80,7 @@ impl Table {
         let now = match prop {
             Prop::Powered => i.powered,
             Prop::Enabled => i.enabled,
+            Prop::Triggered => i.triggered,
             Prop::Lit => i.lit,
             Prop::Open => i.open,
             Prop::Extended => i.extended,
@@ -149,6 +150,7 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         delay: 1,
         powered: false,
         enabled: false,
+        triggered: false,
         lit: false,
         open: false,
         locked: false,
@@ -179,6 +181,7 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "delay" => i.delay = value.parse().unwrap_or(1),
             "powered" => i.powered = on,
             "enabled" => i.enabled = on,
+            "triggered" => i.triggered = on,
             "lit" => i.lit = on,
             "open" => i.open = on,
             "locked" => i.locked = on,

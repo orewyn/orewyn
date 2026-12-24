@@ -24,7 +24,7 @@ impl State {
     }
 
     /// The box of a player, by its pose.
-    pub(super) fn box_of(&self, player: EntityId) -> Option<(Position, Aabb, f64)> {
+    pub(crate) fn box_of(&self, player: EntityId) -> Option<(Position, Aabb, f64)> {
         let at = *self.parts.positions.get(&player)?;
         let stance = self
             .bodies

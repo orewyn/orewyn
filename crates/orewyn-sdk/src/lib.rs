@@ -22,6 +22,7 @@
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
 //! | [`paths`] | Finding paths for mobs |
+//! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
@@ -95,6 +96,7 @@ pub mod random;
 pub mod registry;
 pub mod rt;
 mod scope;
+pub mod sensors;
 pub mod settings;
 pub mod storage;
 pub mod structures;
