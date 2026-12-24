@@ -39,6 +39,7 @@ mod export_ops;
 mod fakes;
 mod falling;
 mod flight;
+mod folders;
 pub mod grid;
 mod handles;
 mod http;
@@ -121,6 +122,8 @@ pub const PROFILES_SENDER: &str = "host:profiles";
 
 /// The sender of the message that carries an HTTP request to a plugin.
 pub const HTTP_SENDER: &str = "host:http";
+/// The sender of the message that says which files of a plugin's folder changed.
+pub const SETTINGS_SENDER: &str = "host:settings";
 
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
@@ -156,8 +159,8 @@ pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, EntityChange, EntityKey, EntityView,
-    ExportRequest, FakeChange, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent,
-    WorldLimits, WorldRow, Worlds, check_template_path,
+    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder,
+    Sender, Sent, WorldLimits, WorldRow, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

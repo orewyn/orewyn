@@ -2,8 +2,12 @@
 //! (`host:settings/read`, which may run in decide). `ctx.setting` reads its
 //! `config.toml`: values are text, a list arrives with its items separated by
 //! commas, and a child ID also reads its parents' values. `ctx.config_file`
-//! reads any file of the folder. Put the default files in `[plugin.files]` of
-//! the manifest. A restart applies a change.
+//! reads any file of the folder, and `ctx.config_tree` reads a TOML file with
+//! its nested tables, lists and the line of each value. Put the default files
+//! in `[plugin.files]` of the manifest. With `host:settings/write`,
+//! `ctx.add_setting` adds a key that an update of the plugin brought, and keeps
+//! what the admin wrote. When a file changes, on disk or by a parent's folder,
+//! `#[orewyn::settings_changed]` runs and every read gives the new values.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -14,14 +18,41 @@
 //! # let _ = limit;
 //! ```
 
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+
+pub use orewyn_shared::world::config::{ConfigNode, ConfigValue};
+
+/// The name of the sender of a settings change among the bus messages.
+pub(crate) const SENDER: &str = "host:settings";
+
+/// Files of the plugin's folder, or of a parent's, that changed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettingsChanged {
+    /// Their paths, such as `config.toml`.
+    pub files: Vec<String>,
+}
+
+pub(crate) fn changed(bytes: &[u8]) -> SettingsChanged {
+    SettingsChanged {
+        files: core::str::from_utf8(bytes)
+            .unwrap_or_default()
+            .lines()
+            .map(ToString::to_string)
+            .collect(),
+    }
+}
+
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::string::{String, ToString};
     use alloc::vec::Vec;
     use core::str::FromStr;
 
+    use super::ConfigNode;
     use crate::ctx::Ctx;
-    use crate::world::host::settings::read;
+    use crate::error::Error;
+    use crate::world::host::settings::{read, write};
 
     impl Ctx {
         /// A setting as text, or `None` when `config.toml` does not set it.
@@ -56,6 +87,45 @@ mod calls {
         #[must_use]
         pub fn config_file(&self, path: &str) -> Option<Vec<u8>> {
             read::file(path).ok()
+        }
+
+        /// A TOML file of the folder, such as `config.toml`, with its tables
+        /// and lists and the line of each value.
+        ///
+        /// ```ignore
+        /// let kits = ctx.config_tree("config.toml")?;
+        /// for (name, kit) in kits.get("kits").map_or(&[][..], ConfigNode::entries) {
+        ///     let items = kit.get("items").map_or(&[][..], ConfigNode::items);
+        /// }
+        /// ```
+        ///
+        /// # Errors
+        ///
+        /// When there is no such file, it is not TOML or the permission is
+        /// missing.
+        pub fn config_tree(&self, path: &str) -> Result<ConfigNode, Error> {
+            let bytes = read::tree(path)?;
+            orewyn_shared::world::db::decode(&bytes)
+                .ok_or_else(|| Error::new("the settings tree is not valid"))
+        }
+
+        /// Adds `value`, written as TOML (`"8"` is a number, `"\"8\""` a
+        /// string), at the dotted `key` of a TOML file of the folder when
+        /// nothing is there, under `comment`. The rest of the file stays.
+        /// Gives `false` when the key is set. Needs `host:settings/write`.
+        ///
+        /// # Errors
+        ///
+        /// When the key, the value or the file is not valid TOML, a part of the
+        /// key is not a table, the folder is full or the permission is missing.
+        pub fn add_setting(
+            &mut self,
+            path: &str,
+            key: &str,
+            value: &str,
+            comment: &str,
+        ) -> Result<bool, Error> {
+            Ok(write::add(path, key, value, comment)?)
         }
     }
 }

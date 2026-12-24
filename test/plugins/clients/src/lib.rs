@@ -51,6 +51,8 @@ use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
 
+use orewyn::settings::SettingsChanged;
+
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
 }
@@ -192,6 +194,55 @@ impl Info {
     }
 }
 
+/// Adds a key to its settings, says them to each player who joins and says
+/// them again when a file changes.
+#[orewyn::plugin(id = "test:config")]
+#[derive(Default)]
+struct Config {
+    joined: Vec<PlayerHandle>,
+}
+
+impl Config {
+    fn say(&self, ctx: &mut Ctx, player: PlayerHandle, what: &str) {
+        let Ok(tree) = ctx.config_tree("config.toml") else {
+            return;
+        };
+        let at = |path: &str| {
+            tree.get(path).map(|node| {
+                let value = node.as_integer().map(|n| n.to_string());
+                let value = value.or_else(|| node.as_str().map(ToString::to_string));
+                format!("{}@{}", value.unwrap_or_default(), node.line)
+            })
+        };
+        let text = format!(
+            "{what} {:?} {:?} {:?}",
+            at("arena.names.1"),
+            at("arena.size"),
+            ctx.setting("speed")
+        );
+        let _ = ctx.tell(player, &text);
+    }
+}
+
+#[orewyn::handlers(id = "test:config")]
+impl Config {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            self.joined.push(event.player);
+            let added = ctx.add_setting("config.toml", "arena.size", "8", "Players in an arena.");
+            self.say(ctx, event.player, &format!("{added:?}"));
+        }
+    }
+
+    #[orewyn::settings_changed]
+    fn changed(&mut self, ctx: &mut Ctx, changed: &SettingsChanged) {
+        for player in self.joined.clone() {
+            self.say(ctx, player, &changed.files.join(","));
+        }
+    }
+}
+
 /// Says its settings to each player who joins.
 #[orewyn::plugin(id = "test:settings")]
 struct Settings;
@@ -272,13 +323,65 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Scores, Particles, TeamMove,
-    Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
-    NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
-    Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
-    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops
+    Kicker,
+    Setback,
+    Creative,
+    Info,
+    Settings,
+    Config,
+    Display,
+    Bossbar,
+    Board,
+    Scores,
+    Particles,
+    TeamMove,
+    Blocks,
+    Moves,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Sounds,
+    Payloads,
+    Pings,
+    Operator,
+    Shop,
+    Form,
+    Hands,
+    Chat,
+    Commands,
+    Guide,
+    Builds,
+    Stop,
+    Send,
+    NoRest,
+    KeepInBed,
+    Traveller,
+    Pacifist,
+    Sturdy,
+    Links,
+    TabList,
+    KeepItems,
+    SeeItems,
+    UnwornItems,
+    Fakes,
+    SeeChanges,
+    StopChanges,
+    Environment,
+    KeepBlocks,
+    SeeBlocks,
+    ChangeDrops,
+    NoDrops
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

@@ -1,0 +1,173 @@
+//! Watches the plugin folders while the instance runs: it gives the kernel what
+//! an admin edited and writes the keys that plugins added
+//! ([ADR i0527](../../../../docs/adr/i0527-nested-settings-and-changes.md)).
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use tokio_util::sync::CancellationToken;
+
+use crate::kernel::{FolderWrite, Worlds};
+use crate::model::{EdgeLink, FolderChange};
+
+/// How often the folders are read.
+const EVERY: Duration = Duration::from_secs(1);
+
+type Files = BTreeMap<String, Vec<u8>>;
+
+/// What the disk held when it was last read, by plugin ID.
+struct Watch {
+    dir: PathBuf,
+    worlds: Arc<Worlds>,
+    link: EdgeLink,
+    seen: BTreeMap<String, Files>,
+}
+
+/// Runs until `stop` is cancelled, and writes what is left then.
+// ponytail: every folder is read each second, at most 8 MiB each; watch the
+// file system's notifications when that shows in a profile.
+pub(crate) fn start(
+    dir: &Path,
+    worlds: Arc<Worlds>,
+    link: EdgeLink,
+    stop: CancellationToken,
+) -> impl Future<Output = ()> + Send + 'static {
+    worlds.save_folder_writes();
+    let mut watch = Watch {
+        dir: dir.to_path_buf(),
+        worlds,
+        link,
+        seen: BTreeMap::new(),
+    };
+    // What the plugins got at the start is the baseline.
+    watch.look();
+    async move {
+        loop {
+            let stopped = tokio::select! {
+                () = tokio::time::sleep(EVERY) => false,
+                () = stop.cancelled() => true,
+            };
+            // The disk is read off the runtime's threads.
+            let Ok(back) = tokio::task::spawn_blocking(move || {
+                watch.look();
+                watch
+            })
+            .await
+            else {
+                return;
+            };
+            watch = back;
+            if stopped {
+                return;
+            }
+        }
+    }
+}
+
+impl Watch {
+    fn look(&mut self) {
+        for write in self.worlds.take_folder_writes() {
+            save(&self.dir, &write);
+        }
+        for plugin in self.worlds.folder_owners() {
+            let folder = self.dir.join(plugin.replace([':', '/'], "."));
+            let now = match crate::plugin::host::folders::read(&folder) {
+                Ok(now) => now,
+                Err(e) => {
+                    tracing::warn!(%plugin, "cannot read the folder again: {e}");
+                    continue;
+                }
+            };
+            let Some(before) = self.seen.get(&plugin) else {
+                self.seen.insert(plugin, now);
+                continue;
+            };
+            if *before == now {
+                continue;
+            }
+            let change = change(&plugin, before, &now);
+            // A full queue keeps the old baseline, so the next look tries again.
+            if change.files.is_empty() || self.link.folder(change) {
+                self.seen.insert(plugin, now);
+            }
+        }
+    }
+}
+
+/// What differs. A `config.toml` that is not valid is left out, so the plugin
+/// keeps what it had.
+fn change(plugin: &str, before: &Files, now: &Files) -> FolderChange {
+    let mut files: BTreeMap<String, Option<Vec<u8>>> = now
+        .iter()
+        .filter(|(path, bytes)| before.get(*path) != Some(bytes))
+        .map(|(path, bytes)| (path.clone(), Some(bytes.clone())))
+        .chain(
+            before
+                .keys()
+                .filter(|path| !now.contains_key(*path))
+                .map(|path| (path.clone(), None)),
+        )
+        .collect();
+    let mut values = None;
+    if let Some(config) = files.get(crate::plugin::host::folders::CONFIG) {
+        match values_of(config.as_deref().unwrap_or_default()) {
+            Ok(read) => values = Some(read),
+            Err(e) => {
+                tracing::warn!(%plugin, "config.toml is not valid and was not applied: {e}");
+                files.remove(crate::plugin::host::folders::CONFIG);
+            }
+        }
+    }
+    FolderChange {
+        plugin: plugin.to_owned(),
+        files,
+        values,
+    }
+}
+
+fn values_of(bytes: &[u8]) -> Result<BTreeMap<String, String>, String> {
+    let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+    let values = crate::config::plugin_values(text)?;
+    crate::instance::redact::protect_settings(&crate::config::plugin_tree(text)?);
+    Ok(values)
+}
+
+/// Adds the key to the file as it is on disk now, so what the admin wrote since
+/// stays. The new file replaces the old one in one step.
+fn save(dir: &Path, write: &FolderWrite) {
+    let path = dir
+        .join(write.plugin.replace([':', '/'], "."))
+        .join(&write.path);
+    let saved = || -> Result<(), String> {
+        let io = |e: std::io::Error| e.to_string();
+        let old = match std::fs::symlink_metadata(&path) {
+            Ok(meta) if !meta.is_file() => return Err("not a plain file".to_owned()),
+            Ok(_) => std::fs::read_to_string(&path).map_err(io)?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(e) => return Err(io(e)),
+        };
+        let Some(new) = crate::config::add_key(&old, &write.key, &write.value, &write.comment)?
+        else {
+            return Ok(());
+        };
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(io)?;
+        }
+        // A name that starts with `.` is not one of the plugin's files.
+        let mut name = std::ffi::OsString::from(".");
+        name.push(path.file_name().unwrap_or_default());
+        let next = path.with_file_name(name);
+        match std::fs::remove_file(&next) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(e)),
+            _ => {}
+        }
+        let mut file = std::fs::File::create_new(&next).map_err(io)?;
+        std::io::Write::write_all(&mut file, new.as_bytes()).map_err(io)?;
+        std::fs::rename(&next, &path).map_err(io)
+    };
+    if let Err(e) = saved() {
+        tracing::warn!(file = %path.display(), key = %write.key, "cannot add the key to the file: {e}");
+    }
+}

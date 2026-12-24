@@ -38,6 +38,8 @@ pub enum Input {
         /// Who.
         uuid: Uuid,
     },
+    /// The folder of a plugin changed on disk.
+    Folder(Box<crate::model::FolderChange>),
     /// A player's client changed.
     Client {
         /// Who.
@@ -142,6 +144,12 @@ impl EdgeLink {
             Input::Located(reply) => {
                 if self.located(reply).is_err() {
                     tracing::warn!("a replayed structure search found the queue full");
+                }
+                Fed::Nothing
+            }
+            Input::Folder(change) => {
+                if !self.folder(*change) {
+                    tracing::warn!("a replayed folder change found the queue full");
                 }
                 Fed::Nothing
             }

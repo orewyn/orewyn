@@ -151,3 +151,39 @@ async fn a_default_file_is_written_once_and_the_admins_file_stays() {
     assert_eq!(seen(&mut ann, 600).await, said("0.9"));
     instance.shutdown().await;
 }
+
+/// A plugin reads a list of a nested table with its line, adds a key that the
+/// file lacks and hears of an edit while the instance runs. The admin's
+/// comments stay.
+#[tokio::test]
+async fn a_key_is_added_and_an_edit_reaches_the_plugin_without_a_restart() {
+    let said = |what: &str, speed: &str| {
+        [Seen::Message(format!(
+            "{what} Some(\"sky@3\") Some(\"8@5\") {speed}"
+        ))]
+    };
+    for scope in SCOPES {
+        let dir = only("test:config", scope);
+        let file = dir.path.join("test.config/config.toml");
+        let instance = plugins::start(&dir, TWO_WORLDS).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        assert_eq!(seen(&mut ann, 600).await, said("Ok(true)", "None"));
+
+        // The key reaches the file, under its comment.
+        let added = "# The arenas.\n[arena]\nnames = [\"pit\", \"sky\"]\n\
+                     # Players in an arena.\nsize = 8\n";
+        let mut tries = 0;
+        while std::fs::read_to_string(&file).unwrap() != added {
+            tries += 1;
+            assert!(tries < 100, "{}", std::fs::read_to_string(&file).unwrap());
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+
+        std::fs::write(&file, format!("speed = 2 # mine\n{added}")).unwrap();
+        let after = [Seen::Message(
+            "config.toml Some(\"sky@4\") Some(\"8@6\") Some(\"2\")".into(),
+        )];
+        assert_eq!(seen(&mut ann, 2000).await, after, "{scope}");
+        instance.shutdown().await;
+    }
+}

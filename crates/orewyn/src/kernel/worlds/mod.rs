@@ -81,7 +81,7 @@ pub struct Worlds {
     dir: RwLock<Directory>,
     queue: Mutex<Queue>,
     /// The folder of each plugin ID.
-    folders: RwLock<BTreeMap<String, PluginFolder>>,
+    folders: settings::Folders,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
     /// The chunks that `fetch` brought, for the reads of one tick.
@@ -162,7 +162,7 @@ impl Worlds {
             limits,
             dir: RwLock::default(),
             queue: Mutex::default(),
-            folders: RwLock::default(),
+            folders: settings::Folders::default(),
             chunks: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
@@ -226,7 +226,7 @@ pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 mod reads;
 mod settings;
-pub use settings::PluginFolder;
+pub use settings::{FolderWrite, PluginFolder};
 mod scene;
 mod sender;
 mod sounds;

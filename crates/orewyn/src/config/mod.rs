@@ -57,7 +57,7 @@ pub use log::{LogFile, LogLevel, LogSettings};
 pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };
-pub use plugin_values::plugin_values;
+pub use plugin_values::{add_key, plugin_tree, plugin_values};
 pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
 pub use preset::{FlatTable, PRESETS};
 pub use query::QueryFile;

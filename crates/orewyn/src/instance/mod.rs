@@ -14,6 +14,7 @@ mod directory;
 mod export;
 mod facts;
 mod first_party;
+mod folder_watch;
 mod guard;
 mod hardcore;
 mod item_data;

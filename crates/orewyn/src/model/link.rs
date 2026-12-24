@@ -100,6 +100,8 @@ pub enum EdgeEvent {
     Rendered(Box<crate::model::reply::HostReply>),
     /// The profile service answered a plugin.
     Profiled(Box<crate::model::reply::HostReply>),
+    /// The folder of a plugin changed on disk.
+    Folder(Box<crate::model::FolderChange>),
     /// An HTTP request for a plugin.
     Http(Box<crate::model::http::HttpCall>),
 }
@@ -113,7 +115,7 @@ pub struct EdgeLink {
     actions: SyncSender<Acted>,
     status_wait: Duration,
     cookies: cookies::Wanted,
-    bell: Bell,
+    pub(crate) bell: Bell,
 }
 
 /// The kernel's end of the channels.

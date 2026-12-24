@@ -13,12 +13,14 @@ use std::sync::{Mutex, PoisonError};
 
 mod addresses;
 mod config;
+mod folder;
 
 use crate::config::Config;
 use crate::kernel::replay::TickRecord;
 use crate::model::{ClientAction, ConnectionInfo, Input, ListCall, ManagementCall};
 use addresses::{scrub, v4, v6};
 pub use config::config;
+pub(crate) use folder::protect_settings;
 use tracing_subscriber::fmt::MakeWriter;
 
 /// What a secret is replaced with.
@@ -134,6 +136,10 @@ pub fn replay(tick: &mut TickRecord) {
             // Bans of the management protocol name addresses.
             Input::Management(ManagementCall::IpBans(call)) => {
                 anonymise_bans(call);
+                continue;
+            }
+            Input::Folder(change) => {
+                folder::hide(change);
                 continue;
             }
             // Proxies name the client in headers.

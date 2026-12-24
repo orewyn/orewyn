@@ -338,6 +338,13 @@ Version 0.1.0; implemented by the host.
 - `keys() -> String`
 - `files() -> String`
 - `file(path: String) -> Vec<u8>`
+- `tree(path: String) -> Vec<u8>`
+
+## `host:settings/write`
+
+Version 0.1.0; implemented by the host.
+
+- `add(path: String, key: String, value: String, comment: String) -> bool`
 
 ## `host:storage/write`
 
