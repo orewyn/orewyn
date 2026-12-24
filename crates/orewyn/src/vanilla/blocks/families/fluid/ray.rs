@@ -15,7 +15,7 @@ use crate::vanilla::worldgen::features::{State, flag};
 const SOURCE_HEIGHT: f64 = 8.0 / 9.0;
 
 /// The block that the ray from `eyes` hits within `reach`, and the side that it enters by.
-pub(super) fn hit(
+pub(crate) fn hit(
     w: &World<'_>,
     eyes: [f64; 3],
     (yaw, pitch): (f32, f32),
