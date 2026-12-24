@@ -13,7 +13,7 @@ use std::path::Path;
 
 use toml::{Table, Value};
 
-use crate::config::{Config, ConfigError};
+use crate::config::{CONFIG_VERSION, Config, ConfigError};
 
 /// A config made from a vanilla server.
 #[derive(Debug)]
@@ -37,6 +37,7 @@ pub fn import(server: &Path, text: &str) -> Result<Imported, ConfigError> {
         out: Table::new(),
         notes: BTreeMap::new(),
     };
+    draft.set(&["config-version"], i64::from(CONFIG_VERSION));
     worlds::apply(&mut draft, server);
     features::apply(&mut draft, server);
     rules::apply(&mut draft);

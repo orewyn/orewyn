@@ -81,6 +81,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A note block plays | A block event, and its instrument's sound in the records category, volume 3 |
 | A bell rings | A block event with the side that it swings to, and its sound, volume 2 |
 | A copper bulb lights or goes out | Its sound |
+| A big dripleaf tilts further or comes back up | Its sound, at a random pitch |
 | TNT is primed by redstone, fire or a player | Its primed sound |
 | Something explodes within 64 blocks | An `explode` packet with the sound and particles, and the push of the player who gets it |
 | A bucket is emptied | Its sound; level event 2001 for a block that the fluid washes away |

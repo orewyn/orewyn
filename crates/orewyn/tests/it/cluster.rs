@@ -1,0 +1,9 @@
+//! Instances of one cluster working together.
+
+mod certs;
+mod identity;
+mod messages;
+mod modes;
+mod play;
+mod plugins;
+mod switch;

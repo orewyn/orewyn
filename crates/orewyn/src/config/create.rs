@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::config::{Config, ConfigError, KEYS, default_of};
+use crate::config::{Config, ConfigError, KEYS, default_of, upgrade};
 
 impl Config {
     /// Reads and checks a config file.
@@ -16,18 +16,20 @@ impl Config {
             path: path.to_owned(),
             source,
         })?;
-        let mut config = Self::from_toml(&text)?;
+        let (file, upgraded_from) = upgrade::read(&text)?;
+        let mut config = Self::from_file(file)?;
+        config.upgraded_from = upgraded_from;
         config.source = Some(path.to_owned());
         Ok(config)
     }
 
-    /// Parses and checks TOML text.
+    /// Parses and checks TOML text, of this or an older version.
     ///
     /// # Errors
     ///
     /// Fails if the text is not valid TOML or has a bad value.
     pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
-        Self::from_file(toml::from_str(text)?)
+        Self::from_file(upgrade::read(text)?.0)
     }
 
     /// Reads the config file at `path`, or, when there is none, writes one

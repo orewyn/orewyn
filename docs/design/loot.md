@@ -53,9 +53,9 @@ The table uses the enchantment data that the loot functions read, so it sits bes
 
 ## Blocks
 
-A block that a player breaks in survival mode rolls `blocks/<name>` with its state and the held tool, unless it needs a tool that the player does not hold. A block that loses what held it up, or that `setblock destroy` removes, rolls without a tool. The stacks drop as items, and `block_drops false` turns this off ([ADR i0505](../adr/i0505-where-block-loot-drops.md)).
+A block that a player breaks in survival mode rolls `blocks/<name>` with its state and the held tool, unless it needs a tool that the player does not hold. A block that loses what held it up, or that `setblock destroy` removes, rolls without a tool, as do a block that flowing water washes away and a leaf that decays; what lava takes drops nothing. The stacks drop as items, and `block_drops false` turns this off ([ADR i0505](../adr/i0505-where-block-loot-drops.md)).
 
-Not built: the experience of ores, and the drops of blocks that fluids, leaf decay or falling blocks remove. Mobs and fishing roll nothing yet.
+Not built: the experience of ores, and the drops of a block that a bucket pours fluid over. Mobs and fishing roll nothing yet.
 
 ## Verification
 
