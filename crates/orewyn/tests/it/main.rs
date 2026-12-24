@@ -52,6 +52,7 @@ mod entity_tracking;
 mod falling;
 mod fire;
 mod fluids;
+mod forceload;
 mod forwarding;
 mod game_master_blocks;
 mod game_rules;

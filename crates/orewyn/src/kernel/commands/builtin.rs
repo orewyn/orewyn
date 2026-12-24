@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, fill, gamerule, info, items, lists, locate, moderation, players, talk,
-    transfer, waypoint, world, worldborder,
+    Run, blocks, dialog, fill, forceload, gamerule, info, items, lists, locate, moderation,
+    players, talk, transfer, waypoint, world, worldborder,
 };
 
 /// One built-in command.
@@ -102,6 +102,15 @@ builtins! {
         "<from:block_pos> <to:block_pos> <block:block> replace",
         "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate>",
         "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate> <mode:destroy|hollow|outline|strict>"
+    ];
+    "forceload" [] 2 forceload::forceload, "Keeps chunks loaded", [
+        "add <x:word> <z:word>",
+        "add <x:word> <z:word> <x2:word> <z2:word>",
+        "remove <x:word> <z:word>",
+        "remove <x:word> <z:word> <x2:word> <z2:word>",
+        "remove all",
+        "query",
+        "query <x:word> <z:word>"
     ];
     "locate" [] 2 locate::locate, "Finds the nearest structure, biome or point of interest", [
         "structure <structure:structure>",
