@@ -8,7 +8,7 @@ use orewyn_shared::world::physics::Aabb;
 const AROUND: f64 = 0.200_000_002_980_232_24;
 
 impl Cart {
-    pub(super) fn body(&self) -> Aabb {
+    pub(crate) fn body(&self) -> Aabb {
         Aabb::of_entity(self.position, WIDTH, HEIGHT)
     }
 

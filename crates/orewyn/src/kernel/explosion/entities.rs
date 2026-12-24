@@ -19,7 +19,7 @@ use crate::model::{CombatCommand, GameMode, PlayerCommand};
 /// Vanilla's player: its width, height and eyes.
 pub(super) const PLAYER: (f64, f64, f64) = (0.6, 1.8, 1.62);
 /// The eyes of another entity, as a part of its height.
-const EYES: f64 = 0.85;
+pub(super) const EYES: f64 = 0.85;
 /// The health of a dropped item or an orb.
 const ITEM_HEALTH: f64 = 5.0;
 /// How near a player must be to be shown an explosion.
@@ -76,6 +76,7 @@ impl State {
             return BTreeMap::new();
         };
         self.push_loose(world, blast, &*physics);
+        self.hurt_carts(world, blast, &*physics);
         self.hurt_players(world, blast, &*physics)
     }
 

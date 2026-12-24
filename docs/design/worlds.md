@@ -123,7 +123,7 @@ The kernel has one explosion service ([ADR i0202](../adr/i0202-explosions.md)). 
 
 TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. The [TNT minecart](redstone.md#minecarts) explodes through the same service. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
 
-Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players take damage, and every entity but a dropped item or an experience orb is pushed as if it had a player's size.
+Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

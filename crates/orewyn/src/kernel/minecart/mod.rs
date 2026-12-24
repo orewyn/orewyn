@@ -4,6 +4,7 @@
 //!
 //! `ponytail:` no riders (#635). Plugins see no carts; upgrade path: the entity framework with sizes and movement.
 
+mod damage;
 mod held;
 mod kind;
 mod lit;
@@ -16,6 +17,8 @@ mod tnt;
 mod use_cart;
 
 use std::collections::{BTreeMap, BTreeSet};
+
+pub(crate) use damage::Harm;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{CartKind, ChunkPos};
