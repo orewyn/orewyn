@@ -5,12 +5,14 @@
 
 use std::path::Path;
 
+use orewyn::kernel::projectiles::Flight;
 use orewyn::kernel::sim::Sim;
 use orewyn::model::item::{ContainerData, ItemStack};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 use serde_json::Value;
 
-use super::circuits::{Rig, read, root, run};
+use super::circuits::{read, root, run};
+use super::rig::Rig;
 use super::world::Vanilla;
 
 /// `name[key=value,...]` with the properties in order of name.
@@ -86,9 +88,15 @@ impl Rig for Kernel<'_> {
         self.sim.use_block(array(at), 180.0);
     }
 
+    fn shoot(&mut self, arrow: bool, from: [f64; 3], motion: [f64; 3]) {
+        let flight = if arrow { Flight::arrow } else { Flight::thrown };
+        self.sim.shoot(flight(from, motion));
+    }
+
     fn entities(&mut self, at: BlockPos, count: u32) {
         if count == 0 {
             self.sim.remove_carts(array(at));
+            self.sim.remove_shots(array(at));
         }
         self.sim.stand(array(at), count);
     }
@@ -167,6 +175,11 @@ fn matches_vanilla(root: &Path) {
 #[test]
 fn a_running_world_matches_vanilla_on_every_tick() {
     matches_vanilla(&root());
+}
+
+#[test]
+fn arrows_press_wooden_buttons_and_hit_targets_as_in_vanilla() {
+    matches_vanilla(&root().with_file_name("arrows"));
 }
 
 #[test]

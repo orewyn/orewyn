@@ -5,6 +5,7 @@
 #![deny(missing_docs)]
 
 mod admin;
+mod advancements;
 mod cluster;
 mod commands;
 pub mod convert;
@@ -17,6 +18,7 @@ mod guard;
 mod item_data;
 #[cfg(feature = "java")]
 mod java;
+pub mod logging;
 mod management;
 pub mod metrics;
 mod places;

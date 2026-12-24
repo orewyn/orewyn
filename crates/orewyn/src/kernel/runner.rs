@@ -153,6 +153,14 @@ fn inspector(parts: &KernelParts, stats: &KernelStats) -> Arc<Inspector> {
     inspector
 }
 
+fn inventories(players: &crate::kernel::PlayerSettings) -> crate::kernel::inventory::Inventories {
+    crate::kernel::inventory::Inventories {
+        data: Arc::clone(&players.items),
+        maps: players.maps.clone(),
+        ..Default::default()
+    }
+}
+
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
@@ -175,13 +183,10 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         deaths: crate::kernel::death::Deaths::default(),
         projectiles: crate::kernel::projectiles::Projectiles::default(),
         blocks: blocks::Blocks::default(),
-        inventories: crate::kernel::inventory::Inventories {
-            data: Arc::clone(&parts.players.items),
-            maps: parts.players.maps.clone(),
-            ..Default::default()
-        },
+        inventories: inventories(&parts.players),
         player_settings: parts.players,
         statistics: BTreeMap::new(),
+        advancements: BTreeMap::new(),
         bodies: BTreeMap::new(),
         cameras: BTreeMap::new(),
         moves: BTreeMap::new(),

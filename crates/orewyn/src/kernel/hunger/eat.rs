@@ -72,10 +72,10 @@ impl State {
     }
 
     fn finish_eating(&mut self, player: EntityId, eating: Eating) {
-        // ponytail: no side effects yet, as nothing ticks them and they would never end.
-        // Upgrade path: `Food::consume` with a random roll, with issue 199.
-        let data = &mut self.fighter(player).hunger.food;
-        data.eat(eating.food.nutrition, eating.food.saturation_modifier);
+        let roll = chance(self.tick, player);
+        let fighter = self.fighter(player);
+        let (food, living) = (&mut fighter.hunger.food, &mut fighter.living);
+        eating.food.consume(food, living, roll);
         let item = format!("minecraft:{}", eating.food.name);
         self.count(player, StatType::Used, &item, 1);
         if self.game_mode(player) != GameMode::Creative {
@@ -84,4 +84,12 @@ impl State {
         self.send_command(player, PlayerCommand::Combat(CombatCommand::Consumed));
         self.send_vitals(player);
     }
+}
+
+/// A uniform number in `0..1` for the side effect of a food: from the tick and the player, so
+/// that a replay agrees.
+#[expect(clippy::cast_precision_loss, reason = "24 bits fit an f32")]
+fn chance(tick: u64, player: EntityId) -> f32 {
+    let mixed = (tick ^ player.0.rotate_left(32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    (mixed >> 40) as f32 / (1_u32 << 24) as f32
 }

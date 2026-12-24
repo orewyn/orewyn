@@ -107,6 +107,7 @@ Version 0.1.0; implemented by the host.
 - `spawn(target: Handle, number: u32, kind: String, pose: String) -> ()`
 - `teleport(target: Handle, number: u32, pose: String) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
+- `drive(target: Handle, drives: Vec<u8>) -> ()`
 - `remove(target: Handle, number: u32) -> ()`
 - `attach(target: Handle, number: u32, component: String, data: Vec<u8>) -> ()`
 - `detach(target: Handle, number: u32, component: String) -> ()`

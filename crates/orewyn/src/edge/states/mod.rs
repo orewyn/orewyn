@@ -4,6 +4,7 @@
 //! [`Io`]: crate::edge::io::Io
 
 mod abilities;
+mod advancements;
 pub(crate) mod block_view;
 pub(crate) mod board;
 mod board_commands;
@@ -42,6 +43,7 @@ pub(crate) mod resource_pack;
 mod sounds;
 mod statistics;
 pub(crate) mod status;
+mod status_effects;
 pub(crate) mod switch;
 mod time;
 mod travel;

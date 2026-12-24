@@ -10,6 +10,7 @@ mod call;
 mod console;
 mod dialog;
 mod difficulty;
+mod effect;
 mod env;
 mod execute;
 mod feedback;

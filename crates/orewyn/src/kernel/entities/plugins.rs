@@ -97,6 +97,14 @@ impl State {
                     self.store.touch_layout();
                 }
             }
+            EntityChange::Drive { yaw, drive } => {
+                if let Some(e) = self.entities.all.get_mut(&id)
+                    && let Some(body) = &mut e.living
+                {
+                    e.rotation[0] = yaw;
+                    body.drive = Some(drive);
+                }
+            }
             EntityChange::Remove => self.remove_entity(id),
             EntityChange::Describe { kind, metadata } => {
                 // Another region may have put another type under the number.

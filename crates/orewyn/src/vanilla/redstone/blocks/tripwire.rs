@@ -1,4 +1,4 @@
-//! Tripwires, the line between two hooks, and targets.
+//! Tripwires and the line between two hooks.
 
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
@@ -214,22 +214,6 @@ impl Redstone {
         let i = self.table.info(state);
         if !i.powered && !h.has_scheduled_tick(pos, i.block) {
             self.check_tripwire(h, pos);
-        }
-    }
-
-    // ponytail: nothing hits a target yet, so it only loses a power that no hit gave it.
-    // Upgrade path: the projectiles of issue 599.
-    pub(crate) fn target_placed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
-        let i = self.table.info(state);
-        if i.power > 0 && !h.has_scheduled_tick(pos, i.block) {
-            h.set_state(pos, self.table.with_power(state, 0), Flags::SHAPES);
-        }
-    }
-
-    pub(crate) fn target_tick<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
-        if self.table.info(state).power > 0 {
-            let off = self.table.with_power(state, 0);
-            h.set_state(pos, off, Flags::ALL);
         }
     }
 }

@@ -24,6 +24,8 @@ const HEIGHTS: [f64; 3] = [1.8, 1.5, 0.6];
 const STEP: f64 = 0.6;
 /// The square of the distance in blocks that one move packet may cover, on
 /// foot and gliding.
+// ponytail: vanilla also allows for the speed of a jump and of levitation, which only an
+// absurd amplifier takes over this. Upgrade path: add the expected speed of the effects.
 const MAX_SQUARED: (f64, f64) = (100.0, 300.0);
 /// The square of the horizontal distance by which the client's position may
 /// differ from what the blocks allow.

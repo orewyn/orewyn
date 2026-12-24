@@ -26,6 +26,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("spawn", true),
         ("teleport", true),
         ("describe", true),
+        ("drive", true),
         ("remove", true),
         ("attach", true),
         ("detach", true),
@@ -58,6 +59,12 @@ pub trait EntitiesWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn describe(&self, target: Handle, number: u32, data: Vec<u8>) -> Result<(), ContractError>;
+    /// `drive`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn drive(&self, target: Handle, drives: Vec<u8>) -> Result<(), ContractError>;
     /// `remove`.
     ///
     /// # Errors
@@ -115,6 +122,12 @@ impl EntitiesWrite for Guard {
         }
         self.inner.describe(target, number, data)
     }
+    fn drive(&self, target: Handle, drives: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.drive(target, drives)
+    }
     fn remove(&self, target: Handle, number: u32) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
             return Err(ContractError::InvalidHandle(target));
@@ -171,6 +184,13 @@ impl DynContract for Adapter {
                 let data = a.bytes()?;
                 a.done()?;
                 self.0.describe(target, number, data).map(Value::from)
+            }
+            "drive" => {
+                let mut a = Args::new("drive", args);
+                let target = a.handle()?;
+                let drives = a.bytes()?;
+                a.done()?;
+                self.0.drive(target, drives).map(Value::from)
             }
             "remove" => {
                 let mut a = Args::new("remove", args);
@@ -235,6 +255,12 @@ impl EntitiesWrite for Proxy {
             "describe",
             vec![Value::from(target), Value::from(number), Value::from(data)],
         )?)
+    }
+    fn drive(&self, target: Handle, drives: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("drive", vec![Value::from(target), Value::from(drives)])?,
+        )
     }
     fn remove(&self, target: Handle, number: u32) -> Result<(), ContractError> {
         from_value(

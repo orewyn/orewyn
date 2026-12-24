@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::log::LogLevel;
 use crate::config::settings::ConfigError;
 
 /// The `[plugins]` table as written.
@@ -73,6 +74,10 @@ pub struct PluginTable {
     /// `admin`, `protection`, `gameplay` or `cosmetic`: moves the plugin to another band.
     /// Missing keeps the band of the manifest.
     pub band: Option<String>,
+    /// The level of the plugin's own log lines, in place of `log.level`.
+    /// Missing follows the parent ID.
+    #[serde(rename = "log-level", skip_serializing_if = "Option::is_none")]
+    pub log_level: Option<String>,
     /// `[plugins."<id>".database]`: where its tables live, in place of what
     /// its manifest asks for.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -108,6 +113,8 @@ pub struct PluginSettings {
     pub worlds: BTreeMap<String, Vec<String>>,
     /// The band of each plugin ID that the config moves.
     pub bands: BTreeMap<String, String>,
+    /// The log level of each plugin ID that has one.
+    pub log_levels: BTreeMap<String, LogLevel>,
     /// The preset that picks scopes for plugins with no `scope` of their own.
     pub preset: Preset,
     /// The `database` table of each plugin ID that has one.
@@ -149,6 +156,7 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
     let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
     let mut namespaces = BTreeMap::new();
+    let mut log_levels = BTreeMap::new();
     for (id, entry) in f.entries {
         match entry {
             PluginEntry::Toggle(on) => {
@@ -163,6 +171,10 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
                 }
                 if let Some(band) = t.band {
                     bands.insert(id.clone(), band);
+                }
+                if let Some(level) = t.log_level {
+                    let level = LogLevel::parse("plugins.<id>.log-level", &level)?;
+                    log_levels.insert(id.clone(), level);
                 }
                 if let Some(list) = t.worlds {
                     worlds.insert(id.clone(), list);
@@ -189,5 +201,6 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
         bands,
         preset,
         namespaces,
+        log_levels,
     })
 }

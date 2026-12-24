@@ -50,7 +50,13 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
     let mut ann = Player::new(client);
     ann.wait(300).await;
 
-    assert_eq!(say(&mut ann, "kit").await, "");
+    // The kit's armour earns an advancement, which the chat tells of; the plugin says nothing.
+    let answer = say(&mut ann, "kit").await;
+    assert!(
+        answer.starts_with("chat.type.advancement.task(Ann,"),
+        "{answer}"
+    );
+    assert!(!answer.contains('\n'), "{answer}");
     // The client sees it: the helmet worn, the items in the hotbar.
     assert_eq!(
         ann.own.at(5).map(|s| (s.item, s.damage)),

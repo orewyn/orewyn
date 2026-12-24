@@ -2,13 +2,13 @@
 
 use crate::plugin::EventDef;
 
-use super::call::log_line;
 use crate::kernel::events::chain::Applied;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{ApplyRequest, Body, Datum};
 use crate::kernel::plugin::{Command, PluginFault};
 use crate::kernel::tick::State;
+use crate::plugin::logs;
 
 impl State {
     pub(crate) fn apply_event(&mut self, def: &EventDef, core: &Core, res: &Resolution) -> Applied {
@@ -88,7 +88,7 @@ impl State {
                 if let Some(check) = out.verdict.as_ref().and_then(|v| v.failed_check.clone()) {
                     for c in &out.commands {
                         if let Command::Log { level, message } = c {
-                            log_line(&definer, *level, message);
+                            logs::line(&definer, *level, message);
                         }
                     }
                     return Applied::Failed(check);
