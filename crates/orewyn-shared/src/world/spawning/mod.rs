@@ -2,6 +2,8 @@
 //! runs the cycle once a tick, and a provider decides what spawns and what despawns
 //! ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)).
 
+use alloc::sync::Arc;
+
 use crate::world::prelude::*;
 
 use crate::world::ChunkPos;
@@ -11,8 +13,10 @@ use crate::world::heightmap::HeightmapKind;
 use crate::world::physics::Aabb;
 
 mod category;
+mod structures;
 
 pub use category::Category;
+pub use structures::{ChunkBounds, StructureBounds};
 
 /// The natural spawning that a plugin declares for a mob of its own, as one entry of a
 /// biome's spawn list
@@ -49,6 +53,11 @@ pub trait SpawnView: BlockView {
 
     /// The highest block height of the world.
     fn max_y(&self) -> i32;
+
+    /// The structure starts that reach `chunk`, as far as they are known.
+    fn structures_at(&self, _chunk: ChunkPos) -> Vec<Arc<StructureBounds>> {
+        Vec::new()
+    }
 }
 
 /// What one cycle of one world starts from.
@@ -134,6 +143,10 @@ pub enum Fate {
 
 /// The natural spawning of a world.
 pub trait Spawning: Send + Sync {
+    /// What the chunk data that the model does not hold, [`crate::world::Chunk::opaque`],
+    /// says about structures. The kernel keeps the answer for [`SpawnView::structures_at`].
+    fn structures(&self, opaque: &[u8]) -> ChunkBounds;
+
     /// The mobs that appear in this tick, in the order in which they appear.
     fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob>;
 

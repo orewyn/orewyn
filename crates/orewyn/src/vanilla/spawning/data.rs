@@ -12,6 +12,7 @@ use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
 use super::kinds::Traits;
 use super::light::Light;
+use super::structures::{self, Structure};
 use super::tags::{BIOME_TAGS, BLOCK_TAGS, MORE_BLOCK_TAGS};
 
 /// One mob type.
@@ -80,6 +81,8 @@ pub(super) struct Data {
     /// The biome names, by biome ID.
     pub biome_names: Vec<String>,
     pub light: Light,
+    /// The structures with spawn overrides, by name.
+    pub structures: BTreeMap<String, Structure>,
 }
 
 #[derive(Deserialize)]
@@ -175,6 +178,7 @@ impl Data {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             light: Light::load(&minecraft)?,
+            structures: structures::load(&minecraft, &kinds)?,
             kinds,
             blocks: block_kinds,
             states: report.states,
