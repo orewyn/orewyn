@@ -210,7 +210,7 @@ impl State {
                 }
             }
             ClientAction::Drop { all } => self.drop_held(player, *all),
-            ClientAction::ReleaseItem => self.lower_shield(player),
+            ClientAction::ReleaseItem => self.release_item(player),
             _ => return self.book_action(player, action),
         }
         true

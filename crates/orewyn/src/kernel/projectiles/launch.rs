@@ -4,23 +4,22 @@
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
-use super::{Flight, Shot, Thrown};
+use super::{Arrow, Flight, Shot, Thrown};
 use crate::kernel::combat::{cos, sin};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{
-    GameMode, Hand, MetadataValue, NamedSound, PlayerCommand, SoundCategory, SoundFrom,
+    GameMode, Hand, Metadata, MetadataValue, NamedSound, PlayerCommand, SoundCategory, SoundFrom,
 };
 
 /// The metadata index of the item that a thrown thing shows.
 const ITEM: u8 = 8;
 /// The speed of a throw in blocks per tick, and vanilla's scatter at an inaccuracy of 1.
-const SPEED: f64 = 1.5;
+const THROW_SPEED: f64 = 1.5;
 const SCATTER: f64 = 0.017_227_5;
 /// How far below the eyes a throw starts.
 const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
@@ -36,8 +35,8 @@ pub(super) fn unit(random: &mut TickRandom) -> f64 {
     (random.next_u64() >> 40) as f64 / f64::from(1_u32 << 24)
 }
 
-/// The way that a player with `yaw` and `pitch` throws, scattered as vanilla does.
-fn aim(yaw: f32, pitch: f32, random: &mut TickRandom) -> [f64; 3] {
+/// The way that a player with `yaw` and `pitch` throws at `speed`, scattered as vanilla does.
+fn aim(yaw: f32, pitch: f32, speed: f64, random: &mut TickRandom) -> [f64; 3] {
     let (yaw, pitch) = (f64::from(yaw * RADIANS), f64::from(pitch * RADIANS));
     let way = [
         f64::from(-sin(yaw) * cos(pitch)),
@@ -45,21 +44,38 @@ fn aim(yaw: f32, pitch: f32, random: &mut TickRandom) -> [f64; 3] {
         f64::from(cos(yaw) * cos(pitch)),
     ];
     let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
-    way.map(|v| (v / length + SCATTER * (unit(random) - unit(random))) * SPEED)
+    way.map(|v| (v / length + SCATTER * (unit(random) - unit(random))) * speed)
+}
+
+/// What a player is about to send into the air.
+pub(super) struct Launch {
+    pub kind: Thrown,
+    /// `[yaw, pitch]`.
+    pub look: [f32; 2],
+    pub speed: f64,
+    pub metadata: Vec<Metadata>,
+    pub arrow: Option<Arrow>,
+    /// The volume and pitch of the sound, the pitch from the shot's random source.
+    pub sound: (f32, fn(&mut TickRandom) -> f32, SoundCategory),
 }
 
 impl State {
-    /// Throws what the hand holds, if it is a thing to throw. Returns whether it was.
+    /// Throws what the hand holds, if it is a thing to throw or a bow to draw. Returns
+    /// whether it was.
     pub(crate) fn throw(
         &mut self,
         player: EntityId,
         hand: Hand,
         hotbar: u8,
-        [yaw, pitch]: [f32; 2],
+        look: [f32; 2],
     ) -> bool {
         let Some(stack) = self.held_in(player, hand, hotbar) else {
             return false;
         };
+        if stack.kind.name == "minecraft:bow" {
+            self.draw_bow(player, hand, hotbar, look);
+            return true;
+        }
         let Some(kind) = Thrown::of_item(&stack.kind.name) else {
             return false;
         };
@@ -75,7 +91,17 @@ impl State {
             self.show_window(player);
             return true;
         }
-        if self.launch(player, kind, &stack, [yaw, pitch]).is_none() {
+        let mut shown = stack.clone();
+        shown.count = 1;
+        let launch = Launch {
+            kind,
+            look,
+            speed: THROW_SPEED,
+            metadata: vec![(ITEM, MetadataValue::Item(shown))],
+            arrow: None,
+            sound: (0.5, throw_pitch, SoundCategory::Neutral),
+        };
+        if self.launch(player, launch).is_none() {
             return true;
         }
         if kind.cooldown() > 0 {
@@ -91,22 +117,18 @@ impl State {
         true
     }
 
-    fn launch(
-        &mut self,
-        player: EntityId,
-        kind: Thrown,
-        stack: &ItemStack,
-        [yaw, pitch]: [f32; 2],
-    ) -> Option<()> {
+    /// Puts a projectile into the air from a player's eyes, the way the player looks.
+    pub(super) fn launch(&mut self, player: EntityId, launch: Launch) -> Option<()> {
         let world = self.members.get(&player)?.clone();
         let at = self.parts.positions.get(&player)?.block();
         let eyes = self.eyes_of(player);
         let start = [at[0], at[1] + eyes - BELOW_EYES, at[2]];
-        let entity_kind = EntityKind::by_name(kind.entity())?;
+        let entity_kind = EntityKind::by_name(launch.kind.entity())?;
         self.projectiles.made += 1;
         let made = self.projectiles.made;
         let mut random = TickRandom::new(&[self.tick, SALT, made]);
-        let aim = aim(yaw, pitch, &mut random);
+        let [yaw, pitch] = launch.look;
+        let aim = aim(yaw, pitch, launch.speed, &mut random);
         let taken = self.projectiles.inherited(player, self.tick);
         let velocity = [aim[0] + taken[0], aim[1] + taken[1], aim[2] + taken[2]];
 
@@ -115,29 +137,33 @@ impl State {
         let mut entity = Entity::new(world.clone(), uuid, entity_kind, start);
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
-        let mut shown = stack.clone();
-        shown.count = 1;
-        entity.metadata = vec![(ITEM, MetadataValue::Item(shown))];
+        entity.metadata = launch.metadata;
+        let flight = if launch.arrow.is_some() {
+            Flight::arrow(start, velocity)
+        } else {
+            Flight::thrown(start, velocity)
+        };
         entity.shot = Some(Box::new(Shot {
-            kind,
-            flight: Flight::new(start, velocity),
+            kind: launch.kind,
+            flight,
             owner: Some(player),
             left_owner: false,
+            arrow: launch.arrow,
         }));
         let id = self.store.spawn();
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
 
-        let pitch = 0.4 / (narrow(unit(&mut random)) * 0.4 + 0.8);
-        self.sound_near(
-            &world,
-            at,
-            kind.throw_sound(),
-            SoundCategory::Neutral,
-            (0.5, pitch),
-        );
+        let (volume, pitch, category) = launch.sound;
+        let sound = (volume, pitch(&mut random));
+        self.sound_near(&world, at, launch.kind.throw_sound(), category, sound);
         Some(())
     }
+}
+
+/// Vanilla's pitch of a throw.
+fn throw_pitch(random: &mut TickRandom) -> f32 {
+    0.4 / (narrow(unit(random)) * 0.4 + 0.8)
 }
 
 impl State {
@@ -145,6 +171,21 @@ impl State {
     fn eyes_of(&self, player: EntityId) -> f64 {
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
         if sneaking { 1.27 } else { 1.62 }
+    }
+
+    /// Plays a vanilla sound to one player, where it stands.
+    pub(super) fn sound_to(&mut self, player: EntityId, name: &str) {
+        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+            return;
+        };
+        let sound = NamedSound {
+            name: name.to_owned(),
+            category: SoundCategory::Player,
+            volume: 1.0,
+            pitch: 1.0,
+            seed: 0,
+        };
+        self.send_command(player, PlayerCommand::Sound(SoundFrom::Place(at), sound));
     }
 
     /// Plays a vanilla sound at `at` to the players of `world` who are near enough.
