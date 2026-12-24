@@ -54,6 +54,7 @@ impl State {
                 }
                 op @ (Op::ConsoleAnswer { .. } | Op::Suggest { .. }) => self.answered(op),
                 Op::Client { entity, op } => self.client_asked(entity, op),
+                op @ Op::Placeholder { .. } => self.placeholder_asked(op),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
@@ -91,6 +92,21 @@ impl State {
 }
 
 impl State {
+    /// A placeholder that a plugin asked for, unless the player left or the plugin stopped.
+    fn placeholder_asked(&mut self, op: Op) {
+        if let Op::Placeholder {
+            plugin,
+            entity,
+            name,
+            value,
+        } = op
+            && self.clients.contains_key(&entity)
+            && self.plugin_runs(&plugin)
+        {
+            self.worlds.apply_placeholder(&plugin, entity, &name, value);
+        }
+    }
+
     /// A change of a client that a plugin asked for, after its event if one is watched.
     fn client_asked(&mut self, player: EntityId, op: ClientOp) {
         match op {

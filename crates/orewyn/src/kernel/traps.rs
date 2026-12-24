@@ -78,6 +78,7 @@ impl State {
             }
             self.registry.remove_plugin(gone.as_str());
             self.drop_npcs(gone.as_str());
+            self.worlds.drop_placeholders(gone.as_str());
             self.tracking.drop_plugin(gone.as_str());
             self.drop_links(gone.as_str());
             self.drop_packs(gone.as_str());
