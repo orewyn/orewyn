@@ -1,4 +1,5 @@
-//! Players shoot arrows from bows, hit each other and pick the arrows up again (issue #643).
+//! Players shoot arrows from bows and throw tridents, hit each other and pick them up again
+//! (issues #643 and #644).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -87,5 +88,42 @@ async fn a_bow_without_arrows_shoots_nothing() {
     shoot(&mut ann, (180.0, -10.0), 1100).await;
     let got = bob.others_for(Duration::from_millis(500)).await.unwrap();
     assert_eq!(spawned(&got), 0, "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Ann with a trident in her hand, and Bob four blocks to the east.
+async fn trident() -> (Instance, TestClient, TestClient) {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    bob.move_to(4.5, 63.0, 0.5).await.unwrap();
+    instance.command("give Ann trident 1");
+    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    (instance, ann, bob)
+}
+
+#[tokio::test]
+async fn a_thrown_trident_does_eight_damage() {
+    let (instance, mut ann, mut bob) = trident().await;
+    shoot(&mut ann, (EAST, 0.0), 700).await;
+    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_thrown_trident_is_picked_up_with_its_wear() {
+    let (instance, mut ann, _bob) = trident().await;
+    shoot(&mut ann, (180.0, 80.0), 700).await;
+    let got = seen(&mut ann, 1500).await;
+    let taken = |s: &Seen| matches!(s, Seen::Dropped(Dropped::Taken(_, _, 1)));
+    assert!(got.iter().any(taken), "{got:?}");
+    let back = got.iter().rev().find_map(|s| match s {
+        Seen::Screen(screen) => screen.slots.first().map(|(_, stack)| stack.damage),
+        _ => None,
+    });
+    assert_eq!(back, Some(1), "{got:?}");
     instance.shutdown().await;
 }

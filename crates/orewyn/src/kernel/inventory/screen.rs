@@ -194,8 +194,16 @@ impl State {
         }
     }
 
-    /// A button of the open screen: a recipe of a stonecutter.
+    /// A button of the open screen: a recipe of a stonecutter, or an offer of an
+    /// enchanting table.
     pub(crate) fn container_button(&mut self, player: EntityId, window: i32, button: i32) {
+        let open = self.inventory(player).open.clone();
+        if let Some(open) = open.filter(|o| o.window == window && o.kind == Kind::Enchanting) {
+            if self.still_valid(player, &open) {
+                self.enchant(player, &open, button);
+            }
+            return;
+        }
         let data = std::sync::Arc::clone(&self.inventories.data);
         let inventory = self.inventory(player);
         let input = inventory.table.get(1).and_then(Option::as_ref);

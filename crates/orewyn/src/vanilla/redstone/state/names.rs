@@ -1,4 +1,4 @@
-//! Which blocks the engine knows.
+//! Which kind of block the engine takes each block name for.
 
 use super::Kind;
 
@@ -42,6 +42,9 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "trapped_chest" => Kind::TrappedChest,
         "air" | "cave_air" | "void_air" => Kind::Air,
         _ if n.ends_with("copper_bulb") => Kind::CopperBulb,
+        "rail" => Kind::Rail,
+        "powered_rail" | "activator_rail" => Kind::PoweredRail,
+        "detector_rail" => Kind::DetectorRail,
         "light_weighted_pressure_plate" => Kind::WeightedPlate { max: 15 },
         "heavy_weighted_pressure_plate" => Kind::WeightedPlate { max: 150 },
         _ if n.ends_with("_button") => Kind::Button {

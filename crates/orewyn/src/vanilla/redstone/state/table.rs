@@ -2,13 +2,15 @@
 
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 
-use super::kinds::kind_of;
+use super::names::kind_of;
 use super::{BlockId, Face, INSTRUMENTS, Info, Kind, Prop, Props, Side};
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 /// Every state of a registry, decoded.
 #[derive(Debug, Clone)]
 pub(crate) struct Table {
+    kinds: Vec<Kind>,
     infos: Vec<Info>,
     props: Vec<Props>,
 }
@@ -39,7 +41,11 @@ impl Table {
                 _ => Props::of(registry, states),
             })
             .collect();
-        Self { infos, props }
+        Self {
+            kinds,
+            infos,
+            props,
+        }
     }
 
     /// The decoded state. An unknown ID is air-like.
@@ -48,6 +54,17 @@ impl Table {
             .get(id as usize)
             .copied()
             .unwrap_or_else(|| blank(Kind::Other, BlockId(0)))
+    }
+
+    /// The kind of a block.
+    pub(crate) fn kind_of(&self, block: BlockId) -> Kind {
+        let kind = self.kinds.get(block.0 as usize);
+        kind.copied().unwrap_or(Kind::Other)
+    }
+
+    /// `id` with the shape of a rail set.
+    pub(crate) fn with_shape(&self, id: u32, shape: RailShape) -> u32 {
+        self.with(id, self.info(id).shape as u8, Prop::Shape, shape as u8)
     }
 
     fn with(&self, id: u32, current: u8, prop: Prop, value: u8) -> u32 {
@@ -155,6 +172,7 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         short: false,
         attached: false,
         disarmed: false,
+        shape: RailShape::default(),
         sides: [Side::None; 4],
     }
 }
@@ -187,6 +205,7 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "attached" => i.attached = on,
             "disarmed" => i.disarmed = on,
             "mode" => i.subtract = value == "subtract",
+            "shape" => i.shape = RailShape::from_name(value).unwrap_or_default(),
             "extended" => i.extended = on,
             "type" => i.sticky = value == "sticky",
             "short" => i.short = on,

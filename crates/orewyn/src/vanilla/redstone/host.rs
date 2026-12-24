@@ -26,6 +26,8 @@ pub enum Entities {
     Living,
     /// Arrows only.
     Arrows,
+    /// Minecarts only.
+    Minecarts,
 }
 
 /// What a block of this engine sounds like.

@@ -22,6 +22,7 @@ mod rate;
 mod registries;
 mod roster;
 mod sessions;
+mod shared;
 mod states;
 mod text;
 mod throttle;
@@ -33,6 +34,7 @@ pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
 pub use join::{CodeOfConduct, ResourcePack};
+pub(crate) use shared::Shared;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
 pub use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME};

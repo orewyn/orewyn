@@ -7,6 +7,15 @@ use crate::vanilla::redstone::state::Prop;
 use crate::vanilla::redstone::{Flags, Host, Kind, Redstone};
 
 impl Redstone {
+    /// Whether entities that touch a block of the state matter to it.
+    #[must_use]
+    pub fn touches(&self, state: u32) -> bool {
+        matches!(
+            self.table.info(state).kind,
+            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire | Kind::DetectorRail
+        )
+    }
+
     /// A player is about to break the block at `pos` (`playerWillDestroy`). Shears disarm a
     /// tripwire first, so that its hooks let go without a signal. Without drops, the base of
     /// a piston head goes before the head would break it and drop it.
@@ -22,13 +31,15 @@ impl Redstone {
         }
     }
 
-    /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.
+    /// `entityInside`: an entity touches the plate, button, tripwire or detector rail at
+    /// `pos`.
     pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         match self.table.info(state).kind {
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => self.plate_entered(h, pos, state),
             Kind::Button { .. } => self.button_entered(h, pos, state),
             Kind::Tripwire => self.tripwire_entered(h, pos, state),
+            Kind::DetectorRail => self.detector_entered(h, pos, state),
             _ => {}
         }
     }

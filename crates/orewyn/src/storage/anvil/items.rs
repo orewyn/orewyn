@@ -209,6 +209,15 @@ impl ContainerFormat for VanillaContainers {
         held::picked(table, nbt, keeps, data)
     }
 
+    fn enchant(
+        &self,
+        table: &ItemTable,
+        stack: &ItemStack,
+        levels: &[(String, i32)],
+    ) -> Option<ItemStack> {
+        held::enchant(table, stack, levels)
+    }
+
     fn enchanted(&self, components: &[u8]) -> bool {
         held::enchanted(components)
     }

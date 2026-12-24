@@ -22,7 +22,8 @@ impl Analog {
                 .unwrap_or(0)
         };
         let signal = match name.strip_prefix("minecraft:").unwrap_or(name) {
-            "cauldron" => 0,
+            // ponytail: a plain cart reads nothing. Upgrade path: container carts, issue 634.
+            "cauldron" | "detector_rail" => 0,
             "composter" | "water_cauldron" | "powder_snow_cauldron" => number("level"),
             "lava_cauldron" => 3,
             "cake" => 7_u8.saturating_sub(number("bites")).saturating_mul(2),

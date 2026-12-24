@@ -11,11 +11,11 @@ use orewyn_shared::world::behaviour::{
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::ticks::TickPriority;
 
-use super::contacts::Toucher;
 use super::effects::Cue;
 use super::neighbors::{Update, neighbours};
 use super::pistons::PistonState;
 use super::pistons::Push;
+use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::transfer::Hoppers;
@@ -157,6 +157,7 @@ impl BlockLevel for Editor<'_> {
             Pressing::Arrows => 0,
             Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
             Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
+            Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
         };
         u32::try_from(count).unwrap_or(u32::MAX)
     }

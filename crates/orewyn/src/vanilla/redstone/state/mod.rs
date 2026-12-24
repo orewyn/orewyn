@@ -1,10 +1,11 @@
 //! The block states that the engine knows, decoded from the block registry.
 
-mod kinds;
+mod names;
 mod props;
 mod table;
 
 use crate::vanilla::redstone::Direction;
+use crate::vanilla::redstone::rail::RailShape;
 
 pub(crate) use props::{Prop, Props};
 pub(crate) use table::Table;
@@ -60,8 +61,39 @@ pub(crate) enum Kind {
     CopperBulb,
     TrappedChest,
     Air,
+    Rail,
+    /// Powered and activator rails.
+    PoweredRail,
+    DetectorRail,
     /// A dispenser or a dropper.
     Dispenser,
+}
+
+impl Kind {
+    /// `isSignalSource`, of the blocks that the engine knows.
+    ///
+    /// `ponytail:` daylight detectors, lecterns and jukeboxes are not known.
+    /// Upgrade path: add them with their signals.
+    pub(crate) fn is_signal_source(self) -> bool {
+        !matches!(
+            self,
+            Self::Other
+                | Self::Air
+                | Self::NoteBlock
+                | Self::Bell
+                | Self::CopperBulb
+                | Self::Hopper
+                | Self::Lamp
+                | Self::Door { .. }
+                | Self::Trapdoor { .. }
+                | Self::Gate
+                | Self::Tnt
+                | Self::Tripwire
+                | Self::Rail
+                | Self::PoweredRail
+                | Self::Dispenser
+        )
+    }
 }
 
 /// The side of a face-attached block.
@@ -152,6 +184,8 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    /// The `shape` of a rail.
+    pub shape: RailShape,
     pub extended: bool,
     /// A piston head or moving piston of a sticky piston.
     pub sticky: bool,
@@ -191,7 +225,8 @@ impl Info {
             | Kind::WeightedPlate { .. }
             | Kind::TripwireHook
             | Kind::TrappedChest
-            | Kind::Target => dir.is_some(),
+            | Kind::Target
+            | Kind::DetectorRail => dir.is_some(),
             _ => false,
         }
     }

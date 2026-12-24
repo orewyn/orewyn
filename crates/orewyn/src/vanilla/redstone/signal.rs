@@ -46,6 +46,7 @@ impl Redstone {
             | Kind::Plate { .. }
             | Kind::TripwireHook
             | Kind::Observer
+            | Kind::DetectorRail
                 if i.powered =>
             {
                 15
@@ -77,9 +78,10 @@ impl Redstone {
             Kind::Wire | Kind::Repeater | Kind::Comparator | Kind::Observer => true,
             Kind::Torch | Kind::WallTorch => dir == Direction::Down,
             Kind::Lever | Kind::Button { .. } => dir == i.attached(),
-            Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::TrappedChest => {
-                dir == Direction::Up
-            }
+            Kind::Plate { .. }
+            | Kind::WeightedPlate { .. }
+            | Kind::TrappedChest
+            | Kind::DetectorRail => dir == Direction::Up,
             Kind::TripwireHook => dir == i.facing,
             _ => false,
         };
@@ -165,6 +167,8 @@ impl Redstone {
             | Kind::Bell
             | Kind::CopperBulb
             | Kind::Hopper
+            | Kind::Rail
+            | Kind::PoweredRail
             | Kind::Lamp
             | Kind::Tnt
             | Kind::Tripwire

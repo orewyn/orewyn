@@ -15,6 +15,7 @@ use super::settings::Settings;
 use super::template::Template;
 use super::tickets::{Shape, Wants};
 use crate::kernel::falling::Fallers;
+use crate::kernel::minecart::Carts;
 use crate::kernel::tick::pool::Pool;
 use crate::kernel::ticks::WorldTicks;
 
@@ -104,6 +105,8 @@ pub struct WorldChunks {
     pub(super) links: crate::kernel::portals::Links,
     /// The blocks in the air.
     pub(crate) falls: Fallers,
+    /// The minecarts.
+    pub(crate) carts: Carts,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
@@ -150,6 +153,7 @@ impl WorldChunks {
             ticks: WorldTicks::default(),
             links: crate::kernel::portals::Links::default(),
             falls: Fallers::default(),
+            carts: Carts::default(),
             placed: BTreeSet::new(),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
@@ -228,6 +232,7 @@ impl WorldChunks {
             self.open_ticks(pos);
             self.open_moving(pos);
             self.open_falls(pos);
+            self.open_carts(pos);
             self.open_placed(pos);
             self.open_circuits(pos);
         }
