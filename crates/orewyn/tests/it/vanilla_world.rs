@@ -12,7 +12,6 @@
 use crate::common;
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::Instance;
@@ -74,14 +73,7 @@ async fn a_client_sees_the_terrain_biomes_and_light_of_the_seed() {
     ));
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    assert!(
-        client
-            .wait_for_chunks(25, Duration::from_mins(2))
-            .await
-            .unwrap(),
-        "{:#?}",
-        common::logs::lines()
-    );
+    common::worlds::generated_chunks(&mut client).await;
     let (cx, cz) = client.view_center().expect("a view centre");
     let want = expected(cx, cz);
     let (x0, z0) = (cx * 16, cz * 16);
