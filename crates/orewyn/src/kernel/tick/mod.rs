@@ -160,6 +160,7 @@ impl State {
         self.apply_waiting_reload();
         self.tick += 1;
         self.stats.set_tick(self.tick);
+        self.worlds.set_timer_tick(self.tick);
         self.prepare();
         let first = self.raise_all();
         let insp = Arc::clone(&self.inspector);

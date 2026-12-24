@@ -1,0 +1,24 @@
+package host:schedule@0.1.0;
+
+/// Runs a plugin later. Needs the permission `host:schedule/timers`.
+///
+/// A timer is identified by its name. At instance and world scope it belongs to the copy that
+/// made it. At region scope it belongs to the world: the region copies share its timers, and
+/// each of them is told when one is due, so a handler acts only on what is in its copy. When a
+/// timer is due, a copy gets one message from `host:schedule/timers` whose payload is the
+/// name, at the tick `ticks` ticks after the call. The host keeps the timers, so they outlive
+/// a reload and a trap of the copy; they do not outlive the instance.
+///
+/// orewyn:contract host
+interface timers {
+  /// Runs once, `ticks` ticks from now. Scheduling a name again replaces it. `ticks` is at
+  /// least 1, a name is at most 256 bytes and a plugin has at most 1024 timers in a world.
+  after: func(name: string, ticks: u32) -> result<_, string>;
+
+  /// Runs every `ticks` ticks until cancelled; the limits are those of `after`. A repeat of
+  /// this name and period that already runs stays as it is.
+  every: func(name: string, ticks: u32) -> result<_, string>;
+
+  /// Removes a timer. False when there is none of this name.
+  cancel: func(name: string) -> result<bool, string>;
+}
