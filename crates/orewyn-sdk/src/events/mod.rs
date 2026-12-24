@@ -71,9 +71,11 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
+mod effect;
 pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
+pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,

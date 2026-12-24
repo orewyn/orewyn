@@ -14,6 +14,8 @@ use crate::model::{
     PlayerCommand,
 };
 
+mod asked;
+pub(crate) use asked::field_duration;
 mod attributes;
 
 /// Vanilla sends a running effect again this often, so a client's count stays true.

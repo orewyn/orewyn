@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::full_health;
-use crate::model::{EquipmentSlot, Hand};
+use crate::model::{EffectChange, EquipmentSlot, Hand};
 use crate::plugin::contracts::Handle;
 
 use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
@@ -92,6 +92,8 @@ pub(crate) struct Melee {
     numbered: u64,
     /// The cooldown at the packet of each attack that a plugin watches, by action number.
     swings: BTreeMap<u64, Option<u64>>,
+    /// Changes of effects that a plugin watches, raised in the next tick.
+    pub(crate) effect_changes: Vec<(EntityId, EffectChange)>,
 }
 
 impl Melee {

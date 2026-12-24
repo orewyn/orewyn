@@ -72,7 +72,7 @@ impl State {
             ambient: true,
             ..EffectInstance::new(Effect::Nausea, 0, NAUSEA)
         };
-        self.living(player).add_effect(nausea);
+        self.give_effect_to(player, nausea);
     }
 
     fn in_gas(&self, player: EntityId) -> bool {

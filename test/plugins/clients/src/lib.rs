@@ -13,6 +13,7 @@ mod chat;
 mod combat;
 mod commands;
 mod dialog;
+mod effects;
 mod environment;
 mod events;
 mod fakes;
@@ -43,6 +44,7 @@ use events::{Moves, Payloads, Pings};
 use fakes::Fakes;
 use hide::Hiding;
 use interaction::Hands;
+use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use items::{KeepItems, SeeItems, UnwornItems};
 use lightning::LightningStop;
 use links::Links;
@@ -281,7 +283,8 @@ orewyn::export!(
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, LightningStop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
-    SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
+    SeeItems, UnwornItems, KeepEffects, ChangeEffects, SeeEffects, Fakes, SeeChanges, StopChanges,
+    Environment,
     KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Packs
 );
 

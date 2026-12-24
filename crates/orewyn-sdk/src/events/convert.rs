@@ -150,6 +150,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Damage(d) => super::damage::damage(d),
         t::Body::DropItem(r) => super::item::drop_item(r),
         t::Body::PickupItem(r) => super::item::pickup_item(r),
+        t::Body::EffectChange(r) => super::effect::change(r),
         t::Body::ConsumeItem(r) => super::item::consume_item(r),
         t::Body::DamageItem(r) => super::item::damage_item(r),
         t::Body::BreakBlock(r) => super::build::break_block(r),

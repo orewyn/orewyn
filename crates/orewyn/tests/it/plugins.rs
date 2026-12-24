@@ -15,6 +15,7 @@ mod database;
 mod dialogs;
 mod display;
 mod displays;
+mod effect_events;
 mod entities;
 mod environment;
 mod events;
