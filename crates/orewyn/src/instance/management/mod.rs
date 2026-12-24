@@ -2,12 +2,14 @@
 //! WebSocket ([ADR 0697](../../../../docs/adr/0697-the-management-protocol.md)).
 
 mod connection;
+mod control;
 mod handshake;
 mod lists;
 mod methods;
 mod notifications;
 mod params;
 mod schema;
+mod server;
 mod tls;
 
 use std::ffi::OsString;
@@ -21,7 +23,7 @@ use crate::model::access::Notices;
 use anyhow::Context as _;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio::sync::Semaphore;
 use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
@@ -30,6 +32,8 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::Guard;
+use crate::instance::places::{Place, Places};
+pub(crate) use control::Control;
 use handshake::{Refusal, Rules};
 
 /// Wins over `management.secret` and `management.secret-file`.
@@ -39,6 +43,9 @@ const MAX_CONNECTIONS: usize = 16;
 /// Most connections at once that have not shown the secret yet, so that they
 /// take no place of a client.
 const MAX_HANDSHAKES: usize = 64;
+/// Most of them from one address, an IPv6 `/64` counted as one
+/// ([ADR i0480](../../../../docs/adr/i0480-one-address-has-a-share-of-the-pending-places.md)).
+const MAX_HANDSHAKES_PER_ADDRESS: usize = 8;
 /// Largest message of a client, as in vanilla.
 const MAX_MESSAGE: usize = 65_536;
 /// Time for TLS and the WebSocket handshake, as in vanilla.
@@ -49,6 +56,7 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) struct Links {
     pub(crate) kernel: EdgeLink,
     pub(crate) notices: Notices,
+    pub(crate) control: Arc<Control>,
 }
 
 /// What the listener needs, read before it starts.
@@ -56,6 +64,8 @@ pub(crate) struct Management {
     rules: Rules,
     tls: Option<TlsAcceptor>,
     guard: Guard,
+    /// Seconds between two status heartbeats at the start.
+    pub(crate) heartbeat: i32,
 }
 
 /// The secret: the environment, the config or the file, in that order.
@@ -97,6 +107,7 @@ impl Management {
             },
             tls: config.tls.as_ref().map(tls::acceptor).transpose()?,
             guard: Guard::default(),
+            heartbeat: config.status_heartbeat_interval,
         })
     }
 
@@ -107,7 +118,7 @@ impl Management {
         links: Links,
         stop: CancellationToken,
         clients: Arc<Semaphore>,
-        handshake: OwnedSemaphorePermit,
+        handshake: Place,
     ) {
         let open = async {
             match &self.tls {
@@ -184,8 +195,11 @@ pub(crate) async fn serve(
     tasks: TaskTracker,
 ) {
     let management = Arc::new(management);
+    let (control, notices) = (Arc::clone(&links.control), links.notices.clone());
+    let until = stop.clone();
+    tasks.spawn(async move { control.run(notices, until).await });
     let clients = Arc::new(Semaphore::new(MAX_CONNECTIONS));
-    let handshakes = Arc::new(Semaphore::new(MAX_HANDSHAKES));
+    let handshakes = Places::new(MAX_HANDSHAKES, MAX_HANDSHAKES_PER_ADDRESS);
     loop {
         let accepted = tokio::select! {
             a = listener.accept() => a,
@@ -198,7 +212,7 @@ pub(crate) async fn serve(
         if management.guard.locked(peer.ip()) {
             continue;
         }
-        let Ok(handshake) = Arc::clone(&handshakes).try_acquire_owned() else {
+        let Some(handshake) = handshakes.take(peer.ip()) else {
             continue;
         };
         let (management, links, stop) = (Arc::clone(&management), links.clone(), stop.clone());

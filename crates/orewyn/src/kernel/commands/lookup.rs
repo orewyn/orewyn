@@ -102,7 +102,7 @@ impl State {
     }
 
     /// Keeps the line that just ran if it waits for a name.
-    pub(super) fn wait_for_name(&mut self, by: Source, line: &str) {
+    pub(super) fn wait_for_name(&mut self, by: &Source, line: &str) {
         let wanted = self.lookups.wanted.take();
         self.lookups.started = wanted.is_some();
         let (Some(name), Some(directory)) = (wanted, &self.commands.directory) else {

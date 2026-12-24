@@ -56,6 +56,8 @@ pub(crate) struct Entity {
     pub loose: Option<Loose>,
     /// The plugin's name for it, when a plugin spawned it.
     pub owner: Option<EntityKey>,
+    /// What flies, when it was thrown.
+    pub shot: Option<Box<crate::kernel::projectiles::Shot>>,
     /// What physics keeps of a mob that walks.
     pub living: Option<Box<Mover>>,
 }
@@ -87,6 +89,7 @@ impl Entity {
             vehicle: None,
             riders: Vec::new(),
             loose: None,
+            shot: None,
             owner: None,
             living: kind
                 .info()

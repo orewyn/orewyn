@@ -98,7 +98,7 @@ pub enum PlayerCommand {
     /// End the connection with this reason.
     Kick(Text),
     /// End the connection with a reason that the client may translate.
-    Disconnect(crate::model::management::Message),
+    Disconnect(crate::model::Message),
     /// Move the player within its world: a setback. The edge drops the
     /// client's moves until the client confirms the teleport.
     Teleport {
@@ -195,6 +195,8 @@ pub enum PlayerCommand {
     CloseDialog(Option<crate::model::menu::MenuId>),
     /// Show the player's inventory or an open container as it is now.
     Window(Box<crate::model::item::Window>),
+    /// Change what the client's recipe book holds, or show a ghost recipe.
+    RecipeBook(Box<crate::model::item::BookUpdate>),
     /// Close the container screen with this ID, if it is open.
     CloseWindow(i32),
     /// Select this hotbar slot, 0 to 8.
@@ -224,5 +226,12 @@ pub enum PlayerCommand {
         spread: [f32; 3],
         /// How many.
         count: u32,
+    },
+    /// A message of the instance's operator that the client may translate.
+    SystemMessage {
+        /// What the player reads.
+        message: crate::model::Message,
+        /// Above the hotbar rather than in the chat.
+        overlay: bool,
     },
 }

@@ -12,6 +12,8 @@ use std::net::IpAddr;
 use std::sync::{Mutex, PoisonError};
 use std::time::Instant;
 
+use crate::net::address::network;
+
 /// The most addresses that are remembered. Over it, addresses whose budget
 /// is full again are forgotten; if none is, a new address is not limited,
 /// so the table never grows without a bound.
@@ -36,18 +38,6 @@ pub(crate) struct LoginThrottle {
     buckets: Mutex<BTreeMap<u128, Bucket>>,
 }
 
-/// One key for each IPv4 address and for each IPv6 `/64`: a single
-/// customer usually holds a whole `/64`.
-fn key(address: IpAddr) -> u128 {
-    match address {
-        IpAddr::V4(v4) => u128::from(v4.to_ipv6_mapped()),
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-            Some(v4) => u128::from(v4.to_ipv6_mapped()),
-            None => u128::from(v6) & !u128::from(u64::MAX),
-        },
-    }
-}
-
 impl LoginThrottle {
     /// A throttle that lets each address log in `per_minute` times a minute.
     pub(crate) fn new(per_minute: u32) -> Self {
@@ -62,7 +52,7 @@ impl LoginThrottle {
     pub(crate) fn allow(&self, address: IpAddr, now: Instant) -> bool {
         let full = self.per_minute.saturating_mul(MINUTE_MS);
         let mut buckets = self.buckets.lock().unwrap_or_else(PoisonError::into_inner);
-        let key = key(address);
+        let key = network(address);
         if !buckets.contains_key(&key) && buckets.len() >= MAX_ADDRESSES {
             let rate = self.per_minute;
             buckets.retain(|_, b| refill(*b, rate, full, now).left < full);

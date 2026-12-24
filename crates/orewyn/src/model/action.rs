@@ -10,8 +10,8 @@ use uuid::Uuid;
 
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
-use crate::model::item::SlotClick;
-use crate::model::menu::MenuId;
+use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
+use crate::model::menu::{MenuClick, MenuId};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 
 /// One movement packet. A packet that only turns has no position, one that
@@ -27,20 +27,6 @@ pub struct Movement {
     pub on_ground: bool,
     /// The client says it pushes against a wall.
     pub horizontal_collision: bool,
-}
-
-/// A click on a slot of a menu.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct MenuClick {
-    /// Which menu.
-    pub menu: MenuId,
-    /// The slot, 0 at the top left.
-    pub slot: u8,
-    /// The mouse button: 0 left, 1 right.
-    pub button: u8,
-    /// Whether the player held shift.
-    pub shift: bool,
 }
 
 /// An item that a creative client sends.
@@ -108,6 +94,19 @@ pub enum ClientAction {
     ContainerDrag(ContainerDrag),
     /// `orewyn:player/container-close`: a container's screen closed.
     ContainerClose(OpenedContainer),
+    /// A click in the recipe book. Plugins see a `container-click` on the first filled slot.
+    PlaceRecipe(PlaceRecipe),
+    /// A recipe book was opened, closed or filtered. Not an event.
+    BookSettings {
+        /// Which book.
+        book: BookKind,
+        /// Whether it is open.
+        open: bool,
+        /// Whether it shows only what can be made.
+        filtering: bool,
+    },
+    /// The player looked at a recipe of the book. Not an event.
+    RecipeSeen(u32),
     /// A button of a screen, such as a recipe of the stonecutter. Not an event.
     ContainerButton {
         /// The window.
@@ -175,7 +174,7 @@ impl ClientAction {
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
             Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
-            Self::ContainerClick(_) => Some("orewyn:player/container-click"),
+            Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
             Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
             Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
             Self::ContainerDrag(_) => Some("orewyn:player/container-drag"),
@@ -189,6 +188,8 @@ impl ClientAction {
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
+            | Self::BookSettings { .. }
+            | Self::RecipeSeen(_)
             | Self::SwapHands
             | Self::Drop { .. }
             | Self::Spectate(_)

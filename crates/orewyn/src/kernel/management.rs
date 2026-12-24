@@ -3,7 +3,8 @@
 mod lists;
 
 use crate::model::{
-    Kick, ManagedPlayer, ManagementCall, ManagementReply, Message, Notice, PlayerRef,
+    Kick, ManagedPlayer, ManagementCall, ManagementReply, Message, Notice, PlayerCommand,
+    PlayerRef, SystemMessage,
 };
 use uuid::Uuid;
 
@@ -32,13 +33,42 @@ impl State {
             ManagementCall::Operators(call) => self.manage_operators(call),
             ManagementCall::Bans(call) => self.manage_bans(call),
             ManagementCall::IpBans(call) => self.manage_ip_bans(call),
+            ManagementCall::Save => ManagementReply::Done(self.save_now()),
+            ManagementCall::Stop => {
+                self.stats.request_stop();
+                ManagementReply::Done(true)
+            }
+            ManagementCall::SystemMessage(message) => {
+                self.system_message(&message);
+                ManagementReply::Done(true)
+            }
         }
+    }
+
+    /// Shows a message to the players it names, or to every player.
+    fn system_message(&mut self, system: &SystemMessage) {
+        let to: Vec<EntityId> = match &system.receiving_players {
+            Some(named) => named.iter().filter_map(|p| self.online(p)).collect(),
+            None => self.players.values().copied().collect(),
+        };
+        let command = PlayerCommand::SystemMessage {
+            message: system.message.clone(),
+            overlay: system.overlay,
+        };
+        for player in to {
+            self.send_command(player, command.clone());
+        }
+    }
+
+    /// Tells the clients of the management protocol.
+    pub(crate) fn notify(&self, notice: Notice) {
+        self.commands.access.notices().send(vec![notice]);
     }
 
     /// Tells management clients that a player entered or left.
     pub(crate) fn notify_presence(&self, player: EntityId, notice: fn(ManagedPlayer) -> Notice) {
         if let Some(player) = self.managed(player) {
-            self.commands.access.notices().send(vec![notice(player)]);
+            self.notify(notice(player));
         }
     }
 

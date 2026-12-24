@@ -67,7 +67,7 @@ impl Living {
         if self.is_dead() || (self.traits.invulnerable && !bypass) {
             return None;
         }
-        let mut damage = self.scale(kind, source.cause, amount, difficulty)?;
+        let mut damage = self.scale(kind, &source, amount, difficulty)?;
         if kind.has(DamageTag::IsFire) && self.has(Effect::FireResistance) {
             return None;
         }
@@ -106,7 +106,7 @@ impl Living {
     fn scale(
         &self,
         kind: &DamageType,
-        cause: Cause,
+        source: &Source,
         amount: f32,
         difficulty: Difficulty,
     ) -> Option<f32> {
@@ -115,7 +115,7 @@ impl Living {
         }
         let scales = match kind.scaling {
             Scaling::Never => false,
-            Scaling::WhenCausedByLivingNonPlayer => cause == Cause::Mob,
+            Scaling::WhenCausedByLivingNonPlayer => source.cause == Cause::Mob,
             Scaling::Always => true,
         };
         let damage = match difficulty {
@@ -124,8 +124,7 @@ impl Living {
             Difficulty::Hard if scales => amount * 3.0 / 2.0,
             _ => amount,
         };
-        // ponytail: weapons in `#knocks_back_players_even_with_zero_damage` pass; add them with snowballs.
-        (damage != 0.0).then_some(damage)
+        (damage != 0.0 || source.zero_knocks_back).then_some(damage)
     }
 
     fn stages(

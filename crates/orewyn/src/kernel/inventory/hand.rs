@@ -1,8 +1,9 @@
 //! The held item: what using it costs.
 
 use crate::model::item::ItemStack;
+use crate::model::{EquipmentSlot, Hand};
 
-use super::{HOTBAR, Inventory, click};
+use super::{HOTBAR, Inventory, OFF_HAND, click};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -27,6 +28,17 @@ impl Inventory {
         None
     }
 
+    /// Takes one item from what a hand holds.
+    pub(crate) fn use_one_of(&mut self, hand: Hand, hotbar: u8) {
+        let at = match hand {
+            Hand::Main => HOTBAR + usize::from(hotbar),
+            Hand::Off => OFF_HAND,
+        };
+        if let Some(slot) = self.own.get_mut(at) {
+            let _ = click::split(slot, 1);
+        }
+    }
+
     /// Takes one item from a hotbar slot.
     pub(crate) fn use_one(&mut self, hotbar: u8) {
         if let Some(slot) = self.own.get_mut(HOTBAR + usize::from(hotbar)) {
@@ -36,6 +48,21 @@ impl Inventory {
 }
 
 impl State {
+    /// The stack that a hand holds, the main hand's being the hotbar slot `hotbar`.
+    pub(crate) fn held_in(
+        &mut self,
+        player: EntityId,
+        hand: Hand,
+        hotbar: u8,
+    ) -> Option<ItemStack> {
+        let inventory = self.inventory(player);
+        match hand {
+            Hand::Main => inventory.hotbar(hotbar),
+            Hand::Off => inventory.shown(EquipmentSlot::OffHand),
+        }
+        .cloned()
+    }
+
     /// Turns one item of a hotbar slot into one of another, such as a bucket into a filled
     /// one. A name that no item has leaves the slot as it is.
     pub(crate) fn replace_one(&mut self, player: EntityId, hotbar: u8, item: &str) {

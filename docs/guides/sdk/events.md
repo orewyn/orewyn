@@ -109,7 +109,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | `orewyn:player/attack` | `PlayerAttack` | `player`, `seq`, `target` | yes |
 | `orewyn:player/damage` | `PlayerDamage` | `player`, `attacker`, `kind`, `damage`, `armor`, `toughness`, `armor_effectiveness`, `resistance`, `protection`, `absorption` | yes |
 
-`attack` is a swing at another player. `damage` is a hit that is about to land, with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Only melee between players raises it yet. A player who dies respawns ([run guide](../run.md)); no event tells a plugin of a death or a respawn yet.
+`attack` is a swing at another player. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A player who dies respawns ([run guide](../run.md)); no event tells a plugin of a death or a respawn yet.
 
 ### Hands, slot and payloads
 
@@ -242,8 +242,8 @@ The instance does the rest for each command:
 | `<x:word>`, `<x:a\|b>`, `<x:text>` (the rest of the line, last) | `&str` or `String` |
 | `<x:int>`, `<x:int(1..5)>` | `i32` or `i64` |
 | `<x:bool>` | `bool` |
-| `<x:player>` (a name, `@s`, `@p`) | `PlayerHandle` |
-| `<x:players>` (also `@a`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
+| `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
+| `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
 | `<x:position>` (three numbers, `~` is where the sender is) | `[f64; 3]` |
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.

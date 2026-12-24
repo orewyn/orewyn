@@ -23,7 +23,9 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `say <message>` | 2 | Says something to everyone |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
-| `teleport` (`tp`) `[<players>] <player or x y z>` | 2 | Moves players |
+| `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
+| `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position |
+| `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
@@ -50,7 +52,43 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `op <name>`, `deop <name>` | 3 | Gives or takes operator level 4 |
 | `stop` | 4 | Stops the instance |
 
-A player is named by name, `@s`, `@p` (both the sender) or, where many fit, `@a`. A coordinate is a number or `~` with an offset.
+A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+
+## Selectors
+
+| Selector | Means |
+|---|---|
+| `@s` | What runs the command |
+| `@p` | The nearest player |
+| `@n` | The nearest entity |
+| `@r` | A random player |
+| `@a` | Every player |
+| `@e` | Every entity |
+
+As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag` and `team`. Once a place or a distance is asked for, only the world of the command is searched.
+
+Where orewyn differs:
+
+- `scores`, `advancements`, `nbt` and `predicate` are refused.
+- No entity has a tag or a team yet, so `tag=` and `team=` match everything and a named one nothing.
+- Falling blocks and the NPCs of plugins are not found.
+- An entity that is no player is named after its type, such as `Item`.
+
+## Execute
+
+`execute <step>… run <command>` runs a command after its steps, which are vanilla's: `as`, `at`, `positioned [as]`, `rotated [as]`, `facing [entity]`, `align`, `anchored`, `in`, and `if` or `unless` with `entity`, `block`, `blocks`, `biome`, `dimension` or `loaded`. A chain may also end in a condition, which answers whether it holds.
+
+```text
+execute as @a at @s if block ~ ~-1 ~ stone run tp @s ~ ~1 ~
+execute if entity @e[type=item,distance=..5]
+```
+
+As in vanilla, once `as`, `at` or another step with targets has run, failures are not told. Where orewyn differs:
+
+- `on`, `store`, `summon` and `if score`, `data`, `items`, `function` and `predicate` are not there yet.
+- `if block` and `if blocks` do not compare the data of block entities.
+- One line runs at most 65536 sources through its steps, and `if blocks` counts as 1024 of them.
+- A plugin's command cannot be run.
 
 ## Blocks
 
@@ -91,7 +129,7 @@ Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla 
 
 The bar above the hotbar points to the other players of your world. `waypoint list` names who is on it. `waypoint modify <player> color <name>`, `color hex <RRGGBB or RGB>` and `color reset` change a player's colour, and `style set <id>` and `style reset` its shape, a waypoint style of the client's resource packs. The change is saved with the player. `/gamerule locator_bar false` turns the bar off. [Who is on it and how precisely](../design/world-rules.md#locator-bar).
 
-As vanilla, but `modify` takes only a player who is online, and no other selector than a name, `@s`, `@p` or `@a` with one player.
+As vanilla, but `modify` takes only a player who is online, and no other selector than a name or one that finds one player.
 
 ## World border
 
@@ -123,6 +161,8 @@ disabled = ["seed"]
 ## Operators, bans and the whitelist
 
 The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops.
+
+At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
 `op`, `ban` and `whitelist add` also take the name of a player who is away. In offline mode the name gives the ID, and any name works. In online mode the ID comes from the user cache, `usercache.json`, which holds the players seen or looked up in the last month, and else from Mojang's profile service ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The answer comes when the service has answered, and the instance goes on meanwhile. It can also be:
 

@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::model::client::GameMode;
 use crate::model::experience::Experience;
-use crate::model::item::ItemStack;
+use crate::model::item::{ItemStack, RecipeBook};
 use crate::model::statistics::Statistics;
 use crate::model::waypoint::WaypointIcon;
 
@@ -29,6 +29,9 @@ pub struct SavedPlayer {
     /// The experience of the player.
     #[serde(default)]
     pub experience: Experience,
+    /// The recipe book of the player.
+    #[serde(default)]
+    pub recipes: RecipeBook,
     /// What the player has done, counted.
     #[serde(default)]
     pub statistics: Statistics,

@@ -9,6 +9,7 @@
 mod body;
 mod camera;
 mod deliver;
+mod placed;
 mod scene;
 mod source;
 mod tab_list;
@@ -46,11 +47,15 @@ pub(crate) struct Tracking {
     stances: BTreeMap<EntityId, Stance>,
     /// The entity ID of each falling block, by world and number.
     falls: BTreeMap<(String, u64), EntityId>,
+    /// The entity ID of each placed entity, by world and UUID.
+    placed: BTreeMap<(String, [u8; 16]), EntityId>,
     /// The entity ID and look of each NPC. A new look is a new entity.
     npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
     /// What others see the players' bodies do.
     bodies: body::Bodies,
     waypoints: waypoints::Waypoints,
+    /// The entity events since the last pass.
+    pub(super) statuses: Vec<(String, EntityId, i8)>,
 }
 
 impl Tracking {
@@ -118,6 +123,12 @@ impl State {
 }
 
 impl Tracking {
+    /// Shows those who see an entity of `world`, at the next pass, an event of it: it is told
+    /// even if the entity goes in the same tick.
+    pub(crate) fn status(&mut self, world: String, id: EntityId, event: i8) {
+        self.statuses.push((world, id, event));
+    }
+
     /// Shows the others, at the next pass, that an entity was hurt.
     pub(crate) fn hurt(&mut self, id: EntityId, hurt: crate::model::Hurt) {
         self.bodies.hurts.push((id, hurt));

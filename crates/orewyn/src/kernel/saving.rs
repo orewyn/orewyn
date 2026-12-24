@@ -4,9 +4,10 @@
 //! hundred bytes, read at a join and written at a leave. Upgrade path: the
 //! cluster player service of 0.6.2.
 
-use crate::model::{GameMode, PlayerCommand, SavedPlayer, WorldInfo};
+use crate::model::{GameMode, Notice, PlayerCommand, SavedPlayer, WorldInfo};
 use uuid::Uuid;
 
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -53,6 +54,7 @@ impl State {
             mode: client.mode,
             flying: client.abilities.flying,
             items: self.saved_items(entity),
+            recipes: self.saved_book(entity),
             experience: self.experience(entity),
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
@@ -78,6 +80,43 @@ impl State {
         let online: Vec<_> = self.players.iter().map(|(&u, &e)| (u, e)).collect();
         for (uuid, entity) in online {
             self.save_player(uuid, entity);
+        }
+    }
+
+    /// Saves what a stop saves, between a `saving` and a `saved` notification,
+    /// and returns what was not written besides chunks and players.
+    pub(crate) fn save_all(&mut self) -> Vec<String> {
+        self.notify(Notice::Saving);
+        self.save_players();
+        self.flush_chunks();
+        let mut failed = self.save_clocks();
+        failed.extend(self.save_borders());
+        failed.extend(self.save_tickets());
+        self.watch_saves();
+        self.notify(Notice::Saved);
+        failed
+    }
+
+    /// A save on request; false if something was not saved.
+    pub(crate) fn save_now(&mut self) -> bool {
+        let failed = self.save_all();
+        self.unsaved(failed).is_empty()
+    }
+
+    /// Announces the periodic save of this tick, if one is due.
+    pub(crate) fn begin_autosave(&self) -> bool {
+        let players = self.player_settings.store.is_some() && self.tick.is_multiple_of(AUTOSAVE);
+        let due = players || self.chunks.values().any(WorldChunks::saves_next_tick);
+        if due {
+            self.notify(Notice::Saving);
+        }
+        due
+    }
+
+    /// Ends what [`Self::begin_autosave`] announced.
+    pub(crate) fn end_autosave(&self, due: bool) {
+        if due {
+            self.notify(Notice::Saved);
         }
     }
 

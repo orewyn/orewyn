@@ -15,6 +15,7 @@ mod anvil_entity_reference;
 mod anvil_features_parity;
 mod anvil_light_parity;
 mod anvil_mangrove_parity;
+mod anvil_placed;
 mod anvil_session_lock;
 mod anvil_storage;
 mod anvil_structure_blocks_parity;

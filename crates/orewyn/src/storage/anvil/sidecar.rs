@@ -129,7 +129,8 @@ impl Sidecars {
         now: u32,
     ) -> Result<(), AnvilError> {
         let disk = self.entities.read_nbt(pos.x, pos.z)?;
-        // ponytail: a block that falls through such a chunk is not saved there. Upgrade path:
+        // ponytail: a block that falls through such a chunk, or an entity placed in it, is not
+        // saved there. Upgrade path:
         // steps for the entity data before 1.18.
         // An older entry that has steps was upgraded into the chunk, so it is replaced.
         let joined = |nbt: &NbtCompound| {

@@ -100,6 +100,7 @@ pub(crate) struct State {
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
+    pub projectiles: crate::kernel::projectiles::Projectiles,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
@@ -193,6 +194,7 @@ impl State {
         self.tick_borders();
         self.poll_locate();
         self.tick_tickets();
+        let autosave = self.begin_autosave();
         let changed = self.tick_chunks();
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
@@ -205,8 +207,11 @@ impl State {
         self.tick_furnaces();
         self.tick_living();
         self.tick_drops();
+        self.tick_projectiles();
+        self.tick_hoppers();
         self.count_time();
         self.tick_contacts();
+        self.tick_environment();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
@@ -215,6 +220,7 @@ impl State {
         self.tick_paths();
         self.track_entities();
         self.autosave_players();
+        self.end_autosave(autosave);
         self.periodic_saves();
         self.watch_saves();
         self.close_tap();

@@ -184,6 +184,8 @@ pub enum Seen {
     HeldSlot(i32),
     /// An item on the ground, or a pickup.
     Dropped(crate::tools::testclient::inventory::Dropped),
+    /// A change of the recipe book.
+    Book(crate::tools::testclient::book::BookSeen),
     /// The experience bar.
     Experience {
         /// The part of the next level, 0 to 1.

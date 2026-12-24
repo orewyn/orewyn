@@ -163,6 +163,7 @@ impl TestClient {
         let p = self
             .recv_packet("a play packet", Clientbound::decode)
             .await?;
+        self.entities.follow(&p);
         self.observe(&p).await?;
         Ok(p)
     }

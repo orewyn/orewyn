@@ -132,7 +132,7 @@ A ticket keeps chunks loaded and ticking with no player near them. `/forceload` 
 | Forced | 2 | 1 | The chunk itself |
 | Portal | 3 | 2 | 1 |
 
-Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet, as there are no projectiles.
+Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet ([#640](https://github.com/orewyn/orewyn/issues/640)).
 
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 
@@ -142,7 +142,18 @@ Not as vanilla: a player that joins inside a portal has no cooldown, an End arri
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 
-Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Entities other than falling blocks are not loaded into the running world yet.
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Of the entities, only falling blocks and the placed ones are loaded into the running world yet.
+
+Armour stands, item frames, glow item frames and paintings are chunk data in `Chunk::placed`, as block entities are ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
+
+A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`. Not yet as in vanilla:
+
+- Support is judged by whole cubes, not by collision shapes.
+- An armour stand does not fall, and does not rest on slabs.
+- A hanging entity is not popped off when its support goes, and none of the four can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
+- The `entity_data` and `custom_name` components of the item are not applied.
+- Plugins do not see these entities.
+- Leash knots come with leashing ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)).
 
 A point of interest is a block that is looked up by type, with a number of tickets to claim ([ADR i0228](../adr/i0228-one-index-of-points-of-interest.md)). The kernel has one index of them. For the chunks in memory, `WorldChunks::points_within` finds the points of some types in a square around a block, by whether their tickets are free or taken, and `claim_point` and `release_point` change a claim at once. A search of the whole world, as for a portal or `locate poi`, also reads the `poi/` files of the other chunks. The points follow the blocks: a point whose block goes loses its claims. Claims are saved as vanilla's `free_tickets`. Plugins cannot query the index yet.
 

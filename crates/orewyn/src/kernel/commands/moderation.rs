@@ -4,7 +4,7 @@ use std::net::IpAddr;
 
 use crate::model::Text;
 use crate::model::access::BanBy;
-use crate::model::command::Invocation;
+use crate::model::command::{ArgKind, Invocation};
 
 use super::Source;
 use super::lookup::Away;
@@ -14,11 +14,6 @@ use crate::kernel::worlds::ClientOp;
 
 /// Vanilla's reason when none is given.
 pub(crate) const REASON: &str = "Banned by an operator.";
-
-fn source_name(st: &State, by: Source) -> String {
-    by.player
-        .map_or_else(|| "Server".to_owned(), |p| st.player_name(p))
-}
 
 fn reason<'a>(i: &'a Invocation, otherwise: &'a str) -> &'a str {
     Some(i.arg("reason"))
@@ -30,7 +25,7 @@ fn disconnect(st: &mut State, player: EntityId, why: String) {
     st.apply_client(player, ClientOp::Kick(Text::plain(why)));
 }
 
-pub(super) fn kick(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn kick(st: &mut State, by: &Source, i: &Invocation) {
     let why = reason(i, "Kicked by an operator");
     for p in st.targets(by, i.arg("targets")) {
         let name = st.player_name(p);
@@ -40,10 +35,13 @@ pub(super) fn kick(st: &mut State, by: Source, i: &Invocation) {
 }
 
 /// Bans the players a word means: those online, or one name that is offline.
-pub(super) fn ban(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn ban(st: &mut State, by: &Source, i: &Invocation) {
     let word = i.arg("targets");
-    let (why, source) = (reason(i, REASON), source_name(st, by));
-    let online = st.online_named(by, word);
+    let (why, source) = (reason(i, REASON), st.source_name(by));
+    let online = match st.find(by, &ArgKind::Players, word) {
+        Ok(online) => online,
+        Err(why) => return st.reply(by, &why),
+    };
     let mut banned: Vec<(uuid::Uuid, String, Option<EntityId>)> = online
         .into_iter()
         .filter_map(|p| Some((st.player_id(p)?, st.player_name(p), Some(p))))
@@ -73,16 +71,17 @@ fn address(st: &State, player: EntityId) -> Option<IpAddr> {
     st.addresses.get(&player).copied()
 }
 
-pub(super) fn ban_ip(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn ban_ip(st: &mut State, by: &Source, i: &Invocation) {
     let word = i.arg("target");
     let found = word.parse().ok().or_else(|| {
-        let p = st.online_named(by, word).first().copied()?;
+        let found = st.find(by, &ArgKind::Players, word).ok()?;
+        let p = found.first().copied()?;
         address(st, p)
     });
     let Some(ip) = found else {
         return st.reply(by, "Not an address or a player online");
     };
-    let (why, source) = (reason(i, REASON), source_name(st, by));
+    let (why, source) = (reason(i, REASON), st.source_name(by));
     let by_whom = BanBy {
         source: &source,
         reason: why,
@@ -100,7 +99,7 @@ pub(super) fn ban_ip(st: &mut State, by: Source, i: &Invocation) {
     st.success(by, &format!("Banned IP {ip}: {why}"));
 }
 
-pub(super) fn banlist(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn banlist(st: &mut State, by: &Source, i: &Invocation) {
     let (players, ips) = st.commands.access.bans();
     let list = match i.arg("list") {
         "players" => players,
@@ -113,7 +112,7 @@ pub(super) fn banlist(st: &mut State, by: Source, i: &Invocation) {
     );
 }
 
-pub(super) fn pardon(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn pardon(st: &mut State, by: &Source, i: &Invocation) {
     let name = i.arg("name");
     if st.commands.access.pardon(name) {
         st.success(by, &format!("Unbanned {name}"));
@@ -122,7 +121,7 @@ pub(super) fn pardon(st: &mut State, by: Source, i: &Invocation) {
     }
 }
 
-pub(super) fn pardon_ip(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn pardon_ip(st: &mut State, by: &Source, i: &Invocation) {
     let word = i.arg("address");
     let lifted = word
         .parse()

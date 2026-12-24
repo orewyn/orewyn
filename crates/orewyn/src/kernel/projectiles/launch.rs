@@ -1,0 +1,187 @@
+//! A throw: the item leaves the hand and an entity leaves the eyes, as vanilla's
+//! `Projectile.spawnProjectileFromRotation`.
+
+use orewyn_shared::world::ticks::TickRandom;
+use uuid::Uuid;
+
+use super::{Flight, Shot, Thrown};
+use crate::kernel::combat::{cos, sin};
+use crate::kernel::entities::{Entity, SPAWNED};
+use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::partition::Position;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
+use crate::model::statistics::StatType;
+use crate::model::{
+    GameMode, Hand, MetadataValue, NamedSound, PlayerCommand, SoundCategory, SoundFrom,
+};
+
+/// The metadata index of the item that a thrown thing shows.
+const ITEM: u8 = 8;
+/// The speed of a throw in blocks per tick, and vanilla's scatter at an inaccuracy of 1.
+const SPEED: f64 = 1.5;
+const SCATTER: f64 = 0.017_227_5;
+/// How far below the eyes a throw starts.
+const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
+const RADIANS: f32 = 0.017_453_292;
+/// Keeps the random source of throws apart from those of the ticks.
+const SALT: u64 = 0x7480;
+/// How far a sound of volume 1 or less carries.
+const SOUND_RANGE: f64 = 16.0;
+
+/// A number from 0 to 1.
+#[expect(clippy::cast_precision_loss, reason = "24 bits fit")]
+pub(super) fn unit(random: &mut TickRandom) -> f64 {
+    (random.next_u64() >> 40) as f64 / f64::from(1_u32 << 24)
+}
+
+/// The way that a player with `yaw` and `pitch` throws, scattered as vanilla does.
+fn aim(yaw: f32, pitch: f32, random: &mut TickRandom) -> [f64; 3] {
+    let (yaw, pitch) = (f64::from(yaw * RADIANS), f64::from(pitch * RADIANS));
+    let way = [
+        f64::from(-sin(yaw) * cos(pitch)),
+        f64::from(-sin(pitch)),
+        f64::from(cos(yaw) * cos(pitch)),
+    ];
+    let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+    way.map(|v| (v / length + SCATTER * (unit(random) - unit(random))) * SPEED)
+}
+
+impl State {
+    /// Throws what the hand holds, if it is a thing to throw. Returns whether it was.
+    pub(crate) fn throw(
+        &mut self,
+        player: EntityId,
+        hand: Hand,
+        hotbar: u8,
+        [yaw, pitch]: [f32; 2],
+    ) -> bool {
+        let Some(stack) = self.held_in(player, hand, hotbar) else {
+            return false;
+        };
+        let Some(kind) = Thrown::of_item(&stack.kind.name) else {
+            return false;
+        };
+        let mode = self.game_mode(player);
+        let tick = self.tick;
+        let resting = self
+            .projectiles
+            .ready
+            .get(&player)
+            .is_some_and(|&t| tick < t);
+        if mode == GameMode::Spectator || (kind.cooldown() > 0 && resting) {
+            // The client may have taken the item on its own.
+            self.show_window(player);
+            return true;
+        }
+        if self.launch(player, kind, &stack, [yaw, pitch]).is_none() {
+            return true;
+        }
+        if kind.cooldown() > 0 {
+            self.projectiles
+                .ready
+                .insert(player, tick + kind.cooldown());
+        }
+        self.count(player, StatType::Used, &stack.kind.name, 1);
+        if mode != GameMode::Creative {
+            self.inventory(player).use_one_of(hand, hotbar);
+            self.show_window(player);
+        }
+        true
+    }
+
+    fn launch(
+        &mut self,
+        player: EntityId,
+        kind: Thrown,
+        stack: &ItemStack,
+        [yaw, pitch]: [f32; 2],
+    ) -> Option<()> {
+        let world = self.members.get(&player)?.clone();
+        let at = self.parts.positions.get(&player)?.block();
+        let eyes = self.eyes_of(player);
+        let start = [at[0], at[1] + eyes - BELOW_EYES, at[2]];
+        let entity_kind = EntityKind::by_name(kind.entity())?;
+        self.projectiles.made += 1;
+        let made = self.projectiles.made;
+        let mut random = TickRandom::new(&[self.tick, SALT, made]);
+        let aim = aim(yaw, pitch, &mut random);
+        let taken = self.projectiles.inherited(player, self.tick);
+        let velocity = [aim[0] + taken[0], aim[1] + taken[1], aim[2] + taken[2]];
+
+        let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
+        let uuid = Uuid::from_u64_pair(hash, made);
+        let mut entity = Entity::new(world.clone(), uuid, entity_kind, start);
+        entity.velocity = velocity;
+        entity.rotation = super::step::facing(velocity);
+        let mut shown = stack.clone();
+        shown.count = 1;
+        entity.metadata = vec![(ITEM, MetadataValue::Item(shown))];
+        entity.shot = Some(Box::new(Shot {
+            kind,
+            flight: Flight::new(start, velocity),
+            owner: Some(player),
+            left_owner: false,
+        }));
+        let id = self.store.spawn();
+        self.entities.add(id, entity);
+        self.raise_entity(SPAWNED, id);
+
+        let pitch = 0.4 / (narrow(unit(&mut random)) * 0.4 + 0.8);
+        self.sound_near(
+            &world,
+            at,
+            kind.throw_sound(),
+            SoundCategory::Neutral,
+            (0.5, pitch),
+        );
+        Some(())
+    }
+}
+
+impl State {
+    /// How high the eyes of a player are over its feet.
+    fn eyes_of(&self, player: EntityId) -> f64 {
+        let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
+        if sneaking { 1.27 } else { 1.62 }
+    }
+
+    /// Plays a vanilla sound at `at` to the players of `world` who are near enough.
+    pub(super) fn sound_near(
+        &mut self,
+        world: &str,
+        at: [f64; 3],
+        name: &str,
+        category: SoundCategory,
+        (volume, pitch): (f32, f32),
+    ) {
+        let range = SOUND_RANGE * f64::from(volume.max(1.0));
+        let near = |p: &EntityId| {
+            let there = self.members.get(p).is_some_and(|w| w == world);
+            let from = self.parts.positions.get(p).map(Position::block);
+            there
+                && from.is_some_and(|f| {
+                    f.iter().zip(at).map(|(a, b)| (a - b).powi(2)).sum::<f64>() < range * range
+                })
+        };
+        let listeners: Vec<EntityId> = self.players.values().copied().filter(near).collect();
+        let [x, y, z] = at.map(f64::to_bits);
+        let sound = NamedSound {
+            name: name.to_owned(),
+            category,
+            volume,
+            pitch,
+            seed: crate::model::hash_bytes(&[x, y, z].map(u64::to_le_bytes).concat()).cast_signed(),
+        };
+        for player in listeners {
+            let from = SoundFrom::Place(at);
+            self.send_command(player, PlayerCommand::Sound(from, sound.clone()));
+        }
+    }
+}
+
+#[expect(clippy::cast_possible_truncation, reason = "a number from 0 to 1")]
+pub(super) fn narrow(v: f64) -> f32 {
+    v as f32
+}

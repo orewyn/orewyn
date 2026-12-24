@@ -37,6 +37,10 @@ Both are in `orewyn::kernel` and run in every tick, after the changes of the tic
 - The update of an entity is one value that every watcher gets; the edge builds its packets once.
 - The viewers of a player are also told what it holds and wears, its arm swings and the cracks in the block that it mines ([ADR i0188](../adr/0711-equipment-swings-and-cracks.md)). Equipment is every filled slot at first sight and then the slots that changed; cracks reach the viewers within 32 blocks of the block.
 
+## Placed entities
+
+Armour stands, item frames, glow item frames and paintings are not entities of the store. They are chunk data, like block entities, in `Chunk::placed`: typed fields and the original NBT, which is written back verbatim. They load, unload, are saved and are copied with their chunk, and tracking gives each a client-visible ID while the chunk is loaded ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). Plugins do not see them.
+
 ## Determinism
 
 The same inputs give the same world. Tier 1 parity and deterministic replay need this.
@@ -68,6 +72,14 @@ A player's experience is beside the items: level, progress and total, kept in th
 A dropped item and an experience orb are entities with what they hold, their age and their pickup delay. The kernel moves them, merges item stacks that touch and lets players take what is in reach, with vanilla's delays and a lifetime of 5 minutes ([ADR i0188](../adr/i0188-loose-items-and-orbs.md)). They are not saved yet.
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR 0570](../adr/0570-recipes-that-read-components.md)).
+
+## The recipe book
+
+A player's recipe book is beside the items: the unlocked recipes, those not looked at yet, and whether each of the four books is open and filtering. The instance keeps it in the player data as vanilla's `recipeBook` compound, and keeps the names that it cannot show ([ADR i0254](../adr/i0254-the-recipe-book.md)).
+
+A recipe unlocks when a player takes what it crafted or cooked, and by `recipe give`. The [recipe advancements](progress.md) unlock nothing yet (issue 252).
+
+A click in the book is a request. The instance checks that the recipe is unlocked and belongs to the open screen, takes the grid back into the inventory and lays the recipe out from it, or shows a ghost recipe. Plugins see it as a `player/container-click` on the first input slot, so one that cancels clicks in a container stops it too. A plugin that guards single slots of the inventory does not see which of them the recipe takes from.
 
 ## Player movement (0.2.0)
 

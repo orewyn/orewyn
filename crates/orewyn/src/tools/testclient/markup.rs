@@ -2,6 +2,7 @@
 //! before a span that has a colour and `*` around a bold one. A plain
 //! component is its text. A span that a click or a hover acts on has
 //! `<suggest_command /the command>` or `<show_text translation.key>` before its text.
+//! A translated span is its key, with any parameters in parentheses.
 
 use crate::protocol::{Nbt, NbtCompound, TextComponent};
 
@@ -30,11 +31,26 @@ fn node(nbt: &Nbt, out: &mut String) {
             out.push_str(mark);
             out.push_str(text);
             out.push_str(mark);
+            translated(c, out);
             if let Some(Nbt::List(extra)) = c.get("extra") {
                 extra.items().iter().for_each(|n| node(n, out));
             }
         }
         _ => {}
+    }
+}
+
+/// The key that the client translates, with its parameters in parentheses.
+fn translated(c: &NbtCompound, out: &mut String) {
+    let Some(key) = c.get("translate").and_then(Nbt::as_str) else {
+        return;
+    };
+    out.push_str(key);
+    if let Some(Nbt::List(with)) = c.get("with") {
+        let params: Vec<&str> = with.items().iter().filter_map(Nbt::as_str).collect();
+        out.push('(');
+        out.push_str(&params.join(","));
+        out.push(')');
     }
 }
 

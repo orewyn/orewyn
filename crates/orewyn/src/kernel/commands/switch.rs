@@ -7,10 +7,10 @@ use crate::model::{PlayerCommand, Travel};
 use super::Source;
 use crate::kernel::tick::State;
 
-pub(super) fn switch(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn switch(st: &mut State, by: &Source, i: &Invocation) {
     let name = i.arg("name");
     let word = Some(i.arg("targets")).filter(|t| !t.is_empty());
-    if word.is_none() && by.player.is_none() {
+    if word.is_none() && by.executor.is_none() {
         return st.reply(by, "A player is required to run this command here");
     }
     let players = st.targets(by, word.unwrap_or("@s"));
@@ -24,5 +24,5 @@ pub(super) fn switch(st: &mut State, by: Source, i: &Invocation) {
         st.send_command(p, PlayerCommand::Travel(Travel::Switch { instance }));
     }
     // The proxy knows the instances, so it tells each player how it went.
-    st.reply(by, &format!("Asked the proxy to move {who} to {name}"));
+    st.say_to(by, &format!("Asked the proxy to move {who} to {name}"));
 }
