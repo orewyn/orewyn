@@ -1,5 +1,6 @@
 //! Writes the blocks that waited for the generator.
 
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::chunks::Write;
 use crate::kernel::tick::State;
 use crate::model::ClientAction;
@@ -33,5 +34,14 @@ impl State {
                 }
             }
         }
+    }
+}
+
+impl WorldChunks {
+    /// The registry index of the block of a state.
+    pub(crate) fn block_of(&self, state: u32) -> u32 {
+        self.registry()
+            .and_then(|r| r.state(state))
+            .map_or(0, |s| s.block)
     }
 }

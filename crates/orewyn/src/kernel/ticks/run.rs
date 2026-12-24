@@ -95,6 +95,7 @@ impl State {
         for (world, pushes) in pushes {
             self.push_by_pistons(&world, &pushes);
         }
+        self.explode_due();
     }
 }
 

@@ -43,7 +43,7 @@ mod tests;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 
-pub use block::{BlockFlow, BlockGrow, BlockSpread};
+pub use block::{BlockExplode, BlockFlow, BlockGrow, BlockSpread};
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};
 pub use containers::{

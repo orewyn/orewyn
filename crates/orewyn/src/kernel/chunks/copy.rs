@@ -9,10 +9,17 @@ use orewyn_shared::world::{Chunk, ChunkPos, Status};
 use super::world::WorldChunks;
 
 impl WorldChunks {
+    /// Makes the next tick run `jobs` chunk jobs, whatever the clock says.
+    pub(crate) fn replay_jobs(&mut self, jobs: u32) {
+        self.counted = Some(jobs);
+    }
+
     /// Drops every change and every loaded chunk; they load again from the template.
     pub(crate) fn reset(&mut self) {
         self.carts.clear();
         self.entries.clear();
+        // The blocks in the air of the template come back with its chunks.
+        self.falls = crate::kernel::falling::Fallers::default();
         self.circuits.clear();
         self.viewers.clear();
         self.unloaded.clear();

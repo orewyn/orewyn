@@ -234,7 +234,7 @@ TestBlock plain 0.5.2 its own shapes and uses
 TestInstanceBlock plain 0.5.2 its own shapes and uses
 TintedGlassBlock plain
 TintedParticleLeavesBlock LeavesBlock
-TntBlock plain 0.2.3 burning
+TntBlock plain
 TorchBlock BaseTorchBlock
 TorchflowerCropBlock CropBlock
 TransparentBlock plain

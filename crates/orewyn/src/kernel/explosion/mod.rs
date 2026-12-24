@@ -1,0 +1,55 @@
+//! Explosions: one service for everything that explodes, as vanilla's `ServerExplosion`
+//! ([ADR i0202](../../../docs/adr/i0202-explosions.md)). An explosion finds its blocks, then
+//! hurts and pushes what is near, then takes the blocks.
+
+mod blocks;
+mod entities;
+mod exposure;
+mod rays;
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use rays::reach;
+
+pub(crate) use blocks::taken;
+pub(crate) use rays::TNT_RADIUS;
+
+/// The most explosions of one tick; the rest wait for the next one.
+const MAX_PER_TICK: usize = 128;
+
+/// One explosion that is due.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Blast {
+    pub center: [f64; 3],
+    pub radius: f32,
+    /// Whether the loot of its blocks decays.
+    pub decay: bool,
+    /// The player who caused it.
+    pub owner: Option<EntityId>,
+}
+
+impl State {
+    /// Runs the explosions that the blocks of this tick set off, one after the other.
+    pub(crate) fn explode_due(&mut self) {
+        let queue = &mut self.blocks.blasts;
+        for (world, c) in &mut self.blocks.changed {
+            let blasts = std::mem::take(&mut c.blasts);
+            queue.extend(blasts.into_iter().map(|b| (world.clone(), b)));
+        }
+        let due: Vec<(String, Blast)> = queue.drain(..queue.len().min(MAX_PER_TICK)).collect();
+        for (world, blast) in due {
+            self.explode(&world, blast);
+        }
+    }
+
+    fn explode(&mut self, world: &str, blast: Blast) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        debug_assert!(reach(blast.radius).is_finite());
+        let exploded = taken(chunks, blast.center, blast.radius);
+        let pushed = self.hurt_by(world, blast);
+        self.show_explosion(world, blast, exploded.len(), &pushed);
+        self.blow_up(world, blast, exploded);
+    }
+}

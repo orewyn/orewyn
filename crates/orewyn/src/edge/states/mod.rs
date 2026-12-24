@@ -24,6 +24,7 @@ mod dimension;
 pub(crate) mod display;
 mod effects;
 mod entity;
+mod explosion;
 mod gestures;
 pub(crate) mod handshake;
 mod inbound;

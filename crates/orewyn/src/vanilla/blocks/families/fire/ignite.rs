@@ -2,6 +2,7 @@
 //! candles, and an empty hand pinches a candle out.
 
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Effect, Held, ItemUse, Pos, Used};
+use orewyn_shared::world::game_rules::TNT_EXPLODES;
 use orewyn_shared::world::ticks::Reaction;
 
 use super::can_light_air;
@@ -36,7 +37,20 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
         return Used::NotMine;
     };
     let sound = w.data.sounds.used(used.item);
-    if let Some(state) = w.view.state(pos).and_then(|s| lit(w, s)) {
+    let there = w.view.state(pos);
+    if there.is_some_and(|s| w.is(s, "TntBlock")) {
+        // Vanilla passes where TNT may not explode, and lights no fire beside it either.
+        if !w.view.game_rules().bool(TNT_EXPLODES) {
+            return Used::Refused;
+        }
+        let reaction = Reaction {
+            effects: sound.into_iter().map(|s| (pos, s)).collect(),
+            primes: vec![pos],
+            ..Reaction::default()
+        };
+        return Used::Done { reaction, held };
+    }
+    if let Some(state) = there.and_then(|s| lit(w, s)) {
         return done(pos, state, held, sound);
     }
     let beside = face.from(pos);

@@ -27,3 +27,12 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+[event."orewyn:block/explode"]
+world = true
+
+[event."orewyn:block/explode".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
