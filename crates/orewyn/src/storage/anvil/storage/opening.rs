@@ -80,6 +80,7 @@ impl AnvilStorage {
                 codec,
                 overworld,
                 seed: info.seed,
+                heights: super::heights::Heights::default(),
                 lock: session,
             },
             meta,

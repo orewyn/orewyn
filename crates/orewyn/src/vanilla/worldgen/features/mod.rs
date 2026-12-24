@@ -38,7 +38,7 @@ pub use decorate::Decorator;
 pub use heightmap::Heightmap;
 pub use library::Library;
 pub(crate) use placed::place_placed;
-pub use predicate::Dir;
+pub use predicate::{Dir, fluid_name};
 pub use region::{ChunkChanges, ChunkData, PackedChunk, Region, Shared, StructureEntity};
 pub use registry::{State, StateRegistry, flag};
 pub use survive::{Level, can_survive};

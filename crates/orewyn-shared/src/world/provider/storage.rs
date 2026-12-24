@@ -75,6 +75,11 @@ pub trait WorldStorage: Send + Sync {
         Ok(None)
     }
 
+    /// Tells storage the surface heights that blending computed for the old chunk at `pos`,
+    /// to save them with it: players who dig it later then do not change how new terrain
+    /// meets it. `f32::MAX` is a height that is not computed. The default does nothing.
+    fn keep_blending_heights(&self, _world: &str, _pos: ChunkPos, _heights: &[f32]) {}
+
     /// The points of interest of stored chunks, from the storage's index of them. `None`
     /// when it keeps none: the caller then loads the chunks and looks at their blocks.
     fn points_of_interest(

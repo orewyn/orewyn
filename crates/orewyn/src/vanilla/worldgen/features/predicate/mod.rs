@@ -191,22 +191,24 @@ impl BlockPredicate {
     }
 }
 
+/// The ID of the fluid of a state with `flags`, which its scheduled ticks name.
+#[must_use]
+pub fn fluid_name(flags: u64) -> Option<&'static str> {
+    if flags & flag::FLUID == 0 {
+        return None;
+    }
+    let source = flags & flag::FLUID_SOURCE != 0;
+    Some(match (flags & flag::LAVA != 0, source) {
+        (true, true) => "minecraft:lava",
+        (true, false) => "minecraft:flowing_lava",
+        (false, true) => "minecraft:water",
+        (false, false) => "minecraft:flowing_water",
+    })
+}
+
 /// Whether the fluid of a state is one of the named fluids.
 fn fluid_in(region: &Region, state: State, names: &[String]) -> bool {
-    let flags = region.shared.registry.flags(state);
-    let name = if flags & flag::FLUID == 0 {
-        "minecraft:empty"
-    } else if flags & flag::LAVA != 0 {
-        if flags & flag::FLUID_SOURCE != 0 {
-            "minecraft:lava"
-        } else {
-            "minecraft:flowing_lava"
-        }
-    } else if flags & flag::FLUID_SOURCE != 0 {
-        "minecraft:water"
-    } else {
-        "minecraft:flowing_water"
-    };
+    let name = fluid_name(region.shared.registry.flags(state)).unwrap_or("minecraft:empty");
     names.iter().any(|n| {
         n == name
             || n.strip_prefix('#')
