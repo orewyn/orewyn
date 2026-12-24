@@ -230,6 +230,14 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 
 `from` is the block that causes the change, `to` the first block that changes and `state` what it becomes. A cancel stops that change, which may be many blocks, such as a tree. While a plugin watches one of these events, that kind of change happens one tick later than in vanilla.
 
+### Lightning
+
+| Event | Type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`, `Trap`) | yes |
+
+It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
+
 ### Portal travel
 
 | Event | SDK type | Fields | Cancel |

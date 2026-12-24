@@ -9,7 +9,9 @@ use crate::plugin::contracts::Handle;
 use uuid::Uuid;
 
 use super::changes::change_to_wit;
-use super::client::{block_to_wit, client_to_wit, console_to_wit, damage_to_wit, portal_to_wit};
+use super::client::{
+    block_to_wit, client_to_wit, console_to_wit, damage_to_wit, lightning_to_wit, portal_to_wit,
+};
 use super::item_events::item_to_wit;
 use super::rest::rest_to_wit;
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
@@ -84,6 +86,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
         Body::Console(c) => wit::Body::Console(console_to_wit(c)),
         Body::Block(b) => wit::Body::Block(block_to_wit(b)),
         Body::Portal(p) => wit::Body::Portal(portal_to_wit(p)),
+        Body::Lightning(c) => wit::Body::Lightning(lightning_to_wit(c)),
         Body::Rest(call) => rest_to_wit(call),
         Body::Change(call) => change_to_wit(call),
         Body::Item(call) => item_to_wit(call),

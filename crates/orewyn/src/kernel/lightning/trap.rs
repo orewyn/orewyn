@@ -6,6 +6,7 @@
 
 use uuid::Uuid;
 
+use super::Cause;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::living_size;
 use crate::kernel::store::EntityId;
@@ -90,7 +91,7 @@ impl State {
     }
 
     fn spring(&mut self, world: &str, at: [f64; 3], horse: EntityId) {
-        self.summon_lightning(world, at, true);
+        self.lightning_strikes(world, at, Cause::Spring);
         self.mount_skeleton(world, at, horse);
         for _ in 0..COMPANY {
             if let Some(horse) = self.add_lasting(world, "skeleton_horse", at, 0.0) {

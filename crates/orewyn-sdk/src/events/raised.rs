@@ -21,6 +21,7 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
+use super::lightning::LightningStrike;
 use super::loot::LootLoad;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
@@ -123,6 +124,8 @@ pub enum Raised {
     BlockGrow(BlockGrow),
     /// `orewyn:block/explode`.
     BlockExplode(BlockExplode),
+    /// `orewyn:world/lightning-strike`.
+    LightningStrike(LightningStrike),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
     /// `orewyn:recipe/load`.

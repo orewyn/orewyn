@@ -158,6 +158,7 @@ mod plugins_interaction;
 mod plugins_inventory;
 mod plugins_islands;
 mod plugins_item_events;
+mod plugins_lightning;
 mod plugins_limits;
 mod plugins_links;
 mod plugins_loot;
