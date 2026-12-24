@@ -6,6 +6,7 @@
 pub mod anvil;
 mod convert;
 mod file;
+mod json;
 mod polar;
 mod schem;
 mod slime;

@@ -41,6 +41,9 @@ impl State {
             return;
         };
         self.close_screen(player, false);
+        for &half in &at {
+            self.unpack_loot(&world, half, kind);
+        }
         let lid = (world.clone(), at.clone());
         let inventory = self.inventory(player);
         inventory.windows = (inventory.windows + 1) % 100;

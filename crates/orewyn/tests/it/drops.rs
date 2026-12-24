@@ -5,6 +5,7 @@
 use crate::common;
 
 use common::building::{dig, item, joined, start, world};
+use common::inventory::Player;
 use common::worlds::seen;
 use orewyn::Instance;
 use orewyn_testclient::protocol::generated::types::PlayerActionKind;
@@ -59,5 +60,23 @@ async fn dropped_diamonds_merge_and_are_picked_up_again() {
         .any(|s| matches!(s, Seen::Dropped(Dropped::Taken(item, _, 5)) if *item == id));
     assert!(taken, "{got:?}");
     assert_eq!(carried(&got), Some(5), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_loot_chest_that_nobody_opened_spills_its_loot_when_broken() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("setblock 2 63 0 chest{LootTable:\"minecraft:chests/simple_dungeon\"}");
+    ann.wait(300).await;
+    dig(
+        &mut ann.client,
+        PlayerActionKind::StartDestroyBlock,
+        [2, 63, 0],
+        1,
+    )
+    .await;
+    let got = seen(&mut ann.client, 600).await;
+    assert!(!stacks(&got).is_empty(), "{got:?}");
     instance.shutdown().await;
 }

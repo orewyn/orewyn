@@ -25,6 +25,7 @@ mod give;
 mod hand;
 mod held;
 mod layout;
+mod loot;
 mod screen;
 mod view;
 

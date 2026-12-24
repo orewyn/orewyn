@@ -1,7 +1,7 @@
 //! Typed settings, checked once when the file is read.
 
 use std::net::{IpAddr, SocketAddr};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::admin::{self, RconSettings};
@@ -77,6 +77,7 @@ pub struct Config {
     pub mode: Mode,
     pub compression: Compression,
     pub allow_transfers: bool,
+    pub join: crate::join::JoinSettings,
     pub max_connections: usize,
     pub max_connections_per_address: usize,
     pub keep_alive_interval: Duration,
@@ -141,30 +142,6 @@ pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError
 }
 
 impl Config {
-    /// Reads and checks a config file.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the file cannot be read, is not valid TOML, or has a bad value.
-    pub fn load(path: &Path) -> Result<Self, ConfigError> {
-        let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
-            path: path.to_owned(),
-            source,
-        })?;
-        let mut config = Self::from_toml(&text)?;
-        config.source = Some(path.to_owned());
-        Ok(config)
-    }
-
-    /// Parses and checks TOML text.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the text is not valid TOML or has a bad value.
-    pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
-        Self::from_file(toml::from_str(text)?)
-    }
-
     /// Checks a parsed file.
     ///
     /// # Errors
@@ -192,6 +169,7 @@ impl Config {
             ));
         }
         crate::network::check(&f)?;
+        let join = crate::join::settings(&f.join)?;
         Ok(Self {
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
@@ -204,6 +182,7 @@ impl Config {
             },
             compression,
             allow_transfers: f.allow_transfers,
+            join,
             max_connections: positive("max-connections", f.max_connections)?,
             max_connections_per_address: positive(
                 "max-connections-per-address",

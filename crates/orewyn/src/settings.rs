@@ -47,7 +47,7 @@ pub(crate) fn player_settings(config: &Config) -> orewyn_kernel::PlayerSettings 
 /// The settings of the edge, mapped from the config.
 pub(crate) fn edge_settings(
     config: &Config,
-    favicon: Option<Vec<u8>>,
+    greeting: crate::greeting::Greeting,
     worlds: orewyn_model::WorldSet,
     blocks: Option<Arc<orewyn_world::BlockRegistry>>,
     access: Arc<orewyn_model::access::Access>,
@@ -56,7 +56,9 @@ pub(crate) fn edge_settings(
 ) -> EdgeSettings {
     EdgeSettings {
         motd: config.motd.clone(),
-        favicon,
+        favicon: greeting.favicon,
+        server_links: config.join.links.clone(),
+        code_of_conduct: greeting.code_of_conduct,
         max_players: config.max_players,
         handshake_timeout: config.login_timeout,
         pre_play_timeout: config.pre_play_timeout,
