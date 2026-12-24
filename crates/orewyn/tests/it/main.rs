@@ -38,6 +38,7 @@ mod configs;
 mod configuration;
 mod console;
 mod containers;
+mod containers_enchanting;
 mod containers_experience;
 mod containers_plugins;
 mod containers_safety;

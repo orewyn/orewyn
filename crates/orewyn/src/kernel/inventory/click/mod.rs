@@ -31,6 +31,8 @@ pub(crate) enum Rule {
     Wear(Equip),
     /// The fuel of a furnace.
     Fuel,
+    /// One of any item: what an enchanting table enchants.
+    Single,
     /// A shulker box takes no shulker box.
     NoShulker,
     /// Only the items with these names, without `minecraft:`.
@@ -77,6 +79,7 @@ impl Slot {
         let max = stack.kind.max_stack;
         match self.rule {
             Rule::Any => max,
+            Rule::Single => 1,
             Rule::Output | Rule::Result => 0,
             Rule::Wear(at) => u8::from(stack.kind.equip == Some(at)),
             Rule::Fuel => {
