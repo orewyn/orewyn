@@ -4,6 +4,8 @@ mod read;
 mod sectors;
 mod write;
 
+pub(in crate::storage::anvil) use read::external_files;
+
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
