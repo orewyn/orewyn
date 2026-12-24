@@ -114,6 +114,8 @@ pub struct Signals {
     pub bell: u32,
     /// The sounds of a copper bulb that goes out and that lights.
     pub bulb: [u32; 2],
+    /// The sounds of a shelf that loses its signal and that gains one.
+    pub shelf: [u32; 2],
     /// The ID of `note_block` in the block registry.
     pub note_block: u32,
     /// The ID of `bell` in the block registry.

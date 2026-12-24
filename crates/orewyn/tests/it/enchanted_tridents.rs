@@ -33,8 +33,9 @@ async fn pair(enchantment: (i32, i32), bob_at: f64) -> (Instance, Player, TestCl
 #[tokio::test]
 async fn a_trident_with_loyalty_comes_back() {
     let (instance, mut ann, _bob) = pair((LOYALTY, 3), -6.5).await;
-    // Away to the east, far out of reach.
-    shoot(&mut ann.client, (-90.0, -10.0), 700).await;
+    // Level to the east, so it lands out of reach yet inside the simulated chunks, past which
+    // nothing moves it and it could not come back.
+    shoot(&mut ann.client, (-90.0, 0.0), 700).await;
     ann.wait(300).await;
     assert!(ann.own.at(36).is_none(), "{:?}", ann.own);
     ann.until(|a| a.own.at(36).is_some()).await;

@@ -42,6 +42,7 @@ mod http;
 mod hunger;
 mod instance_facts;
 mod inventory;
+mod item_events;
 mod kept;
 mod lifecycle;
 mod links;
@@ -63,6 +64,7 @@ mod plugin_input;
 mod presence;
 pub mod projectiles;
 mod query;
+mod rays;
 pub mod region;
 pub mod reload;
 pub mod replay;
@@ -146,4 +148,5 @@ pub use worlds::{
     ExportRequest, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits,
     WorldRow, Worlds, check_template_path,
 };
+pub use worlds::{HiddenChange, HiddenSubject, Hide, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

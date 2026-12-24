@@ -91,6 +91,22 @@ impl Redstone {
         h.noise(pos, Noise::Bell);
     }
 
+    /// A gust works levers, buttons, bells, doors, trapdoors and gates (`onExplosionHit`).
+    pub fn blown<H: Host>(&self, h: &mut H, pos: BlockPos) {
+        let state = h.state(pos);
+        let i = self.table.info(state);
+        match i.kind {
+            Kind::Lever => {
+                self.pull_lever(h, pos, state);
+            }
+            Kind::Button { .. } => {
+                self.press_button(h, pos, state);
+            }
+            Kind::Bell => self.ring(h, pos, i.facing),
+            _ => self.blow_open(h, pos, state),
+        }
+    }
+
     /// Whether the state is a bell.
     pub(crate) fn is_bell(&self, state: u32) -> bool {
         self.table.info(state).kind == Kind::Bell

@@ -298,3 +298,59 @@ fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.
+
+## Hiding players, NPCs and entities
+
+A plugin decides who sees a player, one of its NPCs or one of its entities. A hidden one leaves the viewer's world as if it went out of range, and comes back when the plugin shows it again.
+
+```rust
+use orewyn::prelude::*;
+
+/// An admin vanishes, and one NPC belongs to one player alone.
+fn set_up(ctx: &mut Ctx, admin: PlayerHandle, owner: PlayerHandle, world: WorldHandle) -> Result<(), Error> {
+    ctx.hide_player_from_all(admin, true)?;
+    ctx.hide_npc_from_all(world, 1)?;
+    ctx.show_npc(world, 1, owner)
+}
+```
+
+| What | Calls | Permission |
+|---|---|---|
+| A player | `hide_player`, `show_player`, `hide_player_from_all`, `show_player_to_all` | `host:display/write` |
+| An NPC | `hide_npc`, `show_npc`, `hide_npc_from_all`, `show_npc_to_all` | `host:npcs/write` |
+| An entity | `hide_entity`, `show_entity`, `hide_entity_from_all`, `show_entity_to_all` | `host:entities/write` |
+
+The last argument of the player calls that hide, `unlist`, takes the tab entry too. `..._from_all` also covers those who join later, and `show_...` for one viewer makes an exception to it.
+
+A rule lasts, also across reconnects, until the plugin shows the thing again or stops. It is not saved. A viewer does not see what any plugin hides. A plugin hides at most 4096 things. Chat, join and death messages and sounds at a place are not hidden.
+
+## Rays
+
+With the permission `host:rays/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).
+
+```rust
+use orewyn::prelude::*;
+use orewyn::rays::{Ray, RayHit};
+
+fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Result<(), Error> {
+    let glass = ctx.block_state("minecraft:glass")?;
+    let mut shot = Ray::new(eye, end).and_entities();
+    if let Some(blocks) = &mut shot.blocks {
+        blocks.through.push(glass.0); // the shot passes glass
+    }
+    match ctx.trace(world, &[shot])?.pop().flatten() {
+        Some(RayHit::Entity(hit)) => ctx.info(format!("hit a {}", hit.kind)),
+        Some(RayHit::Block(hit)) => ctx.info(format!("{:?} {:?}", hit.pos, hit.face)),
+        None => {}
+    }
+    Ok(())
+}
+```
+
+`orewyn::rays::player_of(&hit)` gives the `PlayerHandle` of a player who is hit.
+
+- `Ray::blocks` names the shape (`Outline`, the default, is what the crosshair meets; `Collision` is what stops an entity), the fluids (`None`, `Sources`, `Any`) and the block states that the ray passes. `None` passes all blocks.
+- `Ray::entities` widens each box by `margin`, and filters by entity type (`kinds`) and UUID (`skip`). Spectators and dead players are never hit, and neither are displays. Dropped items and experience orbs are hit only when `kinds` names them, as vanilla never picks them. Each of `through`, `kinds` and `skip` holds at most 64 entries. A copy at region scope can hit a player of another region, whose handle it cannot use.
+- A ray passes a chunk that is not loaded, and fetched chunks too. Entities and players are where the last tick left them, so one that this call spawns is not there yet.
+- A call takes at most 4096 rays, which cross at most 65536 blocks together. Trace all rays of a tick in one call.
+- Plants that vanilla draws off centre (flowers, grasses, bamboo) are hit in the middle of their block. A block ray needs `physics` in the world. In a harness test, `Scenario::physics()` gives the worlds `vanilla:physics`.

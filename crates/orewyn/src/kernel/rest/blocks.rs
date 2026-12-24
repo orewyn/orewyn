@@ -81,6 +81,7 @@ impl State {
             decay,
             owner: None,
             respawn_point: true,
+            spares_rails: false,
         };
         self.blocks.blasts.push_back((world.to_owned(), blast));
     }

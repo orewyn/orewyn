@@ -20,6 +20,7 @@ mod clicking;
 mod consume;
 pub(crate) mod container;
 mod crafter;
+pub(crate) mod display;
 mod enchanting;
 pub(crate) mod enchantments;
 mod equip;
@@ -28,6 +29,7 @@ mod furnace;
 mod give;
 mod hand;
 mod held;
+mod kind;
 mod layout;
 mod loot;
 mod outside;
@@ -145,6 +147,8 @@ pub(crate) struct Inventories {
     pub furnaces: Furnaces,
     /// The campfires with food that still cooks.
     pub campfires: BTreeMap<(String, Pos), ContainerData>,
+    /// What waits for plugins to decide on it.
+    pub asked: crate::kernel::item_events::ItemEvents,
 }
 
 impl State {

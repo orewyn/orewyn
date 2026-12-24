@@ -135,6 +135,7 @@ impl State {
                 let seen = id != me
                     && source.player.world == *world
                     && source.transmits
+                    && self.sees_entity(me, id)
                     // Spectators see everyone, and only they see spectators.
                     && (receiver.spectates() || !source.spectates());
                 if !seen {

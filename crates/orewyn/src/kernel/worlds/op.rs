@@ -148,6 +148,13 @@ pub enum Op {
         /// The change.
         change: super::TabChange,
     },
+    /// A change of who sees what.
+    Hidden {
+        /// The plugin that asks.
+        plugin: String,
+        /// The change.
+        change: super::HiddenChange,
+    },
     /// Spawn or change an NPC, or remove it.
     Npc {
         /// Which.

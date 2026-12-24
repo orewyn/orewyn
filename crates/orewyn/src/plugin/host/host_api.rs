@@ -4,7 +4,7 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::{host_data, host_plugin_data, host_storage, host_worlds};
+use crate::plugin::host::{host_data, host_plugin_data, host_queued, host_storage, host_worlds};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -78,8 +78,9 @@ pub fn call(
         }
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
-        ("host:paths/query", f, args) => paths(worlds, &by, f, args),
-        ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
+        ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
+            host_queued::query(worlds, &by, contract, f, args)
+        }
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
@@ -89,10 +90,8 @@ pub fn call(
             f,
             [Value::Handle(p), rest @ ..],
         ) => crate::plugin::host::host_players::call(worlds, &by, contract, f, *p, rest),
-        ("host:bus/send", f, args) => crate::plugin::host::host_queued::bus(worlds, &by, f, args),
-        ("host:schedule/timers", f, args) => {
-            crate::plugin::host::host_queued::timers(worlds, &by, f, args)
-        }
+        ("host:bus/send", f, args) => host_queued::bus(worlds, &by, f, args),
+        ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
         }
@@ -216,32 +215,4 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
-}
-
-/// Answers `host:sensors/query`.
-fn sensors(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
-}
-
-/// Answers `host:paths/query`.
-fn paths(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("find", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
 }
