@@ -20,6 +20,7 @@ use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.
@@ -73,6 +74,12 @@ pub enum Raised {
     PlayerCommand(PlayerCommand),
     /// `orewyn:player/portal`.
     PlayerPortal(PlayerPortal),
+    /// `orewyn:player/sleep`.
+    PlayerSleep(PlayerSleep),
+    /// `orewyn:player/wake`.
+    PlayerWake(PlayerWake),
+    /// `orewyn:player/respawn-point`.
+    PlayerRespawnPoint(PlayerRespawnPoint),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.

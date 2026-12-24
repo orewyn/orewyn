@@ -32,7 +32,7 @@ fn face(f: Face) -> pe::BlockFace {
     }
 }
 
-fn block([x, y, z]: [i32; 3]) -> pe::BlockPosition {
+pub(super) fn block([x, y, z]: [i32; 3]) -> pe::BlockPosition {
     pe::BlockPosition { x, y, z }
 }
 

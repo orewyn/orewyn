@@ -211,6 +211,10 @@ impl BlockBehaviour for VanillaBlocks {
         self.data.sounds.explosions()
     }
 
+    fn explosion_fire(&self, view: &dyn BlockView, pos: Pos) -> Option<u32> {
+        families::fire::for_explosion(&self.world(view), pos)
+    }
+
     fn place_sound(&self, state: u32) -> Option<Sound> {
         self.data.sounds.place(state)
     }

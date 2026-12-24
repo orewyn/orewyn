@@ -186,6 +186,36 @@ kinds   = ["override", "set"]
 timeout = "open"
 check   = "world"
 
+# A player is about to lie down in a bed.
+[event."orewyn:player/sleep"]
+world = true
+
+[event."orewyn:player/sleep".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player gets up. A cancel holds only when the player asked to.
+[event."orewyn:player/wake"]
+world = true
+
+[event."orewyn:player/wake".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to get another respawn point.
+[event."orewyn:player/respawn-point"]
+world = true
+
+[event."orewyn:player/respawn-point".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 # A player swings at another player. A cancel leaves the target alone.
 [event."orewyn:player/attack"]
 world = true

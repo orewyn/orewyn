@@ -133,6 +133,7 @@ impl Editor<'_> {
                 radius: TNT_RADIUS,
                 decay,
                 owner,
+                respawn_point: false,
             });
         }
     }

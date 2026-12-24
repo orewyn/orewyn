@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::{PlayerCommand, WorldEffect};
+use crate::model::{NamedSound, PlayerCommand, SoundFrom, WorldEffect};
 use orewyn_shared::world::behaviour::{BlockView, END_PORTAL, Effect, Pos};
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -68,6 +68,26 @@ impl Cue {
 }
 
 impl State {
+    /// Sends a sound that goes by its name to the players who are near enough to hear it.
+    pub(crate) fn play_named(&mut self, world: &str, at: [f64; 3], sound: &NamedSound) {
+        let range = SOUND_RANGE * f64::from(sound.volume.max(1.0));
+        let near: Vec<EntityId> = self
+            .parts
+            .positions
+            .iter()
+            .filter(|(e, p)| {
+                let (dx, dy, dz) = (p.x - at[0], p.y - at[1], p.z - at[2]);
+                self.members.get(e).is_some_and(|w| w == world)
+                    && dx * dx + dy * dy + dz * dz < range * range
+            })
+            .map(|(&e, _)| e)
+            .collect();
+        for listener in near {
+            let command = PlayerCommand::Sound(SoundFrom::Place(at), sound.clone());
+            self.send_command(listener, command);
+        }
+    }
+
     /// Sends the effects of one world to the players who see or hear them.
     pub(crate) fn play(&mut self, world: &str, cues: Vec<Cue>) {
         if cues.is_empty() {

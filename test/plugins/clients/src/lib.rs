@@ -16,6 +16,7 @@ mod interaction;
 mod menu;
 mod npc;
 mod portals;
+mod rest;
 mod sounds;
 mod travel;
 
@@ -30,6 +31,7 @@ use interaction::Hands;
 use menu::{Operator, Shop};
 use npc::Guide;
 use portals::{Send, Stop};
+use rest::{KeepInBed, NoRest};
 use sounds::Sounds;
 use travel::Traveller;
 
@@ -254,8 +256,8 @@ impl Bossbar {
 
 orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send, Sounds,
-    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
+    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send, NoRest, KeepInBed, Sounds,
+    Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send, NoRest, KeepInBed,
     Traveller, Pacifist, Sturdy
 );
 

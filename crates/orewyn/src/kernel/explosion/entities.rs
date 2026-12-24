@@ -140,7 +140,9 @@ impl State {
             .filter(|(_, w)| *w == world)
             .map(|(&e, _)| e)
             .collect();
-        let kind = if blast.owner.is_some() {
+        let kind = if blast.respawn_point {
+            "bad_respawn_point"
+        } else if blast.owner.is_some() {
             "player_explosion"
         } else {
             "explosion"

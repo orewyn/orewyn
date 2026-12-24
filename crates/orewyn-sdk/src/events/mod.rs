@@ -34,6 +34,7 @@ mod loot;
 mod player;
 mod portal;
 mod raised;
+mod rest;
 mod status;
 mod world_events;
 
@@ -64,6 +65,7 @@ pub use player::{
 };
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
+pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind};

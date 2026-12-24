@@ -70,9 +70,6 @@ impl State {
 
     /// The explosion of a bed or an anchor that was used where it does not work. Call it
     /// with the block already gone.
-    ///
-    /// `ponytail:` vanilla also sets fire and names the death after the bed. Upgrade path:
-    /// an incendiary blast and a damage type of its own.
     pub(super) fn blast(&mut self, world: &str, pos: Pos) {
         let Some(chunks) = self.chunks.get(world) else {
             return;
@@ -83,6 +80,7 @@ impl State {
             radius: RADIUS,
             decay,
             owner: None,
+            respawn_point: true,
         };
         self.blocks.blasts.push_back((world.to_owned(), blast));
     }
