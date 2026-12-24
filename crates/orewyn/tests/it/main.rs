@@ -88,6 +88,7 @@ mod hostile;
 mod hunger;
 mod import;
 mod items;
+mod jukeboxes;
 mod kernel;
 mod lightning;
 mod link;
@@ -228,6 +229,7 @@ mod status;
 mod status_effects;
 mod storage;
 mod storms;
+mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;

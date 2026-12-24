@@ -171,6 +171,10 @@ pub const UPGRADE_LEVEL: &str = "level.dat";
 pub const UPGRADE_BLOCK_ENTITY: &str = "block-entity";
 /// One chunk of an entity file: `DataVersion`, `Position` and `Entities`.
 pub const UPGRADE_ENTITIES: &str = "entities";
+
+/// The key of a chunk's entities in the opaque part of a chunk: the `Entities` list of an
+/// entity chunk. Storage keeps it, generation adds to it and spawning reads it.
+pub const ENTITIES_KEY: &str = "orewyn:entities";
 /// The oldest `DataVersion` that is upgraded: 1.18.
 pub const UPGRADE_OLDEST: i32 = 2860;
 

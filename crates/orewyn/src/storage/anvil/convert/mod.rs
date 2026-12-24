@@ -23,6 +23,7 @@ use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ticks::ChunkTicks;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
+pub(super) use extras::write_opaque;
 pub use placed::placed_entity;
 pub use registries::Registries;
 
@@ -33,7 +34,7 @@ pub(crate) fn needs_biomes(nbt: &NbtCompound) -> bool {
 
 use crate::storage::anvil::error::AnvilError;
 
-fn bad(what: &str, reason: impl Into<String>) -> AnvilError {
+pub(super) fn bad(what: &str, reason: impl Into<String>) -> AnvilError {
     AnvilError::corrupt(what, reason)
 }
 
@@ -145,7 +146,7 @@ impl ChunkCodec {
                 Nbt::String(format!("minecraft:{}", status::name(chunk.status))),
             )
             .with("isLightOn", Nbt::Byte(i8::from(light_is_on(&chunk.light))));
-        extras::write_opaque(&chunk.opaque, &mut out, &what)?;
+        write_opaque(&chunk.opaque, &mut out, &what)?;
         defaults(&mut out);
         falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
         minecart::write(chunk.minecarts.as_deref(), &mut out, &what)?;

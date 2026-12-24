@@ -1,112 +1,102 @@
-//! The sidebar of `host:display`, and in [`teams`] its teams
-//! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
+//! The scoreboard of `host:display`: the sidebar, the teams and the numbers
+//! beside names ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::Text;
-use crate::protocol::generated::play::clientbound::{
-    ResetScore, SetDisplayObjective, SetObjective, SetScore,
-};
-use crate::protocol::generated::types::{
-    NumberFormat, ObjectiveChange, ObjectiveDisplay, ObjectiveRenderType,
-};
+use crate::model::board::{BoardCommand, ScoreSlot};
+use crate::protocol::generated::play::clientbound::{SetDisplayObjective, SetObjective};
+use crate::protocol::generated::types::{ObjectiveChange, ObjectiveDisplay};
 use crate::protocol::{BoundedString, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::world::component;
 
-mod teams;
+mod glow;
+mod scores;
+mod sidebar;
+mod team;
 
-/// The objective that holds the sidebar's lines.
-const OBJECTIVE: &str = "orewyn_sidebar";
-/// The display slot of the sidebar.
-const SIDEBAR: i32 = 1;
-
-/// The sidebar and the teams the client shows.
+/// The scoreboard as the client shows it.
 #[derive(Debug, Default)]
 pub(crate) struct Board {
     /// The sidebar's line count, if the client shows it.
     sidebar: Option<usize>,
     /// The teams of plugins that the client knows: each name on one team.
-    teams: BTreeMap<String, teams::Team>,
+    teams: BTreeMap<String, team::Team>,
     /// The colour, a place in the team colours, of each outlined name.
     glows: BTreeMap<String, u8>,
+    /// The places that show numbers, with the names that have one.
+    scores: BTreeMap<ScoreSlot, BTreeSet<String>>,
 }
 
 fn name<const N: usize>(s: &str) -> BoundedString<N> {
     BoundedString::truncated(s)
 }
 
-/// The score holder of line `i`; the line's text hides it.
-fn owner(i: usize) -> BoundedString<32_767> {
-    name(&format!("orewyn_line_{i:02}"))
+/// Adds an objective and shows it in `slot`, or changes it when `shown`.
+async fn objective(
+    io: &mut Io<marker::Play>,
+    objective: &str,
+    slot: i32,
+    display: ObjectiveDisplay,
+    shown: bool,
+) -> Result<(), EdgeError> {
+    let change = if shown {
+        ObjectiveChange::Change { display }
+    } else {
+        ObjectiveChange::Add { display }
+    };
+    io.send(&SetObjective {
+        name: name(objective),
+        change,
+    })
+    .await?;
+    if !shown {
+        io.send(&SetDisplayObjective {
+            slot: VarInt(slot),
+            objective_name: name(objective),
+        })
+        .await?;
+    }
+    Ok(())
+}
+
+async fn remove_objective(io: &mut Io<marker::Play>, objective: &str) -> Result<(), EdgeError> {
+    io.send(&SetObjective {
+        name: name(objective),
+        change: ObjectiveChange::Remove,
+    })
+    .await
 }
 
 impl Board {
-    /// Shows the sidebar or changes it; lines that are gone are reset.
-    pub(crate) async fn sidebar(
+    /// Runs one change to the scoreboard.
+    pub(crate) async fn run(
         &mut self,
         io: &mut Io<marker::Play>,
-        title: &Text,
-        lines: &[Text],
+        command: BoardCommand,
     ) -> Result<(), EdgeError> {
-        let display = ObjectiveDisplay {
-            display_name: component(title)?,
-            render_type: ObjectiveRenderType::Integer,
-            number_format: Some(NumberFormat::Blank),
-        };
-        let old = self.sidebar.replace(lines.len());
-        let change = if old.is_some() {
-            ObjectiveChange::Change { display }
-        } else {
-            ObjectiveChange::Add { display }
-        };
-        io.send(&SetObjective {
-            name: name(OBJECTIVE),
-            change,
-        })
-        .await?;
-        if old.is_none() {
-            io.send(&SetDisplayObjective {
-                slot: VarInt(SIDEBAR),
-                objective_name: name(OBJECTIVE),
-            })
-            .await?;
+        match command {
+            BoardCommand::Sidebar { title, lines } => self.sidebar(io, &title, &lines).await,
+            BoardCommand::ClearSidebar => self.clear_sidebar(io).await,
+            BoardCommand::Team {
+                name,
+                prefix,
+                suffix,
+                color,
+                members,
+                rules,
+            } => {
+                let parameters = team::parameters(&name, [&prefix, &suffix], &color, rules)?;
+                self.team(io, &name, parameters, &members).await
+            }
+            BoardCommand::RemoveTeam(name) => self.remove_team(io, &name).await,
+            BoardCommand::Scores {
+                slot,
+                title,
+                scores,
+            } => self.scores(io, slot, &title, &scores).await,
+            BoardCommand::ClearScores(slot) => self.clear_scores(io, slot).await,
         }
-        // The sidebar sorts by score, highest first.
-        for ((i, line), score) in lines.iter().enumerate().zip((1..=lines.len()).rev()) {
-            io.send(&SetScore {
-                owner: owner(i),
-                objective: name(OBJECTIVE),
-                score: VarInt(i32::try_from(score).unwrap_or(i32::MAX)),
-                display: Some(component(line)?),
-                number_format: None,
-            })
-            .await?;
-        }
-        for i in lines.len()..old.unwrap_or(0) {
-            io.send(&ResetScore {
-                owner: owner(i),
-                objective_name: Some(name(OBJECTIVE)),
-            })
-            .await?;
-        }
-        Ok(())
-    }
-
-    /// Takes the sidebar away, if the client shows it.
-    pub(crate) async fn clear_sidebar(
-        &mut self,
-        io: &mut Io<marker::Play>,
-    ) -> Result<(), EdgeError> {
-        if self.sidebar.take().is_none() {
-            return Ok(());
-        }
-        io.send(&SetObjective {
-            name: name(OBJECTIVE),
-            change: ObjectiveChange::Remove,
-        })
-        .await
     }
 }
