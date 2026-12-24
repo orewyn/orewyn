@@ -4,6 +4,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use super::footing::{self, Footing};
 use super::{Enchantment, EnchantmentValues, Linear};
 use crate::kernel::combat::data::{DataError, content};
 use crate::model::{AttributeModifier, Operation};
@@ -18,11 +19,27 @@ pub(super) enum Amount {
 
 /// One attribute effect. Names and IDs are without `minecraft:`.
 #[derive(Debug, Clone, PartialEq)]
-struct Effect {
+pub(super) struct Effect {
     attribute: String,
     id: String,
     operation: Operation,
     amount: Amount,
+}
+
+impl Effect {
+    /// The attribute and what a `level` of it in `slot` adds.
+    pub(super) fn on(&self, level: u8, slot: &str) -> (String, AttributeModifier) {
+        let amount = match self.amount {
+            Amount::Linear(linear) => linear.at(level),
+            Amount::Squared(added) => f32::from(level).powi(2) + added,
+        };
+        let modifier = AttributeModifier {
+            id: format!("{}/{slot}", self.id),
+            amount: amount.into(),
+            operation: self.operation,
+        };
+        (self.attribute.clone(), modifier)
+    }
 }
 
 /// The parts of one enchantment's data that are not about a fight.
@@ -37,10 +54,11 @@ pub(super) struct Rest {
     repair: Option<f32>,
     binds: bool,
     vanishes: bool,
+    pub(super) footing: Footing,
 }
 
 impl EnchantmentValues {
-    fn rest(&self, on: Enchantment) -> Option<&Rest> {
+    pub(super) fn rest(&self, on: Enchantment) -> Option<&Rest> {
         self.0.get(on.kind as usize).map(|e| &e.rest)
     }
 
@@ -58,20 +76,7 @@ impl EnchantmentValues {
             name => name == slot,
         });
         let effects = rest.attributes.iter().filter(|_| works);
-        effects
-            .map(|e| {
-                let amount = match e.amount {
-                    Amount::Linear(linear) => linear.at(on.level),
-                    Amount::Squared(added) => f32::from(on.level).powi(2) + added,
-                };
-                let modifier = AttributeModifier {
-                    id: format!("{}/{slot}", e.id),
-                    amount: amount.into(),
-                    operation: e.operation,
-                };
-                (e.attribute.clone(), modifier)
-            })
-            .collect()
+        effects.map(|e| e.on(on.level, slot)).collect()
     }
 
     /// The chance that one enchantment spares a tool a point of wear.
@@ -107,47 +112,56 @@ impl EnchantmentValues {
     }
 }
 
-/// Reads them from the file of one enchantment.
-pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
-    let effects = &file["effects"];
-    let text = |value: &Value| value.as_str().map(str::to_owned);
+/// Reads one attribute effect; `None` for one that a fight reads itself.
+pub(super) fn attribute(path: &Path, effect: &Value) -> Result<Option<Effect>, DataError> {
     let plain = |value: &Value| {
         let name = value.as_str()?;
         Some(name.strip_prefix("minecraft:").unwrap_or(name).to_owned())
     };
+    let operation = match effect["operation"].as_str() {
+        Some("add_value") => Operation::AddValue,
+        Some("add_multiplied_base") => Operation::AddMultipliedBase,
+        Some("add_multiplied_total") => Operation::AddMultipliedTotal,
+        _ => return Err(content(path, "an unknown attribute operation")),
+    };
+    let amount = &effect["amount"];
+    let amount = match amount["type"].as_str() {
+        Some("minecraft:linear") => Amount::Linear(super::parse::linear(path, amount)?),
+        Some("minecraft:levels_squared") => Amount::Squared(number(path, &amount["added"])?),
+        // Sweeping edge's share.
+        Some("minecraft:fraction") => return Ok(None),
+        // A plain number is the same at every level.
+        _ => Amount::Linear(Linear {
+            base: number(path, amount)?,
+            per_level: 0.0,
+        }),
+    };
+    let (Some(attribute), Some(id)) = (plain(&effect["attribute"]), plain(&effect["id"])) else {
+        return Err(content(path, "an attribute effect without a name"));
+    };
+    Ok(Some(Effect {
+        attribute,
+        id,
+        operation,
+        amount,
+    }))
+}
+
+/// Reads them from the file of one enchantment.
+pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
+    let effects = &file["effects"];
+    let text = |value: &Value| value.as_str().map(str::to_owned);
     let slots = file["slots"].as_array().into_iter().flatten();
     let mut rest = Rest {
         slots: slots.filter_map(text).collect(),
         binds: effects.get("minecraft:prevent_armor_change").is_some(),
         vanishes: effects.get("minecraft:prevent_equipment_drop").is_some(),
+        footing: footing::parse(path, effects)?,
         ..Rest::default()
     };
     let attributes = effects["minecraft:attributes"].as_array();
     for effect in attributes.into_iter().flatten() {
-        let operation = match effect["operation"].as_str() {
-            Some("add_value") => Operation::AddValue,
-            Some("add_multiplied_base") => Operation::AddMultipliedBase,
-            Some("add_multiplied_total") => Operation::AddMultipliedTotal,
-            _ => return Err(content(path, "an unknown attribute operation")),
-        };
-        let amount = &effect["amount"];
-        let amount = match amount["type"].as_str() {
-            Some("minecraft:linear") => Amount::Linear(super::parse::linear(path, amount)?),
-            Some("minecraft:levels_squared") => Amount::Squared(number(path, &amount["added"])?),
-            // Sweeping edge's share, which the fight reads itself.
-            Some("minecraft:fraction") => continue,
-            _ => return Err(content(path, "an unknown attribute amount")),
-        };
-        let (Some(attribute), Some(id)) = (plain(&effect["attribute"]), plain(&effect["id"]))
-        else {
-            return Err(content(path, "an attribute effect without a name"));
-        };
-        rest.attributes.push(Effect {
-            attribute,
-            id,
-            operation,
-            amount,
-        });
+        rest.attributes.extend(attribute(path, effect)?);
     }
     // The last entry is the one for everything but armour.
     let wear = effects["minecraft:item_damage"].as_array();
@@ -169,7 +183,7 @@ pub(super) fn parse(path: &Path, file: &Value) -> Result<Rest, DataError> {
     clippy::cast_possible_truncation,
     reason = "vanilla reads them as floats"
 )]
-fn number(path: &Path, value: &Value) -> Result<f32, DataError> {
+pub(super) fn number(path: &Path, value: &Value) -> Result<f32, DataError> {
     value
         .as_f64()
         .map(|v| v as f32)

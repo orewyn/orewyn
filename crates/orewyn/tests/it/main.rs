@@ -58,6 +58,7 @@ mod death;
 mod dispensers;
 mod drops;
 mod edge;
+mod enchanted_movement;
 mod enchanted_tools;
 mod end_world;
 mod entity_tracking;

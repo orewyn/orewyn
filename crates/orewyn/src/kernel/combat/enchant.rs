@@ -1,5 +1,6 @@
 //! The enchantment values that combat reads, from the data.
 
+mod footing;
 mod parse;
 mod tools;
 
@@ -52,6 +53,16 @@ pub enum Enchant {
     BindingCurse,
     /// Curse of vanishing.
     VanishingCurse,
+    /// Depth strider.
+    DepthStrider,
+    /// Frost walker.
+    FrostWalker,
+    /// Soul speed.
+    SoulSpeed,
+    /// Swift sneak.
+    SwiftSneak,
+    /// Respiration.
+    Respiration,
 }
 
 /// One enchantment on an item.
@@ -87,7 +98,7 @@ impl Linear {
     }
 }
 
-const COUNT: usize = 19;
+const COUNT: usize = 24;
 
 const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -109,6 +120,11 @@ const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Mending, "mending"),
     (Enchant::BindingCurse, "binding_curse"),
     (Enchant::VanishingCurse, "vanishing_curse"),
+    (Enchant::DepthStrider, "depth_strider"),
+    (Enchant::FrostWalker, "frost_walker"),
+    (Enchant::SoulSpeed, "soul_speed"),
+    (Enchant::SwiftSneak, "swift_sneak"),
+    (Enchant::Respiration, "respiration"),
 ];
 
 #[derive(Debug, Clone, Default, PartialEq)]

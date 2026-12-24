@@ -13,6 +13,15 @@ use crate::kernel::combat::Enchantment;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// What the boots remember of where their wearer was.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Footing {
+    /// Soul speed is at work.
+    pub soul: bool,
+    /// The block in which frost walker last froze water.
+    pub frozen_at: Option<[i32; 3]>,
+}
+
 /// The slots that armour is worn in.
 pub(crate) const ARMOR: [EquipmentSlot; 4] = [
     EquipmentSlot::Head,
@@ -31,9 +40,18 @@ const SLOTS: [(EquipmentSlot, &str); 6] = [
     (EquipmentSlot::Feet, "feet"),
 ];
 
+const MOVEMENT_SPEED: &str = "movement_speed";
+
 /// The attributes that enchantments change and the client needs to know, with a
 /// player's value of each.
-const SYNCED: [(&str, f64); 2] = [("mining_efficiency", 0.0), ("submerged_mining_speed", 0.2)];
+const SYNCED: [(&str, f64); 6] = [
+    ("mining_efficiency", 0.0),
+    ("submerged_mining_speed", 0.2),
+    ("water_movement_efficiency", 0.0),
+    ("sneaking_speed", 0.3),
+    ("movement_efficiency", 0.0),
+    (MOVEMENT_SPEED, 0.1_f32 as f64),
+];
 
 impl State {
     /// The enchantments of a stack that the kernel reads.
@@ -70,12 +88,16 @@ impl State {
         let Some(data) = &self.player_settings.combat else {
             return value;
         };
+        let inventory = self.inventories.players.get(&player);
+        let soul = inventory.is_some_and(|i| i.footing.soul);
         for (slot, group) in SLOTS {
             for on in self.enchantments_in(player, slot) {
-                let changes = data.enchantments.modifiers(on, group).into_iter();
-                value
-                    .modifiers
-                    .extend(changes.filter(|c| c.0 == name).map(|c| c.1));
+                let mut changes = data.enchantments.modifiers(on, group);
+                if soul && slot == EquipmentSlot::Feet {
+                    changes.extend(data.enchantments.soul_modifiers(on));
+                }
+                let changes = changes.into_iter().filter(|c| c.0 == name);
+                value.modifiers.extend(changes.map(|c| c.1));
             }
         }
         value
@@ -105,6 +127,14 @@ impl State {
             let told = &mut self.inventory(player).attributes;
             told.retain(|t| changed.iter().all(|c| c.attribute != t.attribute));
             told.extend(changed.iter().cloned());
+            // An update replaces all modifiers, also those of the effects.
+            let changed = changed
+                .into_iter()
+                .map(|items| match items.attribute.as_str() {
+                    MOVEMENT_SPEED => self.movement_speed(player, items),
+                    _ => items,
+                })
+                .collect();
             let command = CombatCommand::Effects(EffectCommand::Attributes(changed));
             self.send_command(player, PlayerCommand::Combat(command));
         }
