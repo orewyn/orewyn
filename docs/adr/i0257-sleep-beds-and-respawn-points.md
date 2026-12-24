@@ -16,4 +16,4 @@ A bed and a respawn anchor change blocks, move players, keep a respawn point in 
 
 ## Consequences
 
-The Nether, the End and a vanilla dimension are told apart by their height, so a custom dimension type acts as the overworld until a world knows the environment attributes of its type (`bed_rule`, `respawn_anchor_works`). Plugins can neither see nor stop sleeping: that needs events of its own.
+The Nether, the End and a vanilla dimension are told apart by their height, so a custom dimension type acts as the overworld until a world knows the environment attributes of its type (`bed_rule`, `respawn_anchor_works`). Plugins see and stop sleeping through events of their own ([ADR i0737](i0737-plugins-decide-sleep.md)).

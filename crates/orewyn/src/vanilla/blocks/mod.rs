@@ -201,12 +201,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn slows_fall(&self, state: u32) -> Option<f64> {
-        let name = self.known(state).then(|| self.data.states.name(state))?;
-        match name {
-            "minecraft:cobweb" => Some(0.05),
-            "minecraft:powder_snow" => Some(1.5),
-            _ => None,
-        }
+        families::falling::slows(self.known(state).then(|| self.data.states.name(state))?)
     }
 
     fn blast_resistance(&self, state: u32) -> Option<f32> {
@@ -219,6 +214,10 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn explosion_sounds(&self) -> Option<[Sound; 2]> {
         self.data.sounds.explosions()
+    }
+
+    fn explosion_fire(&self, view: &dyn BlockView, pos: Pos) -> Option<u32> {
+        families::fire::for_explosion(&self.world(view), pos)
     }
 
     fn place_sound(&self, state: u32) -> Option<Sound> {

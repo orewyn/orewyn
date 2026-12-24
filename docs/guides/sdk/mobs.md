@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A mob of a plugin is an entity that the plugin spawned and runs. It looks like a vanilla type; what it does is the plugin's code. `cargo orewyn new my-mob --template mob` gives a working one, the worm: it walks to the nearest player around walls and lava, wanders, and goes away when nobody is near.
+A mob of a plugin is an entity that the plugin spawned and runs. It looks like a vanilla type; what it does is the plugin's code. `cargo orewyn new my-mob --template mob` gives a working one, the worm: it walks to the nearest player around walls and lava, wanders, and goes away when nobody is near. More worms come by themselves in the dark.
 
 | Part | Call | Permission |
 |---|---|---|
@@ -73,9 +73,58 @@ fn step(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error>
 - Spread thinking over ticks by the mob's number. Vanilla's sensors run every 20 ticks.
 - A system (`#[orewyn::tick]`) runs only for a plugin whose manifest declares a query.
 
-## Spawning and despawning
+## Spawn by themselves
 
-A plugin spawns its mobs itself; vanilla's spawn cycle neither counts nor despawns them ([spawning](../../design/ai.md#spawning)). To despawn as a vanilla monster does, sense with `follow_range` 128 and remove a mob whose `players` list is empty, as the worm does.
+A mob can appear as vanilla mobs do ([spawning](../../design/ai.md#spawning)). Declare it in `orewyn.toml`, once for each vanilla type that the plugin's mobs look like. It needs `host:entities/write`, and at most 16 types.
+
+```toml
+[plugin.spawns.silverfish]
+category = "monster"
+biomes = ["#minecraft:is_overworld", "minecraft:desert"]
+light = [0, 7]
+weight = 10
+group = [1, 2]
+
+[plugin.events."orewyn:world/entity-spawned"]
+[plugin.events."orewyn:world/entity-removed"]
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `category` | `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature` or `water_ambient`: the caps it counts towards | required |
+| `biomes` | Names, and tags with `#` | required |
+| `light` | The least and most light, with the sky dimmed by the time of day | `[0, 15]` |
+| `weight` | Its weight against the other entries of the biome's list | 100 |
+| `group` | The least and most that appear together, up to 16 | `[1, 1]` |
+
+The type, here `silverfish`, gives the body, the placement and the blocks it may stand on. A world spawns mobs only when it moves by `vanilla:physics` and the game rule `spawn_mobs` is on.
+
+Each mob that the cycle makes is an entity of the plugin with a number from 2^31 up, so keep your own numbers below that. Take it in from the spawned event, and drop it at the removed event. Both events also name the entities of other plugins: `ctx.entity` answers only for your own.
+
+```rust
+use orewyn::prelude::*;
+
+#[orewyn::plugin]
+#[derive(Default)]
+struct Herd {
+    mobs: Vec<u32>,
+}
+
+#[orewyn::handlers]
+impl Herd {
+    #[orewyn::on_world("orewyn:world/entity-spawned")]
+    fn spawned(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        let (Some(entity), Ok(world)) = (&event.entity, ctx.world(&event.world)) else {
+            return;
+        };
+        if matches!(ctx.entity(world, entity.number), Ok(Some(_))) {
+            self.mobs.push(entity.number);
+        }
+    }
+}
+```
+
+The cycle despawns its mobs by their category: all but `creature` go far from players. Mobs that you spawn yourself are never counted or despawned; to do it as a vanilla monster does, sense with `follow_range` 128 and remove a mob whose `players` list is empty, as the worm does.
 
 ## Test
 

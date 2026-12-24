@@ -65,6 +65,12 @@ pub enum Enchant {
     Piercing,
     /// Quick charge.
     QuickCharge,
+    /// Loyalty.
+    Loyalty,
+    /// Riptide.
+    Riptide,
+    /// Impaling.
+    Impaling,
 }
 
 /// One enchantment on an item.
@@ -87,7 +93,7 @@ impl Enchantment {
     }
 }
 
-pub(super) const COUNT: usize = 31;
+pub(super) const COUNT: usize = 34;
 
 pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -121,4 +127,7 @@ pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Multishot, "multishot"),
     (Enchant::Piercing, "piercing"),
     (Enchant::QuickCharge, "quick_charge"),
+    (Enchant::Loyalty, "loyalty"),
+    (Enchant::Riptide, "riptide"),
+    (Enchant::Impaling, "impaling"),
 ];

@@ -200,6 +200,9 @@ impl State {
             let rotation = [yaw, 0.0];
             self.apply_client(player, ClientOp::Teleport { position, rotation });
         }
+        if let Some(anchor) = spot.depleted {
+            self.hear_depleted(player, anchor);
+        }
         self.send_vitals(player);
         self.show_difficulty(player);
         let experience = self.experience(player);

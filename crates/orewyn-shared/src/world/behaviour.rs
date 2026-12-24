@@ -194,6 +194,12 @@ pub trait BlockBehaviour: Send + Sync {
         None
     }
 
+    /// The fire that an explosion may leave at `pos`: `None` where it is not air or nothing
+    /// solid is under it.
+    fn explosion_fire(&self, _view: &dyn BlockView, _pos: Pos) -> Option<u32> {
+        None
+    }
+
     /// The part of its speed that a falling block keeps in the block `state`, such as a
     /// cobweb; `None` where nothing holds it.
     fn slows_fall(&self, _state: u32) -> Option<f64> {

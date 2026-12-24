@@ -26,6 +26,8 @@ pub(crate) struct Blast {
     pub decay: bool,
     /// The player who caused it.
     pub owner: Option<EntityId>,
+    /// The explosion of a bed or an anchor: it sets fire and kills in its own words.
+    pub respawn_point: bool,
 }
 
 impl State {
@@ -50,6 +52,15 @@ impl State {
         let exploded = taken(chunks, blast.center, blast.radius);
         let pushed = self.hurt_by(world, blast);
         self.show_explosion(world, blast, exploded.len(), &pushed);
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let from = blast.center.map(|v| v.floor() as i32);
+        let fire = blast.respawn_point.then(|| exploded.clone());
         self.blow_up(world, blast, exploded);
+        if let Some(positions) = fire {
+            self.set_fire(world, from, &positions);
+        }
     }
 }

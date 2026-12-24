@@ -12,6 +12,7 @@ use crate::plugin::contracts::Handle;
 pub use super::command_call::{CommandCall, CommandValue};
 pub use super::damage_call::DamageCall;
 pub use super::portal_call::{PortalKind, PortalTravel};
+pub use super::rest_call::{RestAct, RestCall, WakeReason};
 
 /// The value of a field.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -158,6 +159,8 @@ pub enum Body {
     Block(BlockChange),
     /// A player about to travel through a portal.
     Portal(PortalTravel),
+    /// A player about to lie down, get up or keep a respawn point.
+    Rest(RestCall),
     /// A player about to be hurt.
     Damage(DamageCall),
     /// The payload of an event that a plugin defines.

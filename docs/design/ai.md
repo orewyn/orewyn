@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, and the spawn cycle are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, and the spawn cycle, with plugins' spawn rules, are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
 
 ## Pathfinding
 
@@ -128,7 +128,9 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 | When | Every tick; creatures every 400 ticks. The game rules `spawn_mobs` and `spawn_monsters` turn it off |
 | Despawning | At once past 128 blocks (64 for water ambient); past 32 blocks with a chance of 1 in 800 a tick after 600 ticks with no player near. Animals, villagers and golems stay |
 
-A spectator counts for nothing. A mob that a plugin or an operator spawns neither counts nor despawns. Mobs that fly or swim appear and are held where they are until their movement comes with them.
+A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
+
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them.
 
 Not built:
 
