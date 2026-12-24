@@ -63,6 +63,14 @@ fn body_to_wit(b: &Body) -> wit::Body {
             remote_ip: l.connection.remote_ip.to_string(),
             online: l.online,
             max: l.max,
+            cookies: l
+                .cookies
+                .iter()
+                .map(|(key, data)| pe::LoginCookie {
+                    key: key.clone(),
+                    data: data.clone(),
+                })
+                .collect(),
         }),
         Body::Join(j) => wit::Body::Join(pe::JoinRequest {
             player: handle_to_wit(j.player),

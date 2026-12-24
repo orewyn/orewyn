@@ -4,7 +4,8 @@
 //! queues more, and those run before the remaining updates of the change before it: depth first,
 //! and in the order that they were queued within one change. A chain that runs longer than
 //! [`MAX_CHAIN`] is cut, as vanilla's `max-chained-neighbor-updates` does. Fluids (0.2.3) and
-//! redstone (0.4.x) queue their updates here too.
+//! redstone queue their updates here too. As in vanilla, an update that is queued while no chain
+//! runs starts one at once.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
@@ -20,6 +21,8 @@ pub enum Update {
         pos: Pos,
         /// What changed.
         source: Pos,
+        /// The index in the block registry of the block that changed.
+        block: u32,
     },
     /// Vanilla's `updateShape`: the block at `pos` is told that the block on `side` changed.
     Shape {
@@ -36,6 +39,8 @@ pub struct NeighbourQueue {
     stack: Vec<Update>,
     added: Vec<Update>,
     count: u32,
+    running: bool,
+    dropped: usize,
 }
 
 impl NeighbourQueue {
@@ -44,45 +49,56 @@ impl NeighbourQueue {
         self.added.push(update);
     }
 
-    /// Queues the updates that a change of the block at `pos` causes: each neighbour is told in
-    /// vanilla's neighbour order, then each gets a shape update in vanilla's shape order.
-    pub fn changed(&mut self, pos: Pos) {
-        for side in Side::NEIGHBOUR_ORDER {
-            self.push(Update::Neighbour {
-                pos: side.from(pos),
-                source: pos,
-            });
-        }
-        for side in Side::SHAPE_ORDER {
-            self.push(Update::Shape {
-                pos: side.from(pos),
-                side: side.opposite(),
-            });
-        }
+    /// Takes over the run of the chain. False when it runs already, further up the call.
+    pub fn start(&mut self) -> bool {
+        !std::mem::replace(&mut self.running, true)
     }
 
-    /// Runs every update with `run`, which may queue more. Returns how many were dropped
-    /// because the chain was too long.
-    pub fn run(&mut self, mut run: impl FnMut(Update, &mut Self)) -> usize {
-        loop {
-            while let Some(u) = self.added.pop() {
-                self.stack.push(u);
-            }
-            let Some(next) = self.stack.pop() else {
-                break;
-            };
-            if self.count >= MAX_CHAIN {
-                let dropped = self.stack.len() + 1;
-                self.stack.clear();
-                self.count = 0;
-                return dropped;
-            }
-            self.count += 1;
-            run(next, self);
+    /// The next update to run, or `None` when the chain ends.
+    pub fn take(&mut self) -> Option<Update> {
+        while let Some(u) = self.added.pop() {
+            self.stack.push(u);
         }
-        self.count = 0;
-        0
+        let next = self.stack.pop();
+        if next.is_some() && self.count >= MAX_CHAIN {
+            self.dropped = self.stack.len() + 1;
+            self.stack.clear();
+            self.count = 0;
+            return None;
+        }
+        self.count += u32::from(next.is_some());
+        next
     }
+
+    /// Ends the run that [`Self::start`] took. Returns how many updates were dropped because
+    /// the chain was too long.
+    pub fn finish(&mut self) -> usize {
+        self.running = false;
+        self.count = 0;
+        std::mem::take(&mut self.dropped)
+    }
+}
+
+/// The updates that a change of the block at `pos` causes for its neighbours, in vanilla's
+/// neighbour order. `block` is the registry index of the block that changed.
+pub fn neighbours(pos: Pos, block: u32) -> impl Iterator<Item = Update> {
+    Side::NEIGHBOUR_ORDER
+        .into_iter()
+        .map(move |side| Update::Neighbour {
+            pos: side.from(pos),
+            source: pos,
+            block,
+        })
+}
+
+/// The shape updates around a change at `pos`, in vanilla's shape order.
+pub fn shapes(pos: Pos) -> impl Iterator<Item = Update> {
+    Side::SHAPE_ORDER
+        .into_iter()
+        .map(move |side| Update::Shape {
+            pos: side.from(pos),
+            side: side.opposite(),
+        })
 }
 
 #[cfg(test)]
@@ -95,18 +111,22 @@ mod tests {
         let at = |x| Update::Neighbour {
             pos: [x, 0, 0],
             source: [0, 0, 0],
+            block: 0,
         };
         let mut queue = NeighbourQueue::default();
         queue.push(at(1));
         queue.push(at(2));
         let mut seen = Vec::new();
-        queue.run(|u, q| {
+        assert!(queue.start());
+        while let Some(u) = queue.take() {
+            assert!(!queue.start(), "a chain that runs is not started again");
             seen.push(u);
             if u == at(1) {
-                q.push(at(3));
-                q.push(at(4));
+                queue.push(at(3));
+                queue.push(at(4));
             }
-        });
+        }
+        assert_eq!(queue.finish(), 0);
         assert_eq!(seen, [at(1), at(3), at(4), at(2)]);
     }
 }

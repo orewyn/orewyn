@@ -62,6 +62,7 @@ impl State {
                 connection: l.request.connection,
                 online,
                 max: self.cfg.max_players,
+                cookies: l.request.cookies,
             };
             first.push(New {
                 event: LOGIN.to_owned(),

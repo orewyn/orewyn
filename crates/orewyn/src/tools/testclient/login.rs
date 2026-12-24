@@ -96,9 +96,15 @@ impl TestClient {
                     return Ok(LoginOutcome::Disconnected(d.reason.value()));
                 }
                 Clientbound::CookieRequest(c) => {
+                    let payload = self
+                        .cookies
+                        .get(&c.key.to_string())
+                        .map(|data| PrefixedBytes::new(data.clone()))
+                        .transpose()
+                        .map_err(unexpected)?;
                     self.send_packet(&CookieResponse {
                         key: c.key,
-                        payload: None,
+                        payload,
                     })
                     .await?;
                 }

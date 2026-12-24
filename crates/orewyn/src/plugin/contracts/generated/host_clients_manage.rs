@@ -29,6 +29,8 @@ pub const INFO: ContractInfo = ContractInfo {
         ("set-abilities", true),
         ("ping", true),
         ("send-payload", true),
+        ("store-cookie", true),
+        ("transfer", true),
     ],
 };
 
@@ -75,6 +77,19 @@ pub trait ClientsManage: Send + Sync {
         channel: String,
         data: Vec<u8>,
     ) -> Result<(), ContractError>;
+    /// `store-cookie`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn store_cookie(&self, player: Handle, key: String, data: Vec<u8>)
+    -> Result<(), ContractError>;
+    /// `transfer`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn transfer(&self, player: Handle, host: String, port: u32) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -124,6 +139,23 @@ impl ClientsManage for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.send_payload(player, channel, data)
+    }
+    fn store_cookie(
+        &self,
+        player: Handle,
+        key: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.store_cookie(player, key, data)
+    }
+    fn transfer(&self, player: Handle, host: String, port: u32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.transfer(player, host, port)
     }
 }
 
@@ -176,6 +208,22 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.send_payload(player, channel, data).map(Value::from)
             }
+            "store-cookie" => {
+                let mut a = Args::new("store-cookie", args);
+                let player = a.handle()?;
+                let key = a.string()?;
+                let data = a.bytes()?;
+                a.done()?;
+                self.0.store_cookie(player, key, data).map(Value::from)
+            }
+            "transfer" => {
+                let mut a = Args::new("transfer", args);
+                let player = a.handle()?;
+                let host = a.string()?;
+                let port = a.u32()?;
+                a.done()?;
+                self.0.transfer(player, host, port).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -224,6 +272,23 @@ impl ClientsManage for Proxy {
         from_value(self.0.call(
             "send-payload",
             vec![Value::from(player), Value::from(channel), Value::from(data)],
+        )?)
+    }
+    fn store_cookie(
+        &self,
+        player: Handle,
+        key: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "store-cookie",
+            vec![Value::from(player), Value::from(key), Value::from(data)],
+        )?)
+    }
+    fn transfer(&self, player: Handle, host: String, port: u32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "transfer",
+            vec![Value::from(player), Value::from(host), Value::from(port)],
         )?)
     }
 }

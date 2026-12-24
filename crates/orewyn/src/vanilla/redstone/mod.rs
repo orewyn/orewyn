@@ -10,14 +10,15 @@ mod diode;
 mod dir;
 mod engine;
 mod host;
+mod live;
 pub mod signal;
 mod state;
-mod toggles;
 mod wire;
 
 pub use dir::{Direction, offset};
 pub use engine::Redstone;
 pub use host::{Entities, Flags, Host, Support};
+pub use live::{RedstoneLive, Shape};
+pub use orewyn_shared::world::behaviour::TorchToggles;
 pub use orewyn_shared::world::ticks::TickPriority;
 pub use state::BlockId;
-pub use toggles::TorchToggles;

@@ -19,13 +19,17 @@ mod entities;
 mod flush;
 mod game_master;
 mod held;
+pub(crate) mod live;
 mod loot;
 pub mod neighbors;
 mod place;
 mod reach;
 pub(crate) mod react;
+mod updates;
 mod use_item;
 pub(crate) mod write;
+
+pub(crate) use held::uses_item;
 
 /// What the kernel keeps about digging and placing.
 #[derive(Debug, Default)]
@@ -50,14 +54,6 @@ impl Blocks {
         self.digging.remove(&player);
         self.acks.remove(&player);
     }
-}
-
-/// Whether the client may have used up an item on its own.
-pub(crate) const fn uses_item(action: &ClientAction) -> bool {
-    matches!(
-        action,
-        ClientAction::UseOnBlock(_) | ClientAction::UseItem(_)
-    )
 }
 
 impl State {
@@ -184,7 +180,7 @@ impl State {
             .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, updates)))
             .collect();
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        let mut editor = write::Editor { chunks, changed };
+        let mut editor = write::Editor::new(chunks, changed);
         for write in now {
             if let Write::Block(pos, state, updates) = write {
                 editor.set(pos, state, updates);

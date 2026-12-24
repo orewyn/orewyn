@@ -129,6 +129,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             remote_ip: r.remote_ip,
             online: r.online,
             max: r.max,
+            cookies: r.cookies.into_iter().map(|c| (c.key, c.data)).collect(),
         }),
         t::Body::Join(r) => Raised::PlayerJoin(PlayerJoin {
             player: PlayerHandle::from_wit(r.player),

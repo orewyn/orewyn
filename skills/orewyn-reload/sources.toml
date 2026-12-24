@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/reload.md", "crates/orewyn-sdk/src/hooks.rs", "crate
 
 [fingerprint]
 "crates/orewyn-sdk/src/hooks.rs" = "646e679144d4971b"
-"crates/orewyn/src/plugin/manifest/parts.rs" = "73354d11e9fad5cd"
+"crates/orewyn/src/plugin/manifest/parts.rs" = "d745b4091070582d"
 "docs/guides/sdk/reload.md" = "2e05a241ef6d923a"
 "skills/orewyn-reload/examples/counter/Cargo.toml" = "7274bb5504f38c17"
 "skills/orewyn-reload/examples/counter/clippy.toml" = "ed22a16db49a56e0"

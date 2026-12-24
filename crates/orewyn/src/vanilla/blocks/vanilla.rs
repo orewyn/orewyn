@@ -1,18 +1,22 @@
 //! The provider and how it is loaded.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use orewyn_shared::world::BiomeRegistry;
-use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::behaviour::{BlockView, LiveBlocks};
 
 use crate::vanilla::blocks::data::{Data, LoadError};
 use crate::vanilla::blocks::families::growth::Trees;
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::worldgen::features::flag;
 
 /// The vanilla blocks.
 pub struct VanillaBlocks {
     pub(super) data: Data,
     pub(super) trees: Trees,
+    /// The hooks of the blocks that change the world themselves.
+    pub(super) live: Option<Arc<dyn LiveBlocks>>,
 }
 
 impl VanillaBlocks {
@@ -25,7 +29,34 @@ impl VanillaBlocks {
         Ok(Self {
             data: Data::load(vanilla_dir)?,
             trees: Trees::load(vanilla_dir)?,
+            live: None,
         })
+    }
+
+    /// Runs the hooks of `live` for the blocks that change the world themselves, such as
+    /// redstone.
+    #[must_use]
+    pub fn with_live(mut self, live: Arc<dyn LiveBlocks>) -> Self {
+        self.live = Some(live);
+        self
+    }
+
+    /// Whether a state carries redstone power, and the faces that hold a block: bit
+    /// `6 * support + face`, with faces down, up, north, south, west, east and supports full,
+    /// rigid, centre.
+    #[must_use]
+    pub fn redstone_shape(&self, state: u32) -> (bool, u32) {
+        let states = &self.data.states;
+        if state as usize >= states.len() {
+            return (false, 0);
+        }
+        let faces = |shift: u32| (0..6).filter(move |f| states.has(state, 1 << (shift + f)));
+        let sturdy = [flag::STURDY_SHIFT, flag::RIGID_SHIFT, flag::CENTER_SHIFT]
+            .iter()
+            .zip([0, 6, 12])
+            .flat_map(|(&shift, row)| faces(shift).map(move |f| row + f))
+            .fold(0, |bits, bit| bits | 1 << bit);
+        (states.has(state, flag::CONDUCTOR), sturdy)
     }
 
     /// Knows the biomes by their IDs in `biomes`, for the rules that depend on one.
