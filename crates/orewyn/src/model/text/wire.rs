@@ -12,6 +12,8 @@ const MAX_DEPTH: u8 = 8;
 /// The most items a hover shows in one stack.
 const MAX_COUNT: u8 = 99;
 
+mod write;
+
 /// Says whether the data has an item of a name.
 pub type KnownItem<'a> = &'a dyn Fn(&str) -> bool;
 
@@ -30,6 +32,18 @@ impl Text {
     /// or a part that the client cannot read.
     pub fn from_wire(bytes: &[u8], known: KnownItem<'_>) -> Result<Self, String> {
         read(bytes, known, 0)
+    }
+}
+
+impl Extra {
+    /// Reads one block of parts, as the `extra` field of a span of an
+    /// `orewyn:status` text holds it.
+    ///
+    /// # Errors
+    ///
+    /// Bytes that end inside a part, or a part that the client cannot read.
+    pub fn from_parts(bytes: &[u8], known: KnownItem<'_>) -> Result<Self, String> {
+        extras(bytes, known, 0)
     }
 }
 

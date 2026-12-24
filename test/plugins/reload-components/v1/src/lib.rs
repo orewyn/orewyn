@@ -46,6 +46,7 @@ impl Guest for Scores {
                 text: format!("v1 scores {rows}"),
                 color: None,
                 style: 0,
+                extra: None,
             }]),
             ..PingDecision::default()
         });
