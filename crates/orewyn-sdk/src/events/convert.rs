@@ -145,6 +145,9 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
             payload: Vec::new(),
         }),
         t::Body::Portal(t) => super::portal::portal(t),
+        t::Body::Sleep(r) => super::rest::sleep(r),
+        t::Body::Wake(r) => super::rest::wake(r),
+        t::Body::RespawnPoint(r) => super::rest::respawn_point(r),
         t::Body::Damage(d) => super::damage::damage(d),
         t::Body::Custom(payload) => custom(event, payload),
     }

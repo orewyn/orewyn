@@ -96,7 +96,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform`. A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
+The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
 ## Advancements
 
@@ -185,6 +185,30 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 ```
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
+
+### Sleep and respawn points
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:player/sleep` | `PlayerSleep` | `player`, `bed` | yes |
+| `orewyn:player/wake` | `PlayerWake` | `player`, `bed`, `reason` (`WakeReason`) | only `Asked` |
+| `orewyn:player/respawn-point` | `PlayerRespawnPoint` | `player`, `block` | yes |
+
+`bed` is the head of the bed, `block` the bed's head or the respawn anchor. A `wake` for `Day`, `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
+
+```rust
+use orewyn::prelude::*;
+
+fn keep_in_bed(ev: &PlayerWake) -> Decisions<PlayerWake> {
+    match ev.reason {
+        WakeReason::Asked => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = keep_in_bed;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/wake"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
 
 ### Fights
 

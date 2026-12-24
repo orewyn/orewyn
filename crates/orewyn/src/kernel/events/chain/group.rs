@@ -71,7 +71,7 @@ impl<D: Driver> Chain<'_, D> {
         let (tick, insp) = (self.tick, self.insp);
         let mut applied: Vec<Event<Applying>> = Vec::new();
         for e in resolved {
-            if e.cancelled() {
+            if e.cancelled() && !e.core.body.happened() {
                 let done = e.cancel(insp, tick);
                 let (core, work) = done.into_parts();
                 self.driver.done(core, &work);

@@ -63,7 +63,7 @@ impl Cells<'_> {
         Some((state, self.registry.block_name(state)?))
     }
 
-    fn property(&self, state: u32, name: &str) -> Option<&str> {
+    pub(super) fn property(&self, state: u32, name: &str) -> Option<&str> {
         let properties = &self.registry.state(state)?.properties;
         let found = properties.iter().find(|(k, _)| &**k == name);
         found.map(|(_, v)| &**v)
@@ -182,6 +182,11 @@ impl State {
     /// Whether a player's eyes are under water.
     pub(crate) fn eyes_in_water(&self, player: EntityId) -> bool {
         self.surroundings(player).is_some_and(|s| s.eyes_in_water)
+    }
+
+    /// Whether any of a player's body is in water.
+    pub(crate) fn body_in_water(&self, player: EntityId) -> bool {
+        self.in_blocks(player).is_some_and(|s| s.water)
     }
 
     pub(super) fn surroundings(&self, player: EntityId) -> Option<Surroundings> {

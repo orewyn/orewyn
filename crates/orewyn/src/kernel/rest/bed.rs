@@ -80,18 +80,38 @@ impl State {
             self.blast(&world, head);
             return true;
         }
-        if let Err(key) = self.lie_down(player, &world, head, facing) {
+        if let Err(key) = self.lie_down(player, &world, head) {
             self.tell_line(player, key, &[], true);
         }
         true
     }
 
-    fn lie_down(
-        &mut self,
+    fn lie_down(&mut self, player: EntityId, world: &str, head: Pos) -> Result<(), &'static str> {
+        if self.rest.is_asleep(player) || self.deaths.is_dead(player) {
+            return Ok(());
+        }
+        self.may_lie(player, world, head)?;
+        let yaw = self.parts.positions.get(&player).map_or(0.0, |p| p.yaw);
+        if self.name_of_block(world, head) != Some(STRAW) {
+            let point = RespawnPoint {
+                dimension: world.to_owned(),
+                pos: head,
+                yaw,
+                forced: false,
+            };
+            self.ask_respawn_point(player, point);
+        }
+        self.may_sleep(player, world, head)?;
+        self.ask_sleep(player, world, head);
+        Ok(())
+    }
+
+    /// Whether the player reaches the bed and finds it free.
+    pub(super) fn may_lie(
+        &self,
         player: EntityId,
         world: &str,
         head: Pos,
-        facing: Side,
     ) -> Result<(), &'static str> {
         if self
             .rest
@@ -101,9 +121,7 @@ impl State {
         {
             return Err("block.minecraft.bed.occupied");
         }
-        if self.rest.is_asleep(player) || self.deaths.is_dead(player) {
-            return Ok(());
-        }
+        let facing = self.facing_at(world, head).unwrap_or(Side::North);
         let foot = facing.opposite().from(head);
         let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
             return Ok(());
@@ -117,16 +135,16 @@ impl State {
         {
             return Err("block.minecraft.bed.obstructed");
         }
-        let yaw = self.parts.positions.get(&player).map_or(0.0, |p| p.yaw);
-        if self.name_of_block(world, head) != Some(STRAW) {
-            let point = RespawnPoint {
-                dimension: world.to_owned(),
-                pos: head,
-                yaw,
-                forced: false,
-            };
-            self.set_respawn_point(player, point);
-        }
+        Ok(())
+    }
+
+    /// Whether it is dark and safe enough to sleep.
+    pub(super) fn may_sleep(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        head: Pos,
+    ) -> Result<(), &'static str> {
         let dark = self
             .chunks
             .get(world)
@@ -137,20 +155,20 @@ impl State {
         if self.game_mode(player) != GameMode::Creative && self.monsters_near(world, head) {
             return Err("block.minecraft.bed.not_safe");
         }
-        self.sleep(player, world, head, facing);
-        self.deed(player, || Deed::SleptInBed);
         Ok(())
     }
 
     /// Keeps a respawn point, and says so when it is another than before.
     pub(super) fn set_respawn_point(&mut self, player: EntityId, point: RespawnPoint) {
-        let same = self
-            .rest
-            .points
-            .get(&player)
-            .is_some_and(|old| old.dimension == point.dimension && old.pos == point.pos);
+        let same = self.rest.is_point(player, &point);
+        let anchor =
+            self.name_of_block(&point.dimension, point.pos) == Some("minecraft:respawn_anchor");
+        let (world, pos) = (point.dimension.clone(), point.pos);
         self.rest.points.insert(player, point);
         if !same {
+            if anchor {
+                self.sound_of_anchor(&world, pos, "set_spawn");
+            }
             self.tell_line(player, "block.minecraft.set_spawn", &[], false);
         }
     }
@@ -175,7 +193,8 @@ impl State {
         })
     }
 
-    fn sleep(&mut self, player: EntityId, world: &str, head: Pos, facing: Side) {
+    pub(super) fn sleep(&mut self, player: EntityId, world: &str, head: Pos) {
+        let facing = self.facing_at(world, head).unwrap_or(Side::North);
         let asleep = Asleep {
             world: world.to_owned(),
             bed: head,
@@ -205,6 +224,7 @@ impl State {
             "minecraft:sleep_in_bed"
         };
         self.custom(player, slept, 1);
+        self.deed(player, || Deed::SleptInBed);
     }
 }
 

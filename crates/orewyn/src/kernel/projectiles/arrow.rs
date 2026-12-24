@@ -103,7 +103,7 @@ impl State {
     }
 
     /// Gives a stuck arrow to the first player that touches it.
-    fn pick_up_arrow(&mut self, id: EntityId, world: &str) {
+    pub(super) fn pick_up_arrow(&mut self, id: EntityId, world: &str) {
         let Some(shot) = self.entities.all.get(&id).and_then(|e| e.shot.as_ref()) else {
             return;
         };

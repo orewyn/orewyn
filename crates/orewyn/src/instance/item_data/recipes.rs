@@ -7,7 +7,7 @@ use crate::model::item::{
     ContainerFormat, Cooking, CookingKind, Cut, Ingredient, ItemStack, ItemTable, Recipes, Shaped,
     Shapeless, Smithing,
 };
-use crate::storage::anvil::crafting::Transform;
+use crate::storage::anvil::crafting::{Transform, Trim};
 use anyhow::Context as _;
 use serde_json::Value;
 
@@ -15,10 +15,9 @@ use super::Tags;
 use super::load::Built;
 
 /// The recipe types that are not built, with the milestone that builds each.
-const LATER: [(&str, &str); 2] = [
+const LATER: [(&str, &str); 1] = [
     // A larger map needs the saved data of maps.
     ("minecraft:crafting_special_mapextending", "0.5.2"),
-    ("minecraft:smithing_trim", "0.5.0"),
 ];
 
 pub(super) struct Reader<'a> {
@@ -155,12 +154,16 @@ impl Reader<'_> {
         })
     }
 
-    fn smithing(&self, recipe: &Value) -> anyhow::Result<Smithing> {
+    fn smithing_inputs(&self, recipe: &Value) -> anyhow::Result<[Ingredient; 3]> {
         let part = |key: &str| {
             let value = recipe.get(key).with_context(|| format!("no {key}"))?;
             self.ingredient(value)
         };
-        let inputs = [part("template")?, part("base")?, part("addition")?];
+        Ok([part("template")?, part("base")?, part("addition")?])
+    }
+
+    fn smithing(&self, recipe: &Value) -> anyhow::Result<Smithing> {
+        let inputs = self.smithing_inputs(recipe)?;
         let transform = Transform {
             inputs: inputs.clone(),
             result: self.stack(recipe)?,
@@ -168,6 +171,19 @@ impl Reader<'_> {
         Ok(Smithing {
             inputs,
             recipe: Arc::new(transform),
+        })
+    }
+
+    fn trim(&self, recipe: &Value) -> anyhow::Result<Smithing> {
+        let inputs = self.smithing_inputs(recipe)?;
+        let pattern = recipe.get("pattern").and_then(Value::as_str);
+        let trim = Trim {
+            inputs: inputs.clone(),
+            pattern: pattern.context("no pattern")?.to_owned(),
+        };
+        Ok(Smithing {
+            inputs,
+            recipe: Arc::new(trim),
         })
     }
 
@@ -210,6 +226,10 @@ impl Reader<'_> {
                 let smithing = self.smithing(recipe)?;
                 let at = if added { 0 } else { out.smithing.len() };
                 out.smithing.insert(at, smithing);
+                return Ok(());
+            }
+            "minecraft:smithing_trim" => {
+                out.smithing.push(self.trim(recipe)?);
                 return Ok(());
             }
             "minecraft:smelting" => CookingKind::Smelting,

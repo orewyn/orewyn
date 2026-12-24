@@ -134,6 +134,22 @@ pub(crate) trait Family: Sync {
         None
     }
 
+    /// Whether random ticks reach the block.
+    fn ticks_randomly(&self) -> bool {
+        false
+    }
+
+    /// A random tick.
+    fn random_tick(
+        &self,
+        _w: &World<'_>,
+        _pos: Pos,
+        _state: State,
+        _random: &mut TickRandom,
+    ) -> Reaction {
+        Reaction::default()
+    }
+
     /// Its scheduled tick is due.
     fn scheduled_tick(
         &self,

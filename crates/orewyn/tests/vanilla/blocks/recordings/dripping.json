@@ -1,0 +1,18 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ {"outcomes":[[]]},
+ [],
+ {"outcomes":[[]]},
+ [],
+ {"outcomes":[[]]},
+ [],
+ {"outcomes":[[]]},
+ [],
+ {"outcomes":[[]]},
+ [],
+ {"outcomes":[[[2,4,0,"minecraft:clay"]],[]]},
+ []
+]
+}

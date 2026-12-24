@@ -12,6 +12,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod anchor;
+mod ask;
 mod bed;
 mod blocks;
 mod night;
@@ -32,6 +33,8 @@ pub(crate) struct Rest {
     waiting: BTreeMap<EntityId, u64>,
     /// The tick of the next phantom spawn of each world.
     phantoms: BTreeMap<String, u64>,
+    /// What waits for the plugins.
+    asked: Vec<ask::Asked>,
 }
 
 /// A player in a bed.
@@ -60,6 +63,13 @@ impl Rest {
         };
     }
 
+    /// Whether `point` is the player's respawn point already, whatever way it faces.
+    fn is_point(&self, player: EntityId, point: &RespawnPoint) -> bool {
+        self.points
+            .get(&player)
+            .is_some_and(|old| old.dimension == point.dimension && old.pos == point.pos)
+    }
+
     pub(crate) fn is_asleep(&self, player: EntityId) -> bool {
         self.asleep.contains_key(&player)
     }
@@ -85,6 +95,7 @@ impl State {
         self.leave_bed(player);
         self.rest.points.remove(&player);
         self.rest.waiting.remove(&player);
+        self.rest.asked.retain(|a| a.player != player);
     }
 
     /// Tells a player a line that its client translates.
