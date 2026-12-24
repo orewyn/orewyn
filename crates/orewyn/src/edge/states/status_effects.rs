@@ -3,7 +3,7 @@
 //! ([ADR i0199](../../../../docs/adr/i0199-status-effects-are-synced-by-difference.md)).
 
 use crate::model::{
-    AttributeState, Effect, EffectCommand, EffectInstance, Metadata, MetadataValue,
+    AttributeState, Effect, EffectCommand, EffectInstance, Metadata, MetadataValue, Operation,
 };
 use crate::protocol::generated::play::clientbound::{
     RemoveMobEffect, UpdateAttributes, UpdateMobEffect,
@@ -84,10 +84,10 @@ fn snapshot(ctx: &EdgeContext, state: &AttributeState) -> Result<AttributeSnapsh
             Ok(AttributeModifier {
                 id: Identifier::minecraft(&m.id).map_err(|e| EdgeError::Setup(e.to_string()))?,
                 amount: m.amount,
-                operation: if m.multiplies {
-                    AttributeOperation::AddMultipliedTotal
-                } else {
-                    AttributeOperation::AddValue
+                operation: match m.operation {
+                    Operation::AddValue => AttributeOperation::AddValue,
+                    Operation::AddMultipliedBase => AttributeOperation::AddMultipliedBase,
+                    Operation::AddMultipliedTotal => AttributeOperation::AddMultipliedTotal,
                 },
             })
         })

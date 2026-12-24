@@ -177,6 +177,10 @@ impl State {
     /// Makes a player a member of a world.
     pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
         self.members.insert(entity, world.to_owned());
+        // The client of a new world starts its attributes over.
+        if let Some(inventory) = self.inventories.players.get_mut(&entity) {
+            inventory.attributes.clear();
+        }
         self.worlds.place(entity, world);
         self.set_world_component(entity, world);
         // The client of another world starts without effects and attributes.
