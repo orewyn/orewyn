@@ -78,15 +78,14 @@ impl Board {
             .copied()
             .unwrap_or("white");
         // The rules of the plugin's team hold on: an outline shows no hidden name tag.
-        let parameters = match self.home(member) {
-            Some((_, home)) => TeamParameters {
+        let parameters = if let Some((_, home)) = self.home(member) {
+            TeamParameters {
                 color: team_color(color),
                 ..home.parameters.clone()
-            },
-            None => {
-                let none = Text::plain("");
-                parameters(&team, [&none, &none], color, TeamRules::default())?
             }
+        } else {
+            let none = Text::plain("");
+            parameters(&team, [&none, &none], color, TeamRules::default())?
         };
         let players = players(&[member.to_owned()])?;
         if added {
