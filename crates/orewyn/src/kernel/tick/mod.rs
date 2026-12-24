@@ -87,6 +87,8 @@ pub(crate) struct State {
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
     pub tracking: crate::kernel::tracking::Tracking,
+    /// The spectators that view through an entity.
+    pub cameras: crate::kernel::spectate::Cameras,
     /// The other entities.
     pub entities: crate::kernel::entities::Entities,
     /// The NPCs that plugins spawned.
@@ -125,6 +127,8 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// What the console command that runs now has said.
     pub console_answer: Option<String>,
+    /// The commands that wait for who a name belongs to.
+    pub lookups: crate::kernel::commands::Lookups,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
     /// The day cycle of each world.
@@ -191,11 +195,13 @@ impl State {
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
         }
+        self.follow_cameras();
         self.stream_chunks(&changed);
         self.tick_portals();
         self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_living();
         self.tick_drops();
         self.count_time();
         self.tick_contacts();

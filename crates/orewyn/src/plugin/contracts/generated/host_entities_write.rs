@@ -25,6 +25,7 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         ("spawn", true),
         ("teleport", true),
+        ("describe", true),
         ("remove", true),
         ("attach", true),
         ("detach", true),
@@ -51,6 +52,12 @@ pub trait EntitiesWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn teleport(&self, target: Handle, number: u32, pose: String) -> Result<(), ContractError>;
+    /// `describe`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn describe(&self, target: Handle, number: u32, data: Vec<u8>) -> Result<(), ContractError>;
     /// `remove`.
     ///
     /// # Errors
@@ -102,6 +109,12 @@ impl EntitiesWrite for Guard {
         }
         self.inner.teleport(target, number, pose)
     }
+    fn describe(&self, target: Handle, number: u32, data: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.describe(target, number, data)
+    }
     fn remove(&self, target: Handle, number: u32) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
             return Err(ContractError::InvalidHandle(target));
@@ -150,6 +163,14 @@ impl DynContract for Adapter {
                 let pose = a.string()?;
                 a.done()?;
                 self.0.teleport(target, number, pose).map(Value::from)
+            }
+            "describe" => {
+                let mut a = Args::new("describe", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let data = a.bytes()?;
+                a.done()?;
+                self.0.describe(target, number, data).map(Value::from)
             }
             "remove" => {
                 let mut a = Args::new("remove", args);
@@ -207,6 +228,12 @@ impl EntitiesWrite for Proxy {
         from_value(self.0.call(
             "teleport",
             vec![Value::from(target), Value::from(number), Value::from(pose)],
+        )?)
+    }
+    fn describe(&self, target: Handle, number: u32, data: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "describe",
+            vec![Value::from(target), Value::from(number), Value::from(data)],
         )?)
     }
     fn remove(&self, target: Handle, number: u32) -> Result<(), ContractError> {

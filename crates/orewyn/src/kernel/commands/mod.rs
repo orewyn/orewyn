@@ -17,6 +17,7 @@ mod info;
 mod items;
 mod lists;
 mod locate;
+mod lookup;
 mod moderation;
 mod players;
 mod selector;
@@ -36,6 +37,7 @@ use crate::plugin::Manifest;
 pub use env::CommandEnv;
 pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
+pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
 pub(crate) use source::Source;
 
@@ -179,7 +181,8 @@ impl State {
         line: &str,
     ) -> Result<(), String> {
         let source = self.source(player);
-        if let Some(p) = player {
+        // A line that runs again after a lookup is logged once.
+        if let Some(p) = player.filter(|_| !self.lookups.is_rerun()) {
             let line = line.strip_prefix('/').unwrap_or(line);
             if self.parse_command(&source, line).is_ok() {
                 tracing::info!(target: "orewyn::command", "{} issued: /{line}", self.player_name(p));
@@ -188,7 +191,15 @@ impl State {
         self.run_from(&source, line)
     }
 
+    /// Runs a line that was sent. If it waits for a name, all of it runs again later.
     fn run_from(&mut self, source: &Source, line: &str) -> Result<(), String> {
+        let ran = self.run_part(source, line);
+        self.wait_for_name(source, line);
+        ran
+    }
+
+    /// Runs a command that is a line or the end of one.
+    fn run_part(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let ran = self.try_command(source, line);
         if let Err(why) = &ran {
             self.reply(source, why);

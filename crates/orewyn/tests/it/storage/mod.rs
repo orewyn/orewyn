@@ -9,6 +9,7 @@
 
 mod anvil_block_entity_parity;
 mod anvil_crash;
+mod anvil_entities;
 mod anvil_entity_coverage;
 mod anvil_entity_reference;
 mod anvil_features_parity;
@@ -40,3 +41,4 @@ mod structure_nbt;
 mod tally;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;
+mod upgrade_reference_entities;

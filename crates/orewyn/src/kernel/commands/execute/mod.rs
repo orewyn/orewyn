@@ -176,7 +176,7 @@ impl State {
             for source in sources {
                 budget.take(1)?;
                 // The sender is told why it did not run, unless the chain forked.
-                let _ = self.run_from(&source, command);
+                let _ = self.run_part(&source, command);
             }
         }
         Ok(())

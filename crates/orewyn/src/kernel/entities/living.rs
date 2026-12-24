@@ -1,0 +1,71 @@
+//! Mobs that walk: each tick `vanilla:physics` moves them on, as it moves players
+//! ([ADR i0206](../../../../../docs/adr/i0206-living-entities-on-physics.md)).
+//!
+//! `ponytail:` on the tick thread and in no replay, as loose entities are; they neither push
+//! each other nor take damage from a fall. Upgrade path: a system for each region on the
+//! pool, and the combat of 0.3.1.
+
+use std::sync::Arc;
+
+use orewyn_shared::world::physics::{Build, Mover};
+
+use super::walkers::WALKERS;
+use crate::kernel::movement::Loaded;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
+#[must_use]
+pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
+    let &(_, width, height, eyes, step) = WALKERS.iter().find(|w| w.0 == name)?;
+    let jump = match name {
+        "horse" | "skeleton_horse" | "zombie_horse" => 0.7,
+        "donkey" | "mule" | "llama" | "trader_llama" => 0.5,
+        _ => Build::PLAYER.jump,
+    };
+    let build = Build {
+        width,
+        heights: [height; 3],
+        eyes: [eyes; 3],
+        step,
+        jump,
+    };
+    Some(Mover::at(build, position))
+}
+
+impl State {
+    /// Moves the mobs that a player keeps active, in the order of their IDs.
+    pub(crate) fn tick_living(&mut self) {
+        let active: Vec<EntityId> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(_, e)| e.living.is_some() && e.vehicle.is_none() && self.simulates(e))
+            .map(|(&id, _)| id)
+            .collect();
+        for id in active {
+            self.step_living(id);
+        }
+    }
+
+    fn step_living(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        // A world with no blocks or no physics holds things where they are.
+        let Some(chunks) = self.chunks.get(&e.world) else {
+            return;
+        };
+        let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
+            return;
+        };
+        let Some(body) = &mut e.living else { return };
+        // What others changed since the last tick: a move, a push.
+        (body.pos, body.velocity) = (e.position, e.velocity);
+        [body.yaw, body.pitch] = e.rotation;
+        let drive = body.drive.unwrap_or_default();
+        physics.live(&Loaded(Some(chunks)), body, drive);
+        (e.position, e.velocity) = (body.pos, body.velocity);
+        e.on_ground = body.on_ground;
+    }
+}

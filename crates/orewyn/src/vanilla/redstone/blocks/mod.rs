@@ -1,6 +1,7 @@
 //! The other blocks: torches, inputs, receivers and the support that attached blocks need.
 
 mod inputs;
+mod observer;
 mod receivers;
 mod support;
 mod torch;

@@ -19,7 +19,7 @@ pub use tree::{Node, NodeKind, Redirect, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
-pub const RESERVED: [&str; 34] = [
+pub const RESERVED: [&str; 35] = [
     "ban",
     "ban-ip",
     "banlist",
@@ -44,6 +44,7 @@ pub const RESERVED: [&str; 34] = [
     "seed",
     "setblock",
     "setworldspawn",
+    "spectate",
     "stop",
     "teleport",
     "tell",

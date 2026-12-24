@@ -1,0 +1,179 @@
+//! A command that names a player who is away, in online mode. It asks the
+//! directory, ends without a word, and runs again when the answer arrives as
+//! an input of a tick, so a replay needs no network
+//! ([ADR i0426](../../../../docs/adr/i0426-offline-players-by-name.md)).
+
+use std::sync::mpsc::{Receiver, TryRecvError};
+
+use tokio::sync::oneshot;
+use uuid::Uuid;
+
+use super::Source;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::{Input, Lookup, ManagedPlayer, PlayerProfile, valid_name};
+
+/// How many names are looked up at once; more are refused, so that a script
+/// cannot grow the queue or flood the service.
+const MAX_WAITING: usize = 8;
+
+/// The lookups of an instance.
+#[derive(Debug, Default)]
+pub(crate) struct Lookups {
+    next: u64,
+    waiting: Vec<Waiting>,
+    /// The answer for the command that runs again now, by the name it asked.
+    answered: Option<(String, Lookup)>,
+    /// The name that the command which runs now has to wait for.
+    wanted: Option<String>,
+    /// Whether the last command line started a lookup.
+    started: bool,
+}
+
+impl Lookups {
+    /// Whether the command that runs now waited for a name.
+    pub(super) const fn is_rerun(&self) -> bool {
+        self.answered.is_some()
+    }
+}
+
+/// A command line that waits.
+#[derive(Debug)]
+struct Waiting {
+    ticket: u64,
+    name: String,
+    by: Option<EntityId>,
+    rcon: bool,
+    line: String,
+    /// The RCON client that waits for what the line says.
+    reply: Option<oneshot::Sender<String>>,
+    answer: Option<Receiver<Lookup>>,
+}
+
+/// The player that a word names, when nobody online has the name.
+pub(super) enum Away {
+    Known(Uuid, String),
+    /// The command ends now and runs again with the answer.
+    Asked,
+    Refused(String),
+}
+
+impl State {
+    /// Tells the directory of a player who joined.
+    pub(crate) fn remember_name(&self, profile: &PlayerProfile) {
+        if let Some(directory) = &self.commands.directory {
+            directory.seen(ManagedPlayer {
+                id: profile.uuid,
+                name: profile.name.clone(),
+            });
+        }
+    }
+
+    /// The player who is not online and has this name.
+    pub(super) fn away(&mut self, name: &str) -> Away {
+        if let Some(id) = self.offline_player(name) {
+            return Away::Known(id, name.to_owned());
+        }
+        let not_online = || Away::Refused("That player is not online".to_owned());
+        if self.commands.offline_id.is_some() || name.starts_with('@') {
+            return not_online();
+        }
+        if !valid_name(name) {
+            return Away::Refused("That player does not exist".to_owned());
+        }
+        let answered = self.lookups.answered.as_ref();
+        if let Some((_, found)) = answered.filter(|(n, _)| n.eq_ignore_ascii_case(name)) {
+            return match found {
+                Lookup::Found(p) => Away::Known(p.id, p.name.clone()),
+                Lookup::Unknown => Away::Refused("That player does not exist".to_owned()),
+                Lookup::Unavailable => Away::Refused(format!(
+                    "Could not look up {name}: the profile service did not answer. Try again later"
+                )),
+            };
+        }
+        if self.commands.directory.is_none() {
+            return not_online();
+        }
+        if self.lookups.waiting.len() >= MAX_WAITING {
+            return Away::Refused("Too many names are being looked up. Try again".to_owned());
+        }
+        self.lookups.wanted = Some(name.to_owned());
+        Away::Asked
+    }
+
+    /// Keeps the line that just ran if it waits for a name.
+    pub(super) fn wait_for_name(&mut self, by: &Source, line: &str) {
+        let wanted = self.lookups.wanted.take();
+        self.lookups.started = wanted.is_some();
+        let (Some(name), Some(directory)) = (wanted, &self.commands.directory) else {
+            return;
+        };
+        let answer = directory.find(&name);
+        self.lookups.next += 1;
+        self.lookups.waiting.push(Waiting {
+            ticket: self.lookups.next,
+            name,
+            by: by.player,
+            rcon: by.rcon,
+            line: line.to_owned(),
+            reply: None,
+            answer,
+        });
+    }
+
+    /// Gives the RCON client of the last line its answer, now or when the
+    /// lookup of the line ends.
+    pub(crate) fn answer_console(&mut self, reply: oneshot::Sender<String>, said: String) {
+        match self.lookups.waiting.last_mut() {
+            Some(waiting) if self.lookups.started => waiting.reply = Some(reply),
+            // The console that asked may have gone.
+            _ => drop(reply.send(said)),
+        }
+    }
+
+    /// Takes the answers that have arrived.
+    pub(crate) fn poll_lookups(&mut self) {
+        let arrived: Vec<(u64, Lookup)> = self
+            .lookups
+            .waiting
+            .iter()
+            .filter_map(|w| match w.answer.as_ref()?.try_recv() {
+                Ok(found) => Some((w.ticket, found)),
+                Err(TryRecvError::Empty) => None,
+                Err(TryRecvError::Disconnected) => Some((w.ticket, Lookup::Unavailable)),
+            })
+            .collect();
+        for (ticket, found) in arrived {
+            self.looked(ticket, found);
+        }
+    }
+
+    /// Runs the line that waited for this answer.
+    pub(crate) fn looked(&mut self, ticket: u64, found: Lookup) {
+        let Some(at) = self.lookups.waiting.iter().position(|w| w.ticket == ticket) else {
+            return;
+        };
+        let waiting = self.lookups.waiting.remove(at);
+        self.note(|| Input::Looked {
+            ticket,
+            found: found.clone(),
+        });
+        self.lookups.answered = Some((waiting.name, found));
+        match waiting.by {
+            None => {
+                let said = self.run_console(&waiting.line, waiting.rcon);
+                if let Some(reply) = waiting.reply {
+                    // The client that asked may have gone.
+                    let _ = reply.send(said);
+                }
+            }
+            // A player who left hears nothing and changes nothing.
+            Some(p) if self.players.values().any(|e| *e == p) => {
+                // The player was told why, if the line did not run.
+                let _ = self.run_command(Some(p), &waiting.line);
+            }
+            Some(_) => {}
+        }
+        self.lookups.answered = None;
+    }
+}

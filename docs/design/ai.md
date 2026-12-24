@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding and its host service for plugins are built (milestone 0.3.2, in part). Goals, brains, spawning and movement are not.
+Status: pathfinding, its host service for plugins and the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)) are built (milestone 0.3.2, in part). Goals, brains and spawning are not.
 
 ## Pathfinding
 
