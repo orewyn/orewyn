@@ -6,9 +6,9 @@ use crate::protocol::generated::configuration::clientbound::{
     CustomPayload, Disconnect, FinishConfiguration, SelectKnownPacks, ServerLinks,
     UpdateEnabledFeatures,
 };
-use crate::protocol::generated::types::{KnownLinkType, KnownPack, ServerLink};
+use crate::protocol::generated::types::KnownPack;
 use crate::protocol::{
-    BoundedString, Either, Identifier, PrefixedVec, RestBytes, TextComponent, VERSION_NAME, marker,
+    BoundedString, Identifier, PrefixedVec, RestBytes, TextComponent, VERSION_NAME, marker,
     write_str,
 };
 
@@ -17,7 +17,7 @@ use crate::model::ClientInfo;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
-use crate::edge::states::client_info;
+use crate::edge::states::{client_info, pause_links};
 
 /// The brand the client shows in its debug screen.
 const BRAND: &str = "orewyn";
@@ -89,34 +89,10 @@ async fn send_links(
     if links.is_empty() {
         return Ok(());
     }
-    let links = links
-        .iter()
-        .map(|(label, url)| ServerLink {
-            label: link_label(label),
-            url: BoundedString::truncated(url),
-        })
-        .collect();
     io.send(&ServerLinks {
-        links: PrefixedVec::new(links).map_err(|_| EdgeError::Setup("server links".into()))?,
+        links: pause_links::wire(links)?,
     })
     .await
-}
-
-/// A label the client translates, or the text as written.
-fn link_label(label: &str) -> Either<KnownLinkType, TextComponent> {
-    Either::Left(match label {
-        "bug-report" => KnownLinkType::BugReport,
-        "community-guidelines" => KnownLinkType::CommunityGuidelines,
-        "support" => KnownLinkType::Support,
-        "status" => KnownLinkType::Status,
-        "feedback" => KnownLinkType::Feedback,
-        "community" => KnownLinkType::Community,
-        "website" => KnownLinkType::Website,
-        "forums" => KnownLinkType::Forums,
-        "news" => KnownLinkType::News,
-        "announcements" => KnownLinkType::Announcements,
-        other => return Either::Right(TextComponent::plain(other)),
-    })
 }
 
 /// Waits for the next packet. The client's brand, channels and settings go

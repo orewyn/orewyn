@@ -3524,6 +3524,235 @@ pub mod host {
                     result9
                 }
             }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Sets the links of this player's pause menu, in place of those of the
+            /// config: at most 32, one a line, the `http` or `https` URL, a space and
+            /// the label. The labels of `join.server-links` that the client translates
+            /// work here too. An empty string shows no links. Among plugins the last
+            /// call wins.
+            #[allow(async_fn_in_trait)]
+            pub fn server_links(
+                player: PlayerHandle,
+                links: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let vec1 = links;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "server-links"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Takes this plugin's links of this player away: the player sees what
+            /// else is set for them or for everyone, or the config's links.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_server_links(
+                player: PlayerHandle,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-server-links"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The same for everyone, also for players who join later. A player's own
+            /// links win over these.
+            #[allow(async_fn_in_trait)]
+            pub fn server_links_for_everyone(
+                links: &str,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let vec0 = links;
+                    let ptr0 = vec0.as_ptr().cast::<u8>();
+                    let len0 = vec0.len();
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "server-links-for-everyone"]
+                        fn wit_import2(arg0: *mut u8, arg1: usize, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(ptr0.cast_mut(), len0, ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Takes this plugin's links for everyone away.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_server_links_for_everyone() -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let ptr0 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:display/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-server-links-for-everyone"]
+                        fn wit_import1(arg0: *mut u8, );
+                      }
+                    }
+                    wit_import1(ptr0);
+                    let l2 = i32::from(*ptr0.add(0).cast::<u8>());
+                    let result6 = match l2 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l3 = *ptr0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l4 = *ptr0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len5 = l4;
+                                let bytes5 = _rt::Vec::from_raw_parts(l3.cast(), len5, len5);
+
+                                _rt::string_lift(bytes5)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result6
+                }
+            }
         }
     }
     pub mod entities {
@@ -16401,8 +16630,8 @@ macro_rules! __export_world_api_caller_impl {
     #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-caller:imports and exports"))]
     #[doc(hidden)]
     #[allow(clippy::octal_escapes)]
-    pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 10454] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xcfP\x01A\x02\x01AW\x01\
+    pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 10597] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xdeQ\x01A\x02\x01AW\x01\
 B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\0\0\x01r\x02\x04\
 sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18host:types/handles\
 @0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-handle\x01B\x09\x02\
@@ -16447,7 +16676,7 @@ a\x08\0\x02\x04\0\x0cstore-cookie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04por
 ty\0\x02\x04\0\x08transfer\x01\x0b\x03\0\x19host:clients/manage@0.1.0\x05\x0a\x01\
 B\x0a\x01j\x01s\x01s\x01@\x01\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04\
 keys\x01\x02\x04\0\x05files\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\
-\x04\0\x04file\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0b\x01B\"\x02\x03\x02\
+\x04\0\x04file\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0b\x01B)\x02\x03\x02\
 \x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\
 \x04text\x02\0\x03\x04\0\x07message\x01\x04\x04\0\x0aaction-bar\x01\x04\x01@\x06\
 \x06player\x01\x05title\x02\x08subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\
@@ -16465,38 +16694,41 @@ d\x01\x0e\x01@\x07\x06player\x01\x06source\x01\x05sounds\x08categorys\x06volumey
 \x05pitchy\x04seedx\0\x03\x04\0\x0cplayer-sound\x01\x0f\x01@\x07\x06player\x01\x03\
 npcy\x05sounds\x08categorys\x06volumey\x05pitchy\x04seedx\0\x03\x04\0\x09npc-sou\
 nd\x01\x10\x01@\x03\x06player\x01\x05sounds\x08categorys\0\x03\x04\0\x0astop-sou\
-nd\x01\x11\x03\0\x18host:display/write@0.1.0\x05\x0c\x01B\x08\x02\x03\x02\x01\x01\
-\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x06dial\
-ogy\x05title\x02\x04body\x02\x06inputs\x02\x07buttons\x02\0\x03\x04\0\x04show\x01\
-\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05close\x01\x05\x03\0\x18hos\
-t:dialogs/write@0.1.0\x05\x0d\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
-e\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\
-\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\x06player\x01\x04menuy\0\x03\x04\
-\0\x05close\x01\x05\x03\0\x16host:menus/write@0.2.0\x05\x0e\x01B\x0d\x02\x03\x02\
-\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handl\
-e\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\
-\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01\
-@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19\
-host:inventory/read@0.1.0\x05\x0f\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-h\
-andle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01\
-s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\
-\x06\x01@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\
-\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\
-\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\
-\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\
-\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x10\x01\
-B\x07\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x06\x06\
-target\x01\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x02\x04\0\x05spaw\
-n\x01\x03\x01@\x02\x06target\x01\x03npcy\0\x02\x04\0\x06remove\x01\x04\x03\0\x15\
-host:npcs/write@0.1.0\x05\x11\x01B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
-\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\
-\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\
-\x04\0\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x12\x01B\x12\x02\
-\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x04\x06target\x01\
-\x06numbery\x04kinds\x04poses\0\x02\x04\0\x05spawn\x01\x03\x01@\x03\x06target\x01\
-\x06numbery\x04poses\0\x02\x04\0\x08teleport\x01\x04\x01p}\x01@\x03\x06target\x01\
-\x06numbery\x04data\x05\0\x02\x04\0\x08describe\x01\x06\x01@\x02\x06target\x01\x06\
-drives\x05\0\x02\x04\0\x05drive\x01\x07\x01@\x02\x06target\x01\x06numbery\0\x02\x04\
+nd\x01\x11\x01@\x02\x06player\x01\x05linkss\0\x03\x04\0\x0cserver-links\x01\x12\x04\
+\0\x12clear-server-links\x01\x06\x01@\x01\x05linkss\0\x03\x04\0\x19server-links-\
+for-everyone\x01\x13\x01@\0\0\x03\x04\0\x1fclear-server-links-for-everyone\x01\x14\
+\x03\0\x18host:display/write@0.1.0\x05\x0c\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0d\
+player-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x06dialogy\x05tit\
+le\x02\x04body\x02\x06inputs\x02\x07buttons\x02\0\x03\x04\0\x04show\x01\x04\x01@\
+\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05close\x01\x05\x03\0\x18host:dialogs\
+/write@0.1.0\x05\x0d\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\
+\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\x05item\
+s\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05\
+close\x01\x05\x03\0\x16host:menus/write@0.2.0\x05\x0e\x01B\x0d\x02\x03\x02\x01\x01\
+\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\
+\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01\
+j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06t\
+arget\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19host:inven\
+tory/read@0.1.0\x05\x0f\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\
+\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\x06\x01\
+@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06p\
+layer\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\
+\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\
+\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
+\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x10\x01B\x07\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x06\x06targe\
+t\x01\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x02\x04\0\x05spawn\x01\
+\x03\x01@\x02\x06target\x01\x03npcy\0\x02\x04\0\x06remove\x01\x04\x03\0\x15host:\
+npcs/write@0.1.0\x05\x11\x01B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\
+\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\
+\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\x04\
+\0\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x12\x01B\x12\x02\x03\
+\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x04\x06target\x01\x06\
+numbery\x04kinds\x04poses\0\x02\x04\0\x05spawn\x01\x03\x01@\x03\x06target\x01\x06\
+numbery\x04poses\0\x02\x04\0\x08teleport\x01\x04\x01p}\x01@\x03\x06target\x01\x06\
+numbery\x04data\x05\0\x02\x04\0\x08describe\x01\x06\x01@\x02\x06target\x01\x06dr\
+ives\x05\0\x02\x04\0\x05drive\x01\x07\x01@\x02\x06target\x01\x06numbery\0\x02\x04\
 \0\x06remove\x01\x08\x01@\x04\x06target\x01\x06numbery\x09components\x04data\x05\
 \0\x02\x04\0\x06attach\x01\x09\x01@\x03\x06target\x01\x06numbery\x09components\0\
 \x02\x04\0\x06detach\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x13\x01B\x17\
@@ -16671,8 +16903,8 @@ pub use __export_world_api_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 10249] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe2N\x01A\x02\x01AQ\x01\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 10392] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf1O\x01A\x02\x01AQ\x01\
 B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\0\0\x01r\x02\x04\
 sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18host:types/handles\
 @0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-handle\x01B\x09\x02\
@@ -16717,7 +16949,7 @@ a\x08\0\x02\x04\0\x0cstore-cookie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04por
 ty\0\x02\x04\0\x08transfer\x01\x0b\x03\0\x19host:clients/manage@0.1.0\x05\x0a\x01\
 B\x0a\x01j\x01s\x01s\x01@\x01\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04\
 keys\x01\x02\x04\0\x05files\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\
-\x04\0\x04file\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0b\x01B\"\x02\x03\x02\
+\x04\0\x04file\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0b\x01B)\x02\x03\x02\
 \x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\
 \x04text\x02\0\x03\x04\0\x07message\x01\x04\x04\0\x0aaction-bar\x01\x04\x01@\x06\
 \x06player\x01\x05title\x02\x08subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\
@@ -16735,38 +16967,41 @@ d\x01\x0e\x01@\x07\x06player\x01\x06source\x01\x05sounds\x08categorys\x06volumey
 \x05pitchy\x04seedx\0\x03\x04\0\x0cplayer-sound\x01\x0f\x01@\x07\x06player\x01\x03\
 npcy\x05sounds\x08categorys\x06volumey\x05pitchy\x04seedx\0\x03\x04\0\x09npc-sou\
 nd\x01\x10\x01@\x03\x06player\x01\x05sounds\x08categorys\0\x03\x04\0\x0astop-sou\
-nd\x01\x11\x03\0\x18host:display/write@0.1.0\x05\x0c\x01B\x08\x02\x03\x02\x01\x01\
-\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x06dial\
-ogy\x05title\x02\x04body\x02\x06inputs\x02\x07buttons\x02\0\x03\x04\0\x04show\x01\
-\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05close\x01\x05\x03\0\x18hos\
-t:dialogs/write@0.1.0\x05\x0d\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
-e\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\
-\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\x06player\x01\x04menuy\0\x03\x04\
-\0\x05close\x01\x05\x03\0\x16host:menus/write@0.2.0\x05\x0e\x01B\x0d\x02\x03\x02\
-\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handl\
-e\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\
-\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01\
-@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19\
-host:inventory/read@0.1.0\x05\x0f\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-h\
-andle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01\
-s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\
-\x06\x01@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\
-\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\
-\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\
-\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\
-\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x10\x01\
-B\x07\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x06\x06\
-target\x01\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x02\x04\0\x05spaw\
-n\x01\x03\x01@\x02\x06target\x01\x03npcy\0\x02\x04\0\x06remove\x01\x04\x03\0\x15\
-host:npcs/write@0.1.0\x05\x11\x01B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
-\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\
-\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\
-\x04\0\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x12\x01B\x12\x02\
-\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x04\x06target\x01\
-\x06numbery\x04kinds\x04poses\0\x02\x04\0\x05spawn\x01\x03\x01@\x03\x06target\x01\
-\x06numbery\x04poses\0\x02\x04\0\x08teleport\x01\x04\x01p}\x01@\x03\x06target\x01\
-\x06numbery\x04data\x05\0\x02\x04\0\x08describe\x01\x06\x01@\x02\x06target\x01\x06\
-drives\x05\0\x02\x04\0\x05drive\x01\x07\x01@\x02\x06target\x01\x06numbery\0\x02\x04\
+nd\x01\x11\x01@\x02\x06player\x01\x05linkss\0\x03\x04\0\x0cserver-links\x01\x12\x04\
+\0\x12clear-server-links\x01\x06\x01@\x01\x05linkss\0\x03\x04\0\x19server-links-\
+for-everyone\x01\x13\x01@\0\0\x03\x04\0\x1fclear-server-links-for-everyone\x01\x14\
+\x03\0\x18host:display/write@0.1.0\x05\x0c\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0d\
+player-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x06dialogy\x05tit\
+le\x02\x04body\x02\x06inputs\x02\x07buttons\x02\0\x03\x04\0\x04show\x01\x04\x01@\
+\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05close\x01\x05\x03\0\x18host:dialogs\
+/write@0.1.0\x05\x0d\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\
+\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\x05item\
+s\x02\0\x03\x04\0\x04open\x01\x04\x01@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05\
+close\x01\x05\x03\0\x16host:menus/write@0.2.0\x05\x0e\x01B\x0d\x02\x03\x02\x01\x01\
+\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\
+\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01\
+j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06t\
+arget\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19host:inven\
+tory/read@0.1.0\x05\x0f\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\
+\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\x06\x01\
+@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06p\
+layer\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\
+\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\
+\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
+\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x10\x01B\x07\
+\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x06\x06targe\
+t\x01\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x02\x04\0\x05spawn\x01\
+\x03\x01@\x02\x06target\x01\x03npcy\0\x02\x04\0\x06remove\x01\x04\x03\0\x15host:\
+npcs/write@0.1.0\x05\x11\x01B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\
+\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\
+\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\x04\
+\0\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x12\x01B\x12\x02\x03\
+\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x04\x06target\x01\x06\
+numbery\x04kinds\x04poses\0\x02\x04\0\x05spawn\x01\x03\x01@\x03\x06target\x01\x06\
+numbery\x04poses\0\x02\x04\0\x08teleport\x01\x04\x01p}\x01@\x03\x06target\x01\x06\
+numbery\x04data\x05\0\x02\x04\0\x08describe\x01\x06\x01@\x02\x06target\x01\x06dr\
+ives\x05\0\x02\x04\0\x05drive\x01\x07\x01@\x02\x06target\x01\x06numbery\0\x02\x04\
 \0\x06remove\x01\x08\x01@\x04\x06target\x01\x06numbery\x09components\x04data\x05\
 \0\x02\x04\0\x06attach\x01\x09\x01@\x03\x06target\x01\x06numbery\x09components\0\
 \x02\x04\0\x06detach\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x13\x01B\x17\

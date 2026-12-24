@@ -95,6 +95,7 @@ pub(crate) struct State {
     pub entities: crate::kernel::entities::Entities,
     /// The NPCs that plugins spawned.
     pub npcs: crate::kernel::npcs::Npcs,
+    pub links: crate::kernel::links::PluginLinks,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::kernel::actions::Actions,
     /// What players hold and dig, and the blocks that changed in this tick.

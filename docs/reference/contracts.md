@@ -91,6 +91,10 @@ Version 0.1.0; implemented by the host.
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
+- `server-links(player: Handle, links: String) -> ()`
+- `clear-server-links(player: Handle) -> ()`
+- `server-links-for-everyone(links: String) -> ()`
+- `clear-server-links-for-everyone() -> ()`
 
 ## `host:entities/read`
 
