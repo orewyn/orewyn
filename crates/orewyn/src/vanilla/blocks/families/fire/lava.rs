@@ -11,7 +11,7 @@ use crate::vanilla::blocks::level::World;
 /// One random tick of lava.
 pub(crate) fn tick(w: &World<'_>, pos: Pos, random: &mut TickRandom) -> Reaction {
     let lit = |to: Pos, state: u32| Change {
-        cause: Cause::Spread,
+        cause: Cause::Ignite,
         from: pos,
         blocks: vec![(to, state)],
     };

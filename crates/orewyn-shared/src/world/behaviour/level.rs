@@ -199,6 +199,10 @@ pub trait LiveBlocks: Send + Sync {
     /// A queued block event of the block at `pos`. If the clients are to play it too, the
     /// ID of its block in the block registry.
     fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> Option<u32>;
+    /// How far the piston at `pos` reaches with its block event `id`; `None` for no piston.
+    fn piston_reach(&self, _level: &mut dyn BlockLevel, _pos: Pos, _id: u8) -> Option<Pos> {
+        None
+    }
     /// The tick of the moving block at `pos`.
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// The signal that comparators read at `pos` may have changed

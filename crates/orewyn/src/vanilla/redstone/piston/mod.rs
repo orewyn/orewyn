@@ -66,6 +66,37 @@ impl Redstone {
             })
     }
 
+    /// The farthest place along its facing that the block event `id` of the piston at `pos`
+    /// fills or takes a block from; `None` for a block that is no piston.
+    pub fn piston_reach<H: Host>(&self, h: &H, at: [i32; 3], id: u8) -> Option<[i32; 3]> {
+        let [x, y, z] = at;
+        let pos = BlockPos { x, y, z };
+        let info = self.table.info(h.state(pos));
+        let Kind::Piston { sticky } = info.kind else {
+            return None;
+        };
+        let (facing, extending) = (info.facing, id == EXTEND);
+        let mut reach = offset(pos, facing);
+        let moves = (extending || (sticky && id == CONTRACT))
+            .then(|| self.resolve(h, pos, facing, extending))
+            .flatten();
+        let Some(moves) = moves else {
+            return Some([reach.x, reach.y, reach.z]);
+        };
+        let pushed = moves
+            .push
+            .iter()
+            .map(|&p| if extending { offset(p, facing) } else { p });
+        let [dx, dy, dz] = facing.side().from([0, 0, 0]);
+        let along = |p: BlockPos| p.x * dx + p.y * dy + p.z * dz;
+        for p in pushed.chain(moves.destroy.iter().copied()) {
+            if along(p) > along(reach) {
+                reach = p;
+            }
+        }
+        Some([reach.x, reach.y, reach.z])
+    }
+
     /// `triggerEvent`: a queued block event of the block at `pos`, which `block` queued. True
     /// if the clients are to play it too.
     pub fn block_event<H: Host>(

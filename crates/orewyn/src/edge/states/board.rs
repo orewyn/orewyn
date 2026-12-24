@@ -28,10 +28,8 @@ const SIDEBAR: i32 = 1;
 pub(crate) struct Board {
     /// The sidebar's line count, if the client shows it.
     sidebar: Option<usize>,
-    /// The teams of plugins that the client knows.
+    /// The teams of plugins that the client knows: each name on one team.
     teams: BTreeMap<String, teams::Team>,
-    /// The team that each member is in on the client, but for the outline.
-    home: BTreeMap<String, String>,
     /// The colour, a place in the team colours, of each outlined name.
     glows: BTreeMap<String, u8>,
 }

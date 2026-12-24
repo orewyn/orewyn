@@ -98,7 +98,11 @@ pub(super) fn tick(w: &World<'_>, pos: Pos, state: State, random: &mut TickRando
         .changes
         .into_iter()
         .map(|(to, state)| Change {
-            cause: Cause::Spread,
+            cause: if w.view.state(to).is_some_and(|s| w.flag(s, flag::AIR)) {
+                Cause::Ignite
+            } else {
+                Cause::Burn
+            },
             from: pos,
             blocks: vec![(to, state)],
         })

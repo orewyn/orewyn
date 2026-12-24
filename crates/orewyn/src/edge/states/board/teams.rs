@@ -97,6 +97,13 @@ impl Board {
         let mut seen = BTreeSet::new();
         let mut members = members.to_vec();
         members.retain(|m| seen.insert(m.clone()));
+        // The client keeps a name on one team and moves it to the newest, and
+        // disconnects when told that it left a team it is not on.
+        for (other, t) in &mut self.teams {
+            if other != team {
+                t.members.retain(|m| !seen.contains(m));
+            }
+        }
         let parameters = parameters(team, [prefix, suffix], color)?;
         let new = Team {
             prefix: prefix.clone(),
@@ -116,18 +123,6 @@ impl Board {
             .filter(|m| !old.contains(m))
             .cloned()
             .collect();
-        // A client refuses to take a name out of a team that it is not in.
-        let here: Vec<_> = left
-            .iter()
-            .filter(|&m| self.home.get(m).is_some_and(|t| t == team))
-            .cloned()
-            .collect();
-        for m in &here {
-            self.home.remove(m);
-        }
-        for m in &joined {
-            self.home.insert(m.clone(), team.to_owned());
-        }
         if added {
             let players = players(&members)?;
             let change = TeamChange::Add {
@@ -137,7 +132,8 @@ impl Board {
             send(io, team, change).await?;
         } else {
             send(io, team, TeamChange::Change { parameters }).await?;
-            let here: Vec<_> = here
+            // An outlined name is in the team of its outline, not in this one.
+            let here: Vec<_> = left
                 .into_iter()
                 .filter(|m| !self.glows.contains_key(m))
                 .collect();
@@ -165,7 +161,6 @@ impl Board {
         let Some(gone) = self.teams.remove(team) else {
             return Ok(());
         };
-        self.home.retain(|_, t| t != team);
         send(io, team, TeamChange::Remove).await?;
         for m in &gone.members {
             self.reglow(io, m).await?;
@@ -188,11 +183,17 @@ impl Board {
             return Ok(());
         }
         send(io, &glow_team(member), TeamChange::Remove).await?;
-        let Some(home) = self.home.get(member) else {
+        let Some((home, _)) = self.home(member) else {
             return Ok(());
         };
         let players = players(&[member.to_owned()])?;
         send(io, home, TeamChange::Join { players }).await
+    }
+
+    /// The plugin's team that a name is on, but for its outline.
+    fn home(&self, member: &str) -> Option<(&String, &Team)> {
+        let mut teams = self.teams.iter();
+        teams.find(|(_, t)| t.members.iter().any(|m| m == member))
     }
 
     /// Takes an outlined name back after a change of the plugins' teams.
@@ -211,7 +212,7 @@ impl Board {
         added: bool,
     ) -> Result<(), EdgeError> {
         let team = glow_team(member);
-        let home = self.home.get(member).and_then(|t| self.teams.get(t));
+        let home = self.home(member).map(|(_, t)| t);
         let none = Text::plain("");
         let around = home.map_or([&none, &none], |t| [&t.prefix, &t.suffix]);
         let color = TEAM_COLORS
