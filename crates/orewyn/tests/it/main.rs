@@ -74,6 +74,7 @@ mod entity_tracking;
 mod environment;
 mod environment_hazards;
 mod explosions;
+mod eyeblossoms;
 mod falling;
 mod fire;
 mod fluids;

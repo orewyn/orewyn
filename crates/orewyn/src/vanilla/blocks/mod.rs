@@ -28,6 +28,7 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 use crate::vanilla::worldgen::features::flag;
 
 pub use data::{Data, LoadError};
+use families::eyeblossom;
 use families::growth::Dice;
 use family::family;
 use ticking::Nowhere;
@@ -105,6 +106,7 @@ impl BlockBehaviour for VanillaBlocks {
         self.data.states.has(state, flag::LAVA)
             || family(&self.world(&Nowhere), state).ticks_randomly()
             || self.lit_ore(state)
+            || (self.known(state) && eyeblossom::potted(&self.world(&Nowhere), state))
             || self
                 .growth(&Nowhere, [0, 0, 0], state)
                 .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
@@ -122,6 +124,9 @@ impl BlockBehaviour for VanillaBlocks {
         }
         if self.lit_ore(state) {
             return self.put_out(view, pos, state);
+        }
+        if self.known(state) && eyeblossom::potted(&self.world(view), state) {
+            return eyeblossom::turn_potted(&self.world(view), pos, state, random);
         }
         self.grow_or_age(view, pos, state, random)
     }

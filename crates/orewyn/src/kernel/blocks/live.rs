@@ -42,6 +42,8 @@ pub(crate) struct LiveState {
     pub(crate) dispensing: Vec<Pos>,
     /// The crafters that show their craft, with the ticks that they still do.
     pub(crate) crafting: BTreeMap<Pos, u8>,
+    /// The time of day, as last set, for the blocks that follow it.
+    pub(crate) day_time: u64,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
 }
@@ -80,6 +82,10 @@ impl BlockView for Editor<'_> {
 
     fn dimension_type(&self) -> &str {
         self.chunks.dimension_type()
+    }
+
+    fn eyeblossom_open(&self) -> Option<bool> {
+        self.chunks.eyeblossom_open()
     }
 
     fn biome(&self, pos: Pos) -> Option<u32> {

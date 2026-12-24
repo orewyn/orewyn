@@ -14,6 +14,8 @@ use crate::kernel::tick::State;
 const EVENT_RANGE: f64 = 64.0;
 /// How far a sound of volume 1 or less carries; a louder one carries this many times its volume.
 const SOUND_RANGE: f64 = 16.0;
+/// How far a particle is shown, as by vanilla's `sendParticles`.
+const PARTICLE_RANGE: f64 = 32.0;
 
 /// One effect that waits for the end of the tick.
 #[derive(Debug, Clone, Copy)]
@@ -66,6 +68,7 @@ impl Cue {
             Effect::Level { .. } | Effect::Particles { .. } | Effect::Block { .. } => {
                 (self.pos.map(f64::from), EVENT_RANGE)
             }
+            Effect::Trail { .. } => (self.at, PARTICLE_RANGE),
         };
         let (dx, dy, dz) = (x - from[0], y - from[1], z - from[2]);
         dx * dx + dy * dy + dz * dz < range * range
@@ -153,7 +156,10 @@ impl State {
                     cue.at = at;
                 }
             }
-            Effect::Level { .. } | Effect::Particles { .. } | Effect::Block { .. } => {}
+            Effect::Level { .. }
+            | Effect::Particles { .. }
+            | Effect::Block { .. }
+            | Effect::Trail { .. } => {}
         }
     }
 

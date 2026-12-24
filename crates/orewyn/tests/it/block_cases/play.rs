@@ -49,9 +49,10 @@ fn strange(
     at: Pos,
     times: u64,
     allowed: &[Blocks],
+    day_time: u64,
     behaviour: &dyn BlockBehaviour,
 ) -> Vec<String> {
-    let view = Seeing(player);
+    let view = Seeing { player, day_time };
     let Some(state) = view.state(at) else {
         return vec![format!("{at:?} is not loaded")];
     };
@@ -96,6 +97,7 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
     want.extend(case.setup.iter().copied());
 
     let mut wrong = differences(&player, &want, &case.ignore, states);
+    let mut day_time = 0;
     for (number, (step, seen)) in case.steps.iter().enumerate() {
         if !wrong.is_empty() {
             break;
@@ -116,12 +118,14 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
                     }
                 }
             }
+            // Only what a random tick does is asked of it, so only the view hears the time.
+            Step::Time(at) => day_time = *at,
             Step::Random { .. } => {}
         }
         player.barrier().await;
         match (step, seen) {
             (Step::Random { at, times }, Seen::Outcomes(allowed)) => {
-                wrong = strange(&player, *at, *times, allowed, &behaviour);
+                wrong = strange(&player, *at, *times, allowed, day_time, &behaviour);
             }
             (_, Seen::Changes(changes)) => {
                 want.extend(changes.iter().copied());

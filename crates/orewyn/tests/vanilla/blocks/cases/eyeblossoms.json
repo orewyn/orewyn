@@ -1,0 +1,26 @@
+{
+  "blocks": [
+    {"at": [-2, -1, 0], "state": "minecraft:grass_block"},
+    {"at": [-2, 0, 0], "state": "minecraft:closed_eyeblossom"},
+    {"at": [0, -1, 0], "state": "minecraft:grass_block"},
+    {"at": [0, 0, 0], "state": "minecraft:open_eyeblossom"},
+    {"at": [1, 0, 0], "state": "minecraft:potted_closed_eyeblossom"},
+    {"at": [2, 0, 0], "state": "minecraft:potted_open_eyeblossom"}
+  ],
+  "steps": [
+    {"do": "random", "at": [-2, 0, 0], "times": 5},
+    {"do": "random", "at": [0, 0, 0], "times": 5},
+    {"do": "random", "at": [1, 0, 0], "times": 5},
+    {"do": "random", "at": [2, 0, 0], "times": 5},
+    {"do": "time", "at_time": 12000},
+    {"do": "random", "at": [-2, 0, 0], "times": 5},
+    {"do": "time", "at_time": 14000},
+    {"do": "random", "at": [-2, 0, 0], "times": 5},
+    {"do": "random", "at": [0, 0, 0], "times": 5},
+    {"do": "random", "at": [1, 0, 0], "times": 5},
+    {"do": "random", "at": [2, 0, 0], "times": 5},
+    {"do": "time", "at_time": 23500},
+    {"do": "random", "at": [-2, 0, 0], "times": 5},
+    {"do": "random", "at": [2, 0, 0], "times": 5}
+  ]
+}
