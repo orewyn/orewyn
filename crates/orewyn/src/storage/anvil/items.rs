@@ -167,6 +167,10 @@ impl ContainerFormat for VanillaContainers {
         held::enchant(table, stack, levels)
     }
 
+    fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {
+        held::enchantments(components)
+    }
+
     fn enchanted(&self, components: &[u8]) -> bool {
         held::enchanted(components)
     }
