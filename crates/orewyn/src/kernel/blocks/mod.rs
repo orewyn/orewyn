@@ -27,8 +27,7 @@ mod updates;
 mod use_item;
 pub(crate) mod write;
 
-/// The farthest a player reaches from the eyes to a block: vanilla's 4.5 or 5 and its allowance
-/// of 1.
+/// A player's reach from the eyes: vanilla's 4.5 or 5 and its allowance of 1.
 const REACH: f64 = 6.0;
 /// The height of the eyes of a standing player.
 const EYES: f64 = 1.62;

@@ -72,6 +72,7 @@ pub(super) const MODULES: [ModuleRule; 31] = [
     (
         "storage::anvil",
         &[
+            "storage",
             "model",
             "protocol",
             // Linear writes its files whole and compresses them with zstd, as the
