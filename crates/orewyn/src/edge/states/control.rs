@@ -19,7 +19,7 @@ use crate::edge::states::dialog::DialogView;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
-use crate::edge::states::{block_view, display, effects, particles, sounds, world};
+use crate::edge::states::{block_view, display, effects, particles, recipe_book, sounds, world};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// The state of the client that commands change.
@@ -163,7 +163,7 @@ impl Control {
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => {
                 self.operator_level = level;
-                self.tell_operator_level(io).await
+                super::operator::tell(io, self.entity_id, self.operator_level).await
             }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => {
@@ -217,6 +217,7 @@ impl Control {
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }
             | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
+            PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
             | PlayerCommand::HeldSlot(_)

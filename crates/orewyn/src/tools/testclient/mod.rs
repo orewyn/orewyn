@@ -7,6 +7,7 @@
 
 mod behave;
 mod blocks;
+mod book;
 mod capture;
 mod chunks;
 mod client;
@@ -15,6 +16,7 @@ mod combat;
 mod commands;
 mod configuration;
 mod dialog;
+mod entities;
 mod error;
 mod gestures;
 mod interact;
@@ -34,6 +36,7 @@ mod stub;
 mod world;
 
 pub use behave::{Pumped, SEND_NAMES};
+pub use book::{BookSeen, Recipe};
 pub use capture::{Captured, read_capture, write_capture};
 pub use chunks::ChunkFormat;
 pub use client::{QueryAnswer, TestClient};
@@ -41,6 +44,7 @@ pub use codec::check_frame;
 pub use combat::Fought;
 pub use configuration::{Configured, Hello};
 pub use dialog::ShownDialog;
+pub use entities::ShownEntity;
 pub use error::ClientError;
 pub use inventory::{Dropped, FIRST_CONTAINER, Screen, Stack};
 pub use login::LoginOutcome;

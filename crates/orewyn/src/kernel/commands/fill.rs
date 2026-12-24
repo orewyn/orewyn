@@ -14,8 +14,8 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
 impl State {
-    fn try_fill(&mut self, by: Source, i: &Invocation) -> Result<String, String> {
-        let world = self.world_of_source(by);
+    fn try_fill(&mut self, by: &Source, i: &Invocation) -> Result<String, String> {
+        let world = by.world.clone();
         let from = self.block_pos(by, &world, i.arg("from"))?;
         let to = self.block_pos(by, &world, i.arg("to"))?;
         let registry = self.registry_of(&world)?;
@@ -111,7 +111,7 @@ impl State {
     }
 }
 
-pub(super) fn fill(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn fill(st: &mut State, by: &Source, i: &Invocation) {
     match st.try_fill(by, i) {
         Ok(said) => st.success(by, &said),
         Err(why) => st.reply(by, &why),

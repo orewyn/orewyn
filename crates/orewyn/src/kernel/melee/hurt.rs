@@ -2,10 +2,11 @@
 
 use crate::model::GameMode;
 
-use crate::kernel::combat::{PendingHit, Source, Stance};
+use crate::kernel::combat::{Cause, PendingHit, Source, Stance};
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, DamageCall, Datum};
+use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -56,6 +57,44 @@ impl Blow {
 }
 
 impl State {
+    /// A thing that `attacker` threw hits `target`, from the way `velocity`.
+    pub(crate) fn thrown_hit(
+        &mut self,
+        target: EntityId,
+        attacker: Option<EntityId>,
+        velocity: [f64; 3],
+        knocks_back: bool,
+    ) {
+        let Some(at) = self.parts.positions.get(&target).map(Position::block) else {
+            return;
+        };
+        let behind = [at[0] - velocity[0], at[1], at[2] - velocity[2]];
+        let data = self.player_settings.combat.as_ref();
+        let Some(kind) = data.and_then(|d| d.kind("thrown")) else {
+            return;
+        };
+        let source = Source {
+            cause: if attacker.is_some() {
+                Cause::Player
+            } else {
+                Cause::Environment
+            },
+            position: Some(behind),
+            zero_knocks_back: knocks_back,
+            ..Source::environment(kind)
+        };
+        let mut blow = Blow::new(target, source, 0.0);
+        blow.attacker = attacker;
+        self.strike(blow);
+    }
+
+    /// The landing of a thrown pearl costs its thrower 5 health and ends their fall.
+    pub(crate) fn pearl_landed(&mut self, player: EntityId) {
+        self.fighter(player).peak = None;
+        self.exposure(player).fallen = 0.0;
+        self.harm(player, "ender_pearl", 5.0);
+    }
+
     /// Deals a blow: now, or after the plugins decided when one watches.
     pub(super) fn strike(&mut self, blow: Blow) {
         if self.watched(DAMAGE) {

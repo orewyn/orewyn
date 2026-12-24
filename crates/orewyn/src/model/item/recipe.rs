@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use super::{Cut, ItemStack, ItemTable, Made, SpecialRecipe};
+use super::{Book, Cut, ItemStack, ItemTable, Made, SpecialRecipe};
 
 /// The items that one place of a recipe takes, by registry ID.
 pub type Ingredient = BTreeSet<i32>;
@@ -65,6 +65,8 @@ pub struct Recipes {
     pub experience: BTreeMap<Arc<str>, f32>,
     /// The stonecutter's recipes, in the order that clients number them.
     pub cutting: Arc<[Cut]>,
+    /// The recipes that the recipe book shows.
+    pub book: Book,
     /// The recipes that read components.
     pub special: Vec<Arc<dyn SpecialRecipe>>,
 }
@@ -132,7 +134,7 @@ impl Recipes {
 }
 
 /// Whether each item takes one ingredient and none is left.
-fn covers(ingredients: &[Ingredient], items: &[i32]) -> bool {
+pub(super) fn covers(ingredients: &[Ingredient], items: &[i32]) -> bool {
     fn assign(ingredients: &[Ingredient], items: &[i32], taken: &mut [bool]) -> bool {
         let Some((item, rest)) = items.split_first() else {
             return true;

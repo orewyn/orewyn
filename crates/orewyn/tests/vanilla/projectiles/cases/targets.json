@@ -1,0 +1,14 @@
+{
+"ticks": 40,
+"area": [[0, 98, 64], [32, 110, 80]],
+"blocks": [
+ {"from": [0, 99, 64], "to": [32, 99, 80], "state": "minecraft:stone"}
+],
+"targets": [[10.5, 100.0, 66.5], [3.0, 100.0, 70.5], [20.5, 100.0, 74.66], [20.5, 100.0, 78.86]],
+"throws": [
+ {"kind": "snowball", "position": [2.5, 101.5, 66.5], "velocity": [1.5, 0.05, 0.0]},
+ {"kind": "egg", "position": [2.5, 101.5, 70.5], "velocity": [1.5, 0.0, 0.0]},
+ {"kind": "ender_pearl", "position": [2.5, 101.5, 74.0], "velocity": [1.4, 0.2, 0.0]},
+ {"kind": "snowball", "position": [2.5, 101.5, 78.5], "velocity": [1.4, 0.2, 0.0]}
+]
+}

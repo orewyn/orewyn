@@ -6,6 +6,7 @@
 
 mod block_data;
 mod block_entity;
+mod book;
 mod compression;
 mod container;
 mod convert;
@@ -18,6 +19,7 @@ mod food;
 mod items;
 mod level;
 mod linear;
+mod locator_icon;
 mod lock;
 mod lz4;
 mod players;

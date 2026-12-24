@@ -16,8 +16,8 @@ fn title(difficulty: Difficulty) -> &'static str {
     }
 }
 
-pub(super) fn difficulty(st: &mut State, by: Source, i: &Invocation) {
-    let world = st.world_of_source(by);
+pub(super) fn difficulty(st: &mut State, by: &Source, i: &Invocation) {
+    let world = by.world.clone();
     let name = i.arg("difficulty");
     let now = st.difficulty_of(&world);
     if name.is_empty() {

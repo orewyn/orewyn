@@ -54,6 +54,7 @@ impl State {
             mode: client.mode,
             flying: client.abilities.flying,
             items: self.saved_items(entity),
+            recipes: self.saved_book(entity),
             experience: self.experience(entity),
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),

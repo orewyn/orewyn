@@ -51,6 +51,44 @@ impl Aabb {
         self
     }
 
+    /// Where the way from `from` to `to` first enters the box, as vanilla's `AABB.clip`: the
+    /// part of the way that lies before it, if the box is hit before `limit`. A way that
+    /// starts inside enters nothing.
+    #[must_use]
+    pub fn entered(&self, from: [f64; 3], to: [f64; 3], limit: f64) -> Option<f64> {
+        const SLACK: f64 = 1.0e-7;
+        let [fx, fy, fz] = from;
+        let [dx, dy, dz] = [to[0] - fx, to[1] - fy, to[2] - fz];
+        let [[x0, y0, z0], [x1, y1, z1]] = [self.min, self.max];
+        // Each axis with the two others, which must be inside the face that it crosses.
+        let axes = [
+            ([dx, dy, dz], [fx, fy, fz], [x0, y0, z0], [x1, y1, z1]),
+            ([dy, dz, dx], [fy, fz, fx], [y0, z0, x0], [y1, z1, x1]),
+            ([dz, dx, dy], [fz, fx, fy], [z0, x0, y0], [z1, x1, y1]),
+        ];
+        let mut best = None;
+        for ([a, b, c], [from_a, from_b, from_c], min, max) in axes {
+            let face = if a > SLACK {
+                min[0]
+            } else if a < -SLACK {
+                max[0]
+            } else {
+                continue;
+            };
+            let t = (face - from_a) / a;
+            let within = |from: f64, way: f64, axis: usize| {
+                let at = from + t * way;
+                min.get(axis).is_some_and(|m| m - SLACK < at)
+                    && max.get(axis).is_some_and(|m| at < m + SLACK)
+            };
+            if t > 0.0 && t < best.unwrap_or(limit) && within(from_b, b, 1) && within(from_c, c, 2)
+            {
+                best = Some(t);
+            }
+        }
+        best
+    }
+
     /// The box shrunk by `by` on every side.
     #[must_use]
     pub fn shrunk(self, by: f64) -> Self {
@@ -104,4 +142,11 @@ pub trait Physics: Send + Sync {
 
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
+
+    /// Where the way from `from` to `to` first meets a block shape, as vanilla's clip of the
+    /// collision shapes does: the blocks that the line crosses, in order.
+    fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]>;
+
+    /// Whether the water reaches into `body`.
+    fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool;
 }

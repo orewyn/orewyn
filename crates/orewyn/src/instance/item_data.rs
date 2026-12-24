@@ -1,7 +1,9 @@
 //! The items, tags and recipes of `data/vanilla`, as the kernel wants them
 //! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
 
+mod book;
 mod items;
+mod paintings;
 mod recipes;
 mod special;
 #[cfg(test)]
@@ -74,6 +76,7 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
     Ok(Arc::new(ItemData {
         table,
         recipes,
+        paintings: paintings::load(&version, &tags("painting_variant"))?,
         format: Some(Arc::new(VanillaContainers)),
         picks: picks(&version)?,
     }))

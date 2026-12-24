@@ -217,6 +217,7 @@ impl State {
         self.addresses.remove(&entity);
         self.blocks.forget(entity);
         self.melee.forget(entity);
+        self.projectiles.forget(entity);
         self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
         self.cameras.remove(&entity);

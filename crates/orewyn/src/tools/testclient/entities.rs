@@ -1,0 +1,78 @@
+//! The entities that the client shows, with their metadata, as it keeps them across packets.
+
+use std::collections::BTreeMap;
+
+use crate::protocol::Uuid;
+use crate::protocol::generated::play::Clientbound;
+use crate::protocol::generated::types::{EntityDataValue, PositionPath};
+
+use crate::tools::testclient::client::TestClient;
+
+/// An entity as the client shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShownEntity {
+    /// Who.
+    pub uuid: Uuid,
+    /// The entity type ID.
+    pub kind: i32,
+    /// Type-specific data, such as the side that a frame or painting faces.
+    pub data: i32,
+    /// Where.
+    pub position: (f64, f64, f64),
+    /// In degrees, from 0 up to 360.
+    pub yaw: f32,
+    /// In degrees, from 0 up to 360.
+    pub pitch: f32,
+    /// The metadata values that the instance sent, by index; defaults are not sent.
+    pub metadata: BTreeMap<u8, EntityDataValue>,
+}
+
+/// The shown entities by their ID on this client.
+#[derive(Debug, Default)]
+pub(crate) struct Entities(BTreeMap<i32, ShownEntity>);
+
+impl Entities {
+    pub(crate) fn follow(&mut self, packet: &Clientbound) {
+        match packet {
+            Clientbound::AddEntity(a) => {
+                let entity = ShownEntity {
+                    uuid: a.uuid,
+                    kind: a.entity_type.0,
+                    data: a.data.0,
+                    position: (a.x, a.y, a.z),
+                    yaw: f32::from(a.y_rot.0) * 360.0 / 256.0,
+                    pitch: f32::from(a.x_rot.0) * 360.0 / 256.0,
+                    metadata: BTreeMap::new(),
+                };
+                self.0.insert(a.id.0, entity);
+            }
+            Clientbound::SetEntityData(d) => {
+                if let Some(entity) = self.0.get_mut(&d.id.0) {
+                    let values = d.values.items().iter();
+                    entity.metadata.extend(values.cloned());
+                }
+            }
+            Clientbound::EntityPositionSync(s) => {
+                if let (Some(entity), PositionPath::Linear { end }) =
+                    (self.0.get_mut(&s.id.0), &s.position)
+                {
+                    entity.position = (end.x, end.y, end.z);
+                }
+            }
+            Clientbound::RemoveEntities(r) => {
+                for id in r.entity_ids.iter() {
+                    self.0.remove(&id.0);
+                }
+            }
+            Clientbound::Respawn(_) => self.0.clear(),
+            _ => {}
+        }
+    }
+}
+
+impl TestClient {
+    /// The entities that the client shows now, from every play packet it has read.
+    pub fn entities(&self) -> impl Iterator<Item = &ShownEntity> {
+        self.entities.0.values()
+    }
+}

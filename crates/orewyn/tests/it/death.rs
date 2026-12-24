@@ -105,6 +105,21 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
     );
     assert!(shown.contains(&Fought::Fell(f.bob_seen)), "{shown:?}");
 
+    // As vanilla, `@e` finds no dead player and `@a` does.
+    f.instance
+        .command("execute as @e[name=Bob] run give Ann gold_ingot");
+    f.instance
+        .command("execute as @a[name=Bob] run give Ann emerald");
+    let got = seen(&mut f.ann, 500).await;
+    let held = |name| {
+        got.iter().rev().find_map(|s| match s {
+            Seen::Screen(s) if s.window == 0 => Some(s.total(item(name))),
+            _ => None,
+        })
+    };
+    assert_eq!(held("emerald"), Some(1), "{got:?}");
+    assert_eq!(held("gold_ingot"), Some(0), "{got:?}");
+
     f.bob.respawn().await.unwrap();
     let got = seen(&mut f.bob, 1_500).await;
     assert_eq!(respawned(&got), Some((0.5, 63.0, 0.5)), "{got:?}");

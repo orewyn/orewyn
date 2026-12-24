@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::item::BookSettings;
 
 #[test]
 fn player_data_round_trips_and_keeps_unknown_keys() {
@@ -13,6 +14,14 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
     let stick = ItemStack::new(table.get("stick").unwrap(), 3).unwrap();
     assert_eq!(world.read_player(uuid, &table).unwrap(), None);
     let data = PlayerData {
+        recipes: RecipeBook {
+            known: ["minecraft:oak_door".to_owned()].into(),
+            highlight: ["minecraft:oak_door".to_owned()].into(),
+            settings: std::array::from_fn(|i| BookSettings {
+                open: i % 2 == 0,
+                filtering: i < 2,
+            }),
+        },
         dimension: "minecraft:overworld".into(),
         position: [1.5, 64.0, -2.0],
         rotation: [90.0, 10.0],

@@ -4,15 +4,14 @@ use crate::model::command::Invocation;
 use orewyn_shared::world::behaviour::BlockView;
 
 use super::Source;
-use super::players::coordinates;
 use crate::kernel::tick::State;
 
 /// Ticks in a day.
 const DAY: u64 = 24_000;
 
 /// Acts on the world of the sender: each world has its own time.
-pub(super) fn time(st: &mut State, by: Source, i: &Invocation) {
-    let world = st.world_of_source(by);
+pub(super) fn time(st: &mut State, by: &Source, i: &Invocation) {
+    let world = by.world.clone();
     // As in vanilla, the Nether has no clock of its own to read or set.
     let gametime = i.syntax == 3 && i.arg("what") == "gametime";
     let nether = st
@@ -49,21 +48,20 @@ pub(super) fn time(st: &mut State, by: Source, i: &Invocation) {
     st.success(by, &format!("Set the time to {day}"));
 }
 
-pub(super) fn set_spawn(st: &mut State, by: Source, i: &Invocation) {
-    let here = st.position_of(by).block();
+pub(super) fn set_spawn(st: &mut State, by: &Source, i: &Invocation) {
     let to = match i.args.get("location") {
-        Some(text) => coordinates(text, here),
-        None => Some(here.map(f64::floor)),
+        Some(text) => st.vec3(by, text, false),
+        None => Some(by.position.map(f64::floor)),
     };
     let Some([x, y, z]) = to else {
         return st.reply(by, "Not a position");
     };
-    let world = st.world_of_source(by);
+    let world = by.world.clone();
     st.set_world_spawn(&world, (x, y, z));
     st.success(by, &format!("Set the world spawn point to {x}, {y}, {z}"));
 }
 
-pub(super) fn stop(st: &mut State, by: Source, _: &Invocation) {
+pub(super) fn stop(st: &mut State, by: &Source, _: &Invocation) {
     st.success(by, "Stopping the server");
     st.stats.request_stop();
 }

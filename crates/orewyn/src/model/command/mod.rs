@@ -4,17 +4,22 @@
 //! builds the tree that a client gets and completes what a sender types
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
+mod execute;
+mod fits;
 mod matching;
 mod parse;
+mod suggest;
 mod tree;
 
+pub use execute::{Chain, Op, Step, parse_chain};
 pub use matching::{Invocation, Mismatch, matches};
 pub use parse::{SyntaxError, parse_syntax, usage};
-pub use tree::{Node, NodeKind, Suggestions, suggest, tree};
+pub use suggest::{Suggestions, suggest};
+pub use tree::{Node, NodeKind, Redirect, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
-pub const RESERVED: [&str; 36] = [
+pub const RESERVED: [&str; 38] = [
     "ban",
     "ban-ip",
     "banlist",
@@ -22,6 +27,7 @@ pub const RESERVED: [&str; 36] = [
     "deop",
     "dialog",
     "difficulty",
+    "execute",
     "fill",
     "forceload",
     "gamemode",
@@ -36,6 +42,7 @@ pub const RESERVED: [&str; 36] = [
     "op",
     "pardon",
     "pardon-ip",
+    "recipe",
     "say",
     "seed",
     "setblock",
@@ -69,10 +76,16 @@ pub enum ArgKind {
     },
     /// `true` or `false`.
     Bool,
-    /// One player: a name, `@s` or `@p`.
+    /// One player: a name or a selector.
     Player,
-    /// Players: a name, `@s`, `@p` or `@a`.
+    /// Players: a name or a selector.
     Players,
+    /// One entity: a player's name, a UUID or a selector.
+    Entity,
+    /// Entities: a player's name, a UUID or a selector.
+    Entities,
+    /// Yaw and pitch, each a number or `~` with an offset.
+    Rotation,
     /// Three coordinates, each a number or `~` with an offset.
     Position,
     /// One of these words.

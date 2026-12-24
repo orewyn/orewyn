@@ -111,9 +111,7 @@ impl State {
                 continue;
             }
             let mut action = a.action;
-            if let ClientAction::ContainerClick(click) = &mut action {
-                click.block = self.open_block(player, click.window);
-            }
+            self.locate_window(player, &mut action);
             let Some(event) = action.event() else {
                 continue;
             };
@@ -127,9 +125,12 @@ impl State {
                     self.raise_shield(player, u.hand);
                 }
                 let _ = self.block_action(player, None, &action);
-            } else if let ClientAction::ContainerClick(click) = action {
+            } else if matches!(
+                action,
+                ClientAction::ContainerClick(_) | ClientAction::PlaceRecipe(_)
+            ) {
                 self.catch_up(&mut last, player);
-                self.container_click(player, click);
+                self.screen_action(player, &action);
             } else if let ClientAction::Move(m) = action {
                 let checked = self.physics_of(player).is_some()
                     || m.position.is_some_and(|to| self.leaves_border(player, to));
@@ -213,6 +214,8 @@ impl State {
             self.set_position(player, new);
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
             self.fell(player, old.block(), new.block(), m.on_ground);
+            self.projectiles
+                .moved(player, self.tick, old.block(), new.block(), m.on_ground);
             self.count_move(
                 player,
                 &Step {

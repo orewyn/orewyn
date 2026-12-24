@@ -5,7 +5,6 @@
 use crate::model::command::{ArgKind, CommandSpec, Invocation, Part};
 
 use super::Source;
-use super::players::coordinates;
 use crate::kernel::events::wire::{CommandCall, CommandValue};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -22,7 +21,7 @@ impl State {
             .map(|s| s.pattern.clone())
     }
 
-    fn value(&self, by: Source, kind: &ArgKind, text: &str) -> Result<CommandValue, String> {
+    fn value(&self, by: &Source, kind: &ArgKind, text: &str) -> Result<CommandValue, String> {
         let not = |what: &str| format!("Not {what}: {text}");
         Ok(match kind {
             ArgKind::Int { .. } => {
@@ -30,18 +29,22 @@ impl State {
             }
             ArgKind::Bool => CommandValue::Bool(text == "true"),
             ArgKind::Position | ArgKind::BlockPos => {
-                let here = self.position_of(by).block();
-                CommandValue::Position(coordinates(text, here).ok_or_else(|| not("a position"))?)
+                let at = self.vec3(by, text, false);
+                CommandValue::Position(at.ok_or_else(|| not("a position"))?)
             }
             ArgKind::Player | ArgKind::Players => {
-                let found = self.online_named(by, text);
+                let found = self.find(by, kind, text)?;
                 if found.is_empty() {
                     return Err("No player was found".to_owned());
                 }
                 let handle = |p: EntityId| self.handles.ensure(p);
                 CommandValue::Players(found.into_iter().map(handle).collect())
             }
+            // A plugin's syntax takes players only.
             ArgKind::Word
+            | ArgKind::Entity
+            | ArgKind::Entities
+            | ArgKind::Rotation
             | ArgKind::Text
             | ArgKind::Choice(_)
             | ArgKind::Block
@@ -59,7 +62,7 @@ impl State {
     /// What the sender is told when an argument names nothing.
     pub(super) fn call_of(
         &self,
-        by: Source,
+        by: &Source,
         spec: &CommandSpec,
         i: &Invocation,
     ) -> Result<Option<CommandCall>, String> {
@@ -83,8 +86,8 @@ impl State {
     /// that the player may run and every argument names something.
     pub(crate) fn command_call(&mut self, player: EntityId, line: &str) -> Option<CommandCall> {
         let source = self.source(Some(player));
-        let found = self.parse_command(source, line).ok()?;
-        self.call_of(source, &found.spec, &found.invocation)
+        let found = self.parse_command(&source, line).ok()?;
+        self.call_of(&source, &found.spec, &found.invocation)
             .ok()
             .flatten()
     }

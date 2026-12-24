@@ -1,6 +1,10 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
+mod screen;
+
+use screen::screen;
+
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, CommandCall, CommandValue, DamageCall, PortalKind, PortalTravel,
 };
@@ -102,6 +106,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             mode: click_mode(c.mode),
         }),
         ClientAction::ContainerOpen(_)
+        | ClientAction::PlaceRecipe(_)
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
@@ -119,6 +124,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::CreativeSlot { .. }
         | ClientAction::ContainerClosed(_)
         | ClientAction::ContainerButton { .. }
+        | ClientAction::BookSettings { .. }
+        | ClientAction::RecipeSeen(_)
         | ClientAction::SwapHands
         | ClientAction::Drop { .. }
         | ClientAction::Spectate(_)
@@ -145,31 +152,6 @@ fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
             .iter()
             .map(|(k, v)| (k.clone(), value(v)))
             .collect(),
-    }
-}
-
-/// The events that the kernel raises for container screens.
-fn screen(action: &ClientAction) -> pe::ClientAction {
-    match action {
-        ClientAction::ContainerOpen(at) => pe::ClientAction::ContainerOpen(block(*at)),
-        ClientAction::ContainerCraft(c) => pe::ClientAction::ContainerCraft(pe::ContainerCraft {
-            window: c.click.window,
-            block: c.click.block.map(block),
-            item: c.item.clone(),
-            count: c.count,
-            all: c.click.mode == ClickMode::QuickMove,
-        }),
-        ClientAction::ContainerDrag(d) => pe::ClientAction::ContainerDrag(pe::ContainerDrag {
-            window: d.click.window,
-            block: d.click.block.map(block),
-            slots: d.slots.clone(),
-        }),
-        ClientAction::ContainerClose(c) => pe::ClientAction::ContainerClose(pe::OpenedContainer {
-            window: c.window,
-            block: block(c.block),
-        }),
-        // The caller passes only the four above.
-        _ => pe::ClientAction::Pong(0),
     }
 }
 
