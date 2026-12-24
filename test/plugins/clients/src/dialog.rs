@@ -34,6 +34,12 @@ impl Form {
         if let Err(e) = ctx.show_dialog(event.player, 2, &Dialog::new(text!("x"))) {
             let _ = ctx.tell(event.player, &format!("{e}"));
         }
+        for command in ["help", "say $(nobody)"] {
+            let button = DialogButton::new(text!("Go")).run_command(command);
+            if let Err(e) = ctx.show_dialog(event.player, 2, &Dialog::notice(text!("x"), button)) {
+                let _ = ctx.tell(event.player, &format!("{e}"));
+            }
+        }
         let _ = ctx.show_dialog(event.player, 1, &form());
     }
 

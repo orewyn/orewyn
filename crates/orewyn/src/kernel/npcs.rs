@@ -46,6 +46,12 @@ impl Npcs {
         })
     }
 
+    /// The NPCs of a world with their plugin, its number for them and their UUID.
+    pub(crate) fn keyed(&self, world: &str) -> impl Iterator<Item = (&str, u32, Uuid, &Npc)> {
+        let npcs = self.0.get(world).into_iter().flatten();
+        npcs.map(|((plugin, number), (uuid, npc))| (plugin.as_str(), *number, *uuid, npc))
+    }
+
     /// The NPCs of a world with their UUIDs.
     pub(crate) fn of(&self, world: &str) -> impl Iterator<Item = &(Uuid, Npc)> {
         self.0.get(world).into_iter().flat_map(BTreeMap::values)

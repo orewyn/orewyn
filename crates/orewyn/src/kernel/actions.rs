@@ -14,6 +14,7 @@ use crate::kernel::tick::State;
 
 mod gate;
 mod outcome;
+mod queue;
 
 /// What the kernel keeps about the actions of clients.
 #[derive(Debug, Default)]
@@ -116,7 +117,12 @@ impl State {
                 continue;
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
-            if seen {
+            // An event names what is hit; what has no name is hit without one.
+            let named = match action {
+                ClientAction::Attack { target } => self.hit_target(player, target).is_some(),
+                _ => true,
+            };
+            if seen && named {
                 self.queue_watched(player, action, &mut last);
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
                 // The reach check needs the position of the moves before the action.
@@ -160,38 +166,6 @@ impl State {
         for (player, m) in last {
             self.apply_movement(player, &m);
         }
-    }
-
-    /// Queues an action that a plugin watches, to be decided in this tick.
-    pub(crate) fn queue_watched(
-        &mut self,
-        player: EntityId,
-        action: ClientAction,
-        last: &mut BTreeMap<EntityId, Movement>,
-    ) {
-        self.actions.seq += 1;
-        self.queued_hand(player, self.actions.seq, &action);
-        if matches!(action, ClientAction::Attack { .. }) {
-            self.catch_up(last, player);
-            self.queued_attack(player, self.actions.seq);
-        }
-        self.actions
-            .pending
-            .push((player, self.actions.seq, action));
-    }
-
-    /// Queues an event that the kernel itself raises for a container screen, if a plugin
-    /// watches it. It is decided in the next tick, or in this one for an action of a client
-    /// that raised no event.
-    pub(crate) fn raise_screen(&mut self, player: EntityId, action: ClientAction) -> bool {
-        if !action.event().is_some_and(|event| self.watched(event)) {
-            return false;
-        }
-        self.actions.seq += 1;
-        self.actions
-            .pending
-            .push((player, self.actions.seq, action));
-        true
     }
 
     fn is_flying(&self, player: EntityId) -> bool {

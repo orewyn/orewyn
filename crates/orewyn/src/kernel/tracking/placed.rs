@@ -11,7 +11,9 @@ use super::body::{Bodies, Worn};
 use super::scene::{Scene, input, turned};
 use super::source::Source;
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::events::wire::TargetEntity;
 use crate::kernel::store::EntityId;
+use crate::kernel::targets::vanilla;
 use crate::kernel::tick::State;
 
 /// The entity flag of an invisible entity, at index 0.
@@ -84,6 +86,17 @@ impl State {
                 .dressed
                 .extend(Bodies::slot(index).map(|s| (id, (s, stack))));
         }
+    }
+
+    /// The placed entity of `world` that clients know as `id`, for plugins.
+    pub(crate) fn placed_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
+        let mut placed = self.tracking.placed.iter();
+        let (&(_, uuid), _) = placed.find(|((w, _), known)| w == world && **known == id)?;
+        let chunks = self.chunks.get(world)?.placed_chunks();
+        chunks
+            .flat_map(|c| c.placed.clone().into_iter().flatten())
+            .find(|p| p.uuid == uuid)
+            .map(|p| vanilla(kind(&p.body), p.position))
     }
 
     /// The UUID and look of a placed entity, for its spawn.

@@ -1,8 +1,8 @@
-package host:dialogs@0.1.0;
+package host:dialogs@0.2.0;
 
-/// Shows a player a dialog: vanilla's form screen with a title, text, inputs
-/// and buttons. A click on a button raises `orewyn:player/dialog-answer` with
-/// the value of each input. Needs the permission `host:dialogs/write`. Each
+/// Shows a player a dialog: one of vanilla's dialog screens, with a title, a
+/// body, inputs and buttons. A click on a button that answers raises
+/// `orewyn:player/dialog-answer` with the value of each input. Needs the permission `host:dialogs/write`. Each
 /// call applies after the plugin calls of this tick, in the order asked.
 ///
 /// orewyn:contract host
@@ -10,22 +10,49 @@ interface write {
   use host:types/handles@0.2.0.{player-handle};
 
   /// Shows a dialog; a player sees one at a time: the last call wins. Each
-  /// plugin numbers its own dialogs. In the lists, a `block` is four bytes of
-  /// length, little-endian, then that many bytes, and a `text` is a block that
-  /// holds a text in the wire form of `host:display`. `body` holds one text
-  /// for each line, at most 32. `inputs` holds, for each of at most 16
-  /// inputs: the kind (one byte), the key (one byte of length, then at most
-  /// 32 ASCII letters, digits or `_`; unique), the label (a text), and then:
-  /// kind 0, text: the most characters (two bytes, little-endian, 1 to
-  /// 1024) and the initial value (a block of UTF-8). Kind 1, checkbox: the
-  /// initial value (one byte). Kind 2, one of several options: their number
-  /// (one byte, 1 to 32), for each its ID (a block of UTF-8, 1 to 32 bytes;
-  /// unique) and what it shows (a text), then the index of the initial one
-  /// (one byte). Kind 3, slider: start, end, step (0 for none) and initial
-  /// value, each a little-endian `f32`. `buttons` holds, for each of 1 to 32
-  /// buttons, the label (a text) and the tooltip (a block that is empty, or a
-  /// text).
-  show: func(player: player-handle, dialog: u32, title: list<u8>, body: list<u8>, inputs: list<u8>, buttons: list<u8>) -> result<_, string>;
+  /// plugin numbers its own dialogs. In the definition, a `block` is four bytes
+  /// of length, little-endian, then that many bytes; a `string` is a block of
+  /// UTF-8; a `text` is a block that holds a text in the wire form of
+  /// `host:display`, and an `optional text` may be empty. A `count` is one byte
+  /// and so is a `flag`. The definition is at most 256 KiB:
+  ///
+  /// - flags (one byte: 1 Escape closes it, 2 it pauses a single-player game);
+  ///   after a button (one byte: 0 close, 1 stay open, which cannot pause, 2
+  ///   wait for the next dialog); title (text); external title (optional text);
+  /// - a count of at most 32 parts of the body, each its kind (one byte) and:
+  ///   kind 0, a paragraph: a text. Kind 1, an item: a block that holds one
+  ///   stack as `host:inventory` packs it, count 1 to 99; description (optional
+  ///   text); flags (one byte: 1 count and damage bar, 2 tooltip);
+  /// - a count of at most 16 inputs, each: the kind (one byte), the key (one
+  ///   byte of length, then at most 32 ASCII letters, digits or `_`; unique),
+  ///   the label (a text), and then: kind 0, text: the most characters (two
+  ///   bytes, little-endian, 1 to 1024), the initial value (a string) and a
+  ///   flag for several lines, followed if set by the most lines (one byte, 0
+  ///   for no limit, at most 64) and the height (two bytes, 0 for the client's,
+  ///   at most 512). Kind 1, checkbox: the initial value (a flag). Kind 2, one
+  ///   of several options: a count of 1 to 32, for each its ID (a string, 1 to
+  ///   32 bytes; unique) and what it shows (a text), then the index of the
+  ///   initial one (one byte). Kind 3, slider: start, end, step (0 for none)
+  ///   and initial value, each a little-endian `f32`;
+  /// - the type (one byte) and its buttons: 0, `multi_action`: a count of 1 to
+  ///   32 buttons, then an optional button. 1, `notice`: one button. 2,
+  ///   `confirmation`: the buttons yes and no. 3, `dialog_list`: a count of at
+  ///   least 1 dialogs, then an optional button. 4, `server_links`: an optional
+  ///   button.
+  ///
+  /// An optional button is a flag and, if set, the button. A button is its
+  /// label (text), tooltip (optional text) and action (one byte): 0 answer the
+  /// dialog, 1 nothing, 2 open an `http` or `https` address (a string of at
+  /// most 2048 characters), 3 copy a string to the clipboard (4096), 4 suggest
+  /// a command in the chat box (256), 5 run a command as the player (256),
+  /// where `$(key)` is the value of that input, which needs the permission
+  /// `host:dialogs/commands`, 6 show another dialog. A dialog inside another,
+  /// in a list or behind a button, is its number (four bytes) and then its
+  /// definition. A dialog holds at most 32 dialogs, 4 deep.
+  ///
+  /// An answer names the dialog by its number and counts its buttons from 0 in
+  /// the order above; the entries of a list are not among them.
+  show: func(player: player-handle, dialog: u32, definition: list<u8>) -> result<_, string>;
 
   /// Closes the dialog with this number, if the player has it open.
   close: func(player: player-handle, dialog: u32) -> result<_, string>;

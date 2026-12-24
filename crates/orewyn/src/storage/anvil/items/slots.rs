@@ -1,6 +1,6 @@
 //! Item stacks listed by slot.
 
-use super::{int, read_stack, write_stack};
+use super::{int, read_stack};
 use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Nbt, NbtList};
 
@@ -23,7 +23,7 @@ pub(crate) fn read_slots(table: &ItemTable, list: Option<&Nbt>) -> Vec<(u8, Item
 pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) -> Nbt {
     let entries = items
         .map(|(slot, stack)| {
-            let c = write_stack(stack).with("Slot", Nbt::Byte(slot.cast_signed()));
+            let c = stack.to_nbt().with("Slot", Nbt::Byte(slot.cast_signed()));
             Nbt::Compound(c)
         })
         .collect();

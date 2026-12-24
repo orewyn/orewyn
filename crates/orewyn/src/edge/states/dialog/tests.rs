@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::{DialogButton, MenuId};
+use crate::model::{DialogButton, DialogKind, MenuId, Text};
 use crate::protocol::{Identifier, LengthPrefixed, OptionalNbt};
 
 fn view() -> DialogView {
@@ -16,13 +16,18 @@ fn view() -> DialogView {
                 number: 3,
             },
             title: Text::plain("Form"),
+            external_title: None,
             body: Vec::new(),
+            escape: true,
+            pause: true,
+            after: AfterAction::Close,
             inputs: vec![
                 input(
                     "name",
                     InputKind::Text {
                         initial: String::new(),
                         max_length: 4,
+                        multiline: None,
                     },
                 ),
                 input(
@@ -35,10 +40,11 @@ fn view() -> DialogView {
                     },
                 ),
             ],
-            buttons: vec![DialogButton {
+            kind: DialogKind::Notice(DialogButton {
                 label: Text::plain("Ok"),
                 tooltip: None,
-            }],
+                action: ButtonAction::Answer,
+            }),
         }),
     }
 }
@@ -46,6 +52,7 @@ fn view() -> DialogView {
 fn click(seq: i32, button: i32, name: &str, size: f32) -> CustomClickAction {
     let payload = NbtCompound::new()
         .with(SEQ, Nbt::Int(seq))
+        .with(NODE, Nbt::Int(0))
         .with(BUTTON, Nbt::Int(button))
         .with("name", Nbt::String(name.to_owned()))
         .with("size", Nbt::Float(size));
@@ -88,4 +95,14 @@ fn an_answer_that_does_not_fit_the_shown_dialog_is_dropped() {
     assert_eq!(view.answered(&other), None);
     // None of them used the dialog up.
     assert!(view.answered(&click(7, 0, "Ann", 2.0)).is_some());
+}
+
+#[test]
+fn a_dialog_that_stays_open_answers_again() {
+    let mut view = view();
+    if let Some(dialog) = view.shown.as_mut() {
+        dialog.after = AfterAction::Wait;
+    }
+    assert!(view.answered(&click(7, 0, "Ann", 2.0)).is_some());
+    assert!(view.answered(&click(7, 0, "Bea", 3.0)).is_some());
 }
