@@ -81,6 +81,7 @@ fn world(dust: bool) -> ChunkWorld {
         },
         seed: 0,
         structures: false,
+        preset: orewyn_shared::world::Preset::Normal,
         settings: Settings {
             dimension_type: "minecraft:overworld".to_owned(),
             dimension: Dimension {
