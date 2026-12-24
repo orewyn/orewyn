@@ -1,6 +1,9 @@
 //! What the block hooks take from the growth rules.
 
-use orewyn_shared::world::behaviour::{BONE_MEAL, BlockView, Effect, Held, ItemUse, Pos, Used};
+use crate::vanilla::worldgen::features::flag;
+use orewyn_shared::world::behaviour::{
+    BONE_MEAL, BlockView, Effect, Held, ItemUse, Pos, Side, Used,
+};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::VanillaBlocks;
@@ -130,5 +133,32 @@ pub(super) struct Nowhere;
 impl BlockView for Nowhere {
     fn state(&self, _pos: Pos) -> Option<u32> {
         None
+    }
+}
+
+impl VanillaBlocks {
+    /// The state of a block after its neighbour on `side` changed to `neighbour`.
+    pub(super) fn shaped(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        side: Side,
+        neighbour: u32,
+    ) -> u32 {
+        let w = self.world(view);
+        if state as usize >= w.data.states.len() || neighbour as usize >= w.data.states.len() {
+            return state;
+        }
+        let rules = family(&w, state);
+        let next = rules.update(&w, pos, state, side, neighbour);
+        if !w.data.states.has(next, flag::AIR)
+            && rules.breaks_unsupported()
+            && !rules.survives(&w, pos, next)
+            && !growth::breaks_later(&w, next)
+        {
+            return w.data.air;
+        }
+        next
     }
 }
