@@ -4,8 +4,8 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_testclient::TestClient;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::TestClient;
 
 use super::flat::{Flat, flat, registry};
 use super::worlds::join;
@@ -44,7 +44,7 @@ pub async fn make_template(format: Format, path: &Path) {
         format.storage,
         path.display()
     );
-    let config = orewyn_config::Config::from_toml(&text).unwrap();
+    let config = orewyn::config::Config::from_toml(&text).unwrap();
     let providers = WorldProviders::default().generator("test:flat", flat());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

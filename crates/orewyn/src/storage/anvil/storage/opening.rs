@@ -1,0 +1,71 @@
+//! Opening a world, to be written or read-only.
+
+use std::sync::{Arc, Mutex};
+
+use orewyn_shared::world::DimensionType;
+use orewyn_shared::world::codec::WorldMeta;
+
+use super::{AnvilStorage, Open, lock};
+use crate::storage::anvil::error::AnvilError;
+use crate::storage::anvil::read_only::open_session;
+use crate::storage::anvil::sidecar::Sidecars;
+use crate::storage::anvil::world::WorldFolder;
+
+impl AnvilStorage {
+    pub(super) fn insert(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+        read_only: bool,
+    ) -> Result<WorldMeta, String> {
+        let (open, meta) = self
+            .open_world(settings, dimension, read_only)
+            .map_err(|e| e.to_string())?;
+        lock(&self.worlds).insert(world.to_owned(), Arc::new(Mutex::new(open)));
+        Ok(meta)
+    }
+
+    fn open_world(
+        &self,
+        settings: &str,
+        dimension: &DimensionType,
+        read_only: bool,
+    ) -> Result<(Open, WorldMeta), AnvilError> {
+        if settings.is_empty() {
+            return Err(AnvilError::Invalid(
+                "the world has no `path` setting".into(),
+            ));
+        }
+        let folder = WorldFolder::new(settings);
+        let session = open_session(&mut lock(&self.locks), &folder, &dimension.id, read_only)?;
+        let info = self.level(&folder, read_only)?;
+        let regions = if read_only {
+            folder.dimension_read_only(&dimension.id)?
+        } else {
+            folder.dimension(&dimension.id, true)?
+        }
+        .with_format(self.format);
+        regions.refuse_other_format()?;
+        let sidecars = Sidecars::open(&folder, &dimension.id, read_only)?;
+        let overworld = dimension.id == DimensionType::OVERWORLD;
+        let meta = WorldMeta {
+            seed: info.seed,
+            spawn: info.spawn.filter(|_| overworld),
+        };
+        let mut codec = self.codec.clone();
+        codec.dimension = dimension.extent;
+        Ok((
+            Open {
+                folder,
+                regions,
+                sidecars,
+                codec,
+                overworld,
+                seed: info.seed,
+                lock: session,
+            },
+            meta,
+        ))
+    }
+}

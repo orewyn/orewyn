@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use common::building::{acked, assert_blocks, dig, joined, start, state, world};
 use common::worlds::{join, seen};
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
-use orewyn_testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn others(client: &mut TestClient) -> Vec<Other> {
     client.others_for(Duration::from_millis(800)).await.unwrap()

@@ -15,4 +15,4 @@ wit = ["../wit"]
 orewyn.workspace = true
 
 [dev-dependencies]
-orewyn-sdk-test.workspace = true
+orewyn = { workspace = true, features = ["test"] }

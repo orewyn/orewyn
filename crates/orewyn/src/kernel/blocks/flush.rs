@@ -1,0 +1,110 @@
+//! The end of a tick: what changed goes to the clients, then the acknowledgements.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use crate::model::{ChunkChange, PlayerCommand};
+use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::behaviour::Pos;
+
+use super::write::Changed;
+use crate::kernel::chunks::Relit;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// What changed in one chunk.
+#[derive(Default)]
+struct Delta {
+    blocks: Vec<(Pos, u32)>,
+    entities: Vec<Pos>,
+    sky_light: u64,
+    block_light: u64,
+}
+
+type ByChunk = BTreeMap<ChunkPos, Delta>;
+
+fn by_chunk(changed: BTreeMap<Pos, u32>, entities: BTreeSet<Pos>, relit: &[Relit]) -> ByChunk {
+    let mut out = ByChunk::new();
+    for (pos, state) in changed {
+        out.entry(ChunkPos::of_block(pos[0], pos[2]))
+            .or_default()
+            .blocks
+            .push((pos, state));
+    }
+    for pos in entities {
+        out.entry(ChunkPos::of_block(pos[0], pos[2]))
+            .or_default()
+            .entities
+            .push(pos);
+    }
+    for r in relit {
+        let delta = out.entry(r.pos).or_default();
+        (delta.sky_light, delta.block_light) = (r.sky, r.block);
+    }
+    out
+}
+
+impl State {
+    /// Lights the changed places again, publishes the changed chunks to readers, sends them to
+    /// the clients that have them and acknowledges the block changes of the tick.
+    pub(crate) fn flush_blocks(&mut self) {
+        let mut all = std::mem::take(&mut self.blocks.changed);
+        let mut all_entities = std::mem::take(&mut self.blocks.entities);
+        let worlds: Vec<String> = self.chunks.keys().cloned().collect();
+        for world in worlds {
+            let Some(chunks) = self.chunks.get_mut(&world) else {
+                continue;
+            };
+            let relit = chunks.relight(&self.pool);
+            let Changed {
+                blocks: changed,
+                cues,
+            } = all.remove(&world).unwrap_or_default();
+            let entities = all_entities.remove(&world).unwrap_or_default();
+            if changed.is_empty() && entities.is_empty() && relit.is_empty() {
+                self.play(&world, cues);
+                continue;
+            }
+            let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, entities, &relit)
+                .into_iter()
+                .filter_map(|(pos, delta)| {
+                    let chunk = chunks.full(pos)?;
+                    let change = ChunkChange {
+                        chunk,
+                        blocks: delta.blocks,
+                        entities: delta.entities,
+                        sky_light: delta.sky_light,
+                        block_light: delta.block_light,
+                    };
+                    Some((pos, change))
+                })
+                .collect();
+            let now = messages.iter().map(|(_, c)| Arc::clone(&c.chunk));
+            self.worlds.publish_chunks(&world, now, &[]);
+            for (pos, change) in messages {
+                self.tell_viewers(&world, pos, &change);
+            }
+            self.play(&world, cues);
+        }
+        for (player, sequence) in std::mem::take(&mut self.blocks.acks) {
+            self.send_command(player, PlayerCommand::BlockAck(sequence));
+        }
+    }
+
+    fn tell_viewers(&mut self, world: &str, pos: ChunkPos, change: &ChunkChange) {
+        let viewers: Vec<EntityId> = self
+            .streams
+            .iter()
+            .filter(|(_, s)| s.sees(world, pos))
+            .map(|(e, _)| *e)
+            .collect();
+        for viewer in viewers {
+            let command = PlayerCommand::ChunkChanged(Box::new(change.clone()));
+            if !self.send_command(viewer, command)
+                && let Some(stream) = self.streams.get_mut(&viewer)
+            {
+                stream.resend(pos);
+            }
+        }
+    }
+}

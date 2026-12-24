@@ -11,9 +11,9 @@ use common::clients::only;
 use common::flat::{Flat, flat};
 use common::movement::{PATIENCE, setbacks, teleport, walk, walk_until};
 use common::worlds::{join, seen};
-use orewyn::{Instance, WorldProviders};
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{Chunk, Status, StatusPlan};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{Chunk, Status, StatusPlan};
 
 /// The flat world, whose chunks from `x = 32` on never load: what a client
 /// sees of a world that is still generating.

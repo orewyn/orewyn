@@ -8,8 +8,8 @@ use crate::common;
 use common::building::{joined, place, start, world};
 use common::lists::Lists;
 use common::worlds::seen;
-use orewyn_testclient::TestClient;
-use orewyn_testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 
 /// Where the block of a placement on `[x, 62, 2]` goes.
 fn above(x: i32) -> [i32; 3] {

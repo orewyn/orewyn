@@ -2,13 +2,13 @@
 
 use std::time::{Duration, Instant};
 
-use orewyn_testclient::protocol::generated::play::serverbound::UseItemOn;
-use orewyn_testclient::protocol::generated::types::{
+use orewyn::tools::testclient::protocol::generated::play::serverbound::UseItemOn;
+use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, BlockHit, InteractionHand, PlayerActionKind,
 };
-use orewyn_testclient::protocol::{Position, VarInt};
-use orewyn_testclient::{Seen as Heard, TestClient};
-use orewyn_world::behaviour::BlockView;
+use orewyn::tools::testclient::protocol::{Position, VarInt};
+use orewyn::tools::testclient::{Seen as Heard, TestClient};
+use orewyn_shared::world::behaviour::BlockView;
 
 use super::case::{Pos, Use};
 use super::setup::{ORIGIN, world_pos};

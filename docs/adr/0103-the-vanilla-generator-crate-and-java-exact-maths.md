@@ -10,9 +10,9 @@ Track B of 0.1.0 builds the maths in a new crate. The milestone prompt names it 
 
 ## Decision
 
-- New crate `crates/orewyn-vanilla`, native, with no dependency on `orewyn-protocol`, `orewyn-edge`, the kernel or Wasmtime. The layering check enforces that.
+- New crate `crates/orewyn/src/vanilla`, native, with no dependency on `orewyn-protocol`, `orewyn-edge`, the kernel or Wasmtime. The layering check enforces that.
 - The crate copies Java's behaviour and does not use platform maths. Integer narrowing casts that mirror Java are allowed crate-wide with a comment saying why. Where Java calls `StrictMath`, the crate ports fdlibm (`math::log` is `__ieee754_log`).
-- Every step is tested against values that the vanilla server's own classes print. `crates/orewyn-vanilla/reference/` holds the small Java programs that produce them and their output (numbers only, no Mojang data). They run on the unobfuscated server jar that `cargo xtask extract-data` caches in `.cache/`, with Java 25.
+- Every step is tested against values that the vanilla server's own classes print. `crates/orewyn/reference/` holds the small Java programs that produce them and their output (numbers only, no Mojang data). They run on the unobfuscated server jar that `cargo xtask extract-data` caches in `.cache/`, with Java 25.
 - `java.util.Random` is implemented here (`random::JavaRandom`). The copy in `orewyn-auth` stays, because `orewyn-auth` should not depend on the generator crate. Extract a shared crate at the third copy.
 
 ## Consequences

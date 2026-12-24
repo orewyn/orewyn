@@ -12,7 +12,7 @@
 use crate::common;
 use crate::support;
 
-use orewyn::upgrade_world;
+use orewyn::instance::upgrade_world;
 
 use crate::recordings;
 use support::{config, copy_tree, differences, start, view};
@@ -80,7 +80,7 @@ fn upgrade_without_the_backup_removes_it_when_the_world_is_done() {
 fn a_world_older_than_1_18_is_refused_and_nothing_moves() {
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
-    orewyn_storage::anvil::WorldFolder::new(&world)
+    orewyn::storage::anvil::WorldFolder::new(&world)
         .write_level_info("old", 7, (0, 64, 0), 2730)
         .unwrap();
     std::fs::create_dir(world.join("region")).unwrap();

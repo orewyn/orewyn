@@ -11,8 +11,8 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use crate::common;
-use orewyn::Instance;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::Value;
 use tokio::net::UdpSocket;
 

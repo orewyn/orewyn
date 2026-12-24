@@ -8,7 +8,7 @@ use crate::common;
 use common::natives::NativeGreeter;
 use common::plugins::{self, Dir, manifest, stage};
 use common::status::wait_for;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 const CONSUMER: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [queries.players]\nread = [\"host:player/profile\"]\n\
@@ -27,7 +27,7 @@ fn provider() -> String {
         .to_owned()
 }
 
-async fn join(instance: &orewyn::Instance) -> TestClient {
+async fn join(instance: &orewyn::instance::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Ann", |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)));
@@ -41,7 +41,7 @@ fn consumer_package() -> (&'static str, Vec<String>) {
 }
 
 /// The same assertions for either provider.
-async fn caller_gets_a_greeting(instance: &orewyn::Instance, provider: &str) {
+async fn caller_gets_a_greeting(instance: &orewyn::instance::Instance, provider: &str) {
     let _player = join(instance).await;
     let line = wait_for(instance, provider).await;
     assert!(line.starts_with("hello, player "), "{line}");
@@ -60,7 +60,7 @@ async fn a_caller_uses_a_webassembly_provider() {
 async fn the_same_caller_uses_a_native_provider() {
     let (c, cm) = consumer_package();
     let dir = stage(&[(c, &cm)]);
-    let natives: Vec<Box<dyn orewyn_host::NativeFoundation>> =
+    let natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>> =
         vec![Box::new(NativeGreeter("test:native-greeter"))];
     let instance = plugins::start_with(&dir, "", natives).await;
     caller_gets_a_greeting(&instance, "(native)").await;
@@ -77,7 +77,10 @@ async fn an_optional_provider_that_is_off_gives_the_caller_an_error_value() {
     instance.shutdown().await;
 }
 
-async fn refused(dir: &Dir, natives: Vec<Box<dyn orewyn_host::NativeFoundation>>) -> String {
+async fn refused(
+    dir: &Dir,
+    natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>>,
+) -> String {
     match plugins::try_start(dir, "", natives).await {
         Ok(_) => panic!("the instance should not start"),
         Err(e) => format!("{e:#}"),
@@ -115,7 +118,7 @@ async fn a_version_conflict_names_the_contract_and_both_versions() {
 #[tokio::test]
 async fn two_providers_of_an_exclusive_contract_are_refused() {
     let dir = stage(&[("orewyn_test_greeter_provider", &[provider()])]);
-    let natives: Vec<Box<dyn orewyn_host::NativeFoundation>> =
+    let natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>> =
         vec![Box::new(NativeGreeter("test:native-greeter"))];
     let why = refused(&dir, natives).await;
     assert!(

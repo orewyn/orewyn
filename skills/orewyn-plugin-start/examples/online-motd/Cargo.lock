@@ -1720,7 +1720,6 @@ name = "online-motd"
 version = "0.1.0"
 dependencies = [
  "orewyn-sdk",
- "orewyn-sdk-test",
 ]
 
 [[package]]
@@ -1739,29 +1738,42 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 name = "orewyn"
 version = "0.0.1"
 dependencies = [
+ "aes",
  "anyhow",
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "bytes",
+ "cfb8",
+ "fearless_simd",
+ "flate2",
  "futures-util",
  "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
  "http-body-util",
  "hyper",
  "hyper-util",
- "orewyn-config",
- "orewyn-edge",
- "orewyn-host",
- "orewyn-kernel",
- "orewyn-link",
- "orewyn-model",
- "orewyn-net",
- "orewyn-plugin",
- "orewyn-storage",
- "orewyn-vanilla",
- "orewyn-world",
+ "libdeflater",
+ "libm",
+ "lz4_flex",
+ "md-5",
+ "orewyn-shared",
+ "png",
+ "rayon",
+ "rcgen",
+ "reqwest",
  "rustix",
  "rustls",
+ "rustls-webpki",
  "rustyline",
+ "satchel",
+ "semver",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
+ "sqlx",
  "thiserror",
+ "time",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",
@@ -1770,178 +1782,15 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
-]
-
-[[package]]
-name = "orewyn-config"
-version = "0.0.1"
-dependencies = [
- "orewyn-model",
- "serde",
- "thiserror",
- "toml",
-]
-
-[[package]]
-name = "orewyn-contracts"
-version = "0.0.1"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "orewyn-edge"
-version = "0.0.1"
-dependencies = [
- "base64 0.22.1",
- "hmac",
- "orewyn-model",
- "orewyn-net",
- "orewyn-protocol",
- "orewyn-world",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "orewyn-guest"
-version = "0.0.1"
-dependencies = [
- "dlmalloc",
- "wit-bindgen",
-]
-
-[[package]]
-name = "orewyn-host"
-version = "0.0.1"
-dependencies = [
- "futures-util",
- "orewyn-config",
- "orewyn-contracts",
- "orewyn-kernel",
- "orewyn-model",
- "orewyn-plugin",
- "orewyn-world",
- "png",
- "sha2 0.11.3",
- "sqlx",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
- "wasmtime",
-]
-
-[[package]]
-name = "orewyn-kernel"
-version = "0.0.1"
-dependencies = [
- "libm",
- "orewyn-contracts",
- "orewyn-model",
- "orewyn-plugin",
- "orewyn-world",
- "rayon",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "orewyn-link"
-version = "0.0.1"
-dependencies = [
- "aws-lc-rs",
- "bytes",
- "rcgen",
- "rustls",
- "rustls-webpki",
- "thiserror",
- "time",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "orewyn-model"
-version = "0.0.1"
-dependencies = [
- "orewyn-world",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "orewyn-net"
-version = "0.0.1"
-dependencies = [
- "aes",
- "bytes",
- "cfb8",
- "getrandom 0.4.4",
- "hkdf",
- "hmac",
- "libdeflater",
- "md-5",
- "reqwest",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
- "tokio",
- "tracing",
- "uuid",
- "x25519-dalek",
-]
-
-[[package]]
-name = "orewyn-plugin"
-version = "0.0.1"
-dependencies = [
- "orewyn-model",
- "semver",
- "serde",
- "serde_json",
- "thiserror",
- "toml",
  "wasmparser",
+ "wasmtime",
+ "x25519-dalek",
+ "xxhash-rust",
+ "zstd",
 ]
 
 [[package]]
-name = "orewyn-protocol"
-version = "0.0.1"
-dependencies = [
- "serde_json",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "orewyn-sdk"
-version = "0.0.1"
-dependencies = [
- "orewyn-guest",
- "orewyn-sdk-macros",
- "orewyn-world",
- "satchel",
- "wit-bindgen",
-]
-
-[[package]]
-name = "orewyn-sdk-macros"
+name = "orewyn-macros"
 version = "0.0.1"
 dependencies = [
  "proc-macro2",
@@ -1952,73 +1801,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-sdk-test"
+name = "orewyn-sdk"
 version = "0.0.1"
 dependencies = [
  "orewyn",
- "orewyn-config",
- "orewyn-kernel",
- "orewyn-model",
- "orewyn-net",
- "orewyn-plugin",
- "orewyn-testclient",
- "orewyn-world",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "orewyn-storage"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "lz4_flex",
- "orewyn-model",
- "orewyn-protocol",
- "orewyn-vanilla",
- "orewyn-world",
- "rustix",
+ "orewyn-macros",
+ "orewyn-shared",
  "satchel",
- "serde",
- "serde_json",
- "thiserror",
- "tracing",
- "xxhash-rust",
- "zstd",
+ "wit-bindgen",
 ]
 
 [[package]]
-name = "orewyn-testclient"
+name = "orewyn-shared"
 version = "0.0.1"
 dependencies = [
- "orewyn-net",
- "orewyn-protocol",
- "orewyn-world",
- "serde_json",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "orewyn-vanilla"
-version = "0.0.1"
-dependencies = [
- "fearless_simd",
- "md-5",
- "orewyn-world",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "thiserror",
-]
-
-[[package]]
-name = "orewyn-world"
-version = "0.0.1"
-dependencies = [
+ "dlmalloc",
  "serde",
  "serde_json",
  "thiserror",
+ "wit-bindgen",
 ]
 
 [[package]]

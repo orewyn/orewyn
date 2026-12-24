@@ -3,7 +3,7 @@
 //! It is the smallest real implementation of `orewyn:world-gen/api`: one step that takes an empty
 //! chunk to `features`, filling it with bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in
 //! the overworld). The chunk
-//! arrives and leaves as bytes in the formats of the `orewyn-world` crate.
+//! arrives and leaves as bytes in the formats of the `orewyn_shared::world` module.
 
 #![no_std]
 #![forbid(unsafe_code)]

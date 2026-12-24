@@ -11,10 +11,10 @@ use common::inventory::wear_elytra;
 use common::logs;
 use common::movement::{setbacks, teleport, walk, walk_until};
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_storage::anvil::WorldFolder;
-use orewyn_testclient::TestClient;
-use orewyn_world::game_rules::{KEEP_INVENTORY, RANDOM_TICK_SPEED};
+use orewyn::instance::Instance;
+use orewyn::storage::anvil::WorldFolder;
+use orewyn::tools::testclient::TestClient;
+use orewyn_shared::world::game_rules::{KEEP_INVENTORY, RANDOM_TICK_SPEED};
 
 /// Runs a console line, lets the client hear what follows, and says whether it was answered.
 async fn answers(instance: &Instance, client: &mut TestClient, line: &str, answer: &str) -> bool {

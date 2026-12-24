@@ -16,7 +16,7 @@ use std::time::Duration;
 use common::plugins;
 use common::rcon::{COMMAND, Rcon};
 use common::replays::{motd_plugin, traffic};
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::TcpStream;
 
@@ -32,7 +32,7 @@ async fn get(addr: SocketAddr, path: &str) -> String {
 }
 
 /// Whether `stop` ran and the owner of the instance has not yet seen it.
-async fn stopping(instance: &orewyn::Instance) -> bool {
+async fn stopping(instance: &orewyn::instance::Instance) -> bool {
     let stats = instance.kernel_stats();
     tokio::time::timeout(Duration::from_millis(500), stats.stop_requested())
         .await
@@ -160,11 +160,11 @@ async fn five_wrong_passwords_refuse_the_address() {
 fn rcon_without_a_password_of_8_characters_does_not_start() {
     for password in ["", "password = \"seven77\"\n"] {
         let text = format!("[rcon]\nenabled = true\n{password}");
-        let error = orewyn_config::Config::from_toml(&text).unwrap_err();
+        let error = orewyn::config::Config::from_toml(&text).unwrap_err();
         assert!(error.to_string().contains("rcon.password"), "{error}");
     }
     let enough = "[rcon]\nenabled = true\npassword = \"eight888\"\n";
-    assert!(orewyn_config::Config::from_toml(enough).is_ok());
+    assert!(orewyn::config::Config::from_toml(enough).is_ok());
 }
 
 /// The address in the log line with `message`.

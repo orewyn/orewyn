@@ -11,7 +11,7 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn a_plugin_kicks_a_player_in_play_with_a_reason() {
@@ -92,7 +92,7 @@ async fn a_plugin_sets_creative_and_reads_the_game_mode_and_abilities_back() {
 async fn a_plugin_reads_the_client_information_and_the_latency() {
     for scope in SCOPES {
         let instance = plugins::start(&only("test:info", scope), TWO_WORLDS).await;
-        let mut ann = orewyn_testclient::TestClient::connect(instance.local_addr())
+        let mut ann = orewyn::tools::testclient::TestClient::connect(instance.local_addr())
             .await
             .unwrap();
         ann.hello.locale = "en_gb".into();

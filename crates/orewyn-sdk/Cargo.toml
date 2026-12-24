@@ -20,17 +20,21 @@ default = ["logging-extension"]
 # one listed wins. A plugin whose own WIT defines or consumes a contract
 # is built by `cargo orewyn build`, which sets `OREWYN_BINDINGS` and
 # `OREWYN_BASE_WORLD` and replaces the world.
-extension = ["orewyn-guest/extension"]
-logging-extension = ["orewyn-guest/logging-extension"]
-world-plugin = ["orewyn-guest/world-plugin"]
-scoped-plugin = ["orewyn-guest/scoped-plugin"]
+extension = ["orewyn-shared/extension"]
+logging-extension = ["orewyn-shared/logging-extension"]
+world-plugin = ["orewyn-shared/world-plugin"]
+scoped-plugin = ["orewyn-shared/scoped-plugin"]
+
+# The plugin test harness, `orewyn::test`. A plugin turns it on in its
+# dev-dependencies; it links the instance, so it never goes into the component.
+test = ["dep:instance"]
 
 [dependencies]
-orewyn-guest = { path = "../orewyn-guest", default-features = false, features = ["runtime"] }
+instance = { package = "orewyn", path = "../orewyn", default-features = false, features = ["harness"], optional = true }
+orewyn-macros = { path = "../orewyn-macros" }
 satchel = { workspace = true }
-orewyn-sdk-macros = { path = "../orewyn-sdk-macros" }
-# The chunk model, for a plugin that implements a world contract; no I/O, no reader of the block report.
-orewyn-world = { path = "../orewyn-world", default-features = false }
+# The chunk model and the generated bindings; no I/O, no reader of the block report.
+orewyn-shared = { path = "../orewyn-shared", default-features = false, features = ["runtime"] }
 # The generated bindings of a plugin with its own WIT use it.
 wit-bindgen = { workspace = true, features = ["macros", "bitflags"] }
 

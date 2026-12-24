@@ -7,7 +7,7 @@ use std::time::Duration;
 use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
 async fn an_instance_keeps_the_plugins_of_a_dropped_directory() {

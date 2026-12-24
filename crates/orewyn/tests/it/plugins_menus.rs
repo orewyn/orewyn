@@ -10,7 +10,7 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::{Seen, ShownItem, TestClient};
+use orewyn::tools::testclient::{Seen, ShownItem, TestClient};
 
 fn opened() -> Seen {
     Seen::MenuOpened {
@@ -87,7 +87,7 @@ async fn a_plugin_hears_the_player_close_a_menu() {
 #[tokio::test]
 async fn a_plugin_reads_the_operator_level_from_ops_json() {
     let ops = std::env::temp_dir().join(format!("orewyn-ops-{}.json", std::process::id()));
-    let ann = orewyn_net::auth::offline_uuid("Ann");
+    let ann = orewyn::net::auth::offline_uuid("Ann");
     std::fs::write(
         &ops,
         format!(r#"[{{"uuid":"{ann}","name":"Ann","level":3}}]"#),

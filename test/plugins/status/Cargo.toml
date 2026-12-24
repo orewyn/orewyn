@@ -11,7 +11,7 @@ crate-type = ["cdylib"]
 [dependencies]
 orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["extension"] }
 # The icon generator of the first-party test plugins.
-orewyn-guest = { path = "../../../crates/orewyn-guest" }
+orewyn-shared = { path = "../../../crates/orewyn-shared", default-features = false }
 
 [lints]
 workspace = true
