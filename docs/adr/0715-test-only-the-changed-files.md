@@ -22,4 +22,4 @@ Status: accepted (changes [ADR 0360](0360-check-what-changed-and-watch-main.md))
 
 - The codegen and contracts checks, which take tens of seconds, run only after a change to their inputs, output or generator. The guest bindings are marked `rustfmt::skip`: their generator formats them, and formatting them again took half a minute in each commit and after each edit of an agent session.
 - A change that breaks a test of another file is found by the full check on main, not before the merge. A behaviour change carries its integration test, which its own run includes.
-- The `PreToolUse` hook only loads in a session started inside the repository. A session with several repositories does not load it; there the default command and `OREWYN_FULL_CHECK` hold the rule.
+- A project's cloud threads run no hook of `.claude/settings.json`, and a session with several repositories none either. The plugin in [`tools/test-guard-plugin`](../../tools/test-guard-plugin/README.md), added to the owner's claude.ai account, runs the guard there. Without it, the default command and `OREWYN_FULL_CHECK` hold the rule.
