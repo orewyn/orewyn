@@ -7,6 +7,7 @@ use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
+use crate::plugin::host::host_queries::{paths, sensors};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host::host_contracts::{
@@ -208,34 +209,6 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }
-}
-
-/// Answers `host:sensors/query`.
-fn sensors(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
-}
-
-/// Answers `host:paths/query`.
-fn paths(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("find", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
 }
 
 fn data(
