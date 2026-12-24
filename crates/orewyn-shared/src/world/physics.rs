@@ -3,7 +3,7 @@
 
 mod mover;
 
-pub use mover::{Build, Keys, Mover, Pose};
+pub use mover::{Build, Drive, Keys, Mover, Pose};
 
 /// An axis-aligned box in world coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -96,6 +96,9 @@ pub trait Physics: Send + Sync {
     /// Moves `body` on by one tick with the keys that are held: fluids,
     /// climbing, the blocks that change movement, gliding and flight.
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys);
+
+    /// Moves a living entity that is no player on by one tick, steered by `drive`.
+    fn live(&self, blocks: &dyn BlockReader, body: &mut Mover, drive: Drive);
 
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;

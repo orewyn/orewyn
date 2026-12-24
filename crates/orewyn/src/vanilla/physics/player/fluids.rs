@@ -192,7 +192,12 @@ impl Step<'_> {
         ] {
             if pool.count > 0 && length_squared(pool.current) >= f64::from(1.0e-5_f32) {
                 let each = 1.0 / f64::from(pool.count);
-                push = add(push, pool.current.map(|v| v * each * scale));
+                let mut current = pool.current.map(|v| v * each);
+                // Only a player keeps the strength of the current; others take its direction.
+                if self.body.drive.is_some() {
+                    current = normalize(current);
+                }
+                push = add(push, current.map(|v| v * scale));
             }
         }
         let [vx, _, vz] = self.body.velocity;

@@ -44,7 +44,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
 | Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests of its files; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i0479](../adr/i0479-test-only-the-changed-files.md)) |
-| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, and no ADR number that main already uses ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
+| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, and `xtask` still builds on main afterwards ([ADR i0602](../adr/i0602-the-merge-builds-xtask.md)) ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
 
 ## Lint exceptions
 
