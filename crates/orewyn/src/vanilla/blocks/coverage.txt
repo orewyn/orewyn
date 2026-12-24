@@ -176,7 +176,7 @@ PoweredRailBlock BaseRailBlock
 PressurePlateBlock BasePressurePlateBlock
 PumpkinBlock plain
 RailBlock BaseRailBlock
-RedStoneOreBlock plain 0.5.2 lighting up when touched
+RedStoneOreBlock plain
 RedstoneLampBlock plain
 RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock

@@ -58,10 +58,13 @@ impl Redstone {
         true
     }
 
-    /// A player hits the block at `pos` (`attack`), which plays a note block.
+    /// A player hits the block at `pos` (`attack`), which plays a note block and lights
+    /// redstone ore.
     pub fn attack<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        if self.table.info(h.state(pos)).kind == Kind::NoteBlock {
-            self.play_note(h, pos);
+        match self.table.info(h.state(pos)).kind {
+            Kind::NoteBlock => self.play_note(h, pos),
+            Kind::RedstoneOre => self.light_ore(h, pos),
+            _ => {}
         }
     }
 
