@@ -8,7 +8,7 @@ use crate::common;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
 #[tokio::test]
 async fn every_part_of_a_text_reaches_the_client() {
@@ -41,4 +41,42 @@ async fn every_part_of_a_text_reaches_the_client() {
         );
         instance.shutdown().await;
     }
+}
+
+#[tokio::test]
+async fn the_texts_of_events_keep_their_parts() {
+    let instance = plugins::start(&only("test:richevents", ""), TWO_WORLDS).await;
+    let mut pinger = TestClient::connect(instance.local_addr()).await.unwrap();
+    let status = pinger.status().await.unwrap();
+    let motd = status["description"].to_string();
+    assert!(
+        motd.contains("show_text") && motd.contains("Welcome"),
+        "{motd}"
+    );
+
+    let mut eve = TestClient::connect(instance.local_addr()).await.unwrap();
+    let LoginOutcome::Disconnected(why) = eve.login("Eve", |_, _| {}).await.unwrap() else {
+        panic!("Eve was let in");
+    };
+    let why = why.to_string();
+    assert!(
+        why.contains("open_url") && why.contains("https://example.org"),
+        "{why}"
+    );
+
+    let (mut ann, _) = join(&instance, "Ann").await;
+    seen(&mut ann, 500).await;
+    ann.say("hi").await.unwrap();
+    let found = seen(&mut ann, 1500).await;
+    let format = "<run_command /msg><show_text <show_item 1 minecraft:diamond>Ann>";
+    let said = Seen::Message(format!("{format}[Ann]hi"));
+    let read = Seen::Message(format!("{format}[{{name}}]{{message}}"));
+    assert!(found.contains(&said), "{found:#?}");
+    assert!(found.contains(&read), "{found:#?}");
+
+    ann.say("unknown").await.unwrap();
+    let found = seen(&mut ann, 1500).await;
+    let plain = Seen::Message("<Ann> unknown".into());
+    assert!(found.contains(&plain), "{found:#?}");
+    instance.shutdown().await;
 }

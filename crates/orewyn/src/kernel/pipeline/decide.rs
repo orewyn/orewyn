@@ -13,6 +13,7 @@ use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{Batch, Item};
 use crate::kernel::plugin::{Command, PluginFault, TickOutput};
 use crate::kernel::tick::State;
+use crate::model::item::ItemData;
 use crate::plugin::logs;
 
 pub(crate) fn item(c: &Core) -> Item {
@@ -69,6 +70,7 @@ impl State {
                 fill: Box::new(move |input| input.decide = vec![batch]),
             });
         }
+        let item_data = self.worlds.item_data().unwrap_or_default();
         for (i, result) in self.run_jobs(jobs) {
             let Some(plan) = plans.remove(&i) else {
                 continue;
@@ -88,6 +90,7 @@ impl State {
                         out.faults.push(fault(FaultKind::Overran));
                     }
                     let mut sink = Sink {
+                        items: &item_data,
                         def,
                         declared: &plan.declared,
                         origin: &plan.origin,
@@ -113,6 +116,7 @@ struct Plan {
 
 /// Where the decisions of one plugin go: the event, the kinds it declared and the items it saw.
 struct Sink<'a> {
+    items: &'a ItemData,
     def: &'a EventDef,
     declared: &'a BTreeMap<String, Vec<DecisionKind>>,
     origin: &'a Origin,
@@ -142,7 +146,9 @@ impl Sink<'_> {
         }
         for (k, list) in self.seen.iter().zip(batch.items) {
             for d in list {
-                match ingest::check(def, self.declared, d) {
+                match ingest::check(def, self.declared, d, &|id| {
+                    self.items.table.get(id).is_some()
+                }) {
                     Ok(decision) => {
                         if let Some(v) = out.per_item.get_mut(*k) {
                             v.push(Decided {

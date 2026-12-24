@@ -39,9 +39,9 @@ fn datum_to_wit(d: &Datum) -> wit::Value {
     }
 }
 
-fn datum_from_wit(v: wit::Value) -> Datum {
-    match v {
-        wit::Value::Text(t) => Datum::Text(text_from_wit(t)),
+fn datum_from_wit(v: wit::Value) -> Result<Datum, String> {
+    Ok(match v {
+        wit::Value::Text(t) => Datum::Text(text_from_wit(t)?),
         wit::Value::Str(s) => Datum::Str(s),
         wit::Value::Int(i) => Datum::Int(i),
         wit::Value::Bytes(b) => Datum::Bytes(b),
@@ -54,7 +54,7 @@ fn datum_from_wit(v: wit::Value) -> Datum {
             generation: h.generation,
         }),
         wit::Value::Flag => Datum::Flag,
-    }
+    })
 }
 
 fn body_to_wit(b: &Body) -> wit::Body {
@@ -143,45 +143,49 @@ pub(super) fn apply_to_wit(a: &ApplyRequest) -> wit::ApplyRequest {
     }
 }
 
-fn step_from_wit(s: wit::Step) -> Step {
-    match s {
-        wit::Step::Prefix(t) => Step::Prefix(text_from_wit(t)),
-        wit::Step::Suffix(t) => Step::Suffix(text_from_wit(t)),
+fn step_from_wit(s: wit::Step) -> Result<Step, String> {
+    Ok(match s {
+        wit::Step::Prefix(t) => Step::Prefix(text_from_wit(t)?),
+        wit::Step::Suffix(t) => Step::Suffix(text_from_wit(t)?),
         wit::Step::Color(c) => Step::Color(c),
-        wit::Step::Replace(t) => Step::Replace(text_from_wit(t)),
-    }
+        wit::Step::Replace(t) => Step::Replace(text_from_wit(t)?),
+    })
 }
 
-fn op_from_wit(op: wit::Op) -> Op {
-    match op {
+fn op_from_wit(op: wit::Op) -> Result<Op, String> {
+    Ok(match op {
         wit::Op::Allow => Op::Allow,
         wit::Op::Cancel => Op::Cancel,
-        wit::Op::Override(v) => Op::Override(datum_from_wit(v)),
-        wit::Op::Set(v) => Op::Set(datum_from_wit(v)),
+        wit::Op::Override(v) => Op::Override(datum_from_wit(v)?),
+        wit::Op::Set(v) => Op::Set(datum_from_wit(v)?),
         wit::Op::Modify(wit::Modifier::Plus(x)) => Op::Modify(Modifier::Plus(x)),
         wit::Op::Modify(wit::Modifier::Times(x)) => Op::Modify(Modifier::Times(x)),
         wit::Op::Modify(wit::Modifier::Clamp(c)) => Op::Modify(Modifier::Clamp(c.low, c.high)),
-        wit::Op::Add(v) => Op::Add(datum_from_wit(v)),
-        wit::Op::Remove(v) => Op::Remove(datum_from_wit(v)),
-        wit::Op::Transform(s) => Op::Transform(step_from_wit(s)),
-    }
+        wit::Op::Add(v) => Op::Add(datum_from_wit(v)?),
+        wit::Op::Remove(v) => Op::Remove(datum_from_wit(v)?),
+        wit::Op::Transform(s) => Op::Transform(step_from_wit(s)?),
+    })
 }
 
-pub(super) fn decided_from_wit(b: wit::BatchDecisions) -> BatchDecisions {
+/// The decisions of one batch. A decision that does not read is left out,
+/// and why goes to `refused`.
+pub(super) fn decided_from_wit(
+    b: wit::BatchDecisions,
+    refused: &mut Vec<String>,
+) -> BatchDecisions {
+    let mut one = |d: wit::Decision| match op_from_wit(d.op) {
+        Ok(op) => Some(Decision { field: d.field, op }),
+        Err(why) => {
+            refused.push(format!("`{}`: {why}", d.field));
+            None
+        }
+    };
     BatchDecisions {
         event: b.event,
         items: b
             .items
             .into_iter()
-            .map(|i| {
-                i.decisions
-                    .into_iter()
-                    .map(|d| Decision {
-                        field: d.field,
-                        op: op_from_wit(d.op),
-                    })
-                    .collect()
-            })
+            .map(|i| i.decisions.into_iter().filter_map(&mut one).collect())
             .collect(),
     }
 }
