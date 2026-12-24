@@ -39,6 +39,7 @@ impl Listeners {
         &mut self,
         kernel: EdgeLink,
         notices: Notices,
+        front: bool,
     ) -> ManagementServer {
         let stop = CancellationToken::new();
         let tasks = TaskTracker::new();
@@ -57,6 +58,7 @@ impl Listeners {
                     kernel,
                     notices: notices.clone(),
                     control: shared,
+                    front,
                 },
                 stop.clone(),
                 tasks.clone(),

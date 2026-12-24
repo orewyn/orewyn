@@ -39,6 +39,7 @@ impl State {
         let launch = Launch {
             kind: Thrown::Trident,
             look,
+            inherits: true,
             speed: SPEED,
             metadata: Vec::new(),
             arrow: Some(Arrow {
@@ -47,6 +48,7 @@ impl State {
                 stuck_for: 0,
                 shakes: 0,
                 spent: false,
+                crossbow: false,
             }),
             sound: (1.0, |_| 1.0, SoundCategory::Player),
         };

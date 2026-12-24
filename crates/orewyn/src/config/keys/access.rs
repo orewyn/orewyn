@@ -25,7 +25,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "white-list",
-        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
+        doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` and the management method `serversettings/use_allowlist/set` change it until the instance stops.",
     },
     Key {
         name: "broadcast-console-to-ops",

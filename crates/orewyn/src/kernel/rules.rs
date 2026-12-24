@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::rules::RulesSlot;
+use crate::model::{Notice, RuleState};
 use orewyn_shared::world::game_rules::{
     GameRule, GameRules, RANDOM_TICK_SPEED, RuleError, RuleValue,
 };
@@ -84,6 +85,10 @@ impl State {
             tracing::warn!("the game rules of `{world}` were not saved: {e}");
         }
         let id = id_of(&self.commands.rules, world).to_owned();
+        // Management clients know the rules of the default world only.
+        if id == id_of(&self.commands.rules, self.worlds.default_world()) {
+            self.notify(Notice::RuleChanged(RuleState::new(rule, value)));
+        }
         for (other, chunks) in &mut self.chunks {
             if id_of(&self.commands.rules, other) == id {
                 chunks.set_rules(rules);

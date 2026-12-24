@@ -1,6 +1,7 @@
 //! The calls of the management protocol, answered at the start of a tick.
 
 mod lists;
+mod settings;
 
 use crate::model::{
     Kick, ManagedPlayer, ManagementCall, ManagementReply, Message, Notice, PlayerCommand,
@@ -42,6 +43,10 @@ impl State {
                 self.system_message(&message);
                 ManagementReply::Done(true)
             }
+            ManagementCall::GameRules => ManagementReply::Rules(self.default_rules()),
+            ManagementCall::UpdateGameRule(rule) => self.update_rule(&rule),
+            ManagementCall::Setting(name) => self.setting(name),
+            ManagementCall::SetSetting(setting) => self.change_setting(setting),
         }
     }
 
