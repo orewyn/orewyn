@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::model::{EntityLook, Npc, Stance};
+use crate::model::{EntityLook, Metadata, Npc, Stance};
 use orewyn_shared::world::ChunkPos;
 use uuid::Uuid;
 
@@ -15,6 +15,7 @@ pub(super) enum Source {
     Player(Uuid, Stance),
     Npc(Uuid, Npc),
     Fall(Uuid, u32),
+    Cart(Uuid, Vec<Metadata>),
     Entity,
     /// A placed entity of the chunk at this position, by UUID.
     Placed(String, ChunkPos, [u8; 16]),
@@ -28,7 +29,7 @@ impl Source {
                 sneaking: npc.sneaking,
                 ..Stance::default()
             }),
-            Self::Fall(..) | Self::Entity | Self::Placed(..) => None,
+            Self::Fall(..) | Self::Cart(..) | Self::Entity | Self::Placed(..) => None,
         }
     }
 }
@@ -52,6 +53,14 @@ impl State {
                         metadata,
                     },
                 )
+            }
+            Source::Cart(uuid, metadata) => {
+                let look = EntityLook::Object {
+                    kind: EntityKind::by_name("minecart")?.0,
+                    data: 0,
+                    metadata: metadata.clone(),
+                };
+                (*uuid, look)
             }
             Source::Placed(world, chunk, uuid) => self.placed_look(world, *chunk, *uuid)?,
             Source::Entity => {

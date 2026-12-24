@@ -1,5 +1,5 @@
-//! The players of a proxy: its game port and the edge behind it, which holds what
-//! each client has seen
+//! The players of a proxy: its game port and the edges behind it, one for each
+//! game instance, which hold what each client has seen
 //! ([ADR i0267](../../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
 
 use std::net::SocketAddr;
@@ -7,13 +7,12 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use orewyn_shared::world::BlockRegistry;
-use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::config::Config;
-use crate::edge::EdgeContext;
+use crate::edge::Shared;
 use crate::instance::cluster::protocol::GameView;
 use crate::instance::java::{self, Java};
 use crate::instance::running::Parts;
@@ -31,8 +30,8 @@ pub(super) struct Front {
     pub(super) players: CancellationToken,
     /// The connections of the players.
     pub(super) connections: TaskTracker,
-    /// The edge that new connections get.
-    serving: watch::Sender<Option<Arc<EdgeContext>>>,
+    /// The players, and the edge of each linked game instance.
+    shared: Arc<Shared>,
 }
 
 impl Front {
@@ -47,23 +46,23 @@ impl Front {
             access: Arc::new(crate::instance::commands::access(config)?),
             players: CancellationToken::new(),
             connections: TaskTracker::new(),
-            serving: watch::Sender::new(None),
+            shared: Arc::new(Shared::new(config.max_logins_per_address_per_minute)),
         })
     }
 
     /// Opens the game port.
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
-        let serving = self.serving.subscribe();
-        let edge = move || serving.borrow().clone();
+        let shared = Arc::clone(&self.shared);
+        let edge = move || shared.first_game();
         java::listen(&self.config, edge, &self.players, &self.connections).await
     }
 
-    /// The edge of one link: `true` in `serving` sends new players to it.
-    pub(super) fn game(self: &Arc<Self>, link: EdgeLink, serving: bool) -> GameEdge {
+    /// The edge of the link to the game instance `name`.
+    pub(super) fn game(self: &Arc<Self>, name: &str, link: EdgeLink) -> GameEdge {
         GameEdge {
             front: Arc::clone(self),
             link,
-            serving,
+            name: name.to_owned(),
             spawns: None,
         }
     }
@@ -73,7 +72,7 @@ impl Front {
 pub(super) struct GameEdge {
     front: Arc<Front>,
     link: EdgeLink,
-    serving: bool,
+    name: String,
     spawns: Option<Spawns>,
 }
 
@@ -95,9 +94,6 @@ impl GameEdge {
         }
         let spawns = Spawns::default();
         self.spawns = Some(spawns.clone());
-        if !self.serving {
-            return Ok(());
-        }
         let worlds = WorldSet {
             default: view.default_world.clone(),
             max: view.worlds.len(),
@@ -122,7 +118,7 @@ impl GameEdge {
         let edge = front
             .java
             .context(&front.config, parts, &front.players, |settings| {
-                settings.view_distance = view.view_distance;
+                settings.view_distance = Some(view.view_distance);
                 settings.simulation_distance = view.simulation_distance;
                 settings.dimension_types = view
                     .worlds
@@ -131,16 +127,18 @@ impl GameEdge {
                     .collect();
             })
             .context("building the edge")?;
-        self.front.serving.send_replace(Some(edge));
+        let shared = Arc::clone(&self.front.shared);
+        let edge = Arc::into_inner(edge)
+            .context("the edge is in use before it is shared")?
+            .sharing(shared);
+        self.front.shared.set_game(&self.name, Some(Arc::new(edge)));
         Ok(())
     }
 }
 
-/// The link is over: no new player gets its edge.
+/// The link is over: no player gets its edge any more.
 impl Drop for GameEdge {
     fn drop(&mut self) {
-        if self.serving && self.spawns.is_some() {
-            self.front.serving.send_replace(None);
-        }
+        self.front.shared.set_game(&self.name, None);
     }
 }

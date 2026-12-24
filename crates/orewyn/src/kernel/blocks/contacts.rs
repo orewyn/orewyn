@@ -2,7 +2,7 @@
 //! tripwires (`Entity.checkInsideBlocks`). The blocks hear of them after the entities moved; the
 //! block ticks look again before they run, as vanilla's ask where entities are then.
 //!
-//! `ponytail:` players, item entities, experience orbs and falling blocks only, each where it
+//! `ponytail:` players, item entities, experience orbs and minecarts and falling blocks only, each where it
 //! is at the end of the tick and not along its path. Entities that plugins spawn press nothing.
 //! Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
 
@@ -10,9 +10,10 @@ use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
-use super::live::Toucher;
+use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::drops::size_of;
+use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::tick::State;
 use crate::model::GameMode;
 
@@ -29,6 +30,7 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher
         min: [x - half, y, z - half],
         max: [x + half, y + height, z + half],
         living,
+        minecart: false,
     }
 }
 
@@ -38,6 +40,14 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool) -> Toucher
 )]
 fn floor(v: f64) -> i32 {
     v.floor() as i32
+}
+
+/// The box of a minecart with the middle of its lower face at `at`.
+pub(crate) fn cart_toucher(at: [f64; 3]) -> Toucher {
+    Toucher {
+        minecart: true,
+        ..toucher(at, WIDTH / 2.0, HEIGHT, false)
+    }
 }
 
 /// The blocks that a box reaches into.
@@ -54,6 +64,28 @@ impl Editor<'_> {
         for pos in touched {
             if let Some(state) = self.chunks.state(pos) {
                 self.live(state, |live, level| live.entity_inside(level, pos));
+            }
+        }
+    }
+
+    /// Notes the minecarts where they are now, in place of where they were. For a host with no
+    /// players, which does not run `find_touching`.
+    pub(crate) fn touch_carts(&mut self) {
+        for list in self.chunks.live.touching.values_mut() {
+            list.retain(|t| !t.minecart);
+        }
+        self.chunks.live.touching.retain(|_, list| !list.is_empty());
+        let carts: Vec<Toucher> = self
+            .chunks
+            .carts
+            .iter()
+            .map(|(_, c)| cart_toucher(c.position))
+            .collect();
+        for t in carts {
+            for pos in blocks(&t) {
+                if self.chunks.state(pos).is_some_and(|s| self.touches(s)) {
+                    self.chunks.live.touching.entry(pos).or_default().push(t);
+                }
             }
         }
     }
@@ -93,6 +125,13 @@ impl State {
             all.entry(&e.world).or_default().push(found);
         }
         for (world, chunks) in &self.chunks {
+            all.entry(world)
+                .or_default()
+                .extend(chunks.carts.iter().filter_map(|(_, c)| {
+                    let [x, _, z] = c.position.map(floor);
+                    self.parts.region_at(world, x, z)?;
+                    Some(cart_toucher(c.position))
+                }));
             let simulated = chunks.falls.iter().filter(|(_, f)| {
                 let [x, _, z] = f.position.map(floor);
                 self.parts.region_at(world, x, z).is_some()

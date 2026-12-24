@@ -11,7 +11,7 @@ use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::section::ChunkSection;
 use crate::world::status::Status;
 use crate::world::ticks::ChunkTicks;
-use crate::world::{SavedFall, SavedPlaced};
+use crate::world::{SavedCart, SavedFall, SavedPlaced};
 
 /// A block entity as data: a position and an NBT compound. Nothing runs it in 0.1.0.
 ///
@@ -56,6 +56,8 @@ pub struct Chunk {
     /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds
     /// them; a running world states the list, empty when the last one has landed.
     pub falling: Option<Vec<SavedFall>>,
+    /// The minecarts among its entities, as `falling` holds the falling blocks.
+    pub minecarts: Option<Vec<SavedCart>>,
     /// The armour stands, item frames and paintings among its entities. `None` for a chunk
     /// that has had none.
     pub placed: Option<Vec<SavedPlaced>>,
@@ -92,6 +94,7 @@ impl Chunk {
             block_entities: BTreeMap::new(),
             ticks: ChunkTicks::default(),
             falling: None,
+            minecarts: None,
             placed: None,
             claims: BTreeMap::new(),
             opaque: Vec::new(),

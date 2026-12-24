@@ -38,7 +38,7 @@ impl Access {
                 return Some(Refusal::BannedAddress(b.entry.reason.clone()));
             }
             let listed = l.whitelist.contains_key(&player) || l.ops.contains_key(&player);
-            (l.whitelist_on && !listed).then_some(Refusal::NotWhitelisted)
+            (self.live.use_allowlist() && !listed).then_some(Refusal::NotWhitelisted)
         })
     }
 }

@@ -79,7 +79,7 @@ CropBlock CropBlock
 CryingObsidianBlock plain
 DaylightDetectorBlock plain 0.4.0 redstone signals
 DecoratedPotBlock plain 0.5.2 opening
-DetectorRailBlock BaseRailBlock 0.4.1 moving and powered parts
+DetectorRailBlock BaseRailBlock
 DispenserBlock DispenserBlock 0.4.1 moving and powered parts
 DoorBlock DoorBlock
 DoublePlantBlock DoublePlantBlock
@@ -172,10 +172,10 @@ PotatoBlock CropBlock
 PotentSulfurBlock plain 0.5.2 its own shapes and uses
 PowderSnowBlock plain 0.2.3 flowing
 PoweredBlock plain
-PoweredRailBlock BaseRailBlock 0.4.1 moving and powered parts
+PoweredRailBlock BaseRailBlock
 PressurePlateBlock BasePressurePlateBlock
 PumpkinBlock plain
-RailBlock BaseRailBlock 0.4.1 moving and powered parts
+RailBlock BaseRailBlock
 RedStoneOreBlock plain 0.4.0 redstone signals
 RedstoneLampBlock plain
 RedstoneTorchBlock BaseTorchBlock

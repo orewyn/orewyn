@@ -1,4 +1,5 @@
-//! Drawing a bow and letting go, as vanilla's `BowItem`.
+//! Drawing back and letting go: what a use of a bow or a trident does, and the bow's shot, as
+//! vanilla's `BowItem`.
 
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -18,12 +19,12 @@ const FULL_SPEED: f64 = 3.0;
 /// The least draw that shoots.
 const LEAST: f32 = 0.1;
 
-/// A bow that a player is drawing.
+/// A bow or a trident that a player draws back.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Draw {
     since: u64,
-    hand: Hand,
-    hotbar: u8,
+    pub(super) hand: Hand,
+    pub(super) hotbar: u8,
 }
 
 /// Vanilla's power of a draw of `ticks`.
@@ -33,14 +34,22 @@ fn power(ticks: u64) -> f32 {
 }
 
 impl State {
-    /// The player uses a bow: the draw starts, if there is an arrow to shoot.
-    pub(super) fn draw_bow(&mut self, player: EntityId, hand: Hand, hotbar: u8, look: [f32; 2]) {
+    /// The player uses a bow or a trident: the draw starts, if there is something to send.
+    pub(super) fn draw(&mut self, player: EntityId, hand: Hand, hotbar: u8, look: [f32; 2]) {
         // Vanilla takes the look of the use as the look of the player.
         if let Some(at) = self.parts.positions.get_mut(&player) {
             [at.yaw, at.pitch] = look;
         }
         let mode = self.game_mode(player);
-        let armed = self.inventory(player).arrow_slot().is_some() || mode == GameMode::Creative;
+        let Some(held) = self.held_in(player, hand, hotbar) else {
+            return;
+        };
+        let armed = if matches!(&*held.kind.name, "minecraft:bow" | "minecraft:crossbow") {
+            mode == GameMode::Creative || self.inventory(player).arrow_slot().is_some()
+        } else {
+            // A trident that its throw would break stays in the hand.
+            held.damage + 1 < held.kind.max_damage
+        };
         if armed && mode != GameMode::Spectator {
             let draw = Draw {
                 since: self.tick,
@@ -51,24 +60,32 @@ impl State {
         }
     }
 
-    /// The player lets go of what it uses: a shield goes down, a drawn bow shoots.
+    /// The player lets go of what it uses: a shield goes down, what is drawn back goes.
     pub(crate) fn release_item(&mut self, player: EntityId) {
         self.lower_shield(player);
-        self.release_bow(player);
-    }
-
-    fn release_bow(&mut self, player: EntityId) {
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
         };
-        let held = self.held_in(player, draw.hand, draw.hotbar);
         let same_slot = draw.hand == Hand::Off || self.inventory(player).selected == draw.hotbar;
-        let bow = held.is_some_and(|s| s.kind.name == "minecraft:bow");
-        let power = power(self.tick.saturating_sub(draw.since));
+        let held = self.held_in(player, draw.hand, draw.hotbar);
         let Some(look) = self.parts.positions.get(&player).map(|p| [p.yaw, p.pitch]) else {
             return;
         };
-        if !bow || !same_slot || power < LEAST || self.deaths.is_dead(player) {
+        let Some(held) = held.filter(|_| same_slot && !self.deaths.is_dead(player)) else {
+            return;
+        };
+        let ticks = self.tick.saturating_sub(draw.since);
+        match &*held.kind.name {
+            "minecraft:bow" => self.release_bow(player, draw, ticks, look),
+            "minecraft:crossbow" => self.load_crossbow(player, draw, ticks),
+            "minecraft:trident" => self.release_trident(player, draw, ticks, look),
+            _ => {}
+        }
+    }
+
+    fn release_bow(&mut self, player: EntityId, draw: Draw, ticks: u64, look: [f32; 2]) {
+        let power = power(ticks);
+        if power < LEAST {
             return;
         }
         let mode = self.game_mode(player);
@@ -85,6 +102,7 @@ impl State {
         let launch = Launch {
             kind: Thrown::Arrow,
             look,
+            inherits: true,
             speed: f64::from(power) * FULL_SPEED,
             metadata: vec![(FLAGS, MetadataValue::Byte(flags))],
             arrow: Some(Arrow {
@@ -92,6 +110,8 @@ impl State {
                 critical,
                 stuck_for: 0,
                 shakes: 0,
+                spent: false,
+                crossbow: false,
             }),
             sound: (1.0, shot_pitch, SoundCategory::Player),
         };

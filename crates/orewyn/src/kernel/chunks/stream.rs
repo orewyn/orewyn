@@ -113,6 +113,17 @@ impl Stream {
 }
 
 impl State {
+    /// Looks at every view again, for a new view distance, and tells the clients.
+    pub(crate) fn show_view_distance(&mut self, view_distance: u32) {
+        for stream in self.streams.values_mut() {
+            stream.center = None;
+        }
+        let players: Vec<EntityId> = self.clients.keys().copied().collect();
+        for player in players {
+            self.send_command(player, PlayerCommand::ViewDistance(view_distance));
+        }
+    }
+
     /// Sends every chunk of a world again to the clients that have it.
     pub(crate) fn resend_world(&mut self, world: &str) {
         for stream in self.streams.values_mut().filter(|s| s.world == world) {
@@ -154,8 +165,10 @@ impl State {
                 continue;
             };
             let here = chunk_of(pos.x, pos.z);
+            let told = chunks.view_changed.then(|| chunks.view_distance());
             let stream = self.streams.entry(entity).or_default();
-            if stream.world != *world {
+            let entered = stream.world != *world;
+            if entered {
                 *stream = Stream {
                     world: world.clone(),
                     ..Stream::default()
@@ -163,6 +176,10 @@ impl State {
             }
             let news = stream.update(here, chunks, changed.get(world));
             let batch: Vec<_> = news.fresh.iter().filter_map(|p| chunks.full(*p)).collect();
+            // A player who joined as the distance changed was told the old one.
+            if let Some(view) = told.filter(|_| entered) {
+                self.push(entity, PlayerCommand::ViewDistance(view));
+            }
             if news.moved {
                 self.push(
                     entity,

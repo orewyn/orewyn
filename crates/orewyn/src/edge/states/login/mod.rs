@@ -34,7 +34,7 @@ const OPTION_COMPRESSION: i8 = 2;
 pub(crate) use slot::LoginSlot;
 
 /// A player who finished login.
-pub(crate) struct LoggedIn<'a> {
+pub(crate) struct LoggedIn {
     /// The connection, now in the configuration state.
     pub io: Io<marker::Configuration>,
     /// Who the player is.
@@ -42,17 +42,17 @@ pub(crate) struct LoggedIn<'a> {
     /// Where the player is, if a proxy said so.
     pub forwarded_ip: Option<IpAddr>,
     /// The player's place until play.
-    pub slot: LoginSlot<'a>,
+    pub slot: LoginSlot,
 }
 
 /// Runs the login from the handshake to `login_acknowledged`.
-pub(crate) async fn run<'a>(
+pub(crate) async fn run(
     mut io: Io<marker::Login>,
     hello: &Intention,
     mut connection: ConnectionInfo,
     admission: Admission,
-    ctx: &'a EdgeContext,
-) -> Result<LoggedIn<'a>, EdgeError> {
+    ctx: &EdgeContext,
+) -> Result<LoggedIn, EdgeError> {
     if let Some(reason) = refusal(hello, admission, ctx) {
         return Err(disconnect(&mut io, reason).await);
     }
@@ -61,6 +61,7 @@ pub(crate) async fn run<'a>(
     // address would be a budget for the whole instance.
     if !matches!(ctx.auth, Auth::Forwarded(_))
         && !ctx
+            .shared
             .logins
             .allow(connection.remote_ip, std::time::Instant::now())
     {
@@ -148,7 +149,7 @@ fn refusal(hello: &Intention, admission: Admission, ctx: &EdgeContext) -> Option
         };
         return Some(translate(key, &[VERSION_NAME]));
     }
-    if hello.intention == Intent::Transfer && !ctx.settings.allow_transfers {
+    if hello.intention == Intent::Transfer && !ctx.settings.access.live().accept_transfers() {
         return Some(translate("multiplayer.disconnect.transfers_disabled", &[]));
     }
     None

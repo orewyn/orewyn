@@ -2,13 +2,14 @@
 
 use std::time::Instant;
 
-use crate::model::{ClientInfo, PlayerCommand};
+use crate::model::{ConnectionInfo, PlayerCommand, Travel};
 
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
 use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
 use crate::edge::states::inbound;
+use crate::edge::states::switch::{self, Next, Switching};
 use crate::protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
 use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use crate::protocol::{Masked, MaskedVec, TextComponent, marker};
@@ -34,20 +35,23 @@ pub(crate) struct End {
 }
 
 /// Puts the player in the world and keeps the connection alive until the
-/// client leaves, stops answering, or the instance shuts down.
+/// client leaves, stops answering, or the instance shuts down. On a proxy it
+/// also ends when the player is to move to another game instance, which this
+/// returns.
 pub(crate) async fn run(
-    mut io: Io<marker::Play>,
+    io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     profile: &Profile,
     end: End,
-    mut info: ClientInfo,
+    connection: &mut ConnectionInfo,
     entity_id: i32,
-) -> Result<(), EdgeError> {
+) -> Result<Next, EdgeError> {
     let End {
         mut commands,
         replaced,
     } = end;
-    let _online = ctx.join();
+    let _online = ctx.shared.join();
+    let mut switching: Option<Switching> = None;
     let mut gate = ChatGate::new();
     let mut control = Control::new(entity_id);
     let Some(first) = ctx.settings.worlds.default_world() else {
@@ -56,9 +60,9 @@ pub(crate) async fn run(
         ));
     };
     let first = &ctx.settings.spawns.apply(first);
-    world::join(&mut io, ctx, entity_id, first).await?;
-    show_in_tab_list(&mut io, profile).await?;
-    world::arrive(&mut io, first, &mut control.teleports).await?;
+    world::join(io, ctx, entity_id, first).await?;
+    show_in_tab_list(io, profile).await?;
+    world::arrive(io, first, &mut control.teleports).await?;
     let s = &ctx.settings;
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
     // packets before it can send them, and answers a keep-alive on the spot: one sent at once
@@ -79,36 +83,29 @@ pub(crate) async fn run(
     loop {
         tokio::select! {
             () = &mut shutdown => {
-                disconnect(&mut io, "multiplayer.disconnect.server_shutdown").await;
+                disconnect(io, "multiplayer.disconnect.server_shutdown").await;
                 return Err(EdgeError::Shutdown);
             }
             () = replaced.cancelled() => {
-                disconnect(&mut io, "multiplayer.disconnect.duplicate_login").await;
+                disconnect(io, "multiplayer.disconnect.duplicate_login").await;
                 return Err(EdgeError::Refused("logged in from another connection".into()));
             }
             command = commands.recv() => match command {
-                Some(c) => control.run(&mut io, ctx, profile.id, c).await?,
+                Some(PlayerCommand::Travel(Travel::Switch { instance })) => {
+                    switch::ask(io, ctx, &mut switching, &instance, (profile, connection)).await?;
+                }
+                Some(c) => control.run(io, ctx, profile.id, c).await?,
                 // A closed queue never waits: without this the loop would spin.
                 None => return Err(EdgeError::Dropped),
             },
-            _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(&mut io, ctx).await?,
-            _ = ticker.tick() => {
-                if heard.elapsed() >= s.keep_alive_timeout {
-                    // The client sends nothing at all: the read has no timer of its own.
-                    disconnect(&mut io, "disconnect.timeout").await;
-                    return Err(EdgeError::Timeout { waiting_for: "a play packet", after: s.keep_alive_timeout });
-                }
-                if let Some((_, sent)) = pending {
-                    if sent.elapsed() >= s.keep_alive_timeout {
-                        disconnect(&mut io, "disconnect.timeout").await;
-                        return Err(EdgeError::Timeout { waiting_for: "a keep-alive", after: s.keep_alive_timeout });
-                    }
-                } else {
-                    let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
-                    io.send(&KeepAlive { id }).await?;
-                    pending = Some((id, Instant::now()));
+            answer = switch::answer(&mut switching), if switching.is_some() => {
+                switching = None;
+                if let Some(next) = switch::take(io, ctx, &mut control, answer).await? {
+                    return Ok(next);
                 }
             }
+            _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
+            _ = ticker.tick() => keep_alive(io, ctx, (start, heard), &mut pending).await?,
             packet = io.next(budget::decode) => {
                 heard = Instant::now();
                 // What arrived with it is handled in this wake-up, up to a limit that
@@ -116,20 +113,49 @@ pub(crate) async fn run(
                 let mut next = Some(packet?);
                 let mut left = PACKETS_PER_WAKE;
                 while let Some(packet) = next {
-                    within_budget(&mut io, &mut rate).await?;
+                    within_budget(io, &mut rate).await?;
                     let op = ctx.settings.access.level(profile.id) > 0;
-                    let kick = inbound::answer(&mut io, ctx, profile, (&mut gate, op), &mut control, &packet).await?;
+                    let kick = inbound::answer(io, ctx, profile, (&mut gate, op), &mut control, &packet).await?;
                     if let Some(key) = kick {
-                        disconnect(&mut io, key).await;
+                        disconnect(io, key).await;
                         return Err(EdgeError::Refused(key.to_owned()));
                     }
-                    inbound::incoming(ctx, profile, &mut control, &mut info, &mut pending, packet);
+                    inbound::incoming(ctx, profile, &mut control, &mut connection.client, &mut pending, packet);
                     left -= 1;
                     next = if left == 0 { None } else { io.buffered(budget::decode)? };
                 }
             }
         }
     }
+}
+
+/// Sends the next keep-alive, or ends a connection that stopped answering.
+async fn keep_alive(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    (start, heard): (Instant, Instant),
+    pending: &mut Option<(i64, Instant)>,
+) -> Result<(), EdgeError> {
+    let after = ctx.settings.keep_alive_timeout;
+    let silent = if heard.elapsed() >= after {
+        // The client sends nothing at all: the read has no timer of its own.
+        "a play packet"
+    } else if let Some((_, sent)) = *pending {
+        if sent.elapsed() < after {
+            return Ok(());
+        }
+        "a keep-alive"
+    } else {
+        let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
+        io.send(&KeepAlive { id }).await?;
+        *pending = Some((id, Instant::now()));
+        return Ok(());
+    };
+    disconnect(io, "disconnect.timeout").await;
+    Err(EdgeError::Timeout {
+        waiting_for: silent,
+        after,
+    })
 }
 
 /// Disconnects a client that sends packets faster than its budget.

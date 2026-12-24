@@ -52,6 +52,8 @@ fn check(schema: Schema, value: &Value) -> Result<(), RpcError> {
             Some(all) => return all.iter().try_for_each(|v| check(*items, v)),
             None => (false, "a json array"),
         },
+        // Only fields of a component have these.
+        Schema::RuleType | Schema::RuleValue => (true, "a value"),
         // The handler reads the fields.
         Schema::Component(_) => (value.is_object(), "a JSON object"),
     };

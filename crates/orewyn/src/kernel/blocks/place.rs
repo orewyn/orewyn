@@ -1,5 +1,6 @@
 //! Placing blocks with the held item.
 
+use crate::kernel::minecart::ITEM as CART;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
@@ -60,6 +61,13 @@ impl State {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
+        if held.kind.name == CART {
+            if self.place_cart(player, used.block) {
+                self.used_cart(player, hotbar, creative);
+                self.swing(player, used.hand);
+            }
+            return Ok(());
+        }
         let at = self
             .parts
             .positions
