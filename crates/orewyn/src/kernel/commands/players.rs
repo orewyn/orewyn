@@ -118,7 +118,7 @@ pub(super) fn teleport(st: &mut State, by: Source, i: &Invocation) {
             .unwrap_or_default();
         st.move_to(player, &world, position, look);
         let name = st.player_name(player);
-        st.reply(by, &format!("Teleported {name} to {label}"));
+        st.success(by, &format!("Teleported {name} to {label}"));
     }
 }
 
@@ -136,6 +136,6 @@ pub(super) fn gamemode(st: &mut State, by: Source, i: &Invocation) {
     for player in who {
         st.apply_client(player, ClientOp::GameMode(mode));
         let name = st.player_name(player);
-        st.reply(by, &format!("Set {name}'s game mode to {}", mode.name()));
+        st.success(by, &format!("Set {name}'s game mode to {}", mode.name()));
     }
 }

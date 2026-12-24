@@ -112,6 +112,8 @@ impl State {
 }
 
 pub(super) fn fill(st: &mut State, by: Source, i: &Invocation) {
-    let (Ok(said) | Err(said)) = st.try_fill(by, i);
-    st.reply(by, &said);
+    match st.try_fill(by, i) {
+        Ok(said) => st.success(by, &said),
+        Err(why) => st.reply(by, &why),
+    }
 }

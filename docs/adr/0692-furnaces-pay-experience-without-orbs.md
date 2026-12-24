@@ -1,6 +1,6 @@
 # 0692. Furnaces pay experience without orbs
 
-Status: accepted
+Status: superseded by i0188
 
 ## Context
 

@@ -23,7 +23,7 @@ Rules:
 
 ## Tests in 0.0.1
 
-- **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR 0282](../adr/0282-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`.
+- **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR 0282](../adr/0282-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests of its own files ([ADR i0479](../adr/i0479-test-only-the-changed-files.md)).
 - **Integration tests**: `crates/orewyn/tests/it/`. Each test starts an instance in the same process on a free port and drives it with `orewyn::tools::testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.

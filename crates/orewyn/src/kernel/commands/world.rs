@@ -42,11 +42,11 @@ pub(super) fn time(st: &mut State, by: Source, i: &Invocation) {
                 "day" => now.day / DAY,
                 _ => now.day % DAY,
             };
-            return st.reply(by, &format!("The time is {value}"));
+            return st.answer(by, &format!("The time is {value}"));
         }
     };
     st.set_day_time(&world, day);
-    st.reply(by, &format!("Set the time to {day}"));
+    st.success(by, &format!("Set the time to {day}"));
 }
 
 pub(super) fn set_spawn(st: &mut State, by: Source, i: &Invocation) {
@@ -60,11 +60,11 @@ pub(super) fn set_spawn(st: &mut State, by: Source, i: &Invocation) {
     };
     let world = st.world_of_source(by);
     st.set_world_spawn(&world, (x, y, z));
-    st.reply(by, &format!("Set the world spawn point to {x}, {y}, {z}"));
+    st.success(by, &format!("Set the world spawn point to {x}, {y}, {z}"));
 }
 
 pub(super) fn stop(st: &mut State, by: Source, _: &Invocation) {
-    st.reply(by, "Stopping the server");
+    st.success(by, "Stopping the server");
     st.stats.request_stop();
 }
 

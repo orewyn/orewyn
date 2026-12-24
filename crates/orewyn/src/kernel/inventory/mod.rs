@@ -198,7 +198,7 @@ impl State {
                     self.show_window(player);
                 }
             }
-            ClientAction::Drop => self.resend_if_holding(player),
+            ClientAction::Drop { all } => self.drop_held(player, *all),
             _ => return false,
         }
         true
@@ -219,7 +219,16 @@ impl State {
             }
             Some(stack)
         });
-        // -1 is a drop into the world, for which there is no item yet.
+        // -1 is a drop into the world.
+        if slot == -1 {
+            // Vanilla throttles these too: a client makes them out of nothing.
+            if let Some(stack) = stack
+                && self.entities.drops.allow_creative(player, self.tick)
+            {
+                self.throw_item(player, stack);
+            }
+            return;
+        }
         let at = usize::try_from(slot).ok().filter(|s| (1..OWN).contains(s));
         if let Some(s) = at.and_then(|at| self.inventory(player).own.get_mut(at)) {
             *s = stack;
