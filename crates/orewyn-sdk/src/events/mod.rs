@@ -33,16 +33,17 @@ mod custom;
 mod damage;
 mod decisions;
 mod dialog;
-mod npc;
 mod interaction;
 mod item;
 mod lightning;
 mod login;
 mod loot;
+mod npc;
 mod player;
 mod portal;
 mod raised;
 mod recipe;
+mod resource_pack;
 mod rest;
 mod status;
 mod world_events;
@@ -74,7 +75,6 @@ pub use convert::{RawReaction, Reaction};
 pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
-pub use npc::PlayerNpcClick;
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
@@ -84,6 +84,7 @@ pub use item::{
 };
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
+pub use npc::PlayerNpcClick;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
@@ -91,6 +92,7 @@ pub use player::{
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
+pub use resource_pack::{PackState, PlayerResourcePack};
 pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};

@@ -119,7 +119,11 @@ impl State {
 
     /// The click on an NPC that a hit or a use of an entity is, when its target is an NPC
     /// within reach of the player.
-    pub(crate) fn npc_click(&self, player: EntityId, action: &ClientAction) -> Option<ClientAction> {
+    pub(crate) fn npc_click(
+        &self,
+        player: EntityId,
+        action: &ClientAction,
+    ) -> Option<ClientAction> {
         let (target, hand, attack) = match *action {
             ClientAction::Attack { target } => (target, Hand::Main, true),
             ClientAction::UseEntity { target, hand } => (target, hand, false),
@@ -128,7 +132,11 @@ impl State {
         let uuid = self.tracking.npcs.uuid(EntityId(target))?;
         let (key, npc) = self.npcs.keyed(self.members.get(&player)?, uuid)?;
         let at = self.parts.positions.get(&player)?.block();
-        let square: f64 = at.iter().zip(npc.position).map(|(a, b)| (a - b).powi(2)).sum();
+        let square: f64 = at
+            .iter()
+            .zip(npc.position)
+            .map(|(a, b)| (a - b).powi(2))
+            .sum();
         (square <= CLICK_RANGE * CLICK_RANGE).then(|| {
             ClientAction::NpcClick(NpcClick {
                 plugin: key.0.clone(),

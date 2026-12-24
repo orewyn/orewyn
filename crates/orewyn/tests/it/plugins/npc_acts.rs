@@ -99,10 +99,18 @@ async fn an_npc_is_dressed_and_loses_its_name_for_those_who_see_it() {
         let npc = npc_of(&mut ann).await;
         ann.command("act dress").await.unwrap();
         let seen = others_until(&mut ann, |s| slots(s, npc).len() >= 2).await;
-        assert_eq!(slots(&seen, npc), [(0, true), (5, true)], "{scope}: {seen:?}");
+        assert_eq!(
+            slots(&seen, npc),
+            [(0, true), (5, true)],
+            "{scope}: {seen:?}"
+        );
         ann.command("act undress").await.unwrap();
         let seen = others_until(&mut ann, |s| slots(s, npc).len() >= 2).await;
-        assert_eq!(slots(&seen, npc), [(0, false), (5, false)], "{scope}: {seen:?}");
+        assert_eq!(
+            slots(&seen, npc),
+            [(0, false), (5, false)],
+            "{scope}: {seen:?}"
+        );
         ann.command("act dress").await.unwrap();
         ann.command("act nameless").await.unwrap();
         let seen = others_until(&mut ann, hides_name).await;

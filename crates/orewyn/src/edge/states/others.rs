@@ -9,8 +9,8 @@ use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEnti
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
-use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use super::board::Board;
+use super::entity::{Added, add, add_player, data, object_id, update_frames};
 use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 

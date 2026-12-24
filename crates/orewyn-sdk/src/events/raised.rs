@@ -20,7 +20,6 @@ use super::containers::{
 };
 use super::damage::{PlayerAttack, PlayerDamage};
 use super::dialog::PlayerDialogAnswer;
-use super::npc::PlayerNpcClick;
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -28,11 +27,13 @@ use super::interaction::{
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
+use super::npc::PlayerNpcClick;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
 use super::recipe::RecipeLoad;
+use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
 
@@ -83,6 +84,8 @@ pub enum Raised {
     PlayerNpcClick(PlayerNpcClick),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/resource-pack`.
+    PlayerResourcePack(PlayerResourcePack),
     /// A chat message.
     PlayerChat(PlayerChat),
     /// A command.

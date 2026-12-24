@@ -88,7 +88,9 @@ fn gesture(animation: &str) -> Result<NpcGesture, ContractError> {
         "swing" => Ok(NpcGesture::Swing(Hand::Main)),
         "swing-off-hand" => Ok(NpcGesture::Swing(Hand::Off)),
         "hurt" => Ok(NpcGesture::Hurt),
-        _ => Err(failed("an animation is `swing`, `swing-off-hand` or `hurt`")),
+        _ => Err(failed(
+            "an animation is `swing`, `swing-off-hand` or `hurt`",
+        )),
     }
 }
 
@@ -187,7 +189,14 @@ pub(crate) fn call(
             let change = NpcChange::Gesture(gesture(animation)?);
             worlds.change_npc(by, world, *number, change)
         }
-        ("turn", [Value::U32(number), Value::Handle(viewer), Value::Str(angles)]) => {
+        (
+            "turn",
+            [
+                Value::U32(number),
+                Value::Handle(viewer),
+                Value::Str(angles),
+            ],
+        ) => {
             let angles = angles_of(angles)?;
             worlds.turn_npc(by, world, *number, *viewer, angles)
         }

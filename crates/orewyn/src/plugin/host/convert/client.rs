@@ -100,6 +100,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             hand: hand(click.hand),
             attack: click.attack,
         }),
+        ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
             block: c.block.map(block),

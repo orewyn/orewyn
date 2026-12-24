@@ -84,12 +84,16 @@ impl State {
                 None => drops.push((stack.kind.name.clone(), count)),
             }
         }
+        let gives = mined.filter(|m| m.harvests);
+        let gives = gives.and_then(|_| self.experience_at(player, pos));
+        let experience = gives.map_or(0, |(_, points)| points);
         let inventory = self.inventory(player);
         let (slot, tool) = (inventory.selected, inventory.held().cloned());
         let act = BuildAct::Break {
             block: pos,
             tool: tool.as_ref().map(|t| t.kind.name.clone()),
             drops,
+            experience,
         };
         let intent = Intent::Break {
             pos,
@@ -97,6 +101,7 @@ impl State {
             slot,
             tool,
             loot,
+            experience,
         };
         self.hold_build(player, updates, act, intent)
     }

@@ -47,6 +47,20 @@ pub struct BlockLoot<'a> {
     pub explosion_radius: Option<f32>,
 }
 
+/// The experience that breaking a block gives: `least`, and a number below each of
+/// `spread`, as vanilla draws it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlockExperience {
+    /// The fewest points.
+    pub least: u32,
+    /// The bounds of the two draws that are added; 1 adds nothing.
+    pub spread: [u32; 2],
+    /// Whether an enchantment such as silk touch takes it away.
+    pub enchantable: bool,
+    /// Whether only a player in survival or adventure mode gets it, so a command does not.
+    pub player_only: bool,
+}
+
 /// Loot tables that plugins read, edit and roll.
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
@@ -98,6 +112,10 @@ pub trait LootBook: super::enchanting::EnchantingTable + core::fmt::Debug + Send
     /// # Errors
     /// When the vanilla data cannot be read.
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
+
+    /// The experience that a player gets from breaking a block, if it gives any.
+    fn block_experience(&self, block: &str, properties: &[(&str, &str)])
+    -> Option<BlockExperience>;
 
     /// The stacks of an advancement's reward table, rolled from the table's random
     /// sequence in the player's world.

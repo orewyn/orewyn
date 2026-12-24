@@ -117,7 +117,7 @@ mod tests {
             viewer_skin: true,
         };
         let viewer = |signature: Option<&str>| Profile {
-            id: uuid::Uuid::nil(),
+            id: Uuid::nil(),
             name: "Ann".into(),
             properties: vec![Signed {
                 name: "textures".into(),

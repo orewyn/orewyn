@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::Movement;
+use crate::model::PackAnswer;
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
@@ -188,6 +189,8 @@ pub enum ClientAction {
     NpcClick(NpcClick),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
+    /// `orewyn:player/resource-pack`: the status of a plugin's pack.
+    ResourcePack(PackAnswer),
     /// `orewyn:player/chat`: a chat message, as typed. It is never read as markup.
     Chat(String),
     /// `orewyn:player/command`: a command line, without its `/`.

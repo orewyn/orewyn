@@ -61,19 +61,19 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Plugins
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
-- **test** (`plugins_limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`plugins/limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
 - **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 - **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)).
-- **test** (`plugins_advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
+- **test** (`plugins/advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
-- **test** (`plugins_data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
+- **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
 
-- **test** (`crates/orewyn/tests/it/plugins_http.rs`): a request reaches only the plugin whose prefix it has; on a loopback address a `Host` of another machine is refused.
+- **test** (`crates/orewyn/tests/it/plugins/http.rs`): a request reaches only the plugin whose prefix it has; on a loopback address a `Host` of another machine is refused.
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
 
@@ -152,6 +152,14 @@ Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i05
 
 - **review**: a text is at most 32767 bytes. The kernel keeps one header and one entry for each plugin, viewer and player, and forgets them when the player leaves or the plugin stops.
 - **review**: only a plugin with `host:display/write` can call it, and it changes only what clients show. It adds no listener, key or log line.
+
+### Resource packs of plugins
+
+A plugin offers resource packs through `host:resource-packs/write` ([ADR i0442](../adr/i0442-plugin-resource-packs.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a URL is `https` with a SHA-1, a prompt is at most 32767 bytes and a plugin numbers its packs from 0 to 15, so the packs of one client are bounded by its plugins.
+- **review**: the client downloads the pack from the host that the plugin names, which learns the player's address; the permission is its own for that reason. A status costs the client that sends it, under the limits on its packets.
+- **review**: nothing waits for a pack. A status of a pack that was not sent is dropped. It adds no listener, key or log line.
 
 ### Fake blocks
 

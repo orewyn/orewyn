@@ -24,6 +24,7 @@ mod links;
 mod menu;
 mod npc;
 mod npc_acts;
+mod packs;
 mod portals;
 mod rest;
 mod sounds;
@@ -49,6 +50,7 @@ use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
 use npc_acts::Actor;
+use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
 use sounds::Sounds;
@@ -282,7 +284,7 @@ orewyn::export!(
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
     SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
-    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Actor
+    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Actor, Packs
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

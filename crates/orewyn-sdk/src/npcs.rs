@@ -239,7 +239,12 @@ mod calls {
             (yaw, pitch): (f32, f32),
         ) -> Result<(), Error> {
             let angles = format!("{yaw} {pitch}");
-            Ok(write::turn(world.to_wit(), number, viewer.to_wit(), &angles)?)
+            Ok(write::turn(
+                world.to_wit(),
+                number,
+                viewer.to_wit(),
+                &angles,
+            )?)
         }
     }
 }

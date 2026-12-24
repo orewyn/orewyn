@@ -25,7 +25,12 @@ pub(super) fn build_to_wit(call: &BuildCall) -> wit::Body {
         })
         .collect();
     match &call.act {
-        BuildAct::Break { block, tool, drops } => wit::Body::BreakBlock(pe::BreakRequest {
+        BuildAct::Break {
+            block,
+            tool,
+            drops,
+            experience,
+        } => wit::Body::BreakBlock(pe::BreakRequest {
             player,
             block: position(*block),
             updates,
@@ -37,6 +42,7 @@ pub(super) fn build_to_wit(call: &BuildCall) -> wit::Body {
                     count: *count,
                 })
                 .collect(),
+            experience: *experience,
         }),
         BuildAct::Place { against, item } => wit::Body::PlaceBlock(pe::PlaceRequest {
             player,
