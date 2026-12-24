@@ -44,6 +44,8 @@ pub(crate) fn read_inputs(ctx: &Context, live: &Live) -> Result<Inputs, String> 
     // The directories do not move while the instance runs.
     settings.dir.clone_from(&live.settings.dir);
     settings.cache_dir.clone_from(&live.settings.cache_dir);
+    // Nor does its role: a changed `mode` applies at the next start.
+    settings.proxy = live.settings.proxy;
     let packages = discover(&settings.dir).map_err(|e| e.to_string())?;
     Ok(Inputs {
         packages,
@@ -93,6 +95,8 @@ pub(crate) fn inputs_from_record(
     };
     settings.dir.clone_from(&live.settings.dir);
     settings.cache_dir.clone_from(&live.settings.cache_dir);
+    // Nor does its role: a changed `mode` applies at the next start.
+    settings.proxy = live.settings.proxy;
     Ok(Inputs {
         packages: files.into_values().collect(),
         settings,
