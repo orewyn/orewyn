@@ -33,7 +33,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered` and `player-left`. `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned` and `entity-removed`. The entity events have no player: `event.entity` holds the type, the position and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
 
 ## Loot tables
 

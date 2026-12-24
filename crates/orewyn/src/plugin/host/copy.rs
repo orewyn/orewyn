@@ -75,6 +75,12 @@ impl Copy {
                     plugin: shared.manifest.id.to_string(),
                     world: (!context.world.is_empty()).then(|| context.world.clone()),
                     region: context.region.map_or(0, |r| r.0),
+                    components: shared
+                        .manifest
+                        .components
+                        .iter()
+                        .map(|(name, def)| (name.clone(), def.size as usize))
+                        .collect(),
                 },
             },
         );

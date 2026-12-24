@@ -39,7 +39,25 @@ pub struct WorldEvent {
     /// The world the player came from (entered) or goes to (left); empty at
     /// join and at disconnect.
     pub other: String,
+    /// The entity of an entity event.
+    pub entity: Option<EventEntity>,
 }
+
+/// The entity of an entity event.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EventEntity {
+    /// Its type, without `minecraft:`.
+    pub kind: String,
+    /// The plugin that spawned it, or empty.
+    pub plugin: String,
+    /// That plugin's number for it.
+    pub number: u32,
+    /// Where it was.
+    pub position: [f64; 3],
+}
+
+/// A position of an entity is finite.
+impl Eq for EventEntity {}
 
 /// A message from another copy of the same plugin.
 #[derive(Debug, Clone, PartialEq, Eq)]
