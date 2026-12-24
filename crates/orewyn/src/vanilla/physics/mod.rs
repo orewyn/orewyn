@@ -30,7 +30,7 @@ pub enum PhysicsError {
 struct Report {
     shapes: Vec<Vec<[f64; 6]>>,
     states: Vec<usize>,
-    /// The outline shape of each state, in `shapes`; none in data of an older extraction.
+    /// The outline shape of each state, in `shapes`; reports written by hand may leave it out.
     #[serde(default)]
     outlines: Vec<usize>,
     /// Friction, speed, jump and bounce of the blocks that differ.
@@ -41,7 +41,7 @@ struct Report {
 #[derive(Debug)]
 pub struct VanillaPhysics {
     shapes: Shapes,
-    /// The outline shapes, empty when the report has none.
+    /// What the crosshair meets.
     outlines: Shapes,
     traits: Vec<block::Traits>,
 }
@@ -211,10 +211,6 @@ impl Physics for VanillaPhysics {
         what: &orewyn_shared::world::rays::Blocks,
     ) -> Option<orewyn_shared::world::rays::BlockHit> {
         self.traced(blocks, from, to, what)
-    }
-
-    fn has_outlines(&self) -> bool {
-        !self.outlines.states.is_empty()
     }
 
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool {

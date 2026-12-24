@@ -11,8 +11,14 @@ use crate::kernel::worlds::Target;
 use crate::model::GameMode;
 
 impl State {
+    /// Publishes what plugins read of entities in the next tick.
+    pub(crate) fn publish_reads(&mut self) {
+        self.publish_entities();
+        self.publish_targets();
+    }
+
     /// Publishes where the entities and the players are.
-    pub(crate) fn publish_targets(&mut self) {
+    fn publish_targets(&mut self) {
         if !self.worlds.wants_targets() {
             return;
         }

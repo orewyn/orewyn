@@ -36,6 +36,15 @@ pub(crate) async fn cluster_of(
     dir: &std::path::Path,
     games_extra: &[&str],
 ) -> (Vec<Instance>, Proxy) {
+    cluster_with(dir, games_extra, "").await
+}
+
+/// Like [`cluster_of`], with extra top-level config for the proxy.
+pub(crate) async fn cluster_with(
+    dir: &std::path::Path,
+    games_extra: &[&str],
+    proxy_extra: &str,
+) -> (Vec<Instance>, Proxy) {
     certs::create_ca(dir).unwrap();
     let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
@@ -63,7 +72,7 @@ pub(crate) async fn cluster_of(
     }
     let proxy = Proxy::start(
         &Config::from_toml(&format!(
-            "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\nmode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
+            "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{proxy_extra}mode = \"proxy\"\n[cluster]\nname = \"proxy-1\"\ncertificates = '{certificates}'\n\
              [cluster.games]\n{addresses}"
         ))
         .unwrap(),

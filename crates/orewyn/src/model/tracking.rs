@@ -32,6 +32,9 @@ pub struct Stance {
     /// Shows flames.
     #[serde(default)]
     pub burning: bool,
+    /// The head of the bed that the player lies in.
+    #[serde(default)]
+    pub sleeping: Option<[i32; 3]>,
     /// What status effects show on it.
     #[serde(default)]
     pub effects: EffectLook,
@@ -52,6 +55,9 @@ pub struct EffectLook {
     pub glowing: bool,
 }
 
+/// The index of a living entity's sleeping position in its data.
+const SLEEPING_POS: u8 = 14;
+
 impl Stance {
     /// The entity data that shows the stance: the shared flags and the pose.
     #[must_use]
@@ -63,7 +69,9 @@ impl Stance {
             | i8::from(self.effects.invisible) << 5
             | i8::from(self.effects.glowing) << 6
             | if self.gliding { i8::MIN } else { 0 };
-        let pose = if self.gliding {
+        let pose = if self.sleeping.is_some() {
+            Pose::Sleeping
+        } else if self.gliding {
             Pose::FallFlying
         } else if self.swimming {
             Pose::Swimming
@@ -83,6 +91,7 @@ impl Stance {
                 },
             ),
             (11, MetadataValue::Bool(self.effects.ambient)),
+            (SLEEPING_POS, MetadataValue::OptionalPos(self.sleeping)),
         ]
     }
 

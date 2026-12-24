@@ -178,7 +178,7 @@ pub trait Physics: Send + Sync {
     fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]>;
 
     /// The first block on the way from `from` to `to` that `what` names, as vanilla's clip
-    /// does. `None` for outline shapes when [`Physics::has_outlines`] is false.
+    /// does.
     fn trace(
         &self,
         blocks: &dyn BlockReader,
@@ -186,9 +186,6 @@ pub trait Physics: Send + Sync {
         to: [f64; 3],
         what: &Blocks,
     ) -> Option<BlockHit>;
-
-    /// Whether the outline shapes are known, which data of an older extraction has not.
-    fn has_outlines(&self) -> bool;
 
     /// Whether the water reaches into `body`.
     fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool;

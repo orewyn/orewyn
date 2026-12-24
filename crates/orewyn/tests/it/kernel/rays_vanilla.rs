@@ -54,7 +54,6 @@ fn physics() -> VanillaPhysics {
 #[test]
 fn a_ray_hits_the_blocks_that_vanilla_hits() {
     let physics = physics();
-    assert!(physics.has_outlines(), "run `cargo xtask extract-data`");
     let recording: Value = serde_json::from_str(RECORDING).unwrap();
     let mut wrong = Vec::new();
     for case in recording["cases"].as_array().unwrap() {

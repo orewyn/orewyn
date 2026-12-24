@@ -37,6 +37,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:loot/tables", "host:loot/write"),
+    ("host:recipes/edit", "host:recipes/write"),
     (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),

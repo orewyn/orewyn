@@ -1,5 +1,8 @@
 # The world events have no field to decide: they use Raised, Reacting and Done.
 
+# A proxy raises only the events that name it.
+roles = ["game"]
+
 [event."orewyn:world/player-entered"]
 world = true
 

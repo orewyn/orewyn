@@ -1,0 +1,43 @@
+//! The test plugins of the roles: `test:route` runs on a proxy and picks the
+//! game instance of each new player by their name, `test:route-game` runs on a
+//! game instance only and would refuse every login of a proxy that ran it.
+#![no_std]
+
+use orewyn::prelude::*;
+
+#[orewyn::plugin(id = "test:route")]
+struct Route;
+
+#[orewyn::handlers(id = "test:route")]
+impl Route {
+    #[orewyn::on("orewyn:player/login")]
+    fn login(&mut self, _: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
+        match ev.name.as_str() {
+            "Bo" => Decisions::new().set_instance("game-2"),
+            "Lost" => Decisions::new().set_instance("game-9"),
+            "Barred" => Decisions::new().cancel().set_reason("barred by the proxy"),
+            _ => Decisions::new(),
+        }
+    }
+}
+
+#[orewyn::plugin(id = "test:route-game")]
+struct GameOnly;
+
+#[orewyn::handlers(id = "test:route-game")]
+impl GameOnly {
+    #[orewyn::on("orewyn:player/login")]
+    fn login(&mut self, _: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
+        if ev.name == "Ungamed" {
+            return Decisions::new()
+                .cancel()
+                .set_reason("barred by the game plugin");
+        }
+        if ev.name == "Strayed" {
+            return Decisions::new().set_instance("game-2");
+        }
+        Decisions::new()
+    }
+}
+
+orewyn::export!(Route, GameOnly);

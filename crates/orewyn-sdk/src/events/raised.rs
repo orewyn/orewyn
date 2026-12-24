@@ -20,6 +20,7 @@ use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::recipe::RecipeLoad;
 use super::status::StatusPing;
 
 /// An event of one of the types that the SDK knows.
@@ -83,6 +84,8 @@ pub enum Raised {
     BlockExplode(BlockExplode),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
+    /// `orewyn:recipe/load`.
+    RecipeLoad(RecipeLoad),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

@@ -31,7 +31,19 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
-        Ok(Some((io, profile, connection))) => stay::run(io, ctx, &profile, connection).await,
+        Ok(Some(player)) => {
+            let Arrived {
+                io,
+                profile,
+                connection,
+                ctx,
+                place,
+            } = player;
+            let result = stay::run(io, ctx, &profile, connection).await;
+            // The proxy's plugins count the player until here.
+            drop(place);
+            result
+        }
         Ok(None) => Ok(()),
         Err(e) => Err(e),
     };
@@ -42,15 +54,26 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     }
 }
 
+/// A player who reached play.
+struct Arrived {
+    io: Io<marker::Play>,
+    profile: Profile,
+    connection: ConnectionInfo,
+    /// The edge of their game instance.
+    ctx: Arc<EdgeContext>,
+    /// Their place on a proxy, until the connection ends.
+    place: Option<LoginSlot>,
+}
+
 /// Runs the states before play within `pre-play-timeout-ms`. The time a
 /// player reads the code of conduct or loads the resource pack has its own
 /// limit and does not count.
 async fn before_play(
     io: Io<marker::Handshake>,
     admission: Admission,
-    ctx: &EdgeContext,
+    ctx: &Arc<EdgeContext>,
     remote_ip: std::net::IpAddr,
-) -> Result<Option<(Io<marker::Play>, Profile, ConnectionInfo)>, EdgeError> {
+) -> Result<Option<Arrived>, EdgeError> {
     let after = ctx.settings.pre_play_timeout;
     let mut deadline = tokio::time::Instant::now() + after;
     let late = |_| EdgeError::Timeout {
@@ -61,6 +84,7 @@ async fn before_play(
     let Some(mut joining) = timeout_at(deadline, joining).await.map_err(late)?? else {
         return Ok(None);
     };
+    let ctx = &joining.ctx;
     let asked = tokio::time::Instant::now();
     conduct::wait(&mut joining.io, ctx, &mut joining.connection.client).await?;
     resource_pack::offer(&mut joining.io, ctx, &mut joining.connection.client).await?;
@@ -75,7 +99,13 @@ async fn before_play(
     let finish = configuration::finish(joining.io, ctx, &mut joining.connection.client);
     let io = timeout_at(deadline, finish).await.map_err(late)??;
     joining.slot.reached_play();
-    Ok(Some((io, joining.profile, joining.connection)))
+    Ok(Some(Arrived {
+        io,
+        profile: joining.profile,
+        connection: joining.connection,
+        ctx: joining.ctx,
+        place: joining.place,
+    }))
 }
 
 /// A player in configuration who is not yet through it.
@@ -85,6 +115,10 @@ struct Joining {
     connection: ConnectionInfo,
     /// Ends the login if the connection does not reach play.
     slot: LoginSlot,
+    /// The edge of their game instance.
+    ctx: Arc<EdgeContext>,
+    /// Their place on a proxy.
+    place: Option<LoginSlot>,
 }
 
 /// Runs the states up to what the player is asked, or returns `None` after a
@@ -92,7 +126,7 @@ struct Joining {
 async fn until_asked(
     io: Io<marker::Handshake>,
     admission: Admission,
-    ctx: &EdgeContext,
+    ctx: &Arc<EdgeContext>,
     remote_ip: std::net::IpAddr,
 ) -> Result<Option<Joining>, EdgeError> {
     match handshake::run(io, ctx).await? {
@@ -113,15 +147,18 @@ async fn until_asked(
             if let Some(ip) = player.forwarded_ip {
                 connection.remote_ip = ip;
             }
+            let ctx = player.ctx;
             connection.operator = ctx.settings.access.level(profile.id);
             tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
             // The slot ends the login if configuration fails or a deadline passes.
-            let io = configuration::begin(player.io, ctx, &mut connection.client).await?;
+            let io = configuration::begin(player.io, &ctx, &mut connection.client).await?;
             Ok(Some(Joining {
                 io,
                 profile,
                 connection,
                 slot: player.slot,
+                ctx,
+                place: player.place,
             }))
         }
     }

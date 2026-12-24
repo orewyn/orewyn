@@ -40,11 +40,11 @@ BushBlock plain
 ButtonBlock FaceAttachedHorizontalDirectionalBlock
 CactusBlock plain
 CactusFlowerBlock plain
-CakeBlock plain 0.5.2 its own shapes and uses
+CakeBlock CakeBlock
 CalibratedSculkSensorBlock plain 0.4.0 redstone output, with vibrations
 CampfireBlock CampfireBlock 0.5.2 its own shapes and uses
 CandleBlock AbstractCandleBlock
-CandleCakeBlock AbstractCandleBlock 0.5.2 its own shapes and uses
+CandleCakeBlock CandleCakeBlock
 CarpetBlock plain
 CarrotBlock CropBlock
 CartographyTableBlock plain
@@ -62,7 +62,7 @@ CocoaBlock CocoaBlock
 ColoredFallingBlock FallingBlock
 CommandBlock plain 0.5.2 its own shapes and uses
 ComparatorBlock DiodeBlock
-ComposterBlock plain 0.5.2 its own shapes and uses
+ComposterBlock ComposterBlock
 ConcretePowderBlock ConcretePowderBlock
 ConduitBlock plain 0.5.2 its own shapes and uses
 CopperBulbBlock plain
@@ -72,7 +72,7 @@ CoralBlock plain 0.5.2 its own shapes and uses
 CoralFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
 CoralPlantBlock plain 0.5.2 its own shapes and uses
 CoralWallFanBlock BaseCoralFanBlock 0.5.2 its own shapes and uses
-CrafterBlock plain 0.4.1 opening
+CrafterBlock CrafterBlock
 CraftingTableBlock plain
 CreakingHeartBlock plain 0.5.2 its own shapes and uses
 CropBlock CropBlock
@@ -176,13 +176,13 @@ PoweredRailBlock BaseRailBlock
 PressurePlateBlock BasePressurePlateBlock
 PumpkinBlock plain
 RailBlock BaseRailBlock
-RedStoneOreBlock plain 0.5.2 lighting up when touched
+RedStoneOreBlock plain
 RedstoneLampBlock plain
 RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock
 RedstoneWireBlock plain
 RepeaterBlock DiodeBlock
-RespawnAnchorBlock plain 0.5.2 its own shapes and uses
+RespawnAnchorBlock plain 0.5.2 its sounds
 RootedDirtBlock plain
 RotatedPillarBlock RotatedPillarBlock
 SandBlock FallingBlock

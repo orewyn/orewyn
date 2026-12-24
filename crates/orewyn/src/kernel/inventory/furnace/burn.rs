@@ -15,9 +15,11 @@ impl State {
             .as_ref()
             .and_then(|i| data.recipes.cooking.get(&(f.kind, i.kind.id)));
         let made = recipe
-            .and_then(|r| ItemStack::new(data.table.by_id(r.result)?, 1))
+            .map(|r| r.result.clone())
             .filter(|made| match &f.slots[OUTPUT] {
-                Some(out) => out.same_as(made) && out.count < out.kind.max_stack,
+                Some(out) => {
+                    out.same_as(made) && out.count.saturating_add(made.count) <= out.kind.max_stack
+                }
                 None => true,
             });
         let Some(made) = made else {
@@ -28,6 +30,10 @@ impl State {
             };
             return false;
         };
+        // The input got a recipe while it lay here: a plugin added one.
+        if f.times.cook_total == 0 {
+            f.times.cook_total = recipe.map_or(0, |r| r.time);
+        }
         let mut changed = false;
         if f.times.lit == 0 {
             changed = self.refuel(f);
@@ -40,7 +46,7 @@ impl State {
         if f.times.cooked >= f.times.cook_total {
             f.times.cooked = 0;
             let count = f.slots[OUTPUT].as_ref().map_or(0, |o| o.count);
-            f.slots[OUTPUT] = made.with_count(count + 1);
+            f.slots[OUTPUT] = made.with_count(count.saturating_add(made.count));
             // Counted until a player takes the output.
             if let Some(recipe) = recipe {
                 let times = f.used.entry(recipe.recipe.to_string()).or_default();

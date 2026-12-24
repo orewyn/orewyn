@@ -70,4 +70,6 @@ pub enum ClientChange {
     Sprinting(bool),
     /// The client started gliding with an elytra.
     Gliding,
+    /// The client pressed the button that leaves the bed.
+    LeftBed,
 }

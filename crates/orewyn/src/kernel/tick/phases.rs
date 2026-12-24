@@ -29,6 +29,7 @@ impl State {
         self.apply_presence();
         self.moves.clear();
         self.tick_melee();
+        self.sync_attributes();
         self.apply_actions();
         self.publish_stances();
         self.publish_inventories();

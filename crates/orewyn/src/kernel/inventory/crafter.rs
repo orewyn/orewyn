@@ -18,7 +18,7 @@ pub(crate) fn result(
     slots: &[Option<ItemStack>],
 ) -> Option<crate::model::item::Made> {
     let grid: Vec<Option<&ItemStack>> = slots.iter().take(SLOTS).map(Option::as_ref).collect();
-    items.recipes.make(&grid, 3, &items.table)
+    items.recipes.make(&grid, 3)
 }
 
 impl WorldChunks {

@@ -41,6 +41,7 @@ impl LootData {
     /// # Errors
     /// When a folder or file is missing or has an unexpected shape.
     pub fn load(vanilla_dir: &Path) -> Result<Self, LootError> {
+        crate::extraction::check(vanilla_dir)?;
         let tags = Tags::load(vanilla_dir)?;
         Ok(Self {
             items: Items::load(vanilla_dir)?,

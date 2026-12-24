@@ -103,7 +103,7 @@ impl Front {
 }
 
 /// The longest that the config lets one plugin call take.
-pub(super) fn longest_call(config: &Config) -> Duration {
+pub(crate) fn longest_call(config: &Config) -> Duration {
     // ponytail: a plugin that a reload adds after a start with no `raise-limits` keeps the
     // shorter wait, so a slow status answer of it gets the defaults. Make the wait follow the
     // live plugins if one needs it.

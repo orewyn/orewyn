@@ -28,6 +28,7 @@
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`loot`] | Loot tables |
+//! | [`recipe`] | Recipes |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Forms with text, inputs and buttons |
@@ -98,6 +99,7 @@ pub mod paths;
 pub mod plugin;
 pub mod random;
 pub mod rays;
+pub mod recipe;
 pub mod registry;
 pub mod rt;
 pub mod schedule;
@@ -173,8 +175,8 @@ pub mod prelude {
         PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
         PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
         PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
-        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView,
-        Step, Value, WorldEvent, WorldEventKind,
+        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing,
+        StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

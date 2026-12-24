@@ -8,7 +8,7 @@ use std::sync::{Arc, RwLock};
 
 use orewyn_shared::world::db;
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray, RayHit, Shape};
+use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray, RayHit};
 
 use super::collide::Published;
 use super::{Worlds, lock_err};
@@ -103,7 +103,7 @@ impl Worlds {
     /// # Errors
     ///
     /// Rays that cannot be read or cross too many blocks, or blocks in a world without
-    /// physics or without the shapes that a ray asks for.
+    /// physics.
     pub(crate) fn trace(&self, plugin: &str, world: &str, bytes: &[u8]) -> Result<Vec<u8>, String> {
         let rays = read(bytes)?;
         let physics = self.physics_of(world)?;
@@ -117,11 +117,6 @@ impl Worlds {
                     let physics = physics
                         .as_ref()
                         .ok_or_else(|| format!("world `{world}` has no physics"))?;
-                    if what.shape == Shape::Outline && !physics.has_outlines() {
-                        return Err("the data has no outline shapes: run \
-                                    `cargo xtask extract-data`"
-                            .to_owned());
-                    }
                     physics
                         .trace(&blocks, ray.from, ray.to, what)
                         .map(|hit| (share(ray, hit.point), RayHit::Block(hit)))

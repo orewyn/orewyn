@@ -35,6 +35,9 @@ pub enum Seen {
     Payload(String, Vec<u8>),
     /// A cookie to keep: name and bytes.
     Cookie(String, Vec<u8>),
+    /// The links of the pause menu, as label and URL. A label that the client
+    /// translates is its kind, such as `Website`.
+    ServerLinks(Vec<(String, String)>),
     /// Go to the instance at this host and port.
     Transfer(String, i32),
     /// The action bar, as markup.
@@ -193,6 +196,9 @@ pub enum Seen {
     Dropped(crate::tools::testclient::inventory::Dropped),
     /// A change of the recipe book.
     Book(crate::tools::testclient::book::BookSeen),
+    /// Attributes of the player itself: each registry ID with the amounts that
+    /// modify it.
+    Attributes(Vec<(i32, Vec<f64>)>),
     /// The experience bar.
     Experience {
         /// The part of the next level, 0 to 1.

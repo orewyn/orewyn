@@ -75,13 +75,11 @@ pub fn call(
         ("host:storage/write", f, args) => {
             crate::plugin::host::host_storage::call(worlds, &by, f, args)
         }
-        ("host:paths/query", f, args) => paths(worlds, &by, f, args),
-        ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
-        ("host:rays/query", f, args) => {
-            crate::plugin::host::host_queued::rays(worlds, &by, f, args)
+        ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
+            crate::plugin::host::host_queued::query(worlds, &by, contract, f, args)
         }
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
-        ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
+        ("host:loot/tables" | "host:recipes/edit", f, args) => data(worlds, &by, contract, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
@@ -116,6 +114,9 @@ pub fn call(
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
+        }
+        ("host:display/write", f, args) if f.contains("server-links") => {
+            crate::plugin::host::host_links::call(worlds, &by, f, args)
         }
         (
             "host:dialogs/write"
@@ -207,30 +208,15 @@ fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractErr
     }
 }
 
-/// Answers `host:sensors/query`.
-fn sensors(
+fn data(
     worlds: &Worlds,
     by: &Sender<'_>,
+    contract: &str,
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    let ("sense", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_senses(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
-}
-
-/// Answers `host:paths/query`.
-fn paths(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let ("find", [Value::Handle(world), Value::Bytes(queries)]) = (function, args) else {
-        return Err(bad(function));
-    };
-    let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
-    Ok(Value::U64(ticket))
+    match contract {
+        "host:loot/tables" => crate::plugin::host::host_loot::call(worlds, by, function, args),
+        _ => crate::plugin::host::host_recipes::call(worlds, by, function, args),
+    }
 }

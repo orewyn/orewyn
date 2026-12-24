@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::cluster::InstanceMode;
 use crate::config::log::LogLevel;
 use crate::config::settings::ConfigError;
 
@@ -95,6 +96,9 @@ pub struct ApprovedFile {
 /// The plugin settings, checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginSettings {
+    /// Whether `mode` makes this instance a proxy: only the plugins of the role
+    /// `proxy` load there, and those of the role `game` everywhere else.
+    pub proxy: bool,
     /// Directory with the plugin packages.
     pub dir: PathBuf,
     /// Directory for the precompiled plugin cache.
@@ -138,7 +142,7 @@ pub(crate) fn bad(key: &'static str, reason: &str) -> ConfigError {
     }
 }
 
-pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
+pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
     let preset = match f.preset.as_str() {
         "" => Preset::None,
         "performance" => Preset::Performance,
@@ -190,6 +194,7 @@ pub(crate) fn settings(f: PluginsFile) -> Result<PluginSettings, ConfigError> {
         }
     }
     Ok(PluginSettings {
+        proxy: mode == InstanceMode::Proxy,
         dir: PathBuf::from(f.dir),
         cache_dir: PathBuf::from(f.cache_dir),
         approve_all: f.approve_all_permissions,

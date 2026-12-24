@@ -143,3 +143,19 @@ fn the_custom_section_is_found_in_a_wasm_file() {
         Err(ManifestError::Wasm(_))
     ));
 }
+
+#[test]
+fn a_proxy_plugin_cannot_subscribe_to_an_event_that_a_proxy_never_raises() {
+    let parse = |roles: &str, event: &str| {
+        Manifest::parse(&format!(
+            "id = \"t:roles\"\nversion = \"0.1.0\"\nkind = \"extension\"\nroles = {roles}\n\
+             [events.\"{event}\"]\n"
+        ))
+    };
+    assert!(parse("[\"proxy\"]", "orewyn:player/login").is_ok());
+    assert!(parse("[\"proxy\", \"game\"]", "orewyn:player/join").is_ok());
+    for event in ["orewyn:player/join", "orewyn:status/ping"] {
+        let why = parse("[\"proxy\"]", event).unwrap_err().to_string();
+        assert!(why.contains("other roles"), "{why}");
+    }
+}

@@ -299,6 +299,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-recipes"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-region-caller"
 version = "0.0.2"
 dependencies = [
@@ -359,6 +366,13 @@ name = "orewyn-test-reload-plain-v2"
 version = "0.0.2"
 dependencies = [
  "orewyn-shared",
+]
+
+[[package]]
+name = "orewyn-test-route"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
 ]
 
 [[package]]
