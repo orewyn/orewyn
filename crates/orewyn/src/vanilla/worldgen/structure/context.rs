@@ -43,6 +43,11 @@ impl Context<'_> {
     /// The least and the greatest answer of [`Heights::first_free`]: the bottom of the noise
     /// for an empty column, and the block above its top.
     pub(crate) fn first_free_range(&self) -> (i32, i32) {
+        // A flat world's heights come from its layers, which fill the level.
+        if self.terrain.flat().is_some() {
+            let (min, max) = self.level();
+            return (min, max + 1);
+        }
         let a = self.terrain.anchors();
         (a.min_y, a.min_y + a.height)
     }
@@ -54,7 +59,8 @@ impl Context<'_> {
         v: &Value,
         random: &mut LegacyRandom,
     ) -> Result<i32, DataError> {
-        let (min_y, above) = self.first_free_range();
+        let anchors = self.terrain.anchors();
+        let (min_y, above) = (anchors.min_y, anchors.min_y + anchors.height);
         let anchor = |a: &Value| -> Result<i32, DataError> {
             let n = |key: &str| a[key].as_i64().map(java::l2i);
             n("absolute")

@@ -14,7 +14,7 @@ use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
 mod washed;
 
 use orewyn_shared::world::{
-    BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Formats, Status, Strategy,
+    BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Formats, Preset, Status, Strategy,
 };
 
 pub fn vanilla_dir() -> Option<PathBuf> {
@@ -41,6 +41,17 @@ pub struct Case {
     set: String,
     pub codec: ChunkCodec,
     generator: VanillaGenerator,
+}
+
+/// The case of one world preset of the overworld, recorded with `--preset <preset>`.
+pub fn preset_case(dir: &Path, preset: &str, set: &str) -> Case {
+    let mut case = case(dir, Stem::OVERWORLD, set);
+    case.recordings = dir
+        .join("reference")
+        .join(format!("preset_{preset}"))
+        .join(set);
+    case.set = format!("{set} --preset {preset}");
+    case
 }
 
 /// The case of one dimension and one reference set (`terrain` or `features`).
@@ -133,12 +144,23 @@ impl Case {
         let chunk = self.empty(x, z);
         let world = WorldCtx {
             structures: false,
+            preset: Preset::Normal,
             world: self.name.to_owned(),
             seed,
         };
         self.generator
             .generate(&world, chunk, Status::Carvers, &[])
             .unwrap()
+    }
+
+    /// The world spawn that the generator finds under `preset`.
+    pub fn spawn(&self, seed: i64, preset: Preset) -> Option<(i32, i32, i32)> {
+        self.generator.spawn(&WorldCtx {
+            world: self.name.to_owned(),
+            seed,
+            structures: false,
+            preset,
+        })
     }
 
     pub fn name_of(&self, state: u32) -> &str {

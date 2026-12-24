@@ -12,6 +12,7 @@ use crate::world::chunk::Chunk;
 use crate::world::dimension::DimensionType;
 use crate::world::light::{ChunkLight, LightSection};
 use crate::world::prelude::*;
+use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan};
 
 mod storage;
@@ -39,6 +40,8 @@ pub struct WorldCtx {
     pub seed: i64,
     /// Whether the world has structures (its `structures` config key).
     pub structures: bool,
+    /// The vanilla preset of an overworld, which only `vanilla:overworld` reads.
+    pub preset: Preset,
 }
 
 /// What a search looks for: an ID (`namespace:name`), or a tag written with `#`.

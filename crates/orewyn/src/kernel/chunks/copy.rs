@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use orewyn_shared::world::Preset;
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use super::world::WorldChunks;
@@ -73,5 +74,10 @@ impl WorldChunks {
     /// The seed that the providers get.
     pub(crate) fn seed(&self) -> i64 {
         self.ctx.seed
+    }
+
+    /// The overworld preset that the providers get.
+    pub(crate) fn preset(&self) -> &Preset {
+        &self.ctx.preset
     }
 }
