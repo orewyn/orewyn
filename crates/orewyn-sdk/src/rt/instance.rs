@@ -29,6 +29,8 @@ pub trait Instance: Any {
     fn message(&mut self, ctx: &mut Ctx, message: &Message);
     /// See [`Handlers::database`].
     fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply);
+    /// See [`Handlers::pathed`].
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::paths::Pathed);
     /// See [`Handlers::located`].
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located);
     /// Gives the plugin a rendered picture.
@@ -79,6 +81,9 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     }
     fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply) {
         Handlers::database(self, ctx, reply);
+    }
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::paths::Pathed) {
+        Handlers::pathed(self, ctx, reply);
     }
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located) {
         Handlers::located(self, ctx, reply);

@@ -8,6 +8,7 @@
 
 pub mod access;
 mod action;
+mod chunk_bytes;
 mod client;
 mod client_info;
 mod combat;

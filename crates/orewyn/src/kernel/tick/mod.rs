@@ -101,6 +101,8 @@ pub(crate) struct State {
     pub inventories: crate::kernel::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
+    /// The path searches of `host:paths`.
+    pub paths: crate::kernel::paths::Paths,
     pub trap_totals: BTreeMap<PluginId, u32>,
     pub tick: u64,
     pub cfg: KernelConfig,
@@ -191,15 +193,18 @@ impl State {
         }
         self.stream_chunks(&changed);
         self.tick_portals();
+        self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();
         self.tick_drops();
         self.count_time();
+        self.tick_contacts();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
         self.publish_entities();
         self.flush_blocks();
+        self.tick_paths();
         self.track_entities();
         self.autosave_players();
         self.periodic_saves();

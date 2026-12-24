@@ -4,7 +4,7 @@ use super::fits::fits;
 use super::{ArgKind, CommandSpec, Node, NodeKind, Redirect, tree, words};
 
 /// Completions of the last word of a line.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct Suggestions {
     /// The character at which the replaced word starts.
     pub start: usize,

@@ -3,7 +3,7 @@
 use super::{ArgKind, CommandSpec, Part};
 
 /// What a node of the tree is.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum NodeKind {
     /// A fixed word, a command name among them.
     Literal(String),
@@ -17,7 +17,7 @@ pub enum NodeKind {
 }
 
 /// A node of the command tree.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Node {
     /// What it is.
     pub kind: NodeKind,
@@ -30,7 +30,7 @@ pub struct Node {
 }
 
 /// A node of the tree whose children follow another node.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Redirect {
     /// Any command.
     Root,

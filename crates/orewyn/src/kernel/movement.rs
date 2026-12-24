@@ -45,6 +45,21 @@ impl BlockReader for Loaded<'_> {
 }
 
 impl State {
+    /// How tall the player is in the pose that they are in.
+    pub(crate) fn player_height(&self, player: EntityId) -> f64 {
+        let stance = self
+            .bodies
+            .get(&player)
+            .map(|b| b.stance)
+            .unwrap_or_default();
+        let pose = if stance.gliding || stance.swimming {
+            2
+        } else {
+            usize::from(stance.sneaking)
+        };
+        HEIGHTS.get(pose).copied().unwrap_or(HEIGHTS[0])
+    }
+
     /// The physics of the world that a player is in, if the world checks moves.
     pub(crate) fn physics_of(&self, player: EntityId) -> Option<Arc<dyn Physics>> {
         let world = self.members.get(&player)?;

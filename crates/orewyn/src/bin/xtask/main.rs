@@ -84,6 +84,7 @@ tasks:
       --dimension <name>  overworld or nether (default: both)
       --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
+  path-record [options]      ask the mobs of the vanilla server for the paths of tests/path
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
@@ -125,6 +126,7 @@ fn main() -> Result<()> {
         "extract-data" => extract_data::run(rest),
         "behaviour-record" => behaviour::run(rest),
         "movement-record" => behaviour::movement(rest),
+        "path-record" => behaviour::path(rest),
         "falling-record" => behaviour::falling(rest),
         "combat-record" => behaviour::combat(rest),
         "locate-record" => locate::run(rest),

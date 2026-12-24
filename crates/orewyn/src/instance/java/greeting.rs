@@ -5,8 +5,8 @@ use std::fs::File;
 use std::io::Read as _;
 use std::path::Path;
 
-use crate::config::{ConductSettings, Config};
-use crate::edge::CodeOfConduct;
+use crate::config::{ConductSettings, Config, PackSettings};
+use crate::edge::{CodeOfConduct, ResourcePack};
 use anyhow::Context as _;
 
 /// The most languages of the code of conduct.
@@ -18,6 +18,7 @@ const MAX_BYTES: u64 = 4 * 32_767;
 pub(crate) struct Greeting {
     pub(crate) favicon: Option<Vec<u8>>,
     pub(crate) code_of_conduct: Option<CodeOfConduct>,
+    pub(crate) resource_pack: Option<ResourcePack>,
 }
 
 pub(crate) fn load(config: &Config) -> anyhow::Result<Greeting> {
@@ -33,7 +34,21 @@ pub(crate) fn load(config: &Config) -> anyhow::Result<Greeting> {
             .as_ref()
             .map(conduct)
             .transpose()?,
+        resource_pack: config.join.resource_pack.as_ref().map(pack).transpose()?,
     })
+}
+
+fn pack(settings: &PackSettings) -> anyhow::Result<ResourcePack> {
+    let PackSettings {
+        url,
+        sha1,
+        id,
+        timeout,
+        ..
+    } = settings;
+    Ok(ResourcePack::new(url, sha1, *id, *timeout)?
+        .required(settings.required)
+        .prompt(settings.prompt.as_deref()))
 }
 
 /// Reads each `<language>.txt` of the folder, as vanilla does.

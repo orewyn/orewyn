@@ -36,38 +36,6 @@ struct Directory {
     player_client: BTreeMap<EntityId, ClientRow>,
 }
 
-/// The copy that makes a request: its plugin, world and region. Requests
-/// from different copies are put in the order of their senders, so the
-/// order does not depend on which thread ran first.
-#[derive(Debug, Clone, Copy)]
-pub struct Sender<'a> {
-    /// The plugin.
-    pub plugin: &'a str,
-    /// The world of the copy; `None` at instance scope.
-    pub world: Option<&'a str>,
-    /// The region key of the copy; 0 below region scope.
-    pub region: u64,
-}
-
-/// A message on the bus, as the sender gave it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Sent {
-    /// The plugin that sent it; only copies of this plugin receive it.
-    pub plugin: String,
-    /// The world of the sending copy.
-    pub from: String,
-    /// The region of the sending copy; 0 below region scope.
-    pub from_region: u64,
-    /// The world of the receiving copy.
-    pub to: String,
-    /// The region of the receiving copy; 0 below region scope.
-    pub to_region: u64,
-    /// The sender's sequence number.
-    pub seq: u64,
-    /// The bytes.
-    pub payload: Vec<u8>,
-}
-
 #[derive(Debug, Default)]
 struct Queue {
     ops: Vec<((String, String, u64, u64), Op)>,
@@ -139,6 +107,8 @@ pub struct Worlds {
     items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
     /// What each player carries, as of the start of this tick.
     carried: RwLock<inventory::Snapshot>,
+    /// The paths that plugins wait for.
+    paths: Mutex<paths::PathBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
 }
@@ -195,6 +165,7 @@ impl Worlds {
             entity_views: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
+            paths: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
             storage: Mutex::default(),
@@ -222,6 +193,7 @@ mod entities;
 mod http;
 mod npcs;
 mod op;
+mod paths;
 pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
 mod fetch;
@@ -234,6 +206,7 @@ mod reads;
 mod settings;
 pub use settings::PluginFolder;
 mod scene;
+mod sender;
 mod sounds;
 mod structures;
 pub use clients::{ClientOp, ClientRow, SoundSource};
@@ -247,4 +220,5 @@ mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod requests;
 mod storage;
+pub use sender::{Sender, Sent};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};

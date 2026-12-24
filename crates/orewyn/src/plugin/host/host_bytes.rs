@@ -57,6 +57,16 @@ pub(crate) fn link(
                 Ok::<Unit, _>((ask(&cx, &args).map(|_| ()).map_err(|e| e.to_string()),))
             })
         }
+        ("host:paths/query", "find") => {
+            def.func_wrap(function, move |cx, (w, b): (WorldHandle, Vec<u8>)| {
+                let args = [handle(w), Value::Bytes(b)];
+                Ok::<(Result<u64, String>,), _>((match ask(&cx, &args) {
+                    Ok(Value::U64(ticket)) => Ok(ticket),
+                    Ok(other) => Err(format!("the host answered {other:?}")),
+                    Err(e) => Err(e.to_string()),
+                },))
+            })
+        }
         ("host:http/serve", "respond") => {
             def.func_wrap(function, move |cx, (request, b): (u64, Vec<u8>)| {
                 let args = [Value::U64(request), Value::Bytes(b)];

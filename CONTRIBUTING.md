@@ -15,7 +15,7 @@ Thank you for helping orewyn grow.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`.
 4. No hook and no merge runs tests: they run on main after the merge. To run the tests of the files you changed first, run `cargo xtask check --changed`. Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
 5. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(edge): send keep-alives`. A `fix:` commit must include a regression test that fails without the fix.
-6. Open a pull request and squash merge it with `cargo xtask merge <number>`. A failing full check on main does not hold it ([ADR 0673](docs/adr/0673-a-failing-main-does-not-pause-merges.md)).
+6. Open a pull request and squash merge it with `cargo xtask merge <number>`. The command builds `xtask` as it will be on main and refuses a merge that breaks it. A failing full check on main does not hold it ([ADR 0673](docs/adr/0673-a-failing-main-does-not-pause-merges.md)).
 
 ## Vanilla data
 

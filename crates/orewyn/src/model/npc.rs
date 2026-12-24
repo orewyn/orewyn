@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 /// A signed `textures` property of a game profile. A client shows the skin of
 /// another player only with a signature that Mojang made.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct NpcSkin {
     /// The property value, in base64.
     pub value: String,
@@ -14,7 +14,7 @@ pub struct NpcSkin {
 }
 
 /// What an NPC looks like. A change of it spawns the NPC again.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct NpcLook {
     /// The name above its head.
     pub name: String,
@@ -25,7 +25,7 @@ pub struct NpcLook {
 }
 
 /// An NPC in a world.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Npc {
     /// Where its feet are.
     pub position: [f64; 3],

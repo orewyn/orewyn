@@ -1,6 +1,9 @@
 //! A proxy instance: it keeps a link to each of its game instances.
 
-use std::collections::BTreeSet;
+mod forward;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use anyhow::Context as _;
@@ -8,16 +11,24 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use super::{VERSION, identity};
+use super::{identity, protocol::VERSION};
 use crate::config::{Cluster, Config};
-use crate::net::link::{Identity, InstanceName, Limits, Link, LinkError, Role, connect};
+use crate::model::{EdgeLink, edge_channel};
+use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
 
 /// The first and the longest wait before a game instance is dialled again.
 const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_secs(10));
 
+/// How long a status request waits for the game instance.
+const STATUS_WAIT: Duration = Duration::from_secs(2);
+
+/// The channels of the linked game instances.
+type Channels = Arc<Mutex<BTreeMap<String, EdgeLink>>>;
+
 /// A running proxy instance. It takes no players yet: it only keeps its links.
 pub struct Proxy {
     linked: watch::Receiver<BTreeSet<String>>,
+    channels: Channels,
     shutdown: CancellationToken,
     tasks: TaskTracker,
 }
@@ -46,16 +57,19 @@ impl Proxy {
         let (set, linked) = watch::channel(BTreeSet::new());
         let shutdown = CancellationToken::new();
         let tasks = TaskTracker::new();
+        let channels = Channels::default();
         for (name, address) in games {
             let (identity, set, stop) = (identity.clone(), set.clone(), shutdown.clone());
+            let channels = Arc::clone(&channels);
             tasks.spawn(async move {
-                stop.run_until_cancelled(keep(identity, name, address, set))
+                stop.run_until_cancelled(keep(identity, name, address, set, channels))
                     .await;
             });
         }
         tracing::warn!("players cannot join through a proxy yet");
         Ok(Self {
             linked,
+            channels,
             shutdown,
             tasks,
         })
@@ -65,6 +79,15 @@ impl Proxy {
     #[must_use]
     pub fn linked(&self) -> watch::Receiver<BTreeSet<String>> {
         self.linked.clone()
+    }
+
+    /// The channel to the kernel of a linked game instance, as an edge in
+    /// that instance has it. It is of one link: after the link ends it takes
+    /// nothing more, and the next link has a channel of its own.
+    #[must_use]
+    pub fn game(&self, name: &str) -> Option<EdgeLink> {
+        let channels = self.channels.lock().unwrap_or_else(PoisonError::into_inner);
+        channels.get(name).cloned()
     }
 
     /// Ends every link.
@@ -82,6 +105,7 @@ async fn keep(
     name: InstanceName,
     address: String,
     linked: watch::Sender<BTreeSet<String>>,
+    channels: Channels,
 ) {
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
@@ -90,29 +114,30 @@ async fn keep(
             Ok(link) => {
                 wait = RETRY.0;
                 tracing::info!(game = %name, "game instance linked");
-                let (_sender, mut receiver) = link.split();
-                linked.send_modify(|set| {
-                    set.insert(name.to_string());
+                let (sender, receiver) = link.split();
+                let (edge, events) = edge_channel(4096, 256, STATUS_WAIT);
+                let set = |edge: Option<EdgeLink>| {
+                    let mut channels = channels.lock().unwrap_or_else(PoisonError::into_inner);
+                    match edge {
+                        Some(edge) => channels.insert(name.to_string(), edge),
+                        None => channels.remove(name.as_str()),
+                    };
+                };
+                set(Some(edge));
+                linked.send_modify(|linked| {
+                    linked.insert(name.to_string());
                 });
-                // As on the game instance, no message has a meaning yet.
-                let ended = receiver.recv().await;
-                linked.send_modify(|set| {
-                    set.remove(name.as_str());
+                let ended = forward::forward(sender, receiver, events).await;
+                set(None);
+                linked.send_modify(|linked| {
+                    linked.remove(name.as_str());
                 });
-                tracing::warn!(game = %name, "game instance unlinked: {}", why(&ended));
+                tracing::warn!(game = %name, "game instance unlinked: {ended}");
             }
             Err(e) => tracing::warn!(game = %name, %address, "cannot link: {e}"),
         }
         tokio::time::sleep(wait).await;
         wait = (wait * 2).min(RETRY.1);
-    }
-}
-
-fn why(ended: &Result<Option<Vec<u8>>, LinkError>) -> String {
-    match ended {
-        Ok(None) => "it closed the link".to_owned(),
-        Ok(Some(_)) => "unexpected message".to_owned(),
-        Err(e) => e.to_string(),
     }
 }
 

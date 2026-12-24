@@ -76,6 +76,7 @@ lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
 md-5 = { workspace = true }
 proptest = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs"] }
+rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive", "rc"] }
 serde_json = { workspace = true, features = ["preserve_order"] }

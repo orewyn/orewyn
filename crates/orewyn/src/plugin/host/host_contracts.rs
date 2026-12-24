@@ -42,6 +42,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
     (IMAGES, "host:images/render"),
+    ("host:paths/query", "host:paths/find"),
     ("host:http/serve", "host:http/serve"),
     (INSTANCE, "host:instance/read"),
 ];

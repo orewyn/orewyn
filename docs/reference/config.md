@@ -90,6 +90,12 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `join.enable-code-of-conduct` | `false` | Ask every player to accept the code of conduct before they play. |
 | `join.code-of-conduct-dir` | `"codeofconduct"` | Folder with the code of conduct, one `<language>.txt` for each language, such as `en_us.txt`. A player gets their language, else `en_us`, else the first file. |
 | `join.code-of-conduct-timeout-ms` | `300000` | Milliseconds a player has to accept the code of conduct. This time does not count against `pre-play-timeout-ms`. |
+| `join.resource-pack.url` | `""` | The `https` URL of a resource pack that every player is offered before they play (vanilla's `resource-pack`). Empty offers none. The client, not the instance, downloads it. |
+| `join.resource-pack.sha1` | `""` | SHA-1 of the pack file, 40 hex digits (vanilla's `resource-pack-sha1`). Needed with a URL: the client checks the download against it. |
+| `join.resource-pack.id` | `""` | UUID of the pack (vanilla's `resource-pack-id`). Empty derives it from the URL, as vanilla does. |
+| `join.resource-pack.prompt` | `""` | Plain text that the client shows when it asks the player about the pack (vanilla's `resource-pack-prompt`). |
+| `join.resource-pack.required` | `false` | Disconnect a player who declines the pack (vanilla's `require-resource-pack`). |
+| `join.resource-pack.timeout-ms` | `300000` | Milliseconds a player has to answer, download and load the pack. This time does not count against `pre-play-timeout-ms`. |
 | `metrics.enabled` | `false` | Serve the metrics in the Prometheus text format at `http://<bind>:<port>/metrics`. There is no password: keep it on localhost or behind a firewall. See `docs/reference/metrics.md`. |
 | `metrics.bind` | `"127.0.0.1"` | IP address of the metrics endpoint. |
 | `metrics.port` | `9225` | TCP port of the metrics endpoint. |

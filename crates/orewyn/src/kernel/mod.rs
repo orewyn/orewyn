@@ -39,6 +39,7 @@ mod npcs;
 mod pace;
 mod partition;
 pub mod path;
+mod paths;
 mod pipeline;
 mod places;
 mod player_settings;
@@ -76,6 +77,8 @@ pub const DATABASE_SENDER: &str = "host:database";
 
 /// The sender of the message that carries the answer of a structure search.
 pub const STRUCTURES_SENDER: &str = "host:structures";
+/// The sender of the answers of `host:paths`.
+pub const PATHS_SENDER: &str = "host:paths";
 
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";

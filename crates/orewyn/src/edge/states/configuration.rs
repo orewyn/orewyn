@@ -162,11 +162,16 @@ fn identifier(path: &str) -> Result<Identifier, EdgeError> {
 
 /// Sends the disconnect packet and returns the error to end with.
 pub(crate) async fn disconnect(io: &mut Io<marker::Configuration>, reason: &str) -> EdgeError {
-    let _ = io
-        .send(&Disconnect {
-            reason: TextComponent::plain(reason),
-        })
-        .await;
+    disconnect_with(io, TextComponent::plain(reason), reason).await
+}
+
+/// [`disconnect`] with a text for the client that is not the one for the log.
+pub(crate) async fn disconnect_with(
+    io: &mut Io<marker::Configuration>,
+    shown: TextComponent,
+    logged: &str,
+) -> EdgeError {
+    let _ = io.send(&Disconnect { reason: shown }).await;
     io.shutdown().await;
-    EdgeError::Refused(reason.to_owned())
+    EdgeError::Refused(logged.to_owned())
 }

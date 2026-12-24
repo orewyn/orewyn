@@ -41,7 +41,7 @@ impl WaypointIcon {
 }
 
 /// Where a waypoint points. The farther the source, the less a client is told.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum WaypointTarget {
     /// Nowhere: the target of a removal.
     Empty,
@@ -54,7 +54,7 @@ pub enum WaypointTarget {
 }
 
 /// What happens to a waypoint on a client.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum WaypointOp {
     /// Start showing it, or replace it.
     Track,
@@ -65,7 +65,7 @@ pub enum WaypointOp {
 }
 
 /// One change of a client's locator bar.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct WaypointChange {
     /// What happens.
     pub op: WaypointOp,
