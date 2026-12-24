@@ -1,0 +1,18 @@
+# Causes explosions, lightning, drops and growth, for the harness test of `host:blocks/write`.
+[[plugin]]
+id = "test:causes"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:blocks/read",
+    "host:blocks/write",
+    "host:display/write",
+    "host:players/message",
+    "host:worlds/read",
+]
+
+[plugin.events."orewyn:block/grow"]
+[plugin.events."orewyn:block/explode"]
+[plugin.events."orewyn:world/entity-spawned"]
