@@ -2,7 +2,7 @@
 
 use crate::model::SavedItems;
 use crate::model::item::{ItemStack, ItemTable};
-use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
+use crate::storage::anvil::items::{read_slots, read_stack, write_slots};
 use crate::wire::{Nbt, NbtCompound};
 
 /// The equipment that vanilla keeps beside the inventory, with its slot in the player's window.
@@ -63,7 +63,7 @@ pub(super) fn write_items(root: &mut NbtCompound, items: &SavedItems) {
     }
     for (key, slot) in EQUIPMENT {
         if let Some((_, stack)) = items.inventory.iter().find(|s| s.0 == slot) {
-            equipment.insert(key, Nbt::Compound(write_stack(stack)));
+            equipment.insert(key, Nbt::Compound(stack.to_nbt()));
         }
     }
     root.insert("equipment", Nbt::Compound(equipment));

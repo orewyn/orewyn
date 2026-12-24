@@ -1,5 +1,5 @@
-//! Dialogs: vanilla's form screen with text, inputs and buttons
-//! (`host:dialogs/write`). A click on a button raises
+//! Dialogs: vanilla's screens with text, items, inputs and buttons
+//! (`host:dialogs/write`). A click on a button that answers raises
 //! `orewyn:player/dialog-answer`. Each call applies after this tick's calls.
 //!
 //! ```
@@ -10,156 +10,153 @@
 //!         .body(Text::plain("Pick a team."))
 //!         .input(DialogInput::text("nick", text!("Nickname"), 16))
 //!         .input(DialogInput::choice("team", text!("Team"), [("red", text!("Red"))]))
-//!         .button(text!("Play"));
+//!         .button(text!("Play"))
+//!         .button(DialogButton::new(text!("Rules")).open_url("https://example.org/rules"));
 //!     ctx.show_dialog(player, 1, &form)
 //! }
 //! # let _ = ask;
 //! ```
+//!
+//! [`Dialog::new`] makes a screen with any number of buttons; the other types
+//! of vanilla are [`Dialog::notice`], [`Dialog::confirmation`],
+//! [`Dialog::list`] and [`Dialog::server_links`].
 
-use alloc::string::String;
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
+use crate::items::Item;
 use crate::text::Text;
 
+mod button;
+#[cfg(orewyn_worlds)]
+mod calls;
+mod input;
+
+pub use button::DialogButton;
+pub use input::DialogInput;
+
+/// What the client does with the screen after a button.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AfterAction {
+    /// Closes it. The dialog answers once.
+    #[default]
+    Close,
+    /// Keeps it, so it answers again. Such a dialog does not pause the game.
+    None,
+    /// Waits until the plugin shows another dialog or closes this one.
+    Wait,
+}
+
 #[derive(Debug, Clone, PartialEq)]
-enum Kind {
-    Text {
-        initial: String,
-        max_length: u16,
+enum Body {
+    Message(Text),
+    Item {
+        item: Box<Item>,
+        description: Option<Text>,
+        /// Count and damage bar, then tooltip.
+        flags: u8,
     },
-    Checkbox(bool),
-    Choice {
-        options: Vec<(String, Text)>,
-        initial: u8,
-    },
-    /// Start, end, step and initial value.
-    Slider([f32; 4]),
 }
 
-/// One field of a dialog. Its key names its value in the answer: at most 32
-/// ASCII letters, digits or `_`.
 #[derive(Debug, Clone, PartialEq)]
-pub struct DialogInput {
-    key: String,
-    label: Text,
-    kind: Kind,
+enum Type {
+    Buttons,
+    Notice(Box<DialogButton>),
+    Confirmation(Box<[DialogButton; 2]>),
+    List(Vec<(u32, Dialog)>),
+    ServerLinks,
 }
 
-impl DialogInput {
-    fn new(key: &str, label: Text, kind: Kind) -> Self {
-        Self {
-            key: key.into(),
-            label,
-            kind,
-        }
-    }
-
-    /// A line of text of at most `max_length` characters (1 to 1024).
-    #[must_use]
-    pub fn text(key: &str, label: Text, max_length: u16) -> Self {
-        let initial = String::new();
-        Self::new(
-            key,
-            label,
-            Kind::Text {
-                initial,
-                max_length,
-            },
-        )
-    }
-
-    /// A checkbox, not ticked.
-    #[must_use]
-    pub fn checkbox(key: &str, label: Text) -> Self {
-        Self::new(key, label, Kind::Checkbox(false))
-    }
-
-    /// One of 1 to 32 options, each an ID and what it shows; the first is chosen.
-    #[must_use]
-    pub fn choice<'a>(
-        key: &str,
-        label: Text,
-        options: impl IntoIterator<Item = (&'a str, Text)>,
-    ) -> Self {
-        let options = options.into_iter().map(|(id, t)| (id.into(), t)).collect();
-        Self::new(
-            key,
-            label,
-            Kind::Choice {
-                options,
-                initial: 0,
-            },
-        )
-    }
-
-    /// A slider from `start` to `end`, in steps of `step` (0 for free), at `start`.
-    #[must_use]
-    pub fn slider(key: &str, label: Text, start: f32, end: f32, step: f32) -> Self {
-        Self::new(key, label, Kind::Slider([start, end, step, start]))
-    }
-
-    /// What a text input starts with.
-    #[must_use]
-    pub fn initial_text(mut self, text: &str) -> Self {
-        if let Kind::Text { initial, .. } = &mut self.kind {
-            *initial = text.into();
-        }
-        self
-    }
-
-    /// Whether a checkbox starts ticked.
-    #[must_use]
-    pub const fn ticked(mut self) -> Self {
-        if let Kind::Checkbox(initial) = &mut self.kind {
-            *initial = true;
-        }
-        self
-    }
-
-    /// The index of the option that a choice starts on.
-    #[must_use]
-    pub const fn initial_option(mut self, index: u8) -> Self {
-        if let Kind::Choice { initial, .. } = &mut self.kind {
-            *initial = index;
-        }
-        self
-    }
-
-    /// Where a slider starts.
-    #[must_use]
-    pub const fn initial_number(mut self, value: f32) -> Self {
-        if let Kind::Slider([_, _, _, initial]) = &mut self.kind {
-            *initial = value;
-        }
-        self
-    }
-}
-
-/// A form: a title, lines of text, inputs and 1 to 32 buttons.
+/// A dialog: a title, a body, inputs and buttons.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dialog {
     title: Text,
-    body: Vec<Text>,
+    external_title: Option<Text>,
+    body: Vec<Body>,
     inputs: Vec<DialogInput>,
-    buttons: Vec<(Text, Option<Text>)>,
+    escape: bool,
+    pause: bool,
+    after: AfterAction,
+    kind: Type,
+    buttons: Vec<DialogButton>,
+    exit: Option<Box<DialogButton>>,
 }
 
 impl Dialog {
-    /// An empty dialog; add at least one button.
-    #[must_use]
-    pub const fn new(title: Text) -> Self {
+    const fn of(title: Text, kind: Type) -> Self {
         Self {
             title,
+            external_title: None,
             body: Vec::new(),
             inputs: Vec::new(),
+            escape: true,
+            pause: true,
+            after: AfterAction::Close,
+            kind,
             buttons: Vec::new(),
+            exit: None,
         }
     }
 
-    /// Adds a paragraph above the inputs; at most 32.
+    /// An empty dialog of buttons (`multi_action`); add at least one button.
+    #[must_use]
+    pub const fn new(title: Text) -> Self {
+        Self::of(title, Type::Buttons)
+    }
+
+    /// A message with one button (`notice`).
+    #[must_use]
+    pub fn notice(title: Text, button: impl Into<DialogButton>) -> Self {
+        Self::of(title, Type::Notice(Box::new(button.into())))
+    }
+
+    /// A question with two buttons (`confirmation`). The answer counts `yes` as
+    /// 0 and `no` as 1; Escape presses `no`.
+    #[must_use]
+    pub fn confirmation(
+        title: Text,
+        yes: impl Into<DialogButton>,
+        no: impl Into<DialogButton>,
+    ) -> Self {
+        let buttons = Box::new([yes.into(), no.into()]);
+        Self::of(title, Type::Confirmation(buttons))
+    }
+
+    /// A button for each of these dialogs (`dialog_list`), each with its number,
+    /// labelled with its [`Dialog::external_title`].
+    #[must_use]
+    pub fn list(title: Text, dialogs: impl IntoIterator<Item = (u32, Self)>) -> Self {
+        Self::of(title, Type::List(dialogs.into_iter().collect()))
+    }
+
+    /// The server links that the player has (`server_links`).
+    #[must_use]
+    pub const fn server_links(title: Text) -> Self {
+        Self::of(title, Type::ServerLinks)
+    }
+
+    /// The label of a button that leads here, in place of the title.
+    #[must_use]
+    pub fn external_title(mut self, title: Text) -> Self {
+        self.external_title = Some(title);
+        self
+    }
+
+    /// Adds a paragraph above the inputs. A body has at most 32 parts.
     #[must_use]
     pub fn body(mut self, line: Text) -> Self {
-        self.body.push(line);
+        self.body.push(Body::Message(line));
+        self
+    }
+
+    /// Adds an item to the body, with its count, damage bar and tooltip.
+    #[must_use]
+    pub fn item(mut self, item: Item, description: Option<Text>) -> Self {
+        self.body.push(Body::Item {
+            item: Box::new(item),
+            description,
+            flags: 3,
+        });
         self
     }
 
@@ -170,20 +167,51 @@ impl Dialog {
         self
     }
 
-    /// Adds a button. The answer counts the buttons from 0.
+    /// Adds a button to a dialog of [`Dialog::new`]: a label, which answers, or
+    /// a [`DialogButton`]. The answer counts the buttons from 0.
     #[must_use]
-    pub fn button(mut self, label: Text) -> Self {
-        self.buttons.push((label, None));
+    pub fn button(mut self, button: impl Into<DialogButton>) -> Self {
+        self.buttons.push(button.into());
         self
     }
 
-    /// Adds a button with a tooltip.
+    /// Adds a button that answers, with a tooltip.
     #[must_use]
-    pub fn button_with_tooltip(mut self, label: Text, tooltip: Text) -> Self {
-        self.buttons.push((label, Some(tooltip)));
+    pub fn button_with_tooltip(self, label: Text, tooltip: Text) -> Self {
+        self.button(DialogButton::new(label).tooltip(tooltip))
+    }
+
+    /// The button below the others, which Escape presses: of [`Dialog::new`],
+    /// [`Dialog::list`] or [`Dialog::server_links`]. The answer counts it last.
+    #[must_use]
+    pub fn exit(mut self, button: impl Into<DialogButton>) -> Self {
+        self.exit = Some(Box::new(button.into()));
+        self
+    }
+
+    /// Whether Escape closes the dialog; it does unless this says no.
+    #[must_use]
+    pub const fn close_with_escape(mut self, escape: bool) -> Self {
+        self.escape = escape;
+        self
+    }
+
+    /// Whether the dialog pauses a single-player game; it does unless this says
+    /// no. It does nothing to the instance.
+    #[must_use]
+    pub const fn pause(mut self, pause: bool) -> Self {
+        self.pause = pause;
+        self
+    }
+
+    /// What the client does after a button. [`AfterAction::None`] also ends the
+    /// pause, as vanilla asks.
+    #[must_use]
+    pub const fn after_action(mut self, after: AfterAction) -> Self {
+        self.after = after;
+        if matches!(after, AfterAction::None) {
+            self.pause = false;
+        }
         self
     }
 }
-
-#[cfg(orewyn_worlds)]
-mod calls;

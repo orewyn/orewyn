@@ -5,7 +5,7 @@
 use crate::model::item::{ContainerData, ItemTable};
 use crate::wire::{Nbt, NbtCompound};
 
-use super::{int, read_slots, read_stack, write_slots, write_stack};
+use super::{int, read_slots, read_stack, write_slots};
 
 const POT: &str = "minecraft:decorated_pot";
 const BOOKSHELF: &str = "minecraft:chiseled_bookshelf";
@@ -83,7 +83,7 @@ pub(super) fn read_items(
 pub(super) fn write_items(c: &mut NbtCompound, block_entity: &str, data: &ContainerData) {
     if let Some(key) = single(block_entity) {
         if let Some((_, stack)) = data.items.first() {
-            c.insert(key, Nbt::Compound(write_stack(stack)));
+            c.insert(key, Nbt::Compound(stack.to_nbt()));
         } else {
             c.remove(key);
         }

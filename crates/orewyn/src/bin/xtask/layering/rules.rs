@@ -54,7 +54,8 @@ pub(super) const MODULES: [ModuleRule; 35] = [
         "kernel",
         &["extraction", "model", "plugin", "plugin::contracts"],
     ),
-    ("model", &[]),
+    // The compound of an item stack, which a dialog and a world file both hold.
+    ("model", &["wire"]),
     // The transport moves bytes and does not know who the player is.
     ("net", &[]),
     ("net::auth", &[]),
