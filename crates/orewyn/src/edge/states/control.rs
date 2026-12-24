@@ -219,10 +219,7 @@ impl Control {
             c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
                 particles::show(io, c).await
             }
-            c @ (PlayerCommand::Sidebar { .. }
-            | PlayerCommand::ClearSidebar
-            | PlayerCommand::Team { .. }
-            | PlayerCommand::RemoveTeam(_)) => self.board.run(io, c).await,
+            PlayerCommand::Board(c) => self.board.run(io, *c).await,
             PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)

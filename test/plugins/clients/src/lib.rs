@@ -28,7 +28,7 @@ mod sounds;
 mod tab;
 mod travel;
 
-use board::{Board, Particles, TeamMove};
+use board::{Board, Particles, Scores, TeamMove};
 use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
@@ -272,8 +272,8 @@ impl Bossbar {
 
 orewyn::export!(
     Hiding,
-    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, TeamMove, Blocks,
-    Moves,
+    Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Scores, Particles, TeamMove,
+    Blocks, Moves,
     Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide, Builds, Stop, Send,
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
