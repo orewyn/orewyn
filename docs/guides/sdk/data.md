@@ -275,6 +275,31 @@ A value that the type does not have is an error. A text has at most 512 styled r
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.
 
+## Hiding players, NPCs and entities
+
+A plugin decides who sees a player, one of its NPCs or one of its entities. A hidden one leaves the viewer's world as if it went out of range, and comes back when the plugin shows it again.
+
+```rust
+use orewyn::prelude::*;
+
+/// An admin vanishes, and one NPC belongs to one player alone.
+fn set_up(ctx: &mut Ctx, admin: PlayerHandle, owner: PlayerHandle, world: WorldHandle) -> Result<(), Error> {
+    ctx.hide_player_from_all(admin, true)?;
+    ctx.hide_npc_from_all(world, 1)?;
+    ctx.show_npc(world, 1, owner)
+}
+```
+
+| What | Calls | Permission |
+|---|---|---|
+| A player | `hide_player`, `show_player`, `hide_player_from_all`, `show_player_to_all` | `host:display/write` |
+| An NPC | `hide_npc`, `show_npc`, `hide_npc_from_all`, `show_npc_to_all` | `host:npcs/write` |
+| An entity | `hide_entity`, `show_entity`, `hide_entity_from_all`, `show_entity_to_all` | `host:entities/write` |
+
+The last argument of the player calls that hide, `unlist`, takes the tab entry too. `..._from_all` also covers those who join later, and `show_...` for one viewer makes an exception to it.
+
+A rule lasts, also across reconnects, until the plugin shows the thing again or stops. It is not saved. A viewer does not see what any plugin hides. A plugin hides at most 4096 things. Chat, join and death messages and sounds at a place are not hidden.
+
 ## Rays
 
 With the permission `host:rays/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).

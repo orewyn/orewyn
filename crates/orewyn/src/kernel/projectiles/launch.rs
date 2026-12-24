@@ -23,6 +23,8 @@ const POTION_SPEED: f64 = 0.5;
 const POTION_LIFT: f32 = -20.0;
 /// How far below the eyes a throw starts.
 const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
+/// How far below the eyes a crossbow shoots a rocket from.
+const ROCKET_BELOW_EYES: f64 = 0.150_000_005_960_464_48;
 pub(super) const RADIANS: f32 = 0.017_453_292;
 /// Keeps the random source of throws apart from those of the ticks.
 const SALT: u64 = 0x7480;
@@ -59,6 +61,7 @@ pub(super) struct Launch {
     pub inherits: bool,
     pub metadata: Vec<Metadata>,
     pub arrow: Option<Arrow>,
+    pub rocket: Option<super::rocket::Rocket>,
     /// What a potion does.
     pub potion: Option<Box<super::Potion>>,
     /// Degrees that the way is raised above the look.
@@ -92,6 +95,9 @@ impl State {
             self.draw(player, hand, hotbar, look);
             return true;
         }
+        if stack.kind.name == super::rocket::ROCKET {
+            return self.boost(player, hand, hotbar, &stack);
+        }
         let Some(kind) = Thrown::of_item(&stack.kind.name) else {
             return false;
         };
@@ -122,14 +128,20 @@ impl State {
         };
         let mut shown = stack.clone();
         shown.count = 1;
+        // A wind charge shows its own look.
+        let metadata = match kind {
+            Thrown::WindCharge => Vec::new(),
+            _ => vec![(ITEM, MetadataValue::Item(shown))],
+        };
         let launch = Launch {
             kind,
             look,
             turn: 0.0,
             inherits: true,
             speed,
-            metadata: vec![(ITEM, MetadataValue::Item(shown))],
+            metadata,
             arrow: None,
+            rocket: None,
             potion,
             lift,
             sound: (0.5, throw_pitch, category),
@@ -155,7 +167,12 @@ impl State {
         let world = self.members.get(&player)?.clone();
         let at = self.parts.positions.get(&player)?.block();
         let eyes = self.eyes_of(player);
-        let start = [at[0], at[1] + eyes - BELOW_EYES, at[2]];
+        let below = match launch.kind {
+            Thrown::WindCharge => 0.0,
+            Thrown::Rocket => ROCKET_BELOW_EYES,
+            _ => BELOW_EYES,
+        };
+        let start = [at[0], at[1] + eyes - below, at[2]];
         let entity_kind = EntityKind::by_name(launch.kind.entity())?;
         self.projectiles.made += 1;
         let made = self.projectiles.made;
@@ -179,6 +196,8 @@ impl State {
         let flight = match launch.kind {
             Thrown::Arrow => Flight::arrow(start, velocity),
             Thrown::Trident => Flight::trident(start, velocity),
+            Thrown::WindCharge => Flight::wind(start, velocity),
+            Thrown::Rocket => Flight::rocket(start, velocity, true),
             Thrown::SplashPotion | Thrown::LingeringPotion => Flight::potion(start, velocity),
             _ => Flight::thrown(start, velocity),
         };
@@ -188,6 +207,7 @@ impl State {
             owner: Some(player),
             left_owner: false,
             arrow: launch.arrow,
+            rocket: launch.rocket,
             potion: launch.potion,
         }));
         let id = self.store.spawn();

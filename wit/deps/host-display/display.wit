@@ -95,6 +95,24 @@ interface write {
   /// means every name or every category.
   stop-sound: func(player: player-handle, sound: string, category: string) -> result<_, string>;
 
+  /// Hides a player from one viewer: the viewer's client loses the entity, its
+  /// place on the locator bar and the sounds that follow it, and no longer
+  /// hears what it does with blocks. With `unlist` it loses the tab entry too.
+  /// It lasts, also across reconnects of both, until this plugin shows the
+  /// player again or stops. A viewer does not see what any plugin hides.
+  hide-player: func(viewer: player-handle, player: player-handle, unlist: bool) -> result<_, string>;
+
+  /// Shows a player to a viewer again, also one that this plugin hid from
+  /// everyone.
+  show-player: func(viewer: player-handle, player: player-handle) -> result<_, string>;
+
+  /// The same as `hide-player` for every viewer, also those who join later. It
+  /// replaces what this plugin said for single viewers.
+  hide-player-from-all: func(player: player-handle, unlist: bool) -> result<_, string>;
+
+  /// Takes away all that this plugin hid of a player.
+  show-player-to-all: func(player: player-handle) -> result<_, string>;
+
   /// Sets the header and footer of this player's tab list. Both empty takes
   /// this plugin's away, which shows again what is under it.
   tab-header: func(player: player-handle, header: list<u8>, footer: list<u8>) -> result<_, string>;

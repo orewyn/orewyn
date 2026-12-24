@@ -120,6 +120,7 @@ impl State {
         self.worlds.drop_timers(|(_, w)| w == id);
         self.worlds.remove_world(id);
         self.npcs.unload(id);
+        self.tracking.unload(id);
         self.drop_entities(id);
         self.worlds.forget_npcs(|k| k.world == id);
         self.unload_chunks(id);

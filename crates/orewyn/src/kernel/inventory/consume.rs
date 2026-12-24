@@ -11,7 +11,7 @@ use super::{HOTBAR, OFF_HAND};
 fn remainder(item: &str) -> Option<&'static str> {
     match item.strip_prefix("minecraft:").unwrap_or(item) {
         "beetroot_soup" | "mushroom_stew" | "rabbit_stew" | "suspicious_stew" => Some("bowl"),
-        "honey_bottle" => Some("glass_bottle"),
+        "honey_bottle" | "potion" => Some("glass_bottle"),
         "milk_bucket" => Some("bucket"),
         _ => None,
     }
