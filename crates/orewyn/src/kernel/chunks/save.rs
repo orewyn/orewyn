@@ -130,6 +130,7 @@ impl WorldChunks {
                 self.leaving.insert((self.tick, pos));
             } else if let Some(e) = self.entries.remove(&pos) {
                 self.close_ticks(pos);
+                self.close_moving(pos);
                 self.falls.close(pos);
                 self.placed.remove(&pos);
                 self.circuits.close(pos);

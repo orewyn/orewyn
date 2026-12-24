@@ -159,7 +159,7 @@ impl Redstone {
             let far = (0..receiver).fold(pos, |at, _| offset(at, dir));
             let facing = dir.opposite();
             let end = self.table.with_facing(new, facing);
-            h.set_state(far, end, Flags::NeighborsAndShapes);
+            h.set_state(far, end, Flags::ALL);
             Self::notify_hook(h, far, &i, facing);
             if self.table.info(h.state(pos)).kind != Kind::TripwireHook {
                 self.hook_removed(h, pos, new);
@@ -167,7 +167,7 @@ impl Redstone {
             }
         }
         if !removed {
-            h.set_state(pos, new, Flags::NeighborsAndShapes);
+            h.set_state(pos, new, Flags::ALL);
             if change != Change::Placed {
                 Self::notify_hook(h, pos, &i, dir);
             }
@@ -181,7 +181,7 @@ impl Redstone {
                     && matches!(now, Kind::Tripwire | Kind::TripwireHook)
                 {
                     let wire = self.table.with_bool(wire, Prop::Attached, attached);
-                    h.set_state(at, wire, Flags::NeighborsAndShapes);
+                    h.set_state(at, wire, Flags::ALL);
                 }
             }
         }
@@ -194,7 +194,7 @@ impl Redstone {
         let down = h.entity_count(pos, line_box(i.attached), Entities::All) > 0;
         if down != i.powered {
             let new = self.table.with_bool(state, Prop::Powered, down);
-            h.set_state(pos, new, Flags::NeighborsAndShapes);
+            h.set_state(pos, new, Flags::ALL);
             self.update_line(h, pos, new);
         }
         if down {
@@ -222,14 +222,14 @@ impl Redstone {
     pub(crate) fn target_placed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         if i.power > 0 && !h.has_scheduled_tick(pos, i.block) {
-            h.set_state(pos, self.table.with_power(state, 0), Flags::Shapes);
+            h.set_state(pos, self.table.with_power(state, 0), Flags::SHAPES);
         }
     }
 
     pub(crate) fn target_tick<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         if self.table.info(state).power > 0 {
             let off = self.table.with_power(state, 0);
-            h.set_state(pos, off, Flags::NeighborsAndShapes);
+            h.set_state(pos, off, Flags::ALL);
         }
     }
 }

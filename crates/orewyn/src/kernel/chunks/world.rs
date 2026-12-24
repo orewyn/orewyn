@@ -76,7 +76,9 @@ pub struct WorldChunks {
     /// The chunks that players stand in, sorted, each once.
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
-    pub(super) shape: Shape,
+    pub(super) shape: Arc<Shape>,
+    /// The tickets that keep chunks with no viewer.
+    pub(crate) kept: super::kept::Kept,
     /// Entries that storage has not been asked for yet.
     pub(super) unloaded: Vec<ChunkPos>,
     /// Entries below the status that is wanted, nearest to a viewer first.
@@ -127,13 +129,14 @@ impl WorldChunks {
             lighting: providers.lighting.is_some(),
         };
         let mut world = Self {
-            shape: Shape::new(&pipeline, settings.view_distance),
+            shape: Arc::new(Shape::new(&pipeline, settings.view_distance)),
             ctx,
             providers,
             pipeline,
             settings,
             entries: BTreeMap::new(),
             viewers: Vec::new(),
+            kept: super::kept::Kept::default(),
             unloaded: Vec::new(),
             behind: BTreeSet::new(),
             leaving: BTreeSet::new(),
@@ -223,6 +226,7 @@ impl WorldChunks {
             e.reported = true;
             self.ready.insert(pos);
             self.open_ticks(pos);
+            self.open_moving(pos);
             self.open_falls(pos);
             self.open_placed(pos);
             self.open_circuits(pos);

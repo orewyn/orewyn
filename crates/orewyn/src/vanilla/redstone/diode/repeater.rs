@@ -37,14 +37,14 @@ impl Redstone {
             h.set_state(
                 pos,
                 self.table.with_bool(state, Prop::Powered, false),
-                Flags::Shapes,
+                Flags::SHAPES,
             );
         } else if !i.powered {
             // A pulse shorter than the delay still comes out, one delay long.
             h.set_state(
                 pos,
                 self.table.with_bool(state, Prop::Powered, true),
-                Flags::Shapes,
+                Flags::SHAPES,
             );
             if !on {
                 h.schedule_tick(pos, i.block, delay(&i), TickPriority::VeryHigh);
@@ -68,11 +68,7 @@ impl Redstone {
     }
 
     pub(crate) fn cycle_repeater<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) -> bool {
-        h.set_state(
-            pos,
-            self.table.cycle_delay(state),
-            Flags::NeighborsAndShapes,
-        );
+        h.set_state(pos, self.table.cycle_delay(state), Flags::ALL);
         true
     }
 }

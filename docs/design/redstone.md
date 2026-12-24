@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets and observers, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, pistons and sticky pistons, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
 targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
@@ -34,7 +34,9 @@ It calls the hooks:
 | `indirect_shape_updates` | `updateIndirectNeighbourShapes` | before and after the shape updates of a change |
 | `use_block` | `useWithoutItem` | a player uses the block |
 | `entity_inside` | `entityInside` | an entity touches a plate, button or tripwire |
-| `sheared` | `playerWillDestroy` | a player breaks a block with shears |
+| `block_event` | `triggerEvent` | a queued block event of a piston runs |
+| `tick_moving` | `PistonMovingBlockEntity.tick` | each tick of a moving block |
+| `will_destroy` | `playerWillDestroy` | a player is about to break a block |
 
 And it implements `Host`, whose method docs name the vanilla contract of each. The rules that the
 engine relies on:
@@ -61,8 +63,21 @@ Rust hash map.
 
 ## Quasi-connectivity
 
-Among the blocks of this engine only doors read a second position: both halves. Pistons,
-droppers and dispensers (0.4.1) use `has_quasi_signal`.
+Doors read a second position, their other half. A piston is also powered by what would power the
+block above it. Droppers and dispensers (0.4.1) will use `has_quasi_signal`.
+
+## Pistons
+
+A piston checks its signal when a neighbour changes and queues a block event. The events run
+after the scheduled ticks; clients get each event and move the arm themselves. The blocks that
+move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as vanilla saves it,
+and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
+other, and a piston moves at most twelve blocks
+([ADR i0237](../adr/i0237-pistons-run-as-block-events-in-the-kernel.md)). Water stays behind
+when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
+
+Moving blocks push loose items and experience orbs, slime throws them and honey carries them.
+Not yet: other entities, the world border for entities, and breaking a moving block by hand.
 
 ## Regions
 
@@ -82,11 +97,11 @@ block writer, and fail at the first tick and watch that differ. After a change t
 
 ## What is verified
 
-26 circuits match the vanilla server on every tick
+44 circuits match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
-gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, observers
+gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, pistons (the limit of twelve, slime and honey branches, immovable and popped blocks, quasi-connectivity, short and zero-tick pulses, two flying machines), observers
 (pulses from placed, replaced, broken and powered blocks, and two that face each other) and lost support.
 The kernel run leaves out the primed TNT, which needs an entity.
 

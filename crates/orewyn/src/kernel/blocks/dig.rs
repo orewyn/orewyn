@@ -167,9 +167,9 @@ impl State {
         let state = editor.chunks.state(pos).ok_or("the chunk is not loaded")?;
         let air = editor.chunks.air();
         let left = editor.left_behind(state, air);
-        if sheared {
-            editor.live(state, |live, level| live.sheared(level, pos));
-        }
+        editor.live(state, |live, level| {
+            live.will_destroy(level, pos, sheared, !creative);
+        });
         let before = editor.changed.cues.len();
         let broken_before = editor.changed.broken.len();
         editor.set(pos, left, true);

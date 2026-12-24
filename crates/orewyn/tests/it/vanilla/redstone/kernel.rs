@@ -35,7 +35,11 @@ impl Vanilla {
         let blocks = VanillaBlocks::load(data).unwrap();
         let live = Arc::new(RedstoneLive::new(&registry(), |state| {
             let (conductor, sturdy) = blocks.redstone_shape(state);
-            Shape { conductor, sturdy }
+            Shape {
+                conductor,
+                sturdy,
+                pushing: blocks.pushing(state),
+            }
         }));
         Self {
             registry: registry(),
@@ -100,6 +104,19 @@ impl Vanilla {
     }
 }
 
+/// `name[key=value,...]` with the properties in order of name.
+fn describe(registry: &BlockRegistry, state: u32) -> String {
+    let name = registry.block_name(state).unwrap();
+    let info = registry.state(state).unwrap();
+    let mut props: Vec<String> = info.pairs().map(|(k, v)| format!("{k}={v}")).collect();
+    props.sort();
+    if props.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{name}[{}]", props.join(","))
+    }
+}
+
 struct Kernel<'a> {
     vanilla: &'a Vanilla,
     sim: Sim,
@@ -119,17 +136,12 @@ impl Rig for Kernel<'_> {
         match kind {
             "state" => {
                 let state = self.sim.state(at).unwrap();
+                describe(&self.vanilla.registry, state).into()
+            }
+            "moving" => {
+                let block = self.sim.moving(at);
                 let registry = &self.vanilla.registry;
-                let name = registry.block_name(state).unwrap();
-                let info = registry.state(state).unwrap();
-                let mut props: Vec<String> =
-                    info.pairs().map(|(k, v)| format!("{k}={v}")).collect();
-                props.sort();
-                if props.is_empty() {
-                    name.into()
-                } else {
-                    format!("{name}[{}]", props.join(",")).into()
-                }
+                super::circuits::moving(block, |state| describe(registry, state))
             }
             "output" => self.sim.comparator_output(at).into(),
             "signal" => {

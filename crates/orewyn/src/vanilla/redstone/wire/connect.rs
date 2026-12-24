@@ -198,7 +198,7 @@ impl Redstone {
         if new == state {
             return false;
         }
-        h.set_state(pos, new, Flags::NeighborsAndShapes);
+        h.set_state(pos, new, Flags::ALL);
         let (before, after) = (self.table.info(state), self.table.info(new));
         for dir in Direction::HORIZONTAL {
             let beside = offset(pos, dir);

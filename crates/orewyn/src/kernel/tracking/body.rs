@@ -52,6 +52,8 @@ pub(super) struct Bodies {
     cracks: BTreeMap<EntityId, Crack>,
     /// The hurts since the last tick.
     pub(super) hurts: Vec<(EntityId, Hurt)>,
+    /// Who died since the last tick.
+    pub(super) deaths: Vec<EntityId>,
 }
 
 impl Bodies {
@@ -85,6 +87,13 @@ impl Bodies {
                 for &client in tracker.watchers(*id) {
                     let hurt = hurt.clone();
                     out.then(client, Tracked::Hurt { id: id.0, hurt });
+                }
+            }
+        }
+        for &id in &self.deaths {
+            if scene.sources.contains_key(&id) {
+                for &client in tracker.watchers(id) {
+                    out.then(client, Tracked::Died(id.0));
                 }
             }
         }

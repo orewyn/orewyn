@@ -63,7 +63,11 @@ fn world(dust: bool) -> ChunkWorld {
     let blocks = VanillaBlocks::load(data).unwrap();
     let live = RedstoneLive::new(&registry(), |state| {
         let (conductor, sturdy) = blocks.redstone_shape(state);
-        Shape { conductor, sturdy }
+        Shape {
+            conductor,
+            sturdy,
+            pushing: blocks.pushing(state),
+        }
     });
     let registry = registry();
     let dust = dust.then(|| registry.state_id("minecraft:redstone_wire", &[]).unwrap());

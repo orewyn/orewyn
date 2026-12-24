@@ -24,6 +24,7 @@ mod held;
 pub(crate) mod live;
 mod loot;
 pub mod neighbors;
+pub(crate) mod pistons;
 mod place;
 mod reach;
 pub(crate) mod react;

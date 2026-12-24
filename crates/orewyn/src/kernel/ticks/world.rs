@@ -85,16 +85,32 @@ impl WorldChunks {
         else {
             return;
         };
+        self.schedule_tick_of(pos, name, delay, priority);
+    }
+
+    /// The name of the block with `index` in the block registry.
+    pub(crate) fn block_name_at_index(&self, index: u32) -> Option<String> {
+        let names = self.registry()?.block_names();
+        names.get(usize::try_from(index).ok()?).cloned()
+    }
+
+    /// Schedules a tick of the block `name` at `pos`, whether or not it is there yet.
+    pub(crate) fn schedule_tick_of(
+        &mut self,
+        pos: Pos,
+        name: String,
+        delay: u32,
+        priority: TickPriority,
+    ) {
         let at = self.now().saturating_add(i64::from(delay));
         if self.ticks.blocks.schedule(Due { pos, name }, at, priority) {
             self.touch(ChunkPos::of_block(pos[0], pos[2]));
         }
     }
 
-    /// Whether a tick of the block that is at `pos` waits.
-    pub(crate) fn has_tick(&self, pos: Pos) -> bool {
-        let name = self.state(pos).and_then(|s| self.registry()?.block_name(s));
-        name.is_some_and(|name| self.ticks.blocks.has(pos, name))
+    /// Whether a tick of the block `name` at `pos` waits.
+    pub(crate) fn has_tick_of(&self, pos: Pos, name: &str) -> bool {
+        self.ticks.blocks.has(pos, name)
     }
 
     /// Schedules a tick of the fluid that is at `pos`, `delay` ticks from now.
