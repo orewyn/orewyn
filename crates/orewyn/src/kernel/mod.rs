@@ -94,7 +94,7 @@ pub use chunks::{
 };
 pub use commands::CommandEnv;
 pub use config::KernelConfig;
-pub use entities::EntityOp;
+pub use entities::{EntityOp, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use lifecycle::{ENTERED, LEFT};

@@ -62,6 +62,7 @@ mod hostile;
 mod items;
 mod kernel;
 mod link;
+mod living;
 mod locate_poi;
 mod locator_bar;
 mod login;

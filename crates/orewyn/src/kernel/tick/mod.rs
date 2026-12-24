@@ -191,6 +191,7 @@ impl State {
         self.tick_portals();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_living();
         self.tick_drops();
         self.count_time();
         self.run_systems();

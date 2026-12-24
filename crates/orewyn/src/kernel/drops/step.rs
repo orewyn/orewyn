@@ -106,7 +106,7 @@ impl State {
     }
 
     /// Whether a region runs where the entity is.
-    fn simulates(&self, e: &Entity) -> bool {
+    pub(crate) fn simulates(&self, e: &Entity) -> bool {
         let [x, _, z] = block_of(e.position);
         let loaded = self
             .chunks

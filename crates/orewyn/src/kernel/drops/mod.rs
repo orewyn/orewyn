@@ -136,6 +136,7 @@ impl State {
             vehicle: None,
             riders: Vec::new(),
             loose: Some(loose),
+            living: None,
         };
         self.entities.add(id, entity);
     }

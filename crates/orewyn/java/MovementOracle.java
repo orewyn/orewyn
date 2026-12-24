@@ -12,11 +12,19 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.control.JumpControl;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +43,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>The client class for the own player is not in the server, so {@link Walker} turns the held
  * keys into the inputs of a player the way that class does, and the shared player class of the
  * game does the rest.
+ *
+ * <p>A case with a {@code mob} walks a mob of that type instead: {@link Puppet} has the movement
+ * code of every mob, and its case takes the place of its AI.
  *
  * <p>Arguments: the case directory, the output directory and the version.
  */
@@ -76,14 +87,14 @@ public final class MovementOracle {
                 placed.add(at);
             }
         }
-        Walker walker = new Walker(level, spec);
+        Steered body = spec.has("mob") ? Puppet.of(level, spec) : new Walker(level, spec);
         List<String> moves = new ArrayList<>();
         for (JsonElement e : spec.getAsJsonArray("keys")) {
             JsonObject part = e.getAsJsonObject();
             for (int i = 0; i < part.get("ticks").getAsInt(); i++) {
-                walker.press(part, i == 0);
-                walker.tick();
-                moves.add(walker.line());
+                body.press(part, i == 0);
+                body.step();
+                moves.add(body.line());
             }
         }
         placed.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
@@ -113,17 +124,109 @@ public final class MovementOracle {
         System.out.println("recorded " + out.getFileName());
     }
 
+    /** What the keys of a case steer. */
+    private interface Steered {
+        void press(JsonObject part, boolean first);
+
+        void step();
+
+        String line();
+    }
+
+    private static final Gson GSON = new Gson();
+
+    private static void start(Entity entity, JsonObject spec) {
+        JsonArray start = spec.getAsJsonArray("start");
+        entity.snapTo(start.get(0).getAsDouble(), start.get(1).getAsDouble(), start.get(2).getAsDouble());
+    }
+
+    private static void turn(Entity entity, JsonObject part, boolean first) {
+        if (first && part.has("look")) {
+            JsonArray look = part.getAsJsonArray("look");
+            entity.setYRot(look.get(0).getAsFloat());
+            entity.setXRot(look.get(1).getAsFloat());
+        }
+        if (part.has("turn")) {
+            JsonArray turn = part.getAsJsonArray("turn");
+            entity.setYRot(entity.getYRot() + turn.get(0).getAsFloat());
+            entity.setXRot(Math.clamp(entity.getXRot() + turn.get(1).getAsFloat(), -90.0F, 90.0F));
+        }
+    }
+
+    private static float axis(Set<String> held, String plus, String minus) {
+        return (held.contains(plus) ? 1.0F : 0.0F) - (held.contains(minus) ? 1.0F : 0.0F);
+    }
+
+    /**
+     * A mob with the body of the case's type and no goals. The keys set what a mob's controls set:
+     * the inputs, at the case's {@code speed}, and jumping.
+     */
+    private static final class Puppet extends PathfinderMob implements Steered {
+        private Set<String> held = Set.of();
+        private final float pace;
+
+        @SuppressWarnings("unchecked")
+        static Puppet of(ServerLevel level, JsonObject spec) {
+            Identifier id = Identifier.parse(spec.get("mob").getAsString());
+            EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(id);
+            return new Puppet((EntityType<? extends PathfinderMob>) type, level, spec);
+        }
+
+        private Puppet(EntityType<? extends PathfinderMob> type, ServerLevel level, JsonObject spec) {
+            super(type, level);
+            pace = spec.get("speed").getAsFloat();
+            start(this, spec);
+            getNavigation().setCanFloat(spec.has("floats"));
+            moveControl = new MoveControl<>(this) {
+                @Override
+                public void tick() {
+                    setSpeed(pace);
+                    setZza(pace * axis(held, "forward", "back"));
+                    setXxa(pace * axis(held, "left", "right"));
+                }
+            };
+            jumpControl = new JumpControl(this) {
+                @Override
+                public void tick() {
+                    setJumping(held.contains("jump"));
+                }
+            };
+        }
+
+        @Override
+        public void press(JsonObject part, boolean first) {
+            held = Set.of(part.get("hold").getAsString().split(" "));
+            MovementOracle.turn(this, part, first);
+        }
+
+        @Override
+        public void step() {
+            tick();
+        }
+
+        /** A long fall would leave a dead mob, which does not move. */
+        @Override
+        public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+            return false;
+        }
+
+        @Override
+        public String line() {
+            return GSON.toJson(new Object[] {
+                getX(), getY(), getZ(), getYRot(), 0.0F, onGround(), horizontalCollision, false, false, false
+            });
+        }
+    }
+
     /** A player whose keys come from a case. */
-    private static final class Walker extends Player {
-        private static final Gson GSON = new Gson();
+    private static final class Walker extends Player implements Steered {
         private Set<String> held = Set.of();
         private Set<String> before = Set.of();
         private boolean sneaks;
 
         Walker(ServerLevel level, JsonObject spec) {
             super(level, new GameProfile(new UUID(0, 1), "walker"));
-            JsonArray start = spec.getAsJsonArray("start");
-            snapTo(start.get(0).getAsDouble(), start.get(1).getAsDouble(), start.get(2).getAsDouble());
+            start(this, spec);
             getAbilities().invulnerable = true;
             if (spec.has("elytra")) {
                 setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
@@ -135,19 +238,11 @@ public final class MovementOracle {
             }
         }
 
-        void press(JsonObject part, boolean first) {
+        @Override
+        public void press(JsonObject part, boolean first) {
             before = held;
             held = Set.of(part.get("hold").getAsString().split(" "));
-            if (first && part.has("look")) {
-                JsonArray look = part.getAsJsonArray("look");
-                setYRot(look.get(0).getAsFloat());
-                setXRot(look.get(1).getAsFloat());
-            }
-            if (part.has("turn")) {
-                JsonArray turn = part.getAsJsonArray("turn");
-                setYRot(getYRot() + turn.get(0).getAsFloat());
-                setXRot(Math.clamp(getXRot() + turn.get(1).getAsFloat(), -90.0F, 90.0F));
-            }
+            MovementOracle.turn(this, part, first);
             if (held.contains("use") && !isUsingItem()) {
                 startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
             } else if (!held.contains("use") && isUsingItem()) {
@@ -155,15 +250,17 @@ public final class MovementOracle {
             }
         }
 
-        String line() {
+        @Override
+        public void step() {
+            tick();
+        }
+
+        @Override
+        public String line() {
             return GSON.toJson(new Object[] {
                 getX(), getY(), getZ(), getYRot(), getXRot(), onGround(), horizontalCollision, isSprinting(),
                 isShiftKeyDown(), isFallFlying()
             });
-        }
-
-        private float axis(String plus, String minus) {
-            return (held.contains(plus) ? 1.0F : 0.0F) - (held.contains(minus) ? 1.0F : 0.0F);
         }
 
         @Override
@@ -172,7 +269,7 @@ public final class MovementOracle {
                     && !isSwimming()
                     && canPlayerFitWithinBlocksAndEntitiesWhen(Pose.CROUCHING)
                     && (before.contains("sneak") || !canPlayerFitWithinBlocksAndEntitiesWhen(Pose.STANDING));
-            boolean ahead = axis("forward", "back") > 0.0F;
+            boolean ahead = axis(held, "forward", "back") > 0.0F;
             boolean slow = (isCrouching() || isVisuallyCrawling()) && !isEyeInFluid(FluidTags.WATER);
             if (ahead && held.contains("sprint") && !isUsingItem() && !slow && !isFallFlying()) {
                 setSprinting(true);
@@ -201,8 +298,8 @@ public final class MovementOracle {
 
         @Override
         protected void applyInput() {
-            float side = axis("left", "right");
-            float ahead = axis("forward", "back");
+            float side = axis(held, "left", "right");
+            float ahead = axis(held, "forward", "back");
             jumping = held.contains("jump");
             xxa = 0.0F;
             zza = 0.0F;

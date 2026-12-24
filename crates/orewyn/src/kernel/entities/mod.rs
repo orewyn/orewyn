@@ -2,19 +2,25 @@
 //! ([ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)). Each is a store entity; what
 //! tracking reads of it is kept here.
 //!
-//! Dropped items and experience orbs move by [`crate::drops`].
+//! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
+//! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
 //! `ponytail:` the caller moves the others, and none is saved with its chunk. Upgrade path:
-//! entity files (issue 191) and the physics of 0.3.0.
+//! entity files (issue 191).
 
 mod apply;
 mod grids;
+mod living;
+mod op;
+mod walkers;
 
 use std::collections::BTreeMap;
 
 use crate::model::Metadata;
-pub use apply::EntityOp;
 pub(crate) use grids::Grids;
+pub use living::walker;
+pub use op::EntityOp;
+use orewyn_shared::world::physics::Mover;
 use uuid::Uuid;
 
 use crate::kernel::drops::Loose;
@@ -45,6 +51,8 @@ pub(crate) struct Entity {
     pub riders: Vec<EntityId>,
     /// What moves and picks up an item or an orb that lies loose.
     pub loose: Option<Loose>,
+    /// What physics keeps of a mob that walks.
+    pub living: Option<Box<Mover>>,
 }
 
 /// Every such entity, and what changed about the rides.
