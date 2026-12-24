@@ -1,0 +1,11 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask combat-record --accept-eula",
+"fights": [
+ {"spec":{"name":"zombie on easy","attacker":{"type":"zombie"},"victim":{"armor":{"chest":{"item":"iron_chestplate"}}},"hits":[{"ticks":0}],"difficulty":"easy"},"hits":[{"health":17.975,"absorption":0.0,"blocking":false}]},
+ {"spec":{"name":"zombie on normal","attacker":{"type":"zombie"},"victim":{"armor":{"chest":{"item":"iron_chestplate"}}},"hits":[{"ticks":0}],"difficulty":"normal"},"hits":[{"health":17.54,"absorption":0.0,"blocking":false}]},
+ {"spec":{"name":"zombie on hard","attacker":{"type":"zombie"},"victim":{"armor":{"chest":{"item":"iron_chestplate"}}},"hits":[{"ticks":0}],"difficulty":"hard"},"hits":[{"health":16.175,"absorption":0.0,"blocking":false}]},
+ {"spec":{"name":"player on hard","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0}],"difficulty":"hard"},"hits":[{"health":13.0,"absorption":0.0,"blocking":false}]},
+ {"spec":{"name":"player on peaceful","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0}],"difficulty":"peaceful"},"hits":[{"health":13.0,"absorption":0.0,"blocking":false}]}
+]
+}

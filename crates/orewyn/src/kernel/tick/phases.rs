@@ -24,6 +24,7 @@ impl State {
     pub(crate) fn prepare(&mut self) {
         self.apply_presence();
         self.moves.clear();
+        self.tick_melee();
         self.apply_actions();
         self.publish_stances();
         self.update_regions();

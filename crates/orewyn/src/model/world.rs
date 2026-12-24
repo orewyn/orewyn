@@ -98,6 +98,8 @@ pub enum PlayerCommand {
         /// Below the player list.
         footer: Text,
     },
+    /// What a fight does to the player's own entity.
+    Combat(super::CombatCommand),
     /// End the connection with this reason.
     Kick(Text),
     /// Move the player within its world: a setback. The edge drops the

@@ -74,6 +74,9 @@ impl State {
         let Some(reply) = core.reply.take() else {
             match &core.body {
                 Body::Client(e) if work.resolution.cancelled => self.cancel_action(e),
+                Body::Damage(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.drop_damage(call);
+                }
                 Body::Client(e) if core.refused.is_none() => {
                     self.finish_chat(e, &work.resolution);
                 }

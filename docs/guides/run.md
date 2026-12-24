@@ -61,6 +61,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Walking in survival mode (the default world), with other players visible, with what they hold and wear, their arm swings and the cracks in the blocks that they mine; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. On an entity it does nothing yet.
+- Melee between players, as in vanilla: health, armour, the attack cooldown, critical hits, sweeping, shields and knockback, unless the `pvp` game rule is off. Nobody dies yet: a player who would is healed in full.
 - A survival inventory, chests, barrels, hoppers, dispensers, shulker boxes (which keep their contents when broken), crafting (also dyeing and other special recipes), stonecutter, cartography copies, furnaces, campfires and tools.
 - The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava and portals ([worlds](../design/worlds.md#sounds-and-block-effects)).
 - Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
@@ -69,7 +70,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 
 ## What does not work
 
-- No entities or mobs other than players, so no dropped items: a block that breaks drops nothing. No health or damage.
+- No entities or mobs other than players, so no dropped items: a block that breaks drops nothing. Only a player's hit hurts: no falls, fire or hunger, and no death.
 - No fluid flow, climbing, block effects on movement or elytra physics.
 - Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. No mobs come with them, ruined portals do not light, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when a player first opens it (treasure maps stay blank, and breaking a container that nobody opened gives nothing), and a block that a player or plugin places gets no block entity.

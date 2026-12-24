@@ -36,6 +36,19 @@ fn of(core: &Core) -> Defaults {
         Body::Portal(p) => {
             d.one.insert("to".to_owned(), Datum::Str(p.to.clone()));
         }
+        Body::Damage(c) => {
+            for (field, value) in [
+                ("damage", c.damage),
+                ("armor", c.armor),
+                ("toughness", c.toughness),
+                ("armor-effectiveness", c.armor_effectiveness),
+                ("resistance", c.resistance),
+                ("protection", c.protection),
+                ("absorption", c.absorption),
+            ] {
+                d.one.insert(field.to_owned(), Datum::Int(value));
+            }
+        }
         Body::Join(_) => {
             for f in ["tab-header", "tab-footer"] {
                 d.one.insert(f.to_owned(), Datum::Text(Text::default()));

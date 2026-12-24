@@ -6,6 +6,7 @@ use crate::plugin::DecisionKind;
 use crate::plugin::contracts::Handle;
 
 pub use super::command_call::{CommandCall, CommandValue};
+pub use super::damage_call::DamageCall;
 pub use super::portal_call::{PortalKind, PortalTravel};
 
 /// The value of a field.
@@ -132,6 +133,8 @@ pub struct ClientEvent {
     /// For `orewyn:player/command`: the declaration of a plugin that the line
     /// matched; `None` for a built-in command and for other events.
     pub command: Option<CommandCall>,
+    /// For `orewyn:player/attack`: who is hit.
+    pub target: Option<Handle>,
 }
 
 /// What a block event carries (`orewyn:block/flow`, `spread` and `grow`).
@@ -160,6 +163,8 @@ pub enum Body {
     Block(BlockChange),
     /// A player about to travel through a portal.
     Portal(PortalTravel),
+    /// A player about to be hurt.
+    Damage(DamageCall),
     /// The payload of an event that a plugin defines.
     Custom(Vec<u8>),
     /// A world event; it has no field and reaches react handlers only.

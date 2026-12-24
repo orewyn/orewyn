@@ -22,6 +22,8 @@ pub struct PlayerSettings {
     pub store: Option<Arc<dyn PlayerStore>>,
     /// The items and recipes of the data.
     pub items: Arc<crate::model::item::ItemData>,
+    /// The damage types and enchantment values of the data; without them nobody is hurt.
+    pub combat: Option<Arc<crate::kernel::combat::CombatData>>,
 }
 
 impl Default for PlayerSettings {
@@ -32,6 +34,7 @@ impl Default for PlayerSettings {
             physics: BTreeMap::new(),
             store: None,
             items: Arc::default(),
+            combat: None,
         }
     }
 }

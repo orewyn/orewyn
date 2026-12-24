@@ -43,9 +43,9 @@ pub(crate) struct Control {
     /// The inventory and the container screen.
     pub screens: Screens,
     /// The other players the client knows.
-    others: Others,
+    pub(super) others: Others,
     /// The entity ID of the player itself.
-    entity_id: i32,
+    pub(super) entity_id: i32,
     /// The operator level the client was told.
     operator_level: u8,
 }
@@ -122,10 +122,13 @@ impl Control {
                 self.tell_operator_level(io).await
             }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
-            PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
+            PlayerCommand::Others(changes) => {
+                self.others.apply(io, ctx, changes, self.entity_id).await
+            }
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }
+            PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
             PlayerCommand::Payload { channel, data } => world::payload(io, &channel, data).await,

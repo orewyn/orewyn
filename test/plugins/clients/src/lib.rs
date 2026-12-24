@@ -8,6 +8,7 @@ use orewyn::prelude::*;
 mod board;
 mod builds;
 mod chat;
+mod combat;
 mod commands;
 mod events;
 mod interaction;
@@ -18,6 +19,7 @@ mod portals;
 use board::{Board, Particles};
 use builds::Builds;
 use chat::Chat;
+use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use events::{Moves, Payloads, Pings};
 use interaction::Hands;
@@ -246,7 +248,7 @@ impl Bossbar {
 
 orewyn::export!(
     Kicker, Setback, Creative, Info, Settings, Display, Bossbar, Board, Particles, Blocks, Moves,
-    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide, Builds, Stop, Send
+    Payloads, Pings, Operator, Shop, Hands, Chat, Commands, Guide, Builds, Stop, Send, Pacifist, Sturdy
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

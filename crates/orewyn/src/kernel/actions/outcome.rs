@@ -23,6 +23,10 @@ impl State {
                             ClientAction::Command(line) => self.command_call(entity, line),
                             _ => None,
                         },
+                        target: match action {
+                            ClientAction::Attack { target } => self.attacked(target),
+                            _ => None,
+                        },
                         action,
                     }),
                     reply: None,
@@ -57,6 +61,13 @@ impl State {
         if e.action == ClientAction::Swing {
             self.swing(player, Hand::Main);
             return Ok(());
+        }
+        if let ClientAction::Attack { target } = e.action {
+            self.melee_attack(player, target, Some(e.seq));
+            return Ok(());
+        }
+        if let ClientAction::UseItem(u) = e.action {
+            self.raise_shield(player, u.hand);
         }
         let ClientAction::Move(m) = e.action else {
             return self.block_action(player, Some(e.seq), &e.action);

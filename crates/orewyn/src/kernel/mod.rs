@@ -32,6 +32,7 @@ mod http;
 mod inventory;
 mod lifecycle;
 mod management;
+mod melee;
 mod movement;
 mod npcs;
 mod pace;

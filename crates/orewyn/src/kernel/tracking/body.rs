@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::item::ItemStack;
-use crate::model::{EquipmentSlot, Equipped, Hand, Tracked};
+use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, Tracked};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::deliver::Outbox;
@@ -48,6 +48,8 @@ pub(super) struct Bodies {
     /// sent.
     pub(super) swings: BTreeSet<(EntityId, bool)>,
     cracks: BTreeMap<EntityId, Crack>,
+    /// The hurts since the last tick.
+    pub(super) hurts: Vec<(EntityId, Hurt)>,
 }
 
 impl Bodies {
@@ -71,6 +73,14 @@ impl Bodies {
                 }
             }
         }
+        for (id, hurt) in &self.hurts {
+            if scene.sources.contains_key(id) {
+                for &client in tracker.watchers(*id) {
+                    let hurt = hurt.clone();
+                    out.then(client, Tracked::Hurt { id: id.0, hurt });
+                }
+            }
+        }
         for &(id, off) in &self.swings {
             if scene.sources.contains_key(&id) {
                 let hand = if off { Hand::Off } else { Hand::Main };
@@ -87,6 +97,7 @@ impl State {
     pub(crate) fn swing(&mut self, player: EntityId, hand: Hand) {
         let off = hand == Hand::Off;
         self.tracking.bodies.swings.insert((player, off));
+        self.melee_swung(player);
     }
 
     /// Finds the slots that changed since the last tick.

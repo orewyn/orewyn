@@ -75,6 +75,7 @@ impl State {
         self.show_cracks(&players, &mut outbox);
         self.deliver(scenes, &mut outbox);
         self.tracking.bodies.swings.clear();
+        self.tracking.bodies.hurts.clear();
         for (entity, commands) in outbox.into_commands() {
             self.send_command(entity, PlayerCommand::Others(commands));
         }
@@ -100,5 +101,12 @@ impl State {
             }
         }
         self.tracking.grids.retain(|e| live.contains(&e));
+    }
+}
+
+impl Tracking {
+    /// Shows the others, at the next pass, that an entity was hurt.
+    pub(crate) fn hurt(&mut self, id: EntityId, hurt: crate::model::Hurt) {
+        self.bodies.hurts.push((id, hurt));
     }
 }

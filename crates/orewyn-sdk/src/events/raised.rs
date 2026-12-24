@@ -9,6 +9,7 @@ use super::command::PlayerCommand;
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
+use super::damage::{PlayerAttack, PlayerDamage};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -35,6 +36,10 @@ pub enum Raised {
     PlayerPong(PlayerPong),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
+    /// `orewyn:player/attack`.
+    PlayerAttack(PlayerAttack),
+    /// `orewyn:player/damage`.
+    PlayerDamage(PlayerDamage),
     /// A step of digging a block.
     PlayerDig(PlayerDig),
     /// The held item used on a block.

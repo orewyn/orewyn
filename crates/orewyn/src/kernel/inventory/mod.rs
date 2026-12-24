@@ -199,6 +199,7 @@ impl State {
                 }
             }
             ClientAction::Drop => self.resend_if_holding(player),
+            ClientAction::ReleaseItem => self.lower_shield(player),
             _ => return false,
         }
         true

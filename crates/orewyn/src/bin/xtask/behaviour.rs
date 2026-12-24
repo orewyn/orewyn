@@ -2,6 +2,7 @@
 //! server and commit what each watched block shows on each tick (ADR 0133).
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
+//! `cargo xtask combat-record` records melee fights (ADR 0220).
 
 use std::fs;
 use std::process::Command;
@@ -34,6 +35,15 @@ pub fn falling(args: &[String]) -> Result<()> {
     record(args, "BehaviourOracle", &["crates/orewyn/tests/falling"])
 }
 
+/// Records melee fights of the combat rules (ADR 0220).
+pub fn combat(args: &[String]) -> Result<()> {
+    record(
+        args,
+        "CombatOracle",
+        &["crates/orewyn/tests/vanilla/combat"],
+    )
+}
+
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
     let dir = flag_value(args, "--dir")
@@ -44,7 +54,8 @@ pub fn movement(args: &[String]) -> Result<()> {
 }
 
 /// Runs an oracle of `crates/orewyn/java` on test directories: it plays the `cases` of each and writes
-/// its `recordings`. The movement oracle takes one directory, as its `cases` and `recordings`.
+/// its `recordings`. The movement and combat oracles take one directory, as its `cases` and
+/// `recordings`.
 fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
     if !args.iter().any(|a| a == "--accept-eula") {
         bail!(

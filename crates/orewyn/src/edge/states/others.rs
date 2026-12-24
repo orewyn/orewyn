@@ -22,7 +22,7 @@ use crate::edge::io::Io;
 pub(crate) struct Others {
     listed: BTreeSet<Uuid>,
     /// The entities that the client shows: by kernel ID, its own ID and UUID.
-    shown: BTreeMap<u64, (i32, Uuid)>,
+    pub(super) shown: BTreeMap<u64, (i32, Uuid)>,
     /// The entities that mine, by kernel ID: the client's ID, to end their cracks with.
     mining: BTreeMap<u64, i32>,
     /// The NPCs that have a profile on the client.
@@ -50,6 +50,7 @@ impl Others {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         changes: Vec<Tracked>,
+        own: i32,
     ) -> Result<(), EdgeError> {
         for change in changes {
             match change {
@@ -83,6 +84,7 @@ impl Others {
                         gestures::swing(io, id, hand).await?;
                     }
                 }
+                Tracked::Hurt { id, hurt } => self.hurt(io, ctx, id, &hurt, own).await?,
                 Tracked::Cracks { id, block, stage } => {
                     let client = match stage {
                         Some(_) => self.shown.get(&id).map(|&(client, _)| client),

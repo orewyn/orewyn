@@ -34,6 +34,11 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             id,
         }),
         pe::ClientAction::Swing => Raised::PlayerSwing(PlayerSwing { player, seq: c.seq }),
+        pe::ClientAction::Attack(target) => Raised::PlayerAttack(super::PlayerAttack {
+            player,
+            seq: c.seq,
+            target: PlayerHandle::from_wit(target),
+        }),
         pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
             player,
             seq: c.seq,

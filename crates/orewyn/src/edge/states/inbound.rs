@@ -66,13 +66,6 @@ pub(super) fn incoming(
                 acted(ctx, profile, ClientAction::Confirmed(n));
             }
         }
-        Serverbound::ContainerButtonClick(c) => {
-            let action = ClientAction::ContainerButton {
-                window: c.container.0,
-                button: c.button.0,
-            };
-            acted(ctx, profile, action);
-        }
         Serverbound::ContainerClose(c) => {
             if let Some(menu) = control.menu.closed(c.container.0) {
                 acted(ctx, profile, ClientAction::MenuClosed(menu));
@@ -124,7 +117,8 @@ pub(super) fn incoming(
             }
         }
         p => {
-            if let Some(action) = interact::action(&ctx.components, &p) {
+            let action = control.attack(&p);
+            if let Some(action) = action.or_else(|| interact::action(&ctx.components, &p)) {
                 acted(ctx, profile, action);
             } else {
                 tracing::trace!(packet = p.name(), "play packet");

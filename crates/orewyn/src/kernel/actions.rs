@@ -95,10 +95,7 @@ impl State {
                 continue;
             }
             if let ClientAction::PickBlock { pos, data } = a.action {
-                // The reach check needs the position of the moves before the action.
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.apply_pending(player, &mut last);
                 self.pick_block(player, pos, data);
                 continue;
             }
@@ -113,19 +110,21 @@ impl State {
             if seen {
                 self.actions.seq += 1;
                 self.queued_hand(player, self.actions.seq, &action);
+                if matches!(action, ClientAction::Attack { .. }) {
+                    self.apply_pending(player, &mut last);
+                    self.queued_attack(player, self.actions.seq);
+                }
                 self.actions
                     .pending
                     .push((player, self.actions.seq, action));
             } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
-                // The reach check needs the position of the moves before the action.
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
+                self.apply_pending(player, &mut last);
+                if let ClientAction::UseItem(u) = action {
+                    self.raise_shield(player, u.hand);
                 }
                 let _ = self.block_action(player, None, &action);
             } else if let ClientAction::ContainerClick(click) = action {
-                if let Some(m) = last.remove(&player) {
-                    self.apply_movement(player, &m);
-                }
+                self.apply_pending(player, &mut last);
                 self.container_click(player, click);
             } else if let ClientAction::Move(m) = action {
                 let checked = self.physics_of(player).is_some()
@@ -133,9 +132,7 @@ impl State {
                 if checked {
                     // Each packet is checked on its own, in order. A refusal
                     // holds the player, so the moves behind it are dropped.
-                    if let Some(before) = last.remove(&player) {
-                        self.apply_movement(player, &before);
-                    }
+                    self.apply_pending(player, &mut last);
                     if let Err(why) = self.checked_move(player, &m) {
                         tracing::debug!("a move was refused: {why}");
                     }
@@ -143,6 +140,9 @@ impl State {
                 }
                 let m = last.get(&player).map_or(m, |p| merged(*p, m));
                 last.insert(player, m);
+            } else if let ClientAction::Attack { target } = action {
+                self.apply_pending(player, &mut last);
+                self.melee_attack(player, target, None);
             } else if action == ClientAction::Swing {
                 self.swing(player, Hand::Main);
             } else if let ClientAction::Chat(message) = action {
@@ -171,6 +171,14 @@ impl State {
         true
     }
 
+    /// Applies the last move of a player that waits. An action that checks reach needs the
+    /// position of the moves before it.
+    fn apply_pending(&mut self, player: EntityId, last: &mut BTreeMap<EntityId, Movement>) {
+        if let Some(m) = last.remove(&player) {
+            self.apply_movement(player, &m);
+        }
+    }
+
     /// Sets the position of a player after one of its moves.
     pub(crate) fn apply_movement(&mut self, player: EntityId, m: &Movement) {
         let body = self.body(player);
@@ -179,7 +187,9 @@ impl State {
         let landed = m.on_ground && body.stance.gliding;
         body.stance.gliding &= !m.on_ground;
         if let Some(old) = self.parts.positions.get(&player).copied() {
-            self.set_position(player, old.moved(m.position, m.rotation));
+            let new = old.moved(m.position, m.rotation);
+            self.set_position(player, new);
+            self.melee_moved(player, old.block(), new.block(), m.on_ground);
         }
         if landed {
             self.resend_stance(player);

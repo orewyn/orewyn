@@ -187,6 +187,7 @@ impl State {
         self.actions.forget(entity);
         self.addresses.remove(&entity);
         self.blocks.forget(entity);
+        self.melee.forget(entity);
         self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
         self.store.despawn(entity);

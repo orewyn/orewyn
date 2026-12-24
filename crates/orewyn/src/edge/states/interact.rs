@@ -11,9 +11,14 @@ use crate::protocol::generated::types::{BlockFace, InteractionHand, PlayerAction
 pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<ClientAction> {
     Some(match packet {
         Serverbound::Punch(_) => ClientAction::Swing,
+        Serverbound::ContainerButtonClick(c) => ClientAction::ContainerButton {
+            window: c.container.0,
+            button: c.button.0,
+        },
         Serverbound::PlayerAction(p) => match p.action {
             PlayerActionKind::SwapItemWithOffhand => ClientAction::SwapHands,
             PlayerActionKind::DropItem | PlayerActionKind::DropAllItems => ClientAction::Drop,
+            PlayerActionKind::ReleaseUseItem => ClientAction::ReleaseItem,
             kind => ClientAction::Dig(Dig {
                 stage: stage(kind)?,
                 block: block(p.pos),
