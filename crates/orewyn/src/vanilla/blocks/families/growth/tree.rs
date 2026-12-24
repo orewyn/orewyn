@@ -101,7 +101,7 @@ fn flowers(cx: Cx<'_>) -> bool {
 }
 
 /// `TreeGrower.growTree`: nothing changes where the tree has no room.
-fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
+pub(super) fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     let Some(grower) = grower(cx.w.name(cx.state)) else {
         return Reaction::default();
     };

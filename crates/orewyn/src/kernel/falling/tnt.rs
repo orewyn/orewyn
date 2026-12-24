@@ -10,7 +10,7 @@ use super::step::{BLOCKED, Blocks, DRAG, GRAVITY, SIZE};
 use super::{Faller, chunk_at};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::explosion::{Blast, TNT_RADIUS};
+use crate::kernel::explosion::{Blast, TNT_RADIUS, ToBlocks};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -147,6 +147,7 @@ impl Editor<'_> {
                 owner,
                 respawn_point: false,
                 spares_rails: false,
+                to_blocks: ToBlocks::default(),
             });
         }
     }

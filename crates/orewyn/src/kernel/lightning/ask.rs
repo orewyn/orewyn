@@ -27,6 +27,10 @@ pub(crate) enum Cause {
     Command,
     /// The harmless bolt of a trap that springs.
     Spring,
+    /// `host:blocks/write`. Plugins hear it as a command's.
+    Plugin {
+        harmless: bool,
+    },
 }
 
 /// A strike that waits for the plugins.
@@ -69,6 +73,7 @@ impl State {
                 self.sound_near(world, at, sound, category, (THUNDER_VOLUME, 1.0));
             }
             Cause::Spring => self.summon_lightning(world, at, true, None),
+            Cause::Plugin { harmless } => self.summon_lightning(world, at, harmless, None),
         }
     }
 
@@ -85,7 +90,7 @@ impl State {
                 let cause = match a.cause {
                     Cause::Weather { .. } => LightningCause::Weather,
                     Cause::Channeling { .. } => LightningCause::Channeling,
-                    Cause::Command => LightningCause::Command,
+                    Cause::Command | Cause::Plugin { .. } => LightningCause::Command,
                     Cause::Spring => LightningCause::Trap,
                 };
                 New {
