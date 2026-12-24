@@ -1,6 +1,7 @@
 //! The six block directions, in the orders that vanilla iterates them.
 
 use orewyn_shared::world::BlockPos;
+use orewyn_shared::world::behaviour::Side;
 
 /// A block face or step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
@@ -80,6 +81,18 @@ impl Direction {
     #[must_use]
     pub fn same_axis(self, other: Self) -> bool {
         self == other || self == other.opposite()
+    }
+
+    /// The side that faces this way.
+    pub(crate) fn side(self) -> Side {
+        match self {
+            Self::Down => Side::Down,
+            Self::Up => Side::Up,
+            Self::North => Side::North,
+            Self::South => Side::South,
+            Self::West => Side::West,
+            Self::East => Side::East,
+        }
     }
 
     /// The name in a block state property.

@@ -1,19 +1,10 @@
 //! What the engine needs from the world around it.
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::behaviour::TouchBox;
+use orewyn_shared::world::behaviour::{Flags, Moving, Pushing, TouchBox};
 use orewyn_shared::world::ticks::TickPriority;
 
 use crate::vanilla::redstone::{BlockId, Direction, TorchToggles};
-
-/// Which updates a block change sends, after the client learns of it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Flags {
-    /// Vanilla flags 2: shape updates, no neighbour updates.
-    Shapes,
-    /// Vanilla flags 3: neighbour updates and shape updates.
-    NeighborsAndShapes,
-}
 
 /// How much of a face must be solid to hold a block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -88,6 +79,36 @@ pub trait Host {
     fn set_comparator_output(&mut self, pos: BlockPos, output: u8);
     /// The number of entities of a kind that touch `area` of the block at `pos`.
     fn entity_count(&self, pos: BlockPos, area: TouchBox, kind: Entities) -> u32;
+    /// How a piston meets `state` (`getPistonPushReaction`, `getDestroySpeed`,
+    /// `hasBlockEntity`).
+    fn pushing(&self, state: u32) -> Pushing;
+    /// Whether `pos` is inside the world border.
+    fn within_border(&self, pos: BlockPos) -> bool;
+    /// Whether the block at `pos` is there to be read and written: its chunk is loaded.
+    fn loaded(&self, pos: BlockPos) -> bool;
+    /// `state` without the water that it holds.
+    fn dried(&self, state: u32) -> u32;
+    /// The lowest and highest block layer of the world.
+    fn height(&self) -> (i32, i32);
+    /// `updateFromNeighbourShapes`: `state` as it would be at `pos`; air means it cannot stay.
+    fn shaped(&mut self, pos: BlockPos, state: u32) -> u32;
+    /// `dropResources`: drops the items of `state` at `pos`, without removing the block.
+    fn drop_resources(&mut self, pos: BlockPos, state: u32);
+    /// `blockEvent`: queues an event of the block at `pos`, which
+    /// [`crate::vanilla::redstone::Redstone::block_event`] runs after the scheduled ticks.
+    fn block_event(&mut self, pos: BlockPos, block: BlockId, id: u8, param: u8);
+    /// Whether the level runs its tick (`isHandlingTick`).
+    fn in_tick(&self) -> bool;
+    /// The moving block entity at `pos`.
+    fn moving(&self, pos: BlockPos) -> Option<Moving>;
+    /// `setBlockEntity` of a moving block, which replaces the one that is there.
+    fn set_moving(&mut self, pos: BlockPos, moving: Moving);
+    /// `removeBlockEntity` of a moving block.
+    fn remove_moving(&mut self, pos: BlockPos);
+    /// Moves the entities that the moving block meets on its way to `progress`.
+    fn push_entities(&mut self, pos: BlockPos, moving: &Moving, progress: f32);
+    /// The sound of a piston that extends or contracts.
+    fn piston_sound(&mut self, pos: BlockPos, extends: bool);
     /// Primes the TNT at `pos` (`TntBlock.prime`). False if TNT may not explode here.
     fn prime_tnt(&mut self, pos: BlockPos) -> bool;
 }

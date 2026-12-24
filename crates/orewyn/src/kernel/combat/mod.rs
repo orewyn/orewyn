@@ -13,6 +13,7 @@
 mod attack;
 mod damage;
 mod data;
+mod death;
 mod effect;
 mod effect_tick;
 mod enchant;
@@ -34,6 +35,7 @@ pub use attack::{
 };
 pub use damage::{Outcome, PendingHit, Stance};
 pub use data::{CombatData, DataError};
+pub use death::death_message;
 pub use effect::{Effect, EffectInstance, Effects, INFINITE};
 pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues};

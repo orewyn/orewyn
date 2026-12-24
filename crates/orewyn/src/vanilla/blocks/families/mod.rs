@@ -88,6 +88,7 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("DispenserBlock", &chest::TowardPlayer),
     ("HopperBlock", &facing::Hopper),
     ("ObserverBlock", &facing::Observer),
+    ("PistonBaseBlock", &facing::Piston),
     ("AnvilBlock", &facing::Anvil),
     ("ConcretePowderBlock", &falling::ConcretePowder),
     ("DragonEggBlock", &falling::Falling(5)),

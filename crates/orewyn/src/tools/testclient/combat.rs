@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use crate::protocol::VarInt;
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{Attack, KeepAlive};
-use crate::protocol::generated::types::EntityDataValue;
+use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, KeepAlive};
+use crate::protocol::generated::types::{ClientCommandAction, EntityDataValue};
+use crate::protocol::{Nbt, TextComponent, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -46,6 +46,38 @@ pub enum Fought {
         /// Which.
         action: u8,
     },
+    /// An entity died and falls over.
+    Fell(i32),
+    /// The client died: the message of its death screen, as `key(name,name)`, or empty.
+    Died(String),
+    /// A system message that the client translates, as `key(name,name)`.
+    Translated(String),
+    /// Whether the client is to respawn without the death screen.
+    ImmediateRespawn(bool),
+}
+
+/// The entity event of the death animation, and the game event of `immediate_respawn`.
+const DEATH_ANIMATION: i8 = 3;
+const IMMEDIATE_RESPAWN: u8 = 11;
+
+/// `key(argument,argument)` of a translated component.
+fn translated(text: &TextComponent) -> Option<String> {
+    let Nbt::Compound(c) = text.as_nbt() else {
+        return None;
+    };
+    let key = c.get("translate").and_then(Nbt::as_str)?;
+    let args: Vec<&str> = match c.get("with") {
+        Some(Nbt::List(list)) => list
+            .items()
+            .iter()
+            .filter_map(|n| match n {
+                Nbt::Compound(c) => c.get("text").and_then(Nbt::as_str),
+                other => other.as_str(),
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    Some(format!("{key}({})", args.join(",")))
 }
 
 fn fought(packet: &Clientbound) -> Option<Fought> {
@@ -68,6 +100,14 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
         Clientbound::SetEntityData(d) => {
             let mut found = d.values.items().iter();
             return found.find_map(|(index, value)| vital(*index, value));
+        }
+        Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
+        Clientbound::PlayerCombatKill(k) => {
+            Fought::Died(translated(&k.message).unwrap_or_default())
+        }
+        Clientbound::SystemChat(c) => Fought::Translated(translated(&c.content)?),
+        Clientbound::GameEvent(e) if e.event == IMMEDIATE_RESPAWN => {
+            Fought::ImmediateRespawn(e.param > 0.0)
         }
         _ => return None,
     })
@@ -95,6 +135,16 @@ impl TestClient {
         })
         .await?;
         self.swing().await
+    }
+
+    /// Presses the button of the death screen.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn respawn(&mut self) -> Result<(), ClientError> {
+        let action = ClientCommandAction::PerformRespawn;
+        self.send_packet(&ClientCommand { action }).await
     }
 
     /// What the fight shows within `time`. Keep-alives are answered; other packets are

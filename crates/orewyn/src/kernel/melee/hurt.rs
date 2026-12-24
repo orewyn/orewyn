@@ -72,6 +72,9 @@ impl State {
 
     /// The hit of a blow against the target as it is now.
     pub(super) fn prepare_blow(&mut self, blow: &Blow) -> Option<PendingHit> {
+        if self.deaths.is_dead(blow.target) {
+            return None;
+        }
         let data = self.player_settings.combat.clone()?;
         let at = *self.parts.positions.get(&blow.target)?;
         let mode = self

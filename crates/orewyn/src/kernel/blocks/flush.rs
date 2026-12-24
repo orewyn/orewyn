@@ -56,36 +56,21 @@ impl State {
             let Some(chunks) = self.chunks.get_mut(&world) else {
                 continue;
             };
-            let relit = chunks.relight(&self.pool);
+            let mut relit = chunks.relight(&self.pool);
             let Changed {
                 blocks: changed,
+                before_events,
+                events,
                 cues,
                 ..
             } = all.remove(&world).unwrap_or_default();
+            if !events.is_empty() {
+                let relit = std::mem::take(&mut relit);
+                self.send_changes(&world, before_events, BTreeSet::new(), &relit);
+                self.play(&world, events);
+            }
             let entities = all_entities.remove(&world).unwrap_or_default();
-            if changed.is_empty() && entities.is_empty() && relit.is_empty() {
-                self.play(&world, cues);
-                continue;
-            }
-            let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, entities, &relit)
-                .into_iter()
-                .filter_map(|(pos, delta)| {
-                    let chunk = chunks.full(pos)?;
-                    let change = ChunkChange {
-                        chunk,
-                        blocks: delta.blocks,
-                        entities: delta.entities,
-                        sky_light: delta.sky_light,
-                        block_light: delta.block_light,
-                    };
-                    Some((pos, change))
-                })
-                .collect();
-            let now = messages.iter().map(|(_, c)| Arc::clone(&c.chunk));
-            self.worlds.publish_chunks(&world, now, &[]);
-            for (pos, change) in messages {
-                self.tell_viewers(&world, pos, &change);
-            }
+            self.send_changes(&world, changed, entities, &relit);
             self.play(&world, cues);
         }
         for (world, pos) in std::mem::take(&mut self.blocks.stored) {
@@ -94,6 +79,41 @@ impl State {
         }
         for (player, sequence) in std::mem::take(&mut self.blocks.acks) {
             self.send_command(player, PlayerCommand::BlockAck(sequence));
+        }
+    }
+
+    /// Publishes the changed chunks of a world and sends them to the clients that have them.
+    fn send_changes(
+        &mut self,
+        world: &str,
+        changed: BTreeMap<Pos, u32>,
+        entities: BTreeSet<Pos>,
+        relit: &[Relit],
+    ) {
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        if changed.is_empty() && entities.is_empty() && relit.is_empty() {
+            return;
+        }
+        let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, entities, relit)
+            .into_iter()
+            .filter_map(|(pos, delta)| {
+                let chunk = chunks.full(pos)?;
+                let change = ChunkChange {
+                    chunk,
+                    blocks: delta.blocks,
+                    entities: delta.entities,
+                    sky_light: delta.sky_light,
+                    block_light: delta.block_light,
+                };
+                Some((pos, change))
+            })
+            .collect();
+        let now = messages.iter().map(|(_, c)| Arc::clone(&c.chunk));
+        self.worlds.publish_chunks(world, now, &[]);
+        for (pos, change) in messages {
+            self.tell_viewers(world, pos, &change);
         }
     }
 

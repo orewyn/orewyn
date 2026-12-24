@@ -15,6 +15,7 @@ mod common;
 use std::rc::Rc;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use orewyn::vanilla::redstone::Pushing;
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use common::{Fact, Facts, World, registry};
@@ -29,6 +30,7 @@ fn world(registry: &Rc<BlockRegistry>) -> World {
         conductor: true,
         sturdy: (1 << 18) - 1,
         analog: None,
+        pushing: Pushing::default(),
     };
     facts.insert("minecraft:stone", solid);
     World::new(Rc::clone(registry), &facts)

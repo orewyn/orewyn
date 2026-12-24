@@ -1,0 +1,25 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"facts": {
+ "minecraft:moving_piston[facing=east,type=normal]": {"conductor":false,"sturdy":0,"push":"immoveable","fixed":true,"entity":true},
+ "minecraft:oak_slab[type=bottom,waterlogged=false]": {"conductor":false,"sturdy":4161,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:oak_slab[type=bottom,waterlogged=true]": {"conductor":false,"sturdy":4161,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:piston[extended=false,facing=east]": {"conductor":false,"sturdy":262143,"push":"immoveable","fixed":false,"entity":false},
+ "minecraft:piston[extended=true,facing=east]": {"conductor":false,"sturdy":128016,"push":"immoveable","fixed":false,"entity":false},
+ "minecraft:piston_head[facing=east,short=false,type=normal]": {"conductor":false,"sturdy":133152,"push":"immoveable","fixed":false,"entity":false},
+ "minecraft:redstone_block": {"conductor":false,"sturdy":262143,"push":"push_pull","fixed":false,"entity":false},
+ "minecraft:stone": {"conductor":true,"sturdy":262143,"push":"push_pull","fixed":false,"entity":false}
+},
+"ticks": [
+ ["minecraft:piston[extended=false,facing=east]","minecraft:oak_slab[type=bottom,waterlogged=true]","minecraft:air",null],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:moving_piston[facing=east,type=normal]","minecraft:moving_piston[facing=east,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=true] east 0.0 extending=true source=false"],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:moving_piston[facing=east,type=normal]","minecraft:moving_piston[facing=east,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=true] east 0.5 extending=true source=false"],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:piston_head[facing=east,short=false,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=false]",null],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:piston_head[facing=east,short=false,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=false]",null],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:piston_head[facing=east,short=false,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=false]",null],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:piston_head[facing=east,short=false,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=false]",null],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:piston_head[facing=east,short=false,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=false]",null],
+ ["minecraft:piston[extended=true,facing=east]","minecraft:piston_head[facing=east,short=false,type=normal]","minecraft:oak_slab[type=bottom,waterlogged=false]",null]
+]
+}

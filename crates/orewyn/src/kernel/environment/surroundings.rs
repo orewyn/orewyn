@@ -154,7 +154,7 @@ impl State {
         let height = self.player_height(player);
         let body = Aabb::of_entity([p.x, p.y, p.z], WIDTH, height).shrunk(DEFLATE);
         let mut at = Surroundings {
-            below_world: p.y < f64::from(cells_of.chunks.min_y()) - VOID_DEPTH,
+            below_world: p.y < f64::from(cells_of.chunks.layers().0) - VOID_DEPTH,
             ..Surroundings::default()
         };
         for pos in cells(body) {

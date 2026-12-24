@@ -180,3 +180,15 @@ async fn a_creative_player_is_not_hurt() {
     );
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn lava_kills_in_the_end() {
+    let (instance, mut ann) = standing("survival").await;
+    instance.command("setblock 0 63 0 lava");
+    let got = watch(&mut ann, 4000).await;
+    let died = got
+        .iter()
+        .any(|f| matches!(f, Fought::Died(m) if m == "death.attack.lava(Ann)"));
+    assert!(died, "{got:?}");
+    instance.shutdown().await;
+}

@@ -93,11 +93,7 @@ impl World {
                 let state = self.state_at(pos);
                 let new = engine.update_shape(self, pos, state, dir);
                 if new != state {
-                    let flags = if new == 0 {
-                        Flags::NeighborsAndShapes
-                    } else {
-                        Flags::Shapes
-                    };
+                    let flags = if new == 0 { Flags::ALL } else { Flags::SHAPES };
                     self.write(pos, new, flags);
                 }
             }

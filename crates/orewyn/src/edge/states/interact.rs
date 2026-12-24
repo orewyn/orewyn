@@ -16,6 +16,9 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
         Serverbound::ClientCommand(c) if c.action == ClientCommandAction::RequestStats => {
             ClientAction::RequestStatistics
         }
+        Serverbound::ClientCommand(c) if c.action == ClientCommandAction::PerformRespawn => {
+            ClientAction::Respawn
+        }
         Serverbound::PlayerAction(p) => match p.action {
             PlayerActionKind::SwapItemWithOffhand => ClientAction::SwapHands,
             PlayerActionKind::DropItem => ClientAction::Drop { all: false },

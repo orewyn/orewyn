@@ -20,6 +20,7 @@ mod commands;
 mod config;
 mod copies;
 mod copy_ops;
+mod death;
 mod drops;
 mod entities;
 pub mod entity_tracking;

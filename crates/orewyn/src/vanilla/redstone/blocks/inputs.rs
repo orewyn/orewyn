@@ -30,7 +30,7 @@ impl Redstone {
     pub(crate) fn pull_lever<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) -> bool {
         let i = self.table.info(state);
         let new = self.table.with_bool(state, Prop::Powered, !i.powered);
-        h.set_state(pos, new, Flags::NeighborsAndShapes);
+        h.set_state(pos, new, Flags::ALL);
         Self::notify_attached(h, pos, &i);
         true
     }
@@ -44,7 +44,7 @@ impl Redstone {
             return false;
         }
         let new = self.table.with_bool(state, Prop::Powered, true);
-        h.set_state(pos, new, Flags::NeighborsAndShapes);
+        h.set_state(pos, new, Flags::ALL);
         Self::notify_attached(h, pos, &i);
         h.schedule_tick(pos, i.block, ticks, TickPriority::Normal);
         true
@@ -59,7 +59,7 @@ impl Redstone {
         let down = wooden && h.entity_count(pos, PLATE, Entities::Arrows) > 0;
         if down != i.powered {
             let new = self.table.with_bool(state, Prop::Powered, down);
-            h.set_state(pos, new, Flags::NeighborsAndShapes);
+            h.set_state(pos, new, Flags::ALL);
             Self::notify_attached(h, pos, &i);
         }
         if down {
@@ -115,7 +115,7 @@ impl Redstone {
             } else {
                 self.table.with_power(state, strength)
             };
-            h.set_state(pos, new, Flags::Shapes);
+            h.set_state(pos, new, Flags::SHAPES);
             Self::notify_plate(h, pos, i.block);
         }
         if strength > 0 {

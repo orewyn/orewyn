@@ -1,0 +1,17 @@
+{
+"ticks": 8,
+"blocks": [
+ {"at": [-1, 100, 884], "state": "minecraft:stone", "count": 6},
+ {"at": [1, 101, 884], "state": "minecraft:piston[facing=east]"},
+ {"at": [2, 101, 884], "state": "minecraft:oak_slab[type=bottom,waterlogged=true]"}
+],
+"actions": [
+ {"tick": 0, "do": "set", "at": [0, 101, 884], "state": "minecraft:redstone_block"}
+],
+"watch": [
+ {"state": [1, 101, 884]},
+ {"state": [2, 101, 884]},
+ {"state": [3, 101, 884]},
+ {"moving": [3, 101, 884]}
+]
+}

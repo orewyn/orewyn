@@ -182,9 +182,10 @@ impl WorldChunks {
         self.settings.blocks.clone()
     }
 
-    /// The lowest block of the world.
-    pub(crate) fn min_y(&self) -> i32 {
-        self.settings.dimension.min_y
+    /// The lowest and highest block layer of the world.
+    pub(crate) fn layers(&self) -> (i32, i32) {
+        let d = self.settings.dimension;
+        (d.min_y, d.min_y.saturating_add(d.height).saturating_sub(1))
     }
 
     /// Whether a block of this height is one of the world.

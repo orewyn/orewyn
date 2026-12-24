@@ -99,6 +99,7 @@ pub(crate) struct State {
     pub blocks: crate::kernel::blocks::Blocks,
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
+    pub deaths: crate::kernel::death::Deaths,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
     /// Bus messages by plugin, world and region (0 below region scope).
