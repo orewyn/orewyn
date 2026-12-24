@@ -7,9 +7,8 @@ use crate::vanilla::redstone::state::{Kind, Prop, Table};
 use crate::vanilla::redstone::{BlockId, Direction, Host};
 
 /// The redstone engine of one block registry. It holds only tables, so it is shared and every
-/// hook takes `&self`; a hook may run inside another one, as in vanilla.
-///
-/// Position hooks act on the state that the host has at the position.
+/// hook takes `&self`; a hook may run inside another one, as in vanilla. Position hooks act on
+/// the state that the host has at the position.
 #[derive(Debug, Clone)]
 pub struct Redstone {
     pub(crate) table: Table,
@@ -189,7 +188,7 @@ impl Redstone {
         }
     }
 
-    /// A scheduled tick for the block at `pos`. The host drops the tick if the block changed.
+    /// A scheduled tick (dropped if the block changed), or a daylight detector's clock.
     pub fn tick<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         match self.table.info(state).kind {
@@ -206,6 +205,7 @@ impl Redstone {
             Kind::Observer => self.observer_tick(h, pos, state),
             Kind::DetectorRail => self.detector_tick(h, pos, state),
             Kind::BigDripleaf => self.dripleaf_tick(h, pos, state),
+            Kind::DaylightDetector => self.read_daylight(h, pos, state),
             Kind::Dispenser | Kind::Crafter => h.dispense(pos),
             _ => {}
         }

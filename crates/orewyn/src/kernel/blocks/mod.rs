@@ -18,6 +18,7 @@ pub(crate) mod asked;
 pub(crate) mod cauldron;
 mod click_block;
 mod contacts;
+mod daylight;
 mod destroy;
 mod dig;
 pub(crate) mod effects;

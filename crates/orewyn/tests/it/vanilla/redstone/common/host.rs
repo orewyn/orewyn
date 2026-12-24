@@ -14,6 +14,11 @@ use std::rc::Rc;
 use super::World;
 
 impl Host for World {
+    // No case with a daylight detector runs here: the world has no light.
+    fn daylight(&self, _pos: BlockPos) -> (i32, f32) {
+        (0, 0.0)
+    }
+
     fn state(&self, pos: BlockPos) -> u32 {
         self.state_at(pos)
     }

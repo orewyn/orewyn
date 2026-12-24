@@ -21,6 +21,10 @@ pub trait Rig {
         panic!("this host has no ground for entities");
     }
     fn step(&mut self);
+    /// Sets the time of day.
+    fn set_day_time(&mut self, _day_time: u64) {
+        panic!("this host has no sky");
+    }
     /// Summons a minecart of any kind, as the action states it.
     fn summon(&mut self, _action: &Value) {
         panic!("this host has no summoned carts");
