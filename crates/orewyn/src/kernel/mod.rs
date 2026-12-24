@@ -42,6 +42,7 @@ mod inventory;
 mod kept;
 mod lifecycle;
 mod links;
+mod liveness;
 mod management;
 mod melee;
 mod minecart;
@@ -120,6 +121,7 @@ pub use entities::{EntityOp, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use lifecycle::{ENTERED, LEFT};
+pub use liveness::{Life, Liveness};
 pub use pace::Pace;
 pub use player_settings::PlayerSettings;
 pub use plugin::{
