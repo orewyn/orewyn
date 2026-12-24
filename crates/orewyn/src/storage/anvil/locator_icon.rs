@@ -1,4 +1,4 @@
-//! The waypoint icon in the player data.
+//! Vanilla's `locator_bar_icon` of a player: the style and colour of its waypoint.
 
 use crate::model::{DEFAULT_WAYPOINT_STYLE, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound};

@@ -61,6 +61,7 @@ impl State {
             waypoint: self.waypoint_icon(entity),
             effects,
             absorption,
+            food: self.saved_food(entity),
         };
         if let Err(e) = store.save(uuid, &saved) {
             tracing::error!(%uuid, "cannot save the player data: {e}");

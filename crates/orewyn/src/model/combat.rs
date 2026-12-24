@@ -25,8 +25,17 @@ pub struct DeathMessage {
 pub enum CombatCommand {
     /// What changed about its status effects.
     Effects(crate::model::EffectCommand),
-    /// Its health, on each change.
-    Health(f32),
+    /// Its health and hunger, on each change.
+    Health {
+        /// Hit points.
+        health: f32,
+        /// Food points, 0 to 20.
+        food: u32,
+        /// Saturation.
+        saturation: f32,
+    },
+    /// Its food or drink is used up: the client ends the use.
+    Consumed,
     /// The air it has left, in ticks: the bubbles.
     Air(i32),
     /// The ticks of cold it took up: the frost.

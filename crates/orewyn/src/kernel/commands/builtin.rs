@@ -3,8 +3,9 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, effect, execute, fill, forceload, gamerule, info, items, lists, locate,
-    moderation, players, recipes, switch, talk, transfer, waypoint, world, worldborder,
+    Run, blocks, dialog, difficulty, effect, execute, fill, forceload, gamerule, info, items,
+    lists, locate, moderation, players, recipes, switch, talk, transfer, waypoint, world,
+    worldborder,
 };
 
 /// One built-in command.
@@ -77,6 +78,10 @@ builtins! {
         "",
         "<target:word>",
         "<target:word> <player:player>"
+    ];
+    "difficulty" [] 2 difficulty::difficulty, "Sets or asks the difficulty", [
+        "",
+        "<difficulty:peaceful|easy|normal|hard>"
     ];
     "gamerule" [] 2 gamerule::gamerule, "Sets or asks a game rule", [
         "<rule:word>",

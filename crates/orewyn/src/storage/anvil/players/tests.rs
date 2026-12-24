@@ -41,6 +41,12 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             style: "minecraft:bowtie".to_owned(),
             color: Some(0x12_34_56),
         },
+        food: SavedFood {
+            level: 7,
+            saturation: 1.5,
+            exhaustion: 2.25,
+            timer: 3,
+        },
         experience: Experience {
             level: 3,
             progress: 0.5,

@@ -30,6 +30,9 @@ pub struct SavedPlayer {
     /// The experience of the player.
     #[serde(default)]
     pub experience: Experience,
+    /// The hunger of the player.
+    #[serde(default)]
+    pub food: SavedFood,
     /// The recipe book of the player.
     #[serde(default)]
     pub recipes: RecipeBook,
@@ -45,6 +48,30 @@ pub struct SavedPlayer {
     /// The yellow hearts.
     #[serde(default)]
     pub absorption: f32,
+}
+
+/// The hunger of a player, under vanilla's names.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SavedFood {
+    /// Food points, 0 to 20.
+    pub level: u32,
+    /// Saturation.
+    pub saturation: f32,
+    /// Exhaustion.
+    pub exhaustion: f32,
+    /// Ticks towards the next heal or starvation.
+    pub timer: u32,
+}
+
+impl Default for SavedFood {
+    fn default() -> Self {
+        Self {
+            level: 20,
+            saturation: 5.0,
+            exhaustion: 0.0,
+            timer: 0,
+        }
+    }
 }
 
 /// The items of a player.

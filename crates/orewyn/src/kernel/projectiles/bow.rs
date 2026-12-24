@@ -63,6 +63,7 @@ impl State {
     /// The player lets go of what it uses: a shield goes down, what is drawn back goes.
     pub(crate) fn release_item(&mut self, player: EntityId) {
         self.lower_shield(player);
+        self.release_food(player);
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
         };

@@ -9,10 +9,12 @@ use crate::common;
 use common::building::{joined, start, world};
 use common::worlds::join;
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Effected, TestClient};
 
 // IDs in vanilla's registries.
 const SPEED: i32 = 0;
+const REGENERATION: i32 = 9;
 const POISON: i32 = 18;
 const HEALTH_BOOST: i32 = 20;
 const ABSORPTION: i32 = 21;
@@ -145,5 +147,19 @@ async fn death_ends_the_effects() {
     let got = watch(&mut ann, 700).await;
     assert!(got.contains(&Effected::Ended(SPEED)), "{got:?}");
     assert_eq!(colors(&got), Some([].as_slice()), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_golden_apple_gives_its_effects_and_they_show() {
+    let (instance, mut ann) = ann().await;
+    instance.command("give Ann golden_apple");
+    watch(&mut ann, 300).await;
+    ann.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
+        .await
+        .unwrap();
+    let got = watch(&mut ann, 2_500).await;
+    assert!(started(&got, REGENERATION).is_some(), "{got:?}");
+    assert!(got.contains(&Effected::Absorption(4.0)), "{got:?}");
     instance.shutdown().await;
 }

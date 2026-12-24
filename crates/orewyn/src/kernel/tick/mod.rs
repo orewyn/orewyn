@@ -204,6 +204,7 @@ impl State {
         self.tick_portals();
         self.push_carts();
         self.find_touching();
+        self.shut_lost_lids();
         self.tick_blocks();
         self.tick_dispensers();
         self.tick_furnaces();
@@ -216,6 +217,7 @@ impl State {
         self.tick_contacts();
         self.tick_environment();
         self.tick_status_effects();
+        self.tick_hunger();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();

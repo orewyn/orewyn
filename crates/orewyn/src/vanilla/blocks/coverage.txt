@@ -25,7 +25,7 @@ BeaconBlock plain 0.5.0 opening
 BedBlock AbstractBedBlock
 BeehiveBlock plain 0.5.2 its own shapes and uses
 BeetrootBlock CropBlock
-BellBlock plain 0.5.2 its own shapes and uses
+BellBlock BellBlock
 BigDripleafBlock plain 0.5.2 its own shapes and uses
 BigDripleafStemBlock plain 0.5.2 its own shapes and uses
 BlastFurnaceBlock AbstractFurnaceBlock
@@ -65,7 +65,7 @@ ComparatorBlock DiodeBlock
 ComposterBlock plain 0.5.2 its own shapes and uses
 ConcretePowderBlock ConcretePowderBlock
 ConduitBlock plain 0.5.2 its own shapes and uses
-CopperBulbBlock plain 0.4.0 redstone signals
+CopperBulbBlock plain
 CopperChestBlock ChestBlock
 CopperGolemStatueBlock plain 0.5.2 its own shapes and uses
 CoralBlock plain 0.5.2 its own shapes and uses
@@ -77,7 +77,7 @@ CraftingTableBlock plain
 CreakingHeartBlock plain 0.5.2 its own shapes and uses
 CropBlock CropBlock
 CryingObsidianBlock plain
-DaylightDetectorBlock plain 0.4.0 redstone signals
+DaylightDetectorBlock plain 0.5.2 redstone signals, with the time of day
 DecoratedPotBlock plain 0.5.2 opening
 DetectorRailBlock BaseRailBlock
 DispenserBlock DispenserBlock 0.4.1 moving and powered parts
@@ -137,7 +137,7 @@ LeavesBlock LeavesBlock
 LecternBlock plain 0.5.2 opening
 LeverBlock FaceAttachedHorizontalDirectionalBlock
 LightBlock plain
-LightningRodBlock RodBlock 0.4.0 redstone signals
+LightningRodBlock RodBlock 0.5.2 redstone signals, with lightning
 LilyPadBlock plain 0.5.2 its own shapes and uses
 LiquidBlock LiquidBlock
 LoomBlock plain 0.5.0 opening
@@ -157,9 +157,9 @@ NetherRootsBlock plain
 NetherSproutsBlock plain
 NetherWartBlock NetherWartBlock
 NetherrackBlock plain
-NoteBlock plain 0.4.1 moving and powered parts
+NoteBlock plain
 NyliumBlock plain
-ObserverBlock ObserverBlock 0.4.1 moving and powered parts
+ObserverBlock ObserverBlock
 PathBlock plain
 PiglinWallSkullBlock AbstractSkullBlock
 PistonBaseBlock PistonBaseBlock
@@ -176,7 +176,7 @@ PoweredRailBlock BaseRailBlock
 PressurePlateBlock BasePressurePlateBlock
 PumpkinBlock plain
 RailBlock BaseRailBlock
-RedStoneOreBlock plain 0.4.0 redstone signals
+RedStoneOreBlock plain 0.5.2 lighting up when touched
 RedstoneLampBlock plain
 RedstoneTorchBlock BaseTorchBlock
 RedstoneWallTorchBlock BaseTorchBlock
@@ -257,7 +257,7 @@ WallSkullBlock AbstractSkullBlock
 WallTorchBlock BaseTorchBlock
 WaterloggedTransparentBlock plain
 WeatheringCopperBarsBlock IronBarsBlock
-WeatheringCopperBulbBlock plain 0.4.0 redstone signals
+WeatheringCopperBulbBlock plain
 WeatheringCopperChainBlock RotatedPillarBlock
 WeatheringCopperChestBlock ChestBlock
 WeatheringCopperDoorBlock DoorBlock
@@ -268,7 +268,7 @@ WeatheringCopperSlabBlock SlabBlock
 WeatheringCopperStairBlock StairBlock
 WeatheringCopperTrapDoorBlock TrapDoorBlock
 WeatheringLanternBlock LanternBlock
-WeatheringLightningRodBlock RodBlock 0.4.0 redstone signals
+WeatheringLightningRodBlock RodBlock 0.5.2 redstone signals, with lightning
 WebBlock plain
 WeepingVinesBlock GrowingPlantBlock
 WeepingVinesPlantBlock GrowingPlantBlock

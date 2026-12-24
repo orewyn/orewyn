@@ -43,6 +43,12 @@ impl Actions {
         }
     }
 
+    /// Whether a use of an item by the player still waits for its event.
+    pub(crate) fn awaits_use(&self, player: EntityId) -> bool {
+        let mut waiting = self.pending.iter();
+        waiting.any(|(p, _, a)| *p == player && matches!(a, ClientAction::UseItem(_)))
+    }
+
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ordered.remove(&player);
         self.held.remove(&player);

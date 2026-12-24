@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
 
@@ -100,6 +101,7 @@ public final class BehaviourReport {
             .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
             .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
+            .append(signalSounds())
             .append(named("block.tripwire.attach", SoundEvents.TRIPWIRE_ATTACH))
             .append(named("block.tripwire.detach", SoundEvents.TRIPWIRE_DETACH))
             .append(named("block.tripwire.click_on", SoundEvents.TRIPWIRE_CLICK_ON))
@@ -176,6 +178,24 @@ public final class BehaviourReport {
 
     private static String named(String key, SoundEvent event) {
         return ",\"" + key + "\":" + sound(event);
+    }
+
+    /** The sounds of note blocks by instrument, of bells and of copper bulbs, and the block IDs
+     * that the block events of note blocks and bells name. */
+    private static String signalSounds() {
+        StringBuilder out = new StringBuilder();
+        for (NoteBlockInstrument instrument : NoteBlockInstrument.values()) {
+            // A custom head plays the sound of its skull, which has none of its own.
+            if (!instrument.hasCustomSound()) {
+                out.append(named("note." + instrument.ordinal(), instrument.getSoundEvent().value()));
+            }
+        }
+        return out.append(named("block.bell.use", SoundEvents.BELL_BLOCK))
+            .append(named("block.copper_bulb.turn_on", SoundEvents.COPPER_BULB_TURN_ON))
+            .append(named("block.copper_bulb.turn_off", SoundEvents.COPPER_BULB_TURN_OFF))
+            .append(",\"id.note_block\":").append(BuiltInRegistries.BLOCK.getId(Blocks.NOTE_BLOCK))
+            .append(",\"id.bell\":").append(BuiltInRegistries.BLOCK.getId(Blocks.BELL))
+            .toString();
     }
 
     /**

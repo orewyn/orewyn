@@ -40,7 +40,7 @@ pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues};
 pub use experience::{death_experience, orb_values};
 pub use exposure::{Exposure, Harm, MAX_AIR, MAX_FROZEN, Surroundings};
-pub use food::{FoodData, Starve, peaceful_regeneration};
+pub use food::{FoodData, Starve, Travel, peaceful_regeneration};
 pub use foods::{Food, FoodEffect, food};
 pub use items::{ArmorStats, WeaponStats, armor, weapon};
 pub use knockback::{ATTACK_DEFAULT, cos, knockback, sin};

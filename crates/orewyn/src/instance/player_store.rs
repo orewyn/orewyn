@@ -45,6 +45,7 @@ impl PlayerStore for AnvilPlayers {
                 waypoint: d.waypoint,
                 effects: d.effects,
                 absorption: d.absorption,
+                food: d.food,
             })
         }))
     }
@@ -67,6 +68,7 @@ impl PlayerStore for AnvilPlayers {
             waypoint: p.waypoint.clone(),
             effects: p.effects.clone(),
             absorption: p.absorption,
+            food: p.food,
         };
         self.folder
             .write_player(uuid, &data, self.data_version)

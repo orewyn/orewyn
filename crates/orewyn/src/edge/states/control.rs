@@ -8,6 +8,7 @@ use crate::protocol::Uuid;
 use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
+mod difficulty;
 mod teleport;
 
 use super::kick;
@@ -182,6 +183,7 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
+            PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
@@ -209,13 +211,9 @@ impl Control {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
             PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
-            PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
-            PlayerCommand::Particle {
-                name,
-                position,
-                spread,
-                count,
-            } => particles::spread(io, &name, position, spread, count).await,
+            c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
+                particles::show(io, c).await
+            }
             c @ (PlayerCommand::Sidebar { .. }
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }

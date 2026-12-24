@@ -9,6 +9,7 @@ use crate::plugin::contracts::Handle;
 
 use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
 use crate::kernel::effects::Shown;
+use crate::kernel::hunger::Hunger;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -25,7 +26,7 @@ const PLAYER_HEALTH: f32 = 20.0;
 /// What combat keeps about one player.
 #[derive(Debug)]
 pub(crate) struct Fighter {
-    living: Living,
+    pub(crate) living: Living,
     /// The tick of the last attack, swing or item change; `None` is a full cooldown.
     reset: Option<u64>,
     /// The item in the main hand at the last tick.
@@ -42,6 +43,7 @@ pub(crate) struct Fighter {
     speed_sq: f64,
     /// Fire, air, cold and the fall so far.
     exposure: Exposure,
+    pub(crate) hunger: Hunger,
 }
 
 impl Default for Fighter {
@@ -50,10 +52,9 @@ impl Default for Fighter {
             player: true,
             ..Traits::default()
         };
-        let living = Living::new(PLAYER_HEALTH, traits);
         Self {
-            shown: Shown::new(&living),
-            living,
+            shown: Shown::default(),
+            living: Living::new(PLAYER_HEALTH, traits),
             reset: None,
             held: String::new(),
             raised: None,
@@ -61,6 +62,7 @@ impl Default for Fighter {
             peak: None,
             speed_sq: 0.0,
             exposure: Exposure::default(),
+            hunger: Hunger::default(),
         }
     }
 }
@@ -68,7 +70,7 @@ impl Default for Fighter {
 /// The fighters and the hits that wait for the plugins.
 #[derive(Debug, Default)]
 pub(crate) struct Melee {
-    fighters: BTreeMap<EntityId, Fighter>,
+    pub(crate) fighters: BTreeMap<EntityId, Fighter>,
     /// Hits that a plugin watches: they are decided in the next tick.
     asked: Vec<hurt::Blow>,
     /// Hits that were asked about, by number.
@@ -95,7 +97,7 @@ impl State {
         fall_damage(&self.fighter(player).living, fallen, softened)
     }
 
-    fn fighter(&mut self, player: EntityId) -> &mut Fighter {
+    pub(crate) fn fighter(&mut self, player: EntityId) -> &mut Fighter {
         self.melee.fighters.entry(player).or_default()
     }
 
@@ -140,11 +142,6 @@ impl State {
             self.fighter(player).living.tick_invulnerability();
             self.sync_held(player);
         }
-    }
-
-    /// The health of a player as combat has it.
-    pub(crate) fn health_of(&mut self, player: EntityId) -> f32 {
-        self.fighter(player).living.health
     }
 
     /// The handle of the player that an attack names.

@@ -19,22 +19,13 @@ mod attributes;
 const RESEND: i32 = 600;
 
 /// What the clients know about the effects of one player.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(crate) struct Shown {
     effects: BTreeMap<Effect, EffectInstance>,
     absorption: f32,
-    max_health: f32,
 }
 
 impl Shown {
-    pub(crate) fn new(living: &Living) -> Self {
-        Self {
-            effects: BTreeMap::new(),
-            absorption: 0.0,
-            max_health: living.base_max_health,
-        }
-    }
-
     /// Whether the client has to be told about `now`.
     fn stale(&self, now: &EffectInstance) -> bool {
         let Some(known) = self.effects.get(&now.effect) else {
@@ -89,29 +80,23 @@ impl State {
     fn run_effects(&mut self, player: EntityId) {
         // An effect that never ends is timed by the age of its entity.
         let age = i32::try_from(self.tick % u64::from(u32::MAX >> 1)).unwrap_or(0);
-        let living = self.living(player);
-        let health = living.health;
         let mut later = Vec::new();
-        living.tick_effects(age, &mut |living, action| match action {
-            EffectAction::Heal(amount) => living.heal(amount),
-            other => later.push(other),
-        });
-        if living.health > health {
-            self.send_health(player);
-        }
+        self.living(player)
+            .tick_effects(age, &mut |living, action| match action {
+                EffectAction::Heal(amount) => living.heal(amount),
+                other => later.push(other),
+            });
+        // Hunger, which runs after this, tells the client its health and food.
         for action in later {
             match action {
                 EffectAction::Magic(amount) => self.harm(player, "magic", amount),
                 EffectAction::Wither(amount) => self.harm(player, "wither", amount),
-                // ponytail: nothing keeps food yet. Upgrade path: issue 198.
-                EffectAction::Exhaust(_) | EffectAction::Feed(_) | EffectAction::Heal(_) => {}
+                EffectAction::Exhaust(amount) => self.exhaust(player, amount),
+                // Vanilla's saturation effect eats with a modifier of 1.
+                EffectAction::Feed(points) => self.fighter(player).hunger.food.eat(points, 1.0),
+                EffectAction::Heal(_) => {}
             }
         }
-    }
-
-    fn send_health(&mut self, player: EntityId) {
-        let health = CombatCommand::Health(self.health_of(player));
-        self.send_command(player, PlayerCommand::Combat(health));
     }
 
     /// Sends what changed about the effects of a player since the last call.
@@ -140,9 +125,6 @@ impl State {
             shown.absorption = living.absorption;
             news.push(EffectCommand::Absorption(living.absorption));
         }
-        let max_health = living.max_health();
-        let resized = max_health.to_bits() != shown.max_health.to_bits();
-        shown.max_health = max_health;
         shown.effects = now;
         let look = look(living);
         for command in news {
@@ -150,9 +132,6 @@ impl State {
                 player,
                 PlayerCommand::Combat(CombatCommand::Effects(command)),
             );
-        }
-        if resized {
-            self.send_health(player);
         }
         if self.body(player).stance.effects != look {
             self.body(player).stance.effects = look;
@@ -187,8 +166,7 @@ impl State {
 
     /// The client of a player starts anew, as after a change of world: it is told again.
     pub(crate) fn show_effects_again(&mut self, player: EntityId) {
-        let (living, shown) = self.living_and_shown(player);
-        *shown = Shown::new(living);
+        *self.living_and_shown(player).1 = Shown::default();
         // The new client neither sprints nor wears the look: both are told anew.
         let stance = &mut self.body(player).stance;
         stance.sprinting = false;

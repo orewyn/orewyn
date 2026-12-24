@@ -30,6 +30,8 @@ struct Duel {
 /// Ann and Bob a step apart, each standing on the ground and seeing the other.
 async fn duel(on: &str, scope: &str) -> Duel {
     let instance = common::plugins::start(&only(on, scope), SURVIVAL).await;
+    // Healing would hide what a hit takes; `hunger` covers it.
+    instance.command("gamerule natural_health_regeneration false");
     let (mut ann, ann_joined) = join(&instance, "Ann").await;
     let (mut bob, bob_joined) = join(&instance, "Bob").await;
     ann.move_to(0.5, 64.0, 0.5).await.unwrap();

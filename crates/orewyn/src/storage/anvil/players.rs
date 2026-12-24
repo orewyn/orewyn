@@ -5,7 +5,7 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{EffectInstance, Experience, SavedItems, WaypointIcon};
+use crate::model::{EffectInstance, Experience, SavedFood, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
@@ -13,9 +13,10 @@ use crate::storage::anvil::book::{read_book, write_book};
 use crate::storage::anvil::effects::{read_effects, write_effects};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
-use crate::storage::anvil::icon::{read_icon, write_icon};
+use crate::storage::anvil::food::{read_food, write_food};
 use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::storage::anvil::level::write_gzip_nbt;
+use crate::storage::anvil::locator_icon::{read_icon, write_icon};
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
 
 /// What orewyn keeps of a player.
@@ -43,6 +44,8 @@ pub struct PlayerData {
     pub effects: Vec<EffectInstance>,
     /// The yellow hearts.
     pub absorption: f32,
+    /// The hunger of the player.
+    pub food: SavedFood,
 }
 
 fn floats<const N: usize>(
@@ -89,6 +92,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         waypoint: read_icon(root),
         effects,
         absorption,
+        food: read_food(root),
     })
 }
 
@@ -222,6 +226,7 @@ impl WorldFolder {
         write_book(&mut root, &data.recipes);
         write_icon(&mut root, &data.waypoint);
         write_effects(&mut root, &data.effects, data.absorption);
+        write_food(&mut root, data.food);
         write_gzip_nbt(&path, &root)
     }
 }
