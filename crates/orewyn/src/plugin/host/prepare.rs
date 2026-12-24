@@ -101,7 +101,7 @@ pub(crate) fn prepare(
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
-    load_loot(&manifests, &graph.enabled, pipeline);
+    load_data(&manifests, &graph.enabled, pipeline);
     let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
     let registry = Arc::new(Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
@@ -172,20 +172,29 @@ pub(crate) fn prepare(
     ))
 }
 
-/// Reads the loot tables before the first tick when a plugin may use them.
-fn load_loot(
+/// Reads the loot tables and the facts of blocks and items before the first tick when a plugin
+/// may use them.
+fn load_data(
     manifests: &[crate::plugin::Manifest],
     enabled: &[PluginId],
     pipeline: &PipelineSettings<'_>,
 ) {
-    let wants = manifests
-        .iter()
-        .filter(|m| enabled.contains(&m.id))
-        .any(|m| m.permissions.request.contains("host:loot/write"));
-    if let Some(loot) = pipeline.loot.as_ref().filter(|_| wants)
+    let wants = |permission: &str| {
+        let mut on = manifests.iter().filter(|m| enabled.contains(&m.id));
+        on.any(|m| m.permissions.request.contains(permission))
+    };
+    if let Some(loot) = pipeline.loot.as_ref().filter(|_| wants("host:loot/write"))
         && let Err(why) = loot.load()
     {
         tracing::error!("the loot tables were not read: {why}");
+    }
+    if let Some(facts) = pipeline
+        .facts
+        .as_ref()
+        .filter(|_| wants("host:registry/read"))
+        && let Err(why) = facts.load()
+    {
+        tracing::error!("the block and item facts were not read: {why}");
     }
 }
 
@@ -236,6 +245,9 @@ fn worlds_for(
     worlds.set_item_registry(Arc::clone(&pipeline.items));
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));
+    }
+    if let Some(facts) = &pipeline.facts {
+        worlds.set_facts(Arc::clone(facts));
     }
     worlds
 }

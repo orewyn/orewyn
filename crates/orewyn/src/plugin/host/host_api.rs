@@ -8,6 +8,9 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 
+/// The contract of the facts of blocks and items.
+pub(crate) const REGISTRY: &str = "host:registry/read";
+
 /// The contract that the linker answers with the queue of the plugin.
 pub(crate) const DATABASE: &str = "host:database/query";
 
@@ -36,6 +39,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:loot/tables", "host:loot/write"),
+    (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
@@ -61,6 +65,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:clients/read"
             | "host:settings/read"
             | "host:blocks/read"
+            | REGISTRY
             | INSTANCE
     )
 }
@@ -126,6 +131,7 @@ pub fn call(
         ("host:storage/write", f, args) => {
             crate::plugin::host::host_storage::call(worlds, &by, f, args)
         }
+        (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))

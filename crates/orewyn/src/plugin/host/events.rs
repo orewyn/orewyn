@@ -40,6 +40,8 @@ pub struct PipelineSettings<'a> {
     pub items: std::sync::Arc<BTreeMap<String, i32>>,
     /// The loot tables, for `host:loot`.
     pub loot: Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>,
+    /// The facts of blocks and items, for `host:registry`.
+    pub facts: Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>,
 }
 
 /// The bands that the config sets and the rank list, as plugin IDs.

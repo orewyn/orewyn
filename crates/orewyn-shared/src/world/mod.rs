@@ -19,6 +19,7 @@ pub mod codec;
 pub mod db;
 mod dimension;
 mod error;
+pub mod facts;
 mod falling;
 pub mod game_rules;
 mod heightmap;

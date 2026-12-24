@@ -117,6 +117,8 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// The facts of blocks and items that `host:registry` answers with.
+    facts: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>>,
     /// How block entities are stored; unset where no storage does.
     format: RwLock<Option<std::sync::Arc<dyn crate::model::item::ContainerFormat>>>,
     /// The templates and generators that temporary worlds can name.
@@ -153,6 +155,19 @@ impl Worlds {
         self.loot.read().ok().and_then(|l| l.clone())
     }
 
+    /// Gives the facts of blocks and items that `host:registry` answers with.
+    pub fn set_facts(&self, facts: std::sync::Arc<dyn orewyn_shared::world::facts::Facts>) {
+        if let Ok(mut held) = self.facts.write() {
+            *held = Some(facts);
+        }
+    }
+
+    /// The facts of blocks and items, when this instance has them.
+    #[must_use]
+    pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
+        self.facts.read().ok().and_then(|f| f.clone())
+    }
+
     /// An empty directory.
     #[must_use]
     pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
@@ -167,6 +182,7 @@ impl Worlds {
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),
+            facts: RwLock::default(),
             format: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),

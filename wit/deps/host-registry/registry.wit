@@ -1,0 +1,37 @@
+package host:registry@0.1.0;
+
+/// Reads the fixed facts of blocks and items: tags, properties and right tools. Needs the
+/// permission `host:registry/read`. Every function may be called in decide, and no answer
+/// changes while the instance runs.
+///
+/// A block state is its ID in the vanilla block report, which `host:blocks/read` uses too.
+/// Names have the `minecraft:` namespace.
+///
+/// orewyn:contract host
+interface read {
+  /// The properties of a block state as `key=value` lines: `solid` (vanilla's `blocksMotion`),
+  /// `full-cube` (its collision box is a whole block), `replaceable`, `air`, `liquid` (holds a
+  /// fluid), `requires-tool` (drops nothing without the right tool), `hardness` (-1 for
+  /// unbreakable), `light-emission` and `light-opacity` (0 to 15).
+  block: func(state: u32) -> result<string, string>;
+
+  /// The properties of an item as `key=value` lines: `max-stack`, `max-damage` (durability; 0
+  /// for an item that takes no damage), and for food `food-nutrition`, `food-saturation` and
+  /// `food-always-eat`.
+  item: func(name: string) -> result<string, string>;
+
+  /// The members of a tag, one on each line. `registry` is `block` or `item`, and `tag` is
+  /// written as `minecraft:logs` or `logs`.
+  tag: func(registry: string, tag: string) -> result<string, string>;
+
+  /// Whether a block or an item is in a tag. A block may be written with its properties.
+  tagged: func(registry: string, tag: string, member: string) -> result<bool, string>;
+
+  /// Whether mining the state with the item drops the block, as far as the tool decides it.
+  /// An empty name is an empty hand.
+  correct-tool: func(item: string, state: u32) -> result<bool, string>;
+
+  /// The state with one property changed, such as `facing` to `north`. It fails when the
+  /// block has no such property or the property no such value.
+  with-property: func(state: u32, property: string, value: string) -> result<u32, string>;
+}

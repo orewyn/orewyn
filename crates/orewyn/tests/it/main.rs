@@ -87,6 +87,7 @@ mod plugins_contracts;
 mod plugins_database;
 mod plugins_display;
 mod plugins_events;
+mod plugins_facts;
 mod plugins_foundation;
 mod plugins_generator;
 mod plugins_graph;

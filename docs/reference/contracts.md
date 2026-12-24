@@ -132,6 +132,17 @@ Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
 
+## `host:registry/read`
+
+Version 0.1.0; implemented by the host.
+
+- `block(state: u32) -> String`
+- `item(name: String) -> String`
+- `tag(registry: String, tag: String) -> String`
+- `tagged(registry: String, tag: String, member: String) -> bool`
+- `correct-tool(item: String, state: u32) -> bool`
+- `with-property(state: u32, property: String, value: String) -> u32`
+
 ## `host:scope/region-hooks`
 
 Version 0.1.0; implemented by the host.
