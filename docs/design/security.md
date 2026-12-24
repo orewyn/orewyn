@@ -84,6 +84,10 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: no wait is on a peer: an answer that the socket cannot take at once is dropped. A request costs no tick, and the full stat is made at most every 5 seconds. A datagram is logged only at `debug`, and only when the socket fails.
 - **review**: anyone who reaches the port learns the names of the players online, so it is off and on loopback by default.
 
+### RCON
+
+- **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR i0668](../adr/i0668-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
+
 ### The management protocol
 
 The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
