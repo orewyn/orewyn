@@ -16,6 +16,7 @@ use anyhow::{Context as _, bail};
 use orewyn::config::{Cluster, Config, LogLevel, LogSettings};
 
 mod convert_cli;
+mod import_cli;
 mod offline_cli;
 
 use alloc_stats::alloc_stats;
@@ -26,8 +27,10 @@ const DEFAULT_CONFIG: &str = "orewyn.toml";
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let mut words = std::env::args().skip(1);
-    if words.next().is_some_and(|w| w == "certs") {
-        return cluster_certs::run(words);
+    match words.next().as_deref() {
+        Some("certs") => return cluster_certs::run(words),
+        Some("import") => return import_cli::run(words),
+        _ => {}
     }
     if std::env::args().nth(1).as_deref() == Some("convert") {
         start_log(&LogSettings::default(), &BTreeMap::new());
@@ -177,7 +180,7 @@ fn parse_args() -> anyhow::Result<Args> {
                 out.upgrade = Some(args.next().context("--world needs a world ID")?);
             }
             _ => bail!(
-                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>"
+                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn import <vanilla server folder> [--config <file>]"
             ),
         }
     }
