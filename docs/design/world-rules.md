@@ -22,6 +22,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `max_block_modifications` | The most blocks of one `fill` |
 | `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
+| `locator_bar` | Whether clients are told where other players are ([locator bar](#locator-bar)) |
 | `log_admin_commands` | Whether the console logs what a command of a player or of RCON changed |
 
 Every other rule is kept and saved and changes nothing yet: its behaviour is not built, and comes with the rule's effect. A replay starts from the default rules.
@@ -45,6 +46,20 @@ A square around a centre, with a size that can change over ticks. Each dimension
 A player cannot walk, glide or fly out of it: such a move is set back. One who is already outside, as after the border closed in, moves freely, and a spectator passes. Blocks outside cannot be broken, placed, used or poured into by players; commands and plugins are not limited. A Nether portal leads inside the destination's border.
 
 The harm that the safe zone and the damage amount describe is kept and saved, and not applied yet.
+
+## Locator bar
+
+Each client is told where the other players of its world are, as vanilla does, once a tick ([ADR i0416](../adr/i0416-waypoints-are-worked-out-each-tick.md)). How much it is told depends on the distance:
+
+| The other player is | The client is told | Told again when |
+|---|---|---|
+| In a chunk in its view | The block | The block changes |
+| Beyond its view, within 332 blocks | The chunk | The chunk changes |
+| Farther than 332 blocks | The direction | It turns by more than half a degree |
+
+A player is off the bar while it sneaks on foot, while it wears a carved pumpkin or a mob or player head, and for everyone but spectators while it spectates. The client's view is the instance's view distance, without the ring of neighbour chunks.
+
+Where orewyn differs: players have no attributes yet, so `waypoint_transmit_range` and `waypoint_receive_range` cannot be changed, and a head hides by its item, not by its components. Only players are waypoints, and there are no teams to give one its colour.
 
 ## Where they are saved
 

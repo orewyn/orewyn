@@ -192,6 +192,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-facts"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-flood"
 version = "0.0.2"
 dependencies = [

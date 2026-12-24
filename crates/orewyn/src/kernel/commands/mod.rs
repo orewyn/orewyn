@@ -18,7 +18,9 @@ mod locate;
 mod moderation;
 mod players;
 mod talk;
+mod transfer;
 mod tree;
+mod waypoint;
 mod world;
 mod worldborder;
 

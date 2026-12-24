@@ -9,7 +9,9 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
-pub(crate) use crate::plugin::host::host_contracts::{DATABASE, IMAGES, INSTANCE, STRUCTURES};
+pub(crate) use crate::plugin::host::host_contracts::{
+    DATABASE, IMAGES, INSTANCE, REGISTRY, STRUCTURES,
+};
 pub use crate::plugin::host::host_contracts::{HOST_CONTRACTS, read_only};
 
 pub(crate) fn failed(e: impl Into<String>) -> ContractError {
@@ -73,6 +75,7 @@ pub fn call(
         ("host:storage/write", f, args) => {
             crate::plugin::host::host_storage::call(worlds, &by, f, args)
         }
+        (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))

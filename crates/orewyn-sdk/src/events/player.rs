@@ -1,6 +1,7 @@
 //! The player events: login, join and what a client does in play.
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Step, Value};
@@ -26,6 +27,21 @@ pub struct PlayerLogin {
     pub online: u32,
     /// The player limit.
     pub max: u32,
+    /// The cookies that `cookies` in the manifests asks for and the client
+    /// has, by name.
+    pub cookies: Vec<(String, Vec<u8>)>,
+}
+
+impl PlayerLogin {
+    /// The cookie of this name. The client says what it holds: check a
+    /// signature before you believe it.
+    #[must_use]
+    pub fn cookie(&self, key: &str) -> Option<&[u8]> {
+        self.cookies
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, data)| data.as_slice())
+    }
 }
 
 /// `orewyn:player/join`: raised when the player enters play.

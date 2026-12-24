@@ -1,5 +1,8 @@
 //! The host contracts that there are, the permission of each and which only read.
 
+/// The contract of the facts of blocks and items.
+pub(crate) const REGISTRY: &str = "host:registry/read";
+
 /// The contract that the linker answers with the queue of the plugin.
 pub(crate) const DATABASE: &str = "host:database/query";
 
@@ -32,6 +35,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:loot/tables", "host:loot/write"),
+    (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
@@ -59,6 +63,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:inventory/read"
             | "host:blocks/read"
             | "host:entities/read"
+            | REGISTRY
             | INSTANCE
     )
 }

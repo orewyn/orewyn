@@ -76,7 +76,7 @@ The name, then words and `<name:kind>`: `word`, `a|b|c` and `text` (last) give `
 
 ## Limits
 
-A name may not be a built-in command or another plugin's. The console cannot run a plugin command. Completions are choices and player names; a plugin cannot compute them.
+A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. The console cannot run a plugin command. Completions are choices and player names; a plugin cannot compute them.
 
 ## Does not cover
 
