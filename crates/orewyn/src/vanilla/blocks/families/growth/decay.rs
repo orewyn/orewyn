@@ -32,8 +32,10 @@ impl Growth for Leaves {
     }
 
     fn random(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        // ponytail: vanilla drops the loot of the leaves. Upgrade path: list removed blocks of ticks.
-        set(vec![(cx.pos, cx.w.data.air)])
+        Reaction {
+            decays: vec![cx.pos],
+            ..Reaction::default()
+        }
     }
 
     fn wants_tick(&self, cx: Cx<'_>) -> Option<u32> {
