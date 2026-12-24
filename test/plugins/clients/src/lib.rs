@@ -23,6 +23,7 @@ mod lightning;
 mod links;
 mod menu;
 mod npc;
+mod packs;
 mod portals;
 mod rest;
 mod richtext;
@@ -48,6 +49,7 @@ use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
+use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
 use richtext::RichText;
@@ -282,7 +284,7 @@ orewyn::export!(
     NoRest, KeepInBed, Sounds, Payloads, Pings, Operator, Shop, Form, Hands, Chat, Commands, Guide,
     Builds, Stop, Send, NoRest, KeepInBed, Traveller, Pacifist, Sturdy, Links, TabList, KeepItems,
     SeeItems, UnwornItems, Fakes, SeeChanges, StopChanges, Environment,
-    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops
+    KeepBlocks, SeeBlocks, ChangeDrops, NoDrops, Packs
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

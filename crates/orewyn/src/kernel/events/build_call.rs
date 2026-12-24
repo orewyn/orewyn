@@ -15,6 +15,8 @@ pub enum BuildAct {
         tool: Option<String>,
         /// What the blocks drop: each item and how many.
         drops: Vec<(String, u32)>,
+        /// The experience points that the blocks give.
+        experience: u32,
     },
     /// `orewyn:player/place-block`.
     Place {

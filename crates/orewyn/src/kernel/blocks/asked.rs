@@ -46,6 +46,8 @@ enum Intent {
         slot: u8,
         tool: Option<ItemStack>,
         loot: Vec<ItemStack>,
+        /// The points that the block gives.
+        experience: u32,
     },
     Place(Placing),
 }

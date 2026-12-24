@@ -32,6 +32,7 @@ use super::player::{
 };
 use super::portal::PlayerPortal;
 use super::recipe::RecipeLoad;
+use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::status::StatusPing;
 
@@ -80,6 +81,8 @@ pub enum Raised {
     PlayerMenuClosed(PlayerMenuClosed),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/resource-pack`.
+    PlayerResourcePack(PlayerResourcePack),
     /// A chat message.
     PlayerChat(PlayerChat),
     /// A command.

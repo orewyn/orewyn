@@ -33,10 +33,23 @@ impl State {
             return self.hold_break(player, pos, Some(mined));
         }
         let block = self.block_name_at(player, pos);
+        // Rolled before the block goes and the tool wears.
+        let gives = harvests.then(|| self.experience_at(player, pos)).flatten();
         self.break_block(player, pos, harvests)?;
+        if let Some((world, points)) = gives {
+            self.drop_experience(&world, pos, points);
+        }
         let selected = self.inventory(player).selected;
         self.after_mining(player, block.as_deref(), mined, selected);
         Ok(())
+    }
+
+    /// The world of `player`, and what the block at `pos` in it gives them.
+    pub(super) fn experience_at(&mut self, player: EntityId, pos: Pos) -> Option<(String, u32)> {
+        let world = self.members.get(&player)?.clone();
+        let state = self.chunks.get(&world)?.state(pos)?;
+        let points = self.block_experience(&world, pos, state, Some((player, true)));
+        Some((world, points))
     }
 
     /// What breaking a block costs a survival player: statistics, food and the tool's
