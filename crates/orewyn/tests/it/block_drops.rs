@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod experience;
+
 use crate::common;
 
 use common::building::{dig, item, joined, seen_until_ack, start, world};

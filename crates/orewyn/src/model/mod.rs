@@ -75,6 +75,7 @@ mod world;
 mod world_info;
 mod world_set;
 
+mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
@@ -127,6 +128,7 @@ pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
 pub use registries::{RegistrySync, Tag};
 pub use reply::HostReply;
+pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use setting::{Setting, SettingName};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};

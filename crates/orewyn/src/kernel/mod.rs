@@ -50,6 +50,8 @@ mod kept;
 mod lifecycle;
 mod lightning;
 mod links;
+mod packs;
+pub use packs::PackChange;
 mod liveness;
 mod management;
 mod melee;

@@ -36,7 +36,10 @@ impl SeeBlocks {
             .iter()
             .map(|d| format!(" {}*{}", d.item, d.count))
             .collect();
-        let text = format!("break {tool} {}{drops}", e.updates.len());
+        let mut text = format!("break {tool} {}{drops}", e.updates.len());
+        if e.experience > 0 {
+            text = format!("{text} xp {}", e.experience);
+        }
         let _ = ctx.tell(e.player, &text);
     }
 

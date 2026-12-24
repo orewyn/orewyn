@@ -79,6 +79,8 @@ pub enum Enchant {
     WindBurst,
     /// Lunge.
     Lunge,
+    /// Silk touch.
+    SilkTouch,
 }
 
 /// One enchantment on an item.
@@ -101,7 +103,7 @@ impl Enchantment {
     }
 }
 
-pub(super) const COUNT: usize = 38;
+pub(super) const COUNT: usize = 39;
 
 pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -142,4 +144,5 @@ pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Density, "density"),
     (Enchant::WindBurst, "wind_burst"),
     (Enchant::Lunge, "lunge"),
+    (Enchant::SilkTouch, "silk_touch"),
 ];

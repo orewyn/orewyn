@@ -304,6 +304,7 @@ world world-plugin {
   import host:settings/read@0.1.0;
   import host:display/write@0.1.0;
   import host:dialogs/write@0.2.0;
+  import host:resource-packs/write@0.1.0;
   import host:menus/write@0.2.0;
   import host:inventory/read@0.1.0;
   import host:inventory/write@0.1.0;

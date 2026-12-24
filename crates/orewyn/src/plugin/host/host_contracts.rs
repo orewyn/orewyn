@@ -33,6 +33,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
     ("host:dialogs/write", "host:dialogs/write"),
+    ("host:resource-packs/write", "host:resource-packs/write"),
     ("host:menus/write", "host:menus/write"),
     ("host:inventory/read", "host:inventory/read"),
     ("host:inventory/write", "host:inventory/write"),
