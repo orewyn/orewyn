@@ -1,6 +1,6 @@
 # Advancements and statistics
 
-`orewyn::vanilla::progress` is the core of advancements in [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). The kernel does not feed it yet, so a running instance sends and stores no advancements. [Statistics](#statistics) are counted.
+`orewyn::vanilla::progress` is the core of advancements in [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR i0252](../adr/i0252-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world. [Statistics](#statistics) are counted.
 
 ## Parts
 
@@ -25,13 +25,39 @@ A trigger event is a `Trigger` and a tree of facts ([ADR 0181](../adr/0181-trigg
 
 Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
 
+### What feeds each trigger
+
+| Trigger | Fed by, or what it waits for |
+|---|---|
+| `tick`, `location` | Once a second for each player. A location's biome and dimension are known; structures and `stepping_on` are not yet |
+| `inventory_changed` | A slot of the player's inventory that changed since the last tick |
+| `placed_block` | Placing a block |
+| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Waxing, glow ink, jukeboxes and lodestones, which the vanilla advancements use, are not built |
+| `enter_block` | The block at the feet or the head, when it is new there |
+| `changed_dimension`, `nether_travel` | The player's dimension type changing. Where it left the overworld is not kept over a restart |
+| `filled_bucket` | A use that turns the held item into a bucket. Vanilla's advancements want a mob in the bucket, which waits for mobs |
+| `item_durability_changed` | A tool that wears |
+| `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
+| `recipe_unlocked` | A recipe new to the recipe book |
+| `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided; smithing is not told |
+| `crafter_recipe_crafted` | The crafter block |
+| `consume_item`, `using_item` | Eating and using an item over time |
+| `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
+| `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `effects_changed`, `levitation` | Telling advancements of a kill or death, effects and mobs |
+| `shot_crossbow`, `target_hit`, `used_ender_eye`, `channeled_lightning`, `lightning_strike`, `fall_after_explosion`, `avoid_vibration` | Projectiles, lightning, explosions and vibrations |
+| `bred_animals`, `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `fishing_rod_hooked`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `brewed_potion`, `enchanted_item`, `construct_beacon` | Brewing, enchanting and the beacon |
+| `started_riding`, `ride_entity_in_lava` | Riding |
+| `slept_in_bed`, `slide_down_block`, `fall_from_height` | Sleeping, sliding and fall distance |
+| `impossible` | Never fires, as in vanilla |
+
 ## Visibility
 
 As vanilla: an advancement with a display is shown when it or a descendant is done, or when a done one is among its two nearest ancestors, unless it is hidden. A tree with no display, such as the recipe advancements, is never sent.
 
 ## Player files
 
-The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller, so a replay writes the same file.
+The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements.
 
 ## Performance
 
@@ -39,4 +65,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The kernel's events, plugin-added advancements through the SDK, their packets, rewards (experience, loot, recipes, functions), storage of their files, and a `triggers` scenario in `orewyn-bench`.
+The triggers that wait in the table above, plugin-added advancements through the SDK, loot and function rewards, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.

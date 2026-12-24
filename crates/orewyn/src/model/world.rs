@@ -205,6 +205,8 @@ pub enum PlayerCommand {
     CloseWindow(i32),
     /// Select this hotbar slot, 0 to 8.
     HeldSlot(u8),
+    /// Change the advancement screen or tell of an advancement.
+    Advancements(Box<crate::model::AdvancementCommand>),
     /// Show this experience bar.
     Experience(crate::model::experience::Experience),
     /// Changes what the client knows about the other players.

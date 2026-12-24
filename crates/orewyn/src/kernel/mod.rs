@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 
 mod actions;
+mod advancements;
 pub mod blocks;
 mod border;
 mod chat;

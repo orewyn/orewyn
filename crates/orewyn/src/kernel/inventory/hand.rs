@@ -1,7 +1,7 @@
 //! The held item: what using it costs.
 
 use crate::model::item::ItemStack;
-use crate::model::{EquipmentSlot, Hand};
+use crate::model::{Deed, DeedItem, EquipmentSlot, Hand};
 
 use super::{HOTBAR, Inventory, OFF_HAND, click};
 
@@ -79,6 +79,28 @@ impl Inventory {
 }
 
 impl State {
+    /// Costs the tool in a hotbar slot durability, and counts and tells of it.
+    pub(crate) fn wear_held(&mut self, player: EntityId, hotbar: u8, cost: u32) {
+        let held = self.inventory(player).hotbar(hotbar);
+        let worn = held.filter(|h| cost > 0 && h.kind.max_damage > 0).map(|h| {
+            let left = h
+                .kind
+                .max_damage
+                .saturating_sub(h.damage.saturating_add(cost));
+            let item = DeedItem {
+                name: h.kind.name.clone(),
+                count: h.count,
+            };
+            (item, left)
+        });
+        let broke = self.inventory(player).wear(hotbar, cost);
+        self.count_broken(player, broke);
+        if let Some((item, left)) = worn {
+            let delta = i32::try_from(cost).map_or(i32::MIN, |c| -c);
+            self.deed(player, || Deed::Durability { item, left, delta });
+        }
+    }
+
     /// The stack that a hand holds, the main hand's being the hotbar slot `hotbar`.
     pub(crate) fn held_in(
         &mut self,

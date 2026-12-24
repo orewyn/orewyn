@@ -164,6 +164,17 @@ pub trait LiveBlocks: Send + Sync {
     }
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
+    /// A projectile hit the block at `pos` at `point` (`onProjectileHit`), an arrow or a
+    /// trident if `arrow`. Returns whether it was a target.
+    fn projectile_hit(
+        &self,
+        _level: &mut dyn BlockLevel,
+        _pos: Pos,
+        _point: [f64; 3],
+        _arrow: bool,
+    ) -> bool {
+        false
+    }
     /// A player is about to break the block at `pos` (`playerWillDestroy`), with shears or
     /// not, and with drops or, in creative mode, without.
     fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool);

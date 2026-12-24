@@ -47,9 +47,13 @@ fn translated(c: &NbtCompound, out: &mut String) {
     };
     out.push_str(key);
     if let Some(Nbt::List(with)) = c.get("with") {
-        let params: Vec<&str> = with.items().iter().filter_map(Nbt::as_str).collect();
         out.push('(');
-        out.push_str(&params.join(","));
+        for (index, param) in with.items().iter().enumerate() {
+            if index > 0 {
+                out.push(',');
+            }
+            node(param, out);
+        }
         out.push(')');
     }
 }
