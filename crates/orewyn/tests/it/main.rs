@@ -131,6 +131,7 @@ mod plugins_clients;
 mod plugins_conflicts;
 mod plugins_console_commands;
 mod plugins_contracts;
+mod plugins_data;
 mod plugins_database;
 mod plugins_dialogs;
 mod plugins_display;

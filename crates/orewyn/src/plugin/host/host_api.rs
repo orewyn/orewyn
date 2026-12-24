@@ -4,7 +4,7 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::{host_data, host_storage};
+use crate::plugin::host::{host_data, host_plugin_data, host_storage, host_worlds};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -44,6 +44,14 @@ pub(crate) fn checked(
     call(worlds, &data.caller, contract, function, args)
 }
 
+fn sender(caller: &Caller) -> Sender<'_> {
+    Sender {
+        plugin: &caller.plugin,
+        world: caller.world.as_deref(),
+        region: caller.region,
+    }
+}
+
 /// Answers one call of a host contract.
 ///
 /// # Errors
@@ -56,11 +64,7 @@ pub fn call(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    let by = Sender {
-        plugin: &caller.plugin,
-        world: caller.world.as_deref(),
-        region: caller.region,
-    };
+    let by = sender(caller);
     outside_region(worlds, caller, args)?;
     match (contract, function, args) {
         ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
@@ -69,10 +73,11 @@ pub fn call(
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
         ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
-        ("host:worlds/manage" | "host:templates/write", f, args) => {
-            crate::plugin::host::host_worlds::call(worlds, &by, contract, f, args)
+        ("host:worlds/manage" | "host:templates/write", f, a) => {
+            host_worlds::call(worlds, &by, contract, f, a)
         }
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
+        ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
         ("host:paths/query", f, args) => paths(worlds, &by, f, args),
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),

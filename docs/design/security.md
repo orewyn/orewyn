@@ -67,6 +67,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)).
 - **test** (`plugins_advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
+- **test** (`plugins_data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener

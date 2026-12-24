@@ -35,6 +35,7 @@ pub mod palette;
 pub mod paths;
 pub mod physics;
 mod placed;
+pub mod plugin_data;
 pub mod poi;
 pub mod portal;
 mod pos;

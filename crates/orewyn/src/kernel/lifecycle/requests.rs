@@ -38,6 +38,7 @@ impl State {
                 Op::SetBlockEntities(world, entities) => {
                     self.write_block_entities(&world, entities);
                 }
+                Op::Data(write) => self.write_data(write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());

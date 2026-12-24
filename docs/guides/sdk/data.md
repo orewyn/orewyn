@@ -224,6 +224,30 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
+## Values on items, chunks and blocks
+
+A plugin stores values where they are saved: on an item, a chunk or a block. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
+
+```rust
+use orewyn::prelude::*;
+
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+fn claim(ctx: &mut Ctx, world: WorldHandle, at: [i32; 3]) -> Result<(), Error> {
+    let owner = ctx.block_data(world, at)?.get("acme:claims/owner");
+    if owner.as_ref().and_then(DataValue::as_text).is_none() {
+        ctx.set_block_data(world, at, "acme:claims/owner", "Ann")?;
+    }
+    Ok(())
+}
+
+let key = Item::new("tripwire_hook").with_data("acme:kit/door", 7);
+assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
+```
+
+`chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write`, a loaded chunk and apply at the end of the tick. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a chunk or a block, 1 MiB for a chunk with its blocks.
+
+Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
+
 ## Entities of a plugin
 
 A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them. To make such an entity walk and choose what to do, see [mobs](mobs.md).
