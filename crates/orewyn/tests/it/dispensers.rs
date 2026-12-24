@@ -7,7 +7,7 @@ use crate::common;
 
 use common::building::{assert_blocks, joined, start, state_of, world};
 use common::worlds::{entity_kind, seen};
-use orewyn::tools::testclient::{Other, Seen};
+use orewyn::tools::testclient::{Fought, Other, Seen};
 
 const DISPENSER: (i32, i32, i32) = (2, 63, 0);
 
@@ -58,6 +58,10 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
         ("blue_egg", "egg"),
         ("ice_ball", "ice_ball"),
         ("tnt", "tnt"),
+        ("splash_potion", "splash_potion"),
+        ("lingering_potion", "lingering_potion"),
+        ("wind_charge", "wind_charge"),
+        ("firework_rocket", "firework_rocket"),
     ];
     for (i, (item, _)) in cases.iter().enumerate() {
         let x = 2 + 2 * i32::try_from(i).unwrap();
@@ -147,5 +151,25 @@ async fn a_second_player_sees_mud_powder_snow_and_an_emptied_hive() {
         .map(|(i, case)| (front(i), state_of(case.3)))
         .collect();
     assert_blocks(&bob, &wanted);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_dispensed_splash_potion_hurts_the_player_that_it_bursts_on() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut bob = joined(&instance, "Bob").await;
+    bob.move_to(0.5, 63.0, 0.5).await.unwrap();
+    let harming = "components:{\"minecraft:potion_contents\":{potion:\"minecraft:harming\"}}";
+    instance.command(&format!(
+        "setblock 2 63 0 dispenser[facing=west]{{Items:[{{Slot:0b,id:\"minecraft:splash_potion\",count:1,{harming}}}]}}"
+    ));
+    bob.fought_for(Duration::from_millis(500)).await.unwrap();
+    instance.command("setblock 3 63 0 redstone_block");
+    let got = bob.fought_for(Duration::from_millis(1_500)).await.unwrap();
+    assert!(
+        got.iter()
+            .any(|f| matches!(f, Fought::Health(h) if *h < 20.0)),
+        "{got:?}"
+    );
     instance.shutdown().await;
 }

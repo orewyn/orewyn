@@ -82,7 +82,7 @@ pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
     };
     own.save(store);
     // A shot is heard by its own sound, without the click.
-    if !(succeeded && behaviour == Some(Behaviour::DefaultProjectile)) {
+    if !(succeeded && behaviour.is_some_and(Behaviour::shoots)) {
         store.effect(pos, level(if succeeded { DISPENSED } else { FAILED }, 0));
     }
     store.effect(pos, level(SMOKE, data(facing)));
