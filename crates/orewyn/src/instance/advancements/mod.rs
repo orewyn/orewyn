@@ -1,6 +1,7 @@
 //! The advancements of the players: vanilla's catalogue, each player's progress and
 //! its file ([ADR i0252](../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
 
+mod book;
 mod facts;
 mod screen;
 #[cfg(test)]
@@ -16,17 +17,17 @@ use uuid::Uuid;
 use crate::config::Config;
 use crate::model::item::ItemData;
 use crate::model::{
-    AdvancementFrame, AdvancementScreen, Advancements, Announcement, Deed, Doer, Earned,
-    PlayerAdvancements,
+    AdvancementBook, AdvancementFrame, AdvancementScreen, Advancements, Announcement, Deed, Doer,
+    Earned, PlayerAdvancements,
 };
 use crate::storage::anvil::WorldFolder;
-use crate::vanilla::progress::catalogue::{AdvIdx, Frame};
+use crate::vanilla::progress::catalogue::{AdvIdx, Frame, Source};
 use crate::vanilla::progress::predicate::NoExternal;
 use crate::vanilla::progress::{Catalogue, Progress, Timestamp};
 use crate::version::VERSION_NAME;
 
 struct Shared {
-    catalogue: Catalogue,
+    book: book::Book,
     items: Arc<ItemData>,
     biomes: BiomeRegistry,
     /// The folder of the default world, if it keeps players.
@@ -42,6 +43,45 @@ struct Player {
     shared: Arc<Shared>,
     uuid: Uuid,
     progress: Progress,
+    /// What `progress` was made from, and its version.
+    catalogue: Arc<Catalogue>,
+    version: u64,
+}
+
+impl Player {
+    /// Moves the progress to the catalogue that there is now. What the old one had and the
+    /// new one does not is kept, as in the player's file.
+    fn sync(&mut self) {
+        if self.shared.book.version() == self.version {
+            return;
+        }
+        let (version, catalogue) = self.shared.book.current();
+        let saved = self.progress.to_json(&self.catalogue);
+        match Progress::from_json(&catalogue, &saved) {
+            Ok(progress) => {
+                self.progress = progress;
+                self.catalogue = catalogue;
+            }
+            Err(e) => tracing::error!(uuid = %self.uuid, "cannot move the advancements: {e}"),
+        }
+        self.version = version;
+    }
+}
+
+impl std::fmt::Debug for Vanilla {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Vanilla advancements")
+    }
+}
+
+impl AdvancementBook for Vanilla {
+    fn add(&self, plugin: &str, id: &str, json: &str) -> Result<(), String> {
+        self.0.book.add(plugin, id, json)
+    }
+
+    fn forget(&self, plugin: &str) {
+        self.0.book.forget(plugin);
+    }
 }
 
 impl Advancements for Vanilla {
@@ -60,8 +100,9 @@ impl Advancements for Vanilla {
                 return None;
             }
         };
-        let progress = match text.map(|t| Progress::from_json(&shared.catalogue, &t)) {
-            None => Progress::new(&shared.catalogue),
+        let (version, catalogue) = shared.book.current();
+        let progress = match text.map(|t| Progress::from_json(&catalogue, &t)) {
+            None => Progress::new(&catalogue),
             Some(Ok(progress)) => progress,
             // Nothing is saved over a file that cannot be read.
             Some(Err(e)) => {
@@ -73,6 +114,8 @@ impl Advancements for Vanilla {
             shared,
             uuid,
             progress,
+            catalogue,
+            version,
         }))
     }
 }
@@ -86,9 +129,6 @@ fn now() -> Timestamp {
 fn earned(catalogue: &Catalogue, advancement: AdvIdx) -> Option<Earned> {
     let a = catalogue.advancement(advancement)?;
     let announced = a.display.as_ref().filter(|d| d.announce_to_chat);
-    // ponytail: loot and function rewards are not given; no vanilla advancement has
-    // one. Upgrade path: roll the tables and run the function with plugin-added
-    // advancements.
     Some(Earned {
         announcement: announced.map(|d| Announcement {
             frame: match d.frame {
@@ -101,12 +141,15 @@ fn earned(catalogue: &Catalogue, advancement: AdvIdx) -> Option<Earned> {
         }),
         experience: u32::try_from(a.rewards.experience).unwrap_or(0),
         recipes: a.rewards.recipes.iter().map(ToString::to_string).collect(),
+        loot: a.rewards.loot.iter().map(ToString::to_string).collect(),
+        function: a.rewards.function.as_ref().map(ToString::to_string),
     })
 }
 
 impl PlayerAdvancements for Player {
     fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned> {
-        let catalogue = &self.shared.catalogue;
+        self.sync();
+        let catalogue = &self.catalogue;
         let mut completed = Vec::new();
         for event in facts::events(&self.shared.biomes, doer, deed) {
             // ponytail: conditions that only loot code could check stay undecided.
@@ -120,14 +163,15 @@ impl PlayerAdvancements for Player {
     }
 
     fn screen(&mut self) -> Option<AdvancementScreen> {
-        let update = self.progress.take_update(&self.shared.catalogue)?;
+        self.sync();
+        let update = self.progress.take_update(&self.catalogue)?;
         let items = &self.shared.items.table;
-        Some(screen::screen(&self.shared.catalogue, items, update))
+        Some(screen::screen(&self.catalogue, items, update))
     }
 
     fn save(&self) -> Result<(), String> {
         let shared = &self.shared;
-        let json = || self.progress.to_json(&shared.catalogue);
+        let json = || self.progress.to_json(&self.catalogue);
         if let Some(memory) = &shared.memory {
             let mut memory = memory.lock().unwrap_or_else(PoisonError::into_inner);
             memory.insert(self.uuid, json());
@@ -163,8 +207,9 @@ pub(crate) fn replayed(
 }
 
 fn load(config: &Config, items: &Arc<ItemData>, biomes: BiomeRegistry) -> Option<Vanilla> {
-    let catalogue = match Catalogue::load(&config.data_dir.join(VERSION_NAME)) {
-        Ok(catalogue) => catalogue,
+    let source = Source::load(&config.data_dir.join(VERSION_NAME));
+    let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
+        Ok(book) => book,
         Err(e) => {
             tracing::warn!("no advancements: {e}");
             return None;
@@ -182,7 +227,7 @@ fn load(config: &Config, items: &Arc<ItemData>, biomes: BiomeRegistry) -> Option
                 .is_some()
         });
     Some(Vanilla(Arc::new(Shared {
-        catalogue,
+        book,
         items: Arc::clone(items),
         biomes,
         folder: world.map(|w| WorldFolder::new(&w.path)),

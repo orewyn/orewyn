@@ -52,6 +52,43 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 
 `ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
 
+## Advancements
+
+A `world-plugin` or `scoped-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
+
+```rust
+use orewyn::events::{AdvancementLoad, Reaction};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Error> {
+    let stick = r#"{
+        "display": {"icon": {"id": "minecraft:stick"}, "title": "A stick", "description": "Hold a stick"},
+        "criteria": {"stick": {"trigger": "minecraft:inventory_changed",
+                               "conditions": {"items": [{"items": "minecraft:stick"}]}}},
+        "rewards": {"experience": 5, "function": "example:cheer"}
+    }"#;
+    ctx.add_advancement("example:stick", stick)
+}
+# let _ = load;
+```
+
+The name must not be in the `minecraft` namespace. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
+
+`experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward raises `orewyn:advancement/reward`, because a function is plugin code here. React to it, and check the name, since each plugin that reacts gets every one:
+
+```rust
+use orewyn::events::{AdvancementReward, Reaction};
+use orewyn::prelude::*;
+
+fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), Error> {
+    if event.event.function == "example:cheer" {
+        ctx.tell(event.event.player, "Well done")?;
+    }
+    Ok(())
+}
+# let _ = reward;
+```
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:

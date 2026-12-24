@@ -3,6 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{BlockFlow, BlockGrow, BlockSpread};
 use super::chat::PlayerChat;
 use super::command::PlayerCommand;
@@ -81,6 +82,10 @@ pub enum Raised {
     BlockGrow(BlockGrow),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
+    /// `orewyn:advancement/load`.
+    AdvancementLoad(AdvancementLoad),
+    /// `orewyn:advancement/reward`.
+    AdvancementReward(AdvancementReward),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

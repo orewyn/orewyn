@@ -74,8 +74,8 @@ pub(crate) struct State {
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
     pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::kernel::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
-    /// Whether the next tick raises `orewyn:loot/load`.
-    pub loot_load: bool,
+    /// Whether the next tick raises the load events of loot and advancements.
+    pub load_events: bool,
     pub pending_joins: Vec<JoinInfo>,
     /// The rules of players, from the config.
     pub player_settings: crate::kernel::PlayerSettings,

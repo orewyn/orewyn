@@ -5,6 +5,7 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::{host_advancements, host_storage};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -72,13 +73,12 @@ pub fn call(
         ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::plugin::host::host_worlds::call(worlds, &by, contract, f, args)
         }
-        ("host:storage/write", f, args) => {
-            crate::plugin::host::host_storage::call(worlds, &by, f, args)
-        }
+        ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:paths/query", f, args) => paths(worlds, &by, f, args),
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
+        ("host:advancements/tree", f, args) => host_advancements::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)

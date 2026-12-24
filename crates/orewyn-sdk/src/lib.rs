@@ -24,6 +24,7 @@
 //! | [`paths`] | Finding paths for mobs |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`advancements`] | Advancements |
 //! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
@@ -63,6 +64,7 @@
 
 extern crate alloc;
 
+pub mod advancements;
 pub mod baked;
 pub mod blocks;
 pub mod clients;
@@ -161,14 +163,14 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        BlockFace, BlockFlow, BlockGrow, BlockSpread, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, EventEntity, Hand, Kind, LootLoad, Modifier, PlayerAttack,
-        PlayerChat, PlayerCommand, PlayerContainerClick, PlayerContainerClose,
-        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
-        PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin, PlayerMenuClick,
-        PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal, PlayerSwing,
-        PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, SampleEntry, StatusPing, StatusView,
-        Step, Value, WorldEvent, WorldEventKind,
+        AdvancementLoad, AdvancementReward, BlockFace, BlockFlow, BlockGrow, BlockSpread,
+        Cancellable, ClickMode, Decisions, DialogValue, DigStage, EventEntity, Hand, Kind,
+        LootLoad, Modifier, PlayerAttack, PlayerChat, PlayerCommand, PlayerContainerClick,
+        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+        PlayerDamage, PlayerDialogAnswer, PlayerDig, PlayerHeldSlot, PlayerJoin, PlayerLogin,
+        PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload, PlayerPong, PlayerPortal,
+        PlayerSwing, PlayerUseItem, PlayerUseOnBlock, PortalKind, Reaction, SampleEntry,
+        StatusPing, StatusView, Step, Value, WorldEvent, WorldEventKind,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

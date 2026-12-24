@@ -225,7 +225,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         health: crate::kernel::save_health::SaveHealth::default(),
         parked: BTreeMap::new(),
         pending_events: Vec::new(),
-        loot_load: true,
+        load_events: true,
         inboxes: BTreeMap::new(),
         trap_totals: BTreeMap::new(),
         tick: 0,

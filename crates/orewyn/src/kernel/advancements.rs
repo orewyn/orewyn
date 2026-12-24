@@ -2,18 +2,14 @@
 //! ([ADR i0252](../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
 
 use orewyn_shared::world::behaviour::BlockView as _;
-use orewyn_shared::world::game_rules::SHOW_ADVANCEMENT_MESSAGES;
-use serde_json::json;
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{
-    AdvancementCommand, AdvancementFrame, Announcement, BlockDeed, Deed, DeedBlock, DeedItem, Doer,
-    Earned, PlayerAdvancements, PlayerCommand, Whereabouts,
-};
+use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancements, Whereabouts};
 
+mod rewards;
 mod watch;
 
 /// The advancements of one player who is online, and what was last seen of them.
@@ -96,51 +92,6 @@ impl State {
         };
         for earned in watched.progress.happen(&doer, &deed()) {
             self.pay(player, earned);
-        }
-    }
-
-    fn pay(&mut self, player: EntityId, earned: Earned) {
-        if earned.experience > 0 {
-            self.inventory(player).experience.give(earned.experience);
-            self.send_experience(player);
-        }
-        if let Some(announcement) = earned.announcement {
-            self.announce(player, &announcement);
-        }
-        let recipes = earned.recipes.iter().map(String::as_str);
-        self.award_recipes(player, recipes);
-    }
-
-    fn announce(&mut self, player: EntityId, made: &Announcement) {
-        let loaded = self.loaded(player);
-        if !loaded
-            .0
-            .is_some_and(|c| c.game_rules().bool(SHOW_ADVANCEMENT_MESSAGES))
-        {
-            return;
-        }
-        let name = self.player_name(player);
-        let (kind, color) = match made.frame {
-            AdvancementFrame::Task => ("task", "green"),
-            AdvancementFrame::Goal => ("goal", "green"),
-            AdvancementFrame::Challenge => ("challenge", "dark_purple"),
-        };
-        let hover =
-            json!({ "text": "", "color": color, "extra": [made.title, "\n", made.description] });
-        let title = json!({
-            "translate": "chat.square_brackets",
-            "color": color,
-            "with": [made.title],
-            "hover_event": { "action": "show_text", "value": hover },
-        });
-        let message = json!({
-            "translate": format!("chat.type.advancement.{kind}"),
-            "with": [name, title],
-        });
-        let everyone: Vec<_> = self.players.values().copied().collect();
-        for other in everyone {
-            let message = Box::new(AdvancementCommand::Announce(message.clone()));
-            self.send_command(other, PlayerCommand::Advancements(message));
         }
     }
 

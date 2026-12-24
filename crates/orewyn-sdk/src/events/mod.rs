@@ -20,6 +20,7 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
+mod advancement;
 mod block;
 mod chat;
 mod client;
@@ -43,6 +44,7 @@ mod tests;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 
+pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{BlockFlow, BlockGrow, BlockSpread};
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand};

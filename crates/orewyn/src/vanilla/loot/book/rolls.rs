@@ -70,6 +70,33 @@ impl State {
         Ok(lines)
     }
 
+    /// [`LootBook::reward`](orewyn_shared::world::loot::LootBook::reward).
+    pub(super) fn reward(
+        &mut self,
+        world: &str,
+        world_seed: i64,
+        table: &str,
+    ) -> Result<Vec<LootStack>, Refused> {
+        let name = id(table);
+        let table = self
+            .tables
+            .get(&name)
+            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let sequences = self
+            .sequences
+            .entry(world.to_owned())
+            .or_insert_with(|| RandomSequences::new(world_seed));
+        let random = sequences.get(table.random_sequence().unwrap_or(&name));
+        let winner = player();
+        let context = LootContext {
+            this_entity: Some(&winner),
+            ..LootContext::default()
+        };
+        let mut out = Vec::new();
+        self.tables.roller().roll(table, &context, random, &mut out);
+        Ok(out.iter().map(neutral).collect())
+    }
+
     /// `Block.getDrops`.
     pub(super) fn block_drops(&mut self, loot: BlockLoot<'_>) -> Vec<LootStack> {
         let (space, path) = loot.block.split_once(':').unwrap_or_default();

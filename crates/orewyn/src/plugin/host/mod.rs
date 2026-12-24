@@ -23,6 +23,7 @@ mod error;
 mod events;
 mod factory;
 mod folders;
+mod host_advancements;
 mod host_api;
 mod host_blocks;
 mod host_bytes;
