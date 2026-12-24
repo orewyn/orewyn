@@ -40,8 +40,9 @@ impl Worlds {
 
     /// Forgets the chunks of a world that unloads or resets.
     pub(crate) fn drop_chunks(&self, id: &str) {
-        if let Ok(mut s) = self.chunks.write() {
-            s.remove(id);
+        let gone = self.chunks.write().ok().and_then(|mut s| s.remove(id));
+        if let Some(chunks) = gone {
+            self.paths_changed(id, chunks.into_keys());
         }
     }
 

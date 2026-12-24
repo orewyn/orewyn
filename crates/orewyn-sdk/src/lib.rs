@@ -21,6 +21,7 @@
 //! | [`messages`] | The host message bus |
 //! | [`storage`] | Saving and exporting worlds |
 //! | [`structures`] | Finding structures |
+//! | [`paths`] | Finding paths for mobs |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`loot`] | Loot tables |
 //! | [`http`] | Serving HTTP through the instance |
@@ -88,6 +89,7 @@ pub mod manifest;
 pub mod menus;
 pub mod messages;
 mod npcs;
+pub mod paths;
 pub mod plugin;
 pub mod random;
 pub mod registry;

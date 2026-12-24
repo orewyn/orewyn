@@ -96,16 +96,10 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         self.s.nodes.node_mut(start).f = h;
         self.s.nodes.push(start);
         let limit = self.mover.max_length();
-        let max_visited = super::ctx::floor(f64::from(limit * 16.0));
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_precision_loss,
-            reason = "vanilla's int times float, truncated"
-        )]
-        let max_visited = (max_visited as f32 * self.mover.visit_factor) as i64;
+        let max_visited = self.mover.max_visited();
         #[allow(clippy::cast_precision_loss, reason = "a reach is a few blocks")]
         let reach = reach as f32;
-        let mut count = 0i64;
+        let mut count = 0u64;
         let mut neighbours = std::mem::take(&mut self.s.neighbours);
         loop {
             count += 1;

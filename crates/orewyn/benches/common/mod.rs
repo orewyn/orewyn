@@ -105,6 +105,7 @@ fn pipeline(
         commands: orewyn::kernel::CommandEnv::default(),
         players: orewyn::kernel::PlayerSettings::default(),
         loot: None,
+        path_report: PathBuf::new(),
         facts: None,
     }
 }

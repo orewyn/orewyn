@@ -66,6 +66,11 @@ public final class BehaviourOracle {
         this.level = server.overworld();
     }
 
+    /** An oracle of which only {@link #parse} is used. */
+    static BehaviourOracle parser(MinecraftServer server) {
+        return new BehaviourOracle(server);
+    }
+
     public static void main(String[] args) throws Exception {
         net.minecraft.server.Main.main(new String[] {"--nogui"});
         MinecraftServer server = server();

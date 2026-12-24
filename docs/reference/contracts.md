@@ -176,6 +176,12 @@ Version 0.1.0; implemented by the host.
 - `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
 - `remove(target: Handle, npc: u32) -> ()`
 
+## `host:paths/query`
+
+Version 0.1.0; implemented by the host.
+
+- `find(target: Handle, queries: Vec<u8>) -> u64`
+
 ## `host:players/message`
 
 Version 0.3.0; implemented by the host.
