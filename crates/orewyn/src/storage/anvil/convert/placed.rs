@@ -5,6 +5,7 @@ use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
 
 use super::bad;
+use super::equipment::{SLOTS, worn};
 use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::entity::{ArmorStand, Entity, Family, ItemFrame, Painting};
 use crate::storage::anvil::error::AnvilError;
@@ -16,8 +17,6 @@ const PAINTING: &str = "minecraft:painting";
 
 /// The keys of `Pose`, in the order of [`Stand::pose`].
 const LIMBS: [&str; 6] = ["Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"];
-/// The keys of `equipment`, in the order of [`Stand::equipment`].
-const SLOTS: [&str; 6] = ["mainhand", "offhand", "feet", "legs", "chest", "head"];
 /// The faces of a painting's `facing`, which counts south, west, north, east.
 const FLAT: [u8; 4] = [3, 4, 2, 5];
 
@@ -167,7 +166,13 @@ fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError>
 /// The fields of an entity as placing it makes it: a plain stand, an empty frame.
 fn family(body: &PlacedBody) -> (&'static str, Family) {
     match body {
-        PlacedBody::Stand(_) => (STAND, Family::ArmorStand(Box::default())),
+        PlacedBody::Stand(s) => {
+            let stand = ArmorStand {
+                equipment: worn(s),
+                ..ArmorStand::default()
+            };
+            (STAND, Family::ArmorStand(Box::new(stand)))
+        }
         PlacedBody::Frame(f) => {
             // The stack of a frame that generation hung. Bytes that do not read leave it empty.
             let item = (!f.item.is_empty())

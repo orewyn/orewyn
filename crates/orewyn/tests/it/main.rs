@@ -54,6 +54,7 @@ mod crafter;
 mod crash;
 mod day_cycle;
 mod death;
+mod dispensed_equipment;
 mod dispensers;
 mod displays;
 mod drops;
