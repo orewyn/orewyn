@@ -1,10 +1,12 @@
 //! The entities that structures place, the only ones that generation writes
 //! ([ADR i0193](../../../../../../../../docs/adr/i0193-one-list-of-structure-entities.md)).
 
+use orewyn_shared::world::Compound;
+
 use super::{ChunkData, Region};
 
 /// An entity that a structure placed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum StructureEntity {
     /// A chest minecart, with the loot table that fills it when it is first opened.
     ChestCart {
@@ -24,6 +26,13 @@ pub enum StructureEntity {
         /// The name of the item in it.
         item: &'static str,
     },
+    /// An armour stand of a structure template.
+    ArmorStand {
+        /// The block it stands in.
+        block: [i32; 3],
+        /// Its saved data, with its position and rotation in the world and no UUID.
+        nbt: Compound,
+    },
 }
 
 impl StructureEntity {
@@ -31,7 +40,7 @@ impl StructureEntity {
     const fn block(&self) -> [i32; 3] {
         match self {
             Self::ChestCart { at, .. } => *at,
-            Self::ItemFrame { block, .. } => *block,
+            Self::ItemFrame { block, .. } | Self::ArmorStand { block, .. } => *block,
         }
     }
 }

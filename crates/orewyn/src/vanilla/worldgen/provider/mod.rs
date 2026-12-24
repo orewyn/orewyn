@@ -25,7 +25,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use orewyn_shared::world::structures::ChunkStructures;
-use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Compound, Preset};
+use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Compound, Preset, SavedPlaced};
 
 use crate::vanilla::worldgen::blending::OldTerrain;
 use crate::vanilla::worldgen::features::{Decoration, FeatureWorld, PackedChunk};
@@ -75,6 +75,8 @@ pub struct VanillaGenerator {
     encode: Option<EncodeStructures>,
     /// Turns a generated block entity into NBT.
     encode_entity: Option<EncodeBlockEntity>,
+    /// Turns the NBT of a template entity into the chunk model.
+    read_entity: Option<ReadPlacedEntity>,
     /// Undecorated chunks, shared by the workers: each is read by the decoration of the 9
     /// chunks around it, and its terrain costs far more than keeping it.
     terrain: memo::Memo<Key3, PackedChunk>,
@@ -97,6 +99,9 @@ pub type EncodeStructures = fn(&ChunkStructures) -> Vec<u8>;
 
 /// Turns the data of a block entity into the NBT of the chunk model.
 pub type EncodeBlockEntity = fn(&Compound) -> Vec<u8>;
+
+/// Reads the network NBT of a placed entity into the chunk model.
+pub type ReadPlacedEntity = fn(&[u8]) -> Option<SavedPlaced>;
 
 /// `vanilla:overworld`, the generator that [`VanillaGenerator::new`] makes.
 pub type VanillaOverworld = VanillaGenerator;
@@ -125,6 +130,7 @@ impl VanillaGenerator {
             catalog: OnceLock::new(),
             encode: None,
             encode_entity: None,
+            read_entity: None,
             terrain: memo::Memo::new(KEPT_TERRAIN),
             decorations: memo::Memo::new(KEPT_DECORATIONS),
             preset: Preset::Normal,
@@ -152,6 +158,14 @@ impl VanillaGenerator {
     #[must_use]
     pub fn saving_block_entities(mut self, encode: EncodeBlockEntity) -> Self {
         self.encode_entity = Some(encode);
+        self
+    }
+
+    /// Keeps the armour stands of structure templates, as `read` reads their data. It needs
+    /// [`Self::saving_block_entities`] too.
+    #[must_use]
+    pub fn placing_entities(mut self, read: ReadPlacedEntity) -> Self {
+        self.read_entity = Some(read);
         self
     }
 
