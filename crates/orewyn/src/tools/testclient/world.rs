@@ -2,7 +2,6 @@
 
 use std::time::Duration;
 
-use crate::net::NetError;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 use crate::protocol::generated::types::SoundSource;
@@ -69,6 +68,8 @@ pub enum Seen {
     BossBarProgress(f32),
     /// A boss bar went away.
     BossBarRemoved,
+    /// A waypoint of the locator bar started, moved or went away.
+    Waypoint(Box<crate::protocol::generated::play::clientbound::Waypoint>),
     /// The sidebar's title, as markup: when it appears or changes.
     Sidebar(String),
     /// A sidebar line, as markup, with its score: the highest is at the top.
@@ -227,25 +228,5 @@ impl TestClient {
                 }
             }
         }
-    }
-
-    /// Every thing seen within `time`, in order. A connection that closes after something was
-    /// seen ends the wait, and the next call fails.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection or a bad packet.
-    pub async fn seen_for(&mut self, time: Duration) -> Result<Vec<Seen>, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
-        let mut out = Vec::new();
-        while let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now()) {
-            match self.next_seen(left).await {
-                Ok(Some(s)) => out.push(s),
-                Ok(None) => break,
-                Err(ClientError::Net(NetError::Closed)) if !out.is_empty() => break,
-                Err(e) => return Err(e),
-            }
-        }
-        Ok(out)
     }
 }

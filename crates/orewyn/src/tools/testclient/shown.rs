@@ -1,11 +1,16 @@
 //! What one play packet shows a client on its own: messages, titles, boss
 //! bars, the sidebar, teams, particles, sounds, block effects, teleports, game modes, abilities and pings.
 
+use std::time::Duration;
+
+use crate::net::NetError;
 use crate::protocol::IdOr;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::{BossEventOperation, ObjectiveChange, TeamChange};
 
+use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::error::ClientError;
 use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::world::Seen;
 
@@ -19,6 +24,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::Ping(p) => Seen::Ping(p.id),
         Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
+        Clientbound::Waypoint(w) => Seen::Waypoint(Box::new(w.clone())),
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
         Clientbound::Disconnect(d) => {
@@ -139,5 +145,28 @@ fn boss(op: &BossEventOperation) -> Option<Seen> {
         _ => return None,
     })
 }
+
+impl TestClient {
+    /// Every thing seen within `time`, in order. A connection that closes after something was
+    /// seen ends the wait, and the next call fails.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection or a bad packet.
+    pub async fn seen_for(&mut self, time: Duration) -> Result<Vec<Seen>, ClientError> {
+        let deadline = tokio::time::Instant::now() + time;
+        let mut out = Vec::new();
+        while let Some(left) = deadline.checked_duration_since(tokio::time::Instant::now()) {
+            match self.next_seen(left).await {
+                Ok(Some(s)) => out.push(s),
+                Ok(None) => break,
+                Err(ClientError::Net(NetError::Closed)) if !out.is_empty() => break,
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(out)
+    }
+}
+
 /// A respawn being read: the world, the position once seen, and the spawn flag.
 pub(crate) type Pending = (String, Option<(f64, f64, f64)>, bool);
