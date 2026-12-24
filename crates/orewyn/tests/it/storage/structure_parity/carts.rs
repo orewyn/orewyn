@@ -14,6 +14,22 @@ use crate::storage::structure_blocks::{Tally, within};
 /// The block of each chest minecart, and its loot.
 type Carts = BTreeSet<([i32; 3], String, i64)>;
 
+/// Whether vanilla spawned a chest minecart in the chunk.
+pub fn has_cart(recorded: &mut Regions, chunk: Pos) -> bool {
+    !recorded_carts(recorded, chunk).is_empty()
+}
+
+fn recorded_carts(recorded: &mut Regions, (x, z): Pos) -> Carts {
+    recorded
+        .read_nbt(x, z)
+        .unwrap()
+        .map(|nbt| EntityChunk::decode(&nbt, "recorded entities").unwrap())
+        .into_iter()
+        .flat_map(|chunk| chunk.entities)
+        .filter_map(|e| recorded_cart(&e))
+        .collect()
+}
+
 /// Compares the chest minecarts of `boxes` that lie in the chunk with those that vanilla
 /// spawned there. Vanilla's settle onto their rail, so their block is compared.
 pub fn compare_carts(
@@ -31,13 +47,8 @@ pub fn compare_carts(
         .filter(|cart| inside(cart.at))
         .map(|cart| (cart.at, cart.loot_table.to_owned(), cart.seed))
         .collect();
-    let theirs: Carts = recorded
-        .read_nbt(x, z)
-        .unwrap()
-        .map(|nbt| EntityChunk::decode(&nbt, "recorded entities").unwrap())
+    let theirs: Carts = recorded_carts(recorded, (x, z))
         .into_iter()
-        .flat_map(|chunk| chunk.entities)
-        .filter_map(|e| recorded_cart(&e))
         .filter(|(at, ..)| inside(*at))
         .collect();
     tally.entities += theirs.len();

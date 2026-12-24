@@ -23,7 +23,7 @@ use orewyn::vanilla::worldgen::structure::{BBox, Catalog, Start, WorldStructures
 use crate::storage::parity::{Case, case, read_json, vanilla_dir};
 use crate::storage::replay::{Plan, Pos, order, pair};
 use crate::storage::structure_blocks::{Group, Tally, compare, compare_entities};
-use crate::storage::structure_carts::compare_carts;
+use crate::storage::structure_carts::{compare_carts, has_cart};
 use crate::storage::structure_groups::{END, NETHER, OVERWORLD};
 use crate::storage::structure_nbt::same_saved_starts;
 
@@ -90,6 +90,10 @@ fn compare_seed(
             .iter()
             .copied()
             .filter(|&at| !piece_boxes(&structures, &world, at, group, reach).is_empty())
+            .filter(|&at| match &mut recorded {
+                Some(regions) if group.carts => has_cart(regions, at),
+                _ => true,
+            })
             .take(limit)
             .collect();
         assert!(

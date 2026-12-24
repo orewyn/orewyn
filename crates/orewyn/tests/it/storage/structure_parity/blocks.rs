@@ -70,6 +70,8 @@ pub struct Group {
     /// The blocks that the structures grow outside their boxes. When there are any, only they
     /// are compared there, so that the features around a structure do not count against it.
     pub grows: &'static [&'static str],
+    /// Whether only chunks where vanilla spawned a chest minecart are compared.
+    pub carts: bool,
 }
 
 impl Group {
@@ -80,6 +82,7 @@ impl Group {
             below: 0,
             beside: 0,
             grows: &[],
+            carts: false,
         }
     }
 }
