@@ -7,7 +7,7 @@ use std::sync::Arc;
 use orewyn_shared::world::Chunk;
 
 use super::convert::MAPS;
-use super::half_made::{half_made, keep_blending_data};
+use super::half_made::half_made;
 use super::memo::State;
 use super::{Local, VanillaGenerator, convert, entities, order};
 use crate::vanilla::worldgen::features::{ChunkChanges, ChunkData, Decoration, PackedChunk};
@@ -214,13 +214,9 @@ impl VanillaGenerator {
             chunk.heightmaps.set_map(kind, out);
         }
         // The structure data of this chunk is saved with it, whether or not its terrain is kept.
-        let opaque = self.saved(local, world.terrain(), pos, Some(data))?;
-        match self.old_chunk(pos).filter(|old| half_made(old)) {
-            Some(old) => {
-                chunk.opaque = keep_blending_data(&chunk.opaque, opaque)?;
-                self.border_ticks(world.region(), &old, chunk);
-            }
-            None => chunk.opaque = opaque,
+        chunk.opaque = self.saved(local, world.terrain(), pos, Some(data))?;
+        if let Some(old) = self.old_chunk(pos).filter(|old| half_made(old)) {
+            self.border_ticks(world.region(), &old, chunk);
         }
         Ok(())
     }

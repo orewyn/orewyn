@@ -40,6 +40,11 @@ impl Open {
             return Ok(None);
         }
         let (min_section, max_section) = sections(&data, chunk.dimension)?;
+        // Generation replaces what storage does not model of a half-made chunk, so the
+        // save puts the blending data back.
+        if chunk.status < Status::Features {
+            self.blending.keep_data(pos, data.clone());
+        }
         Ok(Some(OldChunk {
             chunk,
             min_section,

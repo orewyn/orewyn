@@ -17,7 +17,7 @@ use crate::storage::anvil::sidecar::Sidecars;
 use crate::storage::anvil::upgrade::Upgrade;
 use crate::storage::anvil::world::{Regions, WorldFolder};
 
-mod heights;
+mod kept;
 mod old;
 mod opening;
 mod saving;
@@ -32,8 +32,8 @@ struct Open {
     /// Whether this is the overworld, which owns the spawn point of `level.dat`.
     overworld: bool,
     seed: Option<i64>,
-    /// The blending heights to save with old chunks.
-    heights: heights::Heights,
+    /// The blending data to save with old chunks.
+    blending: kept::KeptBlending,
     /// `None` for a world opened read-only, which also refuses writes.
     lock: Option<Arc<SessionLock>>,
 }
@@ -161,7 +161,7 @@ impl WorldStorage for AnvilStorage {
 
     fn keep_blending_heights(&self, world: &str, pos: ChunkPos, heights: &[f32]) {
         if let Ok(open) = self.world(world) {
-            lock(&open).heights.keep(pos, heights);
+            lock(&open).blending.keep_heights(pos, heights);
         }
     }
 

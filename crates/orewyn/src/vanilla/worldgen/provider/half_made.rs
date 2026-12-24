@@ -8,31 +8,10 @@ use orewyn_shared::world::{BlockPos, Chunk, HeightmapKind, Status};
 
 use super::VanillaGenerator;
 use crate::vanilla::worldgen::features::{Region, fluid_name};
-use crate::wire::{NbtCompound, encode_to_vec};
-
-/// The key that makes a stored chunk old.
-const BLENDING_DATA: &str = "blending_data";
 
 /// Whether the old chunk still lacks its features.
 pub(super) fn half_made(old: &OldChunk) -> bool {
     old.chunk.status < Status::Features
-}
-
-/// `opaque` with the blending data of `stored`, so that a half-made old chunk stays old after
-/// it is decorated and saved.
-pub(super) fn keep_blending_data(stored: &[u8], opaque: Vec<u8>) -> Result<Vec<u8>, String> {
-    let read = |mut bytes: &[u8]| {
-        if bytes.is_empty() {
-            return Ok(NbtCompound::new());
-        }
-        NbtCompound::decode_stored(&mut bytes).map_err(|e| format!("opaque part: {e}"))
-    };
-    let Some(data) = read(stored)?.get(BLENDING_DATA).cloned() else {
-        return Ok(opaque);
-    };
-    let mut out = read(&opaque)?;
-    out.insert(BLENDING_DATA, data);
-    Ok(encode_to_vec(&out))
 }
 
 /// The positions of a chunk that vanilla marks: the layers at the bottom and the top of the
