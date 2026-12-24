@@ -126,7 +126,12 @@ impl State {
 
     /// Remembers the selected slot when a use-on-block action was queued.
     pub(crate) fn queued_hand(&mut self, player: EntityId, seq: u64, action: &ClientAction) {
-        if uses_item(action) || *action == ClientAction::SwapHands {
+        if uses_item(action)
+            || matches!(
+                action,
+                ClientAction::SwapHands | ClientAction::UseEntity { .. }
+            )
+        {
             let selected = self.inventory(player).selected;
             self.blocks.held.insert(seq, selected);
         }

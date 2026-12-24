@@ -80,7 +80,8 @@ impl State {
             return Ok(());
         }
         if let ClientAction::UseEntity { target, hand } = e.action {
-            self.use_cart(player, target, hand);
+            let slot = self.take_queued_slot(e.seq);
+            self.use_cart(player, target, hand, slot);
             return Ok(());
         }
         if let ClientAction::UseItem(u) = e.action {
@@ -103,7 +104,10 @@ impl State {
         let Some(player) = self.handles.resolve(e.player) else {
             return;
         };
-        if e.action == ClientAction::SwapHands {
+        if matches!(
+            e.action,
+            ClientAction::SwapHands | ClientAction::UseEntity { .. }
+        ) {
             self.take_queued_slot(e.seq);
         }
         // The client moved the items on its own: it gets the true ones back.

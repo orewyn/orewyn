@@ -34,7 +34,7 @@ impl State {
                     || self.hit_target(player, target).is_none() =>
             {
                 self.catch_up(last, player);
-                self.use_cart(player, target, hand);
+                self.use_cart(player, target, hand, None);
             }
             ClientAction::RequestStatistics => {
                 self.catch_up(last, player);
