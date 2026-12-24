@@ -5,6 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView, Click, Pos};
 use super::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::GameMode;
 
 impl State {
     /// Uses a block that changes the world itself, such as a lever or a repeater. Returns
@@ -61,6 +62,38 @@ impl State {
         if let Some(state) = editor.chunks.state(pos) {
             editor.live(state, |live, level| live.attack(level, pos));
             self.count_block(player, state, "play_noteblock", "");
+        }
+    }
+
+    /// Tells the block under a player who is on the ground that it is stepped on, unless the
+    /// player sneaks or spectates.
+    ///
+    /// `ponytail:` players only. Upgrade path: the movement of the other entities.
+    pub(crate) fn step_on_block(&mut self, player: EntityId) {
+        let spectates = self.game_mode(player) == GameMode::Spectator;
+        if spectates || self.body(player).stance.sneaking || self.deaths.is_dead(player) {
+            return;
+        }
+        let Some(at) = self.parts.positions.get(&player) else {
+            return;
+        };
+        // Vanilla's `getOnPosLegacy`: the block 0.2 below the feet.
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let pos = [at.x, at.y - 0.2, at.z].map(|v| v.floor() as i32);
+        let Some(world) = self.members.get(&player) else {
+            return;
+        };
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let changed = self.blocks.changed.entry(world.clone()).or_default();
+        let mut editor = Editor::new(chunks, changed);
+        editor.actor = Some(player);
+        if let Some(state) = editor.chunks.state(pos) {
+            editor.live(state, |live, level| live.step_on(level, pos));
         }
     }
 }
