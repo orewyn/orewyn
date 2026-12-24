@@ -50,7 +50,9 @@ fn of(core: &Core) -> Defaults {
             }
         }
         Body::Build(BuildCall {
-            act: BuildAct::Break { drops, .. },
+            act: BuildAct::Break {
+                drops, experience, ..
+            },
             ..
         }) => {
             d.many.insert(
@@ -60,7 +62,8 @@ fn of(core: &Core) -> Defaults {
                     .map(|(item, count)| Datum::Str(drop_element(item, *count)))
                     .collect(),
             );
-            d.one.insert("experience".to_owned(), Datum::Int(0));
+            let points = Datum::Int(i64::from(*experience));
+            d.one.insert("experience".to_owned(), points);
         }
         Body::Join(_) => {
             for f in ["tab-header", "tab-footer"] {

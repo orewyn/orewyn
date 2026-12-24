@@ -4,7 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use orewyn_shared::world::loot::{BlockLoot, ContainerLoot, LootBook, LootStack, Refused};
+use orewyn_shared::world::loot::{
+    BlockExperience, BlockLoot, ContainerLoot, LootBook, LootStack, Refused,
+};
 use serde_json::{Value, json};
 
 use crate::vanilla::loot::item::{Id, id};
@@ -192,6 +194,10 @@ impl LootBook for Book {
         self.edit(plugin, table, |e| {
             e.pools.insert(name.to_owned(), value);
         })
+    }
+
+    fn block_experience(&self, block: &str, props: &[(&str, &str)]) -> Option<BlockExperience> {
+        super::experience::of(block, props)
     }
 
     fn reward(&self, world: &str, world_seed: i64, table: &str) -> Result<Vec<LootStack>, Refused> {
