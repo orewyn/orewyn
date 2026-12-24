@@ -30,7 +30,6 @@ mod hand;
 mod held;
 mod layout;
 mod loot;
-mod menu;
 mod outside;
 mod pick;
 mod place;

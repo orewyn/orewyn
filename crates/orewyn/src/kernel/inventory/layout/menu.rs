@@ -1,9 +1,9 @@
-//! The menu of each screen.
+//! The menu ID and title of each kind of screen.
 
 use crate::model::Text;
 
-use super::container::Kind;
-use super::layout::Open;
+use super::Open;
+use crate::kernel::inventory::container::Kind;
 
 /// The screen's ID in the menu registry and its title.
 ///
@@ -30,6 +30,7 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Stonecutter => (25, "Stonecutter"),
         Kind::Cartography => (24, "Cartography Table"),
         Kind::Enchanting => (14, "Enchant"),
+        Kind::Smithing => (22, "Upgrade Gear"),
         // No screen opens for a campfire.
         Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
     };

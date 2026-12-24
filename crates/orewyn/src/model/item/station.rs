@@ -34,6 +34,31 @@ pub trait SpecialRecipe: Debug + Send + Sync {
 pub struct Cut {
     /// The items that it takes.
     pub input: Ingredient,
-    /// The item and the count made.
-    pub result: (i32, u8),
+    /// What is made.
+    pub result: ItemStack,
+}
+
+/// The recipes of the instance with the edits of its plugins
+/// ([ADR i0445](../../../../../docs/adr/i0445-plugins-edit-recipes.md)).
+pub trait RecipeEdits: Debug + Send + Sync {
+    /// Adds or replaces the recipe `id` for `plugin`.
+    ///
+    /// # Errors
+    ///
+    /// The ID or the JSON is not one of a recipe that the instance can do, or the plugin keeps
+    /// too many edits.
+    fn add(&self, plugin: &str, id: &str, json: &str) -> Result<(), String>;
+
+    /// Removes the vanilla recipe `id` for `plugin`.
+    ///
+    /// # Errors
+    ///
+    /// There is no such recipe, or the plugin keeps too many edits.
+    fn remove(&self, plugin: &str, id: &str) -> Result<(), String>;
+
+    /// Drops the edits of `plugin`.
+    fn forget(&self, plugin: &str);
+
+    /// The recipes as they are now, if an edit changed them since the last call.
+    fn take(&self) -> Option<super::Recipes>;
 }

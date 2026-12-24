@@ -1,6 +1,10 @@
 //! Which slots each screen shows, in the order that the client numbers them, and where a shift
 //! click moves a stack.
 
+mod menu;
+
+pub(crate) use menu::menu;
+
 use crate::model::item::{Equip, ItemStack, Recipes};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -97,6 +101,12 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(ITEM), Rule::Single),
             (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
+        Kind::Smithing => [1, 2, 3, 0]
+            .map(|i| {
+                let rule = if i == 0 { Rule::Result } else { Rule::Any };
+                (SlotRef::Table(i), rule)
+            })
+            .into(),
         Kind::Crafting => (0..10)
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
@@ -127,6 +137,7 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Crafting => (0, 1, Make::Craft(3)),
         Kind::Stonecutter => (1, 0, Make::Cut(open.choice)),
         Kind::Cartography => (2, 0, Make::Chart),
+        Kind::Smithing => (3, 0, Make::Smith),
         _ => return None,
     };
     Some(Grid {
@@ -171,7 +182,7 @@ pub(crate) fn targets(
         // What a station takes goes back as the crafting grid does.
         let input = match open.kind {
             Kind::Crafting => from > 0,
-            Kind::Stonecutter | Kind::Cartography => from + 1 < upper,
+            Kind::Stonecutter | Kind::Cartography | Kind::Smithing => from + 1 < upper,
             _ => false,
         };
         return if input {
@@ -195,6 +206,10 @@ pub(crate) fn targets(
         // Anything else goes to the item slot, one of it.
         Kind::Enchanting if is_one_of(stack, &["lapis_lazuli"]) => vec![1],
         Kind::Enchanting => vec![0],
+        Kind::Smithing => {
+            let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
+            place.map_or(other, |at| vec![at])
+        }
         Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }

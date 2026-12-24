@@ -216,6 +216,9 @@ impl State {
                     on_ground: m.on_ground,
                 },
             );
+            if m.on_ground {
+                self.step_on_block(player);
+            }
         }
         if landed {
             self.resend_stance(player);
