@@ -1,28 +1,20 @@
 //! What an arrow or a trident does where it ends: it hurts, or it sticks and can be picked
 //! up.
 
-use std::sync::Arc;
-
-use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::bow::FLAGS;
 use super::launch::{narrow, unit};
-use super::{Shot, Thrown, step::Blocks};
+use super::{Shot, Thrown};
 use crate::kernel::melee::Projectile;
+use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{MetadataValue, SoundCategory};
+use crate::model::SoundCategory;
 
-/// The metadata index of whether an arrow sticks in a block.
-const IN_GROUND: u8 = 10;
-/// Ticks that an arrow sticks before it is gone, and that it shakes.
-const LIFE: u32 = 1200;
+/// Ticks that a stuck arrow shakes.
 const SHAKES: u8 = 7;
 /// An arrow does its speed times this as damage.
 const BASE_DAMAGE: f64 = 2.0;
-/// Ticks in a block after which a trident has done its damage.
-const SPENT_AFTER: u32 = 4;
 /// The seconds that a burning arrow sets its victim alight for.
 const FLAME_SECONDS: f32 = 5.0;
 /// Keeps the random source of arrows apart from those of the ticks.
@@ -53,51 +45,6 @@ impl State {
         }
     }
 
-    /// One tick of an arrow in a block: it falls when the block goes, a player picks it up,
-    /// or its time ends.
-    pub(super) fn step_stuck(&mut self, id: EntityId, world: &str, mut shot: Box<Shot>) {
-        let Some(chunks) = self.chunks.get(world) else {
-            return;
-        };
-        let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
-            return;
-        };
-        let here = shot.flight.position;
-        let around = Aabb {
-            min: here.map(|v| v - 0.06),
-            max: here.map(|v| v + 0.06),
-        };
-        let loose = physics.is_free(&Blocks(chunks), around);
-        let Some(arrow) = &mut shot.arrow else {
-            return;
-        };
-        arrow.shakes = arrow.shakes.saturating_sub(1);
-        arrow.stuck_for += 1;
-        arrow.spent |= arrow.stuck_for > SPENT_AFTER;
-        if loose {
-            arrow.stuck_for = 0;
-            shot.flight.stuck = false;
-        } else if arrow.stuck_for >= LIFE {
-            return self.remove_entity(id);
-        }
-        let waits = arrow.shakes > 0 || loose;
-        self.show_stuck(id, !loose);
-        self.keep_shot(id, shot);
-        if !waits {
-            self.pick_up_arrow(id, world);
-        }
-    }
-
-    /// Tells the clients whether an arrow sticks, when that changes.
-    fn show_stuck(&mut self, id: EntityId, stuck: bool) {
-        let value = MetadataValue::Bool(stuck);
-        if let Some(e) = self.entities.all.get_mut(&id)
-            && !e.metadata.contains(&(IN_GROUND, value.clone()))
-        {
-            e.describe(vec![(IN_GROUND, value), (FLAGS, MetadataValue::Byte(0))]);
-        }
-    }
-
     /// The arrow met a player or a mob.
     pub(super) fn arrow_hit(&mut self, id: EntityId, mut shot: Box<Shot>, target: EntityId) {
         let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
@@ -123,8 +70,8 @@ impl State {
         if shot.arrow.as_ref().is_some_and(|a| a.critical) {
             amount += narrow((unit(&mut random) * f64::from(amount / 2.0 + 2.0).floor()).floor());
         }
-        let cart = self.tnt_carts(&world).into_iter().find(|c| c.0 == target);
-        if let Some((_, number, _)) = cart {
+        let cart = self.tracking.cart_number(&world, target.0);
+        if let Some(number) = cart.filter(|&n| enchanted.burning && self.is_tnt_cart(&world, n)) {
             let velocity = shot.flight.velocity;
             self.burning_arrow_hits_cart(&world, number, velocity, amount, shot.owner);
             return self.remove_entity(id);
@@ -139,6 +86,10 @@ impl State {
             if let Some(arrow) = &mut shot.arrow {
                 arrow.enchanted.passed.clone_from(&enchanted.passed);
             }
+        }
+        if let Some(number) = cart {
+            self.damage_cart(&world, number, Harm::hit(amount, shot.owner));
+            return self.end_or_pierce(id, shot, pierces);
         }
         // ponytail: a mob only takes the arrow, until mobs have health (issue 207).
         if !self.members.contains_key(&target) {

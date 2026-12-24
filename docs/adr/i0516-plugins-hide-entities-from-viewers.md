@@ -16,7 +16,7 @@ The kernel keeps viewers and players by UUID, and NPCs and entities by the plugi
 
 The tracker treats a hidden entity as out of view, so the client gets its removal and, later, a fresh spawn with its equipment. The locator bar leaves the player out, sounds that follow the entity are not sent, and nor are the sounds and break effects of what a hidden player does with blocks, or the flight of an item into it. A spectator cannot go to or view through what it does not see. A player keeps its tab entry unless the plugin asks to unlist it.
 
-A sound at a place, such as that of a thrown snowball, is still heard, as are chat, join and death messages. The player list of `/list` and the command suggestions still name a hidden player; a follow-up covers them. There is no `can-see` read: a plugin knows what it hid.
+A sound at a place, such as that of a thrown snowball, is still heard, as are chat, join and death messages. `/list` and the command suggestions leave out, for each viewer, the players that are unlisted for it, not those that are only hidden, which keep their tab entry. They read the rules themselves, so that a player who joined after the last tracking pass is not named. The console and RCON are told of everyone. There is no `can-see` read: a plugin knows what it hid.
 
 ## Consequences
 

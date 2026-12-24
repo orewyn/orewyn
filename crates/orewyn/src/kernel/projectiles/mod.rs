@@ -30,6 +30,7 @@ mod sound;
 mod step;
 mod strike;
 mod struck;
+mod stuck;
 mod trident;
 mod wind;
 

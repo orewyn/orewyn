@@ -7,8 +7,10 @@ use crate::common;
 use std::time::Duration;
 
 use common::clients::{SCOPES, only};
+use common::lists::run;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::rcon::Rcon;
+use common::worlds::{TWO_WORLDS, join, message, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::protocol::Uuid;
@@ -150,6 +152,58 @@ async fn a_player_hidden_from_all_is_not_seen_by_those_who_join_later() {
             assert!(listed(&got, a), "{scope}: {got:?}");
             assert!(spawned(&got, a).is_some(), "{scope}: {got:?}");
         }
+        instance.shutdown().await;
+    }
+}
+
+/// What `/list` answers, and the names that `/msg` completes to.
+async fn named(client: &mut TestClient) -> (Vec<Seen>, Vec<Seen>) {
+    let list = run(client, "list").await;
+    client.complete("/msg ").await.unwrap();
+    (list, seen(client, 600).await)
+}
+
+/// [`named`] as a client that is told of `names` sees it.
+fn told(names: &[&str]) -> (Vec<Seen>, Vec<Seen>) {
+    let all = names.join(", ");
+    let count = names.len();
+    let list = format!("There are {count} of a max of 20 players online: {all}");
+    let selectors = ["@a", "@p", "@s"];
+    let items = selectors.iter().chain(names).map(|s| (*s).to_owned());
+    let found = Seen::Suggestions(5, 0, items.collect());
+    (vec![message(&list)], vec![found])
+}
+
+#[tokio::test]
+async fn an_unlisted_player_is_not_named_to_the_viewer() {
+    let rcon = "\n[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+    for scope in SCOPES {
+        // Each client waits while another one asks, longer than the worlds give it to
+        // answer a keep-alive.
+        let worlds = TWO_WORLDS.replace("timeout-ms = 4000", "timeout-ms = 60000");
+        let extra = format!("{worlds}{rcon}");
+        let instance = plugins::start(&only("test:hide", scope), &extra).await;
+        let ([mut ann, _bob, mut carl], _) = three(&instance).await;
+        let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
+        assert!(console.login("eight888").await.unwrap());
+        let everyone = told(&["Ann", "Bob", "Carl"]);
+
+        ann.command("vis hide Bob").await.unwrap();
+        others(&mut ann).await;
+        assert_eq!(named(&mut ann).await, everyone, "{scope}: keeps its entry");
+
+        ann.command("vis unlist Bob").await.unwrap();
+        others(&mut ann).await;
+        assert_eq!(named(&mut ann).await, told(&["Ann", "Carl"]), "{scope}");
+        assert_eq!(named(&mut carl).await, everyone, "{scope}");
+        let said = console.run("list").await;
+        assert!(said.ends_with("online: Ann, Bob, Carl"), "{scope}: {said}");
+
+        // Hidden from all, a player is still told of itself.
+        ann.command("vis vanish").await.unwrap();
+        others(&mut carl).await;
+        assert_eq!(named(&mut carl).await, told(&["Bob", "Carl"]), "{scope}");
+        assert_eq!(named(&mut ann).await, told(&["Ann", "Carl"]), "{scope}");
         instance.shutdown().await;
     }
 }

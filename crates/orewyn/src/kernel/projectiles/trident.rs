@@ -8,6 +8,7 @@ use super::launch::Launch;
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::item_events::DAMAGE as DAMAGE_ITEM;
 use crate::kernel::melee::Projectile;
+use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
@@ -125,6 +126,9 @@ impl State {
             SoundCategory::Neutral,
             (1.0, 1.0),
         );
+        if let Some(number) = self.tracking.cart_number(world, target.0) {
+            self.damage_cart(world, number, Harm::hit(DAMAGE, shot.owner));
+        }
         // ponytail: a mob takes no damage, until mobs have health (issue 207).
         if self.members.contains_key(&target) {
             let hit = Projectile {
