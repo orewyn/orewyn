@@ -106,7 +106,7 @@ fn peaceful_refills_food_and_health() {
         ..FoodData::default()
     };
     for age in 0..20 {
-        peaceful_regeneration(&mut data, &mut living, age);
+        peaceful_regeneration(&mut data, &mut living, age, true);
     }
     assert_eq!((living.health, data.food, data.saturation), (11.0, 12, 1.0));
 }

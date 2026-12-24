@@ -51,9 +51,9 @@ In the Nether and the End a bed vanishes when used, as does a charged anchor out
 
 ## Phantoms
 
-Every 1200 to 2400 ticks of a dark world, one to three phantoms may appear 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier.
+Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
 
-Where orewyn differs: the explosions of a bed or an anchor are not built (issue 202). Phantoms hover where they appear (their flight comes with the mob AI), and every world counts as normal difficulty (issue 198). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge. Anchors make no sounds. Plugins get no events of sleeping.
+Where orewyn differs: the explosions of a bed or an anchor are not built (issue 202). Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge. Anchors make no sounds. Plugins get no events of sleeping.
 
 ## World border
 

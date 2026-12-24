@@ -5,15 +5,17 @@
 //! existing file unchanged.
 
 use crate::model::item::{ItemStack, ItemTable, RecipeBook};
-use crate::model::{Experience, RespawnPoint, SavedItems, WaypointIcon};
+use crate::model::{Experience, RespawnPoint, SavedFood, SavedItems, WaypointIcon};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::storage::anvil::book::{read_book, write_book};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
+use crate::storage::anvil::food::{read_food, write_food};
 use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::storage::anvil::level::write_gzip_nbt;
+use crate::storage::anvil::locator_icon::{read_icon, write_icon};
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
 
 /// What orewyn keeps of a player.
@@ -39,9 +41,10 @@ pub struct PlayerData {
     pub waypoint: WaypointIcon,
     /// Where the player respawns, if not at the world's spawn point.
     pub respawn: Option<RespawnPoint>,
+    /// The hunger of the player.
+    pub food: SavedFood,
 }
 
-mod icon;
 mod respawn;
 
 fn floats<const N: usize>(
@@ -84,8 +87,9 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         items: read_items(root, table),
         experience: read_experience(root),
         recipes: read_book(root),
-        waypoint: icon::read_icon(root),
+        waypoint: read_icon(root),
         respawn: respawn::read(root),
+        food: read_food(root),
     })
 }
 
@@ -217,8 +221,9 @@ impl WorldFolder {
         write_items(&mut root, &data.items);
         write_experience(&mut root, data.experience);
         write_book(&mut root, &data.recipes);
-        icon::write_icon(&mut root, &data.waypoint);
+        write_icon(&mut root, &data.waypoint);
         respawn::write(&mut root, data.respawn.as_ref());
+        write_food(&mut root, data.food);
         write_gzip_nbt(&path, &root)
     }
 }

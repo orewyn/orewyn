@@ -1,26 +1,24 @@
 //! The phantom spawner: every minute or two, phantoms appear over players who have not slept
 //! for three days, as vanilla's `PhantomSpawner` places them.
 //!
-//! `ponytail:` the phantoms hover where they appear, and every world is on normal. Upgrade
-//! path: their flight with the mob AI, and the difficulty of issue 198.
+//! `ponytail:` the phantoms hover where they appear, and the difficulty does not grow with
+//! the time spent in a place. Upgrade path: their flight with the mob AI, and vanilla's
+//! local difficulty.
 
 use orewyn_shared::world::behaviour::BlockView as _;
-use orewyn_shared::world::game_rules::SPAWN_PHANTOMS;
+use orewyn_shared::world::game_rules::{SPAWN_MOBS, SPAWN_MONSTERS, SPAWN_PHANTOMS};
+use orewyn_shared::world::spawning::NewMob;
 use orewyn_shared::world::ticks::TickRandom;
-use uuid::Uuid;
 
-use crate::model::GameMode;
 use crate::model::statistics::StatType;
+use crate::model::{Difficulty, GameMode};
 
-use crate::kernel::entities::EntityOp;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// Ticks without sleep before phantoms may come: three days.
 const RESTLESS: i32 = 72_000;
-/// The difficulty's number on normal.
-const NORMAL: u32 = 2;
 /// How dim the sky must be.
 const DARK: u8 = 5;
 const SEA_LEVEL: f64 = 63.0;
@@ -42,7 +40,11 @@ impl State {
                 .chunks
                 .get(&world)
                 .is_some_and(|c| c.dimension().sky_light && c.sky_darken() >= DARK);
-            if next.is_none() || !dark || !self.rules_of(&world).bool(SPAWN_PHANTOMS) {
+            let rules = self.rules_of(&world);
+            let allowed = [SPAWN_MOBS, SPAWN_MONSTERS, SPAWN_PHANTOMS]
+                .into_iter()
+                .all(|rule| rules.bool(rule));
+            if next.is_none() || !dark || !allowed {
                 continue;
             }
             let players: Vec<EntityId> = self
@@ -51,13 +53,17 @@ impl State {
                 .filter(|(_, w)| **w == world)
                 .map(|(&p, _)| p)
                 .collect();
+            // Vanilla's number of the difficulty, 0 on peaceful.
+            let difficulty = self.difficulty_of(&world);
+            let hardness = (0..).zip(Difficulty::ALL).find(|d| d.1 == difficulty);
+            let hardness: u32 = hardness.map_or(0, |d| d.0);
             for player in players {
-                self.haunt(player, &world, &mut random);
+                self.haunt(player, &world, hardness, &mut random);
             }
         }
     }
 
-    fn haunt(&mut self, player: EntityId, world: &str, random: &mut TickRandom) {
+    fn haunt(&mut self, player: EntityId, world: &str, hardness: u32, random: &mut TickRandom) {
         if self.game_mode(player) == GameMode::Spectator || self.deaths.is_dead(player) {
             return;
         }
@@ -75,7 +81,7 @@ impl State {
             .statistics
             .get(&player)
             .map_or(0, |s| s.get(StatType::Custom, "minecraft:time_since_rest"));
-        if y < SEA_LEVEL || !open || !comes(rested, random) {
+        if y < SEA_LEVEL || !open || !comes(rested, hardness, random) {
             return;
         }
         let mut offset = |bound: u32, from: f64| f64::from(random.next_below(bound)) + from;
@@ -84,23 +90,27 @@ impl State {
             y + offset(15, 20.0),
             z + offset(21, -10.0),
         ];
-        for _ in 0..=random.next_below(NORMAL + 1) {
-            let uuid = Uuid::from_u64_pair(random.next_u64(), random.next_u64());
-            self.apply_entity(EntityOp::Spawn {
-                world: world.to_owned(),
-                uuid,
+        let Some(seed) = self.chunks.get(world).map(|c| c.seed().cast_unsigned()) else {
+            return;
+        };
+        for _ in 0..=random.next_below(hardness + 1) {
+            let mob = NewMob {
                 kind: "phantom".to_owned(),
-                data: 0,
                 position,
-            });
+                yaw: 0.0,
+                width: 0.9,
+                height: 0.5,
+            };
+            // As a mob of the spawn cycle, so that it goes when no player is near.
+            self.add_natural(world, seed, &mob);
         }
     }
 }
 
 /// Vanilla asks for a difficulty harder than a draw of 0 to 3, then for a draw below the
 /// ticks without rest to reach three days.
-fn comes(rested: i32, random: &mut TickRandom) -> bool {
-    let hard = random.next_below(300) < NORMAL * 100;
+fn comes(rested: i32, hardness: u32, random: &mut TickRandom) -> bool {
+    let hard = random.next_below(300) < hardness * 100;
     let drawn = random.next_below(u32::try_from(rested.max(1)).unwrap_or(1));
     hard && drawn >= RESTLESS.unsigned_abs()
 }

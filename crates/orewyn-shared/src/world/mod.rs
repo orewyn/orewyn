@@ -45,6 +45,7 @@ mod section;
 mod seed;
 pub mod sensors;
 pub mod sleep;
+pub mod spawning;
 mod status;
 pub mod structures;
 pub mod tag;

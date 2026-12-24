@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, KeepAlive};
-use crate::protocol::generated::types::{ClientCommandAction, EntityDataValue};
+use crate::protocol::generated::types::{ClientCommandAction, Difficulty, EntityDataValue};
 use crate::protocol::{Nbt, TextComponent, VarInt};
 
 use crate::tools::testclient::client::TestClient;
@@ -15,6 +15,17 @@ use crate::tools::testclient::error::ClientError;
 pub enum Fought {
     /// The client's own health.
     Health(f32),
+    /// The client's own food points and saturation, after its health.
+    Food {
+        /// Food points, 0 to 20.
+        food: i32,
+        /// Saturation.
+        saturation: f32,
+    },
+    /// The food or drink in use is finished.
+    Consumed,
+    /// The difficulty that the client was told.
+    Difficulty(Difficulty),
     /// An entity took damage: its ID, the damage type ID and who caused it.
     Damaged {
         /// The entity.
@@ -59,6 +70,7 @@ pub enum Fought {
 /// The entity event of the death animation, and the game event of `immediate_respawn`.
 const DEATH_ANIMATION: i8 = 3;
 const IMMEDIATE_RESPAWN: u8 = 11;
+const USE_FINISHED: i8 = 9;
 
 /// `key(argument,argument)` of a translated component.
 fn translated(text: &TextComponent) -> Option<String> {
@@ -83,6 +95,7 @@ fn translated(text: &TextComponent) -> Option<String> {
 fn fought(packet: &Clientbound) -> Option<Fought> {
     Some(match packet {
         Clientbound::SetHealth(h) => Fought::Health(h.health),
+        Clientbound::ChangeDifficulty(d) => Fought::Difficulty(d.difficulty),
         Clientbound::DamageEvent(d) => Fought::Damaged {
             id: d.entity_id.0,
             kind: d.source_type.0,
@@ -101,6 +114,7 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
             let mut found = d.values.items().iter();
             return found.find_map(|(index, value)| vital(*index, value));
         }
+        Clientbound::EntityEvent(e) if e.event_id == USE_FINISHED => Fought::Consumed,
         Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
         Clientbound::PlayerCombatKill(k) => {
             Fought::Died(translated(&k.message).unwrap_or_default())
@@ -165,6 +179,12 @@ impl TestClient {
                 self.send_packet(&KeepAlive { id: k.id }).await?;
             } else if let Some(f) = fought(&packet) {
                 out.push(f);
+                if let Clientbound::SetHealth(h) = packet {
+                    out.push(Fought::Food {
+                        food: h.food.0,
+                        saturation: h.saturation,
+                    });
+                }
             }
         }
     }

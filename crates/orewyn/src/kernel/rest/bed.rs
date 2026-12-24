@@ -178,7 +178,7 @@ impl State {
             world: world.to_owned(),
             bed: head,
             since: self.tick,
-            health: self.health_of(player),
+            health: self.fighter(player).living.health,
             facing,
         };
         self.rest.asleep.insert(player, asleep);

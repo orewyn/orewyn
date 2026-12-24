@@ -116,6 +116,9 @@ impl State {
         let block = self.block_name_at(player, pos);
         self.break_block(player, pos, harvests)?;
         self.count_mining(player, block.as_deref(), harvests);
+        if harvests {
+            self.exhaust(player, 0.005);
+        }
         if traits.hardness == 0.0 {
             return Ok(());
         }

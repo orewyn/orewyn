@@ -8,12 +8,13 @@ Purpose: the first-party vanilla providers, which make an orewyn world behave li
 | `light` | `vanilla:lighting`: initial sky and block light |
 | `blocks` | `vanilla:blocks`: placement states, shape updates, support rules |
 | `physics` | `vanilla:physics`: collision of a box with block shapes, and the movement of a player |
+| `spawning` | `vanilla:spawning`: the natural spawn cycle and despawning ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)) |
 | `redstone` | The parity redstone engine of `vanilla:redstone`, on its own `Host` trait |
 | `loot` | The loot table engine |
 | `rules` | World rules: game rules, weather, sleeping, the world border |
 | `progress` | Advancements and statistics |
 
-Depends on `orewyn_shared::world` only. Must not depend on the protocol, the network, the storage formats, the kernel, the plugin model or the host. A module uses no other module, except that `blocks`, `loot` and `rules` use `worldgen` for the Java random sources and the block state registry. `cargo xtask check` enforces both (step "layering").
+Depends on `orewyn_shared::world` only. Must not depend on the protocol, the network, the storage formats, the kernel, the plugin model or the host. A module uses no other module, except that `blocks`, `loot`, `rules` and `spawning` use `worldgen` for the Java random sources and the block state registry. `cargo xtask check` enforces both (step "layering").
 
 Tests: unit tests next to the code, and one integration test binary for each module in `tests/<module>/`, run with `cargo test -p orewyn --test <module>`. Most need the vanilla data (`cargo xtask extract-data`). The Java programs and their recorded output are in `reference/`.
 

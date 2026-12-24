@@ -58,6 +58,7 @@ impl State {
             statistics: self.statistics.get(&entity).cloned().unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
+            food: self.saved_food(entity),
         };
         if let Err(e) = store.save(uuid, &saved) {
             tracing::error!(%uuid, "cannot save the player data: {e}");

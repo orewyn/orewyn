@@ -4,8 +4,9 @@
 
 use crate::common;
 use common::beds::{HEAD, SLEEPING, bed, poses, said, stand, teleported};
-use common::building::{start, world};
+use common::building::{joined, start, world};
 use common::worlds::seen;
+use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use std::time::Duration;
 
@@ -91,5 +92,33 @@ async fn a_straw_bed_sets_no_spawn_point_and_falls_apart_after_use() {
     let air = common::building::state("air");
     assert_eq!(ann.block_at(2, 63, 0), air);
     assert_eq!(ann.block_at(1, 63, 0), air);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_sleeper_who_leaves_comes_back_beside_the_bed() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("world");
+    let instance = start(&world("survival", 0.5, Some(&path)), "stone").await;
+    let mut bob = stand(&instance, "Bob", 1.5).await;
+    let mut ann = stand(&instance, "Ann", 0.5).await;
+    bed(&instance, "red_bed");
+    instance.command("time set night");
+    seen(&mut ann, 300).await;
+    ann.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
+    seen(&mut ann, 500).await;
+    drop(ann);
+    bob.others_for(Duration::from_millis(500)).await.unwrap();
+
+    let _ann = joined(&instance, "Ann").await;
+    let got = bob.others_for(Duration::from_millis(700)).await.unwrap();
+    let at = got.iter().find_map(|o| match o {
+        Other::Spawned { position, .. } => Some(*position),
+        _ => None,
+    });
+    let at = at.unwrap_or_else(|| panic!("Ann did not come back: {got:?}"));
+    // Beside the bed, on the floor, not in it.
+    assert!((at.1 - 63.0).abs() < 0.01, "{at:?}");
+    assert!(at.2.abs() > 0.9 || at.0 < 1.0 || at.0 > 3.0, "{at:?}");
     instance.shutdown().await;
 }

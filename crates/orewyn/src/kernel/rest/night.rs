@@ -42,7 +42,7 @@ impl State {
         let asleep: Vec<EntityId> = self.rest.asleep.keys().copied().collect();
         for player in asleep {
             // Against the last tick: healing in bed does not make up for a hit.
-            let health = self.health_of(player);
+            let health = self.fighter(player).living.health;
             let before = self.rest.asleep.get_mut(&player).map(|a| {
                 let before = a.health;
                 a.health = health;
