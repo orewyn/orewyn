@@ -13,7 +13,11 @@ impl Links {
     #[orewyn::react("orewyn:player/chat")]
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
         let player = r.event.player;
-        let (word, url) = r.event.message.split_once(' ').unwrap_or((&r.event.message, ""));
+        let (word, url) = r
+            .event
+            .message
+            .split_once(' ')
+            .unwrap_or((&r.event.message, ""));
         let done = match word {
             "own" => ctx.server_links(player, &[("website", url), ("My page", url)]),
             "all" => ctx.server_links_for_everyone(&[("Vote", url)]),

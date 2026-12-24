@@ -155,6 +155,7 @@ mod plugins_rest;
 mod plugins_server_list;
 mod plugins_sounds;
 mod plugins_status;
+mod plugins_tab_list;
 mod plugins_travel;
 mod plugins_wasm_events;
 mod plugins_worlds;
