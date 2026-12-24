@@ -10,7 +10,7 @@ Wasmtime's `bindgen!` makes host traits for imports and wrappers for exports, bu
 
 `cargo xtask contracts` reads `wit/` with `wit-parser` and writes two committed trees. `cargo xtask check` runs it with `--check`.
 
-For each contract (an interface with functions and an `orewyn:contract exclusive|shared|host` line in its doc comment), in `crates/orewyn-contracts/src/generated/`:
+For each contract (an interface with functions and an `orewyn:contract exclusive|shared|host` line in its doc comment), in `crates/orewyn/src/plugin/contracts/generated/`:
 
 - a Rust trait, one method for each function, returning `Result<T, ContractError>`;
 - a guard that checks every handle argument before it calls the provider, so the host checks each handle for native and WebAssembly providers alike;
@@ -18,7 +18,7 @@ For each contract (an interface with functions and an `orewyn:contract exclusive
 - a proxy that makes a dynamic provider, such as a WebAssembly plugin, a typed trait object;
 - `provide`, `provide_dynamic`, `get` and `get_all` for the registry.
 
-For each world of `orewyn:plugin`, in `crates/orewyn-guest/src/generated/`, the guest bindings. They come from `wit-bindgen-rust`, which the generator calls as a library. One build compiles one world, because the bindings of two worlds define the same macros; a plugin enables the feature of its world.
+For each world of `orewyn:plugin`, in `crates/orewyn-shared/src/guest/generated/`, the guest bindings. They come from `wit-bindgen-rust`, which the generator calls as a library. One build compiles one world, because the bindings of two worlds define the same macros; a plugin enables the feature of its world.
 
 Rules that the generator enforces, so `cargo xtask check` fails on a break:
 

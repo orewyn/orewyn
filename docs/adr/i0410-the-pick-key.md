@@ -8,7 +8,7 @@ The pick key asks for the item of a block. Vanilla answers with `getCloneItemSta
 
 ## Decision
 
-- `xtask/java/BehaviourReport.java` calls `getCloneItemStack` for every block and writes `picks` into `reports/behaviour.json`: the item and the state properties it keeps. No table is copied into the source.
+- `crates/orewyn/java/BehaviourReport.java` calls `getCloneItemStack` for every block and writes `picks` into `reports/behaviour.json`: the item and the state properties it keeps. No table is copied into the source.
 - What vanilla reads from the block entity (banner patterns, pot decorations, and with the data a creative client asks for, the rest) comes from the stored NBT through `ContainerFormat::picked`, so the kernel still reads no NBT.
 - The slot is chosen as vanilla's `Inventory` does: a stack that the hotbar has is selected, one elsewhere is swapped in, and creative mode adds one.
 

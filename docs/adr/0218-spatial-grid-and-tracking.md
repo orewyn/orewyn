@@ -8,8 +8,8 @@ Milestone [0.3.0](../milestones/0.3.0.md) needs entities that players see move, 
 
 ## Decision
 
-- `orewyn_kernel::grid::SpatialGrid` holds points (entity ID and position) in cells of 16 blocks, in an ordered map keyed by x, z, y. It has box, radius and nearest queries. Results are in ID order; a tie in `nearest` goes to the lower ID. A query on the position point, not a bounding box.
-- `orewyn_kernel::tracking::Tracker` holds, for each entity, only what its watchers were last told and who they are. The caller gives it all entities and watchers of a region each tick, in ID order.
+- `orewyn::kernel::grid::SpatialGrid` holds points (entity ID and position) in cells of 16 blocks, in an ordered map keyed by x, z, y. It has box, radius and nearest queries. Results are in ID order; a tie in `nearest` goes to the lower ID. A query on the position point, not a bounding box.
+- `orewyn::kernel::tracking::Tracker` holds, for each entity, only what its watchers were last told and who they are. The caller gives it all entities and watchers of a region each tick, in ID order.
 - The `Report` has one entry for each entity with news: the spawn state, one `Update`, and the lists of watchers that appear, see and disappear. The edge encodes each entry once.
 - Watchers are filed each tick under squares of 128 blocks, and an entity is tested only against the watchers of its square. The tracker does not use the grid: a search of the grid for each watcher cost about ten times more per entity.
 - Ranges, update intervals and the velocity flag of each entity type are one table (`tracking/table.rs`), read from the 26.4.1 jar. A test holds its names and order to the registry report.

@@ -19,7 +19,7 @@ Six crates join the workspace:
 | `orewyn-contracts` | Generated contract traits, adapters and proxies, and the contract registry |
 | `orewyn-guest` | Generated guest bindings for the test plugins; not an SDK |
 
-Wasmtime appears only in `orewyn-host`. `cargo xtask check` reads `cargo metadata` and fails when a rule breaks (`xtask/src/layering/`):
+Wasmtime appears only in `orewyn-host`. `cargo xtask check` reads `cargo metadata` and fails when a rule breaks (`crates/orewyn/src/bin/xtask/layering/`):
 
 - Only `orewyn-protocol`, `orewyn-edge`, `orewyn`, `orewyn-testclient` and `xtask` reach `orewyn-protocol`.
 - `orewyn-model`, `orewyn-kernel` and `orewyn-plugin` do not reach Wasmtime.

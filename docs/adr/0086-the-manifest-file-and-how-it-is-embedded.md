@@ -10,7 +10,7 @@ A package carries its manifests in the `orewyn:manifest` custom section ([ADR 00
 
 - A crate's manifest is `orewyn.toml`, next to `Cargo.toml`. It has one `[[plugin]]` table for each plugin of the crate. Each table holds the keys of a manifest document ([ADR 0026](0026-manifest-in-a-custom-section.md)): `id`, `version`, `kind`, `roles`, `[permissions]`, `[scaling]`, `[queries]`, `[events]`, `[contracts]` and the rest.
 - `#[orewyn::plugin]` reads `orewyn.toml` at compile time. It fails the build, with the file and the line, when the file does not parse, when a handler names an event that the plugin does not subscribe to, or when the code calls a contract that the plugin does not require.
-- `cargo orewyn build` writes the section: it converts each `[[plugin]]` table to one manifest document and appends the documents with `orewyn_plugin::wasm_with_manifests`. It then reads the section back and checks the manifest against the imports and exports of the component.
+- `cargo orewyn build` writes the section: it converts each `[[plugin]]` table to one manifest document and appends the documents with `orewyn::plugin::wasm_with_manifests`. It then reads the section back and checks the manifest against the imports and exports of the component.
 - `ponytail:` the macro does not write the section itself. Upgrade path: none needed while `cargo orewyn build` is the only way to make a package; a native foundation parses the same TOML at compile time.
 
 ## Consequences

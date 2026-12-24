@@ -8,7 +8,7 @@ orewyn saved the `status` of a chunk under its own names. Vanilla 26.4.1 has no 
 
 ## Decision
 
-`orewyn-anvil` maps the names at the file. A chunk is saved as the last vanilla status that it has fully done (`noise` and `surface` as `biomes`, `carvers` as `terrain`). `noise_biomes` loads as `empty`, `terrain` as `carvers`, and the names that orewyn used to save still load. `orewyn_world::Status` keeps its own names for the config and the contracts.
+`orewyn-anvil` maps the names at the file. A chunk is saved as the last vanilla status that it has fully done (`noise` and `surface` as `biomes`, `carvers` as `terrain`). `noise_biomes` loads as `empty`, `terrain` as `carvers`, and the names that orewyn used to save still load. `orewyn_shared::world::Status` keeps its own names for the config and the contracts.
 
 ## Consequences
 

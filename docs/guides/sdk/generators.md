@@ -23,7 +23,7 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 - `spawn(world, seed)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world)` gives the dimension types that the generator fills, one ID on each line (contracts carry no `list<string>`). A world with another `type` stops the start with this list. `chunk.dimension` has the lowest block, the height and whether there is sky light, so read them from there.
 
-A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn-world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `test/plugins/flat` does, instead of setting its 4096 blocks one by one.
+A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn_shared::world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A call has a hard deadline, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `test/plugins/flat` does, instead of setting its 4096 blocks one by one.
 
 ```rust,ignore
 // test/plugins/flat/src/lib.rs

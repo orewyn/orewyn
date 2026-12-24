@@ -22,7 +22,7 @@
 //! # let _ = (search, found);
 //! ```
 
-use orewyn_world::structures::decode_located;
+use orewyn_shared::world::structures::decode_located;
 
 pub use crate::db::Ticket;
 use crate::error::Error;

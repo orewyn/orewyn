@@ -5,14 +5,14 @@
 
 use std::sync::Arc;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::TestClient;
-use orewyn_testclient::protocol::generated::types::InteractionHand;
-use orewyn_world::behaviour::Pos;
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::ticks::{SavedTick, TickPriority};
-use orewyn_world::{BlockPos, Chunk, Status, StatusPlan};
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::ticks::{SavedTick, TickPriority};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common::building::{HOTBAR, assert_blocks, item, joined, state, state_of, world};
 use crate::common::clients::only;

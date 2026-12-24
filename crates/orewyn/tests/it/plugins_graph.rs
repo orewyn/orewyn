@@ -8,26 +8,26 @@ use std::time::Duration;
 
 use common::plugins::{self, manifest, pings, stage};
 use common::status::motd;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 const PROFILES: &str = "[queries.players]\nread = [\"host:player/profile\"]\n";
 const LOG: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n";
 
-async fn max(instance: &orewyn::Instance) -> i64 {
+async fn max(instance: &orewyn::instance::Instance) -> i64 {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap()["players"]["max"]
         .as_i64()
         .unwrap()
 }
 
-async fn online(instance: &orewyn::Instance) -> i64 {
+async fn online(instance: &orewyn::instance::Instance) -> i64 {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap()["players"]["online"]
         .as_i64()
         .unwrap()
 }
 
-async fn join(instance: &orewyn::Instance) -> TestClient {
+async fn join(instance: &orewyn::instance::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Ann", |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)));

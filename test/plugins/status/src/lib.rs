@@ -6,7 +6,7 @@
 
 use orewyn::components::padded_str;
 use orewyn::prelude::*;
-use orewyn_guest::png::gradient_64;
+use orewyn_shared::guest::png::gradient_64;
 
 /// Sets the version text.
 #[orewyn::plugin(id = "test:status")]

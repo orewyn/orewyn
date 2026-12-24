@@ -11,9 +11,9 @@ use std::path::Path;
 use std::time::Instant;
 
 use anyhow::Context as _;
-use orewyn::convert::{End, WORLD, open};
-use orewyn_config::Config;
-use orewyn_world::DimensionType;
+use orewyn::config::Config;
+use orewyn::instance::convert::{End, WORLD, open};
+use orewyn_shared::world::DimensionType;
 
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 

@@ -15,15 +15,15 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use orewyn_bench::analysis::{Analysis, analyse};
-use orewyn_bench::baseline::unit_costs;
-use orewyn_bench::curves_file::Curves;
-use orewyn_bench::gate::{Finding, evaluate};
-use orewyn_bench::gate_run::{check_scenario, run_gate};
-use orewyn_bench::library::Library;
-use orewyn_bench::runner::Runner;
-use orewyn_bench::scenario::Scenario;
-use orewyn_bench::suite::measure;
+use orewyn::tools::bench::analysis::{Analysis, analyse};
+use orewyn::tools::bench::baseline::unit_costs;
+use orewyn::tools::bench::curves_file::Curves;
+use orewyn::tools::bench::gate::{Finding, evaluate};
+use orewyn::tools::bench::gate_run::{check_scenario, run_gate};
+use orewyn::tools::bench::library::Library;
+use orewyn::tools::bench::runner::Runner;
+use orewyn::tools::bench::scenario::Scenario;
+use orewyn::tools::bench::suite::measure;
 use tokio::sync::Mutex;
 
 /// Every test here measures the machine, so they take turns: side by side, their instances
@@ -160,8 +160,8 @@ fn a_swarm_on_one_worker_with_a_large_size_is_invalid_not_a_failure() {
     let _machine = MACHINE.blocking_lock();
     let lib = Library::load(&root()).unwrap();
     let mut scenario = lib.scenario("core:inbound-packets").unwrap().for_gate();
-    scenario.group[0].count = orewyn_bench::scenario::Count::Num(500);
-    scenario.group[0].burst = Some(orewyn_bench::scenario::Count::Num(40));
+    scenario.group[0].count = orewyn::tools::bench::scenario::Count::Num(500);
+    scenario.group[0].burst = Some(orewyn::tools::bench::scenario::Count::Num(40));
     scenario.sizes = vec![1];
     scenario.repeats = 1;
     let rt = tokio::runtime::Builder::new_multi_thread()

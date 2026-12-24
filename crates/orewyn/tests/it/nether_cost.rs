@@ -9,11 +9,11 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use common::vanilla;
-use orewyn_vanilla::light::{LightProps, VanillaLighting};
-use orewyn_vanilla::worldgen::provider::VanillaGenerator;
-use orewyn_vanilla::worldgen::stem::Stem;
-use orewyn_world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{Chunk, ChunkPos, Formats, Strategy};
+use orewyn::vanilla::light::{LightProps, VanillaLighting};
+use orewyn::vanilla::worldgen::provider::VanillaGenerator;
+use orewyn::vanilla::worldgen::stem::Stem;
+use orewyn_shared::world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{Chunk, ChunkPos, Formats, Strategy};
 
 #[test]
 #[ignore = "a measurement, not a check"]

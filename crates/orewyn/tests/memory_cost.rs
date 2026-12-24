@@ -12,10 +12,10 @@ use std::alloc::System;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use orewyn_vanilla::light::{LightProps, VanillaLighting};
-use orewyn_vanilla::worldgen::provider::VanillaOverworld;
-use orewyn_world::provider::{WorldCtx, WorldGenerator};
-use orewyn_world::{
+use orewyn::vanilla::light::{LightProps, VanillaLighting};
+use orewyn::vanilla::worldgen::provider::VanillaOverworld;
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
+use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy,
 };
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};

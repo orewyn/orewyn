@@ -6,10 +6,10 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
-use orewyn_vanilla::worldgen::features::StateRegistry;
-use orewyn_world::behaviour::{BlockBehaviour, BlockView};
-use orewyn_world::ticks::TickRandom;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::vanilla::worldgen::features::StateRegistry;
+use orewyn_shared::world::behaviour::{BlockBehaviour, BlockView};
+use orewyn_shared::world::ticks::TickRandom;
 
 use super::case::{Blocks, Case, Pos, Seen, Step};
 use super::player::{Player, Seeing};
@@ -76,7 +76,7 @@ fn strange(
 /// What differs from vanilla, at the first step where something does.
 pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
-    let behaviour = orewyn_vanilla::blocks::VanillaBlocks::load(&data).unwrap();
+    let behaviour = orewyn::vanilla::blocks::VanillaBlocks::load(&data).unwrap();
     let instance = start(case).await;
     let kernel = instance.kernel_stats();
     let pace = kernel.pace();

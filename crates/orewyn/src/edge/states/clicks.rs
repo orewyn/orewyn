@@ -1,0 +1,51 @@
+//! A click of a client on a slot: a menu answers in the edge, the kernel answers the rest.
+
+use crate::model::ClientAction;
+use crate::model::item::{ClickMode, SlotClick};
+use crate::net::auth::session::Profile;
+use crate::protocol::generated::play::serverbound::ContainerClick;
+use crate::protocol::generated::types::ContainerInput;
+use crate::protocol::marker;
+
+use crate::edge::context::EdgeContext;
+use crate::edge::error::EdgeError;
+use crate::edge::io::Io;
+use crate::edge::states::control::Control;
+use crate::edge::states::inbound::acted;
+
+/// A click on a menu is undone at once; any other click goes to the kernel, which owns the
+/// inventory.
+pub(crate) async fn clicked(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    profile: &Profile,
+    control: &mut Control,
+    click: &ContainerClick,
+) -> Result<(), EdgeError> {
+    if control.menu.is_for(click.container.0) {
+        let lower = &control.screens.lower;
+        if let Some(click) = control.menu.clicked(io, click, lower).await? {
+            acted(ctx, profile, ClientAction::MenuClick(click));
+        }
+        // The client may have moved something of its own, such as with the off hand key.
+        return control.screens.resend_own(io).await;
+    }
+    let mode = match click.input {
+        ContainerInput::Pickup => ClickMode::Pickup,
+        ContainerInput::QuickMove => ClickMode::QuickMove,
+        ContainerInput::Swap => ClickMode::Swap,
+        ContainerInput::Clone => ClickMode::Clone,
+        ContainerInput::Throw => ClickMode::Throw,
+        ContainerInput::QuickCraft => ClickMode::QuickCraft,
+        ContainerInput::PickupAll => ClickMode::PickupAll,
+    };
+    let click = SlotClick {
+        window: click.container.0,
+        slot: click.slot,
+        button: click.button,
+        mode,
+        block: None,
+    };
+    acted(ctx, profile, ClientAction::ContainerClick(click));
+    Ok(())
+}

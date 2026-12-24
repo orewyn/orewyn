@@ -32,7 +32,7 @@ Only `--accept` writes a baseline, so small rises cannot add up unseen. Accept a
 
 ```
 cargo xtask bench                                  # all scenarios, full sizes
-cargo run --profile bench -p orewyn-bench -- run core:connections [--sizes 16,32] [--repeats 1] [--gate]
+cargo run --profile bench -p orewyn -- run core:connections [--sizes 16,32] [--repeats 1] [--gate]
 ```
 
 Each table has one row for each metric: the class of the growth curve (constant or logarithmic, linear, quadratic, or "unclear" with the nearest class), the exponent `b` of `log(cost) = a + b·log(size)`, R², and the unit cost. The cost at a size is the median over the repeats minus the cost at size 0 (the instance with the load of the scenario's fixed groups), so a fixed cost does not hide a curve. Counters of a scenario with `per-tick = true` are per tick. JSON with every run is in `target/orewyn-bench/reports/`. The hash of each size's schedule is printed: two runs with equal hashes sent the same schedule.
@@ -69,7 +69,7 @@ Choose `gate-sizes` so that the stressor is at work in most ticks at every size.
 ## Use the swarm in a test
 
 ```rust
-let seen = orewyn_bench::Swarm::run(instance.local_addr(), &scenario, 64).await?;
+let seen = orewyn::tools::bench::Swarm::run(instance.local_addr(), &scenario, 64).await?;
 assert_eq!(seen.reached_play, 64);
 ```
 

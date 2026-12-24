@@ -9,7 +9,7 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-orewyn-guest = { path = "../../../crates/orewyn-guest", features = ["runtime", "region-caller"] }
+orewyn-shared = { path = "../../../crates/orewyn-shared", default-features = false, features = ["runtime", "region-caller"] }
 
 [lints]
 workspace = true

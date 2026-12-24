@@ -6,14 +6,14 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_protocol::{Encode, Nbt, NbtCompound};
-use orewyn_testclient::Stack;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
-use orewyn_vanilla::loot::{LootContext, LootTables, fill};
-use orewyn_vanilla::worldgen::random::LegacyRandom;
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{BlockEntity, BlockPos, Chunk, Status, StatusPlan};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::protocol::{Encode, Nbt, NbtCompound};
+use orewyn::tools::testclient::Stack;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+use orewyn::vanilla::loot::{LootContext, LootTables, fill};
+use orewyn::vanilla::worldgen::random::LegacyRandom;
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{BlockEntity, BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
 use common::building::{item, joined, state, world};
@@ -72,7 +72,7 @@ async fn start(path: &Path) -> Instance {
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
         world("survival", 0.5, Some(path))
     );
-    let config = orewyn_config::Config::from_toml(&text).unwrap();
+    let config = orewyn::config::Config::from_toml(&text).unwrap();
     let generator = Arc::new(WithChest(flat()));
     let providers = WorldProviders::default().generator("test:flat", generator);
     Instance::start_full(&config, Vec::new(), None, &providers)

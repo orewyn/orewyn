@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use orewyn_vanilla::worldgen::features::StateRegistry;
+use orewyn::vanilla::worldgen::features::StateRegistry;
 use serde_json::Value;
 
 /// A position, relative to the origin of the case or in the world.

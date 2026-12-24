@@ -1,0 +1,108 @@
+//! The stores of a replay: they read what is there and write nothing.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use crate::model::{PlayerStore, SavedPlayer};
+use orewyn_shared::world::codec::WorldMeta;
+use orewyn_shared::world::poi::Point;
+use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
+use uuid::Uuid;
+
+/// A world storage that opens read-only and drops what it is told to save.
+struct DetachedWorlds {
+    inner: Arc<dyn WorldStorage>,
+    /// The worlds that do not exist yet: every chunk of them is new.
+    absent: Mutex<BTreeSet<String>>,
+}
+
+impl WorldStorage for DetachedWorlds {
+    fn open(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        if !Path::new(settings).exists() {
+            let mut absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+            absent.insert(world.to_owned());
+            return Ok(WorldMeta::default());
+        }
+        self.inner.open_read_only(world, settings, dimension)
+    }
+
+    fn open_read_only(
+        &self,
+        world: &str,
+        settings: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        self.open(world, settings, dimension)
+    }
+
+    fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        if absent.contains(world) {
+            return Ok(chunks.iter().map(|_| None).collect());
+        }
+        drop(absent);
+        self.inner.load(world, chunks)
+    }
+
+    fn points_of_interest(
+        &self,
+        world: &str,
+        chunks: &[ChunkPos],
+    ) -> Option<Result<Vec<Point>, String>> {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        if absent.contains(world) {
+            return Some(Ok(Vec::new()));
+        }
+        drop(absent);
+        self.inner.points_of_interest(world, chunks)
+    }
+
+    fn save(&self, _world: &str, _chunks: &[Chunk]) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn saves_whole(&self) -> bool {
+        self.inner.saves_whole()
+    }
+
+    fn rewrites_regions(&self) -> bool {
+        self.inner.rewrites_regions()
+    }
+
+    fn close(&self, world: &str) -> Result<(), String> {
+        self.inner.close(world)
+    }
+}
+
+/// `inner`, writing nothing.
+pub(crate) fn worlds(inner: Arc<dyn WorldStorage>) -> Arc<dyn WorldStorage> {
+    Arc::new(DetachedWorlds {
+        inner,
+        absent: Mutex::default(),
+    })
+}
+
+/// A player store that drops what it is told to keep.
+struct DetachedPlayers(Arc<dyn PlayerStore>);
+
+impl PlayerStore for DetachedPlayers {
+    fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
+        self.0.load(uuid)
+    }
+
+    fn save(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// `inner`, writing nothing.
+pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
+    Arc::new(DetachedPlayers(inner))
+}

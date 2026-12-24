@@ -6,10 +6,10 @@
 use crate::common;
 
 use common::plugins;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::Value;
 
-async fn status(instance: &orewyn::Instance) -> Value {
+async fn status(instance: &orewyn::instance::Instance) -> Value {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap()
 }

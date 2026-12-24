@@ -1,0 +1,99 @@
+//! Cluster certificates: one CA for each cluster and one certificate for each
+//! instance, all with Ed25519 keys. Files in one directory: `ca.pem`,
+//! `ca.key`, `<name>.pem`, `<name>.key`. Keys are readable by their owner
+//! only, and no file is ever overwritten.
+
+mod files;
+
+use std::path::Path;
+use std::time::{Duration, SystemTime};
+
+use rcgen::{
+    BasicConstraints, CertificateParams, DnType, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair,
+    KeyUsagePurpose,
+};
+use time::OffsetDateTime;
+
+use crate::net::link::error::LinkError;
+use crate::net::link::name::{InstanceName, Role, dns_name};
+
+/// The CA's name. Issuing reads it back from here, so it never changes.
+const CA_NAME: &str = "orewyn cluster CA";
+/// How long a CA is valid.
+const CA_DAYS: u64 = 3650;
+/// Clocks of a new cluster may differ a little.
+const BACKDATE: Duration = Duration::from_hours(1);
+
+fn bad(e: impl std::fmt::Display) -> LinkError {
+    LinkError::Certificate(e.to_string())
+}
+
+fn params(common_name: &str, sans: Vec<String>, days: u64) -> Result<CertificateParams, LinkError> {
+    let mut params = CertificateParams::new(sans).map_err(bad)?;
+    params
+        .distinguished_name
+        .push(DnType::CommonName, common_name);
+    let now = SystemTime::now();
+    let life = Duration::from_secs(days.clamp(1, CA_DAYS).saturating_mul(86_400));
+    params.not_before = OffsetDateTime::from(now.checked_sub(BACKDATE).unwrap_or(now));
+    params.not_after = OffsetDateTime::from(now.checked_add(life).unwrap_or(now));
+    Ok(params)
+}
+
+fn ca_params() -> Result<CertificateParams, LinkError> {
+    let mut ca = params(CA_NAME, Vec::new(), CA_DAYS)?;
+    ca.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
+    ca.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign];
+    Ok(ca)
+}
+
+/// Makes the CA of a new cluster in `dir`, unless `dir` has one. Returns
+/// whether it made one.
+///
+/// # Errors
+///
+/// Fails if the files cannot be written, or `dir` holds half a CA.
+pub fn create_ca(dir: &Path) -> Result<bool, LinkError> {
+    let (cert, key) = (dir.join("ca.pem"), dir.join("ca.key"));
+    if cert.exists() && key.exists() {
+        return Ok(false);
+    }
+    let pair = KeyPair::generate_for(&rcgen::PKCS_ED25519).map_err(bad)?;
+    let pem = ca_params()?.self_signed(&pair).map_err(bad)?.pem();
+    files::create(
+        dir,
+        &[("ca.key", &pair.serialize_pem())],
+        &[("ca.pem", &pem)],
+    )?;
+    Ok(true)
+}
+
+/// Makes the certificate and key of one instance in `dir`, signed by the CA
+/// there, valid for `days` (at most 3650).
+///
+/// # Errors
+///
+/// Fails if `dir` has no CA, the instance has files already or they cannot
+/// be written.
+pub fn issue(dir: &Path, name: &InstanceName, role: Role, days: u64) -> Result<(), LinkError> {
+    if name.as_str() == "ca" {
+        return Err(LinkError::Certificate("an instance cannot be `ca`".into()));
+    }
+    let path = dir.join("ca.key");
+    let ca_key =
+        std::fs::read_to_string(&path).map_err(|e| bad(format!("{}: {e}", path.display())))?;
+    let issuer = Issuer::new(ca_params()?, KeyPair::from_pem(&ca_key).map_err(bad)?);
+    let mut leaf = params(name.as_str(), vec![dns_name(name, role)], days)?;
+    leaf.key_usages = vec![KeyUsagePurpose::DigitalSignature];
+    leaf.extended_key_usages = vec![
+        ExtendedKeyUsagePurpose::ServerAuth,
+        ExtendedKeyUsagePurpose::ClientAuth,
+    ];
+    let pair = KeyPair::generate_for(&rcgen::PKCS_ED25519).map_err(bad)?;
+    let pem = leaf.signed_by(&pair, &issuer).map_err(bad)?.pem();
+    files::create(
+        dir,
+        &[(&format!("{name}.key"), &pair.serialize_pem())],
+        &[(&format!("{name}.pem"), &pem)],
+    )
+}

@@ -4,9 +4,9 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::config::Config;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 /// The chunks that the client sees, around chunk 0, 0. The references load -4..3, and the
 /// biomes at the edge of a chunk depend on the next one, so the outer ring stays inside.

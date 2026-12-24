@@ -31,10 +31,10 @@ use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
-use orewyn_world::codec::encode_spawn;
+use orewyn_shared::world::codec::encode_spawn;
 #[cfg(orewyn_worlds)]
-use orewyn_world::codec::{decode_chunk, encode_chunk};
-use orewyn_world::{Chunk, HeightmapKind, Status, StatusPlan};
+use orewyn_shared::world::codec::{decode_chunk, encode_chunk};
+use orewyn_shared::world::{Chunk, HeightmapKind, Status, StatusPlan};
 use satchel::blueprint::{Blueprint, Paint};
 
 /// The dimension types of a baked world, as `dimension_types` answers them.
