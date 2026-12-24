@@ -19,6 +19,7 @@ mod launch;
 mod loyalty;
 mod potion;
 mod riptide;
+mod sound;
 mod step;
 mod strike;
 mod struck;

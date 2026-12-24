@@ -8,6 +8,8 @@ use super::decode;
 
 const CONTENTS: &str = "minecraft:potion_contents";
 const SCALE: &str = "minecraft:potion_duration_scale";
+/// An item comes from a client, so its custom effects are limited.
+const MAX_CUSTOM: usize = 32;
 
 fn contents(value: &Nbt) -> PotionContents {
     // Vanilla's codec also reads a potion written as its name alone.
@@ -21,6 +23,7 @@ fn contents(value: &Nbt) -> PotionContents {
         Some(Nbt::List(list)) => list
             .items()
             .iter()
+            .take(MAX_CUSTOM)
             .filter_map(|e| read_active(e.as_compound()?))
             .collect(),
         _ => Vec::new(),

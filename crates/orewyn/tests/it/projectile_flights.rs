@@ -140,11 +140,12 @@ fn splashes_give_what_vanilla_gives() {
             f64::from(0.9_f32),
         );
         let flown = result["flown"].as_u64().expect("ticks");
-        let margin = (f64::from(u32::try_from(flown).expect("few")) - 2.0) / 20.0;
+        let flown = f32::from(u16::try_from(flown).expect("few"));
+        let margin = f64::from(((flown - 2.0) / 20.0).clamp(0.0, 0.3));
         let scale = if lingering {
             Some(0.5)
         } else {
-            splash_scale(&burst, &pig, f64::from(margin.clamp(0.0, 0.3) as f32))
+            splash_scale(&burst, &pig, margin)
         };
         let scale = scale.unwrap_or_else(|| panic!("{shot}: out of reach"));
         let mut given = Vec::new();
@@ -187,10 +188,7 @@ fn splashes_give_what_vanilla_gives() {
             })
             .collect();
         assert_eq!(given, theirs, "{shot}");
-        assert_eq!(
-            f64::from(damage),
-            result["damage"].as_f64().expect("damage"),
-            "{shot}"
-        );
+        let dealt = result["damage"].as_f64().expect("damage");
+        assert_eq!(f64::from(damage).to_bits(), dealt.to_bits(), "{shot}");
     }
 }

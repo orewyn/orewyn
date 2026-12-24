@@ -113,6 +113,9 @@ impl State {
                 continue;
             };
             for effect in &potion.effects {
+                if self.deaths.is_dead(player) {
+                    break;
+                }
                 if effect.effect.is_instant() {
                     let from = shot.flight.position;
                     self.instant(player, shot.owner, from, effect, scale);
@@ -178,12 +181,18 @@ impl State {
     /// A water bottle that hits a block puts out the fire, candles and campfires at the face
     /// it hit, beside it and behind it.
     pub(super) fn douse_fires(&mut self, world: &str, struck: Struck, velocity: [f64; 3]) {
-        let face = [0, 1, 2].map(|a| {
-            let before = struck.point[a] - velocity[a].signum() * 1.0e-7;
-            #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
-            let block = before.floor() as i32;
-            block
-        });
+        #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
+        let mut face =
+            [0, 1, 2].map(|a| (struck.point[a] - velocity[a].signum() * 1.0e-7).floor() as i32);
+        // ponytail: a face inside its block, as the top of a campfire, is taken to be the
+        // one that the potion flew at most; upgrade path: the clip tells the face.
+        if face == struck.block {
+            let axis = (0..3).max_by(|&a, &b| velocity[a].abs().total_cmp(&velocity[b].abs()));
+            let axis = axis.unwrap_or(1);
+            if let Some(v) = face.get_mut(axis) {
+                *v -= if velocity[axis] > 0.0 { 1 } else { -1 };
+            }
+        }
         let [x, y, z] = face;
         let mut positions = vec![face, struck.block];
         positions.extend([[x - 1, y, z], [x + 1, y, z], [x, y, z - 1], [x, y, z + 1]]);

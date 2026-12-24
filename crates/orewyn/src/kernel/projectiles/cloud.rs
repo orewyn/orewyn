@@ -32,6 +32,8 @@ const PERIOD: u32 = 5;
 const AGAIN: u32 = 20;
 /// What a cloud does of an instant effect.
 const INSTANT_SCALE: f64 = 0.5;
+/// The alpha of a particle colour, which a custom colour does not have.
+const OPAQUE: u32 = 0xff00_0000;
 /// Keeps the UUIDs of clouds apart from those of throws.
 const SALT: u64 = 0xC10D;
 
@@ -64,7 +66,7 @@ impl State {
         entity.metadata = vec![
             (RADIUS, MetadataValue::Float(START_RADIUS)),
             (WAITING, MetadataValue::Bool(true)),
-            (PARTICLE, MetadataValue::Tint(potion.color)),
+            (PARTICLE, MetadataValue::Tint(potion.color | OPAQUE)),
         ];
         let id = self.store.spawn();
         self.entities.add(id, entity);
@@ -145,6 +147,9 @@ impl State {
             }
             cloud.victims.insert(player, age + AGAIN);
             for effect in &cloud.effects {
+                if self.deaths.is_dead(player) {
+                    break;
+                }
                 if effect.effect.is_instant() {
                     self.instant(player, cloud.owner, at, effect, INSTANT_SCALE);
                 } else {
