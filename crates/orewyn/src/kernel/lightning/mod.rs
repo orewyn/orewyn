@@ -3,10 +3,13 @@
 //!
 //! `ponytail:` bolts and traps are not saved; upgrade path: the entity files of issue 191.
 
+mod ask;
 mod bolt;
 mod hit;
 mod strike;
 mod trap;
+
+pub(crate) use ask::Cause;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,6 +31,10 @@ pub(crate) struct Lightning {
     /// The age of each skeleton horse that is still a trap.
     traps: BTreeMap<EntityId, u32>,
     made: u64,
+    /// The strikes that wait for the next tick, when plugins hear of them.
+    asked: Vec<ask::Asked>,
+    /// The strikes that the plugins are deciding on.
+    offered: Vec<ask::Asked>,
 }
 
 /// What vanilla's `LightningBolt` keeps.
@@ -37,14 +44,25 @@ struct Bolt {
     flashes: u32,
     /// Only seen and heard: it lights no fire and hurts nothing.
     visual_only: bool,
-    /// What it already changed, so that a mob changes once.
-    changed: BTreeSet<EntityId>,
+    /// What it already hit, so that a mob changes once.
+    hit: BTreeSet<EntityId>,
+    /// Who called it with a channeling trident.
+    by: Option<EntityId>,
+    /// The fires that it lit.
+    fires: u32,
     random: TickRandom,
 }
 
 impl State {
-    /// Brings a bolt down at `at`.
-    pub(crate) fn summon_lightning(&mut self, world: &str, at: [f64; 3], visual_only: bool) {
+    /// Puts a bolt at `at`. Whether it may come at all is [`State::lightning_strikes`]'s to
+    /// ask.
+    fn summon_lightning(
+        &mut self,
+        world: &str,
+        at: [f64; 3],
+        visual_only: bool,
+        by: Option<EntityId>,
+    ) {
         let Some(kind) = EntityKind::by_name("lightning_bolt") else {
             return;
         };
@@ -60,7 +78,9 @@ impl State {
             life: 2,
             flashes: random.next_below(3) + 1,
             visual_only,
-            changed: BTreeSet::new(),
+            hit: BTreeSet::new(),
+            by,
+            fires: 0,
             random,
         };
         self.weather.lightning.bolts.insert(id, bolt);
@@ -84,6 +104,7 @@ impl State {
             if self.tick_bolt(&world, at, &mut bolt) {
                 self.weather.lightning.bolts.insert(id, bolt);
             } else {
+                self.bolt_gone(&world, at, &bolt);
                 self.remove_entity(id);
             }
         }

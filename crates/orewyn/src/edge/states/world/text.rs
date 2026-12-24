@@ -1,6 +1,6 @@
 //! Neutral text as the network carries it.
 
-use crate::edge::states::board::TEAM_COLORS;
+use crate::model::TEAM_COLORS;
 use crate::model::Text;
 use crate::protocol::{Nbt, NbtCompound, NbtList, TextComponent};
 

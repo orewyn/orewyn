@@ -190,4 +190,18 @@ pub enum Deed {
     Unlocked(String),
     /// The player lay down in a bed.
     SleptInBed,
+    /// A bolt near the player went out.
+    LightningStrike {
+        /// Where it came down.
+        bolt: [f64; 3],
+        /// The fires that it lit.
+        blocks_set_on_fire: u32,
+        /// The types of the entities near it that it did not hit.
+        bystanders: Vec<String>,
+    },
+    /// The player's channeling trident called a bolt, which hit something.
+    ChanneledLightning {
+        /// The types of what it hit.
+        victims: Vec<String>,
+    },
 }

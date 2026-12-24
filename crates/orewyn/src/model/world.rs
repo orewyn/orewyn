@@ -94,7 +94,7 @@ pub enum PlayerCommand {
     Kick(Text),
     /// End the connection with a reason that the client may translate.
     Disconnect(crate::model::Message),
-    /// A setback: the edge drops the client's moves until it confirms this.
+    /// A setback within the world; the edge drops moves until the client confirms it.
     Teleport {
         /// `[x, y, z]`, finite.
         position: [f64; 3],
@@ -123,8 +123,7 @@ pub enum PlayerCommand {
     ChunkChanged(Box<ChunkChange>),
     /// Fake blocks of this player that change.
     FakeBlocks(Box<crate::model::FakeBlocks>),
-    /// The crack of digging on a block, or with a stage above 9 none. A crack has its own
-    /// ID, which is negative, so it belongs to no entity.
+    /// The crack of digging on a block (a stage above 9 is none), under its own negative ID.
     Crack {
         /// Which crack.
         id: i32,
@@ -169,6 +168,8 @@ pub enum PlayerCommand {
     RemoveBossBar(uuid::Uuid),
     /// Changes the sidebar, a team or the numbers beside names.
     Board(Box<crate::model::board::BoardCommand>),
+    /// Outlines the entity with this kernel ID, or ends it.
+    Outline(u64, Option<crate::model::Outline>),
     /// Open a menu, or change the one that is open.
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.

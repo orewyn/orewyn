@@ -244,7 +244,7 @@ mod hidden;
 mod requests;
 mod storage;
 mod tab;
-pub use hidden::{HiddenChange, HiddenSubject, Hide, Sight};
+pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use sender::{Sender, Sent};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;

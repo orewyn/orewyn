@@ -8,11 +8,11 @@ pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
 
-use crate::kernel::events::wire::{BlockChange, ClientEvent, DamageCall, PortalKind, PortalTravel};
-use crate::model::item::ClickMode;
-use crate::model::{
-    ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand, PackAnswer, PackState,
+use crate::kernel::events::wire::{
+    BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
+use crate::model::item::ClickMode;
+use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -94,7 +94,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             shift: m.shift,
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
-        ClientAction::ResourcePack(a) => pe::ClientAction::ResourcePack(resource_pack(a)),
+        ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
             block: c.block.map(block),
@@ -151,23 +151,6 @@ fn dig(dig: &Dig) -> pe::ClientAction {
     })
 }
 
-fn resource_pack(a: &PackAnswer) -> pe::ResourcePack {
-    pe::ResourcePack {
-        plugin: a.plugin.clone(),
-        pack: a.number,
-        state: match a.state {
-            PackState::Loaded => pe::PackState::Loaded,
-            PackState::Declined => pe::PackState::Declined,
-            PackState::FailedDownload => pe::PackState::FailedDownload,
-            PackState::Accepted => pe::PackState::Accepted,
-            PackState::Downloaded => pe::PackState::Downloaded,
-            PackState::InvalidUrl => pe::PackState::InvalidUrl,
-            PackState::FailedReload => pe::PackState::FailedReload,
-            PackState::Discarded => pe::PackState::Discarded,
-        },
-    }
-}
-
 fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
     let value = |v: &DialogValue| match v {
         DialogValue::Text(t) => pe::DialogValue::Text(t.clone()),
@@ -204,6 +187,18 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
         },
         block: block(travel.block),
         to: travel.to.clone(),
+    }
+}
+
+pub(super) fn lightning_to_wit(call: &LightningCall) -> pe::LightningStrike {
+    pe::LightningStrike {
+        position: block(call.position),
+        cause: match call.cause {
+            LightningCause::Weather => pe::LightningCause::Weather,
+            LightningCause::Channeling => pe::LightningCause::Channeling,
+            LightningCause::Command => pe::LightningCause::Command,
+            LightningCause::Trap => pe::LightningCause::Trap,
+        },
     }
 }
 

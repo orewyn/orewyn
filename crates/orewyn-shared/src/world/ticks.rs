@@ -186,6 +186,8 @@ pub struct Reaction {
     pub gives: Vec<String>,
     /// Mobs that appear: the kind without the namespace, where, and the yaw.
     pub spawns: Vec<(&'static str, [f64; 3], f32)>,
+    /// Mobs that leave a bucket, which never despawn: the kind without the namespace and where.
+    pub releases: Vec<(&'static str, [f64; 3])>,
     /// The food that the player who clicked eats, by its name without the namespace.
     pub eats: Option<&'static str>,
 }

@@ -5,7 +5,7 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 
 [fingerprint]
 "AGENTS.md" = "28046d69279ca3fc"
-"crates/orewyn-sdk/src/lib.rs" = "7970672523feae6a"
+"crates/orewyn-sdk/src/lib.rs" = "dee8e79f4bea74f3"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "86d18799dc9bff06"
 "crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "19551b1538548901"
 "crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "1ac1cda146264b4a"
@@ -36,8 +36,8 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 "crates/orewyn/src/plugin/manifest.rs" = "c4a58288f57f9f66"
 "docs/guides/sdk/concepts.md" = "5bc5f7666875534c"
 "docs/guides/sdk/contracts.md" = "849ffda961ffcd38"
-"docs/guides/sdk/data.md" = "2546ba93cb45d74c"
-"docs/guides/sdk/events.md" = "3518ddd8baf78029"
+"docs/guides/sdk/data.md" = "dc246c2a0ed7dbfc"
+"docs/guides/sdk/events.md" = "dd5b1e1cb8c088c6"
 "docs/guides/sdk/generators.md" = "165f8753989529ce"
 "docs/guides/sdk/getting-started.md" = "cb2d0d9d5b83f341"
 "docs/guides/sdk/limits.md" = "82edb31adf27fea1"

@@ -35,6 +35,7 @@ mod decisions;
 mod dialog;
 mod interaction;
 mod item;
+mod lightning;
 mod login;
 mod loot;
 mod player;
@@ -80,6 +81,7 @@ pub use interaction::{
 pub use item::{
     ITEM_FIELDS, PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem,
 };
+pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{

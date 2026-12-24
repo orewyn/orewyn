@@ -19,6 +19,7 @@ mod environment;
 mod fakes;
 mod hidden;
 mod links;
+mod outline;
 mod particles;
 mod sound;
 mod tab;

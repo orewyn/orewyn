@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+mod outline;
+
 use crate::common;
 
 use std::time::Duration;

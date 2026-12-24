@@ -48,6 +48,9 @@ pub(super) fn other(packet: &Clientbound) -> Option<Other> {
                 pose,
             }
         }
+        Clientbound::SetPlayerTeam(_) => {
+            Other::Teamed(Box::new(crate::tools::testclient::shown::simple(packet)?))
+        }
         Clientbound::RemoveEntities(r) => {
             Other::Removed(r.entity_ids.iter().map(|v| v.0).collect())
         }

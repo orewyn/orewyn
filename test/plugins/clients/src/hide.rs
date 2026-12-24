@@ -1,5 +1,7 @@
-//! The test plugin of hiding: a command for each change. The sender is the viewer.
+//! The test plugin of hiding and outlining: a command for each change. The sender is the
+//! viewer.
 
+use orewyn::display::board::Team;
 use orewyn::prelude::*;
 use orewyn::satchel::geom::Vec3;
 use orewyn::satchel::npc::Npc;
@@ -73,5 +75,48 @@ impl Hiding {
         let (world, player) = (ctx.world(WORLD)?, cmd.player()?);
         ctx.hide_npc(world, 1, player)?;
         ctx.hide_entity(world, 1, player)
+    }
+
+    #[orewyn::command("vis glow <who:players> <color:word>", needs_player)]
+    fn glow(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: &[PlayerHandle],
+        color: &str,
+    ) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|&p| ctx.outline_player(cmd.player()?, p, color))
+    }
+
+    #[orewyn::command("vis unglow <who:players>", needs_player)]
+    fn unglow(&mut self, ctx: &mut Ctx, cmd: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|&p| ctx.clear_player_outline(cmd.player()?, p))
+    }
+
+    /// Outlines NPC 1 and entity 1 for everyone.
+    #[orewyn::command("vis glow-things <color:word>", needs_player)]
+    fn glow_things(&mut self, ctx: &mut Ctx, _cmd: &Command, color: &str) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        ctx.outline_npc_for_all(world, 1, color)?;
+        ctx.outline_entity_for_all(world, 1, color)
+    }
+
+    #[orewyn::command("vis unglow-things", needs_player)]
+    fn unglow_things(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        ctx.clear_npc_outline_for_all(world, 1)?;
+        ctx.clear_entity_outline_for_all(world, 1)
+    }
+
+    /// Puts `who` in a team of the sender's client, with a prefix.
+    #[orewyn::command("vis team <who:word>", needs_player)]
+    fn team(&mut self, ctx: &mut Ctx, cmd: &Command, who: &str) -> Result<(), Error> {
+        let team = Team::new()
+            .prefix(text!("[Blue] "))
+            .color("blue")
+            .member(who);
+        ctx.team(cmd.player()?, "blue", &team)
     }
 }

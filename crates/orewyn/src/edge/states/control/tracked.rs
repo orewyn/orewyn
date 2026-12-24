@@ -1,0 +1,33 @@
+//! The commands of tracking: what the client is told about others.
+
+use crate::model::PlayerCommand;
+use crate::protocol::{Uuid, marker};
+
+use super::Control;
+use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
+
+impl Control {
+    /// Runs a command about others; another command does nothing.
+    pub(super) async fn tracked(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        command: PlayerCommand,
+    ) -> Result<(), EdgeError> {
+        match command {
+            PlayerCommand::Others(changes) => {
+                self.others.apply(io, ctx, changes, self.entity_id).await
+            }
+            PlayerCommand::Outline(id, outline) => {
+                let board = &mut self.board;
+                self.others.outline(io, ctx, board, id, outline).await
+            }
+            PlayerCommand::Vanished(vanished) => {
+                ctx.roster.set_vanished(player, vanished);
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+}
