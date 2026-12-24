@@ -33,6 +33,7 @@ mod place;
 mod screen;
 mod signal;
 mod spots;
+pub(crate) mod transfer;
 mod view;
 
 pub(crate) use furnace::Furnaces;
