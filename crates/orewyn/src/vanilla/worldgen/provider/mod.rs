@@ -9,6 +9,7 @@ mod bare;
 mod convert;
 mod decorated;
 mod find;
+mod generate;
 mod locate;
 mod memo;
 mod order;
@@ -22,11 +23,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
 use orewyn_shared::world::structures::ChunkStructures;
-use orewyn_shared::world::{
-    BiomeRegistry, BlockRegistry, Chunk, Compound, Preset, Status, StatusPlan,
-};
+use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Compound, Preset};
 
 use crate::vanilla::worldgen::features::{Decoration, FeatureWorld, PackedChunk};
 use crate::vanilla::worldgen::stem::Stem;
@@ -179,92 +177,6 @@ impl VanillaGenerator {
             Ok(made)
         })?;
         Ok(f(&found))
-    }
-}
-
-impl WorldGenerator for VanillaGenerator {
-    fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
-        self.check_preset(&world.preset)?;
-        Ok(vec![self.stem.dimension_type.to_owned()])
-    }
-
-    fn plan(&self, _: &WorldCtx) -> StatusPlan {
-        // ponytail: one step with no neighbours: the generator recomputes what it reads of the
-        // chunks around. Upgrade path: a `carvers` step, then a `features` step with radius 2,
-        // when recomputing terrain across workers costs too much.
-        StatusPlan::single(Status::Features)
-    }
-
-    fn generate(
-        &self,
-        world: &WorldCtx,
-        mut chunk: Chunk,
-        status: Status,
-        _: &[NeighbourRef<'_>],
-    ) -> Result<Chunk, String> {
-        if let Some(other) = self.of(world) {
-            return other.generate(world, chunk, status, &[]);
-        }
-        if status >= Status::Features {
-            self.decorated_into(world.seed, world.structures, &mut chunk)?;
-        } else {
-            self.terrain_into(world.seed, world.structures, &mut chunk)?;
-        }
-        chunk.status = status;
-        Ok(chunk)
-    }
-
-    fn find(
-        &self,
-        world: &WorldCtx,
-        sought: Sought<'_>,
-        from: [i32; 3],
-    ) -> Result<Option<Found>, String> {
-        if let Some(other) = self.of(world) {
-            return other.find(world, sought, from);
-        }
-        match sought {
-            Sought::Structure(name) => self.find_structure(world, name, from),
-            Sought::Biome(name) => self.find_biome(world, name, from),
-        }
-    }
-
-    fn locate_structure(
-        &self,
-        world: &WorldCtx,
-        structure: &str,
-        from: [i32; 3],
-        radius: i32,
-    ) -> Result<Option<[i32; 3]>, String> {
-        if let Some(other) = self.of(world) {
-            return other.locate_structure(world, structure, from, radius);
-        }
-        self.locate(world, structure, from, radius)
-    }
-
-    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
-        if let Some(other) = self.of(world) {
-            return other.spawn(world);
-        }
-        let found = spawn::find(self, world);
-        // The search runs once, on the thread that starts the instance and not on a worker:
-        // its generator would stay for the life of the process with nothing to make.
-        let preset = self.preset.clone();
-        let key = (
-            self.dir.clone(),
-            self.stem.id,
-            preset,
-            world.seed,
-            world.structures,
-        );
-        LOCAL.with(|local| local.borrow_mut().remove(&key));
-        match found {
-            Ok(found) => found,
-            Err(e) => {
-                eprintln!("{}: the spawn search failed: {e}", self.stem.id);
-                None
-            }
-        }
     }
 }
 

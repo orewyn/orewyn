@@ -16,7 +16,6 @@ use crate::instance::vanilla::read_dimension_type;
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
 use crate::plugin::host::WasmGenerator;
 use anyhow::Context as _;
-use orewyn_shared::world::Preset;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
@@ -161,37 +160,6 @@ pub(crate) struct Shared<'a> {
 
 type Spawn = Option<(f64, f64, f64)>;
 
-/// The overworld preset of a world: the one that its storage keeps, else the config's. A
-/// stored `normal` leaves the config's, since orewyn writes it for every new world. So does a
-/// stored preset that names what only a data pack has.
-fn preset_of(providers: &Providers, w: &crate::config::WorldDef) -> anyhow::Result<Preset> {
-    let stored = match &providers.storage {
-        Some(storage) => storage
-            .preset(&w.id)
-            .map_err(|e| anyhow::anyhow!("world `{}`: {e}", w.id))?,
-        None => None,
-    };
-    let Some(stored) = stored.filter(|p| *p != Preset::Normal) else {
-        return Ok(w.preset.clone());
-    };
-    if let Some(generator) = &providers.generator {
-        let ctx = WorldCtx {
-            world: w.id.clone(),
-            seed: 0,
-            structures: w.structures,
-            preset: stored.clone(),
-        };
-        if let Err(e) = generator.dimension_types(&ctx) {
-            tracing::warn!(world = %w.id, "the preset of the stored world is left out: {e}");
-            return Ok(w.preset.clone());
-        }
-    }
-    if w.preset != Preset::Normal && w.preset != stored {
-        tracing::warn!(world = %w.id, "the stored world has another preset, which wins over `preset`");
-    }
-    Ok(stored)
-}
-
 fn one_world(
     sh: &Shared<'_>,
     p: &WorldProviders,
@@ -244,7 +212,7 @@ fn one_world(
         world: w.id.clone(),
         seed,
         structures: w.structures,
-        preset: preset_of(&providers, w)?,
+        preset: crate::instance::world_preset::preset_of(&providers, w)?,
     };
     // A plugin generator is checked by the host, once the plugins have loaded.
     if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {

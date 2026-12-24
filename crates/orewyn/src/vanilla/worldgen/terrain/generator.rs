@@ -7,14 +7,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
-use serde_json::Value;
 
 mod env;
+mod material;
 mod preset;
 
 use super::aquifer::Config;
 use super::load_carvers::load_carvers;
-use super::material::{Loader, MaterialContext, MaterialRule, OreVeinRule};
+use super::material::{MaterialContext, MaterialRule};
 use super::router::Router;
 use super::surface::SurfaceExtensions;
 use super::{Bound, ChunkBuffer, NoiseChunk, NoiseSettings, fill_chunk};
@@ -27,21 +27,6 @@ use crate::vanilla::worldgen::state::{Anchors, RandomState};
 use crate::vanilla::worldgen::stem::Stem;
 use crate::vanilla::worldgen::structure::Beardifier;
 use crate::vanilla::worldgen::volume::Volume;
-
-/// Reads the dimension's material rule; `ore_vein` comes through the loader's hook.
-fn load_material_rule(
-    data: &WorldgenData,
-    state: &RandomState,
-    json: &Value,
-) -> Result<Box<dyn MaterialRule>, DataError> {
-    let hook = |ty: &str, json: &Value| -> Result<Option<Box<dyn MaterialRule>>, DataError> {
-        if ty != "ore_vein" {
-            return Ok(None);
-        }
-        Ok(Some(Box::new(OreVeinRule::from_json(state, json)?)))
-    };
-    Loader::new(data, state, &hook).rule(json)
-}
 
 /// The terrain of one dimension and seed.
 pub struct TerrainGenerator {
@@ -134,7 +119,7 @@ impl TerrainGenerator {
             .as_ref()
             .map(|json| Config::from_json(&state, json))
             .transpose()?;
-        let rule = load_material_rule(&data, &state, &settings.material_rule)?;
+        let rule = material::load_material_rule(&data, &state, &settings.material_rule)?;
         Ok(Self {
             rule,
             aquifer_config,
