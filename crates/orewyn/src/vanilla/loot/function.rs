@@ -2,7 +2,7 @@
 //! ([loot](../../../docs/design/loot.md#functions)).
 
 mod apply;
-mod enchant;
+pub(crate) mod enchant;
 mod parse;
 mod parse_stack;
 

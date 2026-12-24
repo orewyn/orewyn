@@ -18,6 +18,7 @@ mod chunk;
 pub mod codec;
 pub mod db;
 mod dimension;
+pub mod enchanting;
 mod error;
 pub mod facts;
 mod falling;
