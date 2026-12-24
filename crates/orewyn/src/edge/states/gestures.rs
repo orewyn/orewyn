@@ -2,10 +2,10 @@
 //! ([ADR i0188](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
 
 use crate::model::{EquipmentSlot, Equipped, Hand};
-use crate::protocol::generated::play::clientbound::{EntityEvent, TakeItemEntity};
 use crate::protocol::generated::play::clientbound::{
     BlockDestruction, SetEquipment, SwingAnimation,
 };
+use crate::protocol::generated::play::clientbound::{EntityEvent, TakeItemEntity};
 use crate::protocol::generated::types::{InteractionHand, SwingAnimationType, SwingStyle};
 use crate::protocol::{Chained, Position, VarInt, marker};
 

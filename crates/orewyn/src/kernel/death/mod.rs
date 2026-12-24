@@ -83,7 +83,12 @@ impl State {
         };
         let killer = killer.map(|k| self.player_name(k));
         let message = death_message(kind, self.player_name(player), killer);
-        tracing::info!("{} died: {} {:?}", message.args[0], message.key, message.args);
+        tracing::info!(
+            "{} died: {} {:?}",
+            message.args[0],
+            message.key,
+            message.args
+        );
         if rules.bool(SHOW_DEATH_MESSAGES) {
             let everyone: Vec<EntityId> = self.players.values().copied().collect();
             for other in everyone {

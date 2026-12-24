@@ -12,7 +12,7 @@ pub struct Hurt {
 }
 
 /// A death message as vanilla builds it: the client translates it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DeathMessage {
     /// The translation key, such as `death.attack.player`.
     pub key: String,

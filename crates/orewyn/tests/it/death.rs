@@ -21,7 +21,11 @@ struct Fight {
 
 /// Ann with a netherite sword and Bob with five diamonds, a step apart.
 async fn fight(rules: &[&str]) -> Fight {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    fight_in(&world("survival", 0.5, None), rules).await
+}
+
+async fn fight_in(config: &str, rules: &[&str]) -> Fight {
+    let instance = start(config, "stone").await;
     for rule in rules {
         instance.command(&format!("gamerule {rule}"));
     }
@@ -86,12 +90,18 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
     let got = f.kill().await;
     assert!(got.contains(&Fought::Health(0.0)), "{got:?}");
     assert!(got.contains(&Fought::Died(SLAIN.to_owned())), "{got:?}");
-    assert!(got.contains(&Fought::Translated(SLAIN.to_owned())), "{got:?}");
+    assert!(
+        got.contains(&Fought::Translated(SLAIN.to_owned())),
+        "{got:?}"
+    );
     assert!(got.contains(&Fought::ImmediateRespawn(false)), "{got:?}");
 
     // The others are told, see it fall, and then see the body no more.
     let shown = f.ann.fought_for(Duration::from_millis(100)).await.unwrap();
-    assert!(shown.contains(&Fought::Translated(SLAIN.to_owned())), "{shown:?}");
+    assert!(
+        shown.contains(&Fought::Translated(SLAIN.to_owned())),
+        "{shown:?}"
+    );
     assert!(shown.contains(&Fought::Fell(f.bob_seen)), "{shown:?}");
 
     f.bob.respawn().await.unwrap();
@@ -128,5 +138,34 @@ async fn keep_inventory_immediate_respawn_and_silent_deaths_follow_the_rules() {
     let got = seen(&mut f.bob, 1_500).await;
     assert_eq!(respawned(&got), Some((0.5, 63.0, 0.5)), "{got:?}");
     assert_eq!(carried(&got), Some(5), "{got:?}");
+    f.instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_player_who_leaves_while_dead_comes_back_at_the_spawn_point() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut f = fight_in(
+        &world("survival", 0.5, Some(&dir.path().join("world"))),
+        &[],
+    )
+    .await;
+    f.bob.move_to(2.0, 63.0, 1.5).await.unwrap();
+    let got = f.kill().await;
+    assert!(got.contains(&Fought::Died(SLAIN.to_owned())), "{got:?}");
+    drop(f.bob);
+    f.ann.others_for(Duration::from_millis(500)).await.unwrap();
+
+    let mut bob = joined(&f.instance, "Bob").await;
+    // Where Bob now is, and that it is alive, show in a blow that lands.
+    let got = f.ann.others_for(Duration::from_millis(700)).await.unwrap();
+    let at = got.iter().find_map(|o| match o {
+        Other::Spawned { id, position, .. } => Some((*id, *position)),
+        _ => None,
+    });
+    let (bob_seen, position) = at.unwrap_or_else(|| panic!("Bob did not come back: {got:?}"));
+    assert_eq!(position, (0.5, 63.0, 0.5));
+    f.ann.attack(bob_seen).await.unwrap();
+    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
     f.instance.shutdown().await;
 }

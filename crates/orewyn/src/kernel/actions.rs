@@ -11,6 +11,7 @@ use crate::kernel::blocks::uses_item;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod gate;
 mod outcome;
 
 /// What the kernel keeps about the actions of clients.
@@ -46,21 +47,6 @@ impl Actions {
         self.ordered.remove(&player);
         self.held.remove(&player);
     }
-}
-
-/// Whether a dead player may still do this: it can talk and close what it has open, and
-/// nothing in the world.
-fn while_dead(action: &ClientAction) -> bool {
-    matches!(
-        action,
-        ClientAction::Chat(_)
-            | ClientAction::Command(_)
-            | ClientAction::Pong(_)
-            | ClientAction::Payload(_)
-            | ClientAction::DialogAnswer(_)
-            | ClientAction::MenuClosed(_)
-            | ClientAction::ContainerClosed(_)
-    )
 }
 
 fn merged(before: Movement, after: Movement) -> Movement {
@@ -103,15 +89,7 @@ impl State {
                 self.suggest(player, *id, line);
                 continue;
             }
-            if a.action == ClientAction::Respawn {
-                self.respawn(player);
-                continue;
-            }
-            if self.deaths.is_dead(player) && !while_dead(&a.action) {
-                continue;
-            }
-            if matches!(a.action, ClientAction::Move(_)) && self.actions.held.contains_key(&player)
-            {
+            if self.gated(player, &a.action) {
                 continue;
             }
             if self.item_action(player, &a.action) {

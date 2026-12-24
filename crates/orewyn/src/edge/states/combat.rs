@@ -140,9 +140,8 @@ async fn damaged(
 /// A component that the client translates, with each name as a plain argument.
 fn translated(message: &DeathMessage) -> Result<TextComponent, EdgeError> {
     let setup = |e: &dyn std::fmt::Display| EdgeError::Setup(e.to_string());
-    let name = |n: &String| {
-        Nbt::Compound(NbtCompound::default().with("text", Nbt::String(n.clone())))
-    };
+    let name =
+        |n: &String| Nbt::Compound(NbtCompound::default().with("text", Nbt::String(n.clone())));
     let args = NbtList::new(message.args.iter().map(name).collect()).map_err(|e| setup(&e))?;
     let component = NbtCompound::default()
         .with("translate", Nbt::String(message.key.clone()))
