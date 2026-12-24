@@ -218,6 +218,19 @@ pub struct ItemData {
     pub recipes: Recipes,
     /// How block entities keep items; `None` where no storage does.
     pub format: Option<Arc<dyn ContainerFormat>>,
+    /// What the pick key gives for a block, by block name. A block that is not here gives
+    /// nothing.
+    pub picks: BTreeMap<String, Pick>,
+}
+
+/// What the pick key gives for one block: vanilla's `getCloneItemStack`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pick {
+    /// The item, such as `minecraft:wheat_seeds` for wheat.
+    pub item: String,
+    /// The properties of the block state that the item keeps in its `block_state` component,
+    /// each with the value that a plain item has.
+    pub keeps: Vec<(String, String)>,
 }
 
 impl std::fmt::Debug for ItemData {

@@ -34,6 +34,7 @@ fn empty() -> Screen {
         slots: Vec::new(),
         size: 46,
         cursor: None,
+        components: Vec::new(),
     }
 }
 

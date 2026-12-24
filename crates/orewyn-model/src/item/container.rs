@@ -85,6 +85,14 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// its custom name. Empty if there is neither.
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8>;
 
+    /// The components of the item that the pick key gives: the properties of the state that
+    /// the item keeps, what the block entity `nbt` (empty for none) always gives its item, and
+    /// with `data` everything else it holds. Empty if there is nothing.
+    fn picked(&self, table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data: bool) -> Vec<u8>;
+
+    /// Whether an item with these components has an enchantment.
+    fn enchanted(&self, components: &[u8]) -> bool;
+
     /// The block entity `old` of a block just placed, with what the item's components keep;
     /// `None` if they keep nothing. Only slots below `size` are filled.
     fn filled_by_item(

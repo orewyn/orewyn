@@ -47,6 +47,18 @@ fn stack(wire: &ItemStack) -> Option<Stack> {
     })
 }
 
+/// The components of a slot beside `damage`, if it has any.
+fn components((slot, wire): (usize, &ItemStack)) -> Option<(usize, String)> {
+    let ItemStack::Stack { components, .. } = wire else {
+        return None;
+    };
+    let added = components.changes.added.iter();
+    let other: Vec<&DataComponent> = added
+        .filter(|c| !matches!(c, DataComponent::Damage { .. }))
+        .collect();
+    (!other.is_empty()).then(|| (slot, format!("{other:?}")))
+}
+
 /// What a screen holds, as one packet said it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Screen {
@@ -58,6 +70,8 @@ pub struct Screen {
     pub size: usize,
     /// The stack on the cursor.
     pub cursor: Option<Stack>,
+    /// The other components of the slots that have any, as their debug text.
+    pub components: Vec<(usize, String)>,
 }
 
 impl Screen {
@@ -104,6 +118,7 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
                 slots: slots.filter_map(|(i, s)| Some((i, stack(s)?))).collect(),
                 size: c.items.len(),
                 cursor: stack(&c.carried_item),
+                components: c.items.iter().enumerate().filter_map(components).collect(),
             })
         }
         Clientbound::ContainerSetData(d) => Seen::ScreenData(d.id, d.value),

@@ -41,6 +41,119 @@ pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
     encoded(&components)
 }
 
+/// What a block entity holds that is no component: it goes into `block_entity_data`. The
+/// position and `keepPacked` belong to the chunk.
+const NOT_DATA: [&str; 15] = [
+    "id",
+    "x",
+    "y",
+    "z",
+    "keepPacked",
+    "CustomName",
+    "Items",
+    "patterns",
+    "sherds",
+    "profile",
+    "custom_name",
+    "note_block_sound",
+    "bees",
+    "item",
+    "components",
+];
+
+pub(super) fn picked(table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data: bool) -> Vec<u8> {
+    let entity = decode(nbt);
+    let banner = entity.get("id").and_then(Nbt::as_str) == Some("minecraft:banner");
+    let mut components = if data {
+        decode(&to_item(table, nbt))
+    } else {
+        NbtCompound::new()
+    };
+    // Vanilla gives the looks of a banner and a decorated pot also without the data.
+    copy(
+        &entity,
+        &mut components,
+        "patterns",
+        "minecraft:banner_patterns",
+    );
+    copy(
+        &entity,
+        &mut components,
+        "sherds",
+        "minecraft:pot_decorations",
+    );
+    if banner {
+        copy(&entity, &mut components, "CustomName", CUSTOM_NAME);
+    }
+    if data {
+        add_data(&entity, &mut components);
+    }
+    if !keeps.is_empty() {
+        let mut state = NbtCompound::new();
+        for (property, value) in keeps {
+            state.insert(*property, Nbt::String((*value).to_owned()));
+        }
+        components.insert("minecraft:block_state", Nbt::Compound(state));
+    }
+    if components.iter().next().is_none() {
+        return Vec::new();
+    }
+    encoded(&components)
+}
+
+fn copy(entity: &NbtCompound, components: &mut NbtCompound, key: &str, component: &str) {
+    if let Some(value) = entity.get(key) {
+        components.insert(component, value.clone());
+    }
+}
+
+/// The rest of what a block entity holds, as components and as `block_entity_data`.
+fn add_data(entity: &NbtCompound, components: &mut NbtCompound) {
+    // What vanilla keeps beside the block entity's own keys, such as from a placed item.
+    if let Some(kept) = entity.get("components").and_then(Nbt::as_compound) {
+        for (key, value) in kept.iter() {
+            components.insert(key, value.clone());
+        }
+    }
+    copy(entity, components, "profile", "minecraft:profile");
+    copy(entity, components, "custom_name", CUSTOM_NAME);
+    copy(
+        entity,
+        components,
+        "note_block_sound",
+        "minecraft:note_block_sound",
+    );
+    copy(entity, components, "bees", "minecraft:bees");
+    // The one stack of a decorated pot.
+    if let Some(item) = entity.get("item") {
+        let slot = NbtCompound::new()
+            .with("slot", Nbt::Int(0))
+            .with("item", item.clone());
+        let slots = NbtList::new(vec![Nbt::Compound(slot)]).unwrap_or_default();
+        components.insert(CONTAINER, Nbt::List(slots));
+    }
+    let mut rest = NbtCompound::new();
+    for (key, value) in entity.iter() {
+        if !NOT_DATA.contains(&key) {
+            rest.insert(key, value.clone());
+        }
+    }
+    let id = entity.get("id").and_then(Nbt::as_str);
+    let has_rest = rest.iter().next().is_some();
+    if let Some(id) = id.filter(|_| has_rest) {
+        rest.insert("id", Nbt::String(id.to_owned()));
+        components.insert("minecraft:block_entity_data", Nbt::Compound(rest));
+    }
+}
+
+pub(super) fn enchanted(components: &[u8]) -> bool {
+    let components = decode(components);
+    let levels = components
+        .get("minecraft:enchantments")
+        .and_then(Nbt::as_compound);
+    levels.is_some_and(|l| l.iter().next().is_some())
+}
+
 pub(super) fn from_item(
     table: &ItemTable,
     old: &[u8],

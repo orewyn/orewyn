@@ -26,6 +26,7 @@ mod hand;
 mod held;
 mod layout;
 mod loot;
+mod pick;
 mod screen;
 mod view;
 

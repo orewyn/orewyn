@@ -1,15 +1,21 @@
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.server.Bootstrap;
@@ -17,7 +23,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -39,8 +48,8 @@ import net.minecraft.world.level.block.state.properties.WoodType;
  * Writes what placing and breaking blocks needs and the other reports lack: for each block state
  * its hardness, whether drops need the correct tool and whether lava lights it, the odds with
  * which fire catches and burns each block, and for each item that places blocks the
- * blocks it places. Run by `cargo xtask extract-data`; the output is
- * not committed.
+ * blocks it places, and for each block the item that the pick key gives. Run by
+ * `cargo xtask extract-data`; the output is not committed.
  *
  * <p>Sound IDs are those of the sound event registry; a place sound of -1 is none.
  *
@@ -49,6 +58,10 @@ import net.minecraft.world.level.block.state.properties.WoodType;
  * "flammable": {"minecraft:oak_planks": [igniteOdds, burnOdds], ...},
  * "items": {"minecraft:torch": ["minecraft:torch", "minecraft:wall_torch"], ...}}}. The first
  * block of an item is the one that it stands on; a second one is its wall form.
+ *
+ * <p>{@code "picks": {"minecraft:wheat": ["minecraft:wheat_seeds"],
+ * "minecraft:beehive": ["minecraft:beehive", "honey_level=0"], ...}} is, for each block, the
+ * item, then the properties of its state that the item keeps, each with a plain item's value. A block that gives no item has no row.
  */
 public final class BehaviourReport {
     public static void main(String[] args) throws IOException, ReflectiveOperationException {
@@ -95,7 +108,51 @@ public final class BehaviourReport {
                 .append("\":[").append(String.join(",", names)).append(']');
             first = false;
         }
+        out.append("},\"picks\":{").append(picks());
         Files.writeString(Path.of(args[0]), out.append("}}\n"));
+    }
+
+    /** What vanilla's `getCloneItemStack` gives without block entity data. */
+    private static String picks() {
+        // An item stack needs the default components of its item.
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS
+            .build(VanillaRegistries.createWorldLookup())
+            .forEach(DataComponentInitializers.PendingComponents::apply);
+        LevelReader empty = emptyLevel();
+        List<String> rows = new ArrayList<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            BlockState state = block.defaultBlockState();
+            ItemStack stack = state.getCloneItemStack(empty, BlockPos.ZERO, false);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            List<String> row = new ArrayList<>();
+            row.add("\"" + BuiltInRegistries.ITEM.getKey(stack.getItem()) + "\"");
+            BlockItemStateProperties kept = stack.get(DataComponents.BLOCK_STATE);
+            if (kept != null) {
+                // With the value of a plain item, which a stack does not keep as a change.
+                new TreeMap<>(kept.properties())
+                    .forEach((p, value) -> row.add("\"" + p + "=" + value + "\""));
+            }
+            rows.add(name(block) + ":[" + String.join(",", row) + "]");
+        }
+        return String.join(",", rows);
+    }
+
+    /** A level without block entities: all that a clone item asks for beside the registries. */
+    private static LevelReader emptyLevel() {
+        InvocationHandler handler = (proxy, method, args) -> {
+            // A stem looks its seeds up in the registries.
+            if (method.getName().equals("registryAccess")) {
+                return RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+            }
+            if (method.isDefault()) {
+                return InvocationHandler.invokeDefault(proxy, method, args);
+            }
+            return null;
+        };
+        return (LevelReader) Proxy.newProxyInstance(
+            LevelReader.class.getClassLoader(), new Class<?>[] {LevelReader.class}, handler);
     }
 
     private static int sound(SoundEvent event) {
