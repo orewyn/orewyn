@@ -10,6 +10,7 @@ use crate::storage::upgrade::fixer::{FixError, Fixer};
 pub(crate) const FIXER: Fixer = Fixer {
     block_entity: Some(block_entity),
     item: Some(item),
+    entity: Some(entity),
     ..Fixer::new(4292, "hover and click events")
 };
 
@@ -100,9 +101,7 @@ fn item(c: &mut NbtCompound) -> Result<(), FixError> {
 }
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
-pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    if let Some(name) = c.get_mut("CustomName") {
-        walk(name);
-    }
+fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+    text::entity(c, &mut walk);
     Ok(())
 }

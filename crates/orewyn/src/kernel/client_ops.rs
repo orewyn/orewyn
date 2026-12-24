@@ -18,6 +18,8 @@ impl State {
             ClientOp::Kick(reason) => PlayerCommand::Kick(reason),
             ClientOp::Disconnect(reason) => PlayerCommand::Disconnect(reason),
             ClientOp::Teleport { position, rotation } => {
+                // As vanilla: a teleport ends a spectator's view through an entity.
+                self.stop_camera(entity);
                 // The kernel's position is the target from this tick on.
                 let finite = position.iter().all(|v| v.is_finite())
                     && rotation.iter().all(|v| v.is_finite());

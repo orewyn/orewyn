@@ -2,13 +2,14 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
-use crate::storage::upgrade::block_entities::util::{compound_at, list, list_at, str_at};
+use crate::storage::upgrade::block_entities::util::{compound_at, is_id, list, list_at, str_at};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
 
 pub(crate) const FIXER: Fixer = Fixer {
     chunk: Some(chunk),
     item: Some(item),
+    entity: Some(falling_block),
     ..Fixer::new(4885, "no bed block entities")
 };
 
@@ -25,6 +26,15 @@ fn chunk(c: &mut NbtCompound) -> Result<(), FixError> {
             .cloned()
             .collect::<Vec<Nbt>>();
         c.insert("block_entities", list(kept));
+    }
+    Ok(())
+}
+
+/// The block entity of a falling block.
+#[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
+fn falling_block(c: &mut NbtCompound) -> Result<(), FixError> {
+    if is_id(c, "minecraft:falling_block") && compound_at(c, "TileEntityData").is_some_and(is_bed) {
+        c.remove("TileEntityData");
     }
     Ok(())
 }

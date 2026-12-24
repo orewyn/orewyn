@@ -104,6 +104,15 @@ pub(super) fn incoming(
         Serverbound::PlayerInput(i) => {
             ctx.link.client(me, ClientChange::Sneaking(i.input.shift));
         }
+        // The wire ID is one more than the entity's; 0 is a click at nothing.
+        Serverbound::SpectatorAction(a) => {
+            if let Some(target) = a.entity.0.checked_sub(1).and_then(|id| control.uuid_of(id)) {
+                acted(ctx, profile, ClientAction::Spectate(target));
+            }
+        }
+        Serverbound::TeleportToEntity(t) => {
+            acted(ctx, profile, ClientAction::TeleportToEntity(t.target));
+        }
         Serverbound::PlayerCommand(c) => {
             if let Some(change) = client_info::command(c.action) {
                 ctx.link.client(me, change);

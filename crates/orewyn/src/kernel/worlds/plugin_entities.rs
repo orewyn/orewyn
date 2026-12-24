@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::model::Metadata;
 use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
@@ -42,6 +43,13 @@ pub enum EntityChange {
     },
     /// It goes.
     Remove,
+    /// Values of its synchronised data are set.
+    Describe {
+        /// The type that the values were checked against.
+        kind: String,
+        /// The values.
+        metadata: Vec<Metadata>,
+    },
     /// A component of it is set.
     Attach {
         /// The component ID.
@@ -99,22 +107,22 @@ impl Worlds {
         let key = self.entity_key(by, world, number)?;
         let loaded = self.row(&key.world).is_some();
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let there = q.entities.contains(&key);
+        let there = q.entities.contains_key(&key);
         match &change {
-            EntityChange::Spawn { .. } => {
+            EntityChange::Spawn { kind, .. } => {
                 if !loaded && !q.pending.contains_key(&key.world) {
                     return Err("unavailable in this world: it is not loaded".to_owned());
                 }
                 if there {
                     return Err(format!("entity {number} is in this world already"));
                 }
-                let owned = q.entities.iter().filter(|k| k.plugin == key.plugin).count();
+                let owned = q.entities.keys().filter(|k| k.plugin == key.plugin).count();
                 if owned >= MAX_PLUGIN_ENTITIES {
                     return Err(format!(
                         "a plugin has at most {MAX_PLUGIN_ENTITIES} entities"
                     ));
                 }
-                q.entities.insert(key.clone());
+                q.entities.insert(key.clone(), kind.clone());
             }
             EntityChange::Remove => {
                 q.entities.remove(&key);
@@ -124,6 +132,23 @@ impl Worlds {
         }
         Self::push_locked(&mut q, by, Op::PluginEntity { key, change });
         Ok(())
+    }
+
+    /// The type of an entity of a plugin, as spawned or asked for.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is not a world, or no entity of this number.
+    pub fn entity_kind(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        number: u32,
+    ) -> Result<String, String> {
+        let key = self.entity_key(by, world, number)?;
+        let q = self.queue.lock().map_err(|_| lock_err())?;
+        let kind = q.entities.get(&key).cloned();
+        kind.ok_or_else(|| format!("no entity {number} in this world"))
     }
 
     /// What `read` makes of an entity of a plugin, as the last tick left it.
@@ -153,7 +178,7 @@ impl Worlds {
     /// Stops counting the entities that are gone.
     pub(crate) fn forget_entities(&self, gone: impl Fn(&EntityKey) -> bool) {
         if let Ok(mut q) = self.queue.lock() {
-            q.entities.retain(|k| !gone(k));
+            q.entities.retain(|k, _| !gone(k));
         }
     }
 }

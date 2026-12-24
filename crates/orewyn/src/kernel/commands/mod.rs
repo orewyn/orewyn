@@ -17,6 +17,7 @@ mod info;
 mod items;
 mod lists;
 mod locate;
+mod lookup;
 mod moderation;
 mod players;
 mod talk;
@@ -34,6 +35,7 @@ use crate::plugin::Manifest;
 pub use env::CommandEnv;
 pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
+pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
 
 use crate::kernel::store::EntityId;
@@ -203,12 +205,14 @@ impl State {
         if let Err(why) = &ran {
             self.reply(source, why);
         }
+        self.wait_for_name(source, line);
         ran
     }
 
     fn try_command(&mut self, source: Source, line: &str) -> Result<(), String> {
         let Parsed { spec, invocation } = self.parse_command(source, line)?;
-        if let Some(p) = source.player {
+        // A line that runs again after a lookup is logged once.
+        if let Some(p) = source.player.filter(|_| !self.lookups.is_rerun()) {
             let line = line.strip_prefix('/').unwrap_or(line);
             tracing::info!(target: "orewyn::command", "{} issued: /{line}", self.player_name(p));
         }

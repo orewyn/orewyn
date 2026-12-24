@@ -61,6 +61,15 @@ pub(crate) struct Entity {
 }
 
 impl Entity {
+    /// Sets values of its synchronised data, which the next tracking sends.
+    pub(crate) fn describe(&mut self, metadata: Vec<Metadata>) {
+        for (index, value) in metadata {
+            self.metadata.retain(|(i, _)| *i != index);
+            self.metadata.push((index, value));
+            self.changed.push(index);
+        }
+    }
+
     /// An entity at rest, with the defaults of its type.
     pub(crate) fn new(world: String, uuid: Uuid, kind: EntityKind, position: [f64; 3]) -> Self {
         Self {
@@ -103,6 +112,12 @@ pub(crate) struct Entities {
 }
 
 impl Entities {
+    /// An entity by its UUID.
+    pub(crate) fn find(&self, uuid: Uuid) -> Option<(EntityId, &Entity)> {
+        let &id = self.by_uuid.get(&uuid)?;
+        Some((id, self.all.get(&id)?))
+    }
+
     /// The largest tracking range among the direct and indirect riders of an entity, in chunks.
     pub(crate) fn rider_range(&self, id: EntityId) -> u16 {
         let riders = self.all.get(&id).map_or(&[][..], |e| &e.riders);

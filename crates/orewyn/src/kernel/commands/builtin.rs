@@ -69,6 +69,11 @@ builtins! {
         "<mode:survival|creative|adventure|spectator>",
         "<mode:survival|creative|adventure|spectator> <targets:players>"
     ];
+    "spectate" [] 2 players::spectate, "Views through an entity, or stops", [
+        "",
+        "<target:word>",
+        "<target:word> <player:player>"
+    ];
     "gamerule" [] 2 gamerule::gamerule, "Sets or asks a game rule", [
         "<rule:word>",
         "<rule:word> <value:word>"

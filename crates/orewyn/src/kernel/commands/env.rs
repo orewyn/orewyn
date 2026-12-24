@@ -3,11 +3,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::model::Spawns;
 use crate::model::access::Access;
 use crate::model::rules::{BorderSlot, RulesSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
+use crate::model::{Directory, Spawns};
 use uuid::Uuid;
 
 /// The settings of the commands and what they act on.
@@ -45,4 +45,6 @@ pub struct CommandEnv {
     /// The ID of a player who has never joined, in offline mode. In online
     /// mode only Mojang knows it.
     pub offline_id: Option<fn(&str) -> Uuid>,
+    /// Who a name belongs to, in online mode.
+    pub directory: Option<Arc<dyn Directory>>,
 }

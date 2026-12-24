@@ -112,6 +112,7 @@ impl Instance {
         let recording = replay::record::with_seeds(recording, &chunked.seeds);
         let worlds = settings::with_spawns(settings::world_set(config), &chunked);
         let mut commands = commands::env(config, Arc::clone(&access));
+        commands.directory = super::directory::of(config)?;
         commands.seeds = chunked.seeds;
         commands.dialogs = commands::dialogs(&registries);
         let spawns = commands.spawns.clone();

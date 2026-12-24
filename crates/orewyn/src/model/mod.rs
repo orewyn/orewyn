@@ -14,6 +14,7 @@ mod client_info;
 mod combat;
 pub mod command;
 mod dialog;
+mod directory;
 mod effect;
 mod entity;
 mod experience;
@@ -59,6 +60,7 @@ pub use dialog::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
 };
+pub use directory::{Directory, Lookup, valid_name};
 pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,

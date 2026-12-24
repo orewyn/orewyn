@@ -4,8 +4,8 @@
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
-It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires and
-targets, comparators read containers and blocks with a signal of their own, and comparator
+It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
+targets and observers, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Not yet in a running world: arrows, which press wooden buttons and hit
 targets ([issue 599](https://github.com/orewyn/orewyn/issues/599)), primed TNT (TNT stays,
 [issue 600](https://github.com/orewyn/orewyn/issues/600)) and item frames.
@@ -82,11 +82,12 @@ block writer, and fail at the first tick and watch that differ. After a change t
 
 ## What is verified
 
-24 circuits match the vanilla server on every tick
+26 circuits match the vanilla server on every tick
 ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
-gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets and lost support.
+gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, observers
+(pulses from placed, replaced, broken and powered blocks, and two that face each other) and lost support.
 The kernel run leaves out the primed TNT, which needs an entity.
 
 Not verified against vanilla:

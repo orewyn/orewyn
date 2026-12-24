@@ -57,6 +57,7 @@ mod save_health;
 mod saving;
 pub mod sim;
 mod slot;
+mod spectate;
 mod statistics;
 mod stats;
 mod store;

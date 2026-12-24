@@ -157,6 +157,7 @@ fn start(
                 // does not tick them. Upgrade path: the header records them too.
                 tickets: std::collections::BTreeMap::new(),
                 seeds: chunked.seeds,
+                directory: crate::instance::directory::replayed(config),
                 ..crate::instance::commands::env(
                     config,
                     std::sync::Arc::new(
