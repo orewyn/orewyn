@@ -1,12 +1,12 @@
-//! Magma, campfires, berry bushes and falling stalactites hurt a player, and fire and air
-//! stay with it between visits (issue #631).
+//! Magma, campfires, berry bushes, falling stalactites and stalagmites hurt a player, and
+//! fire and air stay with it between visits (issues #631 and #759).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::common::building::{joined, start, world};
-use crate::environment::{hurt, in_block, stand_at, standing, watch};
+use crate::environment::{hurt, in_block, stand_at, standing, teleported, watch};
 
 /// Whether nothing took health in a second.
 async fn unhurt(client: &mut TestClient) -> bool {
@@ -123,4 +123,55 @@ async fn a_player_who_rejoins_still_lacks_the_air_it_lost() {
     });
     assert!(back.is_some_and(|a| a < 200), "{got:?}");
     instance.shutdown().await;
+}
+
+/// Drops Ann from `blocks` above the tip that `block` stands on the floor.
+async fn dropped_on(block: &str, blocks: f64) -> Vec<Fought> {
+    let (instance, mut ann) = standing("survival").await;
+    // The top of a tip is 11 sixteenths above the floor.
+    let tip = 63.6875;
+    teleported(&instance, &mut ann, tip + blocks).await;
+    instance.command(&format!("setblock 0 63 0 {block}"));
+    stand_at(&mut ann, tip + 1.0, false).await;
+    watch(&mut ann, 100).await;
+    stand_at(&mut ann, tip, true).await;
+    let got = watch(&mut ann, 1000).await;
+    instance.shutdown().await;
+    got
+}
+
+#[tokio::test]
+async fn a_stalagmite_adds_to_the_fall_and_doubles_the_damage() {
+    for block in ["pointed_dripstone", "sulfur_spike"] {
+        let got = dropped_on(
+            &format!("{block}[vertical_direction=up,thickness=tip]"),
+            5.0,
+        )
+        .await;
+        // (5 + 2.5 - 3) * 2; the same fall takes 2 on plain ground.
+        assert!(got.contains(&Fought::Health(11.0)), "{block}: {got:?}");
+    }
+}
+
+#[tokio::test]
+async fn only_an_upward_tip_is_a_stalagmite() {
+    let got = dropped_on(
+        "pointed_dripstone[vertical_direction=down,thickness=tip]",
+        5.0,
+    )
+    .await;
+    assert!(got.contains(&Fought::Health(18.0)), "{got:?}");
+}
+
+#[tokio::test]
+async fn a_stalagmite_has_its_own_death_message() {
+    let got = dropped_on(
+        "pointed_dripstone[vertical_direction=up,thickness=tip]",
+        20.0,
+    )
+    .await;
+    let died = got
+        .iter()
+        .any(|f| matches!(f, Fought::Died(m) if m == "death.attack.stalagmite(Ann)"));
+    assert!(died, "{got:?}");
 }

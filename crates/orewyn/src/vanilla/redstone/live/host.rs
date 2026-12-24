@@ -137,6 +137,10 @@ impl Host for LevelHost<'_> {
         self.level.openers(side_of(pos))
     }
 
+    fn playing(&self, pos: BlockPos) -> bool {
+        self.level.playing(side_of(pos))
+    }
+
     fn comparator_output(&self, pos: BlockPos) -> u8 {
         self.level.comparator_output(side_of(pos))
     }

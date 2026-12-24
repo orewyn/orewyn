@@ -4,6 +4,7 @@ use orewyn::prelude::*;
 
 /// Sets links as a player asks in chat: `own <url>` and `clear` for that
 /// player, `all <url>` and `clear-all` for everyone. Says what the host refused.
+/// `boom <url>` sets everyone's links, then traps.
 #[orewyn::plugin(id = "test:links")]
 #[derive(Default)]
 pub(crate) struct Links;
@@ -23,6 +24,10 @@ impl Links {
             "all" => ctx.server_links_for_everyone(&[("Vote", url)]),
             "clear" => ctx.clear_server_links(player),
             "clear-all" => ctx.clear_server_links_for_everyone(),
+            "boom" => {
+                let _ = ctx.server_links_for_everyone(&[("Vote", url)]);
+                panic!("a trap after a change of the links")
+            }
             _ => return,
         };
         if let Err(e) = done {

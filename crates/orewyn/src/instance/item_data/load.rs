@@ -1,6 +1,7 @@
 //! Reading the recipe files of the data, with the changes of plugins.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use crate::model::item::{Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes};
 use anyhow::Context as _;
@@ -36,7 +37,7 @@ pub(super) fn recipes(
     version: &Path,
     items: &ItemTable,
     tags: &Tags,
-    format: &dyn ContainerFormat,
+    format: &Arc<dyn ContainerFormat>,
     changes: &Changes,
 ) -> anyhow::Result<Recipes> {
     let dir = version.join("data/minecraft/recipe");
@@ -57,7 +58,7 @@ pub(super) fn recipes(
     let reader = Reader {
         items,
         tags,
-        format,
+        format: &**format,
     };
     let mut built = Built::default();
     let brewing = dir.join(BREWING);
@@ -91,5 +92,6 @@ pub(super) fn recipes(
             .add(&mut built, id, recipe, true)
             .with_context(|| id.clone())?;
     }
+    built.recipes.format = Some(Arc::clone(format));
     Ok(built.finish())
 }

@@ -109,6 +109,7 @@ impl ContainerFormat for VanillaContainers {
             campfire: read_campfire(&c),
             disabled: read_disabled(c.get(DISABLED)),
             beacon: beacon::read(&c),
+            song_ticks: display::read_song_ticks(&c),
         }
     }
 
@@ -124,6 +125,7 @@ impl ContainerFormat for VanillaContainers {
         write_cooking(&mut c, block_entity, data);
         brewing::write(&mut c, block_entity, data);
         write_disabled(&mut c, block_entity, data.disabled);
+        display::write_song_ticks(&mut c, block_entity, data.song_ticks);
         let mut out = Vec::new();
         c.encode(&mut out);
         out
@@ -190,6 +192,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn potion(&self, components: &[u8]) -> PotionContents {
         potion::potion(components)
+    }
+
+    fn mapped(&self, components: &[u8]) -> bool {
+        held::mapped(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {

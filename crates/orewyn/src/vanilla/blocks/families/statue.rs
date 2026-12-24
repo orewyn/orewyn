@@ -1,8 +1,6 @@
 //! Copper golem statues: a click changes the pose, and an axe wakes a golem that has not
 //! weathered (`CopperGolemStatueBlock`).
-//!
-//! `ponytail:` an axe neither scrapes nor unwaxes by hand, as for no copper block. Upgrade path:
-//! the hand's side of `AxeItem`.
+//! Otherwise an axe scrapes or unwaxes it, and honeycomb waxes it, as any copper.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};
 use orewyn_shared::world::ticks::Reaction;
@@ -62,6 +60,11 @@ pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
         } else {
             Used::NotMine
         };
+    }
+    // Honeycomb waxes an unwaxed statue, and only changes the pose of a waxed one.
+    let waxed = w.name(state).starts_with("minecraft:waxed_");
+    if !waxed && used.item == Some("minecraft:honeycomb") {
+        return Used::NotMine;
     }
     let now = w.prop(state, "copper_golem_pose");
     let at = POSES.iter().position(|p| *p == now).unwrap_or(0);

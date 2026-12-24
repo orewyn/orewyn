@@ -69,6 +69,22 @@ impl World<'_> {
         self.data.blocks.contains(tag, self.name(state))
     }
 
+    /// The state of the block named `block` with every property of `state` that it has too;
+    /// `None` if there is no such block.
+    pub fn like(&self, state: State, block: &str) -> Option<State> {
+        let other = self.data.states.default_state(block)?;
+        let text = self.data.states.text(state);
+        let Some((_, properties)) = text.split_once('[') else {
+            return Some(other);
+        };
+        let properties = properties.trim_end_matches(']').split(',');
+        Some(
+            properties
+                .filter_map(|p| p.split_once('='))
+                .fold(other, |s, (k, v)| self.with(s, k, v)),
+        )
+    }
+
     /// The state with its `open` property turned over.
     pub fn toggled(&self, state: State) -> State {
         let open = self.prop(state, "open") != "true";

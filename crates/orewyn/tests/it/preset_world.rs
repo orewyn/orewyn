@@ -5,8 +5,6 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
@@ -30,14 +28,7 @@ async fn column(config: &Config, name: &str, heights: &[i32]) -> Vec<u32> {
     client.login(name, |_, _| {}).await.unwrap();
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    assert!(
-        client
-            .wait_for_chunks(25, Duration::from_mins(2))
-            .await
-            .unwrap(),
-        "{:#?}",
-        common::logs::lines()
-    );
+    common::worlds::generated_chunks(&mut client).await;
     let (cx, cz) = client.view_center().expect("a view centre");
     let states = heights
         .iter()

@@ -100,13 +100,14 @@ fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
         })
 }
 
-/// The maps of the save; a read-only one keeps no new map, so nothing is scaled or locked.
+/// The maps of the save.
 fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn Maps>>> {
-    let Some(world) = saved_world(config).filter(|w| !w.read_only) else {
+    let Some(world) = saved_world(config) else {
         return Ok(None);
     };
     let version = crate::instance::first_party::data_version(&config.data_dir)?;
-    Ok(Some(Arc::new(AnvilMaps::new(&world.path, version))))
+    let maps = AnvilMaps::new(&world.path, version).read_only(world.read_only);
+    Ok(Some(Arc::new(maps)))
 }
 
 /// The store of an instance: the folder of the default world. Without one, players are not

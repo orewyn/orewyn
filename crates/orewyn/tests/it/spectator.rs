@@ -146,7 +146,7 @@ async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
 
     ann.teleport_to_entity(offline_uuid("Bob")).await.unwrap();
     let got = seen(&mut ann, 600).await;
-    assert_eq!(teleports(&got), [(200.0, 70.0, 4.0)], "{got:?}");
+    assert_eq!(teleports(&got), [(200.5, 70.0, 4.5)], "{got:?}");
 
     instance.command("tp Ann 0 64 0");
     instance.command("spectate Bob Ann");

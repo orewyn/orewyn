@@ -49,7 +49,7 @@ impl Game {
             motd: live.motd(),
             version: VERSION_NAME.to_owned(),
             map: self.ctx.default_world_name().unwrap_or_default(),
-            online: self.ctx.online(),
+            online: self.ctx.counted(),
             max: live.max_players(),
             port: self.address.port(),
             ip: self.address.ip().to_string(),

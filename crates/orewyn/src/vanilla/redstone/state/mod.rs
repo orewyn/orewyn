@@ -72,12 +72,13 @@ pub(crate) enum Kind {
     RedstoneOre,
     /// A wooden shelf.
     Shelf,
+    Jukebox,
 }
 
 impl Kind {
     /// `isSignalSource`, of the blocks that the engine knows.
     ///
-    /// `ponytail:` daylight detectors, lecterns and jukeboxes are not known.
+    /// `ponytail:` daylight detectors and lecterns are not known.
     /// Upgrade path: add them with their signals.
     pub(crate) fn is_signal_source(self) -> bool {
         !matches!(

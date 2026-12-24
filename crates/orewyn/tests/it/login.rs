@@ -154,3 +154,21 @@ async fn online_login_says_when_the_session_service_is_down() {
         json!({ "translate": "multiplayer.disconnect.authservers_down" })
     );
 }
+
+#[tokio::test]
+async fn a_player_who_joins_is_cached_outside_the_checkout() {
+    let stub = StubSessionService::start().await.unwrap();
+    let instance = common::start(&online(&stub)).await;
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    client
+        .login("Alex", |name, server_id| {
+            stub.join(name, server_id, Uuid::from_u128(1));
+        })
+        .await
+        .unwrap();
+    client.configure(None).await.unwrap();
+    client.join().await.unwrap();
+    instance.shutdown().await;
+    let cache = std::fs::read_to_string(common::user_cache()).unwrap_or_default();
+    assert!(cache.contains("Alex"), "the cache of the test: {cache:?}");
+}

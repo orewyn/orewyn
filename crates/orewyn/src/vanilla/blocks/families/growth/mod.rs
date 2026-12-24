@@ -7,6 +7,7 @@
 use orewyn_shared::world::behaviour::{Effect, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
+use crate::vanilla::blocks::families::fluid::Fluid;
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
 
@@ -14,6 +15,7 @@ mod bamboo;
 mod bonemeal;
 mod column;
 mod copper;
+pub(crate) use copper::scraped;
 mod crop;
 mod cx;
 mod decay;
@@ -116,9 +118,11 @@ pub(crate) fn breaks_later(w: &World<'_>, state: State) -> bool {
     .any(|class| w.is(state, class))
 }
 
-/// The block at hand breaks by its tick: vanilla's `destroyBlock`, which players see and hear.
+/// The block at hand breaks by its tick: vanilla's `destroyBlock`, which players see and hear
+/// and which leaves the fluid of the block.
 pub(crate) fn destroyed(cx: Cx<'_>) -> Reaction {
-    let mut out = set(vec![(cx.pos, cx.w.data.air)]);
+    let left = Fluid::of(&cx.w, cx.state).map_or(cx.w.data.air, |f| f.state(&cx.w));
+    let mut out = set(vec![(cx.pos, left)]);
     let effect = Effect::broken(cx.state).map(|e| (cx.pos, e));
     out.effects.extend(effect);
     out

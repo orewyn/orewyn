@@ -20,8 +20,9 @@ pub struct PlayerDropItem {
     pub count: u8,
 }
 
-/// `orewyn:player/pickup-item`: a player is about to pick up an item that lies on the ground. A
-/// cancel leaves it there, and the player is not asked about it again for half a second.
+/// `orewyn:player/pickup-item`: a player is about to pick up an item that lies on the ground, an
+/// arrow or a trident. A cancel leaves it there, and the player is not asked about it again for
+/// half a second.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerPickupItem {
     /// The player.

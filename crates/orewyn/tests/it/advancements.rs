@@ -95,6 +95,8 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
 
     // Then deeds of advancements that the client does not show yet, because nothing
     // above them is done: the saved file has them.
+    give_and_use(&instance, &mut ann, "copper_block", "honeycomb").await;
+    give_and_use(&instance, &mut ann, "waxed_copper_block", "iron_axe").await;
     give_and_use(&instance, &mut ann, "farmland", "wheat_seeds").await;
     let [x, y, z] = GROUND;
     instance.command(&format!(
@@ -118,6 +120,8 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     for (advancement, criterion) in [
         ("adventure/adventuring_time", "minecraft:plains"),
         ("husbandry/plant_seed", "wheat"),
+        ("husbandry/wax_on", "wax_on"),
+        ("husbandry/wax_off", "wax_off"),
         ("nether/loot_bastion", "loot_bastion_other"),
         ("end/enter_end_gateway", "entered_end_gateway"),
     ] {

@@ -24,7 +24,7 @@ spawn = [0.5, 100.0, 0.5]
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `orewyn:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
-  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Generated chunks hold no entities, so mineshafts have no chest minecarts, monuments no elder guardians and ocean ruins no drowned. |
+  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Mineshafts have their chest minecarts, whose loot is rolled when first opened. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
   | `preset` | The vanilla [world preset](#world-presets) of `vanilla:overworld`: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
   | `biome` | The biome of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. |
@@ -146,7 +146,7 @@ orewyn upgrade --config orewyn.toml --world orewyn:world
 
 The log shows the progress. A second run changes nothing.
 
-The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity files are upgraded too, each chunk when it loads or all at once with the command. POI and player data move to their new places but are not upgraded yet.
+The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`, with the `.mcc` files of the chunks of 1 MiB or more beside their region file. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity files are upgraded too, each chunk when it loads or all at once with the command. POI and player data move to their new places but are not upgraded yet.
 
 ## Move players
 

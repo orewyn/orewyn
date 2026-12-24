@@ -55,6 +55,12 @@ impl Rules {
         rules.map(|r| r.sight(viewer)).max().unwrap_or(Sight::Shown)
     }
 
+    /// Whether a plugin unlisted `subject` from everyone, whatever single viewers see.
+    fn unlisted_from_all(&self, subject: &Subject) -> bool {
+        let mut rules = self.0.values().filter_map(|s| s.get(subject));
+        rules.any(|r| r.everyone == Sight::Unlisted)
+    }
+
     /// Sets what `viewer`, or everyone, sees of `subject`; `false` when the plugin has no
     /// room for another subject.
     fn set(&mut self, plugin: &str, viewer: Option<Uuid>, subject: &Subject, sight: Sight) -> bool {
@@ -101,6 +107,11 @@ impl Hidden {
     /// Whether `viewer` does not even see `player` in the tab list.
     pub(super) fn unlists(&self, viewer: EntityId, player: EntityId) -> bool {
         self.unseen.get(&(viewer, player)) == Some(&Sight::Unlisted)
+    }
+
+    /// Whether the server list ping and Query leave `player` out.
+    pub(super) fn vanished(&self, player: Uuid) -> bool {
+        self.rules.unlisted_from_all(&Subject::Player(player))
     }
 
     pub(super) fn unload(&mut self, gone: &str) {
@@ -188,7 +199,7 @@ impl State {
         }
     }
 
-    /// The players that `/list` and the command suggestions of `viewer` name: all but those
+    /// The players that `/list`, the command suggestions and `waypoint list` of `viewer` name: all but those
     /// unlisted for it. The console, `None`, is told of everyone. It reads the rules and not
     /// the last tracking pass, so that one who just joined is not named.
     pub(crate) fn named_players(&self, viewer: Option<EntityId>) -> impl Iterator<Item = EntityId> {

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use super::{Book, Brewing, Cut, ItemStack, Made, SpecialRecipe};
+use super::{Book, Brewing, ContainerFormat, Cut, ItemStack, Made, SpecialRecipe};
 
 /// The items that one place of a recipe takes, by registry ID.
 pub type Ingredient = BTreeSet<i32>;
@@ -93,9 +93,18 @@ pub struct Recipes {
     pub book: Book,
     /// The recipes that read components.
     pub special: Vec<Arc<dyn SpecialRecipe>>,
+    /// What reads the components of an input; `None` where no storage does.
+    pub format: Option<Arc<dyn ContainerFormat>>,
 }
 
 impl Recipes {
+    /// Whether the stack carries a map, which is what a cartography table takes.
+    #[must_use]
+    pub fn mapped(&self, stack: &ItemStack) -> bool {
+        let format = self.format.as_deref();
+        format.is_some_and(|f| f.mapped(&stack.components))
+    }
+
     /// What the crafting grid makes of the stacks, row by row and `width` wide: a plain
     /// recipe, else the first special one.
     #[must_use]

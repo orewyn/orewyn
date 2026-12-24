@@ -149,4 +149,32 @@ interface write {
 
   /// Takes this plugin's links for everyone away.
   clear-server-links-for-everyone: func() -> result<_, string>;
+
+  /// Shows this player other blocks than the world has. Each is 16 bytes: x, y, z as
+  /// little-endian `s32` and the block state ID as a little-endian `u32`. Nothing of the
+  /// world changes: other players, plugins and the physics see the real blocks. The
+  /// player sees them until the plugin clears them, stops, or the player leaves the
+  /// world, also in a chunk that is sent again and after a change of the real block.
+  /// At most 32768 positions show a fake block to one player, over all plugins; more are
+  /// left out. Where two plugins fake a position, the last one shows.
+  fake-blocks: func(player: player-handle, blocks: list<u8>) -> result<_, string>;
+
+  /// Shows a fake sign with a text, like `fake-blocks`. `at` is one block as
+  /// `fake-blocks` takes it, whose state is a sign; to write on a real sign, give the
+  /// state that it has. A side is a byte that is 1 for glowing letters, the dye colour
+  /// (0 white to 15 black, the vanilla dye IDs), then four lines, each its length as a
+  /// little-endian `u32` and a `text` of at most 1024 bytes.
+  fake-sign: func(player: player-handle, at: list<u8>, front: list<u8>, back: list<u8>) -> result<_, string>;
+
+  /// Takes this plugin's fake blocks at these positions away, 12 bytes each: the
+  /// player sees the real blocks again.
+  clear-fake-blocks: func(player: player-handle, positions: list<u8>) -> result<_, string>;
+
+  /// The same for all of this plugin's fake blocks of this player.
+  clear-all-fake-blocks: func(player: player-handle) -> result<_, string>;
+
+  /// Shows this player the cracks of digging on a block, at `stage` 0 to 9, or takes
+  /// them away with any higher stage. `at` is one position of 12 bytes. The client
+  /// drops them after 20 seconds, so send them again to keep them.
+  block-crack: func(player: player-handle, at: list<u8>, stage: u8) -> result<_, string>;
 }

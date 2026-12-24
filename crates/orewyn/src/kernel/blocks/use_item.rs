@@ -1,13 +1,14 @@
 //! Using the held item for what its provider knows: buckets, bone meal, flint and steel.
 
 use crate::model::statistics::StatType;
-use crate::model::{Face, GameMode, Hand, UseItem};
+use crate::model::{BlockDeed, Face, GameMode, Hand, UseItem};
 use orewyn_shared::world::behaviour::{Held, ItemUse, Pos, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::react::Reactor;
 use super::write::Editor;
 use super::{place, reach::EYES};
+use crate::kernel::inventory::OFF_HAND;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -77,12 +78,16 @@ impl State {
             eyes: [at.x, at.y + EYES, at.z],
             yaw,
             pitch,
+            shielded: self.shielded(player),
         };
         let Some((reaction, held)) = self.asked(player, &used)? else {
             return Ok(false);
         };
         let creative = self.may_change(player, clicked.map(|c| c.0), &reaction)?;
         let spills = reaction.spills.clone();
+        if let Some((block, ..)) = clicked {
+            self.transforming(player, hotbar, block, &reaction);
+        }
         self.react_now(player, reaction)?;
         self.hand_out(player, spills, Vec::new(), None);
         self.count(player, StatType::Used, &item, 1);
@@ -90,6 +95,28 @@ impl State {
             self.spend(player, hotbar, held);
         }
         Ok(true)
+    }
+
+    /// Whether a shield in the off hand waits for a use of the main hand.
+    fn shielded(&mut self, player: EntityId) -> bool {
+        if self.body(player).stance.sneaking {
+            return false;
+        }
+        let off_hand = self.inventory(player).own.get(OFF_HAND);
+        let off_hand = off_hand.and_then(Option::as_ref);
+        off_hand.is_some_and(|i| i.kind.name == "minecraft:shield")
+    }
+
+    /// The deed of an axe or honeycomb on the block it is about to change: vanilla's
+    /// advancements ask for the block as it was.
+    fn transforming(&mut self, player: EntityId, hotbar: u8, block: Pos, reaction: &Reaction) {
+        let held = self.inventory(player).hotbar(hotbar).cloned();
+        let transforms = held
+            .as_ref()
+            .is_some_and(|i| i.kind.name == "minecraft:honeycomb" || i.kind.name.ends_with("_axe"));
+        if transforms && reaction.blocks.iter().any(|(pos, _)| *pos == block) {
+            self.block_deed(player, BlockDeed::ItemUsedOn, block, held.as_ref());
+        }
     }
 
     /// The name of the item in a hotbar slot.

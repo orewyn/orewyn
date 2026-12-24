@@ -152,6 +152,31 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 - An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
+## Fake blocks
+
+A plugin with `host:display/write` shows one player blocks that the world does not have, for a preview of a build, a selection outline or a private door:
+
+```rust
+use orewyn::display::{DyeColor, SignSide};
+use orewyn::prelude::*;
+
+fn preview(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let glass = ctx.block_state("minecraft:glass")?;
+    ctx.fake_blocks(player, &[([0, 70, 0], glass)])?;
+    let sign = ctx.block_state("minecraft:oak_sign")?;
+    let lines = [text!("Your plot"), text!(""), text!(""), text!("")];
+    let front = SignSide::new(lines).color(DyeColor::Red);
+    ctx.fake_sign(player, [0, 71, 0], sign, &front, &SignSide::default())?;
+    ctx.block_crack(player, [0, 70, 0], Some(5))?;
+    ctx.clear_fake_blocks(player, &[[0, 70, 0], [0, 71, 0]])
+}
+# let _ = preview;
+```
+
+The fakes stay when the chunk is sent again and when the real block changes. They end with `clear_fake_blocks` or `clear_all_fake_blocks`, when the plugin stops, when the player leaves, and when the player enters another world. A player is shown a fake at 32768 positions at most. A crack goes after 20 seconds unless you send it again.
+
+Nothing of the world changes, and movement is checked against the real blocks. The player's own client stops at a fake wall, but a player who stands on a fake floor or walks into a fake hole disagrees with the instance, which may set it back. Do not fake a block that a player has to stand on or walk through.
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
@@ -208,11 +233,11 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 | Event | SDK type | Fields | A cancel keeps |
 |---|---|---|---|
 | `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
-| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground |
+| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground, or the arrow or trident where it is |
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears and riptide. A thrown trident, and picking up an arrow or a trident, raise no event.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide and thrown tridents. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear.
 
 ```rust
 use orewyn::prelude::*;

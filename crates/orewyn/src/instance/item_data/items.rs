@@ -7,6 +7,7 @@ use crate::model::item::{Equip, Food, ItemKind, ItemTable, Tool, ToolRule};
 use anyhow::Context as _;
 use serde_json::Value;
 
+use super::songs::Songs;
 use super::{Tags, json};
 
 /// The burn time in ticks of each `cooking/time_*` provider of the data, which
@@ -178,6 +179,7 @@ pub(super) fn load(
     ids: &BTreeMap<String, i32>,
     blocks: &Tags,
 ) -> anyhow::Result<ItemTable> {
+    let songs = Songs::load(version)?;
     let mut items = Vec::with_capacity(ids.len());
     for (name, id) in ids {
         let short = name.split_once(':').map_or(name.as_str(), |n| n.1);
@@ -197,6 +199,7 @@ pub(super) fn load(
         item.fuel = fuel(c);
         item.brewing_uses = brewing_uses(c);
         item.compost = compost(c);
+        item.song = songs.of(c);
         item.dye = dye(c);
         item.trim_material = c
             .get("minecraft:provides_trim_material")

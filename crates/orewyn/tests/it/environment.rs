@@ -56,7 +56,7 @@ pub async fn stand_at(client: &mut TestClient, y: f64, on_ground: bool) {
     client.send_packet(&packet).await.unwrap();
 }
 
-async fn teleported(instance: &Instance, client: &mut TestClient, y: f64) {
+pub async fn teleported(instance: &Instance, client: &mut TestClient, y: f64) {
     instance.command(&format!("tp Ann 0.5 {y} 0.5"));
     let got = seen(client, 500).await;
     let id = got

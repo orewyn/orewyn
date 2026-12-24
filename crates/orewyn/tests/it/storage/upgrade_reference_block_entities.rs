@@ -8,6 +8,7 @@
     reason = "a test reports through panics and messages"
 )]
 
+use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;
 use crate::storage::diff;
 
@@ -18,13 +19,6 @@ use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::RegionFile;
 use orewyn::storage::upgrade::VanillaUpgrade;
 use orewyn_shared::world::provider::UPGRADE_CHUNK;
-
-/// The region directories of an old world, and the dimension of each.
-const DIMENSIONS: [(&str, &str); 3] = [
-    ("region", "overworld"),
-    ("DIM-1/region", "the_nether"),
-    ("DIM1/region", "the_end"),
-];
 
 /// The block entities of a chunk, by position.
 fn by_position(chunk: &NbtCompound) -> BTreeMap<String, Nbt> {
@@ -82,14 +76,8 @@ fn upgraded_block_entities_equal_vanillas() {
     for world in recordings::upgrades() {
         let mut out = Vec::new();
         let mut seen = 0;
-        for (old, dimension) in DIMENSIONS {
-            let new = world.join(format!("forced/dimensions/minecraft/{dimension}/region"));
-            let Ok(files) = std::fs::read_dir(world.join("input").join(old)) else {
-                continue;
-            };
-            for file in files.flatten() {
-                seen += region(&file.path(), &new.join(file.file_name()), &mut out);
-            }
+        for (old, new) in upgrade_files(&world, "region") {
+            seen += region(&old, &new, &mut out);
         }
         eprintln!("{}: {seen} block entities compared", world.display());
         assert!(
@@ -99,5 +87,7 @@ fn upgraded_block_entities_equal_vanillas() {
             out.len(),
             out.iter().take(20).cloned().collect::<Vec<_>>().join("\n")
         );
+        // The fixture places chests, a barrel and a furnace.
+        assert!(seen > 0, "{}: no block entity compared", world.display());
     }
 }
