@@ -97,6 +97,7 @@ pub(super) fn incoming(
             let before = info.clone();
             client_info::options(info, &c.information);
             if *info != before {
+                ctx.roster.set_listing(me, info.allows_listing);
                 ctx.link.client(me, ClientChange::Info(info.clone()));
             }
         }

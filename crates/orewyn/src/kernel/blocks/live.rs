@@ -34,6 +34,8 @@ pub(crate) struct LiveState {
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     pub(crate) hoppers: Hoppers,
+    /// The beacons and conduits, with what they were at their last look.
+    pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.
     pub(crate) dispensing: Vec<Pos>,
     /// The crafters that show their craft, with the ticks that they still do.

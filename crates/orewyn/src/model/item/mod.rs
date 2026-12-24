@@ -21,8 +21,8 @@ pub use book::{
     RecipeBook,
 };
 pub use container::{
-    ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile, PlacedBlock,
-    PotionContents,
+    BeaconData, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, LoadedProjectile,
+    PlacedBlock, PotionContents,
 };
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};

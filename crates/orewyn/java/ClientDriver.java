@@ -1,4 +1,4 @@
-// A Java agent for `cargo xtask client-check`: it runs inside the real Minecraft client, takes one
+// A Java agent for `cargo xtask client-check` and `cargo xtask screenshot`: it runs inside the real Minecraft client, takes one
 // command a line from the task over a local socket, runs it on the client thread and answers with
 // one line, `ok <text>` or `err <reason>`. It changes no class: it presses the client's own key
 // mappings and calls what its screens call. Compiled against the client jar, never shipped.
@@ -20,10 +20,12 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
@@ -82,6 +84,10 @@ public final class ClientDriver {
             reply.complete("");
             return;
         }
+        if (word[0].equals("status")) {
+            reply.complete(status(client));
+            return;
+        }
         var player = client.player;
         if (player == null || client.level == null) {
             throw new IllegalStateException("not in a world");
@@ -110,6 +116,11 @@ public final class ClientDriver {
                 player.closeContainer();
                 client.gui.setScreen(null);
             }
+            case "hidehud" -> {
+                if (!client.gui.hud.isHidden()) {
+                    client.gui.hud.toggle();
+                }
+            }
             case "screenshot" -> {
                 Screenshot.takeScreenshot(client.gameRenderer.mainRenderTarget(), image -> {
                     try (image) {
@@ -127,6 +138,16 @@ public final class ClientDriver {
             }
         }
         reply.complete("");
+    }
+
+    /** `joined`, `disconnected <reason>` or `connecting`. */
+    private static String status(Minecraft client) throws Exception {
+        if (client.gui.screen() instanceof DisconnectedScreen screen) {
+            var field = DisconnectedScreen.class.getDeclaredField("details");
+            field.setAccessible(true);
+            return "disconnected " + ((DisconnectionDetails) field.get(screen)).reason().getString();
+        }
+        return client.player != null && client.level != null ? "joined" : "connecting";
     }
 
     /** The player's keyboard, which also works through a script of key presses, one each tick. */
@@ -187,6 +208,9 @@ public final class ClientDriver {
             case "screen" -> client.gui.screen() == null ? "none" : client.gui.screen().getClass().getSimpleName();
             case "loaded" -> String.valueOf(level.hasChunk(player.chunkPosition().x(), player.chunkPosition().z())
                     && client.gui.overlay() == null && client.gui.screen() == null);
+            // The chunks the client holds, and whether it has built every section it can see.
+            case "chunks" -> level.getChunkSource().getLoadedChunksCount() + " "
+                    + client.levelRenderer.hasRenderedAllSections();
             case "clock" -> String.valueOf(level.getOverworldClockTime());
             case "block" -> blockName(client, pos(args));
             case "slot" -> item(player.containerMenu.getSlot(Integer.parseInt(args[0])).getItem());

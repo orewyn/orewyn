@@ -19,6 +19,26 @@ write = ["acme:template/seen"]
 
 `ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
 
+With the same permission a plugin reads more about the instance:
+
+| Call | Gives |
+|---|---|
+| `ctx.tick_time()` | The average time of the last 100 ticks, zero before the first ends |
+| `ctx.tick_rate()` | 20, or fewer ticks a second when the average tick takes over 50 ms |
+| `ctx.max_players()` | The player limit |
+| `ctx.running_plugins()` | The IDs of the plugins that run, sorted; one that traps disabled is not in it |
+| `ctx.orewyn_version()`, `ctx.minecraft_version()` | The versions of orewyn and of the game |
+
+The values do not change within a tick, and a replay gives the recorded tick time. A plugin can do less work when the tick is late:
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &Ctx) {
+let late = ctx.tick_time().as_millis() > 40;
+# let _ = late;
+# }
+```
+
 ## Blocks and items
 
 With the permission `host:registry/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):

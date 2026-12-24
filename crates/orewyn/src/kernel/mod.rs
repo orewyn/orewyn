@@ -11,6 +11,7 @@
 mod actions;
 mod advancements;
 mod after_moves;
+pub(crate) mod beacons;
 pub mod blocks;
 mod body;
 mod border;
@@ -39,6 +40,7 @@ pub mod grid;
 mod handles;
 mod http;
 mod hunger;
+mod instance_facts;
 mod inventory;
 mod kept;
 mod lifecycle;

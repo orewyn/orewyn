@@ -10,6 +10,8 @@ Purpose: developer tasks, run with `cargo xtask <task>`.
 - `ai-record --accept-eula`: play the goal and brain cases of `crates/orewyn-shared/tests/ai` on vanilla's classes ([AI design](../../../../../docs/design/ai.md#parity-with-vanilla-1)).
 - `food-record --accept-eula`: play the hunger, eating and healing cases of `crates/orewyn/tests/vanilla/food` on a vanilla player on each difficulty ([combat rules](../../../../../docs/adr/0220-pure-combat-rules.md)).
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
+- `client-check --accept-eula`: drive the real Minecraft client on an instance ([guide](../../../../../docs/guides/client-check.md)).
+- `screenshot --accept-eula`: join a running instance with the real client and save screenshots ([guide](../../../../../docs/guides/screenshot.md)).
 - `docs [--check]`: generate `docs/reference/`.
 
 Must not be a dependency of any other crate.
