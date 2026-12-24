@@ -6,7 +6,7 @@ fn owner() -> Owner {
 
 fn fire_at(books: &mut TimerBooks, now: u64) -> Vec<String> {
     books.now = now;
-    books.fire().into_iter().map(|(_, name)| name).collect()
+    books.fire().into_iter().map(|(_, name, _)| name).collect()
 }
 
 #[test]
@@ -58,4 +58,19 @@ fn setting_a_name_again_replaces_it() {
     );
     assert_eq!(fire_at(&mut books, 2), Vec::<String>::new());
     assert_eq!(fire_at(&mut books, 5), ["a"]);
+}
+
+#[test]
+fn the_calls_of_regions_apply_in_region_order_not_in_call_order() {
+    let mut books = TimerBooks::default();
+    let set = Some(Timer {
+        due: 9,
+        every: None,
+    });
+    books.pending.insert((owner(), 2, "a".to_owned()), set);
+    books.pending.insert((owner(), 1, "a".to_owned()), None);
+    assert!(books.seen(&owner(), 1, "a").is_none());
+    assert!(books.seen(&owner(), 2, "a").is_some());
+    books.commit();
+    assert_eq!(fire_at(&mut books, 9), ["a"]);
 }

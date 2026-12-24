@@ -6352,6 +6352,8 @@ pub mod host {
         /// timer is due, a copy gets one message from `host:schedule/timers` whose payload is the
         /// name, at the tick `ticks` ticks after the call. The host keeps the timers, so they outlive
         /// a reload and a trap of the copy; they do not outlive the instance.
+        /// A call takes effect before the next timer is due; region copies do not see each other's
+        /// calls of the same tick. A one-shot with no copy to run in waits for one.
         ///
         /// orewyn:contract host
         #[allow(dead_code, async_fn_in_trait, unused_imports, clippy::all)]

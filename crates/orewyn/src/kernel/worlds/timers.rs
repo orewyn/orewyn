@@ -31,9 +31,54 @@ pub(super) struct TimerBooks {
     now: u64,
     owners: BTreeMap<Owner, BTreeMap<String, Timer>>,
     due: BTreeSet<(u64, Owner, String)>,
+    /// The last call since the last commit for each owner, calling region and name: the
+    /// timer to set, or `None` to cancel.
+    pending: BTreeMap<(Owner, u64, String), Option<Timer>>,
 }
 
 impl TimerBooks {
+    /// The timer as the calling region sees it: its own calls of this tick, then what was
+    /// committed. It does not see the calls of other regions, which run at the same time.
+    fn seen(&self, owner: &Owner, region: u64, name: &str) -> Option<Timer> {
+        match self.pending.get(&(owner.clone(), region, name.to_owned())) {
+            Some(timer) => *timer,
+            None => self.owners.get(owner).and_then(|t| t.get(name)).copied(),
+        }
+    }
+
+    /// The timers that the owner has, with those that the calling region has set since.
+    fn held(&self, owner: &Owner, region: u64) -> usize {
+        let committed = self.owners.get(owner);
+        let new = self
+            .pending
+            .range((owner.clone(), region, String::new())..)
+            .take_while(|((o, r, _), _)| o == owner && *r == region)
+            .filter(|((.., n), t)| t.is_some() && !committed.is_some_and(|c| c.contains_key(n)))
+            .count();
+        committed.map_or(0, BTreeMap::len) + new
+    }
+
+    /// Applies the calls in the order of owner, region and name, so that the threads of the
+    /// region copies do not decide the result.
+    fn commit(&mut self) {
+        for ((owner, _, name), timer) in std::mem::take(&mut self.pending) {
+            let Some(timer) = timer else {
+                self.remove(&owner, &name);
+                continue;
+            };
+            let held = self.owners.get(&owner);
+            let runs = held.and_then(|t| t.get(&name));
+            if timer.every.is_some() && runs.is_some_and(|t| t.every == timer.every) {
+                continue;
+            }
+            if runs.is_none() && held.is_some_and(|t| t.len() >= MAX_TIMERS) {
+                tracing::warn!(plugin = %owner.0, "a timer was dropped: {MAX_TIMERS} are pending");
+                continue;
+            }
+            self.put(owner, name, timer);
+        }
+    }
+
     fn put(&mut self, owner: Owner, name: String, timer: Timer) {
         self.due.insert((timer.due, owner.clone(), name.clone()));
         let old = self.owners.entry(owner.clone()).or_default();
@@ -59,7 +104,7 @@ impl TimerBooks {
     }
 
     /// Takes what is due, in the order of tick, owner and name, and sets the repeats again.
-    fn fire(&mut self) -> Vec<(Owner, String)> {
+    fn fire(&mut self) -> Vec<(Owner, String, bool)> {
         let mut fired = Vec::new();
         while self.due.first().is_some_and(|(at, ..)| *at <= self.now) {
             let Some((_, owner, name)) = self.due.pop_first() else {
@@ -79,21 +124,9 @@ impl TimerBooks {
                     self.remove(&owner, &name);
                 }
             }
-            fired.push((owner, name));
+            fired.push((owner, name, every.is_none()));
         }
         fired
-    }
-
-    fn owners_where(&self, gone: impl Fn(&Owner) -> bool) -> Vec<Owner> {
-        self.owners.keys().filter(|o| gone(o)).cloned().collect()
-    }
-
-    fn take(&mut self, owner: &Owner) -> BTreeMap<String, Timer> {
-        let timers = self.owners.remove(owner).unwrap_or_default();
-        for (name, t) in &timers {
-            self.due.remove(&(t.due, owner.clone(), name.clone()));
-        }
-        timers
     }
 }
 
@@ -125,27 +158,19 @@ impl Worlds {
         }
         let mut books = self.timers.lock().map_err(|_| lock_err())?;
         let owner = owner(by);
-        let full = books
-            .owners
-            .get(&owner)
-            .is_some_and(|t| t.len() >= MAX_TIMERS && !t.contains_key(name));
-        if full {
-            return Err(format!("a copy has at most {MAX_TIMERS} timers"));
-        }
-        let every = repeat.then_some(ticks);
-        let runs = books
-            .owners
-            .get(&owner)
-            .and_then(|t| t.get(name))
-            .is_some_and(|t| every.is_some() && t.every == every);
-        if runs {
-            return Ok(());
+        let new = books.seen(&owner, by.region, name).is_none();
+        if new && books.held(&owner, by.region) >= MAX_TIMERS {
+            return Err(format!(
+                "a plugin has at most {MAX_TIMERS} timers in a world"
+            ));
         }
         let timer = Timer {
             due: books.now + u64::from(ticks),
-            every,
+            every: repeat.then_some(ticks),
         };
-        books.put(owner, name.to_owned(), timer);
+        books
+            .pending
+            .insert((owner, by.region, name.to_owned()), Some(timer));
         Ok(())
     }
 
@@ -156,26 +181,51 @@ impl Worlds {
     /// When the timers cannot be reached.
     pub(crate) fn unschedule(&self, by: &Sender<'_>, name: &str) -> Result<bool, String> {
         let mut books = self.timers.lock().map_err(|_| lock_err())?;
-        Ok(books.remove(&owner(by), name))
+        let owner = owner(by);
+        let found = books.seen(&owner, by.region, name).is_some();
+        // A name that is not there needs no record, so that no plugin grows the list.
+        if found {
+            books
+                .pending
+                .insert((owner, by.region, name.to_owned()), None);
+        }
+        Ok(found)
     }
 
-    /// Tells the timers which tick runs.
+    /// Tells the timers which tick runs, and commits the calls made since the last one.
     pub(crate) fn set_timer_tick(&self, tick: u64) {
         if let Ok(mut books) = self.timers.lock() {
+            books.commit();
             books.now = tick;
         }
     }
 
-    /// The timers that are due in this tick.
-    pub(crate) fn fire_timers(&self) -> Vec<(Owner, String)> {
-        self.timers.lock().map(|mut b| b.fire()).unwrap_or_default()
+    /// The timers that are due in this tick, each with whether it ran for the last time.
+    pub(crate) fn fire_timers(&self) -> Vec<(Owner, String, bool)> {
+        let Ok(mut books) = self.timers.lock() else {
+            return Vec::new();
+        };
+        books.commit();
+        books.fire()
+    }
+
+    /// Keeps a timer that found no copy, to run in the next tick.
+    pub(crate) fn retry_timer(&self, owner: Owner, name: String) {
+        if let Ok(mut books) = self.timers.lock() {
+            let due = books.now + 1;
+            books.put(owner, name, Timer { due, every: None });
+        }
     }
 
     /// Forgets the timers of the owners that `gone` names.
     pub(crate) fn drop_timers(&self, gone: impl Fn(&Owner) -> bool) {
         if let Ok(mut books) = self.timers.lock() {
-            for owner in books.owners_where(gone) {
-                books.take(&owner);
+            books.commit();
+            let owners: Vec<Owner> = books.owners.keys().filter(|o| gone(o)).cloned().collect();
+            for owner in owners {
+                for (name, t) in books.owners.remove(&owner).unwrap_or_default() {
+                    books.due.remove(&(t.due, owner.clone(), name));
+                }
             }
         }
     }

@@ -17,4 +17,4 @@ Rejected:
 
 ## Consequences
 
-Timers survive a hot reload and a trap with no save and restore hooks, and a copy with nothing due is not called. New code must understand the names that old code scheduled. Scheduling a one-shot name again restarts its delay. At region scope a timer about no one runs in every region copy. A plugin that needs timers across an instance restart must store them itself.
+Timers survive a hot reload and a trap with no save and restore hooks, and a copy with nothing due is not called. New code must understand the names that old code scheduled. Scheduling a one-shot name again restarts its delay. At region scope a timer about no one runs in every region copy. Calls are committed between ticks in the order of the calling region, so that replays do not depend on threads. A one-shot with no copy to run in waits for one. A reload that changes which worlds a plugin selects keeps the timers of the deselected worlds, which wait or skip until the world is selected again. A staged reload that rolls back keeps what its `start` scheduled. A plugin that needs timers across an instance restart must store them itself.

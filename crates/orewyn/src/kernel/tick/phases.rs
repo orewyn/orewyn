@@ -152,16 +152,19 @@ impl State {
     }
 
     /// Puts a message in the inbox of each copy that a due timer is for: the copy of the
-    /// instance or of the world, or every region copy of the world.
+    /// instance or of the world, or every region copy of the world. A one-shot with no copy,
+    /// as in a world with no players at region scope, waits for one.
     ///
     /// `ponytail:` a scan of the copies for each due timer; upgrade path: index them by
     /// plugin and world.
     fn deliver_timers(&mut self) {
-        for (seq, ((plugin, world), name)) in (0..).zip(self.worlds.fire_timers()) {
+        for (seq, ((plugin, world), name, last)) in (0..).zip(self.worlds.fire_timers()) {
             let copies = self.slots.iter().filter(|s| {
                 s.on && s.id().as_str() == plugin && s.world.as_deref().unwrap_or_default() == world
             });
+            let mut found = false;
             for slot in copies {
+                found = true;
                 let key = (
                     plugin.clone(),
                     world.clone(),
@@ -173,6 +176,9 @@ impl State {
                     seq,
                     payload: name.clone().into_bytes(),
                 });
+            }
+            if last && !found {
+                self.worlds.retry_timer((plugin, world), name);
             }
         }
     }
