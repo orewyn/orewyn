@@ -1,4 +1,5 @@
 # The three vanilla dimensions in one save.
+config-version = 1
 motd = "orewyn with three dimensions"
 
 [worlds]
