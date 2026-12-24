@@ -11,6 +11,8 @@ use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, HeightmapKind};
 use super::collide::Published;
 use super::{Op, Sender, Worlds};
 
+mod causes;
+
 /// The most blocks that one plugin writes in one tick.
 const MAX_WRITE: usize = 32_768;
 
