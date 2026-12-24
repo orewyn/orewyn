@@ -27,7 +27,7 @@ pub use level::{
 pub use placement::{Placed, Placement};
 pub use side::Side;
 pub use traits::Traits;
-pub use use_item::{BlockUse, Dispensed, Held, ItemUse, Used};
+pub use use_item::{BlockUse, Dispensed, Held, ItemEdit, ItemFacts, ItemUse, Used};
 pub use view::BlockView;
 
 /// A block position `[x, y, z]`.

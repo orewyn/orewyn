@@ -19,6 +19,7 @@ mod blocks;
 mod blocks_light;
 mod bows;
 mod cargo_orewyn;
+mod cauldrons;
 mod chat;
 mod chunk_cost;
 mod chunks;

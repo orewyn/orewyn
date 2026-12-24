@@ -13,7 +13,8 @@ use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
-pub(crate) mod contacts;
+pub(crate) mod cauldron;
+mod contacts;
 mod dig;
 pub(crate) mod effects;
 mod entities;

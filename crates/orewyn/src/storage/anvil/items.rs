@@ -5,6 +5,8 @@
 //! An item that the data does not have is left out, with a warning.
 
 use super::block_data;
+use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
+
 use crate::model::item::{
     ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
     PlacedBlock,
@@ -85,6 +87,8 @@ mod held;
 mod loot;
 mod placed;
 mod slots;
+mod stored;
+mod washing;
 
 use cooking::{read_campfire, read_used, write_cooking};
 
@@ -116,21 +120,7 @@ impl ContainerFormat for VanillaContainers {
     }
 
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {
-        let mut input = nbt;
-        let mut c = NbtCompound::decode_stored(&mut input)
-            .map_err(|e| format!("a block entity's NBT: {e}"))?;
-        if !input.is_empty() {
-            return Err("bytes follow a block entity's NBT".to_owned());
-        }
-        if !matches!(c.get("id"), Some(Nbt::String(_))) {
-            return Err("a block entity names no type in `id`".to_owned());
-        }
-        for key in ["x", "y", "z"] {
-            c.remove(key);
-        }
-        let mut out = Vec::new();
-        c.encode(&mut out);
-        Ok(out)
+        stored::check(nbt)
     }
 
     fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile> {
@@ -240,6 +230,14 @@ impl ContainerFormat for VanillaContainers {
         components: &[u8],
     ) -> Option<Vec<u8>> {
         placed::from_item(table, old, block, components)
+    }
+
+    fn facts(&self, components: &[u8]) -> ItemFacts {
+        washing::facts(components)
+    }
+
+    fn edited(&self, components: &[u8], edit: &ItemEdit) -> Vec<u8> {
+        washing::edited(components, edit)
     }
 
     fn kept_state(&self, components: &[u8]) -> Vec<(String, String)> {

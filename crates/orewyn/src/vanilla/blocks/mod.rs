@@ -170,6 +170,9 @@ impl BlockBehaviour for VanillaBlocks {
         if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
             return eye;
         }
+        if let done @ Used::Done { .. } = families::cauldron::use_block(&w, used) {
+            return done;
+        }
         let state = w.get(used.pos);
         match family(&w, state).clicked(&w, state, used.yaw) {
             None => families::fire::ignite::use_block(&w, used),
@@ -211,10 +214,8 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn slows_fall(&self, state: u32) -> Option<f64> {
-        if state as usize >= self.data.states.len() {
-            return None;
-        }
-        match self.data.states.name(state) {
+        let name = self.known(state).then(|| self.data.states.name(state))?;
+        match name {
             "minecraft:cobweb" => Some(0.05),
             "minecraft:powder_snow" => Some(1.5),
             _ => None,

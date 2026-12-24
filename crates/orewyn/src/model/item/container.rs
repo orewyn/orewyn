@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
+
 use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable};
 
 /// The timers of a furnace, in ticks.
@@ -158,6 +160,12 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         block: &PlacedBlock<'_>,
         components: &[u8],
     ) -> Option<Vec<u8>>;
+
+    /// What a cauldron asks of an item with these components.
+    fn facts(&self, components: &[u8]) -> ItemFacts;
+
+    /// The components of an item after `edit`.
+    fn edited(&self, components: &[u8], edit: &ItemEdit) -> Vec<u8>;
 
     /// The block state properties that an item with these components places.
     fn kept_state(&self, components: &[u8]) -> Vec<(String, String)>;
