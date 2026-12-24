@@ -43,6 +43,11 @@ pub(crate) fn live(config: &Config) -> crate::model::LiveSettings {
         Setting::UseAllowlist(config.white_list),
         Setting::AcceptTransfers(config.allow_transfers),
         Setting::ViewDistance(config.worlds.view_distance),
+        Setting::EnforceAllowlist(config.sessions.enforce_whitelist),
+        Setting::StatusReplies(config.sessions.enable_status),
+        Setting::HideOnlinePlayers(config.sessions.hide_online_players),
+        Setting::PlayerIdleTimeout(config.sessions.player_idle_timeout),
+        Setting::OperatorUserPermissionLevel(config.sessions.op_permission_level.into()),
     ])
 }
 

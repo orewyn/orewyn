@@ -8,11 +8,18 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 |---|---|
 | `online-mode` | Mojang checks each player. Turn it off only on a machine that nobody else can reach. |
 | `white-list` | Only players on the whitelist and operators join. `whitelist on` and `off` change it until the instance stops. |
+| `enforce-whitelist` | While the whitelist is on, a player who is not on it is kicked as soon as the list or the setting changes. As in vanilla, this kicks operators who are not on the list too. |
 | `max-players`, `max-connections`, `max-connections-per-address`, `max-logins-per-address-per-minute` | The limits against floods. |
 | `proxy-protocol-trusted` | The load balancers in front of the game port, so that players keep their own address ([clusters](clusters.md#a-load-balancer)). |
 | `forwarding.mode` | `"velocity"` accepts players from a [Velocity proxy](velocity.md) only. |
 
 Operators, bans and the whitelist are vanilla's four JSON files ([commands](commands.md#operators-bans-and-the-whitelist)).
+
+## The server list and idle players
+
+The server list names up to 12 of the players online. A player who turned off "Allow Server Listings" shows as `Anonymous Player`. `hide-online-players = true` names nobody and keeps the count, and `enable-status = false` leaves pings unanswered.
+
+`player-idle-timeout` kicks a player after that many minutes without an action; `0`, the default, never does. Moving, chat, commands and using items, blocks, entities or menus are actions. Turning the head is not.
 
 ## Change settings while the instance runs
 
@@ -24,9 +31,14 @@ These keys can change without a restart. The change lasts until the instance sto
 | `max-players` | `serversettings/max_players/set` |
 | `allow-transfers` | `serversettings/accept_transfers/set` |
 | `white-list` | `whitelist on` and `off`, or `serversettings/use_allowlist/set` |
+| `enforce-whitelist` | `serversettings/enforce_allowlist/set` |
+| `enable-status` | `serversettings/status_replies/set` |
+| `hide-online-players` | `serversettings/hide_online_players/set` |
+| `player-idle-timeout` | `serversettings/player_idle_timeout/set` |
+| `op-permission-level` | `serversettings/operator_user_permission_level/set` |
 | `worlds.view-distance` | `serversettings/view_distance/set` |
 
-The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers` and `worlds.view-distance` cannot be changed this way.
+The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players` and `worlds.view-distance` cannot be changed this way.
 
 ## Links, the code of conduct and the resource pack
 

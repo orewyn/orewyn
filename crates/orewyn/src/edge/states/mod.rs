@@ -27,6 +27,7 @@ mod entity;
 mod explosion;
 mod gestures;
 pub(crate) mod handshake;
+mod idle;
 mod inbound;
 mod interact;
 mod items;

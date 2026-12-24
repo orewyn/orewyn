@@ -119,6 +119,11 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 | `minecraft:serversettings/max_players` | Reads the player limit; `/set` changes it (0 to 2147483647) |
 | `minecraft:serversettings/use_allowlist` | Reads whether the whitelist is on; `/set` turns it on or off |
 | `minecraft:serversettings/accept_transfers` | Reads whether transferred players are accepted; `/set` changes it |
+| `minecraft:serversettings/enforce_allowlist` | Reads whether players off the whitelist are kicked at once; `/set` changes it |
+| `minecraft:serversettings/status_replies` | Reads whether server list pings are answered; `/set` changes it |
+| `minecraft:serversettings/hide_online_players` | Reads whether the server list names nobody; `/set` changes it |
+| `minecraft:serversettings/player_idle_timeout` | Reads the idle time before a kick, in minutes; `/set` changes it (0 is never) |
+| `minecraft:serversettings/operator_user_permission_level` | Reads the level that `op` gives; `/set` changes it (0 to 4) |
 | `minecraft:serversettings/view_distance` | Reads the view distance in chunks; `/set` changes it (2 to 32), also for players online |
 | `minecraft:gamerules` | Lists the game rules with their types and values |
 | `minecraft:gamerules/update` | Changes one game rule and returns it |
@@ -145,12 +150,14 @@ As in vanilla, the listener opens before the worlds load. Until the instance has
 
 Differences from vanilla:
 
+- `player_idle_timeout` counts in minutes, as `player-idle-timeout` does. Vanilla 26.4.1 does the same, though its own description says seconds.
+- `allowlist/clear` kicks under `enforce-whitelist` too; vanilla kicks after `/set` and `/remove` only.
 - `server/save` answers when everything is written, with or without `flush`, and answers `false` if something was not.
 - `server/system_message` refuses a `receivingPlayers` that is not a list of players, where vanilla sends to everyone, and a text of more than 32767 bytes.
 - `activity` is sent for logins in offline mode and behind a proxy too.
 - Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.
 - The game rules are those of the default world (`worlds.default`) and of the worlds that share its save. The protocol names no world, so the rules of other saves cannot be read or changed, and changing them sends no notification. Experimental rules are not listed.
-- On a game instance (`mode = "game"`), `motd`, `accept_transfers` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
+- On a game instance (`mode = "game"`), `motd`, `accept_transfers`, `status_replies`, `hide_online_players` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
 - `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.

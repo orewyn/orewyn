@@ -15,6 +15,7 @@ use crate::kernel::worlds::ClientOp;
 
 /// Vanilla's reason when a kick names none.
 const KICKED: &str = "multiplayer.disconnect.kicked";
+const NOT_WHITELISTED: &str = "multiplayer.disconnect.not_whitelisted";
 
 impl State {
     /// Answers a call of the management protocol.
@@ -119,6 +120,20 @@ impl State {
             id,
             name: name.to_owned(),
         })
+    }
+
+    /// Disconnects the players that `enforce-whitelist` sends away, after the
+    /// whitelist or its settings changed.
+    pub(crate) fn kick_unlisted(&mut self) {
+        let access = &self.commands.access;
+        if !access.live().take_recheck() {
+            return;
+        }
+        let unlisted = self.players.iter().filter(|(id, _)| access.unlisted(**id));
+        let unlisted: Vec<EntityId> = unlisted.map(|(_, p)| *p).collect();
+        for player in unlisted {
+            self.disconnect(player, Message::key(NOT_WHITELISTED));
+        }
     }
 
     fn disconnect(&mut self, player: EntityId, why: Message) {

@@ -51,7 +51,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `banlist [players|ips]` | 3 | Shows the bans |
 | `pardon <name>`, `pardon-ip <address>` | 3 | Lifts a ban |
 | `whitelist on|off|list|reload|add <name>|remove <name>` | 3 | Manages the whitelist |
-| `op <name>`, `deop <name>` | 3 | Gives or takes operator level 4 |
+| `op <name>`, `deop <name>` | 3 | Gives operator level `op-permission-level` (4 by default) or takes it |
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
@@ -166,7 +166,7 @@ disabled = ["seed"]
 
 ## Operators, bans and the whitelist
 
-The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops.
+The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops. With `enforce-whitelist = true`, turning the whitelist on, taking a player off it and `deop` kick the players who are not on it.
 
 At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
