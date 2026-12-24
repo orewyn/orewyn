@@ -10,8 +10,7 @@ use uuid::Uuid;
 
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Payload, UseItem, UseOnBlock};
-use crate::model::item::SlotClick;
-use crate::model::item::{BookKind, PlaceRecipe};
+use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
 use crate::model::menu::MenuId;
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 
@@ -107,8 +106,7 @@ pub enum ClientAction {
     ContainerDrag(ContainerDrag),
     /// `orewyn:player/container-close`: a container's screen closed.
     ContainerClose(OpenedContainer),
-    /// A click on a recipe of the recipe book. Plugins see it as a `container-click` on
-    /// the first slot that it fills.
+    /// A click in the recipe book. Plugins see a `container-click` on the first filled slot.
     PlaceRecipe(PlaceRecipe),
     /// A recipe book was opened, closed or filtered. Not an event.
     BookSettings {
