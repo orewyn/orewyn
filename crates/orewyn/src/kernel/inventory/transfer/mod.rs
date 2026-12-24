@@ -12,6 +12,7 @@ mod dispense;
 mod holder;
 mod hopper;
 mod live;
+mod occupied;
 mod sim;
 
 use std::sync::Arc;
@@ -101,6 +102,32 @@ pub(crate) trait Store {
 
     /// Throws a stack out of the front of the dispenser at `pos`.
     fn throw(&mut self, _pos: Pos, _facing: Side, _stack: ItemStack) {}
+
+    /// Shoots the projectile of `stack` out of the dispenser at `pos`. Returns whether it did.
+    fn shoot(&mut self, _pos: Pos, _facing: Side, _stack: &ItemStack) -> bool {
+        false
+    }
+
+    /// Lets a mob of `kind`, without `minecraft:`, appear at `at`. Returns whether it did.
+    fn spawn_mob(&mut self, _kind: &str, _at: [f64; 3], _yaw: f32) -> bool {
+        false
+    }
+
+    /// Puts primed TNT into the block at `pos`. Returns whether it did.
+    fn prime(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
+    /// Whether a player, a mob or an armour stand is in the block at `pos`.
+    fn occupied(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
+    /// Lets those near `at` hear a vanilla sound of a block.
+    fn sound(&mut self, _at: [f64; 3], _name: &str, _volume: f32, _pitch: f32) {}
+
+    /// Tells the players that the block entity at `pos` changed.
+    fn block_entity_written(&mut self, _pos: Pos) {}
 
     /// Sets the state of a block without telling its neighbours.
     fn set_state(&mut self, pos: Pos, state: u32);

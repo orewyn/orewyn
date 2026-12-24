@@ -36,6 +36,7 @@ mod host_images;
 mod host_instance;
 mod host_inventory;
 mod host_items;
+mod host_links;
 mod host_loot;
 mod host_menus;
 mod host_npcs;

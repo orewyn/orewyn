@@ -15,7 +15,7 @@ mod stack;
 #[cfg(test)]
 mod tests;
 
-pub use smithing::Transform;
+pub use smithing::{Transform, Trim};
 pub(in crate::storage::anvil) use stack::{components, number, with};
 
 /// The stars of a firework rocket or the shapes of a star.

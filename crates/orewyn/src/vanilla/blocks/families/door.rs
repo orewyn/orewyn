@@ -67,7 +67,8 @@ impl Family for Door {
         if !toward_other {
             return state;
         }
-        if w.same_block(neighbour, state) && w.prop(neighbour, "half") != w.prop(state, "half") {
+        // Any door: waxing turns one half into another block, and this half follows.
+        if w.is(neighbour, "DoorBlock") && w.prop(neighbour, "half") != w.prop(state, "half") {
             let half = w.prop(state, "half");
             w.with(neighbour, "half", half)
         } else {

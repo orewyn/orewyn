@@ -10,6 +10,7 @@
 mod arrow;
 mod bow;
 mod crossbow;
+mod dispensed;
 mod enchanted;
 mod flight;
 mod hit;

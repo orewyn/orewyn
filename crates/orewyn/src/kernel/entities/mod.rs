@@ -9,6 +9,7 @@
 //! entity files (issue 191).
 
 mod apply;
+mod eggs;
 mod grids;
 mod living;
 mod op;

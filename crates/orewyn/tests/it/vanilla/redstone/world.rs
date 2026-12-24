@@ -51,6 +51,10 @@ fn items() -> ItemTable {
         ("wheat", 64, 0),
         ("cake", 1, 0),
         ("apple", 64, 0),
+        ("honeycomb", 64, 0),
+        ("glowstone", 64, 0),
+        ("shulker_box", 1, 0),
+        ("red_shulker_box", 1, 0),
     ];
     ItemTable::new(named.iter().zip(1..).map(|(&(name, stack, damage), id)| {
         let mut kind = ItemKind::plain(format!("minecraft:{name}"), id, stack);
