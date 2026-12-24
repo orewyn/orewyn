@@ -16,6 +16,7 @@ mod look;
 mod sounds;
 mod ticking;
 mod vanilla;
+mod wax;
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{

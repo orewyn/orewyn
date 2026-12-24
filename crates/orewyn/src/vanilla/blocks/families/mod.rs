@@ -4,7 +4,7 @@ mod attached;
 mod axis;
 mod bed;
 mod bell;
-mod chest;
+pub(crate) mod chest;
 mod connect;
 mod door;
 mod double;

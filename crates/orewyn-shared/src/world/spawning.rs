@@ -91,6 +91,12 @@ pub trait Spawning: Send + Sync {
     /// How much the idle time of a mob at `position` grows in one tick.
     fn idle_step(&self, view: &dyn SpawnView, kind: &str, position: [f64; 3]) -> u32;
 
+    /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
+    fn size(&self, kind: &str) -> Option<(f64, f64)>;
+
+    /// Whether a type is a monster, which a peaceful world does not let appear.
+    fn monster(&self, kind: &str) -> bool;
+
     /// Whether a mob of type `kind`, without `minecraft:`, despawns.
     fn fate(&self, kind: &str, mob: &Watched) -> Fate;
 }

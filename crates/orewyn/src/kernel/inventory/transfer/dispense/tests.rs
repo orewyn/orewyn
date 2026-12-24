@@ -3,57 +3,79 @@
 #![allow(clippy::unwrap_used, reason = "a test")]
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
-use super::BEHAVIOURS;
+use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
 /// water and lava; fish and powder snow buckets are thrown out.
-const BUILT: [&str; 5] = [
+const BUILT: [&str; 11] = [
+    "armor_stand",
     "bone_meal",
     "default",
+    "default_projectile",
     "empty_bucket",
     "filled_bucket",
     "flint_and_steel",
+    "glowstone",
+    "honeycomb",
+    "shulker_box",
+    "spawn_egg",
 ];
 
 /// Those whose items are thrown out until they are built
 /// (<https://github.com/orewyn/orewyn/issues/680>). `dropper` is the dropper's own.
-const PENDING: [&str; 22] = [
-    "armor_stand",
+const PENDING: [&str; 16] = [
     "boat",
     "brush",
     "carved_pumpkin",
     "chest",
-    "default_projectile",
     "dropper",
     "equipment",
     "fire_charge",
     "firework_rocket",
     "glass_bottle",
-    "glowstone",
-    "honeycomb",
     "minecart",
     "potion",
     "shears",
-    "shulker_box",
-    "spawn_egg",
     "thrown_potion",
     "tnt",
     "wind_charge",
     "wither_skeleton_skull",
 ];
 
+fn data(path: &str) -> PathBuf {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
+    PathBuf::from(data).join(path)
+}
+
 #[test]
 fn every_vanilla_behaviour_is_built_or_pending() {
-    let dir = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/data/minecraft/dispense_behavior"
-    );
-    let vanilla: BTreeSet<String> = std::fs::read_dir(dir)
+    let vanilla: BTreeSet<String> = std::fs::read_dir(data("data/minecraft/dispense_behavior"))
         .unwrap()
         .filter_map(|f| Some(f.unwrap().path().file_stem()?.to_str()?.to_owned()))
         .collect();
     let listed: BTreeSet<String> = BUILT.iter().chain(&PENDING).map(|&n| n.into()).collect();
     assert_eq!(vanilla, listed);
-    assert_eq!(BEHAVIOURS.len(), 5, "change BUILT with the table");
+}
+
+#[test]
+fn each_item_of_a_built_behaviour_has_it() {
+    for file in std::fs::read_dir(data("reports/items")).unwrap() {
+        let path = file.unwrap().path();
+        let item = format!("minecraft:{}", path.file_stem().unwrap().to_str().unwrap());
+        let doc: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let vanilla = doc["components"]["minecraft:dispense_behavior"]
+            .as_str()
+            .and_then(|b| b.strip_prefix("minecraft:"))
+            .unwrap_or("default");
+        // Fish and powder snow buckets are still thrown out.
+        let poured = ["minecraft:water_bucket", "minecraft:lava_bucket"];
+        let expected = (BUILT.contains(&vanilla) && vanilla != "default")
+            && (vanilla != "filled_bucket" || poured.contains(&item.as_str()));
+        let found = behaviour::of(&item).map(|b| format!("{b:?}").to_lowercase());
+        let expected = expected.then(|| vanilla.replace('_', ""));
+        assert_eq!(found, expected, "{item}");
+    }
 }

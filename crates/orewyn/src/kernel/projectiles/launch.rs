@@ -20,7 +20,7 @@ use crate::model::{
 const ITEM: u8 = 8;
 /// The speed of a throw in blocks per tick, and vanilla's scatter at an inaccuracy of 1.
 const THROW_SPEED: f64 = 1.5;
-const SCATTER: f64 = 0.017_227_5;
+pub(super) const SCATTER: f64 = 0.017_227_5;
 /// How far below the eyes a throw starts.
 const BELOW_EYES: f64 = 0.100_000_001_490_116_12;
 const RADIANS: f32 = 0.017_453_292;
@@ -204,7 +204,7 @@ impl State {
     }
 
     /// Plays a vanilla sound at `at` to the players of `world` who are near enough.
-    pub(super) fn sound_near(
+    pub(crate) fn sound_near(
         &mut self,
         world: &str,
         at: [f64; 3],
