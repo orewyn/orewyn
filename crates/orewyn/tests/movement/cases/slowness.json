@@ -1,0 +1,27 @@
+{
+"blocks": [
+ {"at": [-30, 99, -40], "to": [90, 99, 40], "state": "minecraft:stone"}
+],
+"start": [0.5, 100.0, 2.5],
+"keys": [
+ {"ticks": 3, "hold": "", "look": [-90.0, 0.0]},
+ {"ticks": 12, "hold": "forward", "effects": {"minecraft:slowness": 0}},
+ {"ticks": 20, "hold": "forward sprint"},
+ {"ticks": 24, "hold": "forward sprint jump"},
+ {"ticks": 10, "hold": "forward left sneak", "turn": [2.0, 0.0]},
+ {"ticks": 8, "hold": "back jump"},
+ {"ticks": 10, "hold": ""},
+ {"ticks": 12, "hold": "forward", "effects": {"minecraft:slowness": 3}},
+ {"ticks": 20, "hold": "forward sprint"},
+ {"ticks": 24, "hold": "forward sprint jump"},
+ {"ticks": 10, "hold": "forward left sneak", "turn": [2.0, 0.0]},
+ {"ticks": 8, "hold": "back jump"},
+ {"ticks": 10, "hold": ""},
+ {"ticks": 12, "hold": "forward sprint", "effects": {}},
+ {"ticks": 10, "hold": ""},
+ {"ticks": 20, "hold": "forward sprint", "effects": {"minecraft:slowness": 1, "minecraft:speed": 2}},
+ {"ticks": 20, "hold": "forward sprint jump"},
+ {"ticks": 10, "hold": "", "effects": {"minecraft:slowness": 255}},
+ {"ticks": 10, "hold": "forward sprint jump"}
+]
+}

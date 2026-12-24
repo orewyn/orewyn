@@ -1,8 +1,8 @@
 //! The food and drink of vanilla, copied from `Foods` and `Consumables`.
 
-use super::effect::{Effect, EffectInstance};
 use super::food::FoodData;
 use super::living::Living;
+use crate::model::{Effect, EffectInstance};
 
 /// What a food does besides feeding.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -86,11 +86,8 @@ impl Food {
     }
 }
 
-use Effect::{Absorption, Cosmetic, FireResistance, Hunger, Poison, Regeneration, Resistance};
+use Effect::{Absorption, FireResistance, Hunger, Nausea, Poison, Regeneration, Resistance};
 use FoodEffect::{Clear, Give, Remove};
-
-/// The protocol ID stand-in for nausea, which has no server rule.
-const NAUSEA: Effect = Cosmetic(8);
 
 const FOODS: &[Food] = &[
     Food::new("apple", 4, 0.3),
@@ -143,7 +140,7 @@ const FOODS: &[Food] = &[
     Food::new("potato", 1, 0.3),
     Food::new("pufferfish", 1, 0.1).with(Give(
         1.0,
-        &[(Poison, 1, 1200), (Hunger, 2, 300), (NAUSEA, 0, 300)],
+        &[(Poison, 1, 1200), (Hunger, 2, 300), (Nausea, 0, 300)],
     )),
     Food::new("pumpkin_pie", 8, 0.3),
     Food::new("rabbit", 3, 0.3),

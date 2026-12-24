@@ -2,7 +2,7 @@
 //! expected damage. Mob milestones and enchantments add rows, not code.
 //!
 //! ```
-//! # use crate::kernel::combat::harness::Case;
+//! # use orewyn::kernel::combat::harness::Case;
 //! let case = Case {
 //!     weapon: Some("iron_sword"),
 //!     armor: &["diamond_chestplate"],
@@ -13,11 +13,11 @@
 use super::attack::{AttackState, swing};
 use super::damage::{Outcome, Stance};
 use super::data::CombatData;
-use super::effect::{Effect, EffectInstance};
 use super::enchant::Enchantment;
 use super::items::{armor, weapon};
 use super::living::{Living, Traits};
 use super::source::{Cause, Difficulty, Source};
+use crate::model::{Effect, EffectInstance};
 
 /// How the damage comes about.
 #[derive(Debug, Clone, Copy, PartialEq)]

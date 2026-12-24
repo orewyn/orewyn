@@ -50,7 +50,6 @@ mod lifecycle;
 mod linker;
 mod load;
 mod locate;
-mod logs;
 mod native;
 mod placement;
 mod plan;

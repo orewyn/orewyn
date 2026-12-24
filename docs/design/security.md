@@ -50,6 +50,8 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: the session service is reached over TLS. `services-discovery-url` must be `https`; `http` is accepted only for a loopback address, and a discovery document read over `https` cannot name an `http` endpoint. An answer is read up to 256 KiB.
 - **test**: a session service failure refuses the login. No path lets a player in without a verified profile while online mode is on.
 - **review**: secrets (keys, shared secrets, passwords, tokens) never reach a log, an error message, a replay, a crash report or a `Debug` output. A type that holds key material writes its own `Debug`. Compare secrets in constant time.
+- **test** (`crates/orewyn/tests/it/log_files.rs`, [ADR i0428](../adr/i0428-log-files-that-rotate.md)): every line of standard output and of the log files goes through the one redaction module; player addresses are shown only with `log.player-addresses = true`, which the instance logs as a warning at start.
+- **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
 - **review**: operator rights follow the verified UUID, never the name.
 

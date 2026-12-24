@@ -15,6 +15,7 @@ use crate::kernel::chunks::NETHER_PORTAL;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::tickets::TicketKind;
 
 /// The ticks that a destination may take to load before the travel is given up.
 const PATIENCE: u64 = 1200;
@@ -158,7 +159,7 @@ impl State {
                         Journey::End => [90.0, look[1]],
                         Journey::Nether(_) => [look[0] + turn, look[1]],
                     };
-                    self.keep_portal(&travel.to, position);
+                    self.keep_at(&travel.to, TicketKind::Portal, position);
                     self.move_to(player, &travel.to, position, look);
                     self.hear_travel(player);
                     self.portals.visits.entry(player).or_default().cooldown = super::COOLDOWN;

@@ -17,6 +17,8 @@ pub(super) struct Holder {
     /// Each block of the container, with what it held and the number of its slots.
     halves: Vec<(Pos, ContainerData, usize)>,
     pub slots: Vec<Option<ItemStack>>,
+    /// The disabled slots of a crafter.
+    disabled: u16,
 }
 
 impl Holder {
@@ -32,10 +34,12 @@ impl Holder {
                 }
             }
         }
+        let disabled = halves.first().map_or(0, |h| h.1.disabled);
         Some(Self {
             kind,
             halves,
             slots,
+            disabled,
         })
     }
 
@@ -76,6 +80,7 @@ impl Holder {
 
     fn accepts(&self, slot: usize, stack: &ItemStack) -> bool {
         match self.kind {
+            Kind::Crafter => self.spreads_to(slot, stack),
             Kind::Shulker => !stack.kind.name.ends_with("shulker_box"),
             Kind::Furnace(_) if slot == OUTPUT => false,
             Kind::Furnace(_) if slot == FUEL => {
@@ -85,6 +90,24 @@ impl Holder {
             }
             _ => true,
         }
+    }
+
+    /// A crafter takes an item only into the enabled slot that holds the fewest of it, so
+    /// that hoppers fill a recipe evenly (`CrafterBlockEntity.canPlaceItem`).
+    fn spreads_to(&self, slot: usize, stack: &ItemStack) -> bool {
+        let enabled = |i: usize| self.disabled & 1 << i == 0;
+        let Some(held) = &self.slots[slot] else {
+            return enabled(slot);
+        };
+        let fewer = |i: usize| {
+            enabled(i)
+                && self.slots[i]
+                    .as_ref()
+                    .is_none_or(|s| s.count < held.count && s.same_as(stack))
+        };
+        enabled(slot)
+            && held.count < held.kind.max_stack
+            && !(slot + 1..self.slots.len()).any(fewer)
     }
 
     /// Moves as much of `stack` in through `face` as fits, and returns what is left.

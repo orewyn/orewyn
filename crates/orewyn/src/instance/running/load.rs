@@ -7,7 +7,7 @@ use tokio::runtime::{Handle, RuntimeFlavor};
 
 use crate::config::Config;
 use crate::instance::world_providers::{self, WorldProviders};
-use crate::instance::{commands, facts, player_store, replay, settings, vanilla};
+use crate::instance::{advancements, commands, facts, player_store, replay, settings, vanilla};
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink};
@@ -71,7 +71,9 @@ pub(super) fn load(
         .collect();
     let spawns = commands.spawns.clone();
     let services = settings::services(config, link)?;
-    let players = player_store::settings(config, chunked.physics, &items)?;
+    let mut players = player_store::settings(config, chunked.physics, &items)?;
+    let biomes = world_providers::biome_registry(&registries);
+    players.advancements = advancements::of(config, &players.items, biomes);
     let facts = facts::facts(&config.data_dir, &players.items);
     let host = Host::start(
         &config.plugins,

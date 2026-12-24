@@ -1,5 +1,6 @@
 //! Opening, clicking and closing inventory screens.
 
+use crate::model::Deed;
 use crate::model::item::ItemStack;
 use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
@@ -43,7 +44,9 @@ impl State {
         self.close_screen(player, false);
         self.count_use_of_block(player, pos);
         for &half in &at {
-            self.unpack_loot(&world, half, kind);
+            if let Some(table) = self.unpack_loot(&world, half, kind) {
+                self.deed(player, || Deed::ContainerLoot(table));
+            }
         }
         let lid = (world.clone(), at.clone());
         let inventory = self.inventory(player);

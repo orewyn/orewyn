@@ -27,6 +27,9 @@ impl WorldChunks {
         let Some(format) = &data.format else {
             return Some(0);
         };
+        if kind == Kind::Crafter {
+            return Some(self.crafter_signal(pos));
+        }
         let items: Vec<_> = halves
             .iter()
             .filter_map(|&at| self.block_entity(at))
