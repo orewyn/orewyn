@@ -15,6 +15,7 @@ const MAX_LANGUAGES: usize = 256;
 const MAX_BYTES: u64 = 4 * 32_767;
 
 /// The files of the config, read once at the start.
+#[derive(Clone)]
 pub(crate) struct Greeting {
     pub(crate) favicon: Option<Vec<u8>>,
     pub(crate) code_of_conduct: Option<CodeOfConduct>,

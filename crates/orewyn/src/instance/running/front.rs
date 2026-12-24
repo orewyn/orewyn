@@ -77,12 +77,19 @@ impl Front {
                 let Cluster::Game { member, listen } = &config.cluster else {
                     anyhow::bail!("only a game instance listens for proxies");
                 };
+                let view = cluster::protocol::ViewSource {
+                    worlds: parts.worlds,
+                    dimensions: crate::instance::settings::dimension_types(config),
+                    spawns: parts.spawns,
+                    view_distance: config.worlds.view_distance,
+                    simulation_distance: config.regions.simulation_distance_chunks,
+                };
                 let (addr, accept) = cluster::accept_proxies(
                     member,
                     *listen,
                     shutdown.clone(),
                     tasks.clone(),
-                    (parts.link, parts.access),
+                    (parts.link, parts.access, view),
                 )
                 .await?;
                 Ok(Listening {
