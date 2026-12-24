@@ -9,6 +9,9 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
+/// The contract of the facts of blocks and items.
+pub(crate) const REGISTRY: &str = "host:registry/read";
+
 /// The contract that the linker answers with the queue of the plugin.
 pub(crate) const DATABASE: &str = "host:database/query";
 
@@ -32,6 +35,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
+    ("host:dialogs/write", "host:dialogs/write"),
     ("host:menus/write", "host:menus/write"),
     ("host:inventory/read", "host:inventory/read"),
     ("host:inventory/write", "host:inventory/write"),
@@ -39,6 +43,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
     ("host:loot/tables", "host:loot/write"),
+    (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
     (DATABASE, "host:database/use"),
@@ -65,6 +70,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:settings/read"
             | "host:inventory/read"
             | "host:blocks/read"
+            | REGISTRY
             | INSTANCE
     )
 }
@@ -130,6 +136,7 @@ pub fn call(
         ("host:storage/write", f, args) => {
             crate::plugin::host::host_storage::call(worlds, &by, f, args)
         }
+        (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
@@ -173,8 +180,8 @@ pub fn call(
         ("host:display/write", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_display::call(worlds, &by, f, *p, rest)
         }
-        ("host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_menus::call(worlds, &by, f, *p, rest)
+        ("host:dialogs/write" | "host:menus/write", f, [Value::Handle(p), rest @ ..]) => {
+            crate::plugin::host::host_dialogs::screen(worlds, &by, contract, f, *p, rest)
         }
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)

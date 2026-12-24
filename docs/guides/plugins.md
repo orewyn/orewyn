@@ -39,6 +39,7 @@ Permissions in 0.0.2:
 | `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
 | `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
 | `host:instance/read` | Reading whether the instance is in offline mode. |
+| `host:registry/read` | Reading tags and properties of blocks and items. |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
@@ -185,6 +186,7 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
+| `host:dialogs/write` | `host:dialogs/write` | `show` a form with a title, text, inputs (text, checkbox, one of several options, slider) and buttons, and `close` it. A click on a button is the event `orewyn:player/dialog-answer`, with the ID of the plugin and the value of each input; the host takes one answer to each dialog it showed, and only values that fit |
 | `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and items (any component: name, lore, head, model data) or change the open one, and `close` it. A click moves no item. Clicks and closing are the events `orewyn:player/menu-click` and `orewyn:player/menu-closed`, with the ID of the plugin that opened the menu |
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |
 | `host:inventory/write` | `host:inventory/write` | `set` slots, `give` (what does not fit drops at the player's feet), `take` a count of an item, `clear`, `select` a hotbar slot, `set-container` and `clear-container`, at the end of the tick, at most 4096 calls and 4 MiB of components for each plugin and tick. A `set` leaves a slot alone that a player changed under it, so writing back what was just read never duplicates; contents kept over ticks overwrite, and a move between two places is not atomic ([ADR i0440](../adr/i0440-plugins-change-inventories.md)) |
@@ -194,9 +196,10 @@ The instance does not start, and the message names the plugin, when:
 | `host:blocks/write` | `host:blocks/write` | `set` blocks at the end of the tick (a temporary world [loads the chunks that are written](worlds.md#templates-and-copies)), with or without neighbour updates, at most 32768 blocks for each plugin and tick; `set-block-entities` (at most 4 MiB a tick, each compound naming its `id`) and `wake` (one message in the next tick, which the SDK uses to split large builds) |
 | `host:http/serve` | `host:http/serve` | `respond` to an HTTP request ([Serve HTTP](#serve-http)); decide cannot call it |
 | `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); decide may call it |
+| `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed); decide may call them |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
-| `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes) |
+| `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes), `store-cookie` (a `namespace:path` name and at most 5120 bytes) and `transfer` (a host and a port) |
 
 Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).
 

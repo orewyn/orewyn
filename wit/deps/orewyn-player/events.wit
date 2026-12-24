@@ -5,6 +5,15 @@ package orewyn:player@0.1.0;
 interface events {
   use host:types/handles@0.2.0.{player-handle};
 
+  /// A cookie that the client gave back at its login.
+  record login-cookie {
+    /// `namespace:path`.
+    key: string,
+    /// At most 5120 bytes, as the client says them: unsigned data is no
+    /// proof of anything.
+    data: list<u8>,
+  }
+
   /// Raised after the session check and before login success.
   record login-request {
     /// The player's UUID, as text.
@@ -18,6 +27,8 @@ interface events {
     /// Players online or logging in, before this login.
     online: u32,
     max: u32,
+    /// The cookies that the manifests of the plugins list and the client has.
+    cookies: list<login-cookie>,
   }
 
   /// Raised when the player enters play.
@@ -122,6 +133,28 @@ interface events {
   record menu-closed {
     plugin: string,
     menu: u32,
+  }
+
+  /// What one input of a dialog held.
+  variant dialog-value {
+    /// Of a text input, or the ID of the chosen option.
+    text(string),
+    /// Of a checkbox.
+    flag(bool),
+    /// Of a slider.
+    number(f32),
+  }
+
+  /// A click on a button of a dialog of `host:dialogs`.
+  record dialog-answer {
+    /// The ID of the plugin that showed the dialog.
+    plugin: string,
+    /// The plugin's number for the dialog.
+    dialog: u32,
+    /// The button, 0 first.
+    button: u8,
+    /// The key and value of each input, in the order of the dialog.
+    values: list<tuple<string, dialog-value>>,
   }
 
   /// How a client clicked on an inventory screen.
@@ -233,6 +266,8 @@ interface events {
     menu-click(menu-click),
     /// `orewyn:player/menu-closed`.
     menu-closed(menu-closed),
+    /// `orewyn:player/dialog-answer`.
+    dialog-answer(dialog-answer),
     /// `orewyn:player/chat`: the message as the player typed it.
     chat(string),
     /// `orewyn:player/command`.

@@ -1,0 +1,180 @@
+//! The facts of blocks and items that `host:registry` answers with, from `data/vanilla`
+//! ([ADR i0524](../../../docs/adr/i0524-plugins-read-block-and-item-facts.md)).
+
+#[cfg(test)]
+mod tests;
+
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+use orewyn_shared::world::facts::Facts;
+
+use crate::edge::VERSION_NAME;
+use crate::model::item::{ItemData, ItemKind};
+use crate::vanilla::blocks::Data;
+use crate::vanilla::worldgen::features::{Tags, flag};
+
+/// The facts, read on the first use.
+pub(crate) fn facts(data_dir: &Path, items: &Arc<ItemData>) -> Arc<dyn Facts> {
+    Arc::new(VanillaFacts {
+        dir: data_dir.join(VERSION_NAME),
+        items: Arc::clone(items),
+        read: OnceLock::new(),
+    })
+}
+
+struct VanillaFacts {
+    dir: PathBuf,
+    items: Arc<ItemData>,
+    read: OnceLock<Result<Read, String>>,
+}
+
+impl std::fmt::Debug for VanillaFacts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VanillaFacts")
+            .field("dir", &self.dir)
+            .finish_non_exhaustive()
+    }
+}
+
+/// What the reports and tags say.
+struct Read {
+    blocks: Data,
+    block_tags: Tags,
+    item_tags: Tags,
+}
+
+impl VanillaFacts {
+    fn read(&self) -> Result<&Read, String> {
+        let read = self.read.get_or_init(|| {
+            Ok(Read {
+                blocks: Data::load(&self.dir).map_err(|e| e.to_string())?,
+                block_tags: Tags::load(&self.dir, "block"),
+                item_tags: Tags::load(&self.dir, "item"),
+            })
+        });
+        read.as_ref().map_err(Clone::clone)
+    }
+
+    /// The data, if `state` is a block state.
+    fn state(&self, state: u32) -> Result<&Read, String> {
+        let read = self.read()?;
+        if (state as usize) < read.blocks.states.len() {
+            Ok(read)
+        } else {
+            Err(format!("no block state {state}"))
+        }
+    }
+
+    fn item_kind(&self, name: &str) -> Result<&ItemKind, String> {
+        let kind = self.items.table.get(name);
+        kind.map(AsRef::as_ref)
+            .ok_or_else(|| format!("no item `{name}`"))
+    }
+
+    /// The tags of a registry, if it has the tag.
+    fn tags(&self, registry: &str, tag: &str) -> Result<&Tags, String> {
+        let read = self.read()?;
+        let tags = match registry {
+            "block" => &read.block_tags,
+            "item" => &read.item_tags,
+            other => return Err(format!("no tags of `{other}`: ask for `block` or `item`")),
+        };
+        let short = tag.strip_prefix("minecraft:").unwrap_or(tag);
+        if tags.all().any(|(name, _)| name == short) {
+            Ok(tags)
+        } else {
+            Err(format!("no {registry} tag `{tag}`"))
+        }
+    }
+}
+
+impl Facts for VanillaFacts {
+    fn load(&self) -> Result<(), String> {
+        self.read().map(|_| ())
+    }
+
+    fn block(&self, state: u32) -> Result<String, String> {
+        let data = &self.state(state)?.blocks;
+        let traits = data.traits(state);
+        let light = data.light.get(data.light.class(state));
+        Ok(format!(
+            "solid={}\nfull-cube={}\nreplaceable={}\nair={}\nliquid={}\nrequires-tool={}\n\
+             hardness={}\nlight-emission={}\nlight-opacity={}",
+            traits.blocks_motion,
+            traits.full_cube,
+            traits.replaceable,
+            data.states.has(state, flag::AIR),
+            traits.fluid,
+            traits.needs_tool,
+            traits.hardness,
+            light.emission,
+            light.dampening,
+        ))
+    }
+
+    fn item(&self, name: &str) -> Result<String, String> {
+        let kind = self.item_kind(name)?;
+        let mut out = format!(
+            "max-stack={}\nmax-damage={}",
+            kind.max_stack, kind.max_damage
+        );
+        if let Some(food) = kind.food {
+            // Writing to a `String` cannot fail.
+            let _ = write!(
+                out,
+                "\nfood-nutrition={}\nfood-saturation={}\nfood-always-eat={}",
+                food.nutrition, food.saturation, food.always_eat
+            );
+        }
+        Ok(out)
+    }
+
+    fn tag(&self, registry: &str, tag: &str) -> Result<String, String> {
+        Ok(self.tags(registry, tag)?.members(tag).join("\n"))
+    }
+
+    fn tagged(&self, registry: &str, tag: &str, member: &str) -> Result<bool, String> {
+        let tags = self.tags(registry, tag)?;
+        let name = member.split_once('[').map_or(member, |m| m.0);
+        let name = if name.contains(':') {
+            name.to_owned()
+        } else {
+            format!("minecraft:{name}")
+        };
+        if registry == "item" {
+            self.item_kind(&name)?;
+        } else if self.read()?.blocks.states.default_state(&name).is_none() {
+            return Err(format!("no block `{name}`"));
+        }
+        Ok(tags.contains(tag, &name))
+    }
+
+    fn correct_tool(&self, item: &str, state: u32) -> Result<bool, String> {
+        let data = &self.state(state)?.blocks;
+        let tool = if item.is_empty() {
+            None
+        } else {
+            self.item_kind(item)?.tool.as_ref()
+        };
+        Ok(!data.traits(state).needs_tool
+            || tool.is_some_and(|t| t.against(data.states.name(state)).1))
+    }
+
+    fn with_property(&self, state: u32, property: &str, value: &str) -> Result<u32, String> {
+        let states = &self.state(state)?.blocks.states;
+        let block = states.name(state);
+        let now = states
+            .get(state, property)
+            .ok_or_else(|| format!("{block} has no property `{property}`"))?;
+        if now == value {
+            return Ok(state);
+        }
+        let changed = states.with(state, property, value);
+        if changed == state {
+            return Err(format!("`{property}` of {block} cannot be `{value}`"));
+        }
+        Ok(changed)
+    }
+}

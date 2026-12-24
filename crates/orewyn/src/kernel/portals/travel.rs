@@ -172,7 +172,7 @@ impl State {
         let bounds = self.border_of(&travel.to).bounds();
         let chunks = self.chunks.get_mut(&travel.to)?;
         let changed = self.blocks.changed.entry(travel.to.clone()).or_default();
-        let mut editor = Editor { chunks, changed };
+        let mut editor = Editor::new(chunks, changed);
         match travel.journey {
             Journey::End => {
                 forcer::end_platform(&mut editor, END_SPAWN);

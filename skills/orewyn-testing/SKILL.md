@@ -11,7 +11,7 @@ The command `cargo orewyn test` builds the package, then runs `tests/` against a
 ## Steps
 
 1. Build a `Scenario`: the plugin, players, steps, what to look at.
-2. Assert on observations: what a player saw (messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, sounds, stopped sounds and block effects, respawns, disconnects, teleports, game mode and abilities, the experience bar as `experience`: level and total, and dropped items as `item-entity` and pickups as `collected`) or what the server list showed. Internal state is not observable, and the locator bar is not recorded.
+2. Assert on observations: what a player saw (messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, sounds, stopped sounds and block effects, respawns, disconnects, teleports, cookies and transfers (`cookie`, `transfer`), game mode and abilities, the experience bar as `experience`: level and total, and dropped items as `item-entity` and pickups as `collected`) or what the server list showed. Internal state is not observable, and the locator bar is not recorded.
 3. Add `.at_every_declared_scope()` for a plugin that declares more than instance scope.
 4. Add `.reload_at(step)` for a plugin that keeps state.
 
@@ -24,7 +24,7 @@ Scenario::new()
 
 `Scenario`, `View`, `ObservationLog`, `Action` and `ScopeKind` are the prelude of `orewyn::test`. `.sibling("crate")` loads another crate of the workspace; `.plugin(path)` loads a package; `.package_under_test(path)` tests a package that `cargo orewyn test` did not build; `.worlds([...])` sets the worlds; `.at(step, "alice", Action::MoveTo(x, y, z))` moves a player; `.status_at(step)` looks at the server list; `.generator("vendor:id")` gives every world that generator so players get chunks, `.generated_world("far", "vanilla:overworld", seed)` gives one world of `.worlds` its own generator and world seed (name it after the first world, and no player loads its chunks), and `.observe_block(step, "alice", x, y, z)` records the block that the player's client holds (`view.blocks("alice")`, as `x,y,z name[properties]`, or `unloaded`).
 
-`.client("alice", "fabric", &["mod:channel"])` sets what a player's client says, `.operator("alice", 4)` makes it an operator, `.setting("acme:guard", "max-speed", "8")` sets a value in the plugin's `config.toml`. Simulated players confirm setbacks, so `MoveTo` works after one. `Action::ClickMenu(slot)` and `Action::CloseMenu` use the open menu; the log shows `menu`, `menu-items` and `menu-closed`. `Action::Command("warp spawn".into())` runs a command without its `/`. Items that an operator command gives show as `inventory` and `held-slot` observations; no action clicks a real inventory or container yet.
+`.client("alice", "fabric", &["mod:channel"])` sets what a player's client says, `.operator("alice", 4)` makes it an operator, `.setting("acme:guard", "max-speed", "8")` sets a value in the plugin's `config.toml`. Simulated players confirm setbacks, so `MoveTo` works after one. `Action::ClickMenu(slot)` and `Action::CloseMenu` use the open menu; the log shows `menu`, `menu-items` and `menu-closed`. `Action::ClickDialog(button, vec![("nick".into(), "Ann".into())])` answers the open dialog; the log shows `dialog` and `dialog-cleared`. `Action::Command("warp spawn".into())` runs a command without its `/`. Items that an operator command gives show as `inventory` and `held-slot` observations; no action clicks a real inventory or container yet.
 
 ## Know the limits
 

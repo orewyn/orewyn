@@ -86,6 +86,11 @@ impl Sidecars {
         }
         let carried = chunk.remove(POI_KEY);
         let disk = self.poi.read_nbt(pos.x, pos.z)?;
+        // An entry of another version is left alone: `join` did not give it to the chunk.
+        let other = |nbt: &NbtCompound| upgrade::data_version(nbt) != Some(data_version);
+        if disk.as_ref().is_some_and(other) {
+            return Ok(());
+        }
         let stored = match carried {
             Some(value) => Some(entry(disk.as_ref(), data_version, "Sections", value)),
             // A point that this run made and removed is only on disk.

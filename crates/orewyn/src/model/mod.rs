@@ -11,6 +11,7 @@ mod action;
 mod client;
 mod client_info;
 pub mod command;
+mod dialog;
 mod effect;
 mod entity;
 mod experience;
@@ -40,6 +41,7 @@ mod status;
 mod text;
 pub mod time;
 mod tracking;
+mod travel;
 mod waypoint;
 mod world;
 mod world_set;
@@ -47,6 +49,10 @@ mod world_set;
 pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
+pub use dialog::{
+    DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
+    DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
+};
 pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
@@ -76,6 +82,7 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
+pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };

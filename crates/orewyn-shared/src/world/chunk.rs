@@ -56,6 +56,9 @@ pub struct Chunk {
     /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds
     /// them; a running world states the list, empty when the last one has landed.
     pub falling: Option<Vec<SavedFall>>,
+    /// The tickets taken at the points of interest of its blocks. A point with no entry has
+    /// all its tickets free ([`crate::world::poi::points_in`]).
+    pub claims: BTreeMap<BlockPos, i32>,
     /// Data that orewyn does not understand (unknown NBT keys, upgrade data),
     /// as an NBT compound that storage writes back unchanged. Empty for none.
     pub opaque: Vec<u8>,
@@ -86,6 +89,7 @@ impl Chunk {
             block_entities: BTreeMap::new(),
             ticks: ChunkTicks::default(),
             falling: None,
+            claims: BTreeMap::new(),
             opaque: Vec::new(),
             formats,
         }
