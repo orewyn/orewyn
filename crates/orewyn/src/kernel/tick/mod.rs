@@ -133,8 +133,8 @@ pub(crate) struct State {
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
-    /// What the console command that runs now has said.
-    pub console_answer: Option<String>,
+    /// The plugin commands of the console and RCON that are not answered yet.
+    pub consoles: crate::kernel::commands::Consoles,
     /// The commands that wait for who a name belongs to.
     pub lookups: crate::kernel::commands::Lookups,
     /// The search of `/locate` that runs.
@@ -145,6 +145,8 @@ pub(crate) struct State {
     pub rules: crate::kernel::rules::WorldRules,
     /// The world border of each world.
     pub borders: crate::kernel::border::Borders,
+    /// The runs of `pregenerate`.
+    pub pregeneration: crate::kernel::pregen::Pregeneration,
     /// Failing saves and the free space.
     pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
@@ -202,7 +204,7 @@ impl State {
         self.poll_locate();
         self.tick_tickets();
         let autosave = self.begin_autosave();
-        let changed = self.tick_chunks();
+        let changed = self.tick_chunks_and_runs(autosave);
         for (world, report) in &changed {
             self.wake_loaded(world, &report.ready);
         }

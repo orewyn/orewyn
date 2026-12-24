@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use crate::model::PlayerCommand;
 use crate::model::command;
 
-use super::{CONSOLE_LEVEL, builtin};
+use super::CONSOLE_LEVEL;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -45,7 +45,12 @@ impl State {
     /// the sender.
     pub(crate) fn complete_console(&self, line: &str) -> command::Suggestions {
         let mut specs = self.specs(CONSOLE_LEVEL);
-        specs.retain(|s| builtin::ALL.iter().any(|b| b.name == s.name));
+        // Of the plugins' commands, only what runs without a player.
+        specs.retain_mut(|s| {
+            let name = s.name.clone();
+            s.syntaxes.retain(|x| !self.needs_player(&name, x));
+            !s.syntaxes.is_empty()
+        });
         let mut found = command::suggest(&specs, &self.online_names(), line);
         found.items.retain(|i| i != "@s" && i != "@p");
         found

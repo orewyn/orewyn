@@ -17,6 +17,7 @@ mod effects;
 pub mod entity;
 mod error;
 mod experience;
+mod exposure;
 mod food;
 mod items;
 mod level;

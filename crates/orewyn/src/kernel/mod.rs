@@ -86,6 +86,7 @@ mod writes;
 
 pub mod players;
 mod portals;
+mod pregen;
 pub use portals::Links as PortalLinks;
 
 /// The sender of the message that carries a database reply to a copy. No

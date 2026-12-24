@@ -22,8 +22,8 @@ impl Images {
             .size(width.unsigned_abs(), 48);
         for _ in 0..count {
             match ctx.render_image(world, &view) {
-                Ok(ticket) => self.open.push((ticket, cmd.sender)),
-                Err(e) => ctx.tell(cmd.sender, e.message())?,
+                Ok(ticket) => self.open.push((ticket, cmd.player()?)),
+                Err(e) => ctx.tell(cmd.player()?, e.message())?,
             }
         }
         Ok(())
