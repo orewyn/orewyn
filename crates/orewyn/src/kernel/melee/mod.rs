@@ -18,7 +18,9 @@ mod enchanted;
 mod hurt;
 
 mod land;
+mod mace;
 mod reach;
+mod spear;
 mod strength;
 
 pub(crate) use hurt::{Blow, Projectile};

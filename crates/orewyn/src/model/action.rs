@@ -5,6 +5,8 @@
 //! an entry in `wit/orewyn/player/events.toml`, a case of the WIT variant and
 //! an SDK type. The queue, the raising and the ordering are shared.
 
+mod events;
+
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -57,6 +59,8 @@ pub enum ClientAction {
     },
     /// The client stopped using an item, such as lowering a shield. Not an event.
     ReleaseItem,
+    /// The attack key with a spear: a stab along the look. Not an event.
+    Stab,
     /// `orewyn:player/dig`.
     Dig(Dig),
     /// `orewyn:player/use-on-block`.
@@ -157,63 +161,6 @@ pub enum ClientAction {
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
-}
-
-impl ClientAction {
-    /// The event that plugins subscribe to, if this action raises one.
-    #[must_use]
-    pub const fn event(&self) -> Option<&'static str> {
-        match self {
-            Self::Move(_) => Some("orewyn:player/move"),
-            Self::Pong(_) => Some("orewyn:player/pong"),
-            Self::Swing => Some("orewyn:player/swing"),
-            Self::Attack { .. } => Some("orewyn:player/attack"),
-            Self::Dig(_) => Some("orewyn:player/dig"),
-            Self::UseOnBlock(_) => Some("orewyn:player/use-on-block"),
-            Self::UseItem(_) => Some("orewyn:player/use-item"),
-            Self::HeldSlot(_) => Some("orewyn:player/held-slot"),
-            Self::Payload(_) => Some("orewyn:player/payload"),
-            Self::MenuClick(_) => Some("orewyn:player/menu-click"),
-            Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
-            Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
-            Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
-            Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
-            Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
-            Self::ContainerDrag(_) => Some("orewyn:player/container-drag"),
-            Self::ContainerClose(_) => Some("orewyn:player/container-close"),
-            Self::Chat(_) => Some("orewyn:player/chat"),
-            Self::Command(_) => Some("orewyn:player/command"),
-            Self::Confirmed(_)
-            | Self::RequestStatistics
-            | Self::Respawn
-            | Self::Suggest { .. }
-            | Self::UseEntity { .. }
-            | Self::CreativeSlot { .. }
-            | Self::ContainerClosed(_)
-            | Self::ContainerButton { .. }
-            | Self::ContainerSlotState { .. }
-            | Self::BookSettings { .. }
-            | Self::RecipeSeen(_)
-            | Self::SwapHands
-            | Self::Drop { .. }
-            | Self::Spectate(_)
-            | Self::TeleportToEntity(_)
-            | Self::ReleaseItem
-            | Self::PickBlock { .. } => None,
-        }
-    }
-
-    fn is_finite(&self) -> bool {
-        match self {
-            Self::Move(m) => {
-                m.position.is_none_or(|p| p.iter().all(|v| v.is_finite()))
-                    && m.rotation.is_none_or(|r| r.iter().all(|v| v.is_finite()))
-            }
-            Self::UseOnBlock(u) => u.cursor.iter().all(|v| v.is_finite()),
-            Self::UseItem(u) => u.rotation.iter().all(|v| v.is_finite()),
-            _ => true,
-        }
-    }
 }
 
 /// An action of one player.

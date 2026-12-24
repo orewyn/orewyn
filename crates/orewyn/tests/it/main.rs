@@ -101,6 +101,7 @@ mod management_start;
 mod management_state;
 mod melee;
 mod melee_enchanted;
+mod melee_weapons;
 mod minecarts;
 mod mobs;
 mod model;

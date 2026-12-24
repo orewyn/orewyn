@@ -12,7 +12,7 @@ use crate::common;
 use common::clients::{SCOPES, only};
 use common::worlds::join;
 
-const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
+pub(crate) const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 4\n\
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"survival\"\n\
     [worlds.\"orewyn:arena\"]\nspawn = [0.5, 64.0, 0.5]\n";
