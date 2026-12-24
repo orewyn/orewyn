@@ -3,8 +3,6 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-mod progress;
-
 use crate::common;
 
 use common::plugins;
