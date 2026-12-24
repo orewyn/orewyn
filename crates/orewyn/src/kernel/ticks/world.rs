@@ -91,6 +91,12 @@ impl WorldChunks {
         }
     }
 
+    /// Whether a tick of the block that is at `pos` waits.
+    pub(crate) fn has_tick(&self, pos: Pos) -> bool {
+        let name = self.state(pos).and_then(|s| self.registry()?.block_name(s));
+        name.is_some_and(|name| self.ticks.blocks.has(pos, name))
+    }
+
     /// Schedules a tick of the fluid that is at `pos`, `delay` ticks from now.
     pub(crate) fn schedule_fluid_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority) {
         let Some(name) = self

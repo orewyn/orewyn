@@ -34,7 +34,7 @@ impl BookKind {
 }
 
 /// The tab of a book that a recipe is listed in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[allow(missing_docs, reason = "the names are vanilla's categories")]
 pub enum BookCategory {
     CraftingBuildingBlocks,
@@ -50,7 +50,7 @@ pub enum BookCategory {
 }
 
 /// How the slots of a recipe show, beyond the items that they take.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Look {
     /// The items as they are.
     Plain,
@@ -64,7 +64,7 @@ pub enum Look {
 }
 
 /// The times of a cooking recipe.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Heat {
     /// Ticks to cook one item.
     pub time: u16,
@@ -73,7 +73,7 @@ pub struct Heat {
 }
 
 /// A recipe as the book shows and places it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BookRecipe {
     /// Its name, such as `minecraft:oak_door`.
     pub name: Arc<str>,
@@ -184,7 +184,7 @@ pub struct PlaceRecipe {
 }
 
 /// What the client is told about its recipe book.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum BookUpdate {
     /// Which books are open and filtering.
     Settings([BookSettings; 4]),

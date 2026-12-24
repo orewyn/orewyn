@@ -8,6 +8,11 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+mod pack;
+
+pub(crate) use pack::KEYS as PACK_KEYS;
+pub use pack::{PackFile, PackSettings};
+
 use crate::config::Key;
 use crate::config::settings::{ConfigError, value};
 
@@ -30,6 +35,8 @@ pub struct JoinFile {
     pub code_of_conduct_dir: String,
     /// Milliseconds a player has to accept it.
     pub code_of_conduct_timeout_ms: u64,
+    /// The `[join.resource-pack]` table.
+    pub resource_pack: PackFile,
 }
 
 impl Default for JoinFile {
@@ -39,6 +46,7 @@ impl Default for JoinFile {
             enable_code_of_conduct: false,
             code_of_conduct_dir: "codeofconduct".to_owned(),
             code_of_conduct_timeout_ms: 300_000,
+            resource_pack: PackFile::default(),
         }
     }
 }
@@ -50,6 +58,8 @@ pub struct JoinSettings {
     pub links: Vec<(String, String)>,
     /// The code of conduct, when it is on.
     pub code_of_conduct: Option<ConductSettings>,
+    /// The resource pack offered to players, when a URL is set.
+    pub resource_pack: Option<PackSettings>,
 }
 
 /// Where the code of conduct is and how long a player may read it.
@@ -70,6 +80,7 @@ pub(crate) fn settings(f: &JoinFile) -> Result<JoinSettings, ConfigError> {
     }
     Ok(JoinSettings {
         links: links(&f.server_links)?,
+        resource_pack: pack::settings(&f.resource_pack)?,
         code_of_conduct: f.enable_code_of_conduct.then(|| ConductSettings {
             dir: PathBuf::from(&f.code_of_conduct_dir),
             timeout: Duration::from_millis(f.code_of_conduct_timeout_ms),

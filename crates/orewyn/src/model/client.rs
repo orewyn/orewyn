@@ -50,7 +50,7 @@ impl GameMode {
 }
 
 /// The ability flags and speeds that the client gets in its abilities packet.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "the four ability flags of the protocol"

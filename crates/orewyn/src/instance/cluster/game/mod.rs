@@ -1,6 +1,11 @@
 //! The link listener of a game instance.
 
+mod owners;
+mod send;
+mod serve;
+
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
@@ -8,8 +13,11 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use super::{VERSION, identity};
+use self::owners::Owners;
+use super::{identity, protocol::VERSION};
 use crate::config::Member;
+use crate::model::EdgeLink;
+use crate::model::access::Access;
 use crate::net::link::{Incoming, Limits, Listener, Role};
 
 /// The wait after a failed accept, such as when no file handle is free.
@@ -21,6 +29,7 @@ pub(crate) async fn accept_proxies(
     listen: SocketAddr,
     shutdown: CancellationToken,
     tasks: TaskTracker,
+    kernel: (EdgeLink, Arc<Access>),
 ) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
     let identity = identity(member, Role::Game)?;
     let listener = Listener::bind(
@@ -34,6 +43,7 @@ pub(crate) async fn accept_proxies(
     .with_context(|| format!("binding {listen}"))?;
     let addr = listener.local_addr()?;
     tracing::info!(%addr, "listening for proxies");
+    let kernel = (kernel.0, kernel.1, Owners::default());
     let accept = tokio::spawn(async move {
         loop {
             let incoming = tokio::select! {
@@ -42,7 +52,7 @@ pub(crate) async fn accept_proxies(
             };
             match incoming {
                 Ok(incoming) => {
-                    tasks.spawn(serve(incoming, shutdown.clone()));
+                    tasks.spawn(hold(incoming, kernel.clone(), shutdown.clone()));
                 }
                 Err(e) => {
                     tracing::warn!("accepting a link failed: {e}");
@@ -55,7 +65,11 @@ pub(crate) async fn accept_proxies(
 }
 
 /// Holds one link until the proxy ends it or the instance stops.
-async fn serve(incoming: Incoming, shutdown: CancellationToken) {
+async fn hold(
+    incoming: Incoming,
+    kernel: (EdgeLink, Arc<Access>, Owners),
+    shutdown: CancellationToken,
+) {
     let address = incoming.address();
     let link = tokio::select! {
         () = shutdown.cancelled() => return,
@@ -68,16 +82,13 @@ async fn serve(incoming: Incoming, shutdown: CancellationToken) {
     };
     let proxy = link.peer().name.clone();
     tracing::info!(%proxy, "proxy linked");
-    let (_sender, mut receiver) = link.split();
+    let (sender, receiver) = link.split();
     let ended = tokio::select! {
         () = shutdown.cancelled() => return,
-        message = receiver.recv() => message,
+        ended = serve::serve(sender, receiver, kernel) => ended,
     };
-    // ponytail: no message has a meaning yet, so one ends the link. The messages
-    // of the internal protocol replace this with a loop that reads them.
     match ended {
-        Ok(None) => tracing::info!(%proxy, "proxy unlinked"),
-        Ok(Some(_)) => tracing::warn!(%proxy, "link closed: unexpected message"),
+        Ok(()) => tracing::info!(%proxy, "proxy unlinked"),
         Err(e) => tracing::warn!(%proxy, "link lost: {e}"),
     }
 }

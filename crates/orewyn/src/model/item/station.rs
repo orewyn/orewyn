@@ -30,7 +30,7 @@ pub trait SpecialRecipe: Debug + Send + Sync {
 }
 
 /// A recipe of the stonecutter: one item in, the chosen result out.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct Cut {
     /// The items that it takes.
     pub input: Ingredient,

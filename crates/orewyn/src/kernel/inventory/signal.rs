@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
-use super::container::Kind;
+use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
 
 impl WorldChunks {
@@ -15,25 +15,33 @@ impl WorldChunks {
     /// The signal of the container at `pos` (`getRedstoneSignalFromContainer`): 0 when empty,
     /// else 1 to 15 by how full its slots are. `None` for a block that holds no items.
     ///
-    /// `ponytail:` one block of a double chest, and a furnace that burns answers with what it
-    /// held when its contents were last written. Upgrade path: read both halves and the active
-    /// furnaces with the hoppers of milestone 0.4.1.
+    /// `ponytail:` a furnace that burns answers with what it held when its contents were last
+    /// written. Upgrade path: read the active furnaces with the hoppers of milestone 0.4.1.
     pub(crate) fn container_signal(&self, pos: Pos) -> Option<u8> {
-        let name = self.registry()?.block_name(self.state(pos)?)?;
-        let (_, size) = Kind::of(name)?.entity()?;
+        // A large chest answers for both halves at once.
+        // ponytail: a chest under a solid block still answers. Upgrade path: vanilla's blocked
+        // test with the chest screens.
+        let (kind, halves) = resolve(self.registry()?, |at| self.state(at), pos)?;
+        let (_, size) = kind.entity()?;
         let data = self.live.items.as_ref()?;
-        let (Some(format), Some(nbt)) = (&data.format, self.block_entity(pos)) else {
+        let Some(format) = &data.format else {
             return Some(0);
         };
-        let items = format.read(&data.table, nbt).items;
+        let items: Vec<_> = halves
+            .iter()
+            .filter_map(|&at| self.block_entity(at))
+            .flat_map(|nbt| format.read(&data.table, nbt).items)
+            .collect();
         if items.is_empty() {
             return Some(0);
         }
+        let size = usize::from(size) * halves.len();
         let fill: f32 = items
             .iter()
             .map(|(_, s)| f32::from(s.count) / f32::from(s.kind.max_stack.max(1)))
             .sum();
-        let level = (fill / f32::from(size) * 14.0).floor();
+        #[allow(clippy::cast_precision_loss, reason = "at most 54 slots")]
+        let level = (fill / size as f32 * 14.0).floor();
         #[allow(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,

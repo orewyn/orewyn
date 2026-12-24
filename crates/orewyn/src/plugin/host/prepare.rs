@@ -101,7 +101,7 @@ pub(crate) fn prepare(
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
-    crate::plugin::host::preload::load_data(&manifests, &graph.enabled, pipeline);
+    crate::plugin::host::preload::load_data(&manifests, &graph.enabled, &worlds, pipeline);
     let folder_digests = load_folders(settings, &manifests, &graph.enabled, &worlds, pipeline)?;
     let registry = Arc::new(Registry::new(Arc::new(handles.clone())));
     let (tx, rx) = std::sync::mpsc::channel();
