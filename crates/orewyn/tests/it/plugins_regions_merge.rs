@@ -9,7 +9,7 @@ use std::time::Duration;
 use common::plugins::{self, region, stage};
 use common::regions::{REGION_SCOPE, REGIONS, fly_to, texts};
 use common::worlds::{join, seen};
-use orewyn_testclient::TestClient;
+use orewyn::tools::testclient::TestClient;
 
 /// A client waits `ms` milliseconds and sends nothing.
 async fn wait(ms: u64) {

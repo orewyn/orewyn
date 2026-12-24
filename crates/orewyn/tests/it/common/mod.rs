@@ -6,8 +6,8 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
-use orewyn::Instance;
-use orewyn_config::Config;
+use orewyn::instance::Instance;
+use orewyn::config::Config;
 
 /// Starts an instance on 127.0.0.1 with a free port and the given TOML
 /// on top of the defaults.

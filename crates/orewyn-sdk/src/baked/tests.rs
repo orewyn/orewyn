@@ -3,7 +3,7 @@
 
 use alloc::string::String;
 
-use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, HeightmapKind, Strategy};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, HeightmapKind, Strategy};
 use satchel::blueprint::Blueprint;
 use satchel::geom::BlockPos;
 

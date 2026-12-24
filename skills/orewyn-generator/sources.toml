@@ -1,16 +1,16 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-generator`.
-sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "test/plugins/flat/**", "test/plugins/islands/**", "crates/orewyn-world/src/codec/**", "crates/orewyn-world/src/status.rs"]
+sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "test/plugins/flat/**", "test/plugins/islands/**", "crates/orewyn-shared/src/world/codec/**", "crates/orewyn-shared/src/world/status.rs"]
 
 [fingerprint]
-"crates/orewyn-world/src/codec/chunk.rs" = "adfa15f060cf9e5d"
-"crates/orewyn-world/src/codec/light.rs" = "c2827f1f7e8f5eff"
-"crates/orewyn-world/src/codec/lists.rs" = "905e7ff18954601b"
-"crates/orewyn-world/src/codec/mod.rs" = "e7fa5aa0800a2757"
-"crates/orewyn-world/src/codec/reader.rs" = "818d8d5fe6d0f224"
-"crates/orewyn-world/src/codec/ticks.rs" = "ca7d9d0979f5daa8"
-"crates/orewyn-world/src/status.rs" = "e4f3730ed24ba385"
+"crates/orewyn-shared/src/world/codec/chunk.rs" = "adfa15f060cf9e5d"
+"crates/orewyn-shared/src/world/codec/light.rs" = "c2827f1f7e8f5eff"
+"crates/orewyn-shared/src/world/codec/lists.rs" = "905e7ff18954601b"
+"crates/orewyn-shared/src/world/codec/mod.rs" = "e7fa5aa0800a2757"
+"crates/orewyn-shared/src/world/codec/reader.rs" = "818d8d5fe6d0f224"
+"crates/orewyn-shared/src/world/codec/ticks.rs" = "ca7d9d0979f5daa8"
+"crates/orewyn-shared/src/world/status.rs" = "e4f3730ed24ba385"
 "docs/guides/sdk/generators.md" = "58474d8567921515"
 "test/plugins/flat/Cargo.toml" = "820372ca4d7f6e27"
 "test/plugins/flat/orewyn.toml" = "fce8601af0bb7b20"

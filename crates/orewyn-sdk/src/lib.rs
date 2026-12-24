@@ -108,10 +108,10 @@ pub mod world;
 
 pub use ctx::{Ctx, Query};
 pub use error::Error;
-pub use orewyn_sdk_macros::{command, contract, handlers, plugin, provides};
+pub use orewyn_macros::{command, contract, handlers, plugin, provides};
 /// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
-pub use orewyn_world as chunks;
+pub use orewyn_shared::world as chunks;
 /// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/satchel.md).
 pub use satchel;
 pub use scope::Scope;

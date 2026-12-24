@@ -8,18 +8,18 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_guest::columns::{Cache, Column, handles, padded_str};
-use orewyn_guest::state::Single;
-use orewyn_guest::world_plugin::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::columns::{Cache, Column, handles, padded_str};
+use orewyn_shared::guest::state::Single;
+use orewyn_shared::guest::world_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_guest::world_plugin::host::bus::send as bus;
-use orewyn_guest::world_plugin::host::log::log as host_log;
-use orewyn_guest::world_plugin::host::players::message;
-use orewyn_guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
-use orewyn_guest::world_plugin::host::worlds::{manage, read};
-use orewyn_guest::world_plugin::orewyn::plugin::types::{Command, LogLine, WriteColumn};
-use orewyn_guest::world_plugin::orewyn::status::ping::SampleEntry;
+use orewyn_shared::guest::world_plugin::host::bus::send as bus;
+use orewyn_shared::guest::world_plugin::host::log::log as host_log;
+use orewyn_shared::guest::world_plugin::host::players::message;
+use orewyn_shared::guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
+use orewyn_shared::guest::world_plugin::host::worlds::{manage, read};
+use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_shared::guest::world_plugin::orewyn::status::ping::SampleEntry;
 
 const ENTERED: &str = "orewyn:world/player-entered";
 const LEFT: &str = "orewyn:world/player-left";
@@ -107,7 +107,7 @@ fn tell(player: PlayerHandle, text: &str) {
     }
 }
 
-orewyn_guest::ping_decisions!(world_plugin);
+orewyn_shared::guest::ping_decisions!(world_plugin);
 
 fn nothing() -> PingDecision {
     PingDecision {
@@ -388,4 +388,4 @@ fn place_at(input: &TickInput, target: &str) {
     }
 }
 
-orewyn_guest::world_plugin::export!(Worlds with_types_in orewyn_guest::world_plugin);
+orewyn_shared::guest::world_plugin::export!(Worlds with_types_in orewyn_shared::guest::world_plugin);

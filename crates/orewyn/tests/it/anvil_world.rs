@@ -9,9 +9,9 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::config::Config;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 async fn start(world: &Path, generator: Option<Arc<common::flat::Flat>>) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");

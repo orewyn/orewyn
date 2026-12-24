@@ -13,9 +13,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_host::NativeFoundation;
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::plugin::host::NativeFoundation;
 
 pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -144,12 +144,12 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
     let mut requested = Vec::new();
     for (i, (krate, manifests)) in packages.iter().enumerate() {
         for m in *manifests {
-            let m = orewyn_plugin::Manifest::parse(m).expect("test manifest is valid");
+            let m = orewyn::plugin::Manifest::parse(m).expect("test manifest is valid");
             let perms = m.permissions.request.iter().cloned().collect();
             requested.push((m.id.to_string(), perms));
         }
         let text = manifests.join("\n---\n");
-        let bytes = orewyn_plugin::wasm_with_manifests(&built(krate), &text);
+        let bytes = orewyn::plugin::wasm_with_manifests(&built(krate), &text);
         std::fs::write(dir.join(format!("{i}-{krate}.wasm")), bytes).unwrap();
     }
     Dir::from_parts(dir, requested)
@@ -216,7 +216,7 @@ pub async fn try_start(
     let config = Config::from_toml(&text).expect("test config is valid");
     // A failed test leaves its recording in target/replays.
     let recording = if config.replay.record {
-        orewyn::replay::request(&config)?
+        orewyn::instance::replay::request(&config)?
     } else {
         Some(super::replays::capture(
             &config,

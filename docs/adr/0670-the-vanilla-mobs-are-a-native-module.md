@@ -10,12 +10,12 @@ The owner decided on 2026-12-23 that the mobs live in a module under the vanilla
 
 ## Decision
 
-- The vanilla mobs are the module `mobs` of the vanilla module: `crates/orewyn/src/vanilla/mobs` after #313, `crates/orewyn-vanilla/src/mobs` before it. Each mob is one small module in it.
+- The vanilla mobs are the module `mobs` of the vanilla module: `crates/orewyn/src/vanilla/mobs` after #313, `crates/orewyn/src/vanilla/mobs` before it. Each mob is one small module in it.
 - The shared behaviours are its submodule `behaviour`, with one module for each behaviour and a documented API. A mob uses `behaviour`; `behaviour` never names a mob, and what differs between mobs is a parameter.
 - The mobs are therefore native code, like `vanilla:blocks` and `vanilla:redstone`, and not WebAssembly extensions. Each keeps its ID `vanilla:mobs/<name>`, and the toggles of `vanilla:mobs` and of each child work as before.
 - The vanilla module still knows neither the kernel nor the plugin host. The mobs reach the world and the mob engine through a trait that the host side implements, as redstone does ([ADR 0175](0175-the-redstone-engine-is-a-crate-on-a-host-trait.md)), and are routed by entity type as block behaviour is by block ([ADR 0208](0208-the-block-behaviour-contract.md)).
 - `orewyn::mobs` of the SDK stays: third-party mobs are WebAssembly extensions on the same engine.
-- `cargo xtask check` holds both borders with the module rules of `xtask/src/layering`. The issue that builds the behaviours (#212) adds the rows.
+- `cargo xtask check` holds both borders with the module rules of `crates/orewyn/src/bin/xtask/layering`. The issue that builds the behaviours (#212) adds the rows.
 
 ## Consequences
 

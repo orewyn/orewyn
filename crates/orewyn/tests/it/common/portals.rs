@@ -11,14 +11,14 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::protocol::generated::types::BlockFace;
-use orewyn_testclient::{Seen, TestClient};
-use orewyn_world::behaviour::{
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn_shared::world::behaviour::{
     BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
 };
-use orewyn_world::ticks::{Reaction, TickRandom};
+use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::building::{HOTBAR, assert_blocks, item, providers, state, state_of};
 use super::logs;

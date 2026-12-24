@@ -11,12 +11,12 @@ use common::building::{joined, place, state, state_of, world};
 use common::flat::{Flat, registry};
 use common::logs;
 use common::worlds::seen;
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::TestClient;
-use orewyn_world::Chunk;
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{Status, StatusPlan};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::config::Config;
+use orewyn::tools::testclient::TestClient;
+use orewyn_shared::world::Chunk;
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{Status, StatusPlan};
 
 const WHEAT: [i32; 3] = [3, 63, 0];
 const SAPLING: [i32; 3] = [-6, 63, 5];

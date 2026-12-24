@@ -5,7 +5,7 @@
 use crate::common;
 
 use common::plugins::{self, Dir, manifest, pings, stage};
-use orewyn::Instance;
+use orewyn::instance::Instance;
 
 fn crowd() -> Dir {
     stage(&[(

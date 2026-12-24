@@ -30,7 +30,7 @@
 
 use alloc::vec::Vec;
 
-use orewyn_world::images::{MAX_DISTANCE, Projection, decode_rendered};
+use orewyn_shared::world::images::{MAX_DISTANCE, Projection, decode_rendered};
 
 pub use crate::db::Ticket;
 use crate::error::Error;
@@ -39,11 +39,11 @@ pub(crate) const SENDER: &str = "host:images";
 
 /// The camera and the size of one picture.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct View(orewyn_world::images::View);
+pub struct View(orewyn_shared::world::images::View);
 
 impl View {
     fn new(position: [f64; 3], projection: Projection) -> Self {
-        Self(orewyn_world::images::View {
+        Self(orewyn_shared::world::images::View {
             position,
             yaw: 0.0,
             pitch: 0.0,

@@ -11,16 +11,16 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_guest::state::Single;
-use orewyn_guest::stateful_plugin::exports::orewyn::lifecycle::state::{
+use orewyn_shared::guest::state::Single;
+use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{
     Entry, Guest as StateGuest, ScopeKey,
 };
-use orewyn_guest::stateful_plugin::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_guest::stateful_plugin::orewyn::status::ping::Span;
+use orewyn_shared::guest::stateful_plugin::orewyn::status::ping::Span;
 
-orewyn_guest::ping_decisions!(stateful_plugin);
+orewyn_shared::guest::ping_decisions!(stateful_plugin);
 
 static STATE: Single<State> = Single::new();
 
@@ -121,4 +121,4 @@ impl StateGuest for Counter {
     }
 }
 
-orewyn_guest::stateful_plugin::export!(Counter with_types_in orewyn_guest::stateful_plugin);
+orewyn_shared::guest::stateful_plugin::export!(Counter with_types_in orewyn_shared::guest::stateful_plugin);

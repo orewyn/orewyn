@@ -1,0 +1,196 @@
+//! What every connection shares.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
+use std::time::Duration;
+
+use crate::model::{EdgeLink, WorldSet};
+use crate::net::auth::session::SessionService;
+use crate::protocol::Uuid;
+use tokio_util::sync::CancellationToken;
+
+use crate::edge::components::ComponentCodec;
+use crate::edge::error::EdgeError;
+use crate::edge::forwarding::ForwardingSecret;
+use crate::edge::frame_cache::FrameCache;
+use crate::edge::registries::{RegistrySync, SyncPackets};
+
+/// The edge's settings, mapped from the config by the instance.
+#[derive(Debug, Clone)]
+pub struct EdgeSettings {
+    /// The server list message.
+    pub motd: String,
+    /// The server list icon as PNG bytes, 64 x 64.
+    pub favicon: Option<Vec<u8>>,
+    /// The player count shown as the maximum.
+    pub max_players: u32,
+    /// How long the edge waits for each packet before play.
+    pub handshake_timeout: Duration,
+    /// How long a client has in total to reach play after it connects.
+    pub pre_play_timeout: Duration,
+    /// The logins a minute that one address may start.
+    pub max_logins_per_address_per_minute: u32,
+    /// The packets a second that a client in play may send on average.
+    pub max_packets_per_second: u32,
+    /// Compress packets of at least this many bytes; `None` for no compression.
+    pub compression: Option<u32>,
+    /// Accept clients that arrive by a transfer.
+    pub allow_transfers: bool,
+    /// The links of the pause menu, as label and URL.
+    pub server_links: Vec<(String, String)>,
+    /// What a player accepts before play, if anything.
+    pub code_of_conduct: Option<crate::edge::CodeOfConduct>,
+    /// The persistent worlds and the world that players join.
+    pub worlds: WorldSet,
+    /// The dimension type of each world by world ID. A world that is not listed is an overworld.
+    pub dimension_types: std::collections::BTreeMap<String, String>,
+    /// Time between keep-alives in play.
+    pub keep_alive_interval: Duration,
+    /// How long a client has to answer a keep-alive.
+    pub keep_alive_timeout: Duration,
+    /// The chunks around a player that the client sees.
+    pub view_distance: u32,
+    /// The chunks around a player that the client simulates.
+    pub simulation_distance: u32,
+    /// The block states, for the block counts of chunk sections. Without it only state 0 is air.
+    pub blocks: Option<Arc<orewyn_shared::world::BlockRegistry>>,
+    /// The operators, bans and whitelist.
+    pub access: Arc<crate::model::access::Access>,
+    /// Spawn points that `setworldspawn` moved.
+    pub spawns: crate::model::Spawns,
+    /// The ID of `minecraft:player` in the entity type registry.
+    pub player_type: i32,
+}
+
+/// How players are checked.
+pub enum Auth {
+    /// Key exchange, encryption and the session check.
+    Online(Arc<SessionService>),
+    /// A Velocity proxy checks players and forwards who they are; a login
+    /// without its signed answer is refused.
+    Forwarded(ForwardingSecret),
+    /// No check: offline IDs and no encryption. For development only.
+    Offline,
+}
+
+impl std::fmt::Debug for Auth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Online(_) => "Online",
+            Self::Forwarded(_) => "Forwarded",
+            Self::Offline => "Offline",
+        })
+    }
+}
+
+/// State shared by all connections of an instance.
+#[derive(Debug)]
+pub struct EdgeContext {
+    /// The settings.
+    pub settings: EdgeSettings,
+    /// How players are checked.
+    pub auth: Auth,
+    /// The channels to the kernel.
+    pub link: EdgeLink,
+    /// This instance's session ID, sent at the end of login.
+    pub session_id: Uuid,
+    /// The registry and tag packets of the configuration state.
+    pub(crate) sync: SyncPackets,
+    /// The framed chunk packets that clients share.
+    pub(crate) frames: FrameCache,
+    pub(crate) updates: FrameCache<crate::model::EntityUpdate>,
+    /// The players in play, for the others that see them.
+    pub(crate) roster: crate::edge::roster::Roster,
+    /// The connection of each player in play.
+    pub(crate) sessions: crate::edge::sessions::Sessions,
+    /// Item components between their stored and packet forms.
+    pub(crate) components: ComponentCodec,
+    /// The login budget of each address.
+    pub(crate) logins: crate::edge::throttle::LoginThrottle,
+    /// Players in the play state.
+    online: AtomicU32,
+    /// The next entity ID to give a player.
+    next_entity_id: AtomicI32,
+    /// Cancelled when the instance shuts down.
+    pub shutdown: CancellationToken,
+}
+
+impl EdgeContext {
+    /// A context with no players online.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the registry data has a name that is not an identifier.
+    pub fn new(
+        settings: EdgeSettings,
+        auth: Auth,
+        link: EdgeLink,
+        session_id: Uuid,
+        registries: &RegistrySync,
+        shutdown: CancellationToken,
+    ) -> Result<Self, EdgeError> {
+        Ok(Self {
+            sync: SyncPackets::build(
+                registries,
+                settings
+                    .compression
+                    .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
+            )?,
+            // A synchronized registry replaces a built-in one: the client has its order.
+            components: ComponentCodec::new(
+                registries.builtin.iter().chain(&registries.registries),
+            ),
+            logins: crate::edge::throttle::LoginThrottle::new(settings.max_logins_per_address_per_minute),
+            settings,
+            auth,
+            link,
+            session_id,
+            frames: FrameCache::default(),
+            updates: FrameCache::default(),
+            roster: crate::edge::roster::Roster::default(),
+            sessions: crate::edge::sessions::Sessions::default(),
+            online: AtomicU32::new(0),
+            next_entity_id: AtomicI32::new(1),
+            shutdown,
+        })
+    }
+
+    /// Players in the play state now.
+    #[must_use]
+    pub fn online(&self) -> u32 {
+        self.online.load(Ordering::Relaxed)
+    }
+
+    /// The names of the players in play, sorted.
+    #[must_use]
+    pub fn player_names(&self) -> Vec<String> {
+        self.roster.names()
+    }
+
+    /// The name of the world that players join, when one is configured.
+    #[must_use]
+    pub fn default_world_name(&self) -> Option<String> {
+        let world = self.settings.worlds.default_world()?;
+        Some(world.id.clone())
+    }
+
+    /// Counts a player in play until the guard is dropped.
+    pub(crate) fn join(&self) -> OnlineGuard<'_> {
+        self.online.fetch_add(1, Ordering::Relaxed);
+        OnlineGuard(&self.online)
+    }
+
+    /// A fresh entity ID.
+    pub(crate) fn entity_id(&self) -> i32 {
+        self.next_entity_id.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+/// Holds one place in the online count.
+pub(crate) struct OnlineGuard<'a>(&'a AtomicU32);
+
+impl Drop for OnlineGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}

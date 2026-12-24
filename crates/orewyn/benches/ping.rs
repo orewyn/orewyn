@@ -15,9 +15,9 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::TestClient;
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::tools::testclient::TestClient;
 
 fn manifest(i: usize) -> String {
     // Seven fields can each have one plugin; later plugins subscribe and set nothing.
@@ -51,7 +51,7 @@ fn stage(n: usize) -> std::path::PathBuf {
     if !all.is_empty() {
         std::fs::write(
             dir.join("p.wasm"),
-            orewyn_plugin::wasm_with_manifests(&bytes, &all.join("\n---\n")),
+            orewyn::plugin::wasm_with_manifests(&bytes, &all.join("\n---\n")),
         )
         .unwrap();
     }

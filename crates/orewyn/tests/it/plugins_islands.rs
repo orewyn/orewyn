@@ -14,11 +14,11 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::plugins;
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_protocol::{Nbt, NbtCompound};
-use orewyn_storage::anvil::WorldFolder;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::config::Config;
+use orewyn::protocol::{Nbt, NbtCompound};
+use orewyn::storage::anvil::WorldFolder;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 /// The view distance that reaches the sand island, 5 chunks west of the spawn.
 const VIEW: i32 = 5;

@@ -7,7 +7,7 @@ This guide takes you from nothing to a plugin that runs in an instance and a tes
 ## 1. Install cargo-orewyn
 
 ```sh
-cargo install --path crates/cargo-orewyn
+cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --features cargo-orewyn
 ```
 
 ## 2. Make a plugin

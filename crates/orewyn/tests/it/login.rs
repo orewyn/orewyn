@@ -4,9 +4,9 @@
 
 use crate::common;
 
-use orewyn_testclient::protocol::generated::types::Intent;
-use orewyn_testclient::protocol::{Uuid, VERSION_NAME};
-use orewyn_testclient::{LoginOutcome, StubSessionService, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::Intent;
+use orewyn::tools::testclient::protocol::{Uuid, VERSION_NAME};
+use orewyn::tools::testclient::{LoginOutcome, StubSessionService, TestClient};
 use serde_json::json;
 
 const OFFLINE: &str = "online-mode = false";
@@ -33,7 +33,7 @@ async fn offline_login_finishes_with_the_offline_id() {
             panic!("login did not finish");
         };
         assert_eq!(profile.name.as_str(), "Steve");
-        assert_eq!(profile.id, orewyn_testclient::auth::offline_uuid("Steve"));
+        assert_eq!(profile.id, orewyn::tools::testclient::auth::offline_uuid("Steve"));
         assert!(profile.properties.is_empty());
     }
 }

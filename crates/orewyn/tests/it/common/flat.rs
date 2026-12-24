@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, StatusPlan};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, StatusPlan};
 
 pub struct Flat {
     pub bedrock: u32,

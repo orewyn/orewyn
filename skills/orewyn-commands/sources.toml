@@ -1,12 +1,12 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-commands`.
-sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/orewyn-sdk-macros/src/handlers/command.rs", "skills/orewyn-commands/examples/**", "crates/orewyn-sdk/src/events/command.rs", "crates/orewyn-plugin/src/manifest/commands.rs", "crates/orewyn-model/src/command/parse.rs"]
+sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/orewyn-macros/src/handlers/command.rs", "skills/orewyn-commands/examples/**", "crates/orewyn-sdk/src/events/command.rs", "crates/orewyn/src/plugin/manifest/commands.rs", "crates/orewyn/src/model/command/parse.rs"]
 
 [fingerprint]
-"crates/orewyn-model/src/command/parse.rs" = "18acf817adc99ddf"
-"crates/orewyn-plugin/src/manifest/commands.rs" = "1b8ffa7b8cb7c5ee"
-"crates/orewyn-sdk-macros/src/handlers/command.rs" = "aa3e68a07457db6d"
+"crates/orewyn/src/model/command/parse.rs" = "18acf817adc99ddf"
+"crates/orewyn/src/plugin/manifest/commands.rs" = "1b8ffa7b8cb7c5ee"
+"crates/orewyn-macros/src/handlers/command.rs" = "aa3e68a07457db6d"
 "crates/orewyn-sdk/src/cmd.rs" = "157f10e0c9557a34"
 "crates/orewyn-sdk/src/events/command.rs" = "24be6c084a8c8f91"
 "docs/guides/sdk/events.md" = "e95d4cb5021b29b2"

@@ -1,10 +1,10 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-foundation`.
-sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/foundation/**", "crates/orewyn-plugin/src/manifest/kinds.rs", "skills/orewyn-foundation/examples/**"]
+sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/foundation/**", "crates/orewyn/src/plugin/manifest/kinds.rs", "skills/orewyn-foundation/examples/**"]
 
 [fingerprint]
-"crates/orewyn-plugin/src/manifest/kinds.rs" = "e1f19d70653434c7"
+"crates/orewyn/src/plugin/manifest/kinds.rs" = "e1f19d70653434c7"
 "docs/design/plugins.md" = "961ad27bb0fe7631"
 "docs/guides/sdk/contracts.md" = "849ffda961ffcd38"
 "skills/orewyn-foundation/examples/physics/Cargo.toml" = "d07ffb9ef4503bab"

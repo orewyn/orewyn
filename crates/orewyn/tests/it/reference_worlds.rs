@@ -21,10 +21,10 @@ use std::path::Path;
 
 use crate::common::reference::{Differences, Reference, differences, find};
 use crate::common::worlds::join;
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::{Joined, TestClient};
-use orewyn_world::DimensionType;
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::tools::testclient::{Joined, TestClient};
+use orewyn_shared::world::DimensionType;
 
 /// An instance with the recorded seed and one world of the dimension type, and a client that
 /// holds the chunks around the recorded spawn.

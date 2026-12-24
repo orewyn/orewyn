@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use orewyn_contracts::generated::test_greeter_api::{self, GreeterApi};
-use orewyn_contracts::{ContractError, Handle};
-use orewyn_host::{Idle, NativeContext, NativeFoundation};
-use orewyn_kernel::PluginInstance;
+use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
+use orewyn::plugin::contracts::{ContractError, Handle};
+use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
+use orewyn::kernel::PluginInstance;
 
 struct Greeter;
 

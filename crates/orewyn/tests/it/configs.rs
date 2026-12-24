@@ -8,8 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
-use orewyn::Instance;
-use orewyn_config::Config;
+use orewyn::instance::Instance;
+use orewyn::config::Config;
 
 const CONFIGS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/configs");
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");

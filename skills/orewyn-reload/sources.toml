@@ -1,10 +1,10 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-reload`.
-sources = ["docs/guides/sdk/reload.md", "crates/orewyn-sdk/src/hooks.rs", "crates/orewyn-plugin/src/manifest/parts.rs", "skills/orewyn-reload/examples/**"]
+sources = ["docs/guides/sdk/reload.md", "crates/orewyn-sdk/src/hooks.rs", "crates/orewyn/src/plugin/manifest/parts.rs", "skills/orewyn-reload/examples/**"]
 
 [fingerprint]
-"crates/orewyn-plugin/src/manifest/parts.rs" = "73354d11e9fad5cd"
+"crates/orewyn/src/plugin/manifest/parts.rs" = "73354d11e9fad5cd"
 "crates/orewyn-sdk/src/hooks.rs" = "646e679144d4971b"
 "docs/guides/sdk/reload.md" = "2e05a241ef6d923a"
 "skills/orewyn-reload/examples/counter/Cargo.toml" = "aeb738a093c2c6f9"

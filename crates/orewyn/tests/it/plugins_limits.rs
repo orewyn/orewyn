@@ -8,21 +8,21 @@ use crate::common;
 use std::time::{Duration, Instant};
 
 use common::plugins::{self, pings, stage};
-use orewyn_bench::{Behaviour, Scenario, Swarm};
-use orewyn_testclient::protocol::generated::types::Intent;
-use orewyn_testclient::{KeptAlive, LoginOutcome, TestClient};
+use orewyn::tools::bench::{Behaviour, Scenario, Swarm};
+use orewyn::tools::testclient::protocol::generated::types::Intent;
+use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
 use serde_json::Value;
 
 // The timeout is long because a test does not read while it does other things, and these
 // tests are about plugins, not about keep-alives.
 const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 20000\n";
 
-async fn status(instance: &orewyn::Instance) -> Value {
+async fn status(instance: &orewyn::instance::Instance) -> Value {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap()
 }
 
-async fn join(instance: &orewyn::Instance) -> TestClient {
+async fn join(instance: &orewyn::instance::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Ann", |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)));
@@ -98,7 +98,7 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
     // Longer than a config file allows: the hard deadline is wall-clock time, and no load on
     // the test machine may turn this slow answer into a trap.
     config.plugin_limits.hard_deadline = Duration::from_secs(10);
-    let instance = orewyn::Instance::start(&config).await.unwrap();
+    let instance = orewyn::instance::Instance::start(&config).await.unwrap();
     let s = status(&instance).await;
     assert_eq!(
         s["description"]["text"], "slow but done",
@@ -160,13 +160,13 @@ async fn a_trap_loses_the_plugins_memory_but_the_next_call_works() {
     let instance = plugins::start(&dir, "").await;
     let mut odd = TestClient::connect(instance.local_addr()).await.unwrap();
     odd.handshake_as(5, Intent::Status).await.unwrap();
-    odd.send_packet(&orewyn_testclient::protocol::generated::status::serverbound::StatusRequest)
+    odd.send_packet(&orewyn::tools::testclient::protocol::generated::status::serverbound::StatusRequest)
         .await
         .unwrap();
     let _ = odd
         .recv_packet(
             "status",
-            orewyn_testclient::protocol::generated::status::Clientbound::decode,
+            orewyn::tools::testclient::protocol::generated::status::Clientbound::decode,
         )
         .await
         .unwrap();

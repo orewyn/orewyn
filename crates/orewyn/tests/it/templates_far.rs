@@ -8,7 +8,7 @@ use common::flat::registry;
 use common::plugins;
 use common::templates::{expect, other};
 use common::worlds::join;
-use orewyn::{Instance, WorldProviders};
+use orewyn::instance::{Instance, WorldProviders};
 
 #[tokio::test]
 async fn a_plugin_writes_far_chunks_of_temporary_worlds_before_anyone_is_there() {

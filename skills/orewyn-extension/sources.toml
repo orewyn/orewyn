@@ -1,20 +1,20 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-extension`.
-sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewyn-sdk/src/**", "crates/orewyn-sdk-macros/src/**", "crates/orewyn-plugin/src/permissions.rs", "crates/orewyn-plugin/src/band.rs", "skills/orewyn-extension/examples/**"]
+sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewyn-sdk/src/**", "crates/orewyn-macros/src/**", "crates/orewyn/src/plugin/permissions.rs", "crates/orewyn/src/plugin/band.rs", "skills/orewyn-extension/examples/**"]
 
 [fingerprint]
-"crates/orewyn-plugin/src/band.rs" = "b87be84c76356144"
-"crates/orewyn-plugin/src/permissions.rs" = "8f82a179ef98b4a3"
-"crates/orewyn-sdk-macros/src/contract.rs" = "5bbe75a6341d87ba"
-"crates/orewyn-sdk-macros/src/handlers.rs" = "c0e15e987f39b4b4"
-"crates/orewyn-sdk-macros/src/handlers/collect.rs" = "37887be13f60925a"
-"crates/orewyn-sdk-macros/src/handlers/command.rs" = "aa3e68a07457db6d"
-"crates/orewyn-sdk-macros/src/handlers/dispatch.rs" = "0ab8a03f9e1bc2c0"
-"crates/orewyn-sdk-macros/src/lib.rs" = "4dfa73fc61707f4f"
-"crates/orewyn-sdk-macros/src/manifest.rs" = "3b150ae4fb9c1a5a"
-"crates/orewyn-sdk-macros/src/plugin.rs" = "5a55eea1c17afd33"
-"crates/orewyn-sdk-macros/src/provides.rs" = "6c68c1645108f0bb"
+"crates/orewyn/src/plugin/band.rs" = "b87be84c76356144"
+"crates/orewyn/src/plugin/permissions.rs" = "8f82a179ef98b4a3"
+"crates/orewyn-macros/src/contract.rs" = "5bbe75a6341d87ba"
+"crates/orewyn-macros/src/handlers.rs" = "c0e15e987f39b4b4"
+"crates/orewyn-macros/src/handlers/collect.rs" = "37887be13f60925a"
+"crates/orewyn-macros/src/handlers/command.rs" = "aa3e68a07457db6d"
+"crates/orewyn-macros/src/handlers/dispatch.rs" = "0ab8a03f9e1bc2c0"
+"crates/orewyn-macros/src/lib.rs" = "4dfa73fc61707f4f"
+"crates/orewyn-macros/src/manifest.rs" = "3b150ae4fb9c1a5a"
+"crates/orewyn-macros/src/plugin.rs" = "5a55eea1c17afd33"
+"crates/orewyn-macros/src/provides.rs" = "6c68c1645108f0bb"
 "crates/orewyn-sdk/src/baked.rs" = "47fe82d1769e9c91"
 "crates/orewyn-sdk/src/baked/tests.rs" = "39e92f062604ae04"
 "crates/orewyn-sdk/src/blocks.rs" = "bfa917131babe791"

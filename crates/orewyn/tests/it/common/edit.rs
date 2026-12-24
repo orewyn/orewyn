@@ -13,7 +13,7 @@ impl Dir {
     /// as an editor or a deploy script would: a new file renamed over the old.
     pub fn put(&mut self, file: &str, krate: &str, manifests: &[String]) {
         for m in manifests {
-            let m = orewyn_plugin::Manifest::parse(m).expect("test manifest is valid");
+            let m = orewyn::plugin::Manifest::parse(m).expect("test manifest is valid");
             let id = m.id.to_string();
             let asks: Vec<String> = m.permissions.request.iter().cloned().collect();
             match self.requested.iter_mut().find(|(r, _)| *r == id) {
@@ -27,7 +27,7 @@ impl Dir {
                 None => self.requested.push((id, asks)),
             }
         }
-        let bytes = orewyn_plugin::wasm_with_manifests(&built(krate), &manifests.join("\n---\n"));
+        let bytes = orewyn::plugin::wasm_with_manifests(&built(krate), &manifests.join("\n---\n"));
         let tmp = self.path.join(format!(".{file}.tmp"));
         std::fs::write(&tmp, bytes).unwrap();
         std::fs::rename(&tmp, self.path.join(file)).unwrap();

@@ -1,0 +1,52 @@
+//! What the kernel does with the players of each world.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use crate::model::{GameMode, PlayerStore};
+use orewyn_shared::world::physics::Physics;
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The rules of players, from the config.
+#[derive(Clone)]
+pub struct PlayerSettings {
+    /// The game mode that a world gives its players, for worlds that set `game-mode`.
+    pub game_modes: BTreeMap<String, GameMode>,
+    /// How many chunks away a player sees other players.
+    pub view_distance: u32,
+    /// The physics of each world that checks moves.
+    pub physics: BTreeMap<String, Arc<dyn Physics>>,
+    /// Where players are kept between visits.
+    pub store: Option<Arc<dyn PlayerStore>>,
+    /// The items and recipes of the data.
+    pub items: Arc<crate::model::item::ItemData>,
+}
+
+impl Default for PlayerSettings {
+    fn default() -> Self {
+        Self {
+            game_modes: BTreeMap::new(),
+            view_distance: 10,
+            physics: BTreeMap::new(),
+            store: None,
+            items: Arc::default(),
+        }
+    }
+}
+
+impl State {
+    /// The game mode that the player's world gives it, when the world sets one.
+    pub(crate) fn enter_game_mode(&mut self, entity: EntityId) {
+        let mode = self
+            .members
+            .get(&entity)
+            .and_then(|w| self.player_settings.game_modes.get(w))
+            .copied();
+        let now = self.worlds.client_of(entity).map(|c| c.mode);
+        if let Some(mode) = mode.filter(|m| now != Some(*m)) {
+            self.apply_client(entity, crate::kernel::worlds::ClientOp::GameMode(mode));
+        }
+    }
+}

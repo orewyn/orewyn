@@ -14,12 +14,12 @@ use crate::common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::{LoginOutcome, TestClient};
-use orewyn_vanilla::worldgen::provider::VanillaOverworld;
-use orewyn_world::provider::{WorldCtx, WorldGenerator};
-use orewyn_world::{Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn::vanilla::worldgen::provider::VanillaOverworld;
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 
 const SEED: i64 = 1;
 
@@ -94,7 +94,7 @@ async fn a_client_sees_the_terrain_biomes_and_light_of_the_seed() {
         }
         let top = i32::from(
             want.heightmaps
-                .get(orewyn_world::HeightmapKind::WorldSurface, dx, dz)
+                .get(orewyn_shared::world::HeightmapKind::WorldSurface, dx, dz)
                 .unwrap(),
         ) - 64;
         let sky = |y| client.light_at(true, x0 + dx as i32, y, z0 + dz as i32);

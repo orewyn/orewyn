@@ -4,7 +4,7 @@
 
 use std::process::Command;
 
-use orewyn_link::{Identity, Role};
+use orewyn::net::link::{Identity, Role};
 
 fn certs(args: &[&str]) -> bool {
     Command::new(env!("CARGO_BIN_EXE_orewyn"))

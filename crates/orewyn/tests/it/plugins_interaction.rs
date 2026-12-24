@@ -9,8 +9,8 @@ use crate::common;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn_testclient::Seen;
-use orewyn_testclient::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
+use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 
 fn message(text: &str) -> Seen {
     Seen::Message(text.into())

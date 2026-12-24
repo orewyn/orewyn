@@ -36,42 +36,42 @@ Rules:
 In 0.0.1 there is one game instance with the edge inside it, one variant (Java 26.4.1) and no plugins.
 
 ```
-orewyn ──> orewyn-config
-     │    └───> orewyn-net
-     └────────> orewyn-edge ──> orewyn-protocol (Java packets, generated)
-                     └──────> orewyn-net (and its module auth)
-orewyn-testclient ──> orewyn-protocol, orewyn-net
-xtask ──> orewyn-config, orewyn-protocol (docs); schema/java (codegen)
+orewyn ──> orewyn::config
+     │    └───> orewyn::net
+     └────────> orewyn::edge ──> orewyn::protocol (Java packets, generated)
+                     └──────> orewyn::net (and its module auth)
+orewyn::tools::testclient ──> orewyn::protocol, orewyn::net
+xtask ──> orewyn::config, orewyn::protocol (docs); schema/java (codegen)
 ```
 
-- `orewyn-protocol` knows Java packets. It has no I/O.
-- `orewyn-net` moves frames of bytes. It knows Java framing, compression and encryption, but no packet types.
-- `orewyn_net::auth` checks a player with the session server and returns a neutral profile. It was the crate `orewyn-auth` until [ADR 0222](../adr/0222-fewer-crates.md).
-- `orewyn-edge` is the Java adapter: the state machine for one connection, on top of `orewyn-net` and `orewyn-protocol`.
-- `orewyn-config` parses the TOML config into typed values.
+- `orewyn::protocol` knows Java packets. It has no I/O.
+- `orewyn::net` moves frames of bytes. It knows Java framing, compression and encryption, but no packet types.
+- `orewyn::net::auth` checks a player with the session server and returns a neutral profile. It was the crate `orewyn-auth` until [ADR 0222](../adr/0222-fewer-crates.md).
+- `orewyn::edge` is the Java adapter: the state machine for one connection, on top of `orewyn::net` and `orewyn::protocol`.
+- `orewyn::config` parses the TOML config into typed values.
 - `orewyn` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 
 ## Crates added in 0.0.2
 
 ```
-orewyn ──> orewyn-host ──> orewyn-kernel ──> orewyn-contracts
-                    │              ├────────> orewyn-model
-                    ├────────> orewyn-plugin    └─> orewyn-plugin
+orewyn ──> orewyn::plugin::host ──> orewyn::kernel ──> orewyn-contracts
+                    │              ├────────> orewyn::model
+                    ├────────> orewyn::plugin    └─> orewyn::plugin
                     └────────> Wasmtime
-orewyn-edge ──────> orewyn-model
-orewyn-guest (generated bindings; plugins under test/plugins/ depend on it)
+orewyn::edge ──────> orewyn::model
+orewyn_shared::guest (generated bindings; plugins under test/plugins/ depend on it)
 ```
 
-- `orewyn-model` holds neutral types. The edge turns Java packets into them and the kernel never sees anything else.
-- `orewyn-kernel` owns the store, the 20 TPS tick loop and the plugin scheduler. It talks to the edge through bounded channels and to plugins through the `PluginInstance` trait.
-- `orewyn-plugin` parses manifests, resolves toggles and the dependency graph.
-- `orewyn-host` is the only crate that uses Wasmtime.
+- `orewyn::model` holds neutral types. The edge turns Java packets into them and the kernel never sees anything else.
+- `orewyn::kernel` owns the store, the 20 TPS tick loop and the plugin scheduler. It talks to the edge through bounded channels and to plugins through the `PluginInstance` trait.
+- `orewyn::plugin` parses manifests, resolves toggles and the dependency graph.
+- `orewyn::plugin::host` is the only crate that uses Wasmtime.
 - `orewyn-contracts` holds the generated contract traits and the registry.
 - The layering rules are checked by `cargo xtask check` ([ADR 0024](../adr/0024-plugin-host-crate-layout.md)), between crates and between the modules that share a crate ([ADR 0222](../adr/0222-fewer-crates.md)).
 
 ## Data flow for one connection
 
-1. The listener in `orewyn-net` accepts a socket, checks the connection limits and hands over a `Connection`.
+1. The listener in `orewyn::net` accepts a socket, checks the connection limits and hands over a `Connection`.
 2. The instance spawns one task that calls the edge.
 3. The edge reads frames, decodes them with the generated codecs of the current state and moves through the states.
 4. On any error the edge sends a disconnect with a reason when the state allows it, logs the reason, and ends the task.
@@ -80,4 +80,4 @@ There is no global mutable state. The instance builds one read-only `Arc` contex
 
 ## The link between instances (0.6.0)
 
-`orewyn-link` carries opaque messages between two instances of a cluster: mTLS, version handshake, framing, limits and backpressure, plus the cluster certificates and the signed identity tokens. It knows no message meaning and depends on no other orewyn crate ([ADR 0193](../adr/0193-the-link-crate.md)). The internal protocol of the proxy (not built yet), the cluster services and the proxy pair put their messages on it. `orewyn` uses it for the `certs` command.
+`orewyn::net::link` carries opaque messages between two instances of a cluster: mTLS, version handshake, framing, limits and backpressure, plus the cluster certificates and the signed identity tokens. It knows no message meaning and depends on no other orewyn crate ([ADR 0193](../adr/0193-the-link-crate.md)). The internal protocol of the proxy (not built yet), the cluster services and the proxy pair put their messages on it. `orewyn` uses it for the `certs` command.

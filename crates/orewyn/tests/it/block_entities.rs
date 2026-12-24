@@ -7,10 +7,10 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_protocol::Nbt;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::protocol::Nbt;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 /// A seed with a dungeon whose spawner is at [`SPAWNER`].
 const SEED: i64 = 1;

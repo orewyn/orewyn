@@ -101,7 +101,7 @@ mod portals;
 mod portals_rules;
 mod query;
 mod read_only;
-#[path = "../../../orewyn-storage/tests/it/common/recordings.rs"]
+#[path = "storage/common/recordings.rs"]
 mod recordings;
 mod reference_worlds;
 mod reload_components;

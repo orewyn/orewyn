@@ -9,15 +9,15 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use orewyn_guest::world_api_caller::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::world_api_caller::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_guest::world_api_caller::host::players::message;
-use orewyn_guest::world_api_caller::host::types::handles::PlayerHandle;
-use orewyn_guest::world_api_caller::orewyn::status::ping::Span;
-use orewyn_guest::world_api_caller::test::world_api::api;
+use orewyn_shared::guest::world_api_caller::host::players::message;
+use orewyn_shared::guest::world_api_caller::host::types::handles::PlayerHandle;
+use orewyn_shared::guest::world_api_caller::orewyn::status::ping::Span;
+use orewyn_shared::guest::world_api_caller::test::world_api::api;
 
-orewyn_guest::ping_decisions!(world_api_caller);
+orewyn_shared::guest::ping_decisions!(world_api_caller);
 
 /// What the host says to a contract call and to a writing host call in Decide.
 /// The handle points at nobody: the host refuses before it looks at it.
@@ -75,4 +75,4 @@ impl Entry for Caller {
     }
 }
 
-orewyn_guest::world_api_caller::export!(Caller with_types_in orewyn_guest::world_api_caller);
+orewyn_shared::guest::world_api_caller::export!(Caller with_types_in orewyn_shared::guest::world_api_caller);

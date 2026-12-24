@@ -7,12 +7,12 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn_testclient::protocol::BoundedString;
-use orewyn_testclient::protocol::generated::types::{KnownLinkType, KnownPack};
-use orewyn_testclient::protocol::{Either, TextComponent};
-use orewyn_testclient::{Configured, LoginOutcome, TestClient};
+use orewyn::tools::testclient::protocol::BoundedString;
+use orewyn::tools::testclient::protocol::generated::types::{KnownLinkType, KnownPack};
+use orewyn::tools::testclient::protocol::{Either, TextComponent};
+use orewyn::tools::testclient::{Configured, LoginOutcome, TestClient};
 
-async fn logged_in(instance: &orewyn::Instance) -> TestClient {
+async fn logged_in(instance: &orewyn::instance::Instance) -> TestClient {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = client.login("Steve", |_, _| {}).await.unwrap();
     assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
@@ -57,7 +57,7 @@ async fn a_client_without_the_core_pack_is_told_why() {
 
 /// An instance that asks players to accept a code of conduct in German and
 /// English, with `extra` keys on top.
-async fn with_conduct(extra: &str) -> (orewyn::Instance, tempfile::TempDir) {
+async fn with_conduct(extra: &str) -> (orewyn::instance::Instance, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("en_us.txt"), "Be \u{a7}ckind.").unwrap();
     std::fs::write(dir.path().join("de_de.txt"), "Sei nett.").unwrap();
@@ -104,7 +104,7 @@ async fn a_client_is_not_let_in_until_it_accepts() {
 }
 
 /// Expects configuration to still be running after two seconds.
-async fn client_waits(reading: impl Future<Output = Result<(), orewyn_testclient::ClientError>>) {
+async fn client_waits(reading: impl Future<Output = Result<(), orewyn::tools::testclient::ClientError>>) {
     let ended = tokio::time::timeout(Duration::from_secs(2), reading).await;
     assert!(ended.is_err(), "configuration ended: {ended:?}");
 }

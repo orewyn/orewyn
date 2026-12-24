@@ -1,0 +1,155 @@
+//! Ticks of blocks: the scheduled ticks that a chunk keeps, the order in which they run, the
+//! random source of a tick, and what a block does when it ticks.
+
+use crate::world::behaviour::{Effect, Pos};
+use crate::world::pos::BlockPos;
+use crate::world::prelude::*;
+
+/// The order of scheduled ticks that are due in the same tick: the first variant runs first.
+/// The names and numbers are vanilla's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum TickPriority {
+    /// -3.
+    ExtremelyHigh,
+    /// -2.
+    VeryHigh,
+    /// -1.
+    High,
+    /// 0.
+    #[default]
+    Normal,
+    /// 1.
+    Low,
+    /// 2.
+    VeryLow,
+    /// 3.
+    ExtremelyLow,
+}
+
+impl TickPriority {
+    const ALL: [Self; 7] = [
+        Self::ExtremelyHigh,
+        Self::VeryHigh,
+        Self::High,
+        Self::Normal,
+        Self::Low,
+        Self::VeryLow,
+        Self::ExtremelyLow,
+    ];
+
+    /// Vanilla's number, -3 to 3, as chunk data holds it.
+    #[must_use]
+    pub const fn value(self) -> i8 {
+        self as i8 - 3
+    }
+
+    /// The priority of a number; a number outside -3 to 3 is taken as the nearest one.
+    #[must_use]
+    pub fn from_value(value: i32) -> Self {
+        let at = usize::try_from(value.saturating_add(3).max(0)).unwrap_or(0);
+        Self::ALL.get(at).copied().unwrap_or(Self::ExtremelyLow)
+    }
+}
+
+/// A scheduled tick as chunk data holds it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedTick {
+    /// Where.
+    pub pos: BlockPos,
+    /// The block or fluid that asked for the tick, such as `minecraft:water`.
+    pub name: String,
+    /// Ticks until it is due, counted from the save; negative for a tick that is overdue.
+    pub delay: i32,
+    /// Its priority.
+    pub priority: TickPriority,
+}
+
+/// The scheduled ticks of a chunk, in the order that chunk data lists them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChunkTicks {
+    /// Ticks of blocks.
+    pub blocks: Vec<SavedTick>,
+    /// Ticks of fluids.
+    pub fluids: Vec<SavedTick>,
+}
+
+impl ChunkTicks {
+    /// Whether the chunk has no tick.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.blocks.is_empty() && self.fluids.is_empty()
+    }
+}
+
+/// The random source of one tick (`SplitMix64`). The same seed gives the same numbers, so a
+/// replay matches. The numbers are not vanilla's.
+#[derive(Debug, Clone)]
+pub struct TickRandom(u64);
+
+impl TickRandom {
+    /// A source for a seed made of several parts, such as a world seed, a place and a tick.
+    #[must_use]
+    pub fn new(parts: &[u64]) -> Self {
+        let mut random = Self(0);
+        for part in parts {
+            random.0 ^= part;
+            random.0 = random.next_u64();
+        }
+        random
+    }
+
+    /// The next 64 bits.
+    pub fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// A number from 0 to `bound` - 1; 0 for a bound of 0.
+    pub fn next_below(&mut self, bound: u32) -> u32 {
+        let high = self.next_u64() >> 32;
+        u32::try_from((high * u64::from(bound)) >> 32).unwrap_or(0)
+    }
+}
+
+/// Why a block changes by itself; each cause is an event that a plugin can cancel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cause {
+    /// A fluid moves into a block: `orewyn:block/flow`.
+    Flow,
+    /// A block spreads to another, such as fire or grass: `orewyn:block/spread`.
+    Spread,
+    /// A block grows, such as a crop or a tree: `orewyn:block/grow`.
+    Grow,
+}
+
+/// One change that plugins decide on, as a whole.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    /// Why.
+    pub cause: Cause,
+    /// The block that causes it.
+    pub from: Pos,
+    /// The states to set, in order, all or none. The event names the first position.
+    pub blocks: Vec<(Pos, u32)>,
+}
+
+/// What a tick of a block, or a use of an item, does. The kernel sets `blocks`, then
+/// `changes`, then schedules the ticks.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Reaction {
+    /// The states to set, in order. Each updates its neighbours.
+    pub blocks: Vec<(Pos, u32)>,
+    /// The changes that plugins can cancel.
+    pub changes: Vec<Change>,
+    /// Block ticks to schedule, for the block that is then at the position.
+    pub ticks: Vec<(Pos, u32, TickPriority)>,
+    /// Fluid ticks to schedule, for the fluid that is then at the position.
+    pub fluid_ticks: Vec<(Pos, u32, TickPriority)>,
+    /// Blocks that start to fall.
+    pub falls: Vec<Pos>,
+    /// What players hear and see that the blocks do not tell by themselves.
+    pub effects: Vec<(Pos, Effect)>,
+}

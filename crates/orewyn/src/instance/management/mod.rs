@@ -1,0 +1,202 @@
+//! The vanilla Minecraft Server Management Protocol: JSON-RPC 2.0 over
+//! WebSocket ([ADR 0697](../../../../docs/adr/0697-the-management-protocol.md)).
+
+mod connection;
+mod handshake;
+mod methods;
+mod params;
+mod schema;
+mod tls;
+
+use std::ffi::OsString;
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use anyhow::Context as _;
+use crate::config::{ManagementSettings, SECRET_LENGTH, is_management_secret};
+use crate::model::EdgeLink;
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tokio_rustls::TlsAcceptor;
+use tokio_tungstenite::WebSocketStream;
+use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
+use tokio_util::sync::CancellationToken;
+use tokio_util::task::TaskTracker;
+
+use crate::instance::guard::Guard;
+use handshake::{Refusal, Rules};
+
+/// Wins over `management.secret` and `management.secret-file`.
+const SECRET_VARIABLE: &str = "OREWYN_MANAGEMENT_SECRET";
+/// Most management clients at once.
+const MAX_CONNECTIONS: usize = 16;
+/// Most connections at once that have not shown the secret yet, so that they
+/// take no place of a client.
+const MAX_HANDSHAKES: usize = 64;
+/// Largest message of a client, as in vanilla.
+const MAX_MESSAGE: usize = 65_536;
+/// Time for TLS and the WebSocket handshake, as in vanilla.
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// What the listener needs, read before it starts.
+pub(crate) struct Management {
+    rules: Rules,
+    tls: Option<TlsAcceptor>,
+    guard: Guard,
+}
+
+/// The secret: the environment, the config or the file, in that order.
+fn secret(variable: Option<OsString>, config: &ManagementSettings) -> anyhow::Result<String> {
+    let (secret, from) = if let Some(value) = variable {
+        (
+            value.to_string_lossy().into_owned(),
+            SECRET_VARIABLE.to_owned(),
+        )
+    } else if let Some(secret) = &config.secret {
+        (secret.clone(), "management.secret".to_owned())
+    } else if let Some(file) = &config.secret_file {
+        let from = file.display().to_string();
+        let text = std::fs::read_to_string(file)
+            .with_context(|| format!("reading the management secret from {from}"))?;
+        (text.trim().to_owned(), from)
+    } else {
+        anyhow::bail!(
+            "the management protocol is on and has no secret: set {SECRET_VARIABLE}, \
+             management.secret or management.secret-file to {SECRET_LENGTH} letters and digits"
+        );
+    };
+    anyhow::ensure!(
+        is_management_secret(&secret),
+        "the management secret in {from} is not {SECRET_LENGTH} letters and digits"
+    );
+    Ok(secret)
+}
+
+impl Management {
+    /// Reads the secret and the certificate, so that a wrong one stops the start.
+    pub(crate) fn load(config: &ManagementSettings) -> anyhow::Result<Self> {
+        let secret = secret(std::env::var_os(SECRET_VARIABLE), config)?;
+        crate::instance::redact::protect(&secret);
+        Ok(Self {
+            rules: Rules {
+                secret,
+                allowed_origins: config.allowed_origins.clone(),
+            },
+            tls: config.tls.as_ref().map(tls::acceptor).transpose()?,
+            guard: Guard::default(),
+        })
+    }
+
+    async fn client(
+        &self,
+        stream: TcpStream,
+        address: IpAddr,
+        kernel: EdgeLink,
+        stop: CancellationToken,
+        clients: Arc<Semaphore>,
+        handshake: OwnedSemaphorePermit,
+    ) {
+        let open = async {
+            match &self.tls {
+                Some(tls) => {
+                    let stream = tls.accept(stream).await?;
+                    self.websocket(stream, address)
+                        .await
+                        .map(|s| Client::Tls(Box::new(s)))
+                }
+                None => self
+                    .websocket(stream, address)
+                    .await
+                    .map(|s| Client::Plain(Box::new(s))),
+            }
+        };
+        let opened = tokio::select! {
+            r = tokio::time::timeout(HANDSHAKE_TIMEOUT, open) => r,
+            () = stop.cancelled() => return,
+        };
+        drop(handshake);
+        // A full house closes the newcomer.
+        let Ok(_place) = clients.try_acquire_owned() else {
+            return;
+        };
+        match opened {
+            Ok(Ok(Client::Plain(socket))) => connection::serve(*socket, kernel, stop).await,
+            Ok(Ok(Client::Tls(socket))) => connection::serve(*socket, kernel, stop).await,
+            Ok(Err(e)) => tracing::debug!("management handshake failed: {e}"),
+            Err(_) => tracing::debug!("management handshake took too long"),
+        }
+    }
+
+    async fn websocket<S>(&self, stream: S, address: IpAddr) -> std::io::Result<WebSocketStream<S>>
+    where
+        S: AsyncRead + AsyncWrite + Unpin,
+    {
+        let config = WebSocketConfig::default()
+            .max_message_size(Some(MAX_MESSAGE))
+            .max_frame_size(Some(MAX_MESSAGE));
+        let mut refused = None;
+        let check = |request: &Request, response: Response| {
+            // Other connections of this address may have failed meanwhile.
+            let locked = self.guard.locked(address);
+            self.rules.answer(request, response, locked, &mut refused)
+        };
+        let socket =
+            tokio_tungstenite::accept_hdr_async_with_config(stream, check, Some(config)).await;
+        if let Some(why) = refused {
+            if why == Refusal::InvalidKey {
+                self.guard.failed(address);
+            }
+            // Only guesses are loud, and the guard ends those.
+            if why == Refusal::InvalidKey {
+                tracing::warn!(%address, "management client with a wrong secret refused");
+            } else {
+                tracing::debug!(%address, ?why, "management client refused");
+            }
+        }
+        socket.map_err(std::io::Error::other)
+    }
+}
+
+enum Client {
+    Plain(Box<WebSocketStream<TcpStream>>),
+    Tls(Box<WebSocketStream<tokio_rustls::server::TlsStream<TcpStream>>>),
+}
+
+/// Accepts management clients on `listener` until `stop` is cancelled.
+pub(crate) async fn serve(
+    listener: TcpListener,
+    management: Management,
+    kernel: EdgeLink,
+    stop: CancellationToken,
+    tasks: TaskTracker,
+) {
+    let management = Arc::new(management);
+    let clients = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let handshakes = Arc::new(Semaphore::new(MAX_HANDSHAKES));
+    loop {
+        let accepted = tokio::select! {
+            a = listener.accept() => a,
+            () = stop.cancelled() => return,
+        };
+        let Ok((stream, peer)) = accepted else {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            continue;
+        };
+        if management.guard.locked(peer.ip()) {
+            continue;
+        }
+        let Ok(handshake) = Arc::clone(&handshakes).try_acquire_owned() else {
+            continue;
+        };
+        let (management, kernel, stop) = (Arc::clone(&management), kernel.clone(), stop.clone());
+        let clients = Arc::clone(&clients);
+        tasks.spawn(async move {
+            management
+                .client(stream, peer.ip(), kernel, stop, clients, handshake)
+                .await;
+        });
+    }
+}

@@ -11,9 +11,9 @@ use std::time::Duration;
 use common::dimensions::{chunks, providers, start};
 use common::plugins::{self, stage, world};
 use common::worlds::join;
-use orewyn::Instance;
-use orewyn_config::Config;
-use orewyn_testclient::TestClient;
+use orewyn::instance::Instance;
+use orewyn::config::Config;
+use orewyn::tools::testclient::TestClient;
 
 const NETHER: &str = "minecraft:the_nether";
 
@@ -92,7 +92,7 @@ async fn a_plugin_moves_a_player_into_the_nether() {
     assert_eq!(joined.dimension, "orewyn:lobby");
     let moved = client.next_seen(Duration::from_secs(10)).await.unwrap();
     assert!(
-        matches!(&moved, Some(orewyn_testclient::Seen::Respawn { dimension, .. }) if dimension == "orewyn:arena"),
+        matches!(&moved, Some(orewyn::tools::testclient::Seen::Respawn { dimension, .. }) if dimension == "orewyn:arena"),
         "{moved:?}"
     );
     chunks(&mut client).await;
@@ -122,7 +122,7 @@ async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
     assert!(
         got.iter().any(|s| matches!(
             s,
-            orewyn_testclient::Seen::Teleport { position, .. } if *position == (3.5, 80.0, 4.5)
+            orewyn::tools::testclient::Seen::Teleport { position, .. } if *position == (3.5, 80.0, 4.5)
         )),
         "{got:?}"
     );

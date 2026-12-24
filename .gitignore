@@ -2,9 +2,9 @@
 /crates/*/target/
 /.cache
 **/*.rs.bk
-/fuzz/target
-/fuzz/corpus
-/fuzz/artifacts
+/test/fuzz/target
+/test/fuzz/corpus
+/test/fuzz/artifacts
 /orewyn.toml
 /.cache
 # Mojang data is never committed (ADR 0012).
