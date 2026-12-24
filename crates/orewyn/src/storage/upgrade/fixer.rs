@@ -21,6 +21,8 @@ pub struct Fixer {
     pub block_entity: Option<Apply>,
     /// Each item stack, also the ones inside other items.
     pub item: Option<Apply>,
+    /// Each entity: passengers and the ones in spawners, beehives and items too.
+    pub entity: Option<Apply>,
 }
 
 impl Fixer {
@@ -34,6 +36,7 @@ impl Fixer {
             level: None,
             block_entity: None,
             item: None,
+            entity: None,
         }
     }
 }

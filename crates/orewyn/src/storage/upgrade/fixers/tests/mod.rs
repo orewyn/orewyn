@@ -1,6 +1,7 @@
 //! One test for each step, on a small hand written piece of NBT.
 
 mod chunk;
+mod entity;
 mod level;
 mod property;
 

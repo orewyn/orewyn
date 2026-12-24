@@ -40,6 +40,45 @@ pub(crate) fn entity_block_state(
     }
 }
 
+/// The first step for which the particle of an area effect cloud is `custom_particle`;
+/// vanilla leaves an older `Particle` alone from then on.
+const CUSTOM_PARTICLE_SINCE: i32 = 4420;
+
+/// Calls `f` for every block state that an entity holds, in the step to `version`.
+pub(crate) fn entity_block_states(
+    entity: &mut NbtCompound,
+    version: i32,
+    f: &mut dyn FnMut(&mut NbtCompound) -> Result<(), FixError>,
+) -> Result<(), FixError> {
+    for key in [
+        "inBlockState",
+        "DisplayState",
+        "carriedBlockState",
+        "block_state",
+        "BlockState",
+    ] {
+        child(entity, key, &mut *f)?;
+    }
+    let particle = if version < CUSTOM_PARTICLE_SINCE {
+        "Particle"
+    } else {
+        "custom_particle"
+    };
+    child(entity, particle, |p| child(p, "block_state", &mut *f))
+}
+
+/// [`rename_blocks`] for the block states of an entity.
+pub(crate) fn rename_entity_blocks(
+    entity: &mut NbtCompound,
+    version: i32,
+    table: &[(&str, &str)],
+) -> Result<(), FixError> {
+    entity_block_states(entity, version, &mut |state| {
+        rename_value(state, "Name", table);
+        Ok(())
+    })
+}
+
 /// Renames blocks in a chunk, for the steps before 5006 (`Name` in block states).
 pub(crate) fn rename_blocks(
     chunk: &mut NbtCompound,

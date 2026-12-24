@@ -54,7 +54,7 @@ fn decode(
 ) -> Result<Chunk, String> {
     if data_version != codec.data_version {
         // ponytail: the whole chunk goes to the upgrader as a chunk, entities and POI included.
-        // Split them when the upgrade provider has fixers for them.
+        // The provider upgrades the entities with it; POI stay as they are.
         let mut old = Vec::new();
         Nbt::Compound(nbt).encode(&mut old);
         let new = slime.upgrader.upgrade(UPGRADE_CHUNK, data_version, &old)?;

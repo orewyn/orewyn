@@ -1,4 +1,5 @@
 use super::*;
+use block_entities::util::list;
 
 fn chunk() -> NbtCompound {
     NbtCompound::new()
@@ -42,4 +43,62 @@ fn data_of_26_4_gets_the_data_version_of_26_4_1() {
     let out = NbtCompound::decode(&mut out.unwrap().as_slice()).unwrap();
     let data = out.get("Data").and_then(Nbt::as_compound).unwrap();
     assert_eq!(version(data), Some(Nbt::Int(5141)));
+}
+
+fn compound(c: &[(&str, Nbt)]) -> Nbt {
+    let mut out = NbtCompound::new();
+    for (key, value) in c {
+        out.insert(*key, value.clone());
+    }
+    Nbt::Compound(out)
+}
+
+fn text(s: &str) -> Nbt {
+    Nbt::String(s.to_owned())
+}
+
+/// A 1.18 cow with a named helmet, on every path that carries entities.
+#[test]
+fn entities_are_upgraded_in_entity_files_and_chunks() {
+    let helmet = compound(&[
+        ("id", text("minecraft:iron_helmet")),
+        ("Count", Nbt::Byte(1)),
+    ]);
+    let cow = compound(&[
+        ("id", text("minecraft:cow")),
+        (
+            "ArmorItems",
+            list(vec![compound(&[]), compound(&[]), compound(&[]), helmet]),
+        ),
+        ("CustomName", text("{\"text\":\"Bo\"}")),
+    ]);
+    for (kind, key) in [
+        (UPGRADE_ENTITIES, "Entities"),
+        (UPGRADE_CHUNK, "entities"),
+        (UPGRADE_CHUNK, "orewyn:entities"),
+    ] {
+        let mut data = NbtCompound::new()
+            .with("DataVersion", Nbt::Int(OLDEST))
+            .with(key, list(vec![cow.clone()]));
+        VanillaUpgrade::new(5141)
+            .upgrade_nbt(kind, OLDEST, &mut data)
+            .unwrap();
+        assert_eq!(data.get("DataVersion"), Some(&Nbt::Int(5141)));
+        let Some(Nbt::List(entities)) = data.get(key) else {
+            panic!("no {key}");
+        };
+        let cow = entities.items()[0].as_compound().unwrap();
+        assert!(cow.get("ArmorItems").is_none(), "{cow:?}");
+        let head = cow
+            .get("equipment")
+            .and_then(Nbt::as_compound)
+            .and_then(|e| e.get("head"))
+            .and_then(Nbt::as_compound)
+            .unwrap();
+        assert_eq!(head.get("count"), Some(&Nbt::Int(1)));
+        assert_eq!(
+            cow.get("CustomName"),
+            Some(&compound(&[("text", text("Bo"))]))
+        );
+    }
 }

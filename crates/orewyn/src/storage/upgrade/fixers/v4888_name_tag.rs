@@ -8,8 +8,8 @@ use crate::storage::upgrade::fixer::{FixError, Fixer};
 use super::v4055_attribute_ids::{entity_attributes, item_attributes};
 
 pub(crate) const FIXER: Fixer = Fixer {
-    block_entity: Some(|_| Ok(())),
     item: Some(item),
+    entity: Some(entity),
     ..Fixer::new(4888, "name tag distance attribute")
 };
 
@@ -26,6 +26,6 @@ fn item(c: &mut NbtCompound) -> Result<(), FixError> {
     item_attributes(c, rename)
 }
 
-pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
     entity_attributes(c, rename)
 }

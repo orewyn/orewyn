@@ -8,6 +8,7 @@ use crate::storage::upgrade::fixer::{FixError, Fixer};
 pub(crate) const FIXER: Fixer = Fixer {
     block_entity: Some(block_entity),
     item: Some(item),
+    entity: Some(entity),
     ..Fixer::new(4290, "text components as NBT")
 };
 
@@ -20,10 +21,8 @@ fn item(c: &mut NbtCompound) -> Result<(), FixError> {
 }
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
-pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    if let Some(name) = c.get_mut("CustomName") {
-        text::unflatten(name);
-    }
+fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+    text::entity(c, &mut text::unflatten);
     Ok(())
 }
 

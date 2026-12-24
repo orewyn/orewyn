@@ -10,11 +10,16 @@ const TABLE: &[(&str, &str)] = &[("minecraft:chain", "minecraft:iron_chain")];
 pub(crate) const FIXER: Fixer = Fixer {
     chunk: Some(|c| walk::rename_blocks(c, TABLE)),
     level: Some(|root| walk::data(root, |d| walk::rename_flat_layers(d, TABLE))),
-    block_entity: Some(entity),
+    block_entity: Some(piston),
+    entity: Some(entity),
     ..Fixer::new(4541, "rename the block chain to iron_chain")
 };
 
 fn entity(entity: &mut NbtCompound) -> Result<(), FixError> {
+    walk::rename_entity_blocks(entity, FIXER.version, TABLE)
+}
+
+fn piston(entity: &mut NbtCompound) -> Result<(), FixError> {
     walk::entity_block_state(entity, |state| {
         crate::storage::upgrade::nbt::rename_value(state, "Name", TABLE);
         Ok(())

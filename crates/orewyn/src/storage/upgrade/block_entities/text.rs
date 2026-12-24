@@ -44,6 +44,24 @@ pub(crate) fn block_entity(
     child(c, "components", |m| components(m, f))
 }
 
+/// Calls `f` for each text component that an entity holds.
+pub(crate) fn entity(c: &mut NbtCompound, f: &mut dyn FnMut(&mut Nbt)) {
+    let own = if super::util::is_id(c, "minecraft:text_display") {
+        Some("text")
+    } else if super::util::is_id(c, "minecraft:command_block_minecart")
+        || super::util::is_id(c, "minecraft:commandblock_minecart")
+    {
+        Some("LastOutput")
+    } else {
+        None
+    };
+    for key in ["CustomName"].into_iter().chain(own) {
+        if let Some(tag) = c.get_mut(key) {
+            f(tag);
+        }
+    }
+}
+
 /// Calls `f` for each text component in the data components of an item stack.
 pub(crate) fn item(c: &mut NbtCompound, f: &mut dyn FnMut(&mut Nbt)) -> Result<(), FixError> {
     child(c, "components", |m| components(m, f))

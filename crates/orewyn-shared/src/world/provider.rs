@@ -154,6 +154,8 @@ pub const UPGRADE_CHUNK: &str = "chunk";
 pub const UPGRADE_LEVEL: &str = "level.dat";
 /// One block entity.
 pub const UPGRADE_BLOCK_ENTITY: &str = "block-entity";
+/// One chunk of an entity file: `DataVersion`, `Position` and `Entities`.
+pub const UPGRADE_ENTITIES: &str = "entities";
 
 /// `orewyn:lighting/api`.
 pub trait Lighting: Send + Sync {

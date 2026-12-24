@@ -1,9 +1,10 @@
-//! A full upgrade: every stored chunk of every dimension, one region file at a time.
+//! A full upgrade: every stored chunk and entity chunk of every dimension, one region file at
+//! a time.
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use orewyn_shared::world::provider::UPGRADE_CHUNK;
+use orewyn_shared::world::provider::{UPGRADE_CHUNK, UPGRADE_ENTITIES};
 
 use super::{Backup, Upgrade, data_version};
 use crate::storage::anvil::compression::Compression;
@@ -55,6 +56,15 @@ impl RegionJob {
             .collect())
     }
 
+    /// What the file holds, by its folder.
+    fn kind(&self) -> &'static str {
+        if in_folder(&self.file, "entities") {
+            UPGRADE_ENTITIES
+        } else {
+            UPGRADE_CHUNK
+        }
+    }
+
     /// Upgrades the older chunks of the file in place, after a backup of the file.
     ///
     /// # Errors
@@ -78,7 +88,7 @@ impl RegionJob {
             };
             Backup::new(&self.world, from).keep(&self.file)?;
             let what = format!("chunk ({x}, {z}) of {}", self.file.display());
-            let new = self.upgrade.apply(&what, UPGRADE_CHUNK, from, &nbt)?;
+            let new = self.upgrade.apply(&what, self.kind(), from, &nbt)?;
             let mut bytes = Vec::new();
             new.encode_named("", &mut bytes);
             upgraded.push((x, z, bytes));
@@ -94,19 +104,26 @@ impl RegionJob {
     }
 }
 
-/// The region files of every `region` folder below `dir`.
+/// The region files of every `region` and `entities` folder below `dir`.
 fn region_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), AnvilError> {
     if !dir.is_dir() {
         return Ok(());
     }
-    let is_region = dir.file_name().is_some_and(|n| n == "region");
     for entry in std::fs::read_dir(dir).map_err(|e| AnvilError::io(dir, e))? {
         let path = entry.map_err(|e| AnvilError::io(dir, e))?.path();
         if path.is_dir() {
             region_files(&path, out)?;
-        } else if is_region && RegionFormat::of(&path).is_some() {
+        } else if (in_folder(&path, "region") || in_folder(&path, "entities"))
+            && RegionFormat::of(&path).is_some()
+        {
             out.push(path);
         }
     }
     Ok(())
+}
+
+fn in_folder(file: &Path, name: &str) -> bool {
+    file.parent()
+        .and_then(Path::file_name)
+        .is_some_and(|n| n == name)
 }

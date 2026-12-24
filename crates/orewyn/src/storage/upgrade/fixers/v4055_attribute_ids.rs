@@ -10,8 +10,8 @@ use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::{child, each};
 
 pub(crate) const FIXER: Fixer = Fixer {
-    block_entity: Some(|_| Ok(())),
     item: Some(item),
+    entity: Some(entity),
     ..Fixer::new(4055, "attribute id prefixes")
 };
 
@@ -64,6 +64,6 @@ fn item(c: &mut NbtCompound) -> Result<(), FixError> {
     item_attributes(c, strip)
 }
 
-pub(crate) fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
     entity_attributes(c, strip)
 }

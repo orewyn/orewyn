@@ -36,8 +36,7 @@ impl EntityChunk {
             return Ok(None);
         };
         let chunk = Self::decode(&nbt, &format!("entity chunk ({x}, {z})"))?;
-        // ponytail: other versions are refused. Upgrade path: the fixers of
-        // `vanilla:upgrade` (milestone 0.1.4) for entity data from 1.18 on.
+        // Older entities are upgraded as their chunk loads (`anvil::sidecar`), not here.
         match chunk.data_version {
             Some(found) if found != data_version => Err(AnvilError::DataVersion {
                 x,

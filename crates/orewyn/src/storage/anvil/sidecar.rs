@@ -2,13 +2,17 @@
 //! chunk NBT under [`ENTITIES_KEY`] and [`POI_KEY`], end in `Chunk::opaque`, and go back to their
 //! own files.
 
+use std::path::Path;
+
 use crate::protocol::{Nbt, NbtCompound};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::poi::Point;
+use orewyn_shared::world::provider::UPGRADE_ENTITIES;
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::poi::PoiChunk;
+use crate::storage::anvil::upgrade::{self, Backup, Upgrade};
 use crate::storage::anvil::world::{Regions, WorldFolder};
 
 /// The key of a chunk's entities: the `Entities` list of an entity chunk.
@@ -41,30 +45,34 @@ impl Sidecars {
         })
     }
 
-    /// Adds the entities and POI of the chunk to its NBT. An entry of another `DataVersion` is
-    /// left alone on disk: vanilla upgrades these files only when it rewrites them.
+    /// Adds the entities and POI of the chunk to its NBT. Older entities are upgraded with
+    /// `upgrade`, after their region file went to the backup, as vanilla does when it loads
+    /// them. An entry that is still of another `DataVersion` is left alone on disk.
     pub(crate) fn join(
         &mut self,
         pos: ChunkPos,
         data_version: i32,
         chunk: &mut NbtCompound,
+        upgrade: Option<(&Upgrade, &Path)>,
     ) -> Result<(), AnvilError> {
-        for (regions, from, to) in [
-            (&mut self.entities, "Entities", ENTITIES_KEY),
-            (&mut self.poi, "Sections", POI_KEY),
-        ] {
-            if let Some(mut entry) = regions.read_nbt(pos.x, pos.z)?
-                && entry.get("DataVersion") == Some(&Nbt::Int(data_version))
-                && let Some(value) = entry.remove(from)
-            {
-                chunk.insert(to, value);
+        if let Some(mut entry) = self.entities.read_nbt(pos.x, pos.z)? {
+            let older = upgrade::data_version(&entry).filter(|v| *v < data_version);
+            if let (Some(from), Some((upgrade, world))) = (older, upgrade) {
+                Backup::new(world, from).keep(&self.entities.file_path(pos.x, pos.z))?;
+                let what = format!("entity chunk ({}, {})", pos.x, pos.z);
+                entry = upgrade.apply(&what, UPGRADE_ENTITIES, from, &entry)?;
             }
+            take(&mut entry, data_version, "Entities", ENTITIES_KEY, chunk);
+        }
+        if let Some(mut entry) = self.poi.read_nbt(pos.x, pos.z)? {
+            take(&mut entry, data_version, "Sections", POI_KEY, chunk);
         }
         Ok(())
     }
 
     /// Moves the entities and POI of an encoded chunk to their files, with `points` as the
-    /// points of interest that its blocks are.
+    /// points of interest that its blocks are. An entry that would not change is not written,
+    /// so its bytes stay as they are.
     pub(crate) fn split(
         &mut self,
         pos: ChunkPos,
@@ -74,38 +82,52 @@ impl Sidecars {
         now: u32,
     ) -> Result<(), AnvilError> {
         if let Some(value) = chunk.remove(ENTITIES_KEY) {
-            let mut entry = entry(data_version, "Entities", value);
-            entry.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
-            write(&mut self.entities, pos, &entry, now)?;
+            self.split_entities(pos, data_version, value, now)?;
         }
         let carried = chunk.remove(POI_KEY);
-        let stored = match &carried {
-            Some(value) => Some(entry(data_version, "Sections", value.clone())),
+        let disk = self.poi.read_nbt(pos.x, pos.z)?;
+        let stored = match carried {
+            Some(value) => Some(entry(disk.as_ref(), data_version, "Sections", value)),
             // A point that this run made and removed is only on disk.
-            None => self.poi.read_nbt(pos.x, pos.z)?,
+            None => disk.clone(),
         };
         let mut held = match &stored {
             Some(nbt) => match PoiChunk::decode(nbt, "poi") {
                 Ok(held) if held.data_version == Some(data_version) => held,
                 // What orewyn cannot read, or of another version, is kept as it is.
-                _ => {
-                    if carried.is_some() {
-                        write(&mut self.poi, pos, nbt, now)?;
-                    }
-                    return Ok(());
-                }
+                _ => return write_changed(&mut self.poi, pos, disk.as_ref(), nbt, now),
             },
             None => PoiChunk {
                 data_version: Some(data_version),
                 ..PoiChunk::default()
             },
         };
-        if held.set_points(points) {
-            write(&mut self.poi, pos, &held.encode(), now)?;
-        } else if let (Some(nbt), true) = (&stored, carried.is_some()) {
-            write(&mut self.poi, pos, nbt, now)?;
+        let new = if held.set_points(points) {
+            Some(held.encode())
+        } else {
+            stored
+        };
+        match new {
+            Some(new) => write_changed(&mut self.poi, pos, disk.as_ref(), &new, now),
+            None => Ok(()),
         }
-        Ok(())
+    }
+
+    /// Stores the entity list of a chunk. A chunk with none is removed, as vanilla does.
+    fn split_entities(
+        &mut self,
+        pos: ChunkPos,
+        data_version: i32,
+        value: Nbt,
+        now: u32,
+    ) -> Result<(), AnvilError> {
+        if matches!(&value, Nbt::List(list) if list.items().is_empty()) {
+            return self.entities.delete_chunk(pos.x, pos.z);
+        }
+        let disk = self.entities.read_nbt(pos.x, pos.z)?;
+        let mut new = entry(disk.as_ref(), data_version, "Entities", value);
+        new.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
+        write_changed(&mut self.entities, pos, disk.as_ref(), &new, now)
     }
 
     /// The points of interest of a chunk.
@@ -125,19 +147,40 @@ impl Sidecars {
     }
 }
 
-fn entry(data_version: i32, key: &str, value: Nbt) -> NbtCompound {
-    NbtCompound::new()
-        .with("DataVersion", Nbt::Int(data_version))
-        .with(key, value)
+/// Moves the `from` of an entry of the current version into the chunk, as `to`.
+fn take(
+    entry: &mut NbtCompound,
+    data_version: i32,
+    from: &str,
+    to: &str,
+    chunk: &mut NbtCompound,
+) {
+    if upgrade::data_version(entry) == Some(data_version)
+        && let Some(value) = entry.remove(from)
+    {
+        chunk.insert(to, value);
+    }
 }
 
-fn write(
+/// `disk` with `value` at `key`, so that what else it holds stays where it is.
+fn entry(disk: Option<&NbtCompound>, data_version: i32, key: &str, value: Nbt) -> NbtCompound {
+    let mut out = disk.cloned().unwrap_or_default();
+    out.insert("DataVersion", Nbt::Int(data_version));
+    out.insert(key, value);
+    out
+}
+
+fn write_changed(
     regions: &mut Regions,
     pos: ChunkPos,
-    entry: &NbtCompound,
+    disk: Option<&NbtCompound>,
+    new: &NbtCompound,
     now: u32,
 ) -> Result<(), AnvilError> {
+    if disk == Some(new) {
+        return Ok(());
+    }
     let mut bytes = Vec::new();
-    entry.encode_named("", &mut bytes);
+    new.encode_named("", &mut bytes);
     regions.write_chunk(pos.x, pos.z, &bytes, Compression::Zlib, now)
 }

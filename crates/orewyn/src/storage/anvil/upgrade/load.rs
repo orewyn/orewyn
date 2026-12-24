@@ -29,7 +29,9 @@ impl Source<'_> {
         let Some(mut nbt) = self.current(pos, true)? else {
             return Ok(None);
         };
-        self.sidecars.join(pos, self.codec.data_version, &mut nbt)?;
+        let upgrade = self.upgrade.map(|u| (u, self.folder.root()));
+        self.sidecars
+            .join(pos, self.codec.data_version, &mut nbt, upgrade)?;
         let rebuild = needs_biomes(&nbt);
         let mut chunk = self.codec.decode(&nbt)?;
         if rebuild && let Some(seed) = self.seed {
