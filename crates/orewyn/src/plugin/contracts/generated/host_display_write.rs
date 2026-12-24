@@ -24,6 +24,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         ("message", true),
+        ("answer-console", false),
         ("action-bar", true),
         ("title", true),
         ("clear-title", true),
@@ -39,6 +40,10 @@ pub const INFO: ContractInfo = ContractInfo {
         ("player-sound", true),
         ("npc-sound", true),
         ("stop-sound", true),
+        ("tab-header", true),
+        ("tab-header-all", false),
+        ("tab-entry", true),
+        ("tab-entry-for", true),
         ("server-links", true),
         ("clear-server-links", true),
         ("server-links-for-everyone", false),
@@ -58,6 +63,12 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn message(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError>;
+    /// `answer-console`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError>;
     /// `action-bar`.
     ///
     /// # Errors
@@ -210,6 +221,40 @@ pub trait DisplayWrite: Send + Sync {
         sound: String,
         category: String,
     ) -> Result<(), ContractError>;
+    /// `tab-header`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_header(
+        &self,
+        player: Handle,
+        header: Vec<u8>,
+        footer: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `tab-header-all`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_header_all(&self, header: Vec<u8>, footer: Vec<u8>) -> Result<(), ContractError>;
+    /// `tab-entry`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_entry(&self, player: Handle, entry: Vec<u8>) -> Result<(), ContractError>;
+    /// `tab-entry-for`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tab_entry_for(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError>;
     /// `server-links`.
     ///
     /// # Errors
@@ -248,6 +293,9 @@ impl DisplayWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.message(player, text)
+    }
+    fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.answer_console(console, text)
     }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -410,6 +458,40 @@ impl DisplayWrite for Guard {
         }
         self.inner.stop_sound(player, sound, category)
     }
+    fn tab_header(
+        &self,
+        player: Handle,
+        header: Vec<u8>,
+        footer: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.tab_header(player, header, footer)
+    }
+    fn tab_header_all(&self, header: Vec<u8>, footer: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.tab_header_all(header, footer)
+    }
+    fn tab_entry(&self, player: Handle, entry: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.tab_entry(player, entry)
+    }
+    fn tab_entry_for(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.tab_entry_for(viewer, player, entry)
+    }
     fn server_links(&self, player: Handle, links: String) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -442,6 +524,13 @@ impl DynContract for Adapter {
                 let text = a.bytes()?;
                 a.done()?;
                 self.0.message(player, text).map(Value::from)
+            }
+            "answer-console" => {
+                let mut a = Args::new("answer-console", args);
+                let console = a.u32()?;
+                let text = a.bytes()?;
+                a.done()?;
+                self.0.answer_console(console, text).map(Value::from)
             }
             "action-bar" => {
                 let mut a = Args::new("action-bar", args);
@@ -591,6 +680,36 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.stop_sound(player, sound, category).map(Value::from)
             }
+            "tab-header" => {
+                let mut a = Args::new("tab-header", args);
+                let player = a.handle()?;
+                let header = a.bytes()?;
+                let footer = a.bytes()?;
+                a.done()?;
+                self.0.tab_header(player, header, footer).map(Value::from)
+            }
+            "tab-header-all" => {
+                let mut a = Args::new("tab-header-all", args);
+                let header = a.bytes()?;
+                let footer = a.bytes()?;
+                a.done()?;
+                self.0.tab_header_all(header, footer).map(Value::from)
+            }
+            "tab-entry" => {
+                let mut a = Args::new("tab-entry", args);
+                let player = a.handle()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0.tab_entry(player, entry).map(Value::from)
+            }
+            "tab-entry-for" => {
+                let mut a = Args::new("tab-entry-for", args);
+                let viewer = a.handle()?;
+                let player = a.handle()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0.tab_entry_for(viewer, player, entry).map(Value::from)
+            }
             "server-links" => {
                 let mut a = Args::new("server-links", args);
                 let player = a.handle()?;
@@ -629,6 +748,12 @@ impl DisplayWrite for Proxy {
             self.0
                 .call("message", vec![Value::from(player), Value::from(text)])?,
         )
+    }
+    fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "answer-console",
+            vec![Value::from(console), Value::from(text)],
+        )?)
     }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         from_value(
@@ -828,6 +953,44 @@ impl DisplayWrite for Proxy {
                 Value::from(sound),
                 Value::from(category),
             ],
+        )?)
+    }
+    fn tab_header(
+        &self,
+        player: Handle,
+        header: Vec<u8>,
+        footer: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "tab-header",
+            vec![
+                Value::from(player),
+                Value::from(header),
+                Value::from(footer),
+            ],
+        )?)
+    }
+    fn tab_header_all(&self, header: Vec<u8>, footer: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "tab-header-all",
+            vec![Value::from(header), Value::from(footer)],
+        )?)
+    }
+    fn tab_entry(&self, player: Handle, entry: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("tab-entry", vec![Value::from(player), Value::from(entry)])?,
+        )
+    }
+    fn tab_entry_for(
+        &self,
+        viewer: Handle,
+        player: Handle,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "tab-entry-for",
+            vec![Value::from(viewer), Value::from(player), Value::from(entry)],
         )?)
     }
     fn server_links(&self, player: Handle, links: String) -> Result<(), ContractError> {

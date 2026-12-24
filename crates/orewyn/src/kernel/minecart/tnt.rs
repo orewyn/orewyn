@@ -152,7 +152,7 @@ impl Editor<'_> {
         }
     }
 
-    /// What would break the cart, and lights it instead: fire, an explosion or a blow while it
+    /// What would break the cart, and lights it instead: fire or a blow while it
     /// moves (`MinecartTNT.destroy`). The fuse is short and random.
     pub(super) fn wreck_tnt_cart(&mut self, number: u64, cart: &mut Cart, by: Option<EntityId>) {
         if cart.fuse() != Some(-1) {

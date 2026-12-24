@@ -6,7 +6,8 @@ mod screen;
 use screen::screen;
 
 use crate::kernel::events::wire::{
-    BlockChange, ClientEvent, CommandCall, CommandValue, DamageCall, PortalKind, PortalTravel,
+    BlockChange, ClientEvent, CommandCall, CommandValue, ConsoleCommand, DamageCall, PortalKind,
+    PortalTravel,
 };
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
@@ -127,7 +128,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::PickBlock { .. }
         // `client_to_wit` names the target of an attack; a release raises no event.
         | ClientAction::Attack { .. }
-        | ClientAction::ReleaseItem => pe::ClientAction::Pong(0),
+        | ClientAction::ReleaseItem
+        | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
 }
 
@@ -161,14 +163,25 @@ fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
     }
 }
 
+pub(super) fn console_to_wit(c: &ConsoleCommand) -> pe::ConsoleCommand {
+    pe::ConsoleCommand {
+        console: c.console,
+        command: command_event(&c.line, c.call.as_ref()),
+    }
+}
+
 fn command(line: &str, call: Option<&CommandCall>) -> pe::ClientAction {
-    pe::ClientAction::Command(pe::CommandEvent {
+    pe::ClientAction::Command(command_event(line, call))
+}
+
+fn command_event(line: &str, call: Option<&CommandCall>) -> pe::CommandEvent {
+    pe::CommandEvent {
         line: line.to_owned(),
         call: call.map(|c| pe::CommandCall {
             pattern: c.pattern.clone(),
             args: c.args.iter().map(command_value).collect(),
         }),
-    })
+    }
 }
 
 fn command_value(value: &CommandValue) -> pe::CommandValue {

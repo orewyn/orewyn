@@ -98,6 +98,43 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
+## Advancements
+
+A `world-plugin` or `scoped-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
+
+```rust
+use orewyn::events::{AdvancementLoad, Reaction};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Error> {
+    let stick = r#"{
+        "display": {"icon": {"id": "minecraft:stick"}, "title": "A stick", "description": "Hold a stick"},
+        "criteria": {"stick": {"trigger": "minecraft:inventory_changed",
+                               "conditions": {"items": [{"items": "minecraft:stick"}]}}},
+        "rewards": {"experience": 5, "function": "example:cheer"}
+    }"#;
+    ctx.add_advancement("example:stick", stick)
+}
+# let _ = load;
+```
+
+The name must not be in the `minecraft` namespace. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
+
+`experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward raises `orewyn:advancement/reward`, because a function is plugin code here. React to it, and check the name, since each plugin that reacts gets every one:
+
+```rust
+use orewyn::events::{AdvancementReward, Reaction};
+use orewyn::prelude::*;
+
+fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), Error> {
+    if event.event.function == "example:cheer" {
+        ctx.tell(event.event.player, "Well done")?;
+    }
+    Ok(())
+}
+# let _ = reward;
+```
+
 ## Client events
 
 What a client does in play raises an event. `PlayerMove` for each movement packet and `PlayerPong` for the answer to `ctx.ping(player, number)`. Both carry `seq`, which orders a client's events across the two types, because each type arrives in its own batch. Cancel a move to set the client back to its last accepted position:
@@ -219,7 +256,9 @@ fn send(ctx: &mut Ctx, player: PlayerHandle, signed: &[u8]) -> Result<(), Error>
 # let _ = send;
 ```
 
-The client keeps a cookie through the transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
+Behind a [proxy](../clusters.md), `ctx.send_to_instance(player, "arena")` moves the player to the game instance of that name in `cluster.games`, on the connection that the client has: no reconnect and no `allow-transfers`. The call succeeds when the move is asked for. If the proxy cannot make it (no such instance, the player is on it, it refuses them, or their client does not answer for its cookies), it tells the player why and they stay.
+
+The client keeps a cookie through a move or a transfer and until the player leaves the game. A cookie holds at most 5120 bytes. The instance that receives the player needs `allow-transfers = true`.
 
 The plugin there lists the cookies it reads in its manifest, at most 8, and subscribes to the login event:
 
@@ -231,7 +270,7 @@ cookies = ["acme:ticket"]
 decide = { cancel = ["cancel"], reason = ["set"] }
 ```
 
-`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and every plugin that subscribes to the login event sees all of them.
+`PlayerLogin::cookie("acme:ticket")` is then the cookie, or `None` when the client has none. The instance asks the client for each listed name at every login, and at every move to it behind a proxy, and every plugin that subscribes to the login event sees all of them.
 
 **A cookie comes from the client, so it proves nothing by itself.** The player can read it, change it, or make one up, and can show an old one again. Sign what another instance must believe, with a key that both instances have and no client does (an HMAC over the player's UUID, the value and an expiry), and check the signature, the UUID and the expiry at login. Do not store a secret in a cookie.
 
@@ -271,10 +310,10 @@ struct Warps;
 #[orewyn::handlers]
 impl Warps {
     /// Goes to a place.
-    #[orewyn::command("warp <place:spawn|arena>")]
+    #[orewyn::command("warp <place:spawn|arena>", needs_player)]
     fn warp(&mut self, ctx: &mut Ctx, cmd: &Command, place: &str) -> Result<Text, Error> {
         let x = if place == "spawn" { 0.5 } else { 40.5 };
-        ctx.teleport(cmd.sender, [x, 100.0, 0.5], [0.0, 0.0])?;
+        ctx.teleport(cmd.player()?, [x, 100.0, 0.5], [0.0, 0.0])?;
         Ok(text!("Welcome to {place}"))
     }
 
@@ -319,7 +358,9 @@ The instance does the rest for each command:
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found" and the method is not called.
 
-**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is who typed it.
+**The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
+
+**Without a player:** standard input and RCON run every command, and `cmd.sender` is then `None`; `cmd.reply` and the returned message answer them. A method that acts on its sender says `needs_player` in the attribute, so that they are refused, and reads the player with `cmd.player()?`. The position of `~` without a player is `0 0 0` of the default world.
 
 **Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:
 
@@ -330,7 +371,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
 
-**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed.
+**To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed, and `player` is `None` for standard input and RCON.
 
 ## Plugin-defined events
 

@@ -53,6 +53,7 @@ impl State {
                         self.send_command(entity, PlayerCommand::Message(text));
                     }
                 }
+                Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
                 Op::Client { entity, op } => self.apply_client(entity, op),
                 Op::ServerLinks {
                     plugin,
@@ -60,10 +61,13 @@ impl State {
                     links,
                 } => self.apply_links(&plugin, player, links),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
+                Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
         }
+        // After the answers of this tick, which the ops above hold.
+        self.finish_console_commands();
         crate::kernel::worlds::sort_bus(&mut bus);
         for m in bus {
             let to = self.absorbed_into(&m.to, m.to_region);

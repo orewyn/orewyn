@@ -17,6 +17,26 @@ use crate::cmd::Arg;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
+/// The typed event of a command of standard input or RCON.
+pub(super) fn console(c: pe::ConsoleCommand) -> Raised {
+    command(None, Some(c.console), 0, c.command)
+}
+
+fn command(
+    player: Option<PlayerHandle>,
+    console: Option<u32>,
+    seq: u64,
+    event: pe::CommandEvent,
+) -> Raised {
+    Raised::PlayerCommand(PlayerCommand {
+        player,
+        console,
+        seq,
+        line: event.line,
+        call: event.call.map(command_call),
+    })
+}
+
 /// The typed event of a client event.
 pub(super) fn client(c: pe::ClientEvent) -> Raised {
     let player = PlayerHandle::from_wit(c.player);
@@ -77,12 +97,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
-        pe::ClientAction::Command(c2) => Raised::PlayerCommand(PlayerCommand {
-            player,
-            seq: c.seq,
-            line: c2.line,
-            call: c2.call.map(command_call),
-        }),
+        pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
             seq: c.seq,

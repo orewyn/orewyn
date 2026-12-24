@@ -20,4 +20,4 @@ A manifest names the [roles](../design/plugins.md) of a plugin, but only game in
 - A proxy compiles and runs plugins, so it needs their folder, approvals and memory.
 - A plugin that fails or times out on a proxy refuses logins, as on any instance.
 - A proxy asks a client for the cookies that its own plugins list, then for those of the game instance.
-- Plugins cannot yet move a player who is in play, or answer the server list on a proxy.
+- A game instance's plugins move a player who is in play ([ADR i0719](i0719-plugins-move-players.md)). Plugins cannot yet answer the server list on a proxy.

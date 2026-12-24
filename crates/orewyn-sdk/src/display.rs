@@ -1,6 +1,7 @@
 //! Showing a player things that are not chat (`host:display/write`):
 //! styled system messages, the action bar, titles, boss bars, particles,
-//! and in [`board`] the sidebar and teams. Each call applies after this tick's calls.
+//! the tab list ([`TabEntry`]), and in [`board`] the sidebar and teams. Each call applies
+//! after this tick's calls.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -17,9 +18,11 @@ pub mod board;
 mod links;
 mod particles;
 mod sound;
+mod tab;
 
 pub use board::Team;
 pub use sound::{Sound, SoundCategory};
+pub use tab::TabEntry;
 
 /// The colour of a boss bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +79,16 @@ mod calls {
         /// When the handle is stale or the permission is missing.
         pub fn tell_styled(&mut self, player: PlayerHandle, text: &Text) -> Result<(), Error> {
             Ok(write::message(player.to_wit(), &text.to_wire())?)
+        }
+
+        /// Answers a command of standard input or RCON, with the number of
+        /// [`crate::events::PlayerCommand::console`].
+        ///
+        /// # Errors
+        ///
+        /// When the plugin has no grant.
+        pub fn answer_console(&mut self, console: u32, text: &Text) -> Result<(), Error> {
+            Ok(write::answer_console(console, &text.to_wire())?)
         }
 
         /// Text above the hotbar.

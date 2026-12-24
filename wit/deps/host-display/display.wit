@@ -15,6 +15,11 @@ interface write {
   /// A system message with colours and styles.
   message: func(player: player-handle, text: list<u8>) -> result<_, string>;
 
+  /// Answers a command of standard input or RCON: `console` is the number that
+  /// the command event carries. The styles are dropped. RCON gets what is said
+  /// in the tick of the command; later answers reach the log only.
+  answer-console: func(console: u32, text: list<u8>) -> result<_, string>;
+
   /// Text above the hotbar.
   action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
 
@@ -89,6 +94,25 @@ interface write {
   /// Stops this player's sounds with this name and category; an empty string
   /// means every name or every category.
   stop-sound: func(player: player-handle, sound: string, category: string) -> result<_, string>;
+
+  /// Sets the header and footer of this player's tab list. Both empty takes
+  /// this plugin's away, which shows again what is under it.
+  tab-header: func(player: player-handle, header: list<u8>, footer: list<u8>) -> result<_, string>;
+
+  /// The same for every player, also those who join later. A player's own
+  /// header beats it.
+  tab-header-all: func(header: list<u8>, footer: list<u8>) -> result<_, string>;
+
+  /// Changes how everyone sees a player in the tab list. `entry` is a byte
+  /// of flags (1 name, 2 order, 4 listed), then the order (four bytes, s32,
+  /// little-endian; higher comes first), whether it is listed (one byte) and
+  /// the name (a `text`), each only with its flag. It replaces what this
+  /// plugin set before for that player; flags of 0 take it away. It lasts
+  /// until the player leaves or the plugin stops.
+  tab-entry: func(player: player-handle, entry: list<u8>) -> result<_, string>;
+
+  /// The same as one viewer sees it, over what everyone sees.
+  tab-entry-for: func(viewer: player-handle, player: player-handle, entry: list<u8>) -> result<_, string>;
 
   /// Sets the links of this player's pause menu, in place of those of the
   /// config: at most 32, one a line, the `http` or `https` URL, a space and

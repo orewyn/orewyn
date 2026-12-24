@@ -5,6 +5,7 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::{host_data, host_storage};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -72,13 +73,13 @@ pub fn call(
         ("host:worlds/manage" | "host:templates/write", f, args) => {
             crate::plugin::host::host_worlds::call(worlds, &by, contract, f, args)
         }
-        ("host:storage/write", f, args) => {
-            crate::plugin::host::host_storage::call(worlds, &by, f, args)
-        }
+        ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:paths/query", f, args) => paths(worlds, &by, f, args),
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
-        ("host:loot/tables" | "host:recipes/edit", f, args) => data(worlds, &by, contract, f, args),
+        ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
+            host_data::call(worlds, &by, contract, f, args)
+        }
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)
@@ -114,8 +115,8 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
-        ("host:display/write", f, args) if f.contains("server-links") => {
-            crate::plugin::host::host_links::call(worlds, &by, f, args)
+        ("host:display/write", f, args) if unaddressed(f) => {
+            crate::plugin::host::host_display::unaddressed(worlds, &by, f, args)
         }
         (
             "host:dialogs/write"
@@ -135,6 +136,11 @@ pub fn call(
         }
         (_, f, _) => Err(bad(f)),
     }
+}
+
+/// Whether a call of `host:display/write` names no player first.
+fn unaddressed(function: &str) -> bool {
+    matches!(function, "answer-console" | "tab-header-all") || function.contains("server-links")
 }
 
 /// The contracts about what players see: the first argument is the player or
@@ -233,17 +239,4 @@ fn paths(
     };
     let ticket = worlds.ask_paths(by, *world, queries).map_err(failed)?;
     Ok(Value::U64(ticket))
-}
-
-fn data(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    contract: &str,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    match contract {
-        "host:loot/tables" => crate::plugin::host::host_loot::call(worlds, by, function, args),
-        _ => crate::plugin::host::host_recipes::call(worlds, by, function, args),
-    }
 }

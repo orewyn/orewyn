@@ -19,6 +19,7 @@ meet them.
 - Only a TNT cart takes fire and lava, and only burning arrows meet it. Other damage to carts
   is its own work, for every kind alike. Explosions do not reach carts, so one TNT cart does not
   light another.
+- A landing on a stalagmite tip counts as any other; vanilla adds 2.5 blocks to that fall.
 - Any lava block that the cart reaches into counts, whatever its level.
 - A speed-scaled power makes the explosion larger than a TNT's, at most a radius of 11.5 for the
   default cart. It reads the whole world, so region scopes do not limit it.

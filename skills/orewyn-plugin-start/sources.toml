@@ -5,8 +5,8 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 
 [fingerprint]
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "86d18799dc9bff06"
-"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "6e5f4c5659bd139e"
-"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "b514c28f436ab58d"
+"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "ae1d99eee0fed603"
+"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "ee527e14e5d96afa"
 "crates/orewyn/src/bin/cargo-orewyn/main.rs" = "d6d2c5205d83b3a6"
 "crates/orewyn/src/bin/cargo-orewyn/new.rs" = "089ec3d3590cb843"
 "crates/orewyn/src/bin/cargo-orewyn/package.rs" = "d37a4f96b8925035"
@@ -55,7 +55,7 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 "templates/mob/README.md" = "69e158e1a11ffb94"
 "templates/mob/clippy.toml" = "ed22a16db49a56e0"
 "templates/mob/orewyn.toml" = "d4520ef479033af7"
-"templates/mob/src/lib.rs" = "bdfea54569ca5c59"
+"templates/mob/src/lib.rs" = "e4e19a2c3075e34a"
 "templates/mob/src/worm.rs" = "dc38528460edd792"
 "templates/mob/tests/scenario.rs" = "15f8bca3c3867bc9"
 "templates/scoped/Cargo.toml" = "e7578f33f9b61c45"

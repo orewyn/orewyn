@@ -1,0 +1,33 @@
+{
+  "blocks": [
+    {"at": [-1, 2, 0], "state": "minecraft:stone"},
+    {"at": [1, 0, 1], "state": "minecraft:stone"},
+    {"at": [0, -1, 0], "state": "minecraft:water"},
+    {"at": [2, -1, 0], "state": "minecraft:dirt"},
+    {"at": [3, -1, 0], "state": "minecraft:dirt"}
+  ],
+  "steps": [
+    {"do": "use", "item": "minecraft:brown_mushroom_block", "against": [-3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:brown_mushroom_block", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [-2, 0, 0]},
+    {"do": "use", "item": "minecraft:mushroom_stem", "against": [-2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pink_petals", "against": [2, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pink_petals", "against": [2, 0, 0], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:pink_petals", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pink_petals", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:pink_petals", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bone_meal", "against": [2, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:leaf_litter", "against": [3, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:leaf_litter", "against": [3, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [3, -1, 0]},
+    {"do": "use", "item": "minecraft:pale_hanging_moss", "against": [-1, 2, 0], "face": "down", "yaw": 0, "pitch": -30},
+    {"do": "use", "item": "minecraft:pale_hanging_moss", "against": [-1, 1, 0], "face": "down", "yaw": 0, "pitch": -30},
+    {"do": "break", "at": [-1, 2, 0]},
+    {"do": "step", "ticks": 10},
+    {"do": "use", "item": "minecraft:pale_moss_carpet", "against": [1, -1, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "use", "item": "minecraft:bone_meal", "against": [1, 0, 0], "face": "up", "yaw": 0, "pitch": 30},
+    {"do": "break", "at": [1, 0, 1]},
+    {"do": "air", "item": "minecraft:lily_pad", "yaw": 0, "pitch": 23},
+    {"do": "step", "ticks": 5}
+  ]
+}

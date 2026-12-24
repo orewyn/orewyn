@@ -1,6 +1,9 @@
 //! The events that a tick starts with.
 
 use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, State};
+
+/// The event that asks plugins to add their advancements.
+const ADVANCEMENT_LOAD: &str = "orewyn:advancement/load";
 use crate::kernel::events::chain::New;
 use crate::kernel::events::state::Reply;
 use crate::kernel::events::wire::{Body, LoginInfo};
@@ -11,7 +14,7 @@ impl State {
     pub(super) fn raise_all(&mut self) -> Vec<New> {
         let mut first = std::mem::take(&mut self.deferred);
         if std::mem::take(&mut self.data_load) {
-            first.extend([LOOT_LOAD, RECIPE_LOAD].map(|event| New {
+            first.extend([LOOT_LOAD, RECIPE_LOAD, ADVANCEMENT_LOAD].map(|event| New {
                 event: event.to_owned(),
                 world: String::new(),
                 region: None,
@@ -19,6 +22,7 @@ impl State {
                 reply: None,
             }));
         }
+        first.extend(self.reward_events());
         for mut w in std::mem::take(&mut self.pending_events) {
             // A player that left has its region from the raise; one that
             // entered gets the region that this tick's map gave it.
@@ -58,6 +62,7 @@ impl State {
         first.extend(self.rest_events());
         first.extend(self.damage_events());
         first.extend(self.action_events());
+        first.extend(self.console_events());
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
             self.note(|| crate::model::Input::Login(l.request.clone()));

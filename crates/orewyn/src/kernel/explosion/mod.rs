@@ -6,6 +6,7 @@ mod blocks;
 mod entities;
 mod exposure;
 mod rays;
+mod wind;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

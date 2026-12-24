@@ -131,7 +131,7 @@ impl Editor<'_> {
             to = from;
         }
         // A cart at rest leaves its chunk as it was saved.
-        if cart.changed || cart.saved_bits() != before {
+        if exploded || cart.changed || cart.saved_bits() != before {
             self.chunks.touch(from);
             self.chunks.touch(to);
         }

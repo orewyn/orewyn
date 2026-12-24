@@ -28,6 +28,13 @@ pub struct Fetch {
 /// plugin calls of a tick, in the order asked.
 #[derive(Debug)]
 pub enum Op {
+    /// What a plugin says to a command of standard input or RCON.
+    ConsoleAnswer {
+        /// The number of the command.
+        console: u32,
+        /// Plain text.
+        text: String,
+    },
     /// A change of an entity that a plugin spawns, from `host:entities/write`.
     PluginEntity {
         /// Which.
@@ -132,6 +139,13 @@ pub enum Op {
     },
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
+    /// A change of the tab list, from `host:display/write`.
+    Tab {
+        /// The plugin that asked.
+        plugin: String,
+        /// The change.
+        change: super::TabChange,
+    },
     /// Spawn or change an NPC, or remove it.
     Npc {
         /// Which.

@@ -1,5 +1,7 @@
 //! The worlds that an instance starts with.
 
+use std::collections::BTreeSet;
+
 use crate::model::WorldInfo;
 
 /// The worlds that an instance starts with.
@@ -11,6 +13,8 @@ pub struct WorldSet {
     pub max: usize,
     /// The persistent worlds, in world-ID order.
     pub worlds: Vec<WorldInfo>,
+    /// The IDs of the hardcore worlds.
+    pub hardcore: BTreeSet<String>,
 }
 
 impl Default for WorldSet {
@@ -23,6 +27,7 @@ impl Default for WorldSet {
                 id: "orewyn:world".to_owned(),
                 spawn: (0.5, 64.0, 0.5),
             }],
+            hardcore: BTreeSet::new(),
         }
     }
 }

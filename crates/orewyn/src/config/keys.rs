@@ -69,6 +69,10 @@ const GENERAL: &[Key] = &[
         doc: "Most open connections from one IP address.",
     },
     Key {
+        name: "proxy-protocol-trusted",
+        doc: "Addresses and networks of the TCP load balancers in front of the game port, such as `[\"10.0.0.5\", \"10.1.0.0/16\"]`. When it is not empty, every connection must come from one of them and start with a PROXY protocol header, version 1 or 2, and the address in the header is the player's address for limits, bans and plugins; any other connection is closed. Empty, the default, is off. Only list addresses that nobody else can send from. Read at start.",
+    },
+    Key {
         name: "keep-alive-interval-ms",
         doc: "Milliseconds between keep-alives (vanilla: 15000).",
     },
@@ -108,6 +112,10 @@ const GENERAL: &[Key] = &[
 
 const REST: &[Key] = &[
     Key {
+        name: "max-tick-time-ms",
+        doc: "Milliseconds one tick may run (vanilla: `max-tick-time`). Past it the instance writes a crash report and the process exits with status 1, so that a service manager restarts it. At least 1000, or 0 for no limit.",
+    },
+    Key {
         name: "crash-report-dir",
         doc: "Directory for crash reports. A panic writes a report there, with the version, the redacted config, the plugin list and, when recording is on, a redacted copy of the replay.",
     },
@@ -133,7 +141,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `hardcore` (default `false`; `true`: the difficulty is locked to `hard` and a player who dies respawns as a spectator; an Anvil world whose `level.dat` is hardcore stays so without the key, and the key writes the flag there unless the world is read-only; worlds that share a `path` are hardcore together), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",

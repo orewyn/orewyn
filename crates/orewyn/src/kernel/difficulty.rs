@@ -15,6 +15,9 @@ pub(crate) struct Difficulties(BTreeMap<String, Difficulty>);
 impl State {
     /// The difficulty of a world.
     pub(crate) fn difficulty_of(&mut self, world: &str) -> Difficulty {
+        if self.is_hardcore(world) {
+            return Difficulty::Hard;
+        }
         if let Some(&difficulty) = self.rules.1.0.get(world) {
             return difficulty;
         }
@@ -31,9 +34,20 @@ impl State {
         difficulty
     }
 
+    /// Whether the world is hardcore.
+    pub(crate) fn is_hardcore(&self, world: &str) -> bool {
+        self.player_settings.hardcore.contains(world)
+    }
+
     /// Sets the difficulty of a world and of those that share its save, saves it and tells
     /// their players.
     pub(crate) fn set_difficulty(&mut self, world: &str, difficulty: Difficulty) {
+        // As vanilla: a hardcore world answers the command and stays hard.
+        let difficulty = if self.is_hardcore(world) {
+            Difficulty::Hard
+        } else {
+            difficulty
+        };
         let slot = self.commands.rules.get(world);
         if let Some(Err(e)) = slot.map(|s| s.saved.set_difficulty(difficulty)) {
             tracing::warn!("the difficulty of `{world}` was not saved: {e}");

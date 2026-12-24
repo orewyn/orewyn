@@ -1,0 +1,70 @@
+//! What a packet shows about others.
+
+use super::Other;
+use crate::protocol::generated::play::Clientbound;
+use crate::protocol::generated::types::{EntityDataValue, PositionPath};
+use crate::tools::testclient::gestures::gesture;
+
+pub(super) fn other(packet: &Clientbound) -> Option<Other> {
+    Some(match packet {
+        Clientbound::PlayerInfoUpdate(_)
+        | Clientbound::TabList(_)
+        | Clientbound::PlayerInfoRemove(_) => return super::tab::other(packet),
+        Clientbound::EntityEvent(e) => Other::Signalled(e.entity_id, e.event_id),
+        Clientbound::AddEntity(a) => Other::Spawned {
+            id: a.id.0,
+            uuid: a.uuid,
+            position: (a.x, a.y, a.z),
+            kind: a.entity_type.0,
+            data: a.data.0,
+        },
+        Clientbound::EntityPositionSync(s) => {
+            let PositionPath::Linear { end } = &s.position else {
+                return None;
+            };
+            Other::Moved {
+                id: s.id.0,
+                position: (end.x, end.y, end.z),
+                rotation: (s.y_rot, s.x_rot),
+            }
+        }
+        // Entities that are no player have their IDs in the upper half.
+        Clientbound::SetEntityData(d) if d.id.0 >= 0x4000_0000 => Other::Described {
+            id: d.id.0,
+            values: d.values.items().to_vec(),
+        },
+        Clientbound::SetEntityData(d) => {
+            let (mut flags, mut pose) = (0, 0);
+            for (index, value) in d.values.items() {
+                match value {
+                    EntityDataValue::Byte { value } if *index == 0 => flags = *value,
+                    EntityDataValue::Pose { value } => pose = *value as u8,
+                    _ => {}
+                }
+            }
+            Other::Posed {
+                id: d.id.0,
+                flags,
+                pose,
+            }
+        }
+        Clientbound::RemoveEntities(r) => {
+            Other::Removed(r.entity_ids.iter().map(|v| v.0).collect())
+        }
+        Clientbound::SetEntityMotion(m) => Other::Velocity {
+            id: m.id.0,
+            velocity: m.movement.to_xyz(),
+        },
+        Clientbound::Explode(e) => Other::Exploded {
+            center: (e.center.x, e.center.y, e.center.z),
+            radius: e.radius,
+            blocks: e.block_count,
+        },
+        Clientbound::AddEntityMotion(m) => Other::Pushed(m.impulse.to_xyz()),
+        Clientbound::SetPassengers(p) => Other::Passengers {
+            vehicle: p.vehicle.0,
+            riders: p.passengers.iter().map(|v| v.0).collect(),
+        },
+        _ => return gesture(packet),
+    })
+}

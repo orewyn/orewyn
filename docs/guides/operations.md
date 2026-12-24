@@ -6,7 +6,7 @@ How to watch, control and diagnose one instance. All network tools are off by de
 
 The terminal that runs the instance is a console at operator level 4. It takes the [commands](commands.md), with or without the `/`.
 
-- Tab completes command names, fixed words and player names, as far as the client's Tab does. Commands that plugins add need a player, so the console neither offers nor runs them.
+- Tab completes command names, fixed words and player names, as far as the client's Tab does. It also runs the [commands of plugins](commands.md#commands-of-plugins), except those that need a player.
 - Up and Down bring back earlier lines. The history lasts until the instance stops and is never written to disk.
 - The log prints above the prompt.
 - Ctrl-C stops the instance. Ctrl-D ends the console and the instance runs on.
@@ -59,7 +59,7 @@ password = "a long random password"
 # port = 25575
 ```
 
-Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does. Commands that plugins add need a player, so RCON cannot run them.
+Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does, those of [plugins](commands.md#commands-of-plugins) included.
 
 The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes. The config file holds the password: let only the instance's user read it.
 
@@ -165,7 +165,14 @@ Differences from vanilla:
 
 A panic writes a text report to `crash-reports/` (`crash-report-dir`): the version, the panic and its backtrace, the plugins, and the config with secrets and plugin settings hidden. With `replay.record = true` or `--record`, a copy of the recording is next to it, with player addresses removed; [run it again](replay.md) to see the last ticks. Read a report before you send it: player names and UUIDs are in the replay.
 
-A panic does not always end the process. If ticks stop, restart the instance.
+## A hung or crashed tick
+
+An instance that no longer ticks ends with status 1, so that a service manager restarts it:
+
+- One tick that runs longer than `max-tick-time-ms` (60000, as vanilla's `max-tick-time`; at least 1000; 0 turns the limit off) writes a crash report. Nothing that only the tick holds is saved, so changes since the last save are lost.
+- A panic of the kernel thread writes a crash report, then saves as a stop does, also with the limit off. The tick that panicked may be half saved.
+
+A panic elsewhere, such as in one connection, writes a report and leaves the process running. A proxy does not tick and has no such limit.
 
 ## What is redacted
 

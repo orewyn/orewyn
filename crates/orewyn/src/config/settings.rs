@@ -6,45 +6,13 @@ use std::time::Duration;
 
 use crate::config::admin::{self, RconSettings};
 use crate::config::commands::BroadcastToOps;
+pub use crate::config::error::ConfigError;
 use crate::config::file::ConfigFile;
 use crate::config::limits::{self, PluginLimits};
 use crate::config::network::positive;
 use crate::config::plugins::{self, PluginSettings};
 use crate::config::templates::{self, TemplateSettings};
 use crate::config::worlds::{self, WorldSettings};
-
-/// Why the config could not be read.
-#[derive(Debug, thiserror::Error)]
-#[non_exhaustive]
-pub enum ConfigError {
-    /// The file could not be read.
-    #[error("could not read {path}: {source}")]
-    Read {
-        /// The file.
-        path: PathBuf,
-        /// The cause.
-        source: std::io::Error,
-    },
-    /// A new file with the defaults could not be written.
-    #[error("could not create {path}: {source}")]
-    Write {
-        /// The file.
-        path: PathBuf,
-        /// The cause.
-        source: std::io::Error,
-    },
-    /// The file is not valid TOML or has an unknown key.
-    #[error("invalid config: {0}")]
-    Parse(#[from] toml::de::Error),
-    /// A value is not allowed.
-    #[error("invalid value for `{key}`: {reason}")]
-    Value {
-        /// The key.
-        key: &'static str,
-        /// Why.
-        reason: String,
-    },
-}
 
 /// Whether players are checked with Mojang.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,6 +51,7 @@ pub struct Config {
     pub join: crate::config::join::JoinSettings,
     pub max_connections: usize,
     pub max_connections_per_address: usize,
+    pub proxy_protocol_trusted: Vec<(IpAddr, u8)>,
     pub keep_alive_interval: Duration,
     pub keep_alive_timeout: Duration,
     pub login_timeout: Duration,
@@ -104,6 +73,8 @@ pub struct Config {
     pub commands: crate::config::commands::CommandsFile,
     pub log: crate::config::log::LogSettings,
     pub crash_report_dir: PathBuf,
+    /// Longest one tick may run before the process ends; `None` for no limit.
+    pub max_tick_time: Option<Duration>,
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
     pub rcon: Option<RconSettings>,
@@ -191,6 +162,9 @@ impl Config {
                 "max-connections-per-address",
                 f.max_connections_per_address,
             )?,
+            proxy_protocol_trusted: crate::config::proxy_protocol::settings(
+                &f.proxy_protocol_trusted,
+            )?,
             keep_alive_interval: Duration::from_millis(f.keep_alive_interval_ms),
             keep_alive_timeout: Duration::from_millis(f.keep_alive_timeout_ms),
             login_timeout: Duration::from_millis(f.login_timeout_ms),
@@ -213,6 +187,7 @@ impl Config {
             commands: f.commands,
             log: crate::config::log::settings(f.log)?,
             crash_report_dir: PathBuf::from(f.crash_report_dir),
+            max_tick_time: admin::max_tick_time(f.max_tick_time_ms)?,
             metrics: admin::metrics(&f.metrics)?,
             rcon: admin::rcon(f.rcon)?,
             management: crate::config::management::settings(f.management)?,
