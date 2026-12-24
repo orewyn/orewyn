@@ -143,3 +143,13 @@ impl Maps for DetachedMaps {
 pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
     Arc::new(DetachedMaps(inner))
 }
+
+/// The advancements of a replay.
+pub(crate) fn advancements(
+    config: &crate::config::Config,
+    items: &Arc<crate::model::item::ItemData>,
+    registries: &crate::model::RegistrySync,
+) -> Option<Arc<dyn crate::model::Advancements>> {
+    let biomes = crate::instance::world_providers::biome_registry(registries);
+    crate::instance::advancements::replayed(config, items, biomes)
+}

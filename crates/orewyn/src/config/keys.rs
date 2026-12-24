@@ -20,6 +20,7 @@ pub const KEYS: &[&[Key]] = &[
     crate::config::management::KEYS,
     crate::config::http::KEYS,
     crate::config::query::KEYS,
+    crate::config::log::KEYS,
 ];
 
 const GENERAL: &[Key] = &[
@@ -37,7 +38,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "motd",
-        doc: "Message of the day in the server list.",
+        doc: "Message of the day in the server list. The management method `serversettings/motd/set` changes it until the instance stops.",
     },
     Key {
         name: "favicon",
@@ -45,7 +46,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "max-players",
-        doc: "Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it.",
+        doc: "Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it. The management method `serversettings/max_players/set` changes it until the instance stops.",
     },
     Key {
         name: "online-mode",
@@ -57,7 +58,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "allow-transfers",
-        doc: "Accept clients that arrive by a transfer from another server.",
+        doc: "Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops.",
     },
     Key {
         name: "max-connections",
@@ -132,11 +133,11 @@ const REST: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",
-        doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet.",
+        doc: "Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet. The management method `serversettings/view_distance/set` changes it until the instance stops.",
     },
     Key {
         name: "worlds.keep-upgrade-backup",

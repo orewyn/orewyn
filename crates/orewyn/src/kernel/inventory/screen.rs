@@ -1,5 +1,6 @@
 //! Opening, clicking and closing inventory screens.
 
+use crate::model::Deed;
 use crate::model::item::ItemStack;
 use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
@@ -43,7 +44,9 @@ impl State {
         self.close_screen(player, false);
         self.count_use_of_block(player, pos);
         for &half in &at {
-            self.unpack_loot(&world, half, kind);
+            if let Some(table) = self.unpack_loot(&world, half, kind) {
+                self.deed(player, || Deed::ContainerLoot(table));
+            }
         }
         let lid = (world.clone(), at.clone());
         let inventory = self.inventory(player);
@@ -74,6 +77,35 @@ impl State {
     fn shut(&mut self, open: &Open) {
         let viewers = self.viewers(&open.world, &open.at);
         self.move_lid(&open.world, &open.at, viewers, false);
+    }
+
+    /// The players whose screen shows the block at `pos`, alone or as half of a double chest.
+    pub(crate) fn openers(&self, world: &str, pos: Pos) -> usize {
+        let players = self.inventories.players.values();
+        let open = players.filter_map(|i| i.open.as_ref());
+        open.filter(|o| o.world == world && o.at.contains(&pos))
+            .count()
+    }
+
+    /// Closes the screens of the players who can no longer use a lid that they opened, as
+    /// vanilla does each tick: the block is gone or they are too far from it.
+    pub(crate) fn shut_lost_lids(&mut self) {
+        let lost: Vec<EntityId> = self
+            .inventories
+            .players
+            .iter()
+            .filter(|(player, inventory)| {
+                inventory.open.as_ref().is_some_and(|open| {
+                    let lid = self.chunks.get(&open.world);
+                    let counted = lid.is_some_and(|c| c.counts_openers(open.used));
+                    counted && !self.still_valid(**player, open)
+                })
+            })
+            .map(|(player, _)| *player)
+            .collect();
+        for player in lost {
+            self.close_screen(player, true);
+        }
     }
 
     /// The block of the open container window `window`.

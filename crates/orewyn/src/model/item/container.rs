@@ -37,6 +37,8 @@ pub struct ContainerData {
     pub recipes_used: BTreeMap<String, u32>,
     /// The places of a campfire; all zero for other containers.
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
+    /// The disabled slots of a crafter, one bit for each; zero for other containers.
+    pub disabled: u16,
 }
 
 /// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].
@@ -48,6 +50,15 @@ pub struct PlacedBlock<'a> {
     pub slots: u8,
     /// Whether the player may apply the item's `block_entity_data` to this type.
     pub data: bool,
+}
+
+/// What a crossbow holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadedProjectile {
+    /// The item, such as `minecraft:arrow`.
+    pub name: String,
+    /// Only a creative player picks it up.
+    pub intangible: bool,
 }
 
 /// Reads and writes the NBT of a container block entity.
@@ -106,6 +117,12 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// The block entity with new contents. Every other key of `old` is kept.
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8>;
 
+    /// What the components of a crossbow say that it is loaded with.
+    fn loaded(&self, components: &[u8]) -> Option<LoadedProjectile>;
+
+    /// The components of a crossbow with `projectile` loaded, or with nothing loaded.
+    fn load(&self, components: &[u8], projectile: Option<&LoadedProjectile>) -> Vec<u8>;
+
     /// Checks component data from outside: empty, or one network NBT compound.
     ///
     /// # Errors
@@ -130,6 +147,10 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
         stack: &ItemStack,
         levels: &[(String, i32)],
     ) -> Option<ItemStack>;
+
+    /// The enchantments of an item with these components, by ID with their levels.
+    /// What an enchanted book stores is not among them.
+    fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)>;
 
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;

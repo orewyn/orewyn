@@ -3,7 +3,7 @@
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
 
-use crate::vanilla::redstone::state::{Info, Kind, Prop};
+use crate::vanilla::redstone::state::{Face, Info, Kind, Prop};
 use crate::vanilla::redstone::{
     BlockId, Direction, Entities, Flags, Host, Redstone, TickPriority, offset,
 };
@@ -14,7 +14,61 @@ const PLATE: TouchBox = TouchBox {
     max: [0.9375, 0.25, 0.9375],
 };
 
+/// The shape of a button (`ButtonBlock.getShape`), where an arrow holds it down. A pressed one
+/// is half as deep.
+fn button_box(i: &Info) -> TouchBox {
+    let depth = if i.powered { 0.0625 } else { 0.125 };
+    let (near, far) = (0.3125, 0.6875);
+    let ([x0, x1], [y0, y1], [z0, z1]) = match (i.face, i.facing) {
+        (Face::Floor | Face::Ceiling, facing) => {
+            let (across, along) = ([near, far], [0.375, 0.625]);
+            let y = if i.face == Face::Floor {
+                [0.0, depth]
+            } else {
+                [1.0 - depth, 1.0]
+            };
+            if matches!(facing, Direction::East | Direction::West) {
+                (along, y, across)
+            } else {
+                (across, y, along)
+            }
+        }
+        (Face::Wall, facing) => {
+            let (across, y) = ([near, far], [0.375, 0.625]);
+            match facing {
+                Direction::North => (across, y, [1.0 - depth, 1.0]),
+                Direction::South => (across, y, [0.0, depth]),
+                Direction::West => ([1.0 - depth, 1.0], y, across),
+                _ => ([0.0, depth], y, across),
+            }
+        }
+    };
+    TouchBox {
+        min: [x0, y0, z0],
+        max: [x1, y1, z1],
+    }
+}
+
 impl Redstone {
+    /// A player uses the block (`useWithoutItem`). `facing` is where the player looks. False if
+    /// nothing happened.
+    pub fn use_block<H: Host>(&self, h: &mut H, pos: BlockPos, facing: Direction) -> bool {
+        let state = h.state(pos);
+        match self.table.info(state).kind {
+            Kind::Wire => self.toggle_wire(h, pos, state),
+            Kind::Repeater => self.cycle_repeater(h, pos, state),
+            Kind::Comparator => self.toggle_comparator(h, pos, state),
+            Kind::Lever => self.pull_lever(h, pos, state),
+            Kind::Button { .. } => self.press_button(h, pos, state),
+            Kind::Door { by_hand } | Kind::Trapdoor { by_hand } if by_hand => {
+                self.toggle_open(h, pos, state)
+            }
+            Kind::Gate => self.toggle_gate(h, pos, state, facing),
+            Kind::NoteBlock => self.tune(h, pos, state),
+            _ => false,
+        }
+    }
+
     /// The notifications of a lever or button: around itself and around its support.
     pub(crate) fn notify_attached<H: Host>(h: &mut H, pos: BlockPos, i: &Info) {
         h.update_neighbors(pos, i.block);
@@ -56,7 +110,7 @@ impl Redstone {
         let Kind::Button { ticks, wooden } = i.kind else {
             return;
         };
-        let down = wooden && h.entity_count(pos, PLATE, Entities::Arrows) > 0;
+        let down = wooden && h.entity_count(pos, button_box(&i), Entities::Arrows) > 0;
         if down != i.powered {
             let new = self.table.with_bool(state, Prop::Powered, down);
             h.set_state(pos, new, Flags::ALL);

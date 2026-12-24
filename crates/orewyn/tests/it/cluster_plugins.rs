@@ -34,7 +34,7 @@ async fn a_proxy_plugin_routes_and_checks_players_by_name() {
         "plugins = {{ dir = {:?}, cache-dir = \"\" }}\n",
         package.path.display().to_string()
     );
-    let game = offline(&ops, &plugins);
+    let game = offline(&ops, &format!("max-players = 100\n{plugins}"));
     let (games, proxy) = cluster_with(dir.path(), &[&game, &game], &plugins).await;
 
     // Each side loads the plugins of its role only.
@@ -77,6 +77,12 @@ async fn a_proxy_plugin_routes_and_checks_players_by_name() {
     // The game instance's plugins still check the players of the proxy.
     let got = refused(proxy.local_addr(), "Ungamed").await;
     assert!(got.contains("barred by the game plugin"), "{got}");
+
+    // The proxy's kernel caps nobody: the limit is the game instance's.
+    let mut crowd = Vec::new();
+    for n in 0..20 {
+        crowd.push(join(proxy.local_addr(), &format!("Guest{n}")).await);
+    }
 
     // Only a proxy plugin picks an instance: a game instance answers `Allow`.
     let request = LoginRequest {

@@ -8,6 +8,7 @@ use crate::protocol::Uuid;
 use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
+mod difficulty;
 mod teleport;
 
 use super::kick;
@@ -18,7 +19,9 @@ use crate::edge::states::dialog::DialogView;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
-use crate::edge::states::{block_view, display, effects, particles, recipe_book, sounds, world};
+use crate::edge::states::{
+    advancements, block_view, display, effects, particles, recipe_book, sounds, world,
+};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// The state of the client that commands change.
@@ -150,6 +153,15 @@ impl Control {
         super::operator::tell(io, self.entity_id, self.operator_level).await
     }
 
+    async fn set_operator_level(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        level: u8,
+    ) -> Result<(), EdgeError> {
+        self.operator_level = level;
+        self.tell_operator_level(io).await
+    }
+
     /// Runs one command from the kernel. A kick ends the connection.
     pub(crate) async fn run(
         &mut self,
@@ -170,10 +182,7 @@ impl Control {
             PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
             PlayerCommand::Border(border) => super::border::send(io, &border).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
-            PlayerCommand::OperatorLevel(level) => {
-                self.operator_level = level;
-                super::operator::tell(io, self.entity_id, self.operator_level).await
-            }
+            PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => {
                 self.others.apply(io, ctx, changes, self.entity_id).await
@@ -182,6 +191,7 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
+            PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
             PlayerCommand::Kick(reason) => kick::kick(io, &reason).await,
             PlayerCommand::Disconnect(reason) => kick::disconnect(io, &reason).await,
             PlayerCommand::Ping(id) => world::ping(io, id).await,
@@ -191,19 +201,15 @@ impl Control {
                 self.game_mode(io, player, mode, abilities).await
             }
             PlayerCommand::Abilities(a) => self.set_abilities(io, a).await,
-            PlayerCommand::ViewCenter { x, z } => self.chunks.center(io, x, z).await,
-            PlayerCommand::Chunks(c) => {
-                self.chunks.queue(c);
-                Ok(())
-            }
-            PlayerCommand::Forget(gone) => self.chunks.forget(io, &gone).await,
-            PlayerCommand::ChunkChanged(c) => {
-                let reg = ctx.settings.blocks.as_deref();
-                self.chunks.changed(io, &c, reg).await
-            }
+            c @ (PlayerCommand::ViewCenter { .. }
+            | PlayerCommand::Chunks(_)
+            | PlayerCommand::Forget(_)
+            | PlayerCommand::ViewDistance(_)
+            | PlayerCommand::ChunkChanged(_)) => self.chunks.run(io, ctx, c).await,
             PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
             PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
             PlayerCommand::Effect(e) => effects::effect(io, e).await,
+            PlayerCommand::Advancements(c) => advancements::run(io, &c).await,
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle
@@ -214,13 +220,9 @@ impl Control {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
             PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
-            PlayerCommand::Particles(batch) => particles::batch(io, batch).await,
-            PlayerCommand::Particle {
-                name,
-                position,
-                spread,
-                count,
-            } => particles::spread(io, &name, position, spread, count).await,
+            c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
+                particles::show(io, c).await
+            }
             c @ (PlayerCommand::Sidebar { .. }
             | PlayerCommand::ClearSidebar
             | PlayerCommand::Team { .. }

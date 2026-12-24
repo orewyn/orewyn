@@ -7,6 +7,8 @@ use std::sync::Arc;
 use orewyn_shared::world::border::Border;
 use orewyn_shared::world::game_rules::GameRules;
 
+use crate::model::Difficulty;
+
 /// The file that keeps the game rules of a save.
 pub trait SavedRules: Debug + Send + Sync {
     /// The saved rules, or `None` for a save that has none.
@@ -22,6 +24,20 @@ pub trait SavedRules: Debug + Send + Sync {
     ///
     /// The file cannot be read or written.
     fn write(&self, rules: &GameRules) -> io::Result<()>;
+
+    /// The saved difficulty of the save, or `None` for a save that has none.
+    ///
+    /// # Errors
+    ///
+    /// The file exists and cannot be read.
+    fn difficulty(&self) -> io::Result<Option<Difficulty>>;
+
+    /// Keeps the difficulty. A read-only save is left alone.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be read or written.
+    fn set_difficulty(&self, difficulty: Difficulty) -> io::Result<()>;
 }
 
 /// The game rules that a world follows. Worlds of one save share them.

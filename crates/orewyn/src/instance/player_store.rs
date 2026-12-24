@@ -43,6 +43,9 @@ impl PlayerStore for AnvilPlayers {
                 recipes: d.recipes,
                 statistics: self.folder.read_statistics(uuid),
                 waypoint: d.waypoint,
+                effects: d.effects,
+                absorption: d.absorption,
+                food: d.food,
             })
         }))
     }
@@ -63,6 +66,9 @@ impl PlayerStore for AnvilPlayers {
             experience: p.experience,
             recipes: p.recipes.clone(),
             waypoint: p.waypoint.clone(),
+            effects: p.effects.clone(),
+            absorption: p.absorption,
+            food: p.food,
         };
         self.folder
             .write_player(uuid, &data, self.data_version)

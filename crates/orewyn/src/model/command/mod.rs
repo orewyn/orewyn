@@ -19,13 +19,15 @@ pub use tree::{Node, NodeKind, Redirect, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
-pub const RESERVED: [&str; 38] = [
+pub const RESERVED: [&str; 40] = [
     "ban",
     "ban-ip",
     "banlist",
     "clear",
     "deop",
     "dialog",
+    "difficulty",
+    "effect",
     "execute",
     "fill",
     "forceload",

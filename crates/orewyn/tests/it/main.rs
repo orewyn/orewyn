@@ -7,6 +7,7 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
+mod advancements;
 mod anvil_light;
 mod anvil_world;
 mod bench;
@@ -48,6 +49,7 @@ mod containers_station_events;
 mod containers_stations;
 mod contracts;
 mod convert;
+mod crafter;
 mod crash;
 mod day_cycle;
 mod death;
@@ -71,12 +73,14 @@ mod harness;
 mod hoppers;
 mod host;
 mod hostile;
+mod hunger;
 mod items;
 mod kernel;
 mod link;
 mod living;
 mod locate_poi;
 mod locator_bar;
+mod log_files;
 mod login;
 mod login_places;
 mod lookup;
@@ -84,9 +88,11 @@ mod loot_chests;
 mod management;
 mod management_access;
 mod management_lists;
+mod management_settings;
 mod management_start;
 mod management_state;
 mod melee;
+mod melee_enchanted;
 mod minecarts;
 mod model;
 mod movement;
@@ -171,11 +177,14 @@ mod resource_pack;
 mod save_failures;
 mod selectors;
 mod shutdown;
+mod signal_blocks;
 mod sounds;
 mod sounds_items;
+mod spawning;
 mod spectator;
 mod statistics;
 mod status;
+mod status_effects;
 mod storage;
 #[path = "upgrade_world/support.rs"]
 mod support;

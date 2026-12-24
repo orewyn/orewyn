@@ -3,6 +3,7 @@
 mod attached;
 mod axis;
 mod bed;
+mod bell;
 mod chest;
 mod connect;
 mod door;
@@ -38,6 +39,7 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("SoulFireBlock", &fire::SoulFire),
     ("LiquidBlock", &fluid::Bubble),
     ("BubbleColumnBlock", &fluid::Bubble),
+    ("BellBlock", &bell::Bell),
     ("SlabBlock", &slab::Slab),
     ("StairBlock", &stairs::Stairs),
     ("DoorBlock", &door::Door),
@@ -86,6 +88,7 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("AbstractFurnaceBlock", &chest::FacingPlayer),
     ("BarrelBlock", &chest::TowardPlayer),
     ("DispenserBlock", &chest::TowardPlayer),
+    ("CrafterBlock", &facing::Crafter),
     ("HopperBlock", &facing::Hopper),
     ("ObserverBlock", &facing::Observer),
     ("PistonBaseBlock", &facing::Piston),

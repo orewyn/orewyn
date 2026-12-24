@@ -3,7 +3,7 @@
 
 use crate::model::statistics::StatType;
 use crate::model::{Face, GameMode, Hand, UseItem, UseOnBlock};
-use orewyn_shared::world::behaviour::{BlockUse, BlockView, Held, ItemUse, Pos, Used};
+use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemUse, Pos, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::react::Reactor;
@@ -41,6 +41,7 @@ impl State {
             return Ok(());
         }
         self.equip_held(player, used.hand, hotbar);
+        self.start_eating(player, used.hand);
         Ok(())
     }
 
@@ -61,7 +62,15 @@ impl State {
         let yaw = at.yaw;
         let eyes = [at.x, at.y + EYES, at.z];
         let pitch = at.pitch;
-        if self.use_live(player, clicked.block, yaw) {
+        let click = Click {
+            yaw,
+            face: place::side(clicked.face),
+            height: clicked.cursor[1],
+            head: item
+                .as_deref()
+                .is_some_and(|i| i.ends_with("_head") || i.ends_with("_skull")),
+        };
+        if self.use_live(player, clicked.block, click) {
             return Ok(true);
         }
         let used = BlockUse {
@@ -77,6 +86,8 @@ impl State {
             return Ok(false);
         };
         self.react_now(player, reaction)?;
+        let kept = matches!(held, Held::Keep);
+        self.used_deed(player, clicked.block, hotbar, kept);
         // Vanilla counts the use of an item that the block took or wore.
         if let Some(item) = item.as_deref().filter(|_| !matches!(held, Held::Keep)) {
             self.count(player, StatType::Used, item, 1);
@@ -85,28 +96,6 @@ impl State {
             self.spend(player, hotbar, held);
         }
         Ok(true)
-    }
-
-    /// Uses a block that changes the world itself, such as a lever or a repeater. Returns
-    /// whether it did anything.
-    fn use_live(&mut self, player: EntityId, pos: Pos, yaw: f32) -> bool {
-        let Some(world) = self.members.get(&player) else {
-            return false;
-        };
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return false;
-        };
-        let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor::new(chunks, changed);
-        editor.actor = Some(player);
-        let Some(state) = editor.chunks.state(pos) else {
-            return false;
-        };
-        let mut used = false;
-        editor.live(state, |live, level| {
-            used = live.use_block(level, pos, yaw);
-        });
-        used
     }
 
     fn block_answer(
@@ -237,11 +226,11 @@ impl State {
         match held {
             Held::Keep => return,
             Held::UseOne => self.inventory(player).use_one(hotbar),
-            Held::Becomes(item) => self.replace_one(player, hotbar, &item),
-            Held::Damage(cost) => {
-                let broke = self.inventory(player).wear(hotbar, cost);
-                self.count_broken(player, broke);
+            Held::Becomes(item) => {
+                self.replace_one(player, hotbar, &item);
+                self.bucket_deed(player, item);
             }
+            Held::Damage(cost) => self.wear_held(player, hotbar, cost),
         }
         self.show_window(player);
     }

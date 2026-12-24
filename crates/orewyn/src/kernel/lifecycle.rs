@@ -178,6 +178,8 @@ impl State {
         self.members.insert(entity, world.to_owned());
         self.worlds.place(entity, world);
         self.set_world_component(entity, world);
+        // The client of another world starts without effects and attributes.
+        self.show_effects_again(entity);
     }
 
     fn set_world_component(&mut self, entity: EntityId, world: &str) {
@@ -221,8 +223,10 @@ impl State {
             self.send_command(entity, PlayerCommand::Respawn(info));
             // A respawn empties the bar of the client, so it is sent again.
             self.send_experience(entity);
+            self.send_vitals(entity);
         }
         self.enter_game_mode(entity);
+        self.show_difficulty(entity);
     }
 
     /// Queues a command for a player's client (and the replay tap); whether it was queued.

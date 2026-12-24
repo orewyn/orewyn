@@ -104,6 +104,25 @@ async fn the_schema_of_each_served_method_is_vanillas() {
         .chain(["", "/set"].map(|v| format!("serversettings/status_heartbeat_interval{v}")))
         .chain(
             [
+                "motd",
+                "max_players",
+                "use_allowlist",
+                "accept_transfers",
+                "view_distance",
+            ]
+            .into_iter()
+            .flat_map(|s| ["", "/set"].map(|v| format!("serversettings/{s}{v}"))),
+        )
+        .chain(
+            [
+                "gamerules",
+                "gamerules/update",
+                "notification/gamerules/updated",
+            ]
+            .map(str::to_owned),
+        )
+        .chain(
+            [
                 "started", "stopping", "saving", "saved", "activity", "status",
             ]
             .map(|n| format!("notification/server/{n}")),

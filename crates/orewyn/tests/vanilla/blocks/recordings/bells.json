@@ -1,0 +1,17 @@
+{
+"version": "26.4.1",
+"command": "cargo xtask behaviour-record --accept-eula",
+"steps": [
+ [[-1,0,0,"minecraft:bell[attachment=floor,facing=south,powered=false]"]],
+ [[-3,1,0,"minecraft:bell[attachment=ceiling,facing=west,powered=false]"]],
+ [[1,0,1,"minecraft:bell[attachment=double_wall,facing=west,powered=false]"]],
+ [[3,1,-1,"minecraft:bell[attachment=single_wall,facing=north,powered=false]"]],
+ [[1,0,1,"minecraft:bell[attachment=single_wall,facing=west,powered=false]"],[2,0,1,"minecraft:air"]],
+ [[1,0,1,"minecraft:bell[attachment=double_wall,facing=west,powered=false]"],[2,0,1,"minecraft:stone"]],
+ [[0,0,1,"minecraft:air"],[1,0,1,"minecraft:bell[attachment=single_wall,facing=east,powered=false]"]],
+ [[1,0,1,"minecraft:air"],[2,0,1,"minecraft:air"]],
+ [[-3,1,0,"minecraft:air"],[-3,2,0,"minecraft:air"]],
+ [[-1,0,0,"minecraft:air"],[-1,-1,0,"minecraft:air"]],
+ [[3,1,-1,"minecraft:air"],[3,1,-2,"minecraft:air"]]
+]
+}

@@ -27,6 +27,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
+| `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
@@ -36,6 +37,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `dialog show <targets> <dialog>`, `dialog clear <targets>` | 2 | Shows a dialog of the vanilla data, such as `server_links`, or closes the one shown. A dialog definition in the command is not taken |
 | `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
+| `difficulty [peaceful|easy|normal|hard]` | 2 | Asks or sets the difficulty of your world, saved in the save's `level.dat` |
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
@@ -53,6 +55,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+
+## Status effects
+
+`effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. Players only: mobs have no effects yet. Food gives and removes effects too: a golden apple, rotten flesh, milk.
 
 ## Selectors
 

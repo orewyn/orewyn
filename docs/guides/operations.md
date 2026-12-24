@@ -13,6 +13,21 @@ The terminal that runs the instance is a console at operator level 4. It takes t
 
 When standard input or output is a pipe or a file, or the terminal cannot be drawn on (`TERM=dumb`), each line of standard input is a command, without history or completion.
 
+## Logs
+
+The log goes to standard output and to `logs/latest.log` (`log.dir`; empty writes no file). Before `latest.log` grows over `log.max-size-kib` (10240), and at the first line of a new day, it is renamed to `YYYY-MM-DD-N.log`; `N` counts up within a day, and days are UTC. The oldest rotated files over `log.max-files` (30) are deleted, so the directory holds about `max-size-kib` × (`max-files` + 1) at most. Other files in it are left alone. A restart goes on with `latest.log`.
+
+```toml
+[log]
+level = "info" # off, error, warn, info, debug or trace
+# player-addresses = false
+
+[plugins."acme:arena"]
+log-level = "warn" # this plugin only, and the IDs under it
+```
+
+`log-level` is for the lines a plugin writes itself, and can be quieter or louder than `log.level`. `RUST_LOG` (a list such as `info,orewyn::net=debug`) wins over `log.level`, not over `log-level`. These keys are read at start. `upgrade`, `replay`, `convert` and `--check-plugins` write no files. Two instances that run at once need two directories. If the directory cannot be written, the instance warns and runs with standard output only.
+
 ## Metrics
 
 ```toml
@@ -59,7 +74,7 @@ enabled = true
 
 Server lists and monitoring tools read the instance with the vanilla [Query protocol](https://minecraft.wiki/w/Query) over UDP: the MOTD, the default world, the game port, the version, and the players online with their names. The plugin list is empty. It has no password: **anyone who can reach the port can ask.** To open it to other machines, set `bind = "0.0.0.0"` and open the UDP port in the firewall.
 
-One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR 0700](../adr/0700-the-query-listener.md)). The answer takes the MOTD from `motd`; what a plugin changes in the server list does not show here.
+One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR 0700](../adr/0700-the-query-listener.md)). The answer takes the MOTD from `motd`, or from what the [management protocol](#management-protocol) set; what a plugin changes in the server list does not show here.
 
 ## Management protocol
 
@@ -100,6 +115,13 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 | `minecraft:server/stop` | Stops the instance, as the `stop` command does |
 | `minecraft:server/system_message` | Shows a `literal` or `translatable` message in the chat, or above the hotbar with `overlay`, to all players or to those in `receivingPlayers` |
 | `minecraft:serversettings/status_heartbeat_interval` | Reads the seconds between two status heartbeats; `/set` changes them until the instance stops |
+| `minecraft:serversettings/motd` | Reads the message of the day; `/set` changes it (at most 4096 bytes) |
+| `minecraft:serversettings/max_players` | Reads the player limit; `/set` changes it (0 to 2147483647) |
+| `minecraft:serversettings/use_allowlist` | Reads whether the whitelist is on; `/set` turns it on or off |
+| `minecraft:serversettings/accept_transfers` | Reads whether transferred players are accepted; `/set` changes it |
+| `minecraft:serversettings/view_distance` | Reads the view distance in chunks; `/set` changes it (2 to 32), also for players online |
+| `minecraft:gamerules` | Lists the game rules with their types and values |
+| `minecraft:gamerules/update` | Changes one game rule and returns it |
 | `minecraft:players` | Lists the players online |
 | `minecraft:players/kick` | Disconnects players, with a `literal` or `translatable` message |
 | `minecraft:allowlist` | The whitelist: get, and `/set`, `/add`, `/remove`, `/clear` |
@@ -109,7 +131,7 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 
 Each list method returns the list after the change. A change holds for the next login and is written to the vanilla list file, as when a command makes it. A ban of a player online, or of their address, disconnects them. `expires` is an ISO 8601 instant such as `2027-01-01T00:00:00Z`; without it a ban lasts until it is lifted.
 
-A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change. It also gets these under `minecraft:notification/server/`:
+A connected client gets `minecraft:notification/players/joined` and `/left`, and `/added` and `/removed` under `allowlist`, `operators`, `bans` and `ip_bans`, whether a command, RCON or a management client made the change. It gets `minecraft:notification/gamerules/updated` when a game rule of the default world changes. It also gets these under `minecraft:notification/server/`:
 
 | Notification | When |
 |---|---|
@@ -126,7 +148,9 @@ Differences from vanilla:
 - `server/save` answers when everything is written, with or without `flush`, and answers `false` if something was not.
 - `server/system_message` refuses a `receivingPlayers` that is not a list of players, where vanilla sends to everyone, and a text of more than 32767 bytes.
 - `activity` is sent for logins in offline mode and behind a proxy too.
-- A new heartbeat interval is not written to the config file.
+- Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.
+- The game rules are those of the default world (`worlds.default`) and of the worlds that share its save. The protocol names no world, so the rules of other saves cannot be read or changed, and changing them sends no notification. Experimental rules are not listed.
+- On a game instance (`mode = "game"`), `motd`, `accept_transfers` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
 - `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.
@@ -145,4 +169,4 @@ A panic does not always end the process. If ticks stop, restart the instance.
 
 ## What is redacted
 
-The log and crash reports show `<redacted>` for the RCON password, the management secret and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. The recording in `replay.path` is not redacted: treat it as private.
+The log and crash reports show `<redacted>` for the RCON password, the management secret and for plugin settings whose names look like secrets, and `<ip>` for every IP address except loopback and unspecified ones. This holds for standard output and the log files alike. `log.player-addresses = true` keeps the addresses in both, not in crash reports; secrets stay hidden. Log files with addresses are personal data: limit who reads them and keep `log.max-files` no higher than you need. The recording in `replay.path` is not redacted: treat it as private.

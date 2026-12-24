@@ -3,7 +3,7 @@
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 
 use super::names::kind_of;
-use super::{BlockId, Face, Info, Kind, Prop, Props, Side};
+use super::{BlockId, Face, INSTRUMENTS, Info, Kind, Prop, Props, Side};
 use crate::vanilla::redstone::Direction;
 use crate::vanilla::redstone::rail::RailShape;
 
@@ -81,6 +81,7 @@ impl Table {
             Prop::Powered => i.powered,
             Prop::Enabled => i.enabled,
             Prop::Triggered => i.triggered,
+            Prop::Crafting => i.crafting,
             Prop::Lit => i.lit,
             Prop::Open => i.open,
             Prop::Extended => i.extended,
@@ -120,6 +121,16 @@ impl Table {
         self.with(id, self.info(id).facing as u8, Prop::Facing, dir as u8)
     }
 
+    /// `id` with the note of a note block.
+    pub(crate) fn with_note(&self, id: u32, note: u8) -> u32 {
+        self.with(id, self.info(id).note, Prop::Note, note)
+    }
+
+    /// `id` with the instrument of a note block.
+    pub(crate) fn with_instrument(&self, id: u32, instrument: u8) -> u32 {
+        self.with(id, self.info(id).instrument, Prop::Instrument, instrument)
+    }
+
     /// `id` with the comparator mode switched.
     pub(crate) fn toggle_mode(&self, id: u32) -> u32 {
         let now = self.info(id).subtract;
@@ -148,9 +159,12 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         upper: false,
         power: 0,
         delay: 1,
+        note: 0,
+        instrument: 0,
         powered: false,
         enabled: false,
         triggered: false,
+        crafting: false,
         lit: false,
         open: false,
         locked: false,
@@ -174,14 +188,20 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
         let on = value == "true";
         match name {
             "facing" => i.facing = Direction::from_name(value).unwrap_or_default(),
-            "face" if value == "floor" => i.face = Face::Floor,
-            "face" if value == "ceiling" => i.face = Face::Ceiling,
+            "face" | "attachment" if value == "floor" => i.face = Face::Floor,
+            "face" | "attachment" if value == "ceiling" => i.face = Face::Ceiling,
             "half" => i.upper = value == "upper",
             "power" => i.power = value.parse().unwrap_or(0),
             "delay" => i.delay = value.parse().unwrap_or(1),
+            "note" => i.note = value.parse().unwrap_or(0),
+            "instrument" => {
+                let at = INSTRUMENTS.iter().position(|n| *n == value);
+                i.instrument = at.and_then(|at| u8::try_from(at).ok()).unwrap_or(0);
+            }
             "powered" => i.powered = on,
             "enabled" => i.enabled = on,
             "triggered" => i.triggered = on,
+            "crafting" => i.crafting = on,
             "lit" => i.lit = on,
             "open" => i.open = on,
             "locked" => i.locked = on,

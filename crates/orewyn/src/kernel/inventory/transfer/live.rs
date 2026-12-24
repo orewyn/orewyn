@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::behaviour::{Dispensed, Effect, Held, Pos, Side};
+use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
 
-use super::{Store, ask, dispense, hopper};
+use super::{Store, ask, craft, dispense, hopper};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
@@ -52,6 +52,13 @@ impl Store for Running<'_> {
 
     fn throw(&mut self, pos: Pos, facing: Side, stack: ItemStack) {
         self.state.throw_from_block(self.world, pos, facing, stack);
+    }
+
+    fn set_state(&mut self, pos: Pos, state: u32) {
+        let changed = self.state.blocks.changed.entry(self.world.to_owned());
+        if let Some(chunks) = self.state.chunks.get_mut(self.world) {
+            Editor::new(chunks, changed.or_default()).change(pos, state, Flags::SHAPES);
+        }
     }
 
     fn effect(&mut self, pos: Pos, effect: Effect) {
@@ -116,7 +123,22 @@ impl Store for Running<'_> {
 }
 
 impl State {
-    /// Gives out the items of the dispensers and droppers whose tick ran.
+    /// Takes up a hopper, or a crafter that was saved while it showed a craft.
+    pub(crate) fn wake_transfer(&mut self, world: &str, pos: Pos) {
+        let kind = self.container_at(world, pos).map(|c| c.0);
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        match kind {
+            Some(Kind::Hopper) => chunks.live.hoppers.add(pos),
+            Some(Kind::Crafter) if craft::crafting(chunks, pos) => {
+                chunks.live.crafting.insert(pos, 1);
+            }
+            _ => {}
+        }
+    }
+
+    /// Gives out the items of the dispensers, droppers and crafters whose tick ran.
     pub(crate) fn tick_dispensers(&mut self) {
         let waiting: Vec<(String, Vec<Pos>)> = self
             .chunks
@@ -134,6 +156,20 @@ impl State {
                 };
                 dispense::dispense(&mut store, pos);
             }
+        }
+        let crafting: Vec<String> = self
+            .chunks
+            .iter()
+            .filter(|(_, c)| !c.live.crafting.is_empty())
+            .map(|(name, _)| name.clone())
+            .collect();
+        for world in crafting {
+            let items = Arc::clone(&self.inventories.data);
+            craft::cool_down(&mut Running {
+                state: self,
+                world: &world,
+                items,
+            });
         }
     }
 

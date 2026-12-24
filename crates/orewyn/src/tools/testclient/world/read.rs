@@ -4,6 +4,7 @@ use super::{
     AcceptTeleportation, ClientError, Clientbound, Duration, KeepAlive, NetError, Pending,
     PlayerLoaded, Seen, TestClient, markup, simple,
 };
+use crate::tools::testclient::protocol::generated::play::clientbound::UpdateAdvancements;
 
 impl TestClient {
     /// Reads play packets until a world change, a system message or a
@@ -28,6 +29,11 @@ impl TestClient {
                     let stats = a.stats.iter();
                     let stats = stats.map(|s| (s.stat.stat_type.0, s.stat.value.0, s.value.0));
                     return Ok(Some(Seen::Statistics(stats.collect())));
+                }
+                Clientbound::UpdateAdvancements(a) => {
+                    if let Some(seen) = advancements(&a) {
+                        return Ok(Some(seen));
+                    }
                 }
                 Clientbound::SetTitlesAnimation(a) => times = (a.fade_in, a.stay, a.fade_out),
                 Clientbound::SetSubtitleText(s) => subtitle = markup(&s.text),
@@ -100,4 +106,21 @@ impl TestClient {
         }
         Ok(out)
     }
+}
+
+/// What a change of the advancement screen shows.
+fn advancements(a: &UpdateAdvancements) -> Option<Seen> {
+    let shown = a.added.iter().filter(|p| {
+        let display = p.advancement.display.as_ref();
+        display.is_some_and(|d| d.show_toast)
+    });
+    let obtained = a.progress.iter().flat_map(|p| {
+        let done = p.criteria.iter().filter(|c| c.obtained.is_some());
+        done.map(|c| (p.id.as_str().to_owned(), c.name.as_str().to_owned()))
+    });
+    let toasts: Vec<String> = shown.map(|p| p.id.as_str().to_owned()).collect();
+    let obtained: Vec<(String, String)> = obtained.collect();
+    // A change that shows and obtains nothing is nothing a test can see.
+    let changed = !toasts.is_empty() || !obtained.is_empty();
+    changed.then_some(Seen::Advancements { toasts, obtained })
 }

@@ -8,8 +8,10 @@ mod lists;
 mod methods;
 mod notifications;
 mod params;
+mod rules;
 mod schema;
 mod server;
+mod settings;
 mod tls;
 
 use std::ffi::OsString;
@@ -57,6 +59,9 @@ pub(crate) struct Links {
     pub(crate) kernel: EdgeLink,
     pub(crate) notices: Notices,
     pub(crate) control: Arc<Control>,
+    /// Whether players connect to this instance. A game instance has its
+    /// players through a proxy, which holds the server list and their views.
+    pub(crate) front: bool,
 }
 
 /// What the listener needs, read before it starts.

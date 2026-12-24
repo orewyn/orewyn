@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::{GameMode, PlayerStore};
+use crate::model::{Difficulty, GameMode, PlayerStore};
 use orewyn_shared::world::physics::Physics;
 
 use crate::kernel::store::EntityId;
@@ -14,6 +14,8 @@ use crate::kernel::tick::State;
 pub struct PlayerSettings {
     /// The game mode that a world gives its players, for worlds that set `game-mode`.
     pub game_modes: BTreeMap<String, GameMode>,
+    /// The difficulty of the worlds that set `difficulty`.
+    pub difficulties: BTreeMap<String, Difficulty>,
     /// How many chunks away a player sees other players.
     pub view_distance: u32,
     /// The physics of each world that checks moves.
@@ -22,6 +24,8 @@ pub struct PlayerSettings {
     pub store: Option<Arc<dyn PlayerStore>>,
     /// The maps that a cartography table scales and locks; `None` where none are kept.
     pub maps: Option<Arc<dyn crate::model::item::Maps>>,
+    /// The advancements, if the data has any.
+    pub advancements: Option<Arc<dyn crate::model::Advancements>>,
     /// The items and recipes of the data.
     pub items: Arc<crate::model::item::ItemData>,
     /// The damage types and enchantment values of the data; without them nobody is hurt.
@@ -32,10 +36,12 @@ impl Default for PlayerSettings {
     fn default() -> Self {
         Self {
             game_modes: BTreeMap::new(),
+            difficulties: BTreeMap::new(),
             view_distance: 10,
             physics: BTreeMap::new(),
             store: None,
             maps: None,
+            advancements: None,
             items: Arc::default(),
             combat: None,
         }

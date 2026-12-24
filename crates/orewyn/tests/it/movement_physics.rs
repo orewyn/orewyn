@@ -39,6 +39,7 @@ fn differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
     body.flying = trace.fly;
     for (tick, (steering, vanilla)) in trace.steering.iter().zip(&trace.moves).enumerate() {
         [body.yaw, body.pitch] = steering.rot;
+        body.effects = steering.effects;
         physics.tick(&blocks, &mut body, steering.keys);
         let got = (
             body.pos,
@@ -82,6 +83,7 @@ fn mob_differs(physics: &VanillaPhysics, name: &str) -> Option<String> {
     let mut body = walker(trace.mob.as_deref().unwrap(), trace.start).unwrap();
     for (tick, (steering, vanilla)) in trace.steering.iter().zip(&trace.moves).enumerate() {
         body.yaw = steering.rot[0];
+        body.effects = steering.effects;
         physics.live(&blocks, &mut body, drive(steering.keys, &trace));
         let got = (body.pos, body.on_ground, body.wall);
         let want = (vanilla.pos, vanilla.ground, vanilla.wall);

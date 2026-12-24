@@ -1,4 +1,4 @@
-//! What is in the air: thrown snowballs, eggs and ender pearls, the arrows of bows and tridents
+//! What is in the air: thrown snowballs, eggs and ender pearls, the arrows of bows and crossbows, and tridents
 //! ([ADR i0642](../../../../docs/adr/i0642-projectiles-fly-in-the-kernel.md)). Each is an entity
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
@@ -9,13 +9,18 @@
 
 mod arrow;
 mod bow;
+mod crossbow;
 mod flight;
 mod hit;
 mod launch;
 mod step;
+mod strike;
+mod struck;
 mod trident;
 
-pub use flight::{Flight, Hit};
+pub use flight::Flight;
+pub(crate) use step::Blocks;
+pub use struck::{Hit, Struck};
 
 use std::collections::BTreeMap;
 
@@ -97,6 +102,8 @@ pub(crate) struct Arrow {
     shakes: u8,
     /// A trident that has done its damage, or stuck for a while: it hits nothing more.
     spent: bool,
+    /// Shot from a crossbow, which its hit sounds of.
+    crossbow: bool,
 }
 
 /// What the kernel keeps about thrown things between ticks.

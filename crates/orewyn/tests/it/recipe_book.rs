@@ -56,18 +56,18 @@ async fn a_crafted_recipe_is_unlocked_placed_from_the_book_and_kept_over_a_resta
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let mut ann = with_book(&instance, "Ann").await;
-    assert_eq!(
-        ann.book,
-        [
-            BookSeen::Settings([(false, false); 4]),
-            BookSeen::Added {
-                replace: true,
-                recipes: Vec::new()
-            },
-        ]
-    );
+    // As in vanilla, the first tick rewards the recipe of the crafting table.
+    let empty = BookSeen::Added {
+        replace: true,
+        recipes: Vec::new(),
+    };
+    let settings = BookSeen::Settings([(false, false); 4]);
+    assert_eq!(ann.book[..2], [settings, empty]);
+    let table = added(&mut ann).pop().unwrap().1;
+    assert_eq!(table[0].result, Some((item("crafting_table"), 1)));
     ann.book.clear();
-    // Crafting planks by hand unlocks them, with a toast and a highlight.
+    // A first log unlocks planks, as their advancement rewards them in vanilla, with a
+    // toast and a highlight.
     instance.command("give Ann oak_log 4");
     ann.wait(300).await;
     ann.pick(36).await;
@@ -75,12 +75,12 @@ async fn a_crafted_recipe_is_unlocked_placed_from_the_book_and_kept_over_a_resta
     ann.click(0, 0, 0, ContainerInput::Pickup).await;
     ann.wait(400).await;
     let got = added(&mut ann);
-    let [(false, recipes)] = got.as_slice() else {
-        panic!("{got:?}");
-    };
-    let planks = recipes[0].id;
-    assert_eq!(recipes[0].result, Some((item("oak_planks"), 4)));
-    assert_eq!(recipes[0].flags, 3);
+    assert!(got.iter().all(|(replace, _)| !replace), "{got:?}");
+    let mut recipes = got.iter().flat_map(|(_, recipes)| recipes);
+    let planks = recipes.find(|r| r.result == Some((item("oak_planks"), 4)));
+    let planks = planks.unwrap_or_else(|| panic!("{got:?}"));
+    assert_eq!(planks.flags, 3);
+    let planks = planks.id;
     // Put the planks and the logs away, and the grid is empty again.
     ann.pick(37).await;
     ann.click(0, 1, 0, ContainerInput::QuickMove).await;
@@ -115,20 +115,24 @@ async fn a_crafted_recipe_is_unlocked_placed_from_the_book_and_kept_over_a_resta
     let instance = start(&config, "stone").await;
     let ann = with_book(&instance, "Ann").await;
     let off = (false, false);
-    assert_eq!(
-        ann.book,
-        [
-            BookSeen::Settings([(true, true), off, off, (true, false)]),
-            BookSeen::Added {
-                replace: true,
-                recipes: vec![Recipe {
-                    id: planks,
-                    result: Some((item("oak_planks"), 4)),
-                    flags: 0,
-                }],
-            },
-        ]
-    );
+    let [
+        settings,
+        BookSeen::Added {
+            replace: true,
+            recipes,
+        },
+    ] = ann.book.as_slice()
+    else {
+        panic!("{:?}", ann.book);
+    };
+    let kept = BookSeen::Settings([(true, true), off, off, (true, false)]);
+    assert_eq!(settings, &kept);
+    let seen = Recipe {
+        id: planks,
+        result: Some((item("oak_planks"), 4)),
+        flags: 0,
+    };
+    assert!(recipes.contains(&seen), "{recipes:?}");
     instance.shutdown().await;
 }
 
@@ -193,7 +197,11 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
     // Forgotten, the recipe does nothing; taking what the furnace made unlocks it again.
     instance.command("recipe take Ann *");
     ann.wait(300).await;
-    assert_eq!(ann.book.last(), Some(&BookSeen::Removed(vec![iron])));
+    let taken = ann.book.last();
+    assert!(
+        matches!(taken, Some(BookSeen::Removed(ids)) if ids.contains(&iron)),
+        "{taken:?}"
+    );
     instance.command("give Ann coal");
     ann.wait(300).await;
     let coal = ann.screen().slots.iter().find(|s| s.1.item == item("coal"));
@@ -204,8 +212,9 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
     ann.wait(400).await;
     let got = added(&mut ann);
-    assert_eq!(got.len(), 1, "{got:?}");
-    assert_eq!(got[0].1[0].id, iron);
+    // The first ingot also earns the advancements that reward recipes of iron.
+    let mut unlocked = got.iter().flat_map(|(_, recipes)| recipes);
+    assert!(unlocked.any(|r| r.id == iron), "{got:?}");
     // A click in the book takes what has cooked since out of the output.
     ann.wait(11_000).await;
     assert_eq!(ann.screen().at(2), some("iron_ingot", 1));

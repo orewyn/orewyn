@@ -3,6 +3,8 @@
 use orewyn_shared::world::Preset;
 use serde::{Deserialize, Serialize};
 
+mod difficulty;
+
 use crate::config::preset::{self, FlatTable};
 use crate::config::settings::ConfigError;
 use crate::config::worlds::{bad, valid_world_id};
@@ -32,6 +34,8 @@ pub struct WorldTable {
     /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode and join as spectators.
     #[serde(rename = "game-mode")]
     pub game_mode: String,
+    /// `peaceful`, `easy`, `normal` or `hard`. Empty: the difficulty of the saved world, else `easy`. Worlds that share a save should set the same one.
+    pub difficulty: String,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
     /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
@@ -62,6 +66,9 @@ pub const DIMENSION_TYPES: [&str; 3] = [OVERWORLD, NETHER, END];
 /// The game modes that `game-mode` can name.
 pub const GAME_MODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
 
+/// The difficulties that `difficulty` can name.
+pub const DIFFICULTIES: [&str; 4] = ["peaceful", "easy", "normal", "hard"];
+
 /// The spawn point of a world with no `spawn` setting and no generator.
 pub const FALLBACK_SPAWN: (f64, f64, f64) = (0.5, 64.0, 0.5);
 
@@ -77,6 +84,7 @@ impl Default for WorldTable {
             physics: String::new(),
             path: String::new(),
             game_mode: String::new(),
+            difficulty: String::new(),
             structures: true,
             preset: String::new(),
             biome: String::new(),
@@ -131,6 +139,8 @@ pub struct WorldDef {
     pub path: String,
     /// The game mode that the world gives its players, if it sets one.
     pub game_mode: Option<String>,
+    /// The difficulty that the config sets, if it sets one.
+    pub difficulty: Option<String>,
     /// Whether the generator places structures.
     pub structures: bool,
     /// The overworld preset of the config.
@@ -196,6 +206,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
             )));
         }
     };
+    let difficulty = difficulty::check(&id, &t.difficulty)?;
     let storage = plugin_id("worlds", &id, "storage", &t.storage)?;
     if storage.is_some() && t.path.is_empty() {
         return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
@@ -224,6 +235,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         storage,
         spawn,
         game_mode,
+        difficulty,
         id,
     })
 }

@@ -31,6 +31,8 @@ pub struct ChunkChange {
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
+    /// The chunks around the player that the client shows from now on.
+    ViewDistance(u32),
     /// The disk is nearly full or a save failed: an operator is warned.
     LowDiskSpace,
     /// The whole world border, on each change.
@@ -95,6 +97,8 @@ pub enum PlayerCommand {
     },
     /// What a fight does to the player's own entity.
     Combat(super::CombatCommand),
+    /// The difficulty of the world that the player is in.
+    Difficulty(super::Difficulty),
     /// End the connection with this reason.
     Kick(Text),
     /// End the connection with a reason that the client may translate.
@@ -201,6 +205,8 @@ pub enum PlayerCommand {
     CloseWindow(i32),
     /// Select this hotbar slot, 0 to 8.
     HeldSlot(u8),
+    /// Change the advancement screen or tell of an advancement.
+    Advancements(Box<crate::model::AdvancementCommand>),
     /// Show this experience bar.
     Experience(crate::model::experience::Experience),
     /// Changes what the client knows about the other players.

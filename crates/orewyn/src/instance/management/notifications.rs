@@ -4,7 +4,8 @@
 use crate::model::Notice;
 use serde_json::{Value, json};
 
-use super::schema::{IP_BAN, OPERATOR, PLAYER, SERVER_STATE, Schema, USER_BAN};
+use super::rules;
+use super::schema::{IP_BAN, OPERATOR, PLAYER, SERVER_STATE, Schema, TYPED_RULE, USER_BAN};
 
 /// One notification.
 pub(super) struct Notification {
@@ -54,6 +55,8 @@ notifications! {
     IP_PARDONED "ip_bans/removed" "Ip was removed from ip ban list" player!(Schema::String);
     BANNED "bans/added" "Player was added to ban list" player!(USER_BAN);
     PARDONED "bans/removed" "Player was removed from ban list" player!(PLAYER);
+    RULE_UPDATED "gamerules/updated" "Gamerule was changed"
+        Some(("gamerule", TYPED_RULE));
 }
 
 fn notification(kind: &Notification, params: &[Value]) -> Value {
@@ -88,6 +91,7 @@ pub(super) fn message(notice: &Notice) -> Option<Value> {
         Notice::Pardoned(p) => (PARDONED, Some(json!(p))),
         Notice::IpBanned(b) => (IP_BANNED, Some(json!(b))),
         Notice::IpPardoned(ip) => (IP_PARDONED, Some(json!(ip))),
+        Notice::RuleChanged(rule) => (RULE_UPDATED, Some(rules::typed(rule))),
     };
     Some(notification(&kind, value.as_slice()))
 }

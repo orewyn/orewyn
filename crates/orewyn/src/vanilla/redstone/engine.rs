@@ -44,7 +44,7 @@ impl Redstone {
     pub fn handles(&self, state: u32) -> bool {
         !matches!(
             self.table.info(state).kind,
-            Kind::Other | Kind::Slime | Kind::Honey
+            Kind::Other | Kind::Air | Kind::Slime | Kind::Honey
         )
     }
 
@@ -68,6 +68,7 @@ impl Redstone {
                 let locked = self.is_locked(h, pos, &i);
                 self.table.with_bool(state, Prop::Locked, locked)
             }
+            Kind::NoteBlock => self.with_instrument_at(h, pos, state),
             _ => state,
         }
     }
@@ -113,6 +114,7 @@ impl Redstone {
                 self.rail_placed(h, pos);
             }
             Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
+            Kind::CopperBulb if !same_block => self.bulb_check(h, pos, state),
             _ => {}
         }
     }
@@ -167,7 +169,11 @@ impl Redstone {
             Kind::Piston { .. } => self.check_piston(h, pos),
             Kind::PistonHead => self.head_neighbor_changed(h, pos, &i, source),
             Kind::Hopper => self.hopper_check(h, pos, state),
+            Kind::NoteBlock => self.note_neighbor_changed(h, pos, state),
+            Kind::Bell => self.bell_neighbor_changed(h, pos, state),
+            Kind::CopperBulb => self.bulb_check(h, pos, state),
             Kind::Dispenser => self.dispenser_check(h, pos, state),
+            Kind::Crafter => self.crafter_check(h, pos, state),
             _ => {}
         }
     }
@@ -187,7 +193,7 @@ impl Redstone {
             Kind::Target => self.target_tick(h, pos, state),
             Kind::Observer => self.observer_tick(h, pos, state),
             Kind::DetectorRail => self.detector_tick(h, pos, state),
-            Kind::Dispenser => h.dispense(pos),
+            Kind::Dispenser | Kind::Crafter => h.dispense(pos),
             _ => {}
         }
     }
@@ -209,6 +215,9 @@ impl Redstone {
                 state
             }
             Kind::Wire => self.wire_shape(h, pos, state, dir),
+            Kind::NoteBlock if matches!(dir, Direction::Down | Direction::Up) => {
+                self.with_instrument_at(h, pos, state)
+            }
             Kind::PistonHead => self.head_shape(h, pos, state, dir),
             Kind::Tripwire => self.tripwire_shape(h, pos, state, dir),
             _ if Self::lost_support(h, pos, &i, dir) => self.air,
@@ -223,24 +232,6 @@ impl Redstone {
     pub fn indirect_shape_updates<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         if self.table.info(state).kind == Kind::Wire {
             self.wire_indirect(h, pos, state);
-        }
-    }
-
-    /// A player uses the block (`useWithoutItem`). `facing` is where the player looks. False if
-    /// nothing happened.
-    pub fn use_block<H: Host>(&self, h: &mut H, pos: BlockPos, facing: Direction) -> bool {
-        let state = h.state(pos);
-        match self.table.info(state).kind {
-            Kind::Wire => self.toggle_wire(h, pos, state),
-            Kind::Repeater => self.cycle_repeater(h, pos, state),
-            Kind::Comparator => self.toggle_comparator(h, pos, state),
-            Kind::Lever => self.pull_lever(h, pos, state),
-            Kind::Button { .. } => self.press_button(h, pos, state),
-            Kind::Door { by_hand } | Kind::Trapdoor { by_hand } if by_hand => {
-                self.toggle_open(h, pos, state)
-            }
-            Kind::Gate => self.toggle_gate(h, pos, state, facing),
-            _ => false,
         }
     }
 }

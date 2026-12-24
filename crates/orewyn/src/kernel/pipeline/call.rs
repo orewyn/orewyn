@@ -9,6 +9,7 @@ use crate::kernel::tick::State;
 
 use super::jobs::Job;
 use crate::kernel::writes::{self, Checked};
+use crate::plugin::logs;
 
 impl State {
     /// Calls slot `i` alone, with its packed queries and what `fill` adds.
@@ -53,7 +54,7 @@ impl State {
         let mut raised = Vec::new();
         for c in out.commands {
             match c {
-                Command::Log { level, message } => log_line(&id, level, &message),
+                Command::Log { level, message } => logs::line(&id, level, &message),
                 Command::Raise { event, payload } => raised.push(Raise {
                     event,
                     world: world.clone(),
@@ -63,16 +64,5 @@ impl State {
             }
         }
         raised
-    }
-}
-
-/// Writes one log line of a plugin.
-pub(crate) fn log_line(plugin: &crate::plugin::PluginId, level: u8, message: &str) {
-    match level {
-        0 => tracing::trace!(%plugin, "{message}"),
-        1 => tracing::debug!(%plugin, "{message}"),
-        2 => tracing::info!(%plugin, "{message}"),
-        3 => tracing::warn!(%plugin, "{message}"),
-        _ => tracing::error!(%plugin, "{message}"),
     }
 }

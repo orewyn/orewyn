@@ -7,11 +7,14 @@ use std::collections::BTreeMap;
 use crate::model::{EquipmentSlot, Hand};
 use crate::plugin::contracts::Handle;
 
-use crate::kernel::combat::{Exposure, Living, Traits, fall_damage};
+use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
+use crate::kernel::effects::Shown;
+use crate::kernel::hunger::Hunger;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod attack;
+mod enchanted;
 mod hurt;
 mod land;
 mod reach;
@@ -24,7 +27,7 @@ const PLAYER_HEALTH: f32 = 20.0;
 /// What combat keeps about one player.
 #[derive(Debug)]
 pub(crate) struct Fighter {
-    living: Living,
+    pub(crate) living: Living,
     /// The tick of the last attack, swing or item change; `None` is a full cooldown.
     reset: Option<u64>,
     /// The item in the main hand at the last tick.
@@ -35,10 +38,13 @@ pub(crate) struct Fighter {
     disabled: u64,
     /// The highest point since the player last stood or floated.
     peak: Option<f64>,
+    /// What the clients know about the status effects.
+    shown: Shown,
     /// The square of the horizontal distance of the last move.
     speed_sq: f64,
     /// Fire, air, cold and the fall so far.
     exposure: Exposure,
+    pub(crate) hunger: Hunger,
 }
 
 impl Default for Fighter {
@@ -48,6 +54,7 @@ impl Default for Fighter {
             ..Traits::default()
         };
         Self {
+            shown: Shown::default(),
             living: Living::new(PLAYER_HEALTH, traits),
             reset: None,
             held: String::new(),
@@ -56,6 +63,7 @@ impl Default for Fighter {
             peak: None,
             speed_sq: 0.0,
             exposure: Exposure::default(),
+            hunger: Hunger::default(),
         }
     }
 }
@@ -63,7 +71,7 @@ impl Default for Fighter {
 /// The fighters and the hits that wait for the plugins.
 #[derive(Debug, Default)]
 pub(crate) struct Melee {
-    fighters: BTreeMap<EntityId, Fighter>,
+    pub(crate) fighters: BTreeMap<EntityId, Fighter>,
     /// Hits that a plugin watches: they are decided in the next tick.
     asked: Vec<hurt::Blow>,
     /// Hits that were asked about, by number.
@@ -90,8 +98,23 @@ impl State {
         fall_damage(&self.fighter(player).living, fallen, softened)
     }
 
-    fn fighter(&mut self, player: EntityId) -> &mut Fighter {
+    pub(crate) fn fighter(&mut self, player: EntityId) -> &mut Fighter {
         self.melee.fighters.entry(player).or_default()
+    }
+
+    /// The state of a player as a living entity, to change its effects.
+    pub(crate) fn living(&mut self, player: EntityId) -> &mut Living {
+        &mut self.fighter(player).living
+    }
+
+    /// The same, to read; `None` before anything touched it.
+    pub(crate) fn living_of(&self, player: EntityId) -> Option<&Living> {
+        self.melee.fighters.get(&player).map(|f| &f.living)
+    }
+
+    pub(crate) fn living_and_shown(&mut self, player: EntityId) -> (&mut Living, &mut Shown) {
+        let fighter = self.fighter(player);
+        (&mut fighter.living, &mut fighter.shown)
     }
 
     /// The name of what a player holds or wears in a slot.
@@ -122,11 +145,6 @@ impl State {
         }
     }
 
-    /// The health of a player as combat has it.
-    pub(crate) fn health_of(&mut self, player: EntityId) -> f32 {
-        self.fighter(player).living.health
-    }
-
     /// The handle of the player that an attack names.
     pub(crate) fn attacked(&mut self, target: u64) -> Option<Handle> {
         let player = self.players.values().copied().find(|p| p.0 == target)?;
@@ -143,7 +161,8 @@ impl State {
     ) {
         let fighter = self.fighter(player);
         fighter.speed_sq = (to[0] - from[0]).powi(2) + (to[2] - from[2]).powi(2);
-        fighter.peak = (!ground).then(|| fighter.peak.unwrap_or(from[1]).max(to[1]));
+        let falls = !fighter.living.has(Effect::SlowFalling);
+        fighter.peak = (!ground && falls).then(|| fighter.peak.unwrap_or(from[1]).max(to[1]));
     }
 
     /// A swing of the arm restarts the cooldown, as in vanilla.

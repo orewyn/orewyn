@@ -30,11 +30,15 @@ pub(crate) struct LiveState {
     pub(crate) due: BTreeSet<Pos>,
     /// The entities in each block that entities matter to, as the last tick left them.
     pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
+    /// The number of players who have each open container open, for trapped chests.
+    pub(crate) openers: BTreeMap<Pos, u32>,
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
     pub(crate) hoppers: Hoppers,
-    /// The dispensers and droppers whose tick ran.
+    /// The dispensers, droppers and crafters whose tick ran.
     pub(crate) dispensing: Vec<Pos>,
+    /// The crafters that show their craft, with the ticks that they still do.
+    pub(crate) crafting: BTreeMap<Pos, u8>,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
 }
@@ -151,13 +155,16 @@ impl BlockLevel for Editor<'_> {
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32 {
         let there = self.chunks.live.touching.get(&pos).into_iter().flatten();
         let count = match kind {
-            // ponytail: no arrows yet. Upgrade path: the projectiles of issue 599.
-            Pressing::Arrows => 0,
+            Pressing::Arrows => there.filter(|t| t.arrow && t.reaches(pos, area)).count(),
             Pressing::All => there.filter(|t| t.reaches(pos, area)).count(),
             Pressing::Living => there.filter(|t| t.living && t.reaches(pos, area)).count(),
             Pressing::Minecarts => there.filter(|t| t.minecart && t.reaches(pos, area)).count(),
         };
         u32::try_from(count).unwrap_or(u32::MAX)
+    }
+
+    fn openers(&self, pos: Pos) -> u32 {
+        self.chunks.live.openers.get(&pos).copied().unwrap_or(0)
     }
 
     fn comparator_output(&self, pos: Pos) -> u8 {

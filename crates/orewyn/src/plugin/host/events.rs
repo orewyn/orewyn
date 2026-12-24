@@ -12,8 +12,6 @@ use crate::plugin::host::error::BootError;
 
 /// What the pipeline needs from the config.
 pub struct PipelineSettings<'a> {
-    /// The player limit, which a login is checked against at apply.
-    pub max_players: u32,
     /// The `[events]` table.
     pub events: &'a EventSettings,
     /// The `[regions]` and `[tick]` tables.

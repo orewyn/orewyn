@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), and the goal selector and brain are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. Spawning and `orewyn::mobs` are not built, and no mob of the platform runs goals or brains yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, and the spawn cycle are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` is not built, and no mob of the platform runs goals or brains yet.
 
 ## Pathfinding
 
@@ -112,6 +112,31 @@ Each entry says whether the mob sees it (`visible`) and may attack it (`attackab
 - A dead player is not among the living entities, and in `players` is neither seen nor attackable.
 
 Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin, and mobs have their adult size. Teams and the species rules of `canAttack` are the mob's own.
+
+## Spawning
+
+`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR i0207](../adr/i0207-the-spawn-cycle.md)).
+
+| Piece | What it does |
+|---|---|
+| Categories | The seven of `MobCategory`, each with a cap: monsters 70, creatures 10, ambient 15, water ambient 20, the others 5 |
+| World cap | The cap times the chunks within 8 of any player, over 289 |
+| Local cap | The cap for the mobs within 128 blocks of a player |
+| Where | Simulated chunks within 128 blocks of a player, more than 24 blocks from every player and the world spawn point, inside the border |
+| Which mob | The list of the biome at the position, by weight, and its spawn costs |
+| Rules | The placement (on ground, in water, in lava), the light and block rule of the type, and room for its body |
+| When | Every tick; creatures every 400 ticks. The game rules `spawn_mobs` and `spawn_monsters` turn it off |
+| Despawning | At once past 128 blocks (64 for water ambient); past 32 blocks with a chance of 1 in 800 a tick after 600 ticks with no player near. Animals, villagers and golems stay |
+
+A spectator counts for nothing. A mob that a plugin or an operator spawns neither counts nor despawns. Mobs that fly or swim appear and are held where they are until their movement comes with them.
+
+Not built:
+
+- The mobs of structures ([issue 683](https://github.com/orewyn/orewyn/issues/683)) and the animals of newly generated chunks ([issue 682](https://github.com/orewyn/orewyn/issues/682)).
+- The random looks, ages and gear of a new mob, which come with each mob.
+- Saving: a natural mob goes when its chunk unloads.
+- Difficulty and thunder: every world is at normal difficulty with no storm.
+- The sea level of a flat world is read as that of its dimension type.
 
 ## Where the code of a mob lives
 

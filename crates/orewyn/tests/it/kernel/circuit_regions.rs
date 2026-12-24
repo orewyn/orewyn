@@ -67,6 +67,7 @@ fn world(dust: bool) -> ChunkWorld {
             conductor,
             sturdy,
             pushing: blocks.pushing(state),
+            instrument: blocks.instrument(state),
         }
     });
     let registry = registry();

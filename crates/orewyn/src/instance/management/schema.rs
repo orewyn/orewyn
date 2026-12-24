@@ -15,6 +15,10 @@ pub(super) enum Schema {
     Bool,
     Int,
     String,
+    /// The type of a game rule, one of two names.
+    RuleType,
+    /// The value of a game rule.
+    RuleValue,
     Array(&'static Self),
     Component(&'static Component),
 }
@@ -64,6 +68,13 @@ component!(INCOMING_IP_BAN, "incoming_ip_ban", {
     "reason": Schema::String, "source": Schema::String,
 });
 
+component!(TYPED_RULE, "typed_game_rule", {
+    "key": Schema::String, "type": Schema::RuleType, "value": Schema::RuleValue,
+});
+component!(UNTYPED_RULE, "untyped_game_rule", {
+    "key": Schema::String, "value": Schema::RuleValue,
+});
+
 /// The types that the methods name, each once.
 #[derive(Default)]
 struct Components(BTreeMap<&'static str, Value>);
@@ -74,6 +85,8 @@ impl Components {
             Schema::Bool => json!({ "type": "boolean" }),
             Schema::Int => json!({ "type": "integer" }),
             Schema::String => json!({ "type": "string" }),
+            Schema::RuleType => json!({ "type": "string", "enum": ["integer", "boolean"] }),
+            Schema::RuleValue => json!({ "type": ["boolean", "integer"] }),
             Schema::Array(items) => json!({ "type": "array", "items": self.refer(*items) }),
             Schema::Component(c) => {
                 if !self.0.contains_key(c.name) {
@@ -101,10 +114,9 @@ impl Components {
 }
 
 /// The whole document for `methods`.
-pub(super) fn discover(methods: &[Method]) -> Value {
+pub(super) fn discover<'a>(methods: impl Iterator<Item = &'a Method>) -> Value {
     let mut components = Components::default();
     let mut listed: Vec<Value> = methods
-        .iter()
         .map(|m| {
             let params: Vec<Value> = m
                 .param

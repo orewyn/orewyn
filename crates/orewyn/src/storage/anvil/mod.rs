@@ -4,6 +4,7 @@
 //! This crate reads and writes the container. It does no I/O outside the
 //! world folder it is given.
 
+mod advancements;
 mod block_data;
 mod block_entity;
 mod book;
@@ -12,12 +13,15 @@ mod container;
 mod convert;
 pub mod coverage;
 pub mod crafting;
+mod effects;
 pub mod entity;
 mod error;
 mod experience;
+mod food;
 mod items;
 mod level;
 mod linear;
+mod locator_icon;
 mod lock;
 mod lz4;
 mod players;

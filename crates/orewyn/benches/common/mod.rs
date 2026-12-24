@@ -9,6 +9,7 @@
     reason = "a benchmark; each one uses some helpers"
 )]
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -41,7 +42,8 @@ pub fn limits() -> PluginLimits {
 pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
     PluginSettings {
         proxy: false,
-        namespaces: std::collections::BTreeMap::new(),
+        log_levels: BTreeMap::new(),
+        namespaces: BTreeMap::new(),
         approve_all: true,
         dir: dir.to_path_buf(),
         cache_dir: cache.to_path_buf(),
@@ -88,22 +90,29 @@ pub fn one_world() -> WorldSet {
     }
 }
 
+/// Room for the players of the benchmark.
+fn busy_commands() -> orewyn::kernel::CommandEnv {
+    let commands = orewyn::kernel::CommandEnv::default();
+    let max = orewyn::model::Setting::MaxPlayers(20_000);
+    commands.access.live().set(max);
+    commands
+}
+
 pub fn pipeline(
     reload: orewyn::config::ReloadSettings,
     events: &orewyn::config::EventSettings,
 ) -> PipelineSettings<'_> {
     PipelineSettings {
         services: std::sync::Arc::default(),
-        max_players: 20_000,
         events,
         regions: orewyn::config::RegionSettings::default(),
         reload,
         config_path: None,
         recording: None,
-        chunk_worlds: std::collections::BTreeMap::new(),
+        chunk_worlds: BTreeMap::new(),
         templates: orewyn::kernel::TemplateWorlds::default(),
         generators: Vec::new(),
-        commands: orewyn::kernel::CommandEnv::default(),
+        commands: busy_commands(),
         players: orewyn::kernel::PlayerSettings::default(),
         loot: None,
         path_report: PathBuf::new(),

@@ -68,6 +68,9 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A chest, ender chest or shulker box gets or loses a viewer | A block event with the number of viewers, and a sound for the first and the last |
 | A barrel gets its first or loses its last viewer | Its sound, and its `open` state |
 | Flint and steel or a fire charge lights something | Its sound |
+| A note block plays | A block event, and its instrument's sound in the records category, volume 3 |
+| A bell rings | A block event with the side that it swings to, and its sound, volume 2 |
+| A copper bulb lights or goes out | Its sound |
 | A bucket is emptied | Its sound; level event 2001 for a block that the fluid washes away |
 | A bucket is filled | Its sound, from where the player stands, in the players category; powder snow also sends level event 2001 |
 | Water is poured in the Nether | The fire extinguish sound |
@@ -125,14 +128,15 @@ A template is a named, read-only world, declared by the admin in config and open
 
 ## Chunk tickets ([ADR i0415](../adr/i0415-chunk-tickets.md))
 
-A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, and a player who comes out of a portal leaves one for 300 ticks.
+A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, a player who comes out of a portal leaves one for 300 ticks, and a thrown ender pearl renews one of 40 ticks in the chunk it is in on every tick of its flight, so that it lands also where no player is near.
 
 | Ticket | Loaded around its chunk | Scheduled ticks | Random ticks |
 |---|---|---|---|
 | Forced | 2 | 1 | The chunk itself |
 | Portal | 3 | 2 | 1 |
+| Ender pearl | 2 | 1 | The chunk itself |
 
-Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. Thrown ender pearls hold no ticket yet ([#640](https://github.com/orewyn/orewyn/issues/640)).
+Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. The ticket of an ender pearl is not saved, as in vanilla.
 
 ## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 

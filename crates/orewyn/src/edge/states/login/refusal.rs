@@ -44,7 +44,7 @@ pub(super) fn refusal(hello: &Intention, admission: Admission, ctx: &EdgeContext
         };
         return Some(translate(key, &[VERSION_NAME]));
     }
-    if hello.intention == Intent::Transfer && !ctx.settings.allow_transfers {
+    if hello.intention == Intent::Transfer && !ctx.settings.access.live().accept_transfers() {
         return Some(translate("multiplayer.disconnect.transfers_disabled", &[]));
     }
     None

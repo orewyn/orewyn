@@ -25,16 +25,20 @@ impl State {
         };
         let living = &mut self.fighter(blow.target).living;
         let outcome = living.apply(&data, &hit);
-        let (health, died) = (living.health.max(0.0), living.is_dead());
+        let died = living.is_dead();
         let kind = data.damage_type(blow.source.kind);
         let kind = kind.map(|t| format!("minecraft:{}", t.name));
-        self.send_command(
-            blow.target,
-            PlayerCommand::Combat(CombatCommand::Health(health)),
-        );
+        self.exhaust(blow.target, outcome.exhaustion);
+        if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts && outcome.success) {
+            self.exhaust(attacker, combat::ATTACK_EXHAUSTION);
+        }
+        self.send_vitals(blow.target);
         self.show_hurt(blow, kind.unwrap_or_default());
         self.react_to(blow, &hit, &outcome);
         if outcome.success {
+            let taken = outcome.resolved.health + outcome.resolved.absorbed;
+            self.hit_deeds(blow.target, blow.attacker, blow.amount, taken);
+            self.after_hit(blow);
             for next in &blow.sweep {
                 self.strike(next.clone());
             }

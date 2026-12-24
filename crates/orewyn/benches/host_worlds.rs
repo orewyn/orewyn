@@ -67,6 +67,7 @@ fn run(dir: &std::path::Path, n: usize) {
     ];
     let settings = PluginSettings {
         proxy: false,
+        log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
         approve_all: false,
         dir: dir.to_path_buf(),
@@ -97,7 +98,6 @@ fn run(dir: &std::path::Path, n: usize) {
         Duration::from_millis(50),
         orewyn::plugin::host::PipelineSettings {
             services: std::sync::Arc::default(),
-            max_players: 20,
             events: &orewyn::config::EventSettings::default(),
             regions: orewyn::config::RegionSettings {
                 workers: 1,

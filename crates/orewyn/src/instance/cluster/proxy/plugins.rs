@@ -3,6 +3,7 @@
 //! ([ADR i0269](../../../../../docs/adr/i0269-plugins-on-a-proxy.md)).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use anyhow::Context as _;
 
@@ -10,8 +11,20 @@ use crate::config::Config;
 use crate::instance::running::{TICK, log_disabled};
 use crate::instance::{settings, vanilla};
 use crate::kernel::{CommandEnv, PlayerSettings};
-use crate::model::{EdgeLink, edge_channel};
+use crate::model::access::Access;
+use crate::model::{EdgeLink, Setting, edge_channel};
 use crate::plugin::host::{Host, PipelineSettings};
+
+/// No command runs on a proxy's kernel. Its player limit is lifted: the game
+/// instance checks its own.
+fn commands() -> CommandEnv {
+    let access = Access::default();
+    access.live().set(Setting::MaxPlayers(u32::MAX));
+    CommandEnv {
+        access: Arc::new(access),
+        ..CommandEnv::default()
+    }
+}
 
 /// Loads the plugins that list the role `proxy` and starts their tick loop.
 /// The link raises their events. It blocks: it reads and compiles files.
@@ -27,8 +40,6 @@ pub(super) fn start(config: &Config) -> anyhow::Result<(Host, EdgeLink)> {
         events,
         TICK,
         PipelineSettings {
-            // The game instance checks its player limit.
-            max_players: u32::MAX,
             events: &config.events,
             regions: config.regions,
             reload: config.reload,
@@ -37,7 +48,7 @@ pub(super) fn start(config: &Config) -> anyhow::Result<(Host, EdgeLink)> {
             chunk_worlds: BTreeMap::new(),
             templates: crate::kernel::TemplateWorlds::default(),
             generators: Vec::new(),
-            commands: CommandEnv::default(),
+            commands: commands(),
             players: PlayerSettings::default(),
             services: settings::services(config, &link)?,
             loot: None,
