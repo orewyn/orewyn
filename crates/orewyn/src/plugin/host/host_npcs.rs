@@ -80,6 +80,8 @@ fn equipment(worlds: &Worlds, bytes: &[u8]) -> Result<Vec<Equipped>, ContractErr
             worn.push((slot, stack));
         }
     }
+    // The same items in another order are no change.
+    worn.sort_by_key(|(slot, _)| SLOTS.iter().position(|s| s == slot));
     Ok(worn)
 }
 

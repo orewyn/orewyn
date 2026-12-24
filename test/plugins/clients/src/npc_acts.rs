@@ -62,6 +62,18 @@ impl Actor {
         ctx.equip_npc(world, 1, &worn)
     }
 
+    #[orewyn::command("act redress")]
+    fn redress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let Some(world) = self.world else {
+            return Ok(());
+        };
+        let worn = [
+            (NpcSlot::Head, Item::new("iron_helmet")),
+            (NpcSlot::MainHand, Item::new("iron_sword")),
+        ];
+        ctx.equip_npc(world, 1, &worn)
+    }
+
     #[orewyn::command("act undress")]
     fn undress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let Some(world) = self.world else {

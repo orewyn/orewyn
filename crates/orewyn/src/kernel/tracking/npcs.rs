@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::model::{EquipmentSlot, Equipped, Hurt, NpcLook, Tracked};
+use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, NpcLook, Tracked};
 use uuid::Uuid;
 
 use super::deliver::Outbox;
@@ -22,12 +22,33 @@ pub(crate) struct NpcViews {
     /// The entity ID, look and equipment of each NPC. A new look is a new entity.
     shown: BTreeMap<Uuid, (EntityId, Arc<NpcLook>, Vec<Equipped>)>,
     /// What plugins asked NPCs to do since the last pass.
-    pub(crate) gestures: Vec<(NpcKey, NpcGesture)>,
+    gestures: BTreeMap<(NpcKey, Kind, Option<EntityId>), NpcGesture>,
     /// The NPCs whose equipment changed, by world, with every slot that did.
     redressed: Vec<(String, EntityId, Vec<Equipped>)>,
 }
 
+/// What a gesture replaces: the last of a kind wins, so a viewer gets at most one of
+/// each for an NPC in a tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
+    SwingMain,
+    SwingOff,
+    Hurt,
+    Turn,
+}
+
 impl NpcViews {
+    /// Keeps what an NPC does until the next pass.
+    pub(crate) fn gesture(&mut self, key: NpcKey, gesture: NpcGesture) {
+        let (kind, viewer) = match gesture {
+            NpcGesture::Swing(Hand::Main) => (Kind::SwingMain, None),
+            NpcGesture::Swing(Hand::Off) => (Kind::SwingOff, None),
+            NpcGesture::Hurt => (Kind::Hurt, None),
+            NpcGesture::Turn(viewer, ..) => (Kind::Turn, Some(viewer)),
+        };
+        self.gestures.insert((key, kind, viewer), gesture);
+    }
+
     /// The entity ID that an NPC is shown with.
     pub(crate) fn id(&self, uuid: Uuid) -> Option<EntityId> {
         self.shown.get(&uuid).map(|(id, ..)| *id)
@@ -75,8 +96,11 @@ impl State {
                     && *equipment != npc.equipment
                 {
                     let slots = changed(equipment, &npc.equipment);
-                    let redressed = &mut self.tracking.npcs.redressed;
-                    redressed.push((world.to_owned(), id, slots));
+                    // The protocol has no packet for no slot.
+                    if !slots.is_empty() {
+                        let redressed = &mut self.tracking.npcs.redressed;
+                        redressed.push((world.to_owned(), id, slots));
+                    }
                 }
                 let kept_npc = (id, Arc::clone(&npc.look), npc.equipment.clone());
                 kept.insert(*uuid, kept_npc);
@@ -101,7 +125,7 @@ impl State {
             }
         }
         let gestures = self.tracking.npcs.gestures.iter();
-        for (key, gesture) in gestures.filter(|(key, _)| key.world == world) {
+        for ((key, ..), gesture) in gestures.filter(|((key, ..), _)| key.world == world) {
             let uuid = self.npcs.uuid(&key.world, &key.plugin, key.number);
             let Some(id) = uuid.and_then(|uuid| self.tracking.npcs.id(uuid)) else {
                 continue;

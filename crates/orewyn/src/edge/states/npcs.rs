@@ -74,6 +74,20 @@ impl Others {
         Ok(())
     }
 
+    /// Takes every NPC's profile and hidden name off the client, before it forgets
+    /// their entities: a client keeps both across a change of level.
+    pub(super) async fn forget_npcs(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        board: &mut Board,
+    ) -> Result<(), EdgeError> {
+        let all: Vec<Uuid> = self.npcs.keys().copied().collect();
+        for uuid in all {
+            self.forget_npc(io, uuid, board).await?;
+        }
+        Ok(())
+    }
+
     /// Takes the profile of an NPC off the client; does nothing for a player.
     pub(super) async fn forget_npc(
         &mut self,
@@ -83,8 +97,6 @@ impl Others {
     ) -> Result<(), EdgeError> {
         if let Some(hidden) = self.npcs.remove(&uuid) {
             // A client hides by name: another NPC with it keeps it hidden.
-            // ponytail: a change of level leaves the name hidden until an NPC with it
-            // goes. Upgrade path: show the names again in `Others::respawned`.
             if let Some(name) = hidden
                 && !self.npcs.values().any(|n| n.as_ref() == Some(&name))
             {

@@ -9,4 +9,4 @@ sources = ["docs/guides/sdk/satchel.md", "crates/orewyn-sdk/src/text.rs", "crate
 "crates/orewyn-sdk/src/text/legacy.rs" = "8a4862ff7aa03ceb"
 "crates/orewyn-sdk/src/text/mini.rs" = "8d0214bcfb9cc862"
 "crates/orewyn-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
-"docs/guides/sdk/satchel.md" = "7209afaa7e628847"
+"docs/guides/sdk/satchel.md" = "e21d47740430f314"

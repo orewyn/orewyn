@@ -64,7 +64,7 @@ fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Err
 - Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. Get them from a [profile lookup](data.md#look-up-profiles), or put both strings in the plugin or in its settings.
 - A player sees the NPCs of its world within the view distance. They are not in the tab list.
 - `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
-- A click on an NPC is the event [`orewyn:player/npc-click`](events.md), with `plugin`, `npc`, `hand` and `attack` (a hit, not a use). Compare `plugin` with your own ID. A client that uses an NPC may try each hand, so a use can arrive twice. A click from farther than 8 blocks is dropped.
+- A click on an NPC is the event [`orewyn:player/npc-click`](events.md), with `plugin`, `npc`, `hand` and `attack` (a hit, not a use). Compare `plugin` with your own ID. A client that uses an NPC may try each hand, so a use can arrive twice. A click from farther than 8 blocks or from a spectator is dropped.
 
 The NPC can also be dressed and animated. All of this needs `host:npcs/write`, does nothing for a number with no NPC, and the settings stay when you spawn the number again.
 

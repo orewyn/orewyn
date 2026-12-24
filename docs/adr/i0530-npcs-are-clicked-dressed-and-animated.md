@@ -8,11 +8,12 @@ A plugin could put a player NPC in a world ([ADR 0485](0485-player-npcs.md)) but
 
 ## Decision
 
-- A hit or a use of an NPC is a client event of its own, `orewyn:player/npc-click` ([ADR 0132](0132-client-events.md)), with the plugin ID, the NPC's number, the hand and whether it was a hit. It is not `orewyn:player/attack`: nothing is there to hurt, so there is nothing to cancel. The instance drops a click on an NPC more than 8 blocks away.
+- A hit or a use of an NPC is a client event of its own, `orewyn:player/npc-click` ([ADR 0132](0132-client-events.md)), with the plugin ID, the NPC's number, the hand and whether it was a hit. It is not `orewyn:player/attack`: nothing is there to hurt, so there is nothing to cancel. The instance drops a click on an NPC more than 8 blocks away or from a spectator.
 - Equipment, name tag, viewer skin, animations and turns are separate calls of `host:npcs/write`, not new fields of the spawn. The first three are kept when the number is spawned again.
 - A name tag is hidden by a team on the viewer's client, as an outline colour is ([ADR i0544](i0544-plugins-outline-entities-for-viewers.md)). A client has one team for each name, so one team holds both.
 - The viewer's skin is put into the profile by the viewer's own connection, from the signed `textures` of its profile.
 - A turn for one viewer is sent once and not remembered.
+- Of the animations and turns of one tick, the last of each kind for an NPC (and viewer) is sent, so a plugin cannot flood a client.
 
 ## Consequences
 

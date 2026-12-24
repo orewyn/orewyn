@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::kernel::store::EntityId;
-use crate::model::{ClientAction, Hand, Npc, NpcClick};
+use crate::model::{ClientAction, GameMode, Hand, Npc, NpcClick};
 use uuid::Uuid;
 
 use crate::kernel::tick::State;
@@ -113,7 +113,7 @@ impl State {
             NpcChange::Equip(slots) => npc.equipment = slots,
             NpcChange::NameShown(shown) => Arc::make_mut(&mut npc.look).name_shown = shown,
             NpcChange::ViewerSkin(on) => Arc::make_mut(&mut npc.look).viewer_skin = on,
-            NpcChange::Gesture(gesture) => self.tracking.npcs.gestures.push((key.clone(), gesture)),
+            NpcChange::Gesture(gesture) => self.tracking.npcs.gesture(key.clone(), gesture),
         }
     }
 
@@ -124,6 +124,11 @@ impl State {
         player: EntityId,
         action: &ClientAction,
     ) -> Option<ClientAction> {
+        // As vanilla, a spectator uses nothing.
+        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        if mode == Some(GameMode::Spectator) {
+            return None;
+        }
         let (target, hand, attack) = match *action {
             ClientAction::Attack { target } => (target, Hand::Main, true),
             ClientAction::UseEntity { target, hand } => (target, hand, false),
