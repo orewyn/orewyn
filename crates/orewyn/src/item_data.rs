@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use orewyn_edge::VERSION_NAME;
-use orewyn_model::item::ItemData;
+use orewyn_model::item::{ItemData, Pick};
 use orewyn_storage::anvil::VanillaContainers;
 use serde_json::Value;
 
@@ -75,5 +75,35 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         table,
         recipes,
         format: Some(Arc::new(VanillaContainers)),
+        picks: picks(&version)?,
     }))
+}
+
+/// The `picks` of the behaviour report: `"block": [item, property...]`.
+fn picks(version: &Path) -> anyhow::Result<BTreeMap<String, Pick>> {
+    let path = version.join("reports/behaviour.json");
+    let report = json(&path)?;
+    let rows = report.get("picks").and_then(Value::as_object);
+    let rows = rows.with_context(|| {
+        format!(
+            "{} has no `picks`: run `cargo xtask extract-data`",
+            path.display()
+        )
+    })?;
+    rows.iter()
+        .map(|(block, row)| {
+            let row = row.as_array().context("a pick is no list")?;
+            let mut names = row.iter().map(|n| n.as_str().map(str::to_owned));
+            let item = names.next().flatten().context("a pick has no item")?;
+            let keeps = names
+                .map(|n| {
+                    let (property, value) =
+                        n?.split_once('=').map(|(p, v)| (p.into(), v.into()))?;
+                    Some((property, value))
+                })
+                .collect::<Option<_>>();
+            let keeps = keeps.context("a property has no value")?;
+            Ok((block.clone(), Pick { item, keeps }))
+        })
+        .collect()
 }

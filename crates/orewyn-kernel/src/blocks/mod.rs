@@ -226,7 +226,7 @@ impl State {
         }
     }
 
-    fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {
+    pub(crate) fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {
         let Some(p) = self.parts.positions.get(&player) else {
             return false;
         };

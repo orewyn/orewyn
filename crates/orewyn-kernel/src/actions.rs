@@ -94,6 +94,14 @@ impl State {
             if self.item_action(player, &a.action) {
                 continue;
             }
+            if let ClientAction::PickBlock { pos, data } = a.action {
+                // The reach check needs the position of the moves before the action.
+                if let Some(m) = last.remove(&player) {
+                    self.apply_movement(player, &m);
+                }
+                self.pick_block(player, pos, data);
+                continue;
+            }
             let mut action = a.action;
             if let ClientAction::ContainerClick(click) = &mut action {
                 click.block = self.open_block(player, click.window);

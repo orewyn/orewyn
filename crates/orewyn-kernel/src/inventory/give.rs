@@ -10,7 +10,7 @@ use crate::store::EntityId;
 use crate::tick::State;
 
 /// The main part and the hotbar, in the order that vanilla fills them.
-fn order() -> Vec<usize> {
+pub(super) fn order() -> Vec<usize> {
     (HOTBAR..OFF_HAND).chain(9..HOTBAR).collect()
 }
 
