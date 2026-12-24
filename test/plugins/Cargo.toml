@@ -2,7 +2,7 @@
 # wasm32-wasip2 with `cargo xtask plugins`, and depend on the guest bindings of orewyn-shared only.
 [workspace]
 resolver = "3"
-members = ["clients", "harness", "harness-faults", "worlds", "regions", "region-hooks", "region-caller", "world-api-provider", "world-api-caller", "unroutable", "behaviors", "database", "reload-counter/v1", "reload-counter/v2", "reload-plain/v1", "reload-components/v1", "reload-components/v2", "reload-plain/v2", "greeter-provider", "greeter-consumer", "templates", "saves", "flood", "structures", "status", "http", "images", "instance", "route", "ferry", "loot", "recipes", "advancements", "inventory", "facts", "entities", "paths", "ai", "sensors", "rays", "mobs", "timers", "timers-idle", "vitals"]
+members = ["clients", "harness", "harness-faults", "worlds", "regions", "region-hooks", "region-caller", "world-api-provider", "world-api-caller", "unroutable", "behaviors", "database", "reload-counter/v1", "reload-counter/v2", "reload-plain/v1", "reload-components/v1", "reload-components/v2", "reload-plain/v2", "greeter-provider", "greeter-consumer", "templates", "saves", "flood", "structures", "status", "http", "images", "instance", "route", "ferry", "loot", "recipes", "advancements", "inventory", "facts", "entities", "paths", "ai", "sensors", "rays", "mobs", "timers", "timers-idle", "vitals", "data"]
 
 [workspace.package]
 version = "0.0.2"

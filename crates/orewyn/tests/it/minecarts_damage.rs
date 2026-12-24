@@ -1,12 +1,13 @@
-//! What breaks, pushes and lights minecarts, as a client sees it (issue #786).
+//! What breaks, pushes and lights minecarts, as a client sees it (issues #786 and #819).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::bows::shoot;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::enchanted_tools::{ann, equip};
 use crate::minecarts::{others, removed, set_down, spawned};
 
@@ -48,6 +49,27 @@ async fn a_far_explosion_pushes_a_cart() {
     // to break it, wherever the primed TNT hops to.
     let got = explode_at(&instance, &mut ann, [9, 63, 5]).await;
     assert_eq!(explosions(&got), 1, "{got:?}");
+    assert!(!removed(&got, id), "{got:?}");
+    let pushed = got.iter().any(|o| {
+        matches!(o, Other::Moved { id: moved, position, .. } if *moved == id && position.2 < 2.45)
+    });
+    assert!(pushed, "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_wind_burst_pushes_a_cart_and_does_not_break_it() {
+    let (instance, mut ann, id) = cart("minecart").await;
+    let charge = item("wind_charge");
+    ann.set_creative_slot(HOTBAR, charge).await.unwrap();
+    // Ann stands south of the cart and throws at her feet, so the burst pushes it north.
+    ann.move_to(2.5, 63.0, 4.0).await.unwrap();
+    others(&mut ann, 600).await;
+    let down = (0.0, 90.0);
+    ann.use_item(InteractionHand::MainHand, down, 3)
+        .await
+        .unwrap();
+    let got = others(&mut ann, 2000).await;
     assert!(!removed(&got, id), "{got:?}");
     let pushed = got.iter().any(|o| {
         matches!(o, Other::Moved { id: moved, position, .. } if *moved == id && position.2 < 2.45)

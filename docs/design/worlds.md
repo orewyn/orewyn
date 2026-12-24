@@ -43,7 +43,7 @@ A generator gives each block that has a block entity vanilla's data for a new on
 
 ## Block changes (0.2.1)
 
-A client digs and places in creative and survival mode (the `game-mode` key of its world; the default world is survival, and a world with no key leaves players as spectators). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
+A client digs and places in creative and survival mode (the `game-mode` key of its world, else the `gamemode` key for a new player, `survival` by default). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
 
 Command, structure, jigsaw and test blocks are placed and broken only by a creative player of operator level 2 or more, as in vanilla; plugins write them freely.
 
@@ -216,6 +216,10 @@ World storage is an exclusive slot for each world. The default foundation is van
 `orewyn:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
 
 `vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk or entity chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
+
+## Blending with old chunks ([ADR i0422](../adr/i0422-blending-with-old-chunks.md))
+
+The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `WorldStorage::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated or decorated again.
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 

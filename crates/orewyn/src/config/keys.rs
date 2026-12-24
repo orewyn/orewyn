@@ -4,12 +4,14 @@ use crate::config::Key;
 
 mod access;
 mod database;
+mod play;
 mod plugin;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
 pub const KEYS: &[&[Key]] = &[
     GENERAL,
     access::KEYS,
+    play::KEYS,
     REST,
     crate::config::cluster::KEYS,
     plugin::KEYS,
@@ -141,7 +143,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting`, `vanilla:physics` and `game-mode = \"survival\"`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join or enter the world; empty keeps the mode, and players join as spectators), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `hardcore` (default `false`; `true`: the difficulty is locked to `hard` and a player who dies respawns as a spectator; an Anvil world whose `level.dat` is hardcore stays so without the key, and the key writes the flag there unless the world is read-only; worlds that share a `path` are hardcore together), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting` and `vanilla:physics`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join for the first time or enter the world; empty keeps the mode, and new players get `gamemode`), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `hardcore` (default `false`; `true`: the difficulty is locked to `hard` and a player who dies respawns as a spectator; an Anvil world whose `level.dat` is hardcore stays so without the key, and the key writes the flag there unless the world is read-only; worlds that share a `path` are hardcore together), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",
@@ -225,7 +227,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "regions.simulation-distance-chunks",
-        doc: "Chunks around a player that keep sections active; the sections of a player's square are its footprint.",
+        doc: "Chunks around a player that tick, vanilla's `simulation-distance`; the sections of a player's square are its footprint, which regions are made of. The management method `serversettings/simulation_distance/set` changes it until the instance stops.",
     },
     Key {
         name: "tick.workers",

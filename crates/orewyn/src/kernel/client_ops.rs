@@ -28,6 +28,7 @@ impl State {
                 }
                 self.actions.teleported(entity);
                 self.forget_fall(entity);
+                self.play.floating.remove(&entity);
                 PlayerCommand::Teleport { position, rotation }
             }
             ClientOp::GameMode(mode) => {

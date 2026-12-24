@@ -49,6 +49,8 @@ pub(crate) struct View {
     pub center: Option<(i32, i32)>,
     /// The chunks around the player that the instance said the client shows.
     pub radius: Option<i32>,
+    /// The same for the chunks that it simulates.
+    pub simulation: Option<i32>,
     pub chunks: BTreeMap<ChunkPos, Chunk>,
     /// The dimension type names of configuration, in registry ID order.
     pub dimension_types: Vec<String>,
@@ -102,6 +104,7 @@ impl TestClient {
             }
             Clientbound::SetChunkCacheCenter(c) => self.view.center = Some((c.x.0, c.z.0)),
             Clientbound::SetChunkCacheRadius(r) => self.view.radius = Some(r.radius.0),
+            Clientbound::SetSimulationDistance(d) => self.view.simulation = Some(d.distance.0),
             // As a vanilla client: it keeps what it is given and gives it back when asked.
             Clientbound::StoreCookie(c) => {
                 let data = c.payload.to_vec();

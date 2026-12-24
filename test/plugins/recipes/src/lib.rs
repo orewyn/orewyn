@@ -36,7 +36,10 @@ fn edit(ctx: &mut Ctx) -> Result<(), Error> {
     };
     ctx.add_recipe("test:smith", &smith("minecraft:wooden_sword"))?;
     // Refused, so nothing comes of it.
-    if ctx.add_recipe("test:wrong", &smith("minecraft:no_such_item")).is_ok() {
+    if ctx
+        .add_recipe("test:wrong", &smith("minecraft:no_such_item"))
+        .is_ok()
+    {
         ctx.warn("an unknown item was taken");
     }
     Ok(())

@@ -10,6 +10,7 @@
 mod block_entities;
 mod circuits;
 mod copy;
+mod data;
 mod daylight;
 mod edit;
 mod export;

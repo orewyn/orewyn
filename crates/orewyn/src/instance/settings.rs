@@ -48,6 +48,16 @@ pub(crate) fn live(config: &Config) -> crate::model::LiveSettings {
         Setting::HideOnlinePlayers(config.sessions.hide_online_players),
         Setting::PlayerIdleTimeout(config.sessions.player_idle_timeout),
         Setting::OperatorUserPermissionLevel(config.sessions.op_permission_level.into()),
+        Setting::PauseWhenEmptySeconds(config.play.pause_when_empty_seconds),
+        Setting::SpawnProtectionRadius(config.play.spawn_protection),
+        Setting::AllowFlight(config.play.allow_flight),
+        Setting::GameMode(
+            crate::model::GameMode::parse(&config.play.gamemode)
+                .unwrap_or(crate::model::GameMode::Survival),
+        ),
+        Setting::ForceGameMode(config.play.force_gamemode),
+        Setting::EntityBroadcastRange(config.play.entity_broadcast_range_percentage),
+        Setting::SimulationDistance(config.regions.simulation_distance_chunks),
     ])
 }
 

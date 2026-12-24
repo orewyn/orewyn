@@ -1,32 +1,32 @@
 //! `TerrainGenerator`: the `noise` status of a dimension, from a seed to the blocks of a
 //! chunk: climate and biomes, carving mask, aquifer, ore veins, surface rules and stone.
 
-use crate::vanilla::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
 
+mod blend;
 mod env;
 mod material;
+mod noise;
 mod preset;
 
 use super::aquifer::Config;
 use super::load_carvers::load_carvers;
-use super::material::{MaterialContext, MaterialRule};
+use super::material::MaterialRule;
 use super::router::Router;
 use super::surface::SurfaceExtensions;
-use super::{Bound, ChunkBuffer, NoiseChunk, NoiseSettings, fill_chunk};
+use super::{ChunkBuffer, NoiseSettings};
 use crate::vanilla::worldgen::biome::{BiomeContext, BiomeProvider, ChunkBiomes};
-use crate::vanilla::worldgen::carver::{Carver, ChunkPos, generate_carving_mask};
+use crate::vanilla::worldgen::blending::OldTerrain;
+use crate::vanilla::worldgen::carver::Carver;
 use crate::vanilla::worldgen::data::{DataError, WorldgenData};
 use crate::vanilla::worldgen::density::Sampler;
 use crate::vanilla::worldgen::random::WorldFactory;
 use crate::vanilla::worldgen::state::{Anchors, RandomState};
 use crate::vanilla::worldgen::stem::Stem;
-use crate::vanilla::worldgen::structure::Beardifier;
-use crate::vanilla::worldgen::volume::Volume;
 
 /// The terrain of one dimension and seed.
 pub struct TerrainGenerator {
@@ -49,6 +49,8 @@ pub struct TerrainGenerator {
     pub(super) source_biomes: super::biomes::SourceBiomes,
     /// The layers of a flat world, which has no noise terrain.
     pub(super) layers: Option<super::flat::Layers>,
+    /// The old chunks that new terrain blends with, in a world that was upgraded.
+    pub(super) blend: Option<blend::Blending>,
 }
 
 impl TerrainGenerator {
@@ -84,6 +86,20 @@ impl TerrainGenerator {
         seed: i64,
         preset: &Preset,
     ) -> Result<Self, DataError> {
+        Self::for_world(vanilla_dir, stem, seed, preset, None)
+    }
+
+    /// [`Self::for_preset`], blending with the old chunks of a world if it has `old` ones.
+    ///
+    /// # Errors
+    /// When the data is missing or malformed.
+    pub fn for_world(
+        vanilla_dir: &Path,
+        stem: Stem,
+        seed: i64,
+        preset: &Preset,
+        old: Option<Arc<OldTerrain>>,
+    ) -> Result<Self, DataError> {
         let data = WorldgenData::new(vanilla_dir);
         let noise = preset::noise_settings(&stem, preset);
         let settings = NoiseSettings::parse(&*data.read("noise_settings", noise)?)?;
@@ -95,12 +111,14 @@ impl TerrainGenerator {
             Some(_) => super::flat::Layers::anchors(stem.dimension),
             None => settings.anchors(stem.dimension),
         };
-        let state = Arc::new(RandomState::with_algorithm(
-            data.clone(),
-            seed,
-            anchors,
-            settings.algorithm,
-        ));
+        let state = RandomState::with_algorithm(data.clone(), seed, anchors, settings.algorithm);
+        let blend = old
+            .map(|old| blend::Blending::new(&data, old))
+            .transpose()?;
+        let state = Arc::new(match &blend {
+            Some(_) => state.blending(),
+            None => state,
+        });
         let router = Router::compile(&state, &settings.router)?;
         let context = BiomeContext {
             state: &state,
@@ -136,6 +154,7 @@ impl TerrainGenerator {
             grids: super::biomes::GridCache::default(),
             source_biomes: super::biomes::SourceBiomes::default(),
             layers,
+            blend,
         })
     }
 
@@ -183,54 +202,5 @@ impl TerrainGenerator {
         cz: i32,
     ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
         self.generate_bearded(cx, cz, None)
-    }
-
-    /// Like [`Self::generate_with_biomes`], with the terrain shaped around structures.
-    ///
-    /// # Errors
-    /// When the data of a rule or a biome is missing or malformed.
-    pub fn generate_bearded(
-        &self,
-        cx: i32,
-        cz: i32,
-        beard: Option<&Beardifier>,
-    ) -> Result<(ChunkBuffer, Arc<ChunkBiomes>), DataError> {
-        if let Some(layers) = &self.layers {
-            let biomes = Arc::new(self.chunk_biomes(cx, cz));
-            return Ok((layers.chunk(self.stem.dimension), biomes));
-        }
-        let anchors = self.anchors();
-        let volume = Volume::new(
-            [16, java::index(anchors.height), 16],
-            [cx * 16, anchors.min_y, cz * 16],
-        );
-        let aquifer = self.aquifer(&volume);
-        let mut noise = NoiseChunk::with_beard(volume, &self.final_density, aquifer, beard);
-        let carving = generate_carving_mask(
-            self.seed,
-            ChunkPos { x: cx, z: cz },
-            anchors,
-            (anchors.min_y, anchors.min_y + anchors.height - 1),
-            7,
-            |source| self.carvers_of(source),
-        );
-        let (env, biomes) = self.env(cx, cz)?;
-        let mut ctx = MaterialContext::with_env(Arc::clone(&env));
-        let surface = Volume::new([16, 1, 16], [cx * 16, 0, cz * 16]);
-        let levels = Bound::sample_volume(&self.chunk_surface_level, &surface);
-        ctx.set_preliminary_surface(levels, surface);
-        ctx.set_chunk(volume);
-        let mut evaluator = self.rule.compile(&mut ctx);
-        let mut chunk = ChunkBuffer::new(anchors.min_y, java::index(anchors.height));
-        fill_chunk(
-            &mut chunk,
-            &mut noise,
-            carving.as_ref(),
-            &mut ctx,
-            evaluator.as_mut(),
-            &self.extensions,
-            &env,
-        )?;
-        Ok((chunk, biomes))
     }
 }

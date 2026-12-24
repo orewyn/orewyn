@@ -4,7 +4,7 @@ use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{
     BONE_MEAL, BlockView, Effect, Held, ItemUse, Pos, Side, Used,
 };
-use orewyn_shared::world::ticks::{Reaction, TickRandom};
+use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::VanillaBlocks;
 use super::families::fluid;
@@ -32,6 +32,31 @@ impl VanillaBlocks {
         };
         Some((rules, cx))
     }
+    /// The fluid of a state, which does not depend on the world.
+    pub(super) fn fluid_id(&self, state: u32) -> Option<&'static str> {
+        if !self.known(state) {
+            return None;
+        }
+        fluid::Fluid::of(&self.world(&Nowhere), state).map(fluid::Fluid::id)
+    }
+
+    pub(super) fn flow_due(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+    ) -> Option<(u32, TickPriority)> {
+        self.known(state)
+            .then(|| fluid::tick_after_update(&self.world(view), pos, state))?
+    }
+
+    pub(super) fn flow(&self, view: &dyn BlockView, pos: Pos, state: u32) -> Reaction {
+        if !self.known(state) {
+            return Reaction::default();
+        }
+        fluid::tick(&self.world(view), pos, state)
+    }
+
     /// Bone meal on the clicked block.
     pub(super) fn bone_meal(
         &self,

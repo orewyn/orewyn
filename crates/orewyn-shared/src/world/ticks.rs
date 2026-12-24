@@ -163,6 +163,8 @@ pub struct Reaction {
     pub spills: Vec<(Pos, String)>,
     /// Items, by name, that the player who clicked gets, one each, as much as fits.
     pub gives: Vec<String>,
+    /// Mobs that appear: the kind without the namespace, where, and the yaw.
+    pub spawns: Vec<(&'static str, [f64; 3], f32)>,
     /// The food that the player who clicked eats, by its name without the namespace.
     pub eats: Option<&'static str>,
 }
