@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use orewyn::storage::anvil::{AnvilStorage, WorldFolder};
 use orewyn::vanilla::worldgen::stem::Stem;
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::provider::WorldStorage;
 
 use crate::common::recordings;
@@ -23,8 +24,9 @@ fn corner(manifest: &serde_json::Value, key: &str) -> i32 {
     i32::try_from(manifest[key][0].as_i64().unwrap()).unwrap()
 }
 
-/// The blocks and biome cells that differ, over the chunks around the old ones.
-fn compare(case: &Case, reference: &Path, limit: usize) -> (usize, usize) {
+/// The blocks and biome cells that differ, over the chunks around the old ones; `None` when
+/// no stored chunk is old, so there is nothing to blend with.
+fn compare(case: &Case, reference: &Path, limit: usize) -> Option<(usize, usize)> {
     let manifest = read_json(&reference.join("manifest.json"));
     let (low, high) = (
         corner(&manifest, "blend_chunk_min"),
@@ -44,6 +46,13 @@ fn compare(case: &Case, reference: &Path, limit: usize) -> (usize, usize) {
         .into_iter()
         .map(|pos| (pos.x, pos.z))
         .collect();
+    let has_blending_data = |&(x, z): &(i32, i32)| {
+        let found = storage.old_chunk(case.name, ChunkPos { x, z });
+        found.unwrap().is_some()
+    };
+    if !old.iter().any(has_blending_data) {
+        return None;
+    }
     case.blend(SEED, storage);
     let mut blended = WorldFolder::new(reference.join("blended"))
         .dimension(case.stem.dimension_type, false)
@@ -79,7 +88,7 @@ fn compare(case: &Case, reference: &Path, limit: usize) -> (usize, usize) {
         blocks += wrong.len();
         biomes += cells;
     }
-    (blocks, biomes)
+    Some((blocks, biomes))
 }
 
 #[test]
@@ -105,7 +114,10 @@ fn terrain_next_to_an_upgraded_world_matches_vanillas() {
             continue;
         }
         let case = parity::case(&dir, Stem::OVERWORLD, "terrain");
-        let (blocks, biomes) = compare(&case, &reference, limit);
+        let Some((blocks, biomes)) = compare(&case, &reference, limit) else {
+            eprintln!("{}: no old chunks, nothing to blend", reference.display());
+            continue;
+        };
         eprintln!(
             "{}: {blocks} blocks and {biomes} biome cells differ",
             reference.display()

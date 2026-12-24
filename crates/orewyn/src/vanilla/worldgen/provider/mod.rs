@@ -42,8 +42,9 @@ const KEPT_TERRAIN: usize = 1024;
 const KEPT_DECORATIONS: usize = 2048;
 
 /// Data directory, stem ID, preset, seed, whether structures shape the terrain, and the
-/// world whose old chunks it blends with.
-type Key = (PathBuf, &'static str, Preset, i64, bool, Option<String>);
+/// old chunks that it blends with, by their address: two worlds of one ID are two sets of
+/// chunks. What is kept holds its chunks, so the address is not given out again.
+type Key = (PathBuf, &'static str, Preset, i64, bool, Option<usize>);
 
 thread_local! {
     /// The generators of this worker, by [`Key`]. Each worker owns its own, so
@@ -175,7 +176,7 @@ impl VanillaGenerator {
             self.preset.clone(),
             seed,
             structures,
-            self.old.as_ref().map(|old| old.world().to_owned()),
+            self.old.as_ref().map(|old| Arc::as_ptr(old).addr()),
         );
         let found = LOCAL.with(|local| -> Result<Rc<Local>, String> {
             if let Some(t) = local.borrow().get(&key) {

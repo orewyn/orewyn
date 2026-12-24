@@ -167,7 +167,7 @@ For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` 
 
 Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
 
-`cargo test -p orewyn --test it anvil_blending_parity --release` generates the chunks around `blend_input/` and compares every block and biome with `blended/` ([blending](../design/worlds.md#blending-with-old-chunks-adr-i0422)). It takes 12 chunks of each recording, those next to the old ones among them; `OREWYN_PARITY_ALL=1` takes all. A recording from before blending has no `blended/`: record it again.
+`cargo test -p orewyn --test it anvil_blending_parity --release` generates the chunks around `blend_input/` and compares every block and biome with `blended/` ([blending](../design/worlds.md#blending-with-old-chunks-adr-i0422)). It takes 12 chunks of each recording, those next to the old ones among them; `OREWYN_PARITY_ALL=1` takes all. A recording without `blending_data`, as of a version close to the current one, has nothing to blend with and is not compared. A recording from before blending has no `blended/`: record it again.
 
 The entity test (`upgrade_reference_entities`) compares the entity files of `input/`, upgraded, with those of `forced/`, entity by UUID. Vanilla's raw upgrade leaves some keys behind after it moved their value, such as `ArmorItems` next to `equipment`; the server drops them when it saves. The test lists them and ignores only their absence in orewyn's output. It skips the few entity chunks that `--forceUpgrade` leaves unchanged.
 
