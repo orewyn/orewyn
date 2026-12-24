@@ -4,7 +4,8 @@
 //! orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
-use crate::model::item::{ItemStack, ItemTable, RecipeBook};
+use crate::model::full_health;
+use crate::model::item::{ItemTable, RecipeBook};
 use crate::model::{
     EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems, WaypointIcon,
 };
@@ -17,7 +18,6 @@ use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::experience::{read_experience, write_experience};
 use crate::storage::anvil::exposure::{read_exposure, write_exposure};
 use crate::storage::anvil::food::{read_food, write_food};
-use crate::storage::anvil::items::{read_slots, read_stack, write_slots, write_stack};
 use crate::storage::anvil::level::write_gzip_nbt;
 use crate::storage::anvil::locator_icon::{read_icon, write_icon};
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
@@ -37,6 +37,8 @@ pub struct PlayerData {
     pub flying: bool,
     /// What the player carries.
     pub items: SavedItems,
+    /// The hit points of the player; a file without any, or a dead player's, reads as 20.
+    pub health: f32,
     /// The experience of the player.
     pub experience: Experience,
     /// The recipe book of the player.
@@ -55,7 +57,10 @@ pub struct PlayerData {
     pub exposure: SavedExposure,
 }
 
+mod inventory;
 mod respawn;
+
+use inventory::{read_items, write_items};
 
 fn floats<const N: usize>(
     nbt: Option<&Nbt>,
@@ -67,6 +72,13 @@ fn floats<const N: usize>(
     let values: Vec<f64> = list.items().iter().filter_map(get).collect();
     let values: [f64; N] = values.try_into().ok()?;
     values.iter().all(|v| v.is_finite()).then_some(values)
+}
+
+fn read_health(root: &NbtCompound) -> f32 {
+    match root.get("Health") {
+        Some(Nbt::Float(v)) if v.is_finite() && *v > 0.0 => *v,
+        _ => full_health(),
+    }
 }
 
 fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
@@ -96,6 +108,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         game_type,
         flying,
         items: read_items(root, table),
+        health: read_health(root),
         experience: read_experience(root),
         recipes: read_book(root),
         waypoint: read_icon(root),
@@ -105,73 +118,6 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         food: read_food(root),
         exposure: read_exposure(root),
     })
-}
-
-/// The equipment that vanilla keeps beside the inventory, with its slot in the player's window.
-const EQUIPMENT: [(&str, u8); 5] = [
-    ("head", 5),
-    ("chest", 6),
-    ("legs", 7),
-    ("feet", 8),
-    ("offhand", 45),
-];
-
-fn read_items(root: &NbtCompound, table: &ItemTable) -> SavedItems {
-    // Vanilla numbers the hotbar 0 to 8, which the window has at 36 to 44.
-    let mut inventory: Vec<(u8, ItemStack)> = read_slots(table, root.get("Inventory"))
-        .into_iter()
-        .filter(|(slot, _)| *slot < 36)
-        .map(|(slot, s)| (if slot < 9 { slot + 36 } else { slot }, s))
-        .collect();
-    if let Some(worn) = root.get("equipment").and_then(Nbt::as_compound) {
-        inventory.extend(EQUIPMENT.iter().filter_map(|&(key, slot)| {
-            let stack = worn.get(key).and_then(Nbt::as_compound)?;
-            Some((slot, read_stack(table, stack)?))
-        }));
-    }
-    inventory.sort_by_key(|s| s.0);
-    let selected = match root.get("SelectedItemSlot") {
-        Some(Nbt::Int(v)) => u8::try_from(*v).unwrap_or(0).min(8),
-        _ => 0,
-    };
-    SavedItems {
-        inventory,
-        ender: read_slots(table, root.get("EnderItems")),
-        selected,
-    }
-}
-
-fn write_items(root: &mut NbtCompound, items: &SavedItems) {
-    let main = items
-        .inventory
-        .iter()
-        .filter_map(|(slot, stack)| match slot {
-            36..45 => Some((slot - 36, stack)),
-            9..36 => Some((*slot, stack)),
-            _ => None,
-        });
-    root.insert("Inventory", write_slots(main));
-    let mut worn = root
-        .get("equipment")
-        .and_then(Nbt::as_compound)
-        .cloned()
-        .unwrap_or_default();
-    let mut equipment = NbtCompound::new();
-    // Keys that orewyn does not own, such as `body`, stay.
-    for (key, value) in std::mem::take(&mut worn).iter() {
-        if !EQUIPMENT.iter().any(|e| e.0 == key) {
-            equipment.insert(key, value.clone());
-        }
-    }
-    for (key, slot) in EQUIPMENT {
-        if let Some((_, stack)) = items.inventory.iter().find(|s| s.0 == slot) {
-            equipment.insert(key, Nbt::Compound(write_stack(stack)));
-        }
-    }
-    root.insert("equipment", Nbt::Compound(equipment));
-    let ender = items.ender.iter().map(|(slot, stack)| (*slot, stack));
-    root.insert("EnderItems", write_slots(ender));
-    root.insert("SelectedItemSlot", Nbt::Int(items.selected.into()));
 }
 
 fn list(items: Vec<Nbt>) -> Nbt {
@@ -232,6 +178,7 @@ impl WorldFolder {
         root.insert("Rotation", list(data.rotation.map(Nbt::Float).to_vec()));
         root.insert("playerGameType", Nbt::Int(data.game_type));
         root.insert("abilities", Nbt::Compound(abilities));
+        root.insert("Health", Nbt::Float(data.health));
         write_items(&mut root, &data.items);
         write_experience(&mut root, data.experience);
         write_book(&mut root, &data.recipes);

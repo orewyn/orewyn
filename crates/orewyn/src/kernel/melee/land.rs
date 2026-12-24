@@ -26,6 +26,8 @@ impl State {
         let living = &mut self.fighter(blow.target).living;
         let outcome = living.apply(&data, &hit);
         let died = living.is_dead();
+        // Before the shield can be disabled, which lowers it.
+        self.wear_gear(&data, blow, &hit);
         let kind = data.damage_type(blow.source.kind);
         let kind = kind.map(|t| format!("minecraft:{}", t.name));
         self.exhaust(blow.target, outcome.exhaustion);
