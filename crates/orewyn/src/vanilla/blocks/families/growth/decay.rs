@@ -1,7 +1,7 @@
 //! Leaves decay away from logs, and ice and snow melt near light.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
-use orewyn_shared::world::ticks::{Cause, Reaction};
+use orewyn_shared::world::ticks::Reaction;
 
 use super::{Cx, Dice, Growth, set};
 use crate::vanilla::blocks::level::World;
@@ -32,9 +32,8 @@ impl Growth for Leaves {
     }
 
     fn random(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        // ponytail: vanilla drops the loot of the leaves. Upgrade path: list removed blocks of ticks.
         Reaction {
-            changes: vec![cx.change(Cause::Decay, vec![(cx.pos, cx.w.data.air)])],
+            decays: vec![cx.pos],
             ..Reaction::default()
         }
     }

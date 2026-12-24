@@ -173,7 +173,7 @@ pub mod prelude {
     pub use crate::data::Data;
     pub use crate::data::DataValue;
     pub use crate::dialogs::{Dialog, DialogInput};
-    pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team};
+    pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team, Weather};
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{

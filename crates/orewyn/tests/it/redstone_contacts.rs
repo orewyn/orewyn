@@ -3,6 +3,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod dripleaves;
+
 use crate::bows::shoot;
 use crate::common;
 use crate::sounds::{heard, sound, start_three};

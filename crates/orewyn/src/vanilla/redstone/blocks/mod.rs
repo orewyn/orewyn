@@ -1,5 +1,6 @@
 //! The other blocks: torches, inputs, receivers and the support that attached blocks need.
 
+mod dripleaf;
 mod inputs;
 mod observer;
 mod receivers;

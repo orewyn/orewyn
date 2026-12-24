@@ -9,8 +9,8 @@ use std::net::SocketAddr;
 use orewyn::model::{LoginDecision, LoginRequest};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
-use crate::cluster_messages::{cluster_with, connection, profile};
-use crate::cluster_play::join;
+use super::messages::{cluster_with, connection, profile};
+use super::play::join;
 use crate::common;
 use common::lists::{Lists, offline, run};
 use common::packages::package_of;

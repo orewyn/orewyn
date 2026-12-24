@@ -5,6 +5,10 @@ use orewyn_shared::world::physics::Aabb;
 
 /// An entity that reaches into a block.
 #[derive(Debug, Clone, Copy)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "facts that do not rule each other out"
+)]
 pub(crate) struct Toucher {
     /// The corners of its box in the world.
     pub min: [f64; 3],
@@ -15,6 +19,8 @@ pub(crate) struct Toucher {
     pub signal: Option<u8>,
     /// An arrow or a trident, which holds wooden buttons down.
     pub arrow: bool,
+    /// Whether it stands on the ground.
+    pub on_ground: bool,
 }
 
 impl Toucher {
@@ -26,7 +32,14 @@ impl Toucher {
             minecart: false,
             arrow: true,
             signal: None,
+            on_ground: false,
         }
+    }
+
+    /// Whether it is on the ground of the block at `pos`: its feet above the bottom of
+    /// `area`.
+    pub(crate) fn stands(&self, pos: Pos, area: TouchBox) -> bool {
+        self.on_ground && self.min[1] > f64::from(pos[1]) + area.min[1] && self.reaches(pos, area)
     }
 
     /// Whether it reaches into `area` of the block at `pos`; a touching face does not.

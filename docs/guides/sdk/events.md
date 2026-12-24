@@ -152,6 +152,30 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 - An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
 
+## One player's time, weather and border
+
+A plugin with `host:display/write` shows one player a time of day, a weather and a world border of their own, for a hidden area at night, a storm over one arena or a warning at the screen edge:
+
+```rust
+use orewyn::prelude::*;
+
+fn warn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    // Midnight, standing still; `true` goes on with the world's clock.
+    ctx.player_time(player, 18_000, false)?;
+    ctx.player_weather(player, Weather::Thunder)?;
+    // 40 blocks wide around 0, 0; the screen edge turns red within 10 blocks.
+    ctx.player_border(player, (0.0, 0.0), 40.0, 10)?;
+    ctx.reset_player_time(player)?;
+    ctx.reset_player_weather(player)?;
+    ctx.reset_player_border(player)
+}
+# let _ = warn;
+```
+
+- Only that player's client changes. The world's time, weather and border stay, and the server holds nobody to a player's border; the client itself does not walk through it.
+- Each lasts until the plugin resets it or the player leaves the instance, also in another world and after the plugin stops. Among plugins the last call wins.
+- The override is what the player sees, not what happens: rain that a player alone sees wets and freezes nothing.
+
 ## Fake blocks
 
 A plugin with `host:display/write` shows one player blocks that the world does not have, for a preview of a build, a selection outline or a private door:

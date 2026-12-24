@@ -8,6 +8,7 @@
 )]
 
 mod anvil_animals_parity;
+mod anvil_blending_half_made;
 mod anvil_blending_parity;
 mod anvil_blending_storage;
 mod anvil_block_entity_parity;

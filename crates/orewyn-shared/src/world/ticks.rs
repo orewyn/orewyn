@@ -174,6 +174,8 @@ pub struct Reaction {
     pub falls: Vec<Pos>,
     /// Blocks that break and drop their loot, as when their support goes.
     pub breaks: Vec<Pos>,
+    /// Blocks that go without sight or sound and drop their loot, as leaves that decay.
+    pub decays: Vec<Pos>,
     /// TNT that is lit: it turns into primed TNT, unless the `tnt_explodes` rule is off.
     pub primes: Vec<Pos>,
     /// What players hear and see that the blocks do not tell by themselves.

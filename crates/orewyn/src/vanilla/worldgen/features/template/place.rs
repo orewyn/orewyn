@@ -7,6 +7,7 @@ use orewyn_shared::world::Compound;
 
 use super::edges;
 use super::entity;
+use super::placed_entities;
 use super::processor::Processor;
 use super::settings::{PlaceRandom, Placement};
 use super::shapes;
@@ -57,6 +58,7 @@ pub(in crate::vanilla::worldgen::features) fn place(
     if !placement.known_shape {
         edges::update(ctx, &placed);
     }
+    placed_entities::place(ctx, &template.entities, at, placement);
     true
 }
 

@@ -107,6 +107,12 @@ Version 0.1.0; implemented by the host.
 - `clear-sidebar(player: Handle) -> ()`
 - `team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String) -> ()`
 - `remove-team(player: Handle, team: String) -> ()`
+- `player-time(player: Handle, time: u64, moves: bool) -> ()`
+- `reset-player-time(player: Handle) -> ()`
+- `player-weather(player: Handle, weather: String) -> ()`
+- `reset-player-weather(player: Handle) -> ()`
+- `player-border(player: Handle, square: String, warning: u32) -> ()`
+- `reset-player-border(player: Handle) -> ()`
 - `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
 - `sound(player: Handle, sound: String, category: String, at: String, volume: u32, pitch: u32, seed: i64) -> ()`

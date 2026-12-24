@@ -199,8 +199,7 @@ impl<'a> Flow<'a> {
     }
 
     /// Vanilla's `spreadTo`, as a change that plugins can cancel. A block that the flow washes
-    /// away is gone.
-    // ponytail: no drops until there are items on the ground.
+    /// away drops its loot where the change applies.
     fn spread_to(&self, from: Pos, side: Side, fluid: Fluid, out: &mut Vec<Change>) {
         let to = side.from(from);
         let there = self.get(to);

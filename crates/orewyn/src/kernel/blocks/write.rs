@@ -229,23 +229,4 @@ impl<'a> Editor<'a> {
             self.changed.cues.push(Cue::new(pos, effect));
         }
     }
-
-    /// Whether the block of a state is or holds water.
-    fn holds_water(&self, state: u32) -> bool {
-        self.chunks
-            .behaviour(state)
-            .and_then(|b| b.fluid_of(state))
-            .is_some_and(|fluid| fluid.ends_with("water"))
-    }
-
-    /// What is left when the block of `old` breaks into `new`: a block in water leaves water.
-    pub(crate) fn left_behind(&self, old: u32, new: u32) -> u32 {
-        let water = self.chunks.water();
-        let air = self.chunks.air();
-        let wet = self.holds_water(old);
-        match water {
-            Some(water) if new == air && wet && !self.chunks.is_water(old) => water,
-            _ => new,
-        }
-    }
 }

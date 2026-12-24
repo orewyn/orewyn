@@ -92,6 +92,14 @@ impl Reactor<'_> {
         for pos in reaction.breaks {
             self.editor.destroy(pos);
         }
+        let air = self.editor.chunks.air();
+        for pos in reaction.decays {
+            self.change(Change {
+                cause: Cause::Decay,
+                from: pos,
+                blocks: vec![(pos, air)],
+            });
+        }
         for pos in reaction.falls {
             self.editor.fall(pos);
         }
@@ -138,7 +146,14 @@ impl Editor<'_> {
         if burnt && self.spawn_tnt(pos, FUSE, None) {
             self.hiss(pos);
         }
+        if cause == Cause::Decay {
+            self.decay(pos);
+            return;
+        }
         self.hear(pos, state, None);
+        if cause == Cause::Flow {
+            self.wash_away(pos, state);
+        }
         self.set(pos, state, true);
     }
 }
