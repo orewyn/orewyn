@@ -9,6 +9,7 @@
 //! entity files (issue 191).
 
 mod apply;
+mod eggs;
 mod grids;
 mod living;
 mod op;
@@ -24,6 +25,7 @@ pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::physics::Mover;
+use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub(crate) use sizes::living_size;
 use uuid::Uuid;
@@ -68,7 +70,7 @@ pub(crate) struct Entity {
 }
 
 /// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those
-/// that plugins and operators spawn stay.
+/// that plugins and operators spawn by a call or a command stay.
 ///
 /// `ponytail:` not saved with its chunk, so it goes when the chunk unloads. Upgrade path:
 /// entity files in the chunk storage, which `storage::anvil::entity` reads and writes.
@@ -76,6 +78,8 @@ pub(crate) struct Entity {
 pub(crate) struct Natural {
     pub width: f64,
     pub height: f64,
+    /// The category of a plugin mob; `None` takes the one of its type.
+    pub category: Option<Category>,
     /// Ticks since it spawned, while its place was simulated.
     pub age: u32,
     /// Ticks since a player was last near.

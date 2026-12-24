@@ -9,6 +9,30 @@ use crate::world::behaviour::BlockView;
 use crate::world::border::Bounds;
 use crate::world::physics::Aabb;
 
+mod category;
+
+pub use category::Category;
+
+/// The natural spawning that a plugin declares for a mob of its own, as one entry of a
+/// biome's spawn list
+/// ([ADR i0728](../../../../../docs/adr/i0728-plugin-mobs-join-the-spawn-cycle.md)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpawnRule {
+    /// The vanilla type that the mob looks like, without `minecraft:`: its body and the
+    /// blocks it may stand on are the type's.
+    pub looks: String,
+    /// The caps it counts towards, and how it despawns.
+    pub category: Category,
+    /// Its weight in the spawn lists of its biomes.
+    pub weight: u32,
+    /// The least and most that appear together.
+    pub group: (u32, u32),
+    /// The biomes it appears in: `namespace:name`, or `#namespace:tag`.
+    pub biomes: Vec<String>,
+    /// The least and most light where it appears, with the sky dimmed by the time of day.
+    pub light: (u8, u8),
+}
+
 /// The world as the spawn cycle reads it.
 pub trait SpawnView: BlockView {
     /// The first empty height above the highest block of a column that is not air. `None`
@@ -30,8 +54,10 @@ pub struct Cycle<'a> {
     pub day_time: u64,
     /// The feet of each player who is no spectator.
     pub players: &'a [[f64; 3]],
-    /// The mobs that count towards the caps, by type without `minecraft:`, and position.
-    pub mobs: &'a [(&'a str, [f64; 3])],
+    /// The mobs that count towards the caps.
+    pub mobs: &'a [Counted<'a>],
+    /// The rules of the plugins that see this world.
+    pub rules: &'a [&'a SpawnRule],
     /// The bodies that no new mob may overlap: every player and living entity.
     pub bodies: &'a [Aabb],
     /// The chunks that are simulated, where mobs may appear, in the order of x, then z.
@@ -42,6 +68,17 @@ pub struct Cycle<'a> {
     pub border: Bounds,
     /// Whether monsters spawn: the game rule `spawn_monsters`.
     pub monsters: bool,
+}
+
+/// One mob that counts towards the caps.
+#[derive(Debug, Clone, Copy)]
+pub struct Counted<'a> {
+    /// Its entity type, without `minecraft:`.
+    pub kind: &'a str,
+    /// The category of a plugin mob; `None` takes the one of its type.
+    pub category: Option<Category>,
+    /// The position of its feet.
+    pub position: [f64; 3],
 }
 
 /// A mob that the cycle spawns.
@@ -57,6 +94,8 @@ pub struct NewMob {
     pub width: f64,
     /// The height of its body.
     pub height: f64,
+    /// The index in [`Cycle::rules`] of the plugin rule that it spawned by.
+    pub rule: Option<usize>,
 }
 
 /// What is known of a mob when the cycle asks whether it stays.
@@ -70,6 +109,8 @@ pub struct Watched {
     pub idle: u32,
     /// A number that is random for this mob and tick.
     pub roll: u64,
+    /// The category of a plugin mob; `None` takes the one of its type.
+    pub category: Option<Category>,
 }
 
 /// What happens to a mob.
@@ -89,7 +130,19 @@ pub trait Spawning: Send + Sync {
     fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob>;
 
     /// How much the idle time of a mob at `position` grows in one tick.
-    fn idle_step(&self, view: &dyn SpawnView, kind: &str, position: [f64; 3]) -> u32;
+    fn idle_step(
+        &self,
+        view: &dyn SpawnView,
+        kind: &str,
+        category: Option<Category>,
+        position: [f64; 3],
+    ) -> u32;
+
+    /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
+    fn size(&self, kind: &str) -> Option<(f64, f64)>;
+
+    /// Whether a type is a monster, which a peaceful world does not let appear.
+    fn monster(&self, kind: &str) -> bool;
 
     /// Whether a mob of type `kind`, without `minecraft:`, despawns.
     fn fate(&self, kind: &str, mob: &Watched) -> Fate;

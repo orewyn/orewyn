@@ -3,8 +3,9 @@
 
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::enchanted::turns;
 use super::launch::{Launch, narrow, unit};
-use super::{Arrow, Thrown};
+use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
@@ -50,7 +51,11 @@ impl State {
             // A trident that its throw would break stays in the hand.
             held.damage + 1 < held.kind.max_damage
         };
-        if armed && mode != GameMode::Spectator {
+        // A Riptide trident is only drawn where it can carry its thrower.
+        let dry = held.kind.name == "minecraft:trident"
+            && self.shooting(&held).riptide > 0
+            && !self.body_in_water(player);
+        if armed && !dry && mode != GameMode::Spectator {
             let draw = Draw {
                 since: self.tick,
                 hand,
@@ -89,40 +94,54 @@ impl State {
         if power < LEAST {
             return;
         }
-        let mode = self.game_mode(player);
+        let Some(bow) = self.held_in(player, draw.hand, draw.hotbar) else {
+            return;
+        };
+        let shooting = self.shooting(&bow);
+        let endless = self.game_mode(player) == GameMode::Creative;
         let slot = self.inventory(player).arrow_slot();
-        let endless = mode == GameMode::Creative;
-        // A creative player keeps its arrows, and the shot one gives nobody an arrow.
+        // A creative player and Infinity keep the arrow, and the shot one gives nobody
+        // an arrow.
+        let kept = endless || (shooting.infinite && slot.is_some());
         let item = match slot {
-            Some(at) if !endless => self.inventory(player).take_one(at),
-            _ if endless => None,
+            Some(at) if !kept => self.inventory(player).take_one(at),
+            _ if kept => None,
             _ => return,
         };
         let critical = power >= 1.0;
         let flags = if critical { CRITICAL } else { 0 };
-        let launch = Launch {
-            kind: Thrown::Arrow,
-            look,
-            inherits: true,
-            speed: f64::from(power) * FULL_SPEED,
-            metadata: vec![(FLAGS, MetadataValue::Byte(flags))],
-            arrow: Some(Arrow {
-                item,
-                critical,
-                stuck_for: 0,
-                shakes: 0,
-                spent: false,
-                crossbow: false,
-            }),
-            sound: (1.0, shot_pitch, SoundCategory::Player),
-        };
-        if self.launch(player, launch).is_none() {
+        let enchanted = Enchanted::of(&shooting);
+        let mut metadata = enchanted.metadata();
+        metadata.push((FLAGS, MetadataValue::Byte(flags)));
+        let mut launched = 0;
+        for turn in turns(shooting.projectiles, shooting.spread) {
+            let launch = Launch {
+                kind: Thrown::Arrow,
+                look,
+                turn,
+                inherits: true,
+                speed: f64::from(power) * FULL_SPEED,
+                metadata: metadata.clone(),
+                arrow: Some(Arrow {
+                    item: item.clone().filter(|_| turn == 0.0),
+                    critical,
+                    stuck_for: 0,
+                    shakes: 0,
+                    spent: false,
+                    crossbow: false,
+                    enchanted: enchanted.clone(),
+                }),
+                sound: (1.0, shot_pitch, SoundCategory::Player),
+            };
+            launched += u32::from(self.launch(player, launch).is_some());
+        }
+        if launched == 0 {
             return;
         }
         self.count(player, StatType::Used, "minecraft:bow", 1);
         if !endless {
             if draw.hand == Hand::Main {
-                self.wear_held(player, draw.hotbar, 1);
+                self.wear_held(player, draw.hotbar, launched);
             }
             self.show_window(player);
         }

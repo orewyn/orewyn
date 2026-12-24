@@ -5,11 +5,11 @@ use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::spawning::{Cycle, NewMob, SpawnView};
 use orewyn_shared::world::{ChunkPos, ticks::TickRandom};
 
+use super::Category;
 use super::VanillaSpawning;
-use super::category::Category;
-use super::data::{Entry, Kind};
+use super::data::Entry;
 use super::place::{Place, distance_sq};
-use super::tally::{Tally, cost};
+use super::tally::Tally;
 use crate::vanilla::worldgen::math::java::d2i;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
@@ -25,12 +25,12 @@ const ANIMAL_PERIOD: u64 = 400;
 pub(super) struct Run<'a> {
     pub(super) spawning: &'a VanillaSpawning,
     pub(super) view: &'a dyn SpawnView,
-    cycle: &'a Cycle<'a>,
-    tally: Tally,
+    pub(super) cycle: &'a Cycle<'a>,
+    pub(super) tally: Tally,
     pub(super) random: LegacyRandom,
-    spawned: Vec<NewMob>,
+    pub(super) spawned: Vec<NewMob>,
     /// The bodies of the mobs of this cycle.
-    fresh: Vec<Aabb>,
+    pub(super) fresh: Vec<Aabb>,
 }
 
 pub(super) fn run(
@@ -146,8 +146,8 @@ impl Run<'_> {
                 break;
             };
             let yaw = self.random.next_float() * 360.0;
-            let cost = cost(self.spawning, self.view, picked.kind, [x, y, z]);
-            self.spawn(kind, cost, feet, yaw);
+            let cost = self.cost(picked, [x, y, z]);
+            self.spawn(kind, picked, cost, feet, yaw);
             *cluster += 1;
             if *cluster >= kind.traits.cluster {
                 return true;
@@ -189,9 +189,10 @@ impl Run<'_> {
         let Some(kind) = self.spawning.data.kinds.get(entry.kind) else {
             return false;
         };
-        let distance = f64::from(kind.category.despawn_distance());
+        let rule = entry.rule.and_then(|r| self.cycle.rules.get(r).copied());
+        let distance = f64::from(category.despawn_distance());
         let too_far = nearest_sq > distance * distance;
-        if too_far && (!kind.far || kind.traits.removable(1)) {
+        if too_far && (rule.is_some() || !kind.far || kind.traits.removable(1)) {
             return false;
         }
         // The list may differ from the one of the biome that the type was drawn in.
@@ -206,32 +207,15 @@ impl Run<'_> {
             f64::from(pos[2]) + 0.5,
         ];
         let ok = place.holds(kind)
-            && place.allows(kind, &mut random)
+            && rule.map_or_else(
+                || place.allows(kind, &mut random),
+                |r| (r.light.0..=r.light.1).contains(&place.raw_light()),
+            )
             && place.fits(kind, feet)
             && !self.fresh_overlaps(kind, feet)
-            && place.liked(kind)
-            && self
-                .tally
-                .affords(cost(self.spawning, self.view, entry.kind, pos), pos);
+            && (rule.is_some() || place.liked(kind))
+            && self.tally.affords(self.cost(entry, pos), pos);
         self.random = random;
         ok
-    }
-
-    fn fresh_overlaps(&self, kind: &Kind, feet: [f64; 3]) -> bool {
-        let body = Aabb::of_entity(feet, kind.width, kind.height);
-        self.fresh.iter().any(|b| b.intersects(&body))
-    }
-
-    fn spawn(&mut self, kind: &Kind, cost: Option<(f64, f64)>, feet: [f64; 3], yaw: f32) {
-        self.fresh
-            .push(Aabb::of_entity(feet, kind.width, kind.height));
-        self.tally.add(kind, cost, feet);
-        self.spawned.push(NewMob {
-            kind: kind.name.clone(),
-            position: feet,
-            yaw,
-            width: kind.width,
-            height: kind.height,
-        });
     }
 }

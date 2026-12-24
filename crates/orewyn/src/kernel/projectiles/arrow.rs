@@ -27,6 +27,8 @@ const BASE_DAMAGE: f64 = 2.0;
 const REACH: [f64; 3] = [1.0, 0.5, 1.0];
 /// Ticks in a block after which a trident has done its damage.
 const SPENT_AFTER: u32 = 4;
+/// The seconds that a burning arrow sets its victim alight for.
+const FLAME_SECONDS: f32 = 5.0;
 /// Keeps the random source of arrows apart from those of the ticks.
 const SALT: u64 = 0xA110;
 
@@ -101,7 +103,7 @@ impl State {
     }
 
     /// Gives a stuck arrow to the first player that touches it.
-    fn pick_up_arrow(&mut self, id: EntityId, world: &str) {
+    pub(super) fn pick_up_arrow(&mut self, id: EntityId, world: &str) {
         let Some(shot) = self.entities.all.get(&id).and_then(|e| e.shot.as_ref()) else {
             return;
         };
@@ -156,9 +158,23 @@ impl State {
         let at = shot.flight.position;
         let mut random = self.arrow_random(id);
         self.hit_sound(&world, at, hit_name(&shot), pitch(&mut random));
+        let Some(mut enchanted) = shot.arrow.as_ref().map(|a| a.enchanted.clone()) else {
+            return;
+        };
+        let pierces = enchanted.piercing > 0;
+        if pierces {
+            // One more than its level, and it is gone.
+            if enchanted.passed.len() > usize::from(enchanted.piercing) {
+                return self.remove_entity(id);
+            }
+            enchanted.passed.push(target);
+            if let Some(arrow) = &mut shot.arrow {
+                arrow.enchanted.passed.clone_from(&enchanted.passed);
+            }
+        }
         // ponytail: a mob only takes the arrow, until mobs have health (issue 207).
         if !self.members.contains_key(&target) {
-            return self.remove_entity(id);
+            return self.end_or_pierce(id, shot, pierces);
         }
         let speed = shot
             .flight
@@ -167,7 +183,7 @@ impl State {
             .map(|v| v * v)
             .sum::<f64>()
             .sqrt();
-        let mut amount = narrow((speed * BASE_DAMAGE).ceil());
+        let mut amount = narrow((speed * (BASE_DAMAGE + f64::from(enchanted.damage))).ceil());
         if shot.arrow.as_ref().is_some_and(|a| a.critical) {
             amount += narrow((unit(&mut random) * f64::from(amount / 2.0 + 2.0).floor()).floor());
         }
@@ -177,18 +193,40 @@ impl State {
             kind: "arrow",
             amount,
             knocks_back: false,
+            shove: shove(shot.flight.velocity, enchanted.knockback),
         };
         if self.projectile_hit(target, &hit) {
             if let Some(owner) = shot.owner.filter(|&o| o != target) {
                 self.sound_to(owner, "entity.arrow.hit_player");
             }
-            return self.remove_entity(id);
+            if enchanted.burning {
+                self.ignite(target, FLAME_SECONDS);
+            }
+            return self.end_or_pierce(id, shot, pierces);
         }
         // Who cannot be hurt now sends it back.
         shot.flight.velocity = shot.flight.velocity.map(|v| v * -0.2);
         shot.left_owner = true;
         self.keep_shot(id, shot);
     }
+}
+
+impl State {
+    /// An arrow that hit an entity is gone, unless it pierces and flies on.
+    fn end_or_pierce(&mut self, id: EntityId, shot: Box<Shot>, pierces: bool) {
+        if pierces {
+            self.keep_shot(id, shot);
+        } else {
+            self.remove_entity(id);
+        }
+    }
+}
+
+/// The push that Punch adds, level along the way of the arrow.
+fn shove([x, _, z]: [f64; 3], knockback: f32) -> Option<[f64; 2]> {
+    let length = x.hypot(z);
+    let power = f64::from(knockback) * 0.6;
+    (power > 0.0 && length > 0.0).then(|| [x / length * power, z / length * power])
 }
 
 /// What an arrow sounds like when it hits.

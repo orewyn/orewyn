@@ -43,19 +43,21 @@ Vanilla draws these from unseeded generators, so there is no seed to match. orew
 
 A click on a bed sets the player's respawn point, and in the dark the player lies down. As vanilla, a bed refuses with its message when it is too far (3 blocks, 2 up or down), covered by a full block, taken, when it is day, or, outside creative mode, when a monster is within 8 blocks (5 up or down). A sleeper gets up with the button of its client, when day comes, when it is hurt or moved, and when its bed is gone. It then stands beside the bed. A straw bed sets no respawn point and falls apart when its sleeper gets up.
 
+Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR i0737](../adr/i0737-plugins-decide-sleep.md), [guide](../guides/sdk/events.md#sleep-and-respawn-points)).
+
 `Sleepers` counts active players, sleepers and players asleep for 100 ticks, once a tick for each world. The night is skipped when both sleeper counts reach `players_sleeping_percentage` of the active players, rounded up and at least one; players read the count above the hotbar. The skip moves the clock to the next morning if `advance_time` holds, and wakes everyone.
 
 ## Respawn points
 
 A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point.
 
-In the Nether and the End a bed vanishes when used, as does a charged anchor outside the Nether.
+In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it is charged and when it becomes a respawn point; the player who respawns at it hears a charge go.
 
 ## Phantoms
 
 Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
 
-Where orewyn differs: the explosion of a bed or an anchor sets no fire, and its death message is that of any explosion. Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge. Anchors make no sounds. Plugins get no events of sleeping.
+Where orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge.
 
 ## World border
 

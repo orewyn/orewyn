@@ -10,8 +10,14 @@ use common::beds::{
 };
 use common::building::{start, world};
 use common::worlds::seen;
-use orewyn::tools::testclient::Fought;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::{Fought, Seen};
+
+fn heard(got: &[Seen], what: &str) -> bool {
+    let name = format!("minecraft:block.respawn_anchor.{what}");
+    got.iter()
+        .any(|s| matches!(s, Seen::PlayedSound { name: n, .. } if *n == name))
+}
 
 #[tokio::test]
 async fn a_player_respawns_at_its_bed_and_at_the_world_spawn_once_the_bed_is_gone() {
@@ -52,13 +58,14 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
     seen(&mut bob, 300).await;
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     bob.use_item_on(HEAD, BlockFace::Up, 2).await.unwrap();
-    seen(&mut bob, 500).await;
+    let mut got = seen(&mut bob, 500).await;
     bob.select_slot(1).await.unwrap();
     bob.use_item_on(HEAD, BlockFace::Up, 3).await.unwrap();
-    let got = seen(&mut bob, 500).await;
+    got.extend(seen(&mut bob, 500).await);
     assert!(said(&got, "block.minecraft.set_spawn"), "{got:?}");
     let charges = |n: u8| common::building::state_of(&format!("respawn_anchor[charges={n}]"));
     assert_eq!(bob.block_at(2, 63, 0), charges(2));
+    assert!(heard(&got, "charge") && heard(&got, "set_spawn"), "{got:?}");
 
     walk_to_ann(&mut bob).await;
     let got = die_and_respawn(&mut ann, &mut bob, id).await;
@@ -68,25 +75,34 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
         "{at:?}"
     );
     assert_eq!(bob.block_at(2, 63, 0), charges(1));
+    assert!(heard(&got, "deplete"), "{got:?}");
     instance.shutdown().await;
 }
 
 #[tokio::test]
-async fn a_bed_in_the_nether_explodes_and_hurts() {
+async fn a_bed_in_the_nether_explodes_sets_fire_and_kills_by_design() {
     let config = "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
          [worlds.\"orewyn:world\"]\ntype = \"minecraft:the_nether\"\ngame-mode = \"survival\"\n\
          generator = \"test:flat\"\nspawn = [8.5, 63.0, 0.5]\n";
     let instance = start(config, "stone").await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
+    // The floor of this world is the bed's level: make room above the stone below.
+    instance.command("fill -3 63 -5 7 64 5 air");
     bed(&instance, "red_bed");
     seen(&mut bob, 300).await;
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
-    let hurt = got
-        .iter()
-        .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
-    assert!(hurt, "{got:?}");
-    assert_eq!(bob.block_at(2, 63, 0), common::building::state_of("air"));
+    let died = "death.attack.badRespawnPoint.message\
+                (Bob,chat.square_brackets(death.attack.badRespawnPoint.link()))";
+    assert!(got.contains(&Fought::Died(died.to_owned())), "{got:?}");
+    assert_ne!(
+        bob.block_at(2, 63, 0),
+        common::building::state_of("red_bed")
+    );
+    // A third of the places over solid ground burn, so some do in a radius of five.
+    let fire = common::building::state_of("fire");
+    let burns = (-3..8).any(|x| (-5..6).any(|z| bob.block_at(x, 63, z) == fire));
+    assert!(burns, "no fire around the bed");
     instance.shutdown().await;
 }
 

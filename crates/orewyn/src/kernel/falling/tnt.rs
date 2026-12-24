@@ -12,6 +12,7 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::explosion::{Blast, TNT_RADIUS};
 use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
 
 /// The fuse of TNT that something lit; an explosion gives a shorter, random one.
 pub(crate) const FUSE: u16 = 80;
@@ -26,11 +27,21 @@ impl Editor<'_> {
     /// A primed TNT in the block at `pos`, which the caller removes. False where the world
     /// lets none explode or has no physics.
     pub(crate) fn spawn_tnt(&mut self, pos: Pos, fuse: u16, owner: Option<EntityId>) -> bool {
+        let state = self.chunks.state(pos);
+        state.is_some_and(|state| self.spawn_tnt_of(state, pos, fuse, owner))
+    }
+
+    /// As [`Self::spawn_tnt`], for TNT that looks as `state` where no such block is.
+    pub(crate) fn spawn_tnt_of(
+        &mut self,
+        state: u32,
+        pos: Pos,
+        fuse: u16,
+        owner: Option<EntityId>,
+    ) -> bool {
         let [x, y, z] = pos;
-        let (Some(state), true) = (self.chunks.state(pos), self.tnt_explodes()) else {
-            return false;
-        };
-        if self.chunks.providers.physics.is_none() {
+        let loaded = self.chunks.state(pos).is_some();
+        if !loaded || !self.tnt_explodes() || self.chunks.providers.physics.is_none() {
             return false;
         }
         let cell = pos.map(|v| i64::from(v).cast_unsigned());
@@ -133,7 +144,39 @@ impl Editor<'_> {
                 radius: TNT_RADIUS,
                 decay,
                 owner,
+                respawn_point: false,
             });
         }
+    }
+}
+
+impl State {
+    /// A dispenser's TNT: primed in the block at `pos`, with its sound.
+    pub(crate) fn dispense_tnt(&mut self, world: &str, pos: Pos) -> bool {
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return false;
+        };
+        let registry = chunks.registry();
+        let Some(tnt) =
+            registry.and_then(|r| r.state_id("minecraft:tnt", &[("unstable", "false")]))
+        else {
+            return false;
+        };
+        let mut editor = Editor::new(chunks, changed);
+        let lit = editor.spawn_tnt_of(tnt, pos, FUSE, None);
+        if lit {
+            let sounds = editor
+                .chunks
+                .behaviour(tnt)
+                .and_then(|b| b.explosion_sounds());
+            if let Some([primed, _]) = sounds {
+                editor
+                    .changed
+                    .cues
+                    .push(Cue::new(pos, Effect::Sound(primed)));
+            }
+        }
+        lit
     }
 }

@@ -10,9 +10,13 @@
 mod arrow;
 mod bow;
 mod crossbow;
+mod dispensed;
+mod enchanted;
 mod flight;
 mod hit;
 mod launch;
+mod loyalty;
+mod riptide;
 mod step;
 mod strike;
 mod struck;
@@ -104,6 +108,24 @@ pub(crate) struct Arrow {
     spent: bool,
     /// Shot from a crossbow, which its hit sounds of.
     crossbow: bool,
+    enchanted: Enchanted,
+}
+
+/// What the enchantments of the weapon gave an arrow.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Enchanted {
+    /// Added to the damage for each block of speed a tick.
+    damage: f32,
+    knockback: f32,
+    burning: bool,
+    /// The entities that it flies through.
+    piercing: u8,
+    /// Those that it has been through.
+    passed: Vec<EntityId>,
+    /// How fast a trident comes back; 0 for one that does not.
+    loyalty: u8,
+    /// It is on its way back.
+    returning: bool,
 }
 
 /// What the kernel keeps about thrown things between ticks.
@@ -117,11 +139,14 @@ pub(crate) struct Projectiles {
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.
     draws: BTreeMap<EntityId, bow::Draw>,
+    /// The players who spin with a Riptide trident, with the tick at which each stops.
+    spins: BTreeMap<EntityId, u64>,
 }
 
 impl Projectiles {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ready.remove(&player);
+        self.spins.remove(&player);
         self.moves.remove(&player);
         self.lower_bow(player);
     }

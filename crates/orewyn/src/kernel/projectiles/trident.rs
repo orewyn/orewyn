@@ -1,19 +1,23 @@
 //! Throwing a trident and what it does to what it meets, as vanilla's `TridentItem` and
-//! `ThrownTrident`. Riptide, loyalty and channeling are enchantments, which are not built.
+//! `ThrownTrident`.
+//!
+//! `ponytail:` no Channeling, and Riptide only in water: both wait for weather (#256).
 
 use super::bow::Draw;
 use super::launch::Launch;
-use super::{Arrow, Shot, Thrown};
+use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
-use crate::model::{GameMode, SoundCategory};
+use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
 /// The least ticks of a draw that throws, and the speed of the throw.
 const LEAST_TICKS: u64 = 10;
 const SPEED: f64 = 2.5;
 const DAMAGE: f32 = 8.0;
+/// The metadata index of the loyalty of a thrown trident.
+const LOYALTY: u8 = 11;
 
 impl State {
     pub(super) fn release_trident(
@@ -27,6 +31,25 @@ impl State {
             return;
         }
         let endless = self.game_mode(player) == GameMode::Creative;
+        let Some(held) = self.held_in(player, draw.hand, draw.hotbar) else {
+            return;
+        };
+        let shooting = self.shooting(&held);
+        if shooting.riptide > 0 {
+            if self.body_in_water(player) {
+                self.count(player, StatType::Used, "minecraft:trident", 1);
+                // ponytail: a trident in the off hand does not wear, as with bows.
+                if !endless && draw.hand == Hand::Main {
+                    self.wear_held(player, draw.hotbar, 1);
+                    self.show_window(player);
+                }
+                self.start_spin(player, shooting.riptide);
+            }
+            return;
+        }
+        let enchanted = Enchanted::of(&shooting);
+        let loyalty = i8::try_from(shooting.loyalty).unwrap_or(i8::MAX);
+        let metadata = vec![(LOYALTY, MetadataValue::Byte(loyalty))];
         let Some(mut item) = self.held_in(player, draw.hand, draw.hotbar) else {
             return;
         };
@@ -39,9 +62,10 @@ impl State {
         let launch = Launch {
             kind: Thrown::Trident,
             look,
+            turn: 0.0,
             inherits: true,
             speed: SPEED,
-            metadata: Vec::new(),
+            metadata,
             arrow: Some(Arrow {
                 item,
                 critical: false,
@@ -49,6 +73,7 @@ impl State {
                 shakes: 0,
                 spent: false,
                 crossbow: false,
+                enchanted,
             }),
             sound: (1.0, |_| 1.0, SoundCategory::Player),
         };
@@ -87,6 +112,7 @@ impl State {
                 kind: "trident",
                 amount: DAMAGE,
                 knocks_back: false,
+                shove: None,
             };
             self.projectile_hit(target, &hit);
         }
