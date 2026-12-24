@@ -38,13 +38,14 @@ impl Asker<'_> {
             .map(|k| k.number)
     }
 
-    /// What the mob knows of `other`. `attack` asks too whether it may attack it.
+    /// What the mob knows of `other`.
     fn sensed(&self, ground: &Ground<'_>, query: &SenseQuery, other: &Living) -> Sensed {
         let range = f64::from(query.follow_range);
         let target = query.attack_target == Some(other.uuid.as_u128());
         let shows = (!target).then(|| other.looks.visibility(self.mob.kind));
         let far = rules::squared(self.mob.feet, other.feet);
-        let visible = rules::can_be_seen(other.mode, other.kind, &other.looks)
+        let visible = !other.dead
+            && rules::can_be_seen(other.mode, other.kind, &other.looks)
             && rules::in_range(far, range, shows)
             && ground.open(self.mob.eye(), other.eye());
         Sensed {
@@ -69,7 +70,8 @@ impl Asker<'_> {
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut senses = Senses::default();
         for (far, other) in near {
-            let boxed = other.touches(self.mob, range) && senses.entities.len() < MAX_SENSED;
+            let boxed =
+                !other.dead && other.touches(self.mob, range) && senses.entities.len() < MAX_SENSED;
             let player = other
                 .mode
                 .is_some_and(|m| m != crate::model::GameMode::Spectator)

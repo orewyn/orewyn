@@ -90,7 +90,7 @@ fn walk(from: [f64; 3], to: [f64; 3], mut hit: impl FnMut([i32; 3]) -> bool) -> 
             break;
         }
         next[axis] += every[axis];
-        cell[axis] += step[axis];
+        cell[axis] = cell[axis].saturating_add(step[axis]);
     }
     false
 }
@@ -116,6 +116,11 @@ mod tests {
         assert_eq!(back.first(), Some(&[0, 0, 0]));
         assert_eq!(back.last(), Some(&[-1, 1, 0]));
         assert_eq!(visited([0.5; 3], [0.5; 3]), [[0, 0, 0]]);
+    }
+
+    #[test]
+    fn a_line_far_outside_the_world_ends() {
+        assert!(!visited([3.0e9, 0.5, 0.5], [3.0e9 + 8.0, 0.5, 0.5]).is_empty());
     }
 
     #[test]

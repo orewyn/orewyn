@@ -9,11 +9,11 @@ A plugin's mobs run their goals and brains in the plugin ([ADR i0205](i0205-goal
 ## Decision
 
 - `host:sensors/query` has one function, `sense`: a world and a list of queries in, a ticket out. A query names an entity of the plugin, its follow range and, if it has one, its attack target.
-- The kernel answers at the end of the tick, after the plugins' entity changes and block writes, and the answers arrive in the next tick at `#[orewyn::sensed]`, as those of paths do. An answer is therefore the same on any worker count.
+- The kernel answers at the end of the tick, after the plugins' entity changes and block writes, and the answers arrive in the next tick at `#[orewyn::sensed]`, as those of paths do. An answer is therefore the same on any worker count below the limit.
 - Each mob gets the two lists of vanilla's sensors, the living entities in its box and the players within follow range, nearest first, each marked with what vanilla's `isEntityTargetable` and `isEntityAttackable` say. The species rules of vanilla mobs, such as who never attacks whom, stay with the mob.
 - The line of sight is a new function of `orewyn:physics/api`, `clips`, so that the physics that owns the block shapes answers it.
 - The living entities of a world go into one spatial grid in each tick that asks. The mobs of one call look as pool jobs.
-- Limits: a plugin asks about at most 4,096 mobs in a tick (`busy` past that), a follow range is at most 128, and each list holds at most its 256 nearest.
+- Limits: a plugin asks about at most 4,096 mobs in a tick (`busy` past that; the count is over all copies of the plugin, as that of waiting paths is, so which copy is refused at the limit depends on which asked first), a follow range is at most 128, and each list holds at most its 256 nearest.
 
 ## Consequences
 

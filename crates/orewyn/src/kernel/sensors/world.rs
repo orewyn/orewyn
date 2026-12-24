@@ -22,6 +22,8 @@ pub(super) struct Living {
     pub eyes: f64,
     /// The game mode of a player.
     pub mode: Option<GameMode>,
+    /// A player on the death screen, who stays where they died.
+    pub dead: bool,
     pub looks: Looks,
 }
 

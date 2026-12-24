@@ -92,6 +92,7 @@ impl State {
                     height: height.into(),
                     eyes: eyes.into(),
                     mode: None,
+                    dead: false,
                     looks: looks_of(entity),
                 },
             );
@@ -114,6 +115,7 @@ impl State {
                     height: body.max[1] - body.min[1],
                     eyes,
                     mode: Some(self.mode_of(id)),
+                    dead: self.deaths.is_dead(id),
                     looks: self.player_looks(id),
                 },
             );

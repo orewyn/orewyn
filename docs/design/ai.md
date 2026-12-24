@@ -109,6 +109,7 @@ Each entry says whether the mob sees it (`visible`) and may attack it (`attackab
 - Sneaking, invisibility with the armour worn and a matching mob head shorten the range, to no less than 2 blocks. The attack target is not shortened.
 - The line from eye to eye meets no collision shape, and is at most 128 blocks long.
 - A spectator and an invisible armour stand are never seen, and a creative player is never attackable.
+- A dead player is not among the living entities, and in `players` is neither seen nor attackable.
 
 Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin, and mobs have their adult size. Teams and the species rules of `canAttack` are the mob's own.
 
