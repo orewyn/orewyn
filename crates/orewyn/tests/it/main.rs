@@ -185,6 +185,7 @@ mod portals_rules;
 mod potions;
 mod pregenerate;
 mod preset_world;
+mod profiler;
 mod projectile_flights;
 mod projectiles;
 mod protocol;

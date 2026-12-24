@@ -110,7 +110,7 @@ pub(crate) struct State {
     pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
     /// The path searches of `host:paths`.
     pub paths: crate::kernel::paths::Paths,
-    pub trap_totals: BTreeMap<PluginId, u32>,
+    pub diagnostics: crate::kernel::profiler::Diagnostics,
     pub tick: u64,
     /// What the settings of the worlds keep between ticks.
     pub play: crate::kernel::pause::PlayState,
