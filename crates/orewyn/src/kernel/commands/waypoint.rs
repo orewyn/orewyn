@@ -68,7 +68,7 @@ fn changed(icon: &mut WaypointIcon, i: &Invocation) -> Result<String, String> {
     }
 }
 
-pub(super) fn waypoint(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn waypoint(st: &mut State, by: &Source, i: &Invocation) {
     if i.syntax == 0 {
         return list(st, by);
     }
@@ -87,11 +87,11 @@ pub(super) fn waypoint(st: &mut State, by: Source, i: &Invocation) {
         }
         Err(why) => why,
     };
-    st.reply(by, &message);
+    st.say_to(by, &message);
 }
 
-fn list(st: &mut State, by: Source) {
-    let world = st.world_of_source(by);
+fn list(st: &mut State, by: &Source) {
+    let world = by.world.clone();
     let mut names: Vec<String> = st
         .waypoints_of(&world)
         .into_iter()
@@ -104,5 +104,5 @@ fn list(st: &mut State, by: Source) {
         let count = names.len();
         format!("{count} waypoint(s) in {world}: {}", names.join(", "))
     };
-    st.reply(by, &message);
+    st.say_to(by, &message);
 }

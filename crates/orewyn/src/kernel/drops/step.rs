@@ -173,7 +173,7 @@ impl State {
     }
 
     /// Changes how many an item entity holds, and tells the clients that see it.
-    pub(super) fn set_count(&mut self, id: EntityId, count: u8) {
+    pub(crate) fn set_count(&mut self, id: EntityId, count: u8) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };

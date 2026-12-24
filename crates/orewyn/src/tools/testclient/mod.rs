@@ -7,6 +7,7 @@
 
 mod behave;
 mod blocks;
+mod book;
 mod capture;
 mod chunks;
 mod client;
@@ -35,6 +36,7 @@ mod stub;
 mod world;
 
 pub use behave::{Pumped, SEND_NAMES};
+pub use book::{BookSeen, Recipe};
 pub use capture::{Captured, read_capture, write_capture};
 pub use chunks::ChunkFormat;
 pub use client::{QueryAnswer, TestClient};

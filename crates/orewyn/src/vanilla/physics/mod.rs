@@ -6,7 +6,7 @@
 mod block;
 mod collide;
 mod player;
-mod sight;
+mod ray;
 
 use self::collide::Who;
 
@@ -180,11 +180,15 @@ impl Physics for VanillaPhysics {
         self.living_tick(blocks, body, drive);
     }
 
-    fn clips(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> bool {
-        sight::clips(&self.shapes, blocks, from, to)
-    }
-
     fn is_water(&self, state: u32) -> bool {
         self.traits_of(Some(state)).fluid.is_some_and(|f| !f.lava)
+    }
+
+    fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
+        self.first_hit(blocks, from, to)
+    }
+
+    fn wet(&self, blocks: &dyn BlockReader, body: Aabb) -> bool {
+        self.water_reaches(blocks, body)
     }
 }

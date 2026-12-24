@@ -94,6 +94,11 @@ impl Others {
                         gestures::swing(io, id, hand).await?;
                     }
                 }
+                Tracked::Status { id, event } => {
+                    if let Some(&(id, _)) = self.shown.get(&id) {
+                        gestures::status(io, id, event).await?;
+                    }
+                }
                 Tracked::Hurt { id, hurt } => self.hurt(io, ctx, id, &hurt, own).await?,
                 Tracked::Cracks { id, block, stage } => {
                     let client = match stage {

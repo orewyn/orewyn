@@ -1,0 +1,98 @@
+//! Players throw snowballs and ender pearls, and both clients see what they do (issue #642).
+
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
+
+use crate::common;
+use common::building::{joined, start, world};
+use common::worlds::seen;
+
+/// Towards positive x, where Bob stands.
+const EAST: f32 = -90.0;
+
+/// Ann with `held` in her hand and Bob a step to the east, both on the ground.
+async fn pair(held: &str) -> (Instance, TestClient, TestClient) {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    bob.move_to(2.0, 63.0, 0.5).await.unwrap();
+    instance.command(&format!("give Ann {held}"));
+    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    (instance, ann, bob)
+}
+
+async fn throw(client: &mut TestClient, look: (f32, f32), sequence: i32) {
+    client
+        .use_item(InteractionHand::MainHand, look, sequence)
+        .await
+        .unwrap();
+}
+
+/// How many things that are no player came into view.
+fn spawned(got: &[Other]) -> usize {
+    let thing = |o: &&Other| matches!(o, Other::Spawned { .. });
+    got.iter().filter(thing).count()
+}
+
+#[tokio::test]
+async fn a_snowball_knocks_a_player_back_without_damage() {
+    let (instance, mut ann, mut bob) = pair("snowball 16").await;
+    throw(&mut ann, (EAST, 0.0), 1).await;
+    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let health = got.iter().find_map(|f| match f {
+        Fought::Health(h) => Some(*h),
+        _ => None,
+    });
+    assert_eq!(health, Some(20.0), "{got:?}");
+    let pushed = got.iter().find_map(|f| match f {
+        Fought::Velocity { velocity, .. } => Some(*velocity),
+        _ => None,
+    });
+    let (x, y, _) = pushed.unwrap_or_else(|| panic!("no knockback: {got:?}"));
+    assert!(x > 0.3 && y > 0.3, "{pushed:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn another_player_sees_a_thrown_snowball() {
+    let (instance, mut ann, mut bob) = pair("snowball 16").await;
+    // North, away from Bob, and up.
+    throw(&mut ann, (180.0, -30.0), 1).await;
+    let got = bob.others_for(Duration::from_millis(600)).await.unwrap();
+    assert_eq!(spawned(&got), 1, "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_ender_pearl_takes_its_thrower_there_and_hurts_them() {
+    let (instance, mut ann, mut bob) = pair("ender_pearl 16").await;
+    // North, away from Bob. A second throw within a second does nothing.
+    throw(&mut ann, (180.0, -10.0), 1).await;
+    throw(&mut ann, (180.0, -10.0), 2).await;
+    let got = bob.others_for(Duration::from_millis(100)).await.unwrap();
+    assert_eq!(spawned(&got), 1, "{got:?}");
+    let got = seen(&mut ann, 2000).await;
+    let to = got.iter().find_map(|s| match s {
+        Seen::Teleport { position, .. } => Some(*position),
+        _ => None,
+    });
+    let (_, y, z) = to.unwrap_or_else(|| panic!("no teleport: {got:?}"));
+    assert!(z < -5.0 && (62.9..64.0).contains(&y), "{to:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_landing_of_a_pearl_costs_five_health() {
+    let (instance, mut ann, _bob) = pair("ender_pearl 16").await;
+    throw(&mut ann, (180.0, -10.0), 1).await;
+    let got = ann.fought_for(Duration::from_millis(2000)).await.unwrap();
+    assert!(got.contains(&Fought::Health(15.0)), "{got:?}");
+    instance.shutdown().await;
+}

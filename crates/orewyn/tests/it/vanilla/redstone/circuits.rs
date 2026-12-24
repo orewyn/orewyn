@@ -33,6 +33,10 @@ pub trait Rig {
     fn use_block(&mut self, at: BlockPos);
     fn entities(&mut self, at: BlockPos, count: u32);
     fn step(&mut self);
+    /// Puts stacks, each as slot, item and count, into the container at `at`.
+    fn fill(&mut self, _at: BlockPos, _items: &Value) {
+        panic!("this host holds no items");
+    }
 }
 
 impl Rig for World {
@@ -130,6 +134,9 @@ pub fn run(
         let mut at = from;
         for _ in 0..count {
             w.place(at, state);
+            if let Some(items) = block.get("items") {
+                w.fill(at, items);
+            }
             at = offset(at, step);
         }
     }

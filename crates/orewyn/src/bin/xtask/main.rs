@@ -30,6 +30,7 @@ mod plugins;
 mod query;
 pub(crate) mod reference;
 mod replay;
+mod selector;
 mod skills;
 mod standards;
 mod templates;
@@ -88,6 +89,7 @@ tasks:
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
+  projectile-record [options]  throw the projectile cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
   components-record [options] record what vanilla saves and sends for each item component
@@ -98,6 +100,7 @@ tasks:
       --java <path>       a Java to try before the ones found on this machine
   locate-record [options]    ask the vanilla server `locate poi` on the blocks of the locate cases
   query-record [options]     ask the vanilla server what the Query cases send
+  selector-record [options]  ask the vanilla server what the selector cases mean
       --accept-eula, --version <id>, --java <path>  as for capture
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
@@ -128,9 +131,11 @@ fn main() -> Result<()> {
         "path-record" => behaviour::path(rest),
         "ai-record" => behaviour::ai(rest),
         "falling-record" => behaviour::falling(rest),
+        "projectile-record" => behaviour::projectile(rest),
         "combat-record" => behaviour::combat(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),
+        "selector-record" => selector::run(rest),
         "components-record" => components::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),

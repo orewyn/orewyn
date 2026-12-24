@@ -37,8 +37,8 @@ fn shown(c: ChunkPos) -> String {
 
 /// The corners of the chunks from the column `from` to the column `to`, when there are not
 /// too many.
-fn area(st: &State, by: Source, i: &Invocation) -> Result<(ChunkPos, ChunkPos), String> {
-    let [here_x, _, here_z] = st.position_of(by).block();
+fn area(by: &Source, i: &Invocation) -> Result<(ChunkPos, ChunkPos), String> {
+    let [here_x, _, here_z] = by.position;
     let column = |x: &str, z: &str| -> Result<ChunkPos, String> {
         let (x, z) = (block(i.arg(x), here_x)?, block(i.arg(z), here_z)?);
         Ok(crate::kernel::chunks::chunk_of(x, z))
@@ -67,9 +67,9 @@ fn area(st: &State, by: Source, i: &Invocation) -> Result<(ChunkPos, ChunkPos), 
 }
 
 /// Marks or unmarks an area, and says what changed.
-fn change(st: &mut State, by: Source, i: &Invocation, add: bool) -> Result<String, String> {
-    let (low, high) = area(st, by, i)?;
-    let world = st.world_of_source(by);
+fn change(st: &mut State, by: &Source, i: &Invocation, add: bool) -> Result<String, String> {
+    let (low, high) = area(by, i)?;
+    let world = by.world.clone();
     let chunks = st
         .chunks
         .get_mut(&world)
@@ -110,8 +110,8 @@ fn change(st: &mut State, by: Source, i: &Invocation, add: bool) -> Result<Strin
     })
 }
 
-fn remove_all(st: &mut State, by: Source) -> Result<String, String> {
-    let world = st.world_of_source(by);
+fn remove_all(st: &mut State, by: &Source) -> Result<String, String> {
+    let world = by.world.clone();
     let chunks = st
         .chunks
         .get_mut(&world)
@@ -123,9 +123,9 @@ fn remove_all(st: &mut State, by: Source) -> Result<String, String> {
 }
 
 /// Answers `query`, with a position or without.
-fn query(st: &mut State, by: Source, i: &Invocation) -> Result<String, String> {
-    let at = i.args.contains_key("x").then(|| area(st, by, i));
-    let world = st.world_of_source(by);
+fn query(st: &mut State, by: &Source, i: &Invocation) -> Result<String, String> {
+    let at = i.args.contains_key("x").then(|| area(by, i));
+    let world = by.world.clone();
     let kept = &st
         .chunks
         .get(&world)
@@ -157,7 +157,7 @@ fn query(st: &mut State, by: Source, i: &Invocation) -> Result<String, String> {
     })
 }
 
-pub(super) fn forceload(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn forceload(st: &mut State, by: &Source, i: &Invocation) {
     // The order of the syntaxes in the table.
     let (changes, outcome) = match i.syntax {
         0 | 1 => (true, change(st, by, i, true)),

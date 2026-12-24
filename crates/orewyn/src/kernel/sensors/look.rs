@@ -18,7 +18,7 @@ pub(super) struct Ground<'a> {
 impl Ground<'_> {
     fn open(&self, from: [f64; 3], to: [f64; 3]) -> bool {
         let blocks: &dyn BlockReader = &self.blocks;
-        rules::in_sight(from, to) && !self.physics.is_some_and(|p| p.clips(blocks, from, to))
+        rules::in_sight(from, to) && self.physics.is_none_or(|p| p.clip(blocks, from, to).is_none())
     }
 }
 

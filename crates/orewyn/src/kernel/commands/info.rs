@@ -5,7 +5,7 @@ use crate::model::command::{Invocation, usage};
 use super::Source;
 use crate::kernel::tick::State;
 
-pub(super) fn help(st: &mut State, by: Source, i: &Invocation) {
+pub(super) fn help(st: &mut State, by: &Source, i: &Invocation) {
     let only = i.arg("command");
     let lines: Vec<String> = st
         .specs(by.level)
@@ -29,7 +29,7 @@ pub(super) fn help(st: &mut State, by: Source, i: &Invocation) {
     st.answer(by, &lines.join("\n"));
 }
 
-pub(super) fn list(st: &mut State, by: Source, _: &Invocation) {
+pub(super) fn list(st: &mut State, by: &Source, _: &Invocation) {
     let names = st.online_names();
     let message = format!(
         "There are {} of a max of {} players online: {}",
@@ -40,8 +40,8 @@ pub(super) fn list(st: &mut State, by: Source, _: &Invocation) {
     st.answer(by, &message);
 }
 
-pub(super) fn seed(st: &mut State, by: Source, _: &Invocation) {
-    let world = st.world_of_source(by);
+pub(super) fn seed(st: &mut State, by: &Source, _: &Invocation) {
+    let world = by.world.clone();
     let message = st.commands.seeds.get(&world).map_or_else(
         || format!("The world {world} has no seed"),
         |seed| format!("Seed: [{seed}]"),

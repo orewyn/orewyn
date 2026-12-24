@@ -27,8 +27,8 @@ fn shown(value: RuleValue) -> String {
     }
 }
 
-pub(super) fn gamerule(st: &mut State, by: Source, i: &Invocation) {
-    let world = st.world_of_source(by);
+pub(super) fn gamerule(st: &mut State, by: &Source, i: &Invocation) {
+    let world = by.world.clone();
     let Some(rule) = GameRule::from_id(i.arg("rule")) else {
         return st.reply(by, &format!("Unknown game rule: {}", i.arg("rule")));
     };

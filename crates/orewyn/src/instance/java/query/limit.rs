@@ -3,6 +3,8 @@
 use std::hash::{BuildHasher as _, RandomState};
 use std::net::IpAddr;
 
+use crate::net::address::network;
+
 /// Datagrams of one address that are read in one second.
 pub(super) const PER_SECOND: u8 = 20;
 /// Counters; two addresses in one share a budget.
@@ -29,12 +31,7 @@ impl Limit {
             self.second = second;
             self.used.fill(0);
         }
-        // An IPv6 customer usually holds a whole `/64`.
-        let network = match address.to_canonical() {
-            IpAddr::V4(v4) => u128::from(v4.to_ipv6_mapped()),
-            IpAddr::V6(v6) => u128::from(v6) & !u128::from(u64::MAX),
-        };
-        let slot = usize::try_from(self.hasher.hash_one(network) % SLOTS as u64);
+        let slot = usize::try_from(self.hasher.hash_one(network(address)) % SLOTS as u64);
         let Some(used) = slot.ok().and_then(|s| self.used.get_mut(s)) else {
             return false;
         };

@@ -4,11 +4,11 @@
 sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn/src/plugin/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**", "AGENTS.md"]
 
 [fingerprint]
-"AGENTS.md" = "c8f212f0f177d3fb"
-"crates/orewyn-sdk/src/lib.rs" = "d03f0e445d7987ea"
+"AGENTS.md" = "2718da2a711ccd6d"
+"crates/orewyn-sdk/src/lib.rs" = "5fa69d76919c3a1e"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "86d18799dc9bff06"
-"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "834bbe8360ae1fc9"
-"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "fa908ca3a8985125"
+"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "c0b2b9d9bdc2808b"
+"crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "661926bcaa859c61"
 "crates/orewyn/src/bin/cargo-orewyn/main.rs" = "16381b9af7a5a800"
 "crates/orewyn/src/bin/cargo-orewyn/new.rs" = "127e1a781d8fd5d7"
 "crates/orewyn/src/bin/cargo-orewyn/package.rs" = "d37a4f96b8925035"
@@ -36,8 +36,8 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 "crates/orewyn/src/plugin/manifest.rs" = "49c34d5031c49f50"
 "docs/guides/sdk/concepts.md" = "882fe074473d733f"
 "docs/guides/sdk/contracts.md" = "849ffda961ffcd38"
-"docs/guides/sdk/data.md" = "a27c87cbbbfbcb63"
-"docs/guides/sdk/events.md" = "13c106fe4d040df9"
+"docs/guides/sdk/data.md" = "a73ccc75fd5fa77b"
+"docs/guides/sdk/events.md" = "fd20f5949ecd2a8c"
 "docs/guides/sdk/generators.md" = "165f8753989529ce"
 "docs/guides/sdk/getting-started.md" = "2fe626a91200896b"
 "docs/guides/sdk/limits.md" = "82edb31adf27fea1"

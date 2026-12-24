@@ -72,6 +72,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record vanilla melee fights | `cargo xtask combat-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/combat/cases`) |
 | Record vanilla falling blocks | `cargo xtask falling-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/falling/cases`) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
+| Record vanilla selector and `execute` answers | `cargo xtask selector-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/selectors/cases.json`) |
 | Record vanilla Query answers | `cargo xtask query-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/query/cases.json`) |
 | Record vanilla paths | `cargo xtask path-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/path/cases.json`) |
 | Record vanilla goals and brains | `cargo xtask ai-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn-shared/tests/ai/cases.json`) |
