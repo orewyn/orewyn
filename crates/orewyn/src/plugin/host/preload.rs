@@ -7,8 +7,8 @@ use crate::kernel::path::PathStates;
 use crate::plugin::PluginId;
 use crate::plugin::host::events::PipelineSettings;
 
-/// Reads the loot tables, the facts of blocks and items and the path data before the first tick
-/// when a plugin may use them.
+/// Reads the loot tables before the first tick, and, when a plugin may use them, the facts of
+/// blocks and items and the path data.
 pub(crate) fn load_data(
     manifests: &[crate::plugin::Manifest],
     enabled: &[PluginId],
@@ -19,11 +19,12 @@ pub(crate) fn load_data(
         let mut on = manifests.iter().filter(|m| enabled.contains(&m.id));
         on.any(|m| m.permissions.request.contains(permission))
     };
-    let loots = wants("host:loot/write") || wants("host:advancements/write");
-    if let Some(loot) = pipeline.loot.as_ref().filter(|_| loots)
-        && let Err(why) = loot.load()
-    {
-        tracing::error!("the loot tables were not read: {why}");
+    // Always: the first block that breaks would read them in its tick (ADR i0891).
+    if let Some(loot) = &pipeline.loot {
+        match loot.load() {
+            Ok(()) => tracing::info!("the loot tables were read"),
+            Err(why) => tracing::error!("the loot tables were not read: {why}"),
+        }
     }
     if let Some(facts) = pipeline
         .facts
