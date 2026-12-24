@@ -48,6 +48,21 @@ impl Actions {
     }
 }
 
+/// Whether a dead player may still do this: it can talk and close what it has open, and
+/// nothing in the world.
+fn while_dead(action: &ClientAction) -> bool {
+    matches!(
+        action,
+        ClientAction::Chat(_)
+            | ClientAction::Command(_)
+            | ClientAction::Pong(_)
+            | ClientAction::Payload(_)
+            | ClientAction::DialogAnswer(_)
+            | ClientAction::MenuClosed(_)
+            | ClientAction::ContainerClosed(_)
+    )
+}
+
 fn merged(before: Movement, after: Movement) -> Movement {
     Movement {
         position: after.position.or(before.position),
@@ -86,6 +101,13 @@ impl State {
             }
             if let ClientAction::Suggest { id, line } = &a.action {
                 self.suggest(player, *id, line);
+                continue;
+            }
+            if a.action == ClientAction::Respawn {
+                self.respawn(player);
+                continue;
+            }
+            if self.deaths.is_dead(player) && !while_dead(&a.action) {
                 continue;
             }
             if matches!(a.action, ClientAction::Move(_)) && self.actions.held.contains_key(&player)

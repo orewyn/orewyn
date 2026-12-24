@@ -106,6 +106,11 @@ impl State {
         }
     }
 
+    /// The health of a player as combat has it.
+    pub(crate) fn health_of(&mut self, player: EntityId) -> f32 {
+        self.fighter(player).living.health
+    }
+
     /// The handle of the player that an attack names.
     pub(crate) fn attacked(&mut self, target: u64) -> Option<Handle> {
         let player = self.players.values().copied().find(|p| p.0 == target)?;

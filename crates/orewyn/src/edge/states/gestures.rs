@@ -2,7 +2,7 @@
 //! ([ADR i0188](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
 
 use crate::model::{EquipmentSlot, Equipped, Hand};
-use crate::protocol::generated::play::clientbound::TakeItemEntity;
+use crate::protocol::generated::play::clientbound::{EntityEvent, TakeItemEntity};
 use crate::protocol::generated::play::clientbound::{
     BlockDestruction, SetEquipment, SwingAnimation,
 };
@@ -13,6 +13,9 @@ use super::items::wire;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+
+/// The entity event of the death animation.
+const DEATH_ANIMATION: i8 = 3;
 
 /// The ticks of vanilla's default swing.
 ///
@@ -84,6 +87,15 @@ pub(super) async fn cracks(
         id: VarInt(entity),
         pos,
         progress: stage.unwrap_or(NO_CRACKS),
+    })
+    .await
+}
+
+/// An entity falls over.
+pub(super) async fn died(io: &mut Io<marker::Play>, entity: i32) -> Result<(), EdgeError> {
+    io.send(&EntityEvent {
+        entity_id: entity,
+        event_id: DEATH_ANIMATION,
     })
     .await
 }

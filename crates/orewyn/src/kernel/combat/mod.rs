@@ -12,6 +12,7 @@
 
 mod attack;
 mod damage;
+mod death;
 mod data;
 mod effect;
 mod effect_tick;
@@ -36,6 +37,7 @@ pub use data::{CombatData, DataError};
 pub use effect::{Effect, EffectInstance, Effects, INFINITE};
 pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues};
+pub use death::death_message;
 pub use experience::{death_experience, orb_values};
 pub use food::{FoodData, Starve, peaceful_regeneration};
 pub use foods::{Food, FoodEffect, food};

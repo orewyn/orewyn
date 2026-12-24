@@ -77,16 +77,20 @@ impl Control {
         })
     }
 
-    /// Puts the client in another world.
+    /// Puts the client in a world. In the level that it is already in, it keeps its
+    /// entities, and tracking takes them back one by one.
     async fn respawn(
         &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         player: Uuid,
         to: &WorldInfo,
+        new_level: bool,
     ) -> Result<(), EdgeError> {
         self.chunks.clear();
-        self.others.respawned();
+        if new_level {
+            self.others.respawned();
+        }
         if let Some(menu) = self.menu.forget() {
             closed(ctx, player, menu);
         }
@@ -118,7 +122,14 @@ impl Control {
         match command {
             PlayerCommand::Statistics(s) => super::statistics::send(io, ctx, &s).await,
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
-            PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
+            PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w, true).await,
+            PlayerCommand::Revive { world, new_level } => {
+                self.respawn(io, ctx, player, &world, new_level).await?;
+                // Moves from where the player died do not count until this is confirmed.
+                self.ordered += 1;
+                self.awaiting = Some(self.teleports);
+                Ok(())
+            }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,

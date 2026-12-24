@@ -150,6 +150,8 @@ pub enum Tracked {
         /// 0 to 9, or `None` when it stopped.
         stage: Option<u8>,
     },
+    /// An entity died: it falls over.
+    Died(u64),
     /// An entity in view was hurt.
     Hurt {
         /// The entity.

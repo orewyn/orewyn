@@ -27,7 +27,8 @@ impl State {
             let here = self.members.get(&entity).is_some_and(|w| w == world);
             let mode = self.worlds.client_of(entity).map(|c| c.mode);
             let at = self.parts.positions.get(&entity)?.block();
-            (here && mode != Some(GameMode::Spectator)).then_some((uuid, entity, at))
+            let takes = mode != Some(GameMode::Spectator) && !self.deaths.is_dead(entity);
+            (here && takes).then_some((uuid, entity, at))
         })
     }
 

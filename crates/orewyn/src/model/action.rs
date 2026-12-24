@@ -67,6 +67,8 @@ pub enum ClientAction {
     Pong(i32),
     /// The client opened the statistics screen. Not an event.
     RequestStatistics,
+    /// The button of the death screen. Not an event.
+    Respawn,
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     Swing,
     /// `orewyn:player/attack`: a melee hit on another player, by its stable kernel ID.
@@ -178,6 +180,7 @@ impl ClientAction {
             Self::Command(_) => Some("orewyn:player/command"),
             Self::Confirmed(_)
             | Self::RequestStatistics
+            | Self::Respawn
             | Self::Suggest { .. }
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)

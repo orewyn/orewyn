@@ -116,6 +116,10 @@ impl State {
         let view_distance = u8::try_from(view).unwrap_or(32);
         for p in players {
             let scene = scenes.entry(p.world.clone()).or_default();
+            // For one tick after a respawn the tracker forgets the player, both ways.
+            if self.deaths.is_revived(p.entity) {
+                continue;
+            }
             let position = p.position.block();
             scene.watchers.push(Watcher {
                 id: p.entity,
@@ -124,6 +128,9 @@ impl State {
             });
             if p.mode == GameMode::Spectator {
                 scene.hidden.insert(p.entity);
+            }
+            if self.deaths.is_gone(p.entity, self.tick) {
+                continue;
             }
             let mut i = turned(
                 input(p.entity, "player", position),

@@ -107,6 +107,11 @@ impl Others {
                         gestures::cracks(io, client, block, stage).await?;
                     }
                 }
+                Tracked::Died(id) => {
+                    if let Some(&(id, _)) = self.shown.get(&id) {
+                        gestures::died(io, id).await?;
+                    }
+                }
                 Tracked::Despawn(id) => self.despawn(io, id).await?,
             }
         }

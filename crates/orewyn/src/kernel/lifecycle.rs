@@ -169,6 +169,7 @@ impl State {
         }
         self.worlds.forget(entity);
         self.portals.forget(entity);
+        self.deaths.forget(entity);
         self.parts.touch();
     }
 
