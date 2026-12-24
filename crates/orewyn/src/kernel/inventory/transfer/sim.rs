@@ -2,9 +2,10 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Dispensed, Held, Pos};
 
-use super::{Store, hopper};
+use super::{Store, ask, dispense, hopper};
+use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::container::Kind;
@@ -30,6 +31,20 @@ impl Store for Simulated<'_> {
             (Some(format), Some(nbt)) => format.read(&items.table, nbt),
             _ => ContainerData::default(),
         }
+    }
+
+    fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
+        let (reaction, held) = ask(self.chunks, used)?;
+        let mut deferred = Vec::new();
+        Reactor {
+            editor: Editor::new(self.chunks, self.changed),
+            world: "sim",
+            actor: None,
+            watched: Watched::default(),
+            deferred: &mut deferred,
+        }
+        .react(reaction);
+        Some(held)
     }
 
     fn write(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
@@ -62,10 +77,14 @@ pub(crate) fn contents(chunks: &mut WorldChunks, changed: &mut Changed, pos: Pos
     Simulated { chunks, changed }.read(pos)
 }
 
-/// Ticks every hopper.
+/// Runs the dispensers whose tick ran, then every hopper.
 pub(crate) fn tick(chunks: &mut WorldChunks, changed: &mut Changed) {
+    let dispensing = std::mem::take(&mut chunks.live.dispensing);
     let all = chunks.live.hoppers.in_order();
     let mut store = Simulated { chunks, changed };
+    for pos in dispensing {
+        dispense::dispense(&mut store, pos);
+    }
     for pos in all {
         hopper::tick(&mut store, pos);
     }
