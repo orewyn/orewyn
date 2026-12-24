@@ -52,7 +52,7 @@ impl BlockReader for Blocks<'_> {
     clippy::cast_possible_truncation,
     reason = "a block coordinate; saturates"
 )]
-pub(super) fn block_of([x, y, z]: [f64; 3]) -> Pos {
+pub(crate) fn block_of([x, y, z]: [f64; 3]) -> Pos {
     [x.floor() as i32, y.floor() as i32, z.floor() as i32]
 }
 

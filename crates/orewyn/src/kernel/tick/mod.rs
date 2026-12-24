@@ -205,6 +205,7 @@ impl State {
         self.find_touching();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_spawning();
         self.tick_living();
         self.tick_drops();
         self.tick_projectiles();

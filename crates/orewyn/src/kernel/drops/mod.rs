@@ -8,6 +8,7 @@
 mod merge;
 mod pickup;
 mod step;
+pub(crate) use step::block_of;
 
 pub(crate) use step::size_of;
 

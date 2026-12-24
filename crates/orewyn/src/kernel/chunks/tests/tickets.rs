@@ -12,6 +12,7 @@ use super::{Arc, Pool, settings, world};
 fn generated() -> WorldChunks {
     world(
         Providers {
+            spawning: None,
             generator: Some(Arc::new(Test { calls: 0.into() })),
             storage: None,
             lighting: Some(Arc::new(Dark)),
