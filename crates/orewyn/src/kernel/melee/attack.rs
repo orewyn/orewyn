@@ -13,10 +13,11 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 use super::hurt::{Blow, Push};
+use super::mace;
 
 impl State {
-    /// Whether a player may hurt another one at all.
-    fn may_attack(&mut self, attacker: EntityId, target: EntityId) -> bool {
+    /// Whether a player may hurt another one, wherever it is.
+    pub(super) fn may_hurt(&mut self, attacker: EntityId, target: EntityId) -> bool {
         let Some(world) = self.members.get(&attacker).cloned() else {
             return false;
         };
@@ -29,7 +30,12 @@ impl State {
                 .rules
                 .of(&self.commands.rules, &self.cfg, &world)
                 .bool(PVP)
-            && self.in_reach(attacker, target, mode)
+    }
+
+    /// Whether a swing of `attacker` may hit `target`.
+    fn may_attack(&mut self, attacker: EntityId, target: EntityId) -> bool {
+        let mode = self.mode_of(attacker);
+        self.may_hurt(attacker, target) && self.in_reach(attacker, target, mode)
     }
 
     /// The attack packet of a player. `since` is its cooldown at the packet, when the
@@ -97,11 +103,19 @@ impl State {
             horizontal_speed_sq: speed_sq,
             movement_speed: walking_speed(&living),
         };
-        let swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
+        let mut swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
+        let mace = held.as_deref() == Some("minecraft:mace");
+        let gliding = self.bodies.get(&attacker).is_some_and(|b| b.stance.gliding);
+        let smash = mace && fall_distance > mace::SMASH_FALL && !gliding;
+        if smash {
+            let bonus = mace::smash_bonus(data, &enchantments, fall_distance);
+            swing.damage += bonus * if swing.critical { 1.5 } else { 1.0 };
+        }
+        let kind = if smash { "mace_smash" } else { "player_attack" };
         let source = Source {
             armor_effectiveness: swing.armor_effectiveness,
             disable_blocking_seconds: swing.disable_blocking_seconds,
-            ..Source::melee(data.kind("player_attack")?, Cause::Player, at.block())
+            ..Source::melee(data.kind(kind)?, Cause::Player, at.block())
         };
         let sweep = if swing.sweep {
             self.sweep(data, attacker, target, &state, &swing, source)

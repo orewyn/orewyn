@@ -24,6 +24,7 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
             PlayerActionKind::DropItem => ClientAction::Drop { all: false },
             PlayerActionKind::DropAllItems => ClientAction::Drop { all: true },
             PlayerActionKind::ReleaseUseItem => ClientAction::ReleaseItem,
+            PlayerActionKind::Stab => ClientAction::Stab,
             kind => ClientAction::Dig(Dig {
                 stage: stage(kind)?,
                 block: block(p.pos),

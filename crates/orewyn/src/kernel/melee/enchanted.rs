@@ -30,7 +30,7 @@ impl State {
             return;
         };
         let kind = data.damage_type(blow.source.kind).map(|k| k.name.as_str());
-        let direct = kind == Some("player_attack");
+        let direct = matches!(kind, Some("player_attack" | "mace_smash" | "spear"));
         // An arrow returns thorns too; nothing else that hurts is an attack.
         if !direct && kind != Some("arrow") {
             return;
@@ -42,6 +42,9 @@ impl State {
                 .map(|e| data.enchantments.ignite_seconds(e))
                 .sum();
             self.ignite(blow.target, seconds);
+        }
+        if kind == Some("mace_smash") {
+            self.after_smash(attacker, blow.target);
         }
         let worn: Vec<Enchantment> = self.worn_enchantments(blow.target).collect();
         let (Some(from), Some(thorns)) = (
