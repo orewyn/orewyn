@@ -20,6 +20,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "The banned addresses, in vanilla's `banned-ips.json` format.",
     },
     Key {
+        name: "user-cache-file",
+        doc: "The players seen or looked up in online mode, in vanilla's `usercache.json` format, so that `op`, `ban` and `whitelist add` can name them while they are away. It keeps the last 1000, each for a month.",
+    },
+    Key {
         name: "white-list",
         doc: "Whether only players on the whitelist and operators may join. `whitelist on` and `off` change it until the instance stops.",
     },

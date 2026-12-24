@@ -201,6 +201,8 @@ impl State {
         self.close_screen(entity, true);
         self.portals.forget(entity);
         self.forget_fall(entity);
+        // The respawn of the new world gives the client its own view.
+        self.cameras.remove(&entity);
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

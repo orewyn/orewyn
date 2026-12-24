@@ -154,6 +154,7 @@ impl State {
                         Journey::End => [90.0, look[1]],
                         Journey::Nether(_) => [look[0] + turn, look[1]],
                     };
+                    self.keep_portal(&travel.to, position);
                     self.move_to(player, &travel.to, position, look);
                     self.hear_travel(player);
                     self.portals.visits.entry(player).or_default().cooldown = super::COOLDOWN;

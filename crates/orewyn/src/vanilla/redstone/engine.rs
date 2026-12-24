@@ -91,6 +91,7 @@ impl Redstone {
             Kind::Tnt if !same_block => self.tnt_check(h, pos),
             Kind::Tripwire if !same_block => self.update_line(h, pos, state),
             Kind::Target if !same_block => self.target_placed(h, pos, state),
+            Kind::Observer if !same_block => self.observer_placed(h, pos, state),
             _ => {}
         }
     }
@@ -115,6 +116,8 @@ impl Redstone {
                 self.update_line(h, pos, cut);
             }
             Kind::TripwireHook => self.hook_removed(h, pos, old),
+            // A powered observer always waits for the tick that turns it off.
+            Kind::Observer if i.powered => Self::notify_behind(h, pos, &i),
             _ => {}
         }
     }
@@ -148,6 +151,7 @@ impl Redstone {
             Kind::Tripwire => self.tripwire_tick(h, pos),
             Kind::TripwireHook => self.calculate_line(h, pos, state, Change::Ticked),
             Kind::Target => self.target_tick(h, pos, state),
+            Kind::Observer => self.observer_tick(h, pos, state),
             _ => {}
         }
     }
@@ -155,9 +159,19 @@ impl Redstone {
     /// `updateShape`: the new state of `state` at `pos`, whose neighbour in `dir` changed. Air
     /// means that the block lost its support: the host destroys it.
     #[must_use]
-    pub fn update_shape<H: Host>(&self, h: &H, pos: BlockPos, state: u32, dir: Direction) -> u32 {
+    pub fn update_shape<H: Host>(
+        &self,
+        h: &mut H,
+        pos: BlockPos,
+        state: u32,
+        dir: Direction,
+    ) -> u32 {
         let i = self.table.info(state);
         match i.kind {
+            Kind::Observer => {
+                Self::observer_saw(h, pos, &i, dir);
+                state
+            }
             Kind::Wire => self.wire_shape(h, pos, state, dir),
             Kind::Tripwire => self.tripwire_shape(h, pos, state, dir),
             _ if Self::lost_support(h, pos, &i, dir) => self.air,

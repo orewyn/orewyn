@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::BanBy;
-use super::time::{file_time, iso_from_file, now, passed};
+use super::time::{file_time, file_time_passed, iso_from_file, now};
 use crate::model::management::{BanRecord, IpBanRecord, ManagedPlayer};
 
 fn forever() -> String {
@@ -48,7 +48,7 @@ impl BanEntry {
 
     /// Whether the ban has not run out.
     pub(super) fn active(&self) -> bool {
-        !passed(&self.expires)
+        !file_time_passed(&self.expires)
     }
 }
 

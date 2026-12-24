@@ -47,6 +47,7 @@ impl State {
         for uuid in std::mem::take(&mut self.places.unanswered) {
             self.abandon_login(uuid);
         }
+        self.poll_lookups();
         for event in self.events.drain_presence() {
             match event {
                 EdgeEvent::Joined {
@@ -69,10 +70,10 @@ impl State {
                     });
                     let said = self.run_console(&line, rcon);
                     if let Some(answer) = answer {
-                        // The console that asked may have gone.
-                        let _ = answer.send(said);
+                        self.answer_console(answer, said);
                     }
                 }
+                EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
                 EdgeEvent::Manage { call, answer } => {
                     self.note(|| Input::Management(call.clone()));
                     // The client that asked may have gone.
@@ -168,6 +169,7 @@ impl State {
             connection: connection.clone(),
             saved: saved.clone(),
         });
+        self.remember_name(&profile);
         // The edge ends the old connection first; this is a late leave.
         if let Some(old) = self.players.remove(&profile.uuid) {
             self.notify_presence(old, Notice::Left);
@@ -214,6 +216,7 @@ impl State {
         self.melee.forget(entity);
         self.inventories.players.remove(&entity);
         self.bodies.remove(&entity);
+        self.cameras.remove(&entity);
         self.statistics.remove(&entity);
         self.forget_waypoints(entity);
         self.store.despawn(entity);

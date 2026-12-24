@@ -1,13 +1,11 @@
-//! What a client sees of others, and what it says about its own body.
+//! What a client sees of others.
 
 use std::time::Duration;
 
+use crate::protocol::Uuid;
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{KeepAlive, PlayerCommand, PlayerInput};
-use crate::protocol::generated::types::{
-    EntityDataValue, PlayerCommandKind, PlayerInputFlags, PositionPath,
-};
-use crate::protocol::{Uuid, VarInt};
+use crate::protocol::generated::play::serverbound::KeepAlive;
+use crate::protocol::generated::types::{EntityDataValue, PositionPath};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -62,6 +60,13 @@ pub enum Other {
         flags: i8,
         /// The vanilla pose number: 0 standing, 1 fall flying, 3 swimming, 5 crouching.
         pose: u8,
+    },
+    /// Values of the data of an entity that is no player.
+    Described {
+        /// The entity ID.
+        id: i32,
+        /// Each value with its index.
+        values: Vec<(u8, EntityDataValue)>,
     },
     /// Equipment by slot, 0 main hand to 5 head: the item's registry ID, or `None` when empty.
     Equipped {
@@ -144,6 +149,11 @@ fn other(packet: &Clientbound) -> Option<Other> {
                 rotation: (s.y_rot, s.x_rot),
             }
         }
+        // Entities that are no player have their IDs in the upper half.
+        Clientbound::SetEntityData(d) if d.id.0 >= 0x4000_0000 => Other::Described {
+            id: d.id.0,
+            values: d.values.items().to_vec(),
+        },
         Clientbound::SetEntityData(d) => {
             let (mut flags, mut pose) = (0, 0);
             for (index, value) in d.values.items() {
@@ -195,56 +205,5 @@ impl TestClient {
                 out.push(o);
             }
         }
-    }
-
-    /// Holds or releases the sneak key.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn sneak(&mut self, on: bool) -> Result<(), ClientError> {
-        let input = PlayerInputFlags {
-            forward: false,
-            backward: false,
-            left: false,
-            right: false,
-            jump: false,
-            shift: on,
-            sprint: false,
-        };
-        self.send_packet(&PlayerInput { input }).await
-    }
-
-    /// Starts or stops sprinting.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn sprint(&mut self, on: bool) -> Result<(), ClientError> {
-        let action = if on {
-            PlayerCommandKind::StartSprinting
-        } else {
-            PlayerCommandKind::StopSprinting
-        };
-        self.player_command(action).await
-    }
-
-    /// Starts gliding with an elytra.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection.
-    pub async fn glide(&mut self) -> Result<(), ClientError> {
-        self.player_command(PlayerCommandKind::StartFallFlying)
-            .await
-    }
-
-    async fn player_command(&mut self, action: PlayerCommandKind) -> Result<(), ClientError> {
-        self.send_packet(&PlayerCommand {
-            entity: VarInt(0),
-            action,
-            data: VarInt(0),
-        })
-        .await
     }
 }

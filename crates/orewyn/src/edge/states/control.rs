@@ -63,6 +63,11 @@ impl Control {
         }
     }
 
+    /// Who the client's entity with this ID is.
+    pub(crate) fn uuid_of(&self, id: i32) -> Option<Uuid> {
+        self.others.uuid_of(id)
+    }
+
     /// Whether a move packet from the client counts.
     pub(crate) const fn takes_moves(&self) -> bool {
         self.awaiting.is_none()

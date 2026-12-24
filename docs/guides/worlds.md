@@ -112,7 +112,7 @@ orewyn upgrade --config orewyn.toml --world orewyn:world
 
 The log shows the progress. A second run changes nothing.
 
-The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity, POI and player data move to their new places but are not upgraded yet.
+The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity files are upgraded too, each chunk when it loads or all at once with the command. POI and player data move to their new places but are not upgraded yet.
 
 ## Move players
 
@@ -251,10 +251,16 @@ end    = "orewyn:void"   # a world with type = "minecraft:the_end"
 
 A plugin can stop a travel or send the player to another world ([portal travel](sdk/events.md#portal-travel)).
 
+The chunks around where a player comes out stay loaded for 15 seconds, also if the player leaves at once, as in vanilla.
+
 A named world wins over the shared folder, and its portals lead back to the overworld that names it. Only an overworld can have these keys, and two overworlds cannot name the same world. A world without a linked world has portals that lead nowhere.
 
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
+
+## Keeping chunks loaded
+
+[`/forceload`](commands.md#force-loading) keeps chunks loaded and ticking without a player, for farms and chunk loaders. Each dimension of a save keeps them in its `chunk_tickets.dat`, which vanilla reads too. A world without storage keeps them until the instance stops.
 
 ## World border
 
