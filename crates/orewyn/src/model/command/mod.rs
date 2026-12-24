@@ -44,6 +44,7 @@ pub const RESERVED: [&str; 31] = [
     "time",
     "tp",
     "w",
+    "waypoint",
     "whitelist",
     "worldborder",
 ];

@@ -89,6 +89,10 @@ async fn heard(
             .await
             .map_err(|e| e.to_string())?;
     }
+    // The locator bar follows every move, so no scenario compares it.
+    if matches!(seen, Seen::Waypoint(_)) {
+        return Ok(gone);
+    }
     let (kind, value) = describe(seen, &shared.items);
     // Step 0 is the warm-up: joining and placement are not part of the scenario, but a
     // player who is kicked in it is gone for the rest of the run.

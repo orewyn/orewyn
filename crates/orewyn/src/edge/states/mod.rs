@@ -38,5 +38,6 @@ pub(crate) mod play;
 mod sounds;
 pub(crate) mod status;
 mod time;
+mod waypoint;
 mod window;
 pub(crate) mod world;

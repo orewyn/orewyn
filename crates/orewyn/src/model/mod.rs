@@ -41,6 +41,7 @@ mod status;
 mod text;
 pub mod time;
 mod tracking;
+mod waypoint;
 mod world;
 mod world_set;
 
@@ -80,5 +81,8 @@ pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EquipmentSlot, Equipped, Stance, Tracked};
+pub use waypoint::{
+    DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
+};
 pub use world::{ChunkChange, PlayerCommand, WorldInfo};
 pub use world_set::WorldSet;
