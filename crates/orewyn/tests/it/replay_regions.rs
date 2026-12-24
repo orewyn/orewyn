@@ -7,9 +7,9 @@ use crate::common;
 use common::plugins::{self, region, stage};
 use common::regions::{REGION_SCOPE, REGIONS, fly_to, with_workers};
 use common::worlds::{join, seen};
-use orewyn::replay::{ReplayRunError, run};
-use orewyn_kernel::replay::{ReplayFile, read};
-use orewyn_model::Input;
+use orewyn::instance::replay::{ReplayRunError, run};
+use orewyn::kernel::replay::{ReplayFile, read};
+use orewyn::model::Input;
 
 fn table(path: &std::path::Path) -> String {
     format!(

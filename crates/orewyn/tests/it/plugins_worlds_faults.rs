@@ -89,7 +89,7 @@ async fn a_trap_ends_one_copy_and_after_the_limit_the_plugin_is_off_in_every_wor
         .await
         .unwrap();
     assert!(
-        matches!(kept, orewyn_testclient::KeptAlive::Open(_)),
+        matches!(kept, orewyn::tools::testclient::KeptAlive::Open(_)),
         "{kept:?}"
     );
     instance.shutdown().await;

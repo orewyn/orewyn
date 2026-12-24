@@ -7,9 +7,9 @@ use crate::common;
 use common::building::{dig, item, joined, start, world};
 use common::inventory::Player;
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
-use orewyn_testclient::{Dropped, Seen, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
 /// The diamonds in the player's own window, as last shown.
 fn carried(got: &[Seen]) -> Option<i32> {

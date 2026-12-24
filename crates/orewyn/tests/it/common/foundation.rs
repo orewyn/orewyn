@@ -29,7 +29,7 @@ fn manifest(crate_dir: &str, id: &str) -> String {
         "templates/foundation/{crate_dir}/orewyn.toml"
     )))
     .unwrap();
-    orewyn_plugin::documents_from_orewyn_toml(
+    orewyn::plugin::documents_from_orewyn_toml(
         &text
             .replace("acme:template-caller", id)
             .replace("acme:template", id),
@@ -69,7 +69,7 @@ pub fn with_caller(edit: impl Fn(String) -> String, edit_caller: impl Fn(String)
     for (file, name, text) in parts {
         let raw = read(&format!("test/plugins/target/packages/{name}.wasm"));
         // A manifest that is wrong on purpose is left to the host to refuse.
-        if let Ok(list) = orewyn_plugin::manifests_from_section(text.as_bytes()) {
+        if let Ok(list) = orewyn::plugin::manifests_from_section(text.as_bytes()) {
             for m in list {
                 requested.push((
                     m.id.to_string(),
@@ -79,7 +79,7 @@ pub fn with_caller(edit: impl Fn(String) -> String, edit_caller: impl Fn(String)
         }
         std::fs::write(
             path.join(file),
-            orewyn_plugin::wasm_with_manifests(&raw, &text),
+            orewyn::plugin::wasm_with_manifests(&raw, &text),
         )
         .unwrap();
     }

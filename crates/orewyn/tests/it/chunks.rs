@@ -6,9 +6,9 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 const CONFIG: &str = "online-mode = false\n[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";
 

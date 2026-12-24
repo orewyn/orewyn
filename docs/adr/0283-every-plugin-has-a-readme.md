@@ -12,7 +12,7 @@ How to configure a plugin was spread over the guides, the example configs, comme
 Each package of `plugins/example/` has a `README.md` next to its
 `orewyn.toml`, written for the person who runs an instance: install, permissions, configuration and
 settings. `cargo xtask check` fails when the file is missing or does not name each plugin ID of
-the package. The test plugins of `plugins/test/` are fixtures of the host and are left out.
+the package. The test plugins of `test/plugins/` are fixtures of the host and are left out.
 
 ## Consequences
 

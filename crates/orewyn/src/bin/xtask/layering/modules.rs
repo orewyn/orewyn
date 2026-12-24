@@ -1,0 +1,153 @@
+//! The direction of the dependencies between the modules of `orewyn`, read from
+//! their source.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+
+use super::paths::used_paths;
+use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, ONLY_IN};
+
+/// Errors for every file that names a module or call that its module may not.
+pub fn errors(root: &Path) -> Result<Vec<String>> {
+    let src = root.join("crates/orewyn/src");
+    let mut errors = Vec::new();
+    for file in rust_files(&src)? {
+        let relative = file.strip_prefix(&src)?;
+        if relative.starts_with("bin") || is_test(relative) {
+            continue;
+        }
+        let at = segments(relative);
+        let Some(module) = owner(&at) else {
+            continue;
+        };
+        let text = fs::read_to_string(&file).with_context(|| file.display().to_string())?;
+        let found = module_errors(module, &at, &text);
+        errors.extend(
+            found
+                .into_iter()
+                .map(|e| format!("{}: {e}", file.display())),
+        );
+    }
+    Ok(errors)
+}
+
+/// What is wrong with the file at `at`, which belongs to `module`.
+fn module_errors(module: &str, at: &[String], text: &str) -> Vec<String> {
+    let allowed = MODULES
+        .iter()
+        .find(|(name, _)| *name == module)
+        .map_or(&[][..], |rule| rule.1);
+    let mut errors: Vec<String> = used_paths(text, at)
+        .iter()
+        .filter_map(|path| owner(path))
+        .filter(|used| *used != module && !allowed.contains(used))
+        .map(|used| format!("the module {module} must not use crate::{used}"))
+        .collect();
+    errors.sort();
+    errors.dedup();
+    for (external, modules) in ONLY_IN {
+        if !modules.contains(&module) && text.contains(&format!("{external}::")) {
+            errors.push(format!("only {modules:?} may use {external}"));
+        }
+    }
+    if DETERMINISTIC.contains(&module) {
+        errors.extend(clock_errors(text));
+    }
+    errors
+}
+
+/// The calls that would make a replay differ, outside the sanctioned places.
+fn clock_errors(text: &str) -> Vec<String> {
+    // Tokio's clock is for timeouts of real I/O, which a replay does not run.
+    let tokio_clock = text
+        .lines()
+        .any(|l| l.starts_with("use tokio::time::") && l.contains("Instant"));
+    let lines: Vec<&str> = text.lines().collect();
+    let mut errors = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let comment = line.trim_start().starts_with("//");
+        let sanctioned = lines[i.saturating_sub(8)..i]
+            .iter()
+            .any(|l| l.contains("disallowed_methods"));
+        for call in NONDETERMINISTIC {
+            let tokio = tokio_clock && call == "Instant::now(";
+            if !comment && !sanctioned && !tokio && line.contains(call) {
+                errors.push(format!("line {}: a replay would differ: {call})", i + 1));
+            }
+        }
+    }
+    errors
+}
+
+/// The rule that a module path falls under: the longest one that starts it.
+fn owner(path: &[String]) -> Option<&'static str> {
+    MODULES
+        .iter()
+        .map(|rule| rule.0)
+        .filter(|name| {
+            let parts: Vec<&str> = name.split("::").collect();
+            path.len() >= parts.len() && path.iter().zip(&parts).all(|(a, b)| a == b)
+        })
+        .max_by_key(|name| name.len())
+}
+
+/// The module path of a source file: `a/b.rs` and `a/b/mod.rs` are `a::b`.
+fn segments(file: &Path) -> Vec<String> {
+    file.with_extension("")
+        .iter()
+        .map(|part| part.to_string_lossy().into_owned())
+        .filter(|part| part != "mod")
+        .collect()
+}
+
+/// Unit tests may use what the code under test may not.
+fn is_test(file: &Path) -> bool {
+    segments(file)
+        .iter()
+        .any(|part| part == "tests" || part.ends_with("_tests"))
+}
+
+fn rust_files(dir: &Path) -> Result<Vec<PathBuf>> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(dir).with_context(|| dir.display().to_string())? {
+        let path = entry?.path();
+        if path.is_dir() {
+            out.extend(rust_files(&path)?);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{errors, module_errors};
+
+    #[test]
+    fn a_module_uses_only_what_its_rule_allows() {
+        let at = ["vanilla".to_owned(), "light".to_owned()];
+        let text = "use crate::vanilla::light::Grid;\nuse crate::kernel::tick::State;";
+        assert_eq!(
+            module_errors("vanilla::light", &at, text),
+            ["the module vanilla::light must not use crate::kernel"]
+        );
+    }
+
+    #[test]
+    fn a_clock_read_in_the_kernel_is_refused_unless_it_is_allowed() {
+        let at = ["kernel".to_owned()];
+        assert_eq!(module_errors("kernel", &at, "Instant::now()").len(), 1);
+        let allowed = "#[allow(clippy::disallowed_methods, reason = \"r\")]\nInstant::now()";
+        assert!(module_errors("kernel", &at, allowed).is_empty());
+    }
+
+    #[test]
+    fn the_rules_hold_for_this_workspace() {
+        let found = errors(&crate::workspace_root()).unwrap_or_default();
+        assert!(found.is_empty(), "{found:#?}");
+    }
+}

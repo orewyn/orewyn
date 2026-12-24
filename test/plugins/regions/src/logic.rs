@@ -13,8 +13,8 @@ use g::host::log::log as host_log;
 use g::host::players::message as message;
 use g::host::types::handles::PlayerHandle;
 use g::orewyn::plugin::types::{Command, LogLine, WriteColumn};
-use orewyn_guest::columns::{Cache, Column, handles, padded_str, u32_at};
-use orewyn_guest::state::Single;
+use orewyn_shared::guest::columns::{Cache, Column, handles, padded_str, u32_at};
+use orewyn_shared::guest::state::Single;
 
 pub static STATE: Single<State> = Single::new();
 
@@ -52,7 +52,7 @@ fn tell(player: PlayerHandle, text: &str) -> Result<(), String> {
     message::send(player, text)
 }
 
-fn player(h: orewyn_guest::columns::Handle) -> PlayerHandle {
+fn player(h: orewyn_shared::guest::columns::Handle) -> PlayerHandle {
     PlayerHandle {
         slot: h.slot,
         generation: h.generation,
@@ -98,7 +98,7 @@ pub fn tick(input: TickInput) -> Result<TickOutput, String> {
 
 /// One row of the `players` query: who, their name, their visits.
 struct Row {
-    handle: orewyn_guest::columns::Handle,
+    handle: orewyn_shared::guest::columns::Handle,
     name: String,
     visits: u32,
 }

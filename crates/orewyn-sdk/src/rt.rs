@@ -6,7 +6,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::any::Any;
 
-use orewyn_guest::state::Single;
+use orewyn_shared::guest::state::Single;
 
 use crate::ctx::Ctx;
 use crate::events::convert::{decision_out, raised, raw_reaction, world_event};

@@ -10,8 +10,8 @@ use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 async fn survivor(instance: &Instance, name: &str) -> Player {
     Player::new(joined(instance, name).await)

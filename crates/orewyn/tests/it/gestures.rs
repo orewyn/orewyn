@@ -9,8 +9,8 @@ use std::time::Duration;
 
 use common::building::{HOTBAR, dig, item, joined, place, start, world};
 use common::worlds::join;
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
-use orewyn_testclient::{Other, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::{Other, TestClient};
 
 const MAIN_HAND: u8 = 0;
 const OFF_HAND: u8 = 1;

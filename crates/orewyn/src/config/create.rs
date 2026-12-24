@@ -1,0 +1,79 @@
+//! Reading a config file, and writing a fresh one with every key at its default.
+
+use std::fmt::Write as _;
+use std::path::Path;
+
+use crate::config::{Config, ConfigError, KEYS, default_of};
+
+impl Config {
+    /// Reads and checks a config file.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read, is not valid TOML, or has a bad value.
+    pub fn load(path: &Path) -> Result<Self, ConfigError> {
+        let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Read {
+            path: path.to_owned(),
+            source,
+        })?;
+        let mut config = Self::from_toml(&text)?;
+        config.source = Some(path.to_owned());
+        Ok(config)
+    }
+
+    /// Parses and checks TOML text.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the text is not valid TOML or has a bad value.
+    pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
+        Self::from_file(toml::from_str(text)?)
+    }
+
+    /// Reads the config file at `path`, or, when there is none, writes one
+    /// with every key at its default, each with its doc as a comment.
+    /// Returns the config and whether the file was created.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the file cannot be read or written, or has a bad value.
+    pub fn load_or_create(path: &Path) -> Result<(Self, bool), ConfigError> {
+        if path.exists() {
+            return Self::load(path).map(|c| (c, false));
+        }
+        let write_error = |source| ConfigError::Write {
+            path: path.to_owned(),
+            source,
+        };
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir).map_err(write_error)?;
+        }
+        std::fs::write(path, default_file_text()).map_err(write_error)?;
+        Self::load(path).map(|c| (c, true))
+    }
+}
+
+/// The text of a config file with every key at its default, in the order of
+/// [`KEYS`], each after its doc as a comment. Keys of a table follow their
+/// `[table]` header.
+#[must_use]
+pub fn default_file_text() -> String {
+    let mut out = String::from("# orewyn config. Every key is shown at its default.\n");
+    let mut table = None;
+    for key in KEYS.iter().copied().flatten() {
+        let (section, name) = key
+            .name
+            .split_once('.')
+            .map_or((None, key.name), |(t, n)| (Some(t), n));
+        if section != table {
+            if let Some(t) = section {
+                let _ = write!(out, "\n[{t}]\n");
+            }
+            table = section;
+        }
+        if let Some(value) = default_of(key.name) {
+            let _ = write!(out, "\n# {}\n{name} = {value}\n", key.doc);
+        }
+    }
+    out
+}

@@ -9,7 +9,7 @@ use common::building::{joined, providers, state, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
-use orewyn::Instance;
+use orewyn::instance::Instance;
 use std::time::{Duration, Instant};
 
 #[tokio::test]

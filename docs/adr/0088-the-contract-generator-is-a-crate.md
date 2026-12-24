@@ -8,7 +8,7 @@ The contract generator lived in `xtask` since 0.0.2 ([ADR 0028](0028-contract-ge
 
 ## Decision
 
-- The generator moves to `crates/orewyn-witgen`: the WIT model and its rules, the Rust text of contracts, and the guest bindings of one world. `xtask contracts` calls it and keeps the file writing and the `--check`.
+- The generator moves to `crates/orewyn/src/tools/witgen`: the WIT model and its rules, the Rust text of contracts, and the guest bindings of one world. `xtask contracts` calls it and keeps the file writing and the `--check`.
 - The output for the platform's `wit/` does not change; `cargo xtask contracts --check` proves it.
 - `orewyn-witgen` depends on no runtime crate.
 

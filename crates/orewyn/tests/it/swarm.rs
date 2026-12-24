@@ -6,8 +6,8 @@ use crate::common;
 
 use std::time::Duration;
 
-use orewyn_bench::{Scenario, Swarm};
-use orewyn_testclient::TestClient;
+use orewyn::tools::bench::{Scenario, Swarm};
+use orewyn::tools::testclient::TestClient;
 
 /// A scenario of one group.
 fn scenario(
@@ -67,7 +67,7 @@ async fn thirty_two_players_decode_and_encode_every_packet_again() {
         .run_with(
             instance.local_addr(),
             &s,
-            &orewyn_bench::builtin::behaviours(),
+            &orewyn::tools::bench::builtin::behaviours(),
             32,
         )
         .await

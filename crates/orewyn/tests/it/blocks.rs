@@ -11,8 +11,8 @@ use common::building::{
 use common::clients::only;
 use common::plugins;
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 #[tokio::test]
 async fn creative_building_is_seen_by_others_and_survives_a_restart() {

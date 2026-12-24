@@ -6,8 +6,8 @@ use crate::common;
 
 use common::building::{dig, joined, place, start, world};
 use common::worlds::seen;
-use orewyn_testclient::TestClient;
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 /// Reads until the light at `at` is `want`.
 async fn lit(client: &mut TestClient, sky: bool, at: [i32; 3], want: u8) {

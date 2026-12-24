@@ -10,8 +10,8 @@ use std::path::Path;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
-use orewyn::Instance;
-use orewyn_testclient::TestClient;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
 
 /// The time of day after the client has listened for `ms` milliseconds.
 async fn day_after(client: &mut TestClient, ms: u64) -> i64 {

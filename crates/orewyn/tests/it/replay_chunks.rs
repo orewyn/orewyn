@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::common::plugins::{self, Dir};
-use orewyn::replay::run;
-use orewyn_kernel::replay::{ReplayFile, read};
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::instance::replay::run;
+use orewyn::kernel::replay::{ReplayFile, read};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 fn temp(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("orewyn-replay-{}-{name}", std::process::id()))

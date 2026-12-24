@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use orewyn_testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::worlds::seen;
 

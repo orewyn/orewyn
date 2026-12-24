@@ -1,0 +1,150 @@
+//! What a client is told about others: the tab list, and the entities in view
+//! ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md),
+//! [ADR 0665](../../docs/adr/0665-tracking-in-the-tick.md)).
+
+use std::sync::Arc;
+
+use uuid::Uuid;
+
+use crate::model::client::GameMode;
+use crate::model::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
+use crate::model::interaction::Hand;
+use crate::model::item::ItemStack;
+
+/// What a player is doing with its body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent bits of the client's state"
+)]
+pub struct Stance {
+    /// Holds the sneak key.
+    pub sneaking: bool,
+    /// Sprints.
+    pub sprinting: bool,
+    /// Sprints in water.
+    pub swimming: bool,
+    /// Glides with an elytra.
+    pub gliding: bool,
+}
+
+impl Stance {
+    /// The entity data that shows the stance: the shared flags and the pose.
+    #[must_use]
+    pub fn metadata(self) -> Vec<Metadata> {
+        let flags = i8::from(self.sneaking) << 1
+            | i8::from(self.sprinting) << 3
+            | i8::from(self.swimming) << 4
+            | if self.gliding { i8::MIN } else { 0 };
+        let pose = if self.gliding {
+            Pose::FallFlying
+        } else if self.swimming {
+            Pose::Swimming
+        } else if self.sneaking {
+            Pose::Crouching
+        } else {
+            Pose::Standing
+        };
+        vec![
+            (0, MetadataValue::Byte(flags)),
+            (6, MetadataValue::Pose(pose)),
+        ]
+    }
+
+    /// The stance as `key=value` lines.
+    #[must_use]
+    pub fn to_text(self) -> String {
+        format!(
+            "sneaking={}\nsprinting={}\nswimming={}\ngliding={}",
+            self.sneaking, self.sprinting, self.swimming, self.gliding
+        )
+    }
+}
+
+/// A place on a player's body that others see.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EquipmentSlot {
+    /// The held item.
+    MainHand,
+    /// The item in the other hand.
+    OffHand,
+    /// Boots.
+    Feet,
+    /// Leggings.
+    Legs,
+    /// A chestplate or an elytra.
+    Chest,
+    /// A helmet or whatever else is on the head.
+    Head,
+}
+
+/// What a slot holds now.
+pub type Equipped = (EquipmentSlot, Option<ItemStack>);
+
+/// One change of what a client knows. The tab list names players by UUID; entities are named
+/// by their stable kernel ID, which the edge maps to the client's.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Tracked {
+    /// Add the player to the tab list, or change its game mode there.
+    List {
+        /// Who.
+        uuid: Uuid,
+        /// Its game mode.
+        mode: GameMode,
+    },
+    /// Take the player off the tab list.
+    Unlist(Uuid),
+    /// An entity came into view.
+    Spawn(Box<EntitySpawn>),
+    /// An entity in view changed. Every client that sees it gets the same value.
+    Update(Arc<EntityUpdate>),
+    /// Who rides an entity. It follows the spawns of the same tick.
+    Passengers {
+        /// The entity that is ridden.
+        vehicle: u64,
+        /// Its riders, in seat order; empty when the last one left.
+        riders: Vec<u64>,
+    },
+    /// The instance corrects what this client's own player does.
+    Stance {
+        /// The client's own player.
+        uuid: Uuid,
+        /// What it does now.
+        stance: Stance,
+    },
+    /// An entity picks up an item or an orb, which leaves the view right after.
+    Collect {
+        /// The entity that goes.
+        item: u64,
+        /// The player who takes it.
+        collector: Uuid,
+        /// How many of it.
+        amount: u32,
+    },
+    /// What an entity in view holds and wears: the slots that are filled when it comes into
+    /// view, then the slots that change.
+    Equipment {
+        /// The entity.
+        id: u64,
+        /// The slots.
+        slots: Vec<Equipped>,
+    },
+    /// An entity in view swings an arm.
+    Swing {
+        /// The entity.
+        id: u64,
+        /// Which arm.
+        hand: Hand,
+    },
+    /// How far an entity in view has mined a block.
+    Cracks {
+        /// The entity that mines.
+        id: u64,
+        /// The block.
+        block: [i32; 3],
+        /// 0 to 9, or `None` when it stopped.
+        stage: Option<u8>,
+    },
+    /// The entity left view.
+    Despawn(u64),
+}

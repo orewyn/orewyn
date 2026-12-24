@@ -7,7 +7,7 @@ use crate::common;
 use common::building::{joined, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 /// The top of the floor block under the furnace.
 const FLOOR: [i32; 3] = [2, 62, 0];

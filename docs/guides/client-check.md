@@ -55,4 +55,4 @@ The instance runs a vanilla overworld with a fixed seed. The player is an operat
 
 ## Add a step
 
-A step is a function in `xtask/src/client/steps/` and a row in `STEPS` in its `mod.rs`. It presses keys and reads the client through `Driver`. When the agent cannot yet do or read something, add a command to `xtask/java/ClientDriver.java`, which calls the client's own classes.
+A step is a function in `crates/orewyn/src/bin/xtask/client/steps/` and a row in `STEPS` in its `mod.rs`. It presses keys and reads the client through `Driver`. When the agent cannot yet do or read something, add a command to `crates/orewyn/java/ClientDriver.java`, which calls the client's own classes.

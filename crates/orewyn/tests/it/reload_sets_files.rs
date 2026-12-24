@@ -69,13 +69,13 @@ async fn a_toggle_in_the_config_removes_a_plugin_and_turning_it_on_brings_back_i
 async fn a_toggle_of_a_native_foundation_is_not_applied_and_the_log_says_so() {
     common::logs::capture();
     let dir = stage(&[("orewyn_test_greeter_consumer", &[consumer(&requires("^1"))])]);
-    let natives: Vec<Box<dyn orewyn_host::NativeFoundation>> =
+    let natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>> =
         vec![Box::new(NativeGreeter("test:native-greeter"))];
     let text = plugins::config_text(&dir, reload::FAST);
     let path = dir.path.join("orewyn.toml");
     std::fs::write(&path, &text).unwrap();
-    let config = orewyn_config::Config::load(&path).unwrap();
-    let instance = orewyn::Instance::start_with(&config, natives)
+    let config = orewyn::config::Config::load(&path).unwrap();
+    let instance = orewyn::instance::Instance::start_with(&config, natives)
         .await
         .unwrap();
     let off = text.replace(

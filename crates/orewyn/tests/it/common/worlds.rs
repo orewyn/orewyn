@@ -9,8 +9,8 @@
 
 use std::time::Duration;
 
-use orewyn::Instance;
-use orewyn_testclient::{Joined, LoginOutcome, Seen, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Joined, LoginOutcome, Seen, TestClient};
 
 /// Two persistent worlds; players join the lobby.
 pub const TWO_WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\

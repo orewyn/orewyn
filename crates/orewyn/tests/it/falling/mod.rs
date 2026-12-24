@@ -7,8 +7,8 @@ mod recorded;
 
 use std::time::Duration;
 
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
-use orewyn_testclient::{Other, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{assert_blocks, dig, joined, place, start, state, world};
 

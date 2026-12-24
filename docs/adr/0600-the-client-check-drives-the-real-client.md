@@ -10,7 +10,7 @@ The client can be driven by sending keyboard and mouse events to its window, or 
 
 ## Decision
 
-`cargo xtask client-check` starts an instance and the real client, and loads `xtask/java/ClientDriver.java` into the client as a Java agent. The agent changes no class. It presses the client's own key mappings, calls what the container screens call, and reads what the client holds. The task holds the script and the assertions in Rust, and talks to the agent over a local socket, one line for each command.
+`cargo xtask client-check` starts an instance and the real client, and loads `crates/orewyn/java/ClientDriver.java` into the client as a Java agent. The agent changes no class. It presses the client's own key mappings, calls what the container screens call, and reads what the client holds. The task holds the script and the assertions in Rust, and talks to the agent over a local socket, one line for each command.
 
 The client, its libraries and its assets come from Mojang, checked by SHA-1, and stay in `.cache/` (ADR 0012). It draws in software on a virtual display, so it runs in a container. The task needs `--accept-eula`.
 

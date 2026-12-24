@@ -1,6 +1,6 @@
 //! Scenario tests: run with `cargo orewyn test`, which builds the package first.
 
-use orewyn_sdk_test::prelude::*;
+use orewyn::test::prelude::*;
 
 #[test]
 fn a_player_is_welcomed_once_in_every_scope_the_plugin_declares() {

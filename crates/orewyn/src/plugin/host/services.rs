@@ -1,0 +1,36 @@
+//! What the host services that answer later work with. The default does nothing: a request
+//! gets its ticket and no answer, which is what a replay needs, because the recording holds
+//! the replies.
+
+use crate::kernel::PluginFolder;
+
+use crate::plugin::host::db::PluginDb;
+use crate::plugin::host::locate::Locator;
+use crate::plugin::host::render::Renderer;
+
+/// The database, the structure search, the renderer and the facts of an instance.
+#[derive(Default)]
+pub struct HostServices {
+    /// `host:instance`: players join without an account.
+    pub offline_mode: bool,
+    /// `host:database`.
+    pub database: PluginDb,
+    /// `host:structures`.
+    pub structures: Locator,
+    /// `host:images`.
+    pub images: Renderer,
+    /// Told each setting of each plugin folder as it is read, so that the
+    /// instance can keep a secret out of its logs.
+    pub setting_read: Option<fn(key: &str, value: &str)>,
+}
+
+impl HostServices {
+    pub(crate) fn settings_read<'a>(&self, folders: impl Iterator<Item = &'a PluginFolder>) {
+        let Some(tell) = self.setting_read else {
+            return;
+        };
+        for (key, value) in folders.flat_map(|f| &f.values) {
+            tell(key, value);
+        }
+    }
+}

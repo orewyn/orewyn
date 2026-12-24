@@ -3,7 +3,7 @@
 #![no_std]
 extern crate alloc;
 
-use orewyn_guest::world_plugin as g;
+use orewyn_shared::guest::world_plugin as g;
 
 include!("logic.rs");
 
@@ -23,4 +23,4 @@ impl g::exports::orewyn::plugin::entry::Guest for Regions {
     }
 }
 
-orewyn_guest::world_plugin::export!(Regions with_types_in orewyn_guest::world_plugin);
+orewyn_shared::guest::world_plugin::export!(Regions with_types_in orewyn_shared::guest::world_plugin);

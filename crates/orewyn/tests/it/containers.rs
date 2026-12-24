@@ -7,8 +7,8 @@ use crate::common;
 
 use common::building::{assert_blocks, dig, item, joined, start, state_of, world};
 use common::inventory::{Player, some};
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
 /// The top of the floor block under each placed block.
 const FLOOR: [i32; 3] = [2, 62, 0];
