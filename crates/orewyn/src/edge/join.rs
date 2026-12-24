@@ -1,0 +1,78 @@
+//! What the instance shows a player in configuration: the server links and
+//! the code of conduct
+//! ([ADR i0432](../../../docs/adr/i0432-server-links-and-code-of-conduct.md)).
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use crate::protocol::BoundedString;
+
+use crate::edge::error::EdgeError;
+
+/// The language whose text a player without their own gets.
+const FALLBACK: &str = "en_us";
+
+/// The code of conduct in every language it is written in.
+#[derive(Debug, Clone)]
+pub struct CodeOfConduct {
+    /// Never empty.
+    texts: BTreeMap<String, BoundedString<32_767>>,
+    /// How long a player has to accept.
+    pub(crate) timeout: Duration,
+}
+
+impl CodeOfConduct {
+    /// The texts by language, such as `en_us`.
+    ///
+    /// # Errors
+    ///
+    /// Fails without a text, or with one that is too long for the client.
+    pub fn new(
+        texts: impl IntoIterator<Item = (String, String)>,
+        timeout: Duration,
+    ) -> Result<Self, EdgeError> {
+        let texts = texts
+            .into_iter()
+            .map(|(language, text)| match BoundedString::new(text) {
+                Ok(text) => Ok((language.to_lowercase(), text)),
+                Err(e) => Err(EdgeError::Setup(format!(
+                    "the code of conduct in {language}: {e}"
+                ))),
+            })
+            .collect::<Result<BTreeMap<_, _>, _>>()?;
+        if texts.is_empty() {
+            return Err(EdgeError::Setup("the code of conduct has no text".into()));
+        }
+        Ok(Self { texts, timeout })
+    }
+
+    /// The text for a client set to `locale`, as vanilla picks it.
+    pub(crate) fn text(&self, locale: &str) -> Option<&BoundedString<32_767>> {
+        self.texts
+            .get(&locale.to_lowercase())
+            .or_else(|| self.texts.get(FALLBACK))
+            .or_else(|| self.texts.values().next())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(of: &[&str]) -> CodeOfConduct {
+        let of = of.iter().map(|l| ((*l).to_owned(), format!("text {l}")));
+        CodeOfConduct::new(of, Duration::from_secs(1)).unwrap()
+    }
+
+    #[test]
+    fn a_player_gets_their_language_then_english_then_the_first() {
+        let all = texts(&["de_de", "en_us", "fr_fr"]);
+        let of = |c: &CodeOfConduct, l: &str| c.text(l).map(|t| t.as_str().to_owned());
+        assert_eq!(of(&all, "FR_FR").as_deref(), Some("text fr_fr"));
+        assert_eq!(of(&all, "es_es").as_deref(), Some("text en_us"));
+        assert_eq!(
+            of(&texts(&["fr_fr", "de_de"]), "").as_deref(),
+            Some("text de_de")
+        );
+    }
+}

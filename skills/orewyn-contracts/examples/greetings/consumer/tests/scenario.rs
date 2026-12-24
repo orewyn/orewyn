@@ -1,6 +1,6 @@
 //! Scenario tests: `cargo orewyn test` builds both packages, then runs these.
 
-use orewyn_sdk_test::prelude::*;
+use orewyn::test::prelude::*;
 
 #[test]
 fn the_motd_comes_from_the_provider() {

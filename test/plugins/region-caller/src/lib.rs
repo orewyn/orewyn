@@ -8,9 +8,9 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_guest::columns::handles;
-use orewyn_guest::region_caller as g;
-use orewyn_guest::state::Single;
+use orewyn_shared::guest::columns::handles;
+use orewyn_shared::guest::region_caller as g;
+use orewyn_shared::guest::state::Single;
 
 use g::exports::orewyn::plugin::entry::{Guest, Requirements, ScopeContext, TickInput, TickOutput};
 use g::host::players::message;
@@ -95,4 +95,4 @@ impl State {
     }
 }
 
-orewyn_guest::region_caller::export!(Caller with_types_in orewyn_guest::region_caller);
+orewyn_shared::guest::region_caller::export!(Caller with_types_in orewyn_shared::guest::region_caller);

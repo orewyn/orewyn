@@ -7,7 +7,7 @@ use crate::common;
 use common::building::joined;
 use common::portals::{arrives, build_frame, light, save, start};
 use common::worlds::seen;
-use orewyn_testclient::Seen;
+use orewyn::tools::testclient::Seen;
 
 /// Where the client stands in the portal of `build_frame`.
 const STAND: (f64, f64, f64) = (2.0, 64.0, 3.5);

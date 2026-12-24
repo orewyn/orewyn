@@ -4,8 +4,8 @@
 
 use crate::common;
 
-use orewyn_testclient::TestClient;
-use orewyn_testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
 
 #[tokio::test]
 async fn status_shows_motd_version_and_counts() {
@@ -41,18 +41,20 @@ async fn status_answers_any_protocol_version() {
     client
         .handshake_as(
             5,
-            orewyn_testclient::protocol::generated::types::Intent::Status,
+            orewyn::tools::testclient::protocol::generated::types::Intent::Status,
         )
         .await
         .unwrap();
     client
-        .send_packet(&orewyn_testclient::protocol::generated::status::serverbound::StatusRequest)
+        .send_packet(
+            &orewyn::tools::testclient::protocol::generated::status::serverbound::StatusRequest,
+        )
         .await
         .unwrap();
     let response = client
         .recv_packet(
             "status",
-            orewyn_testclient::protocol::generated::status::Clientbound::decode,
+            orewyn::tools::testclient::protocol::generated::status::Clientbound::decode,
         )
         .await
         .unwrap();
@@ -86,8 +88,11 @@ async fn a_favicon_of_the_wrong_size_fails_at_start() {
         "bind = \"127.0.0.1\"\nport = 0\nfavicon = {:?}\n[worlds.\"orewyn:world\"]\n",
         path.display().to_string()
     );
-    let config = orewyn_config::Config::from_toml(&text).unwrap();
-    let err = orewyn::Instance::start(&config).await.err().unwrap();
+    let config = orewyn::config::Config::from_toml(&text).unwrap();
+    let err = orewyn::instance::Instance::start(&config)
+        .await
+        .err()
+        .unwrap();
     assert!(format!("{err:#}").contains("64x64"), "{err:#}");
 }
 
@@ -96,7 +101,7 @@ async fn shutdown_closes_open_connections() {
     let instance = common::start("").await;
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     client
-        .handshake(orewyn_testclient::protocol::generated::types::Intent::Status)
+        .handshake(orewyn::tools::testclient::protocol::generated::types::Intent::Status)
         .await
         .unwrap();
     instance.shutdown().await;

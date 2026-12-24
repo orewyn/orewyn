@@ -134,26 +134,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-guest"
-version = "0.0.1"
-dependencies = [
- "dlmalloc",
- "wit-bindgen",
-]
-
-[[package]]
-name = "orewyn-sdk"
-version = "0.0.1"
-dependencies = [
- "orewyn-guest",
- "orewyn-sdk-macros",
- "orewyn-world",
- "satchel",
- "wit-bindgen",
-]
-
-[[package]]
-name = "orewyn-sdk-macros"
+name = "orewyn-macros"
 version = "0.0.1"
 dependencies = [
  "proc-macro2",
@@ -164,10 +145,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-sdk"
+version = "0.0.1"
+dependencies = [
+ "orewyn-macros",
+ "orewyn-shared",
+ "satchel",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "orewyn-shared"
+version = "0.0.1"
+dependencies = [
+ "dlmalloc",
+ "thiserror",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "orewyn-test-behaviors"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
@@ -195,14 +195,14 @@ dependencies = [
 name = "orewyn-test-greeter-consumer"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-greeter-provider"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
@@ -251,63 +251,63 @@ dependencies = [
 name = "orewyn-test-region-caller"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-region-hooks"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-regions"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-reload-components-v1"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-reload-components-v2"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-reload-counter-v1"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-reload-counter-v2"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-reload-plain-v1"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-reload-plain-v2"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
@@ -321,8 +321,8 @@ dependencies = [
 name = "orewyn-test-status"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
  "orewyn-sdk",
+ "orewyn-shared",
 ]
 
 [[package]]
@@ -343,35 +343,28 @@ dependencies = [
 name = "orewyn-test-unroutable"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-world-api-caller"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-world-api-provider"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
+ "orewyn-shared",
 ]
 
 [[package]]
 name = "orewyn-test-worlds"
 version = "0.0.2"
 dependencies = [
- "orewyn-guest",
-]
-
-[[package]]
-name = "orewyn-world"
-version = "0.0.1"
-dependencies = [
- "thiserror",
+ "orewyn-shared",
 ]
 
 [[package]]

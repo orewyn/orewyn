@@ -7,7 +7,7 @@ use crate::common;
 use common::plugins::{self, region, stage, world};
 use common::regions::{REGION_SCOPE, REGIONS, fly_to};
 use common::worlds::{join, seen};
-use orewyn_testclient::TestClient;
+use orewyn::tools::testclient::TestClient;
 
 /// The `started at <scope> scope` line of the plugin, from its own log.
 async fn started_at(kind: &str, set: &str, preset: bool) -> String {

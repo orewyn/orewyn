@@ -10,7 +10,7 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
-use orewyn_testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn next(client: &mut TestClient) -> Seen {
     client

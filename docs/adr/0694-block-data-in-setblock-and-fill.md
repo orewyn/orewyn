@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- The reader of NBT text is `orewyn_protocol::snbt`, shared with the block predicates of item components. It stops at vanilla's depth of 512.
+- The reader of NBT text is `orewyn::protocol::snbt`, shared with the block predicates of item components. It stops at vanilla's depth of 512.
 - The kernel knows no NBT. `ContainerFormat` of `orewyn-model` reads the text and builds the block entity. The block entity type of each block comes from `reports/block_entities.json`.
 - As in vanilla, the data replaces what the block entity held, a block without a block entity ignores it, and a filter of `fill` matches a part of the data.
 - A tag has the memory budget of NBT from the network, 2 MiB. One `fill` writes at most 32 MiB of block data, which vanilla does not limit.

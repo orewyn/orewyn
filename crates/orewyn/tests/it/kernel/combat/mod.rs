@@ -1,0 +1,55 @@
+//! The vanilla combat rules. Expected numbers are worked out from the vanilla
+//! formulas; the damage types and enchantment values come from `data/vanilla`
+//! (`cargo xtask extract-data`).
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+#![allow(
+    clippy::float_cmp,
+    reason = "results are exact, or compared by `close`"
+)]
+
+mod attacks;
+mod food;
+mod hits;
+mod living;
+mod table;
+
+use std::path::Path;
+use std::sync::OnceLock;
+
+use orewyn::kernel::combat::{CombatData, Living, Source, Traits};
+
+fn data() -> &'static CombatData {
+    static DATA: OnceLock<CombatData> = OnceLock::new();
+    DATA.get_or_init(|| {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+        let version = std::fs::read_dir(&root)
+            .expect("data/vanilla")
+            .map(|e| e.expect("entry").path())
+            .filter(|p| p.is_dir())
+            .max()
+            .expect("run `cargo xtask extract-data`");
+        CombatData::load(&version).expect("combat data")
+    })
+}
+
+fn source(kind: &str) -> Source {
+    Source::environment(data().kind(kind).expect("damage type"))
+}
+
+#[track_caller]
+fn close(actual: f32, expected: f32) {
+    assert!((actual - expected).abs() < 1.0e-4, "{actual} != {expected}");
+}
+
+/// A player with 20 maximum health and this much left.
+fn hurt(health: f32) -> Living {
+    let mut living = Living::new(
+        20.0,
+        Traits {
+            player: true,
+            ..Traits::default()
+        },
+    );
+    living.health = health;
+    living
+}

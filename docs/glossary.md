@@ -14,7 +14,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Watcher | A player as tracking sees it: a position and a view distance. |
 | External instance | A game server in the cluster that does not use this platform, for example Paper. |
 | Edge | The protocol layer: auth, adapters, client view, routing. |
-| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn-link`). |
+| Link | The connection between two instances of a cluster: mutual TLS, a version handshake and framed messages (`orewyn::net::link`). |
 | Cluster CA | The certificate authority of one cluster. A certificate from it makes an instance a member. |
 | Instance name | The name of an instance in its certificate, such as `game-1`. |
 | Identity token | A player identity signed by a proxy for one game instance, good once and for a short time. |
@@ -119,7 +119,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Baseline | The unit costs of one machine, kept in `target/orewyn-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
 | Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
-| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn_storage::anvil`. |
+| Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |

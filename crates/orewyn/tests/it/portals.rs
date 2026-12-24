@@ -6,11 +6,11 @@
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn_storage::anvil::WorldFolder;
-use orewyn_storage::anvil::poi::{PoiChunk, PoiSection};
-use orewyn_testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
-use orewyn_testclient::{Seen, TestClient};
-use orewyn_world::behaviour::Pos;
+use orewyn::storage::anvil::WorldFolder;
+use orewyn::storage::anvil::poi::{PoiChunk, PoiSection};
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn_shared::world::behaviour::Pos;
 
 use crate::common;
 use common::building::{assert_blocks, joined, state, state_of};

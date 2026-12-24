@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use common::building::{acked, assert_blocks, dig, joined, place, start, state, world};
-use orewyn_testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     let mut out = BTreeMap::new();
@@ -77,7 +77,7 @@ fn an_upgrade_of_a_read_only_world_is_refused() {
         "{}read-only = true\n",
         world("creative", 0.5, Some(dir.path()))
     );
-    let config = orewyn_config::Config::from_toml(&text).unwrap();
-    let why = orewyn::upgrade_world(&config, "orewyn:world").unwrap_err();
+    let config = orewyn::config::Config::from_toml(&text).unwrap();
+    let why = orewyn::instance::upgrade_world(&config, "orewyn:world").unwrap_err();
     assert!(why.to_string().contains("read-only"), "{why}");
 }

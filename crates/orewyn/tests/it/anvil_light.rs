@@ -7,11 +7,11 @@ use crate::common;
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_storage::anvil::{Compression, WorldFolder};
-use orewyn_testclient::protocol::{Nbt, NbtCompound, NbtList};
-use orewyn_testclient::{LoginOutcome, TestClient};
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::storage::anvil::{Compression, WorldFolder};
+use orewyn::tools::testclient::protocol::{Nbt, NbtCompound, NbtList};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 async fn start(world: &Path) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");

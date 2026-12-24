@@ -5,9 +5,9 @@ use crate::common;
 use common::building::{HOTBAR, item, joined, plain, providers, world};
 use common::inventory::Player;
 use common::worlds::seen;
-use orewyn::Instance;
-use orewyn_testclient::protocol::generated::types::ContainerInput;
-use orewyn_testclient::{Screen, Seen, TestClient};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+use orewyn::tools::testclient::{Screen, Seen, TestClient};
 
 /// Blocks within reach of a player at the spawn.
 const AT: [i32; 3] = [2, 63, 0];

@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use orewyn::{Instance, WorldProviders};
-use orewyn_config::Config;
-use orewyn_world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_world::{Chunk, Status, StatusPlan};
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::{Chunk, Status, StatusPlan};
 
 use super::case::{Blocks, Case, Pos, STAND};
 use crate::common::building::state;

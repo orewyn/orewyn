@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use orewyn_testclient::auth::offline_uuid;
-use orewyn_testclient::{LoginOutcome, Seen, TestClient};
+use orewyn::tools::testclient::auth::offline_uuid;
+use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
 use super::worlds::seen;
 
@@ -60,7 +60,7 @@ pub fn offline(lists: &Lists, rest: &str) -> String {
 }
 
 /// Whether `stop` has run.
-pub async fn stops(instance: &orewyn::Instance) -> bool {
+pub async fn stops(instance: &orewyn::instance::Instance) -> bool {
     let stats = instance.kernel_stats();
     tokio::time::timeout(Duration::from_millis(500), stats.stop_requested())
         .await
@@ -78,7 +78,7 @@ pub fn may(client: &TestClient, start: &str) -> bool {
 }
 
 /// The text of the disconnect that answers a login, if it is refused.
-pub async fn refused(instance: &orewyn::Instance, name: &str) -> Option<String> {
+pub async fn refused(instance: &orewyn::instance::Instance, name: &str) -> Option<String> {
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
     match client.login(name, |_, _| {}).await.unwrap() {
         LoginOutcome::Disconnected(reason) => Some(reason.to_string()),

@@ -9,17 +9,17 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_guest::columns::{Cache, Column, handles, padded_str};
-use orewyn_guest::logging_extension::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::columns::{Cache, Column, handles, padded_str};
+use orewyn_shared::guest::logging_extension::exports::orewyn::plugin::entry::{
     Guest, Requirements, ScopeContext, TickInput, TickOutput,
 };
-use orewyn_guest::logging_extension::host::log::log as host_log;
-use orewyn_guest::logging_extension::orewyn::plugin::types::{Command, LogLine, WriteColumn};
-use orewyn_guest::logging_extension::orewyn::status::ping::{SampleEntry, Span};
-use orewyn_guest::png::gradient_64;
-use orewyn_guest::state::Single;
+use orewyn_shared::guest::logging_extension::host::log::log as host_log;
+use orewyn_shared::guest::logging_extension::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_shared::guest::logging_extension::orewyn::status::ping::{SampleEntry, Span};
+use orewyn_shared::guest::png::gradient_64;
+use orewyn_shared::guest::state::Single;
 
-orewyn_guest::ping_decisions!(logging_extension);
+orewyn_shared::ping_decisions!(logging_extension);
 
 mod events;
 
@@ -181,7 +181,7 @@ impl State {
 
     /// The behaviours of the benchmark scenarios (`bench/scenarios/`).
     fn bench(&mut self, kind: &str, input: &TickInput, out: &mut TickOutput) {
-        use orewyn_guest::logging_extension::orewyn::plugin::types::{
+        use orewyn_shared::guest::logging_extension::orewyn::plugin::types::{
             BatchDecisions, Body, Decision, ItemDecisions, Modifier, Op,
         };
         match kind {
@@ -378,4 +378,4 @@ fn spin(n: u32) {
     core::hint::black_box(x);
 }
 
-orewyn_guest::logging_extension::export!(Behaviors with_types_in orewyn_guest::logging_extension);
+orewyn_shared::guest::logging_extension::export!(Behaviors with_types_in orewyn_shared::guest::logging_extension);

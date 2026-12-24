@@ -8,11 +8,11 @@ use common::plugins::{self, region, stage};
 use common::regions::{REGION_SCOPE, REGIONS, fly_to, texts};
 use common::worlds::{join, seen};
 
-async fn start(name: &str) -> (orewyn::Instance, plugins::Dir) {
+async fn start(name: &str) -> (orewyn::instance::Instance, plugins::Dir) {
     start_with(name, "").await
 }
 
-async fn start_with(name: &str, extra: &str) -> (orewyn::Instance, plugins::Dir) {
+async fn start_with(name: &str, extra: &str) -> (orewyn::instance::Instance, plugins::Dir) {
     common::logs::capture();
     let id = format!("test:region-{name}");
     let dir =

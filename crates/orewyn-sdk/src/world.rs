@@ -12,21 +12,21 @@
         feature = "scoped-plugin"
     ))
 ))]
-pub use orewyn_guest::extension::*;
+pub use orewyn_shared::guest::extension::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "logging-extension",
     not(any(feature = "world-plugin", feature = "scoped-plugin"))
 ))]
-pub use orewyn_guest::logging_extension::*;
+pub use orewyn_shared::guest::logging_extension::*;
 #[cfg(all(not(orewyn_custom_world), feature = "scoped-plugin"))]
-pub use orewyn_guest::scoped_plugin::*;
+pub use orewyn_shared::guest::scoped_plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "world-plugin",
     not(feature = "scoped-plugin")
 ))]
-pub use orewyn_guest::world_plugin::*;
+pub use orewyn_shared::guest::world_plugin::*;
 
 // A plugin with its own WIT: `cargo orewyn build` wrote the bindings of its
 // world into `target/orewyn/bindings/` and named the folder in `OREWYN_BINDINGS`.
