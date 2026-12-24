@@ -45,6 +45,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 pub(crate) use player_data::full_health;
+mod identifier;
 mod png;
 pub mod pregen;
 mod profile;
@@ -105,6 +106,7 @@ pub use experience::{Experience, points_for_next_level};
 pub use fake::{Fake, FakeBlocks, FakeSign, SignSide};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
+pub use identifier::is_identifier;
 pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
@@ -144,7 +146,7 @@ pub use testing::{
     TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
     TestRotation,
 };
-pub use text::{Span, Style, Suggestion, Text};
+pub use text::{Click, Content, Extra, Hover, KnownItem, Span, Style, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{

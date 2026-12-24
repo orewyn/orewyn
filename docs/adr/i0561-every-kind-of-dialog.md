@@ -21,6 +21,7 @@ Status: accepted
 | Suggest a command | The player, who must send it | One line, 256 characters |
 | Run a command | The admin, who approves `host:dialogs/commands`, and the player, by the click | One line, 256 characters; the client substitutes and escapes input values |
 
+- A click on a span of text ([ADR i0509](i0509-rich-text-parts.md)) can run a command without this permission, in a dialog as in chat. The permission covers buttons, their templates included; whether text clicks need it too is left to a decision of its own.
 - A command from a button runs with the player's permissions, and the instance cannot tell it from a typed one. A button's label need not say what it runs, so the permission is what protects an operator. It has no import of its own: the host checks it for each definition, as `host:http/serve` is checked beside its import.
 
 ## The six questions of the security standards

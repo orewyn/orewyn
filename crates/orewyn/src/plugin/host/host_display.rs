@@ -4,7 +4,7 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::host_hidden;
+use crate::plugin::host::{host_hidden, host_items};
 
 mod board;
 mod environment;
@@ -21,8 +21,9 @@ fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
-fn text(bytes: &[u8]) -> Result<Text, ContractError> {
-    Text::from_wire(bytes).map_err(failed)
+/// A text of the SDK's wire form.
+fn text(worlds: &Worlds, bytes: &[u8]) -> Result<Text, ContractError> {
+    host_items::text(&worlds.item_data().unwrap_or_default().table, bytes)
 }
 
 fn ticks(n: u32) -> i32 {
@@ -68,7 +69,7 @@ fn boss_bar(
 }
 
 /// Reads lines: each a four-byte length and a text of at most `max` bytes.
-fn texts(mut bytes: &[u8], max: usize) -> Result<Vec<Text>, ContractError> {
+fn texts(worlds: &Worlds, mut bytes: &[u8], max: usize) -> Result<Vec<Text>, ContractError> {
     let mut out = Vec::new();
     while !bytes.is_empty() {
         let (len, rest) = bytes
@@ -81,7 +82,7 @@ fn texts(mut bytes: &[u8], max: usize) -> Result<Vec<Text>, ContractError> {
         if line.len() > max {
             return Err(failed(format!("a line is at most {max} bytes")));
         }
-        out.push(text(line)?);
+        out.push(text(worlds, line)?);
         bytes = rest;
     }
     Ok(out)
@@ -110,12 +111,12 @@ pub(crate) fn call(
     if let Some(done) = environment::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }
-    if let Some(command) = board::command(by, function, rest) {
+    if let Some(command) = board::command(worlds, by, function, rest) {
         return show(worlds, by, player, command?);
     }
     let command = match (function, rest) {
-        ("message", [Value::Bytes(t)]) => PlayerCommand::Message(text(t)?),
-        ("action-bar", [Value::Bytes(t)]) => PlayerCommand::ActionBar(text(t)?),
+        ("message", [Value::Bytes(t)]) => PlayerCommand::Message(text(worlds, t)?),
+        ("action-bar", [Value::Bytes(t)]) => PlayerCommand::ActionBar(text(worlds, t)?),
         (
             "title",
             [
@@ -126,8 +127,8 @@ pub(crate) fn call(
                 Value::U32(fade_out),
             ],
         ) => PlayerCommand::Title {
-            title: text(title)?,
-            subtitle: text(subtitle)?,
+            title: text(worlds, title)?,
+            subtitle: text(worlds, subtitle)?,
             times: [ticks(*fade_in), ticks(*stay), ticks(*fade_out)],
         },
         ("clear-title", []) => PlayerCommand::ClearTitle,
@@ -140,7 +141,7 @@ pub(crate) fn call(
                 Value::Str(color),
                 Value::U8(notches),
             ],
-        ) => boss_bar(by, *bar, text(name)?, *progress, color, *notches)?,
+        ) => boss_bar(by, *bar, text(worlds, name)?, *progress, color, *notches)?,
         ("remove-boss-bar", [Value::U32(bar)]) => PlayerCommand::RemoveBossBar(bar_id(by, *bar)),
         ("particle", [Value::Str(name), Value::Str(at), Value::U32(count)]) => {
             particle(name, at, *count)?

@@ -1,14 +1,16 @@
 //! Reads the packed definition of `dialogs.wit`.
 
 use crate::model::Text;
+use crate::model::item::ItemTable;
 use crate::plugin::contracts::ContractError;
+use crate::plugin::host::host_items;
 
 pub(super) fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
-/// The bytes that are left.
-pub(super) struct Reader<'a>(pub(super) &'a [u8]);
+/// The bytes that are left, and the items that a text may show.
+pub(super) struct Reader<'a>(pub(super) &'a [u8], pub(super) &'a ItemTable);
 
 impl<'a> Reader<'a> {
     pub(super) fn take(&mut self, n: usize) -> Result<&'a [u8], ContractError> {
@@ -61,14 +63,15 @@ impl<'a> Reader<'a> {
     }
 
     pub(super) fn text(&mut self) -> Result<Text, ContractError> {
-        Text::from_wire(self.block()?).map_err(failed)
+        let block = self.block()?;
+        host_items::text(self.1, block)
     }
 
     /// A text that an empty block leaves out.
     pub(super) fn optional_text(&mut self) -> Result<Option<Text>, ContractError> {
         let block = self.block()?;
         (!block.is_empty())
-            .then(|| Text::from_wire(block).map_err(failed))
+            .then(|| host_items::text(self.1, block))
             .transpose()
     }
 

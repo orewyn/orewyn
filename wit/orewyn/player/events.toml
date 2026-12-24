@@ -445,3 +445,25 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+# A player is about to fill or empty a bucket. A cancel keeps the blocks and the bucket as they
+# are.
+[event."orewyn:player/use-bucket"]
+world = true
+
+[event."orewyn:player/use-bucket".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to light a fire, a campfire, a candle or TNT. A cancel keeps the blocks and
+# the item as they are.
+[event."orewyn:player/ignite"]
+world = true
+
+[event."orewyn:player/ignite".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

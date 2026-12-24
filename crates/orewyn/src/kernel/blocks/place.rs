@@ -7,7 +7,7 @@ use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{Held, Placed, Placement, Pos, Side};
 
-use super::asked::{PLACE_BLOCK, Placing};
+use super::asked::{PLACE_BLOCK, Placing, USE_BUCKET};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -72,8 +72,6 @@ impl State {
         let (yaw, pitch) = (at.yaw, at.pitch);
         let clicked = Some((used.block, used.face, used.cursor));
         if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
-            self.block_deed(player, BlockDeed::ItemUsedOn, used.block, Some(&held));
-            self.block_deed(player, BlockDeed::Used, used.block, Some(&held));
             self.swing(player, used.hand);
             return Ok(());
         }
@@ -106,7 +104,10 @@ impl State {
             held,
             states,
         };
-        if self.watched(PLACE_BLOCK) {
+        // Powder snow is poured, so it is a use of a bucket and not a placed block.
+        let poured = placing.held.kind.name == "minecraft:powder_snow_bucket";
+        let event = if poured { USE_BUCKET } else { PLACE_BLOCK };
+        if self.watched(event) {
             return self.hold_place(player, used.block, placing);
         }
         self.place_blocks(player, &placing)
@@ -163,8 +164,9 @@ impl State {
             self.block_deed(player, deed, used.block, held);
         } else if self.open_container(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
-        } else if !self.click_block(player, used, hotbar)? {
-            return Ok(false);
+        } else {
+            // It records its own deeds: a use that waits for a plugin has none yet.
+            return self.click_block(player, used, hotbar);
         }
         self.block_deed(player, BlockDeed::Used, used.block, held);
         Ok(true)

@@ -31,7 +31,7 @@ fn dialog(
         nodes: 0,
         depth: 0,
     };
-    let mut reader = Reader(definition);
+    let mut reader = Reader(definition, &items.table);
     let dialog = parser.dialog(number, &mut reader)?;
     if !reader.0.is_empty() {
         return Err(failed("the dialog has bytes after its end"));
