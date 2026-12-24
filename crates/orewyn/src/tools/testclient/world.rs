@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use crate::net::NetError;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 use crate::protocol::generated::types::SoundSource;
@@ -23,7 +24,8 @@ pub enum Seen {
         /// Whether `level_chunks_load_start` followed.
         chunks_load_start: bool,
     },
-    /// A system message, as [`crate::tools::testclient::markup`].
+    /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
+    /// before a coloured span and `*` around a bold one.
     Message(String),
     /// The operator warning of a full disk or a failing save.
     LowDiskSpace,
@@ -46,7 +48,8 @@ pub enum Seen {
     },
     /// The instance disconnected the client.
     Disconnected(String),
-    /// A setback, which the client confirms with [`TestClient::confirm_teleport`].
+    /// A teleport outside a world change: a setback. The client does not
+    /// confirm it; call [`TestClient::confirm_teleport`].
     Teleport {
         /// The teleport ID.
         id: i32,
@@ -163,70 +166,4 @@ pub enum Seen {
     },
 }
 
-impl TestClient {
-    /// Reads play packets until a world change, a system message or a
-    /// disconnect, answering keep-alives. `None` when `time` runs out.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection or a bad packet.
-    pub async fn next_seen(&mut self, time: Duration) -> Result<Option<Seen>, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
-        let mut pending: Option<Pending> = None;
-        let (mut subtitle, mut times) = (String::new(), (10, 70, 20));
-        loop {
-            let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
-                Err(_) => return Ok(None),
-                Ok(p) => p?,
-            };
-            match packet {
-                Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
-                Clientbound::SetTitlesAnimation(a) => times = (a.fade_in, a.stay, a.fade_out),
-                Clientbound::SetSubtitleText(s) => subtitle = markup(&s.text),
-                Clientbound::SetTitleText(t) => {
-                    return Ok(Some(Seen::Title {
-                        title: markup(&t.text),
-                        subtitle: core::mem::take(&mut subtitle),
-                        times,
-                    }));
-                }
-                Clientbound::Respawn(r) => {
-                    pending = Some((r.spawn.dimension.to_string(), None, false));
-                }
-                Clientbound::PlayerPosition(p) if pending.is_some() => {
-                    let pos = &p.change.position;
-                    self.send_packet(&AcceptTeleportation {
-                        id: p.id,
-                        x: pos.x,
-                        y: pos.y,
-                        z: pos.z,
-                        y_rot: p.change.y_rot,
-                        x_rot: p.change.x_rot,
-                    })
-                    .await?;
-                    self.send_packet(&PlayerLoaded).await?;
-                    if let Some(w) = pending.as_mut() {
-                        w.1 = Some((pos.x, pos.y, pos.z));
-                    }
-                }
-                Clientbound::GameEvent(e) if e.event == 13 && pending.is_some() => {
-                    if let Some((dimension, Some(position), _)) = pending.take() {
-                        return Ok(Some(Seen::Respawn {
-                            dimension,
-                            position,
-                            chunks_load_start: true,
-                        }));
-                    }
-                }
-                other => {
-                    let screen = crate::tools::testclient::inventory::seen(&other);
-                    let menu = screen
-                        .or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
-                    if let Some(seen) = menu.or_else(|| simple(&other)) {
-                        return Ok(Some(seen));
-                    }
-                }
-            }
-        }
-    }
-}
+mod read;

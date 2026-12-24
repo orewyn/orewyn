@@ -205,7 +205,11 @@ impl Control {
                 {
                     ctx.link.acted(a);
                 }
-                if let Some(old) = self.menu.open(io, *menu, &self.screens.lower).await? {
+                if let Some(old) = self
+                    .menu
+                    .open(io, &ctx.components, *menu, &self.screens.lower)
+                    .await?
+                {
                     closed(ctx, player, old);
                 }
                 Ok(())
