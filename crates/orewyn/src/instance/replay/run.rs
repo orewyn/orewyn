@@ -80,11 +80,11 @@ fn differences(
     packages: &std::collections::BTreeMap<String, u64>,
 ) -> Vec<String> {
     let mut out = Vec::new();
-    if header.protocol != crate::edge::PROTOCOL_VERSION {
+    if header.protocol != crate::version::PROTOCOL_VERSION {
         out.push(format!(
             "protocol version: recorded {}, this build {}",
             header.protocol,
-            crate::edge::PROTOCOL_VERSION
+            crate::version::PROTOCOL_VERSION
         ));
     }
     let now = config_digests(config);

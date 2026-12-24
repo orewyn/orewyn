@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::model::item::{ItemKind, ItemStack, SpecialRecipe};
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use super::Special;
 use super::stack::{components, list, with};

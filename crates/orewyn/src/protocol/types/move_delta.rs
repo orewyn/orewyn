@@ -1,7 +1,7 @@
 //! Relative entity moves: one delta, or steps along a path.
 
-use crate::protocol::codec::{Decode, Encode, read_varint, write_len};
-use crate::protocol::error::{DecodeError, DecodeResult};
+use crate::wire::codec::{Decode, Encode, read_varint, write_len};
+use crate::wire::error::{DecodeError, DecodeResult};
 
 /// A change of position in 1/4096 blocks per axis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

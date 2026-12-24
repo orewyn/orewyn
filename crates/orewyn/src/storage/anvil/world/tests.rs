@@ -1,8 +1,8 @@
 //! The folder layout and the region files of a dimension.
 
 use super::*;
-use crate::protocol::Nbt;
 use crate::storage::anvil::Compression;
+use crate::wire::Nbt;
 
 #[test]
 fn chunks_in_negative_regions_round_trip() {

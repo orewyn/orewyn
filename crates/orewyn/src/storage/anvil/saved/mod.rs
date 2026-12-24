@@ -23,7 +23,7 @@ pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
 
 use std::path::{Path, PathBuf};
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::level::write_gzip_nbt;

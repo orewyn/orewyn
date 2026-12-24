@@ -1,6 +1,6 @@
 //! A bounded reader over the big-endian fields of a Slime file.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 /// What is left of the input.
 pub(super) struct Cursor<'a>(&'a [u8]);

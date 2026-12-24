@@ -1,7 +1,7 @@
 //! 1.21.5: the `show_in_tooltip` flags of components move to
 //! `minecraft:tooltip_display`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{bool_tag, compound, flag_at, list, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

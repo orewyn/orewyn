@@ -4,7 +4,7 @@ mod containers;
 mod numbers;
 mod varint;
 
-use crate::protocol::error::{DecodeError, DecodeErrorKind, DecodeResult};
+use crate::wire::error::{DecodeError, DecodeErrorKind, DecodeResult};
 
 pub use varint::{VarInt, VarLong, read_len, read_varint, write_len, write_varint};
 

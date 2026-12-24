@@ -25,7 +25,7 @@ pub(crate) fn load(config: &Config) -> anyhow::Result<Greeting> {
         favicon: config
             .favicon
             .as_deref()
-            .map(crate::instance::favicon::load)
+            .map(crate::instance::java::favicon::load)
             .transpose()?,
         code_of_conduct: config
             .join

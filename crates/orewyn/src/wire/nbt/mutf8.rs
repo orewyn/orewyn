@@ -1,7 +1,7 @@
 //! Java's modified UTF-8, as NBT strings use it.
 
-use crate::protocol::codec::{Decode, Encode, take};
-use crate::protocol::error::{DecodeError, DecodeErrorKind, DecodeResult};
+use crate::wire::codec::{Decode, Encode, take};
+use crate::wire::error::{DecodeError, DecodeErrorKind, DecodeResult};
 
 /// Writes Java's modified UTF-8 with a u16 length.
 pub(super) fn write_mutf8(out: &mut Vec<u8>, s: &str) {

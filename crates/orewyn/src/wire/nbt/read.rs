@@ -9,8 +9,8 @@ use std::collections::BTreeSet;
 
 use super::mutf8::read_mutf8;
 use super::{MAX_DEPTH, Nbt, NbtCompound, NbtList, tag};
-use crate::protocol::codec::{Decode, reserve_for, take};
-use crate::protocol::error::{DecodeError, DecodeErrorKind, DecodeResult};
+use crate::wire::codec::{Decode, reserve_for, take};
+use crate::wire::error::{DecodeError, DecodeErrorKind, DecodeResult};
 
 /// A list or compound that is being read.
 enum Open {

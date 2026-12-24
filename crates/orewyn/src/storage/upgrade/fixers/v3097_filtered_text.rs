@@ -1,6 +1,6 @@
 //! 1.19: the filtered copies of book and sign text go.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::str_at;
 use crate::storage::upgrade::fixer::{FixError, Fixer};

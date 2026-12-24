@@ -2,7 +2,7 @@
 
 use super::{int, read_stack, write_stack};
 use crate::model::item::{ItemStack, ItemTable};
-use crate::protocol::{Nbt, NbtList};
+use crate::wire::{Nbt, NbtList};
 
 /// The stacks of a list whose entries have a `Slot`.
 pub(crate) fn read_slots(table: &ItemTable, list: Option<&Nbt>) -> Vec<(u8, ItemStack)> {

@@ -1,6 +1,6 @@
 //! The parts of the file that hold names, not yet IDs, and how each is read.
 
-use crate::protocol::{Decode as _, NbtCompound, read_len, read_str, take};
+use crate::wire::{Decode as _, NbtCompound, read_len, read_str, take};
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, SectionLight};
 
 use super::{HEIGHTMAPS, MAX_CONTENT, MAX_PALETTE, MAX_STRING, light, palette};

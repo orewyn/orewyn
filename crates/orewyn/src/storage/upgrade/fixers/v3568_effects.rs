@@ -1,6 +1,6 @@
 //! 1.20.2: status effects are named, not numbered.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{int_at, rename_key, str_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};

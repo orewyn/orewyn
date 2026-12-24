@@ -1,6 +1,6 @@
 //! Writable and written books.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{compound, list, list_at, str_at, text_tag};
 

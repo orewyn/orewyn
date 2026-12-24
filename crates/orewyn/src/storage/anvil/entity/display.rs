@@ -1,6 +1,6 @@
 //! The fields that block, item and text displays share (`Display`).
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 nbt_fields! {
     /// The fields of every display entity.

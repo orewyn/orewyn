@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
-use orewyn::protocol::Nbt;
 use orewyn::storage::anvil::WorldFolder;
+use orewyn::wire::Nbt;
 
 use super::dimension::Dimension;
 use super::order;

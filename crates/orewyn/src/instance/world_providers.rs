@@ -10,10 +10,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::Config;
-use crate::edge::RegistrySync;
 use crate::instance::seed::world_seed;
 use crate::instance::vanilla::read_dimension_type;
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
+use crate::model::RegistrySync;
 use crate::plugin::host::WasmGenerator;
 use anyhow::Context as _;
 use orewyn_shared::world::physics::Physics;

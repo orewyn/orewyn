@@ -1,6 +1,6 @@
 //! 1.20.5: a brushable block without an item no longer holds an empty stack.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::block_entities::util::{
     compound_at, ensure_namespaced, int_at, str_at,

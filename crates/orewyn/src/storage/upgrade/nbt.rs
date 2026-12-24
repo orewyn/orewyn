@@ -1,6 +1,6 @@
 //! Helpers that the steps share. Unknown or unexpected data passes through unchanged.
 
-use crate::protocol::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 
 use crate::storage::upgrade::fixer::FixError;
 

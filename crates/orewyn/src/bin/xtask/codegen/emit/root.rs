@@ -5,26 +5,13 @@ use std::fmt::Write as _;
 use super::{HEADER, camel};
 use crate::codegen::schema::Schema;
 
-pub(super) fn mod_file(
-    schema: &Schema,
-    protocol: u32,
-    version_name: &str,
-    states: &[&str],
-) -> String {
+pub(super) fn mod_file(schema: &Schema, states: &[&str]) -> String {
     let mut out = String::from(HEADER);
     out.push_str("//! Packet codecs generated from `schema/java/`.\n\n");
     for s in states {
         let _ = writeln!(out, "pub mod {s};");
     }
     out.push_str("pub mod types;\n\n");
-    let _ = writeln!(
-        out,
-        "/// The protocol version these codecs speak.\npub const PROTOCOL_VERSION: i32 = {protocol};\n"
-    );
-    let _ = writeln!(
-        out,
-        "/// The game version these codecs speak.\npub const VERSION_NAME: &str = \"{version_name}\";\n"
-    );
     out.push_str("/// Every packet: state, direction, ID and vanilla name, sorted.\npub static PACKETS: &[crate::protocol::PacketInfo] = &[\n");
     for p in &schema.packets {
         let _ = writeln!(
@@ -39,6 +26,17 @@ pub(super) fn mod_file(
     out.push_str("];\n\n");
     out.push_str(&prelude());
     out
+}
+
+/// `src/version.rs`: the constants that code outside the Java protocol needs too, so
+/// they stay out of `protocol/generated`, which a game build does not compile.
+pub fn version_file(protocol: u32, version_name: &str) -> String {
+    format!(
+        "{HEADER}//! The Minecraft version this release is made for.\n\n\
+         /// The protocol version the codecs speak.\npub const PROTOCOL_VERSION: i32 = {protocol};\n\n\
+         /// The game version of the codecs and the vanilla data.\n\
+         pub const VERSION_NAME: &str = \"{version_name}\";\n"
+    )
 }
 
 /// The protocol crate's names that every generated module imports. A

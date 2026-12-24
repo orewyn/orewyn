@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::edge::{RegistrySync, VERSION_NAME};
+use crate::model::RegistrySync;
+use crate::version::VERSION_NAME;
 use anyhow::{Context as _, bail};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
@@ -78,6 +79,7 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
 }
 
 /// The entity type ID of a player.
+#[cfg(feature = "java")]
 pub(crate) fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
     registry_ids(data_dir, "minecraft:entity_type")?
         .get("minecraft:player")

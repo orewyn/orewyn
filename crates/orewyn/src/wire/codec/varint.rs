@@ -1,7 +1,7 @@
 //! VarInt, VarLong and length prefixes.
 
 use super::{Decode, Encode};
-use crate::protocol::error::{DecodeError, DecodeErrorKind, DecodeResult};
+use crate::wire::error::{DecodeError, DecodeErrorKind, DecodeResult};
 
 /// A 32-bit integer in VarInt form: 7 bits per byte, low bits first, at most 5 bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]

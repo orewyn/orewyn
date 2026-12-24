@@ -1,7 +1,7 @@
 //! 1.20.5: the names of explorer maps and ominous banners are item names, not custom
 //! ones; trial spawner fields move into `normal_config`.
 
-use crate::protocol::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text::translate_key;
 use crate::storage::upgrade::block_entities::util::{compound, rename_key, str_at, text_tag};

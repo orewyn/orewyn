@@ -1,7 +1,7 @@
 //! What the steps do to the entities inside spawners, beehives and items. `Fixer`
 //! has no entity hook, so the steps that have one are listed here.
 
-use crate::protocol::NbtCompound;
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::fixers::{
