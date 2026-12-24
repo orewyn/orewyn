@@ -236,7 +236,7 @@ async fn a_picked_block_keeps_its_data_when_placed() {
     }
 
     // Only an operator gives a sign its data.
-    let sign = r#"oak_sign{is_waxed:1b}"#;
+    let sign = "oak_sign{is_waxed:1b}";
     let (picked, placed) = pick_place_pick(&instance, &mut player, sign).await;
     assert!(picked.contains("is_waxed"), "{picked}");
     assert!(!placed.contains("is_waxed"), "{placed}");
