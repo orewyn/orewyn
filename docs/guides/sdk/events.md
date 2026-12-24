@@ -297,12 +297,12 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 
 | Event | SDK type | Fields | Decisions |
 |---|---|---|---|
-| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
+| `orewyn:player/break-block` | `PlayerBreakBlock` | `player`, `block`, `updates`, `tool`, `drops`, `experience` | `cancel`, `add_drop`, `remove_drop`, `set_experience` |
 | `orewyn:player/place-block` | `PlayerPlaceBlock` | `player`, `against`, `updates`, `item` | `cancel` |
 
-`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. Blocks drop no experience yet, so `set_experience` is all there is, and it goes straight to the player.
+`updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. `experience` is what the block gives, as in vanilla: 0 for most blocks, in creative mode and with silk touch. `set_experience` changes it. The points drop as orbs at the block.
 
-Buckets, fire, carts and other uses of an item raise neither event; cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
+Buckets and lighting have [their own events](#buckets-and-lighting); carts and other uses of an item raise neither, so cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
 
 ```rust
 use orewyn::prelude::*;
@@ -350,6 +350,29 @@ fn no_flying(ev: &PlayerToggleFlight) -> Decisions<PlayerToggleFlight> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/toggle-flight"]`, or `react = true` to hear of a change. While a plugin watches an event that can be cancelled, what it decides happens one tick later than in vanilla.
+
+### Buckets and lighting
+
+| Event | SDK type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/use-bucket` | `PlayerUseBucket` | `player`, `block`, `updates`, `item` | `cancel` |
+| `orewyn:player/ignite` | `PlayerIgnite` | `player`, `block`, `updates`, `item` | `cancel` |
+
+`use-bucket` is a bucket that takes up or puts down water, lava or powder snow, on the ground or in a cauldron, or lets a fish or another mob out. Pouring powder snow raises `use-bucket`, not `place-block`. `ignite` is flint and steel or a fire charge on a fire, a campfire, a candle or TNT. `item` is what the player holds before the use, and `updates` has each block that changes; a lit TNT block turns to air. A cancel keeps the blocks and the item. A dispenser and a mob raise neither.
+
+```rust
+use orewyn::prelude::*;
+
+fn no_lava(ev: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
+    match ev.item.as_str() {
+        "minecraft:lava_bucket" => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = no_lava;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/use-bucket"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
 
 ### Sleep and respawn points
 
@@ -400,6 +423,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
+| `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
 
 ```toml
 # orewyn.toml

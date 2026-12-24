@@ -79,18 +79,20 @@ impl State {
 
     /// Shows a player who joins the links that are set for everyone.
     pub(crate) fn join_links(&mut self, player: EntityId) {
-        if let Some(links) = self.links.of(player).cloned() {
+        if let Some(links) = self.offered.links.of(player).cloned() {
             self.send_command(player, PlayerCommand::ServerLinks(Some(links)));
         }
     }
 
     /// Changes what is set, and tells those of `players` who now see other links.
     fn change_links(&mut self, players: Vec<EntityId>, change: impl FnOnce(&mut PluginLinks)) {
-        let before: Vec<Option<Links>> =
-            players.iter().map(|p| self.links.of(*p).cloned()).collect();
-        change(&mut self.links);
+        let before: Vec<Option<Links>> = players
+            .iter()
+            .map(|p| self.offered.links.of(*p).cloned())
+            .collect();
+        change(&mut self.offered.links);
         for (player, before) in players.into_iter().zip(before) {
-            let now = self.links.of(player).cloned();
+            let now = self.offered.links.of(player).cloned();
             if now != before {
                 self.send_command(player, PlayerCommand::ServerLinks(now));
             }

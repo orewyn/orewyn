@@ -4,18 +4,20 @@
 use std::collections::BTreeSet;
 
 use crate::kernel::{ClientOp, Sender, Worlds};
+use crate::model::item::ItemTable;
 use crate::model::{
     DIALOG_BODY, DIALOG_BUTTONS, DIALOG_INPUTS, DIALOG_KEY, DIALOG_OPTIONS, DIALOG_TEXT, Dialog,
     DialogButton, DialogInput, InputKind, MenuId, PlayerCommand, Text,
 };
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_items::text;
 
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
 /// Reads the packed lists of `dialogs.wit`.
-struct Reader<'a>(&'a [u8]);
+struct Reader<'a>(&'a [u8], &'a ItemTable);
 
 impl<'a> Reader<'a> {
     fn take(&mut self, n: usize) -> Result<&'a [u8], ContractError> {
@@ -55,7 +57,8 @@ impl<'a> Reader<'a> {
     }
 
     fn text(&mut self) -> Result<Text, ContractError> {
-        Text::from_wire(self.block()?).map_err(failed)
+        let bytes = self.block()?;
+        text(self.1, bytes)
     }
 
     /// Reads items to the end, at most `max` of them.
@@ -159,26 +162,30 @@ impl<'a> Reader<'a> {
         let label = self.text()?;
         let tooltip = self.block()?;
         let tooltip = (!tooltip.is_empty())
-            .then(|| Text::from_wire(tooltip).map_err(failed))
+            .then(|| text(self.1, tooltip))
             .transpose()?;
         Ok(DialogButton { label, tooltip })
     }
 }
 
-fn dialog(id: MenuId, [title, body, inputs, buttons]: [&[u8]; 4]) -> Result<Dialog, ContractError> {
-    let inputs = Reader(inputs).all(DIALOG_INPUTS, "inputs", Reader::input)?;
+fn dialog(
+    items: &ItemTable,
+    id: MenuId,
+    [title, body, inputs, buttons]: [&[u8]; 4],
+) -> Result<Dialog, ContractError> {
+    let inputs = Reader(inputs, items).all(DIALOG_INPUTS, "inputs", Reader::input)?;
     let mut keys = BTreeSet::new();
     if let Some(twice) = inputs.iter().find(|i| !keys.insert(i.key.as_str())) {
         return Err(failed(format!("two inputs have the key `{}`", twice.key)));
     }
-    let buttons = Reader(buttons).all(DIALOG_BUTTONS, "buttons", Reader::button)?;
+    let buttons = Reader(buttons, items).all(DIALOG_BUTTONS, "buttons", Reader::button)?;
     if buttons.is_empty() {
         return Err(failed("a dialog needs a button"));
     }
     Ok(Dialog {
         id,
-        title: Text::from_wire(title).map_err(failed)?,
-        body: Reader(body).all(DIALOG_BODY, "lines", Reader::text)?,
+        title: text(items, title)?,
+        body: Reader(body, items).all(DIALOG_BODY, "lines", Reader::text)?,
         inputs,
         buttons,
     })
@@ -208,6 +215,7 @@ pub(crate) fn call(
                 Value::Bytes(buttons),
             ],
         ) => PlayerCommand::ShowDialog(Box::new(dialog(
+            &worlds.item_data().unwrap_or_default().table,
             id(*number),
             [title, body, inputs, buttons],
         )?)),

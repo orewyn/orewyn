@@ -27,6 +27,7 @@ impl ClientAction {
             Self::ContainerCraft(_) => Some("orewyn:player/container-craft"),
             Self::ContainerDrag(_) => Some("orewyn:player/container-drag"),
             Self::ContainerClose(_) => Some("orewyn:player/container-close"),
+            Self::ResourcePack(_) => Some("orewyn:player/resource-pack"),
             Self::Chat(_) => Some("orewyn:player/chat"),
             Self::Command(_) => Some("orewyn:player/command"),
             Self::Confirmed(_)

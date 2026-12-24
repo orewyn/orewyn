@@ -96,6 +96,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             shift: m.shift,
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
+        ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
             block: c.block.map(block),

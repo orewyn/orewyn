@@ -8,6 +8,7 @@ mod changes;
 mod client;
 mod events;
 mod item_events;
+mod pack;
 mod rest;
 
 use crate::plugin::host::bindings::host::types::handles;
@@ -33,7 +34,7 @@ pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Text {
                 text: s.text,
                 color: s.color,
                 style: Style(s.style),
-                suggests: None,
+                extra: None,
             })
             .collect(),
     }

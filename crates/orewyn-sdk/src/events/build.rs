@@ -59,6 +59,8 @@ pub struct PlayerBreakBlock {
     pub tool: Option<String>,
     /// What the blocks drop. None in creative mode.
     pub drops: Vec<BlockDrop>,
+    /// The experience points that the blocks give, which drop as orbs.
+    pub experience: u32,
 }
 
 /// `orewyn:player/place-block`: a player is about to place a block. A cancel keeps the blocks
@@ -132,11 +134,11 @@ impl Decisions<PlayerBreakBlock> {
         /// Does not drop one of the event's entries, given as the event has it.
         remove_drop, BREAK_FIELDS, "drops", value Remove(BlockDrop) => |d| Value::Str(element(&d)));
     decide_fn!(
-        /// Gives the player this many experience points.
+        /// Makes the blocks drop this many experience points.
         set_experience, BREAK_FIELDS, "experience", value Set(u32) => |p| Value::Int(i64::from(p)));
 }
 
-fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
+pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
     u.into_iter()
         .map(|u| BlockUpdate {
             block: [u.block.x, u.block.y, u.block.z],
@@ -157,6 +159,7 @@ pub(super) fn break_block(r: pe::BreakRequest) -> Raised {
             .into_iter()
             .map(|d| BlockDrop::new(d.item, d.count))
             .collect(),
+        experience: r.experience,
     })
 }
 

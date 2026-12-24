@@ -6,7 +6,13 @@ package host:display@0.1.0;
 ///
 /// A `text` is the SDK's wire form of styled text: for each span its style
 /// bits, the colour's length (one byte, 0 for none) and bytes, then the
-/// text's length (four bytes, little-endian) and bytes.
+/// text's length (four bytes, little-endian) and bytes. With the style bit 128
+/// an extras block follows: its length (four bytes), then for each part a tag
+/// byte, a length (four bytes) and the value. Tags: 1 run a command, 2 suggest
+/// one, 3 open an address, 4 copy, 5 hover text (a `text`), 6 hover item (a count
+/// byte and the item), 7 the words are a translation key, 8 one argument of it (a
+/// `text`), 9 the words are a key binding, 10 insertion, 11 font, 12 shadow
+/// colour (ARGB, little-endian). A part that the client cannot read is refused.
 ///
 /// orewyn:contract host
 interface write {

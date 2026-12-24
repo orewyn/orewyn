@@ -218,7 +218,7 @@ pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
 mod jobs;
-mod links;
+mod offers;
 mod permissions;
 mod plugin_data;
 mod plugin_entities;

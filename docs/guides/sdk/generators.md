@@ -64,7 +64,7 @@ kind = "foundation"
 request = ["host:blocks/read"]
 ```
 
-A plugin that implements an engine contract builds with `cargo orewyn build`. `cargo xtask plugins` builds `test:flat`, and `crates/orewyn/tests/it/plugins_generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
+A plugin that implements an engine contract builds with `cargo orewyn build`. `cargo xtask plugins` builds `test:flat`, and `crates/orewyn/tests/it/plugins/generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
 ## Bake a world into a plugin
 

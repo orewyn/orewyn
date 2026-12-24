@@ -15,6 +15,8 @@ pub enum BuildAct {
         tool: Option<String>,
         /// What the blocks drop: each item and how many.
         drops: Vec<(String, u32)>,
+        /// The experience points that the blocks give.
+        experience: u32,
     },
     /// `orewyn:player/place-block`.
     Place {
@@ -23,9 +25,19 @@ pub enum BuildAct {
         /// The ID of the held item.
         item: String,
     },
+    /// `orewyn:player/use-bucket`.
+    Bucket {
+        /// The ID of the bucket.
+        item: String,
+    },
+    /// `orewyn:player/ignite`.
+    Ignite {
+        /// The ID of the held item.
+        item: String,
+    },
 }
 
-/// What a break or a place event carries.
+/// What one of these events carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BuildCall {
     /// Who builds.

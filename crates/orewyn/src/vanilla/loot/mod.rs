@@ -13,6 +13,7 @@ mod edit;
 mod enchanting;
 mod entry;
 mod error;
+mod experience;
 mod fill;
 mod function;
 mod item;

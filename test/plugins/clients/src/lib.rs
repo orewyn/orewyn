@@ -24,8 +24,10 @@ mod lightning;
 mod links;
 mod menu;
 mod npc;
+mod packs;
 mod portals;
 mod rest;
+mod richtext;
 mod sounds;
 mod tab;
 mod travel;
@@ -49,8 +51,10 @@ use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
 use npc::Guide;
+use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
+use richtext::RichText;
 use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
@@ -282,6 +286,7 @@ orewyn::export!(
     Info,
     Settings,
     Display,
+    RichText,
     Bossbar,
     Board,
     Scores,
@@ -335,6 +340,7 @@ orewyn::export!(
     SeeBlocks,
     ChangeDrops,
     NoDrops,
+    Packs,
     Hits
 );
 

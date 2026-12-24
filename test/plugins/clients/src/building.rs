@@ -18,6 +18,16 @@ impl KeepBlocks {
     fn placed(&mut self, _: &mut Ctx, _: &PlayerPlaceBlock) -> Decisions<PlayerPlaceBlock> {
         Decisions::new().cancel()
     }
+
+    #[orewyn::on("orewyn:player/use-bucket")]
+    fn bucket(&mut self, _: &mut Ctx, _: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
+        Decisions::new().cancel()
+    }
+
+    #[orewyn::on("orewyn:player/ignite")]
+    fn lit(&mut self, _: &mut Ctx, _: &PlayerIgnite) -> Decisions<PlayerIgnite> {
+        Decisions::new().cancel()
+    }
 }
 
 /// Says what it hears about blocks, and lets it all happen.
@@ -36,7 +46,10 @@ impl SeeBlocks {
             .iter()
             .map(|d| format!(" {}*{}", d.item, d.count))
             .collect();
-        let text = format!("break {tool} {}{drops}", e.updates.len());
+        let mut text = format!("break {tool} {}{drops}", e.updates.len());
+        if e.experience > 0 {
+            text = format!("{text} xp {}", e.experience);
+        }
         let _ = ctx.tell(e.player, &text);
     }
 
@@ -44,6 +57,20 @@ impl SeeBlocks {
     fn placed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPlaceBlock>) {
         let e = &r.event;
         let text = format!("place {} {}", e.item, e.updates.len());
+        let _ = ctx.tell(e.player, &text);
+    }
+
+    #[orewyn::react("orewyn:player/use-bucket")]
+    fn bucket(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUseBucket>) {
+        let e = &r.event;
+        let text = format!("bucket {} {}", e.item, e.updates.len());
+        let _ = ctx.tell(e.player, &text);
+    }
+
+    #[orewyn::react("orewyn:player/ignite")]
+    fn lit(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerIgnite>) {
+        let e = &r.event;
+        let text = format!("ignite {} {}", e.item, e.updates.len());
         let _ = ctx.tell(e.player, &text);
     }
 }
