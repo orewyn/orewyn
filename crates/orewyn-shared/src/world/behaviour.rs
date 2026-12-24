@@ -178,6 +178,11 @@ pub trait BlockBehaviour: Send + Sync {
         Landing::Fly
     }
 
+    /// What a gust of wind does to the block at `pos`, such as blowing out a candle.
+    fn blown(&self, _view: &dyn BlockView, _pos: Pos, _state: u32) -> Reaction {
+        Reaction::default()
+    }
+
     /// What the state does to the strength of an explosion's ray; `None` for air, which
     /// takes nothing from it.
     fn blast_resistance(&self, _state: u32) -> Option<f32> {

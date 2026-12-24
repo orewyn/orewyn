@@ -62,6 +62,10 @@ pub(super) fn value(
         MetadataValue::OptionalPos(at) => EntityDataValue::OptionalBlockPos {
             value: at.and_then(|[x, y, z]| crate::protocol::Position::new(x, y, z).ok()),
         },
+        // 0 is nobody, else the entity ID plus 1.
+        MetadataValue::AttachedTo(uuid) => EntityDataValue::OptionalUnsignedInt {
+            value: VarInt(ctx.roster.get(uuid).map_or(0, |m| m.entity_id + 1)),
+        },
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },

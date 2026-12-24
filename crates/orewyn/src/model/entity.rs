@@ -66,6 +66,8 @@ pub enum MetadataValue {
     Direction(u8),
     /// A painting variant by name.
     Painting(Arc<str>),
+    /// The player that a firework rocket pushes, by UUID.
+    AttachedTo(Uuid),
     /// The particles of status effects, as [`crate::model::Effect::bit`]s.
     EffectParticles {
         /// The effects that show.

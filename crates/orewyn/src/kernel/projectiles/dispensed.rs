@@ -89,6 +89,7 @@ impl State {
             owner: None,
             left_owner: true,
             arrow,
+            rocket: None,
         }));
         let id = self.store.spawn();
         self.entities.add(id, entity);

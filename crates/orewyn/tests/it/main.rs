@@ -221,5 +221,6 @@ mod upgrade_world;
 mod vanilla;
 mod vanilla_world;
 mod watchdog;
+mod wind_and_fireworks;
 mod witgen;
 mod world_border;

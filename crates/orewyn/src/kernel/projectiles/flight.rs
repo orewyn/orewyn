@@ -6,43 +6,9 @@
 
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
+use super::numbers::{AIR, Motion, Numbers};
 use super::struck::{Hit, Struck};
 
-/// The numbers of one kind of flight.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Numbers {
-    /// The width and height.
-    size: f64,
-    gravity: f64,
-    /// Drag in water; a float in vanilla, as the drag in air is.
-    water: f32,
-    /// Moves before it slows and falls, and sticks in blocks.
-    arrow: bool,
-    /// Drops back from an entity that it hits, and flies on.
-    rebounds: bool,
-}
-
-const THROWN: Numbers = Numbers {
-    size: 0.25,
-    gravity: 0.03,
-    water: 0.8,
-    arrow: false,
-    rebounds: false,
-};
-const ARROW: Numbers = Numbers {
-    size: 0.5,
-    gravity: 0.05,
-    water: 0.6,
-    arrow: true,
-    rebounds: false,
-};
-/// A trident is an arrow that water hardly slows.
-const TRIDENT: Numbers = Numbers {
-    water: 0.99,
-    rebounds: true,
-    ..ARROW
-};
-const AIR: f32 = 0.99;
 /// What is left of the velocity of a trident after an entity: it goes back a little.
 const REBOUND: [f64; 3] = [-0.01, -0.1, -0.01];
 /// How far back from the block that it hit an arrow stays.
@@ -63,50 +29,25 @@ pub struct Flight {
     pub ticks: u32,
     /// It is an arrow that sticks in a block.
     pub stuck: bool,
-    wet: bool,
-    numbers: Numbers,
+    /// It met a wall in its last move.
+    pub(super) pressed: bool,
+    pub(super) wet: bool,
+    pub(super) numbers: Numbers,
 }
 
 impl Flight {
-    /// A thing that was just thrown.
-    #[must_use]
-    pub const fn thrown(position: [f64; 3], velocity: [f64; 3]) -> Self {
-        Self::of(position, velocity, THROWN)
-    }
-
-    /// An arrow that was just shot.
-    #[must_use]
-    pub const fn arrow(position: [f64; 3], velocity: [f64; 3]) -> Self {
-        Self::of(position, velocity, ARROW)
-    }
-
-    /// A thrown trident.
-    #[must_use]
-    pub const fn trident(position: [f64; 3], velocity: [f64; 3]) -> Self {
-        Self::of(position, velocity, TRIDENT)
-    }
-
-    const fn of(position: [f64; 3], velocity: [f64; 3], numbers: Numbers) -> Self {
-        Self {
-            position,
-            velocity,
-            ticks: 0,
-            stuck: false,
-            wet: false,
-            numbers,
-        }
-    }
-
     /// Whether it sticks in blocks, as arrows and tridents do.
     #[must_use]
     pub const fn is_arrow(&self) -> bool {
-        self.numbers.arrow
+        matches!(self.numbers.motion, Motion::Arrow)
     }
 
     /// The box of the thing where it is.
     #[must_use]
     pub fn body(&self) -> Aabb {
-        Aabb::of_entity(self.position, self.numbers.size, self.numbers.size)
+        let [x, y, z] = self.position;
+        let at = [x, y - self.numbers.sunk, z];
+        Aabb::of_entity(at, self.numbers.size, self.numbers.size)
     }
 
     /// Moves on by one tick among the blocks and the boxes of the entities it can hit. What
@@ -121,13 +62,17 @@ impl Flight {
         if self.stuck {
             return None;
         }
+        if let Motion::Rocket { angled } = self.numbers.motion {
+            return self.climb(blocks, physics, targets, angled);
+        }
         let Numbers {
             gravity,
             water,
-            arrow,
+            air,
             ..
         } = self.numbers;
-        let drag = f64::from(if self.wet { water } else { AIR });
+        let arrow = self.is_arrow();
+        let drag = f64::from(if self.wet { water } else { air });
         if !arrow {
             self.velocity[1] -= gravity;
             self.velocity = self.velocity.map(|v| v * drag);
@@ -180,7 +125,7 @@ impl Flight {
     }
 
     /// The nearest entity on the way, with the share of the way at which it is met.
-    fn entity_on_way(
+    pub(super) fn entity_on_way(
         &self,
         blocks: &dyn BlockReader,
         physics: &dyn Physics,
@@ -190,7 +135,7 @@ impl Flight {
     ) -> Option<(f64, usize)> {
         let margin = f64::from(self.margin());
         // A trident looks for an entity as a thrown thing does.
-        let as_arrow = self.numbers.arrow && !self.numbers.rebounds;
+        let as_arrow = self.is_arrow() && !self.numbers.rebounds;
         let mut nearest = None;
         for (index, target) in targets.iter().enumerate() {
             let limit = nearest.map_or(1.0, |(t, _)| t);
@@ -220,7 +165,7 @@ impl Flight {
     }
 }
 
-fn add([x, y, z]: [f64; 3], [dx, dy, dz]: [f64; 3]) -> [f64; 3] {
+pub(super) fn add([x, y, z]: [f64; 3], [dx, dy, dz]: [f64; 3]) -> [f64; 3] {
     [x + dx, y + dy, z + dz]
 }
 

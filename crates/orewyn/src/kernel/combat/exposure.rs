@@ -65,6 +65,8 @@ pub struct Exposure {
     pub frozen: i32,
     /// Blocks fallen since the player last stood or floated.
     pub fallen: f64,
+    /// The height of the wind burst that threw the player: a fall counts only below it.
+    pub blown_from: Option<f64>,
 }
 
 impl Default for Exposure {
@@ -74,6 +76,7 @@ impl Default for Exposure {
             fire: FIRE_IMMUNE,
             frozen: 0,
             fallen: 0.0,
+            blown_from: None,
         }
     }
 }

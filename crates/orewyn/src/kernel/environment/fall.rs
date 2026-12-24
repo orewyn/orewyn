@@ -43,7 +43,10 @@ impl State {
             }
             return;
         }
-        let fallen = std::mem::take(&mut exposure.fallen);
+        let mut fallen = std::mem::take(&mut exposure.fallen);
+        if let Some(burst) = exposure.blown_from.take() {
+            fallen = fallen.min((burst - to[1]).max(0.0));
+        }
         let (shorter, softer) = self.landing(player, to);
         let damage = self.fall_damage_of(player, fallen * shorter, softer);
         if damage > 0.0 {
@@ -117,6 +120,8 @@ impl State {
 
     /// A teleport ends a fall.
     pub(crate) fn forget_fall(&mut self, player: EntityId) {
-        self.exposure(player).fallen = 0.0;
+        let exposure = self.exposure(player);
+        exposure.fallen = 0.0;
+        exposure.blown_from = None;
     }
 }

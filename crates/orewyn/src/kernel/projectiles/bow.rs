@@ -46,7 +46,10 @@ impl State {
             return;
         };
         let armed = if matches!(&*held.kind.name, "minecraft:bow" | "minecraft:crossbow") {
-            mode == GameMode::Creative || self.inventory(player).arrow_slot().is_some()
+            mode == GameMode::Creative
+                || self.inventory(player).arrow_slot().is_some()
+                || (held.kind.name == "minecraft:crossbow"
+                    && self.held_rocket(player, hotbar).is_some())
         } else {
             // A trident that its throw would break stays in the hand.
             held.damage + 1 < held.kind.max_damage
@@ -122,6 +125,7 @@ impl State {
                 inherits: true,
                 speed: f64::from(power) * FULL_SPEED,
                 metadata: metadata.clone(),
+                rocket: None,
                 arrow: Some(Arrow {
                     item: item.clone().filter(|_| turn == 0.0),
                     critical,

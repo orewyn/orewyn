@@ -186,6 +186,10 @@ impl LiveBlocks for RedstoneLive {
         self.engine.use_block(host, at, sides::facing(click.yaw))
     }
 
+    fn blown(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.blown(&mut self.host(level), block_pos(pos));
+    }
+
     fn attack(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine.attack(&mut self.host(level), block_pos(pos));
     }

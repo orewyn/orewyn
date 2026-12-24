@@ -16,7 +16,7 @@ use crate::kernel::tick::State;
 const HALF_WIDTH: f64 = 0.3;
 const HEIGHT: f64 = 1.8;
 
-pub(super) const fn side(face: Face) -> Side {
+pub(crate) const fn side(face: Face) -> Side {
     match face {
         Face::Down => Side::Down,
         Face::Up => Side::Up,
@@ -64,6 +64,9 @@ impl State {
                 self.used_cart(player, hotbar, &held.kind.name, creative);
                 self.swing(player, used.hand);
             }
+            return Ok(());
+        }
+        if self.light_on_block(player, used, hotbar, &held, creative) {
             return Ok(());
         }
         let at = self

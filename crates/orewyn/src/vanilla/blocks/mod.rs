@@ -170,6 +170,10 @@ impl BlockBehaviour for VanillaBlocks {
         fluid::tick(&self.world(view), pos, state)
     }
 
+    fn blown(&self, view: &dyn BlockView, pos: Pos, _state: u32) -> Reaction {
+        families::fire::ignite::blow_out(&self.world(view), pos)
+    }
+
     fn use_block(
         &self,
         view: &dyn BlockView,
