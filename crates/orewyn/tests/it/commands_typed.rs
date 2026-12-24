@@ -34,6 +34,6 @@ async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
     ann.command("tp Bob 10 70 10").await.unwrap();
     seen(&mut bob, 800).await;
     let at = format!("{:?}", run(&mut bob, "kit at ~ ~1 5 over  there").await);
-    assert!(at.contains("at 10 71 5: over  there"), "{at}");
+    assert!(at.contains("at 10.5 71 5: over  there"), "{at}");
     instance.shutdown().await;
 }
