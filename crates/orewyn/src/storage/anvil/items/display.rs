@@ -1,5 +1,6 @@
-//! How the blocks that show their items keep them: a decorated pot names its one `item`, and a
-//! chiseled bookshelf remembers the slot that changed last.
+//! How the blocks that show their items keep them: a decorated pot names its one `item`, a
+//! jukebox its `RecordItem` and how long it has played, and a chiseled bookshelf remembers the
+//! slot that changed last.
 
 use crate::model::item::{ContainerData, ItemTable};
 use crate::wire::{Nbt, NbtCompound};
@@ -9,14 +10,48 @@ use super::{int, read_slots, read_stack, write_slots, write_stack};
 const POT: &str = "minecraft:decorated_pot";
 const BOOKSHELF: &str = "minecraft:chiseled_bookshelf";
 const LAST: &str = "last_interacted_slot";
+const JUKEBOX: &str = "minecraft:jukebox";
+const RECORD: &str = "RecordItem";
+const PLAYED: &str = "ticks_since_song_started";
+
+/// The key of the one stack of a block that holds one.
+fn single(block_entity: &str) -> Option<&'static str> {
+    match block_entity {
+        POT => Some("item"),
+        JUKEBOX => Some(RECORD),
+        _ => None,
+    }
+}
+
+pub(super) fn read_song_ticks(c: &NbtCompound) -> Option<u32> {
+    match c.get(PLAYED) {
+        Some(Nbt::Long(ticks)) => u32::try_from(*ticks).ok(),
+        _ => None,
+    }
+}
+
+pub(super) fn write_song_ticks(c: &mut NbtCompound, block_entity: &str, ticks: Option<u32>) {
+    if block_entity != JUKEBOX {
+        return;
+    }
+    match ticks {
+        Some(ticks) => {
+            c.insert(PLAYED, Nbt::Long(ticks.into()));
+        }
+        None => {
+            c.remove(PLAYED);
+        }
+    }
+}
 
 /// The stacks of a block entity, by slot.
 pub(super) fn read_items(
     table: &ItemTable,
     c: &NbtCompound,
 ) -> Vec<(u8, crate::model::item::ItemStack)> {
-    match c.get("item") {
-        Some(Nbt::Compound(item)) if c.get("id").and_then(Nbt::as_str) == Some(POT) => {
+    let id = c.get("id").and_then(Nbt::as_str);
+    match id.and_then(single).and_then(|key| c.get(key)) {
+        Some(Nbt::Compound(item)) => {
             let stack = read_stack(table, item);
             stack.map(|s| (0, s)).into_iter().collect()
         }
@@ -25,11 +60,11 @@ pub(super) fn read_items(
 }
 
 pub(super) fn write_items(c: &mut NbtCompound, block_entity: &str, data: &ContainerData) {
-    if block_entity == POT {
+    if let Some(key) = single(block_entity) {
         if let Some((_, stack)) = data.items.first() {
-            c.insert("item", Nbt::Compound(write_stack(stack)));
+            c.insert(key, Nbt::Compound(write_stack(stack)));
         } else {
-            c.remove("item");
+            c.remove(key);
         }
         return;
     }

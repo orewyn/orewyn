@@ -57,8 +57,9 @@ pub(crate) async fn cluster_with(
     for (n, extra) in games_extra.iter().enumerate() {
         let name = format!("game-{}", n + 1);
         issue(&name, Role::Game);
+        let cache = common::user_cache();
         let config = Config::from_toml(&format!(
-            "data-dir = {data:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
+            "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
              certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
              [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n"
         ))

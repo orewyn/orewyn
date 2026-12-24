@@ -98,6 +98,10 @@ impl Host for World {
         0
     }
 
+    fn playing(&self, _pos: BlockPos) -> bool {
+        false
+    }
+
     fn comparator_output(&self, pos: BlockPos) -> u8 {
         self.comparator_at(pos)
     }

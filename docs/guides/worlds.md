@@ -146,7 +146,7 @@ orewyn upgrade --config orewyn.toml --world orewyn:world
 
 The log shows the progress. A second run changes nothing.
 
-The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity files are upgraded too, each chunk when it loads or all at once with the command. POI and player data move to their new places but are not upgraded yet.
+The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>/`, with the `.mcc` files of the chunks of 1 MiB or more beside their region file. Copy them back to undo the upgrade. With `keep-upgrade-backup = false` in `[worlds]`, the command removes the backup when the whole world is done. Entity files are upgraded too, each chunk when it loads or all at once with the command. POI and player data move to their new places but are not upgraded yet.
 
 ## Move players
 

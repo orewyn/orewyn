@@ -116,6 +116,33 @@ fn an_older_entity_chunk_is_upgraded_as_it_loads_and_kept_in_the_backup() {
     assert_eq!(std::fs::read(dir.path().join(relative)).unwrap(), before);
 }
 
+/// Over 1 MiB that does not compress, so the chunk goes to a `.mcc` file.
+fn oversized() -> NbtCompound {
+    let mut x = 1u32;
+    let noise = (0..1_200_000).map(|_| {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        x.to_le_bytes()[0].cast_signed()
+    });
+    unknown().with("mod:big", Nbt::ByteArray(noise.collect()))
+}
+
+#[test]
+fn the_backup_of_a_region_file_holds_its_mcc_files() {
+    let dir = world(&entry(OLD, oversized()));
+    let region = entity_file(dir.path());
+    let external = region.with_file_name("c.0.0.mcc");
+    let before = [&region, &external].map(|f| std::fs::read(f).unwrap());
+    load_and_save(dir.path());
+
+    let kept = dir
+        .path()
+        .join("upgrade-backup/2975/dimensions/minecraft/overworld/entities");
+    let after = ["r.0.0.mca", "c.0.0.mcc"].map(|f| std::fs::read(kept.join(f)).unwrap());
+    assert!(after == before, "the backup differs from the original");
+}
+
 #[test]
 fn a_full_upgrade_upgrades_the_entity_files() {
     let dir = world(&entry(OLD, unknown()));

@@ -176,6 +176,18 @@ impl EdgeContext {
         self.shared.online()
     }
 
+    /// The players that the server list ping and Query count: those in play but the
+    /// vanished.
+    pub(crate) fn counted(&self) -> u32 {
+        let games = self.shared.all_games();
+        let vanished = if games.is_empty() {
+            self.roster.vanished()
+        } else {
+            games.iter().map(|game| game.roster.vanished()).sum()
+        };
+        self.online().saturating_sub(vanished)
+    }
+
     /// The players of this edge and, on a proxy, of its game instances, as a
     /// server list may name them.
     pub(crate) fn listed_players(&self) -> Vec<(Uuid, String)> {
@@ -187,7 +199,7 @@ impl EdgeContext {
         games.iter().flat_map(|game| game.roster.listed()).collect()
     }
 
-    /// The names of the players in play, sorted.
+    /// The names of the players in play but the vanished, sorted.
     #[must_use]
     pub fn player_names(&self) -> Vec<String> {
         self.roster.names()

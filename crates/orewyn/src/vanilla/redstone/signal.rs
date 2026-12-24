@@ -54,6 +54,7 @@ impl Redstone {
             Kind::Comparator if i.powered => h.comparator_output(pos),
             Kind::Wire | Kind::WeightedPlate { .. } | Kind::Target => i.power,
             Kind::TrappedChest => u8::try_from(h.openers(pos).min(15)).unwrap_or(15),
+            Kind::Jukebox if h.playing(pos) => 15,
             _ => 0,
         }
     }

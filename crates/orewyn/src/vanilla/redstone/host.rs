@@ -149,6 +149,9 @@ pub trait Host {
     fn instrument(&self, state: u32) -> u8;
     /// The number of players who have the container at `pos` open.
     fn openers(&self, pos: BlockPos) -> u32;
+
+    /// Whether the jukebox at `pos` plays a song.
+    fn playing(&self, pos: BlockPos) -> bool;
     /// Primes the TNT at `pos` (`TntBlock.prime`). False if TNT may not explode here.
     fn prime_tnt(&mut self, pos: BlockPos) -> bool;
 }

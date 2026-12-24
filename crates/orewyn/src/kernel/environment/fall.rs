@@ -13,6 +13,34 @@ use super::surroundings::floor;
 /// Below the feet, where vanilla looks for the block that is landed on.
 const ON: f64 = 0.2;
 
+/// How a landing counts a fall.
+#[derive(Clone, Copy)]
+struct Landing {
+    /// The part of the fall that counts.
+    shorter: f64,
+    /// Blocks on top of the fall.
+    extra: f64,
+    /// The part of the damage that is taken.
+    softer: f32,
+    /// The damage type.
+    kind: &'static str,
+}
+
+const PLAIN: Landing = Landing {
+    shorter: 1.0,
+    extra: 0.0,
+    softer: 1.0,
+    kind: "fall",
+};
+
+/// Vanilla's `SpeleothemBlock.fallOn`.
+const STALAGMITE: Landing = Landing {
+    extra: 2.5,
+    softer: 2.0,
+    kind: "stalagmite",
+    ..PLAIN
+};
+
 impl State {
     /// Follows one move of a player, and hurts it when it lands after a long fall.
     pub(crate) fn fell(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3], ground: bool) {
@@ -52,10 +80,15 @@ impl State {
             fallen = fallen.min((burst - to[1]).max(0.0));
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
-        let (shorter, softer) = self.landing(player, to);
-        let damage = self.fall_damage_of(player, fallen * shorter, softer);
+        let landing = self.landing(player, to);
+        let counted = if fallen > 0.0 {
+            fallen * landing.shorter + landing.extra
+        } else {
+            0.0
+        };
+        let damage = self.fall_damage_of(player, counted, landing.softer);
         if damage > 0.0 {
-            self.harm(player, "fall", damage);
+            self.harm(player, landing.kind, damage);
         }
     }
 
@@ -84,15 +117,38 @@ impl State {
         })
     }
 
-    /// What the block that is landed on does: how much of the fall counts, and how much of
-    /// the damage.
-    fn landing(&self, player: EntityId, [x, y, z]: [f64; 3]) -> (f64, f32) {
-        match self.block_at(player, [x, y - ON, z]) {
-            Some("hay_block" | "honey_block") => (1.0, 0.2),
-            Some("slime_block") => (1.0, 0.0),
-            Some(bed) if bed.ends_with("_bed") => (0.5, 1.0),
-            _ => (1.0, 1.0),
+    /// What the block that is landed on does to the fall.
+    fn landing(&self, player: EntityId, [x, y, z]: [f64; 3]) -> Landing {
+        let below = [x, y - ON, z];
+        if self.stalagmite(player, below) {
+            return STALAGMITE;
         }
+        match self.block_at(player, below) {
+            Some("hay_block" | "honey_block") => Landing {
+                softer: 0.2,
+                ..PLAIN
+            },
+            Some("slime_block") => Landing {
+                softer: 0.0,
+                ..PLAIN
+            },
+            Some(bed) if bed.ends_with("_bed") => Landing {
+                shorter: 0.5,
+                ..PLAIN
+            },
+            _ => PLAIN,
+        }
+    }
+
+    /// Whether the block at a point is a tip that points up, of any speleothem.
+    fn stalagmite(&self, player: EntityId, at: [f64; 3]) -> bool {
+        let Some(cells) = self.cells_of(player) else {
+            return false;
+        };
+        cells.chunks.state(at.map(floor)).is_some_and(|state| {
+            cells.property(state, "vertical_direction") == Some("up")
+                && cells.property(state, "thickness") == Some("tip")
+        })
     }
 
     /// The blocks that landed with a weight in this tick hurt the players under them.
