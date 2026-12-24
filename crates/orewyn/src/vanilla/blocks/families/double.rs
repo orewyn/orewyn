@@ -14,11 +14,14 @@ impl Family for Double {
         if !cx.free(above) {
             return None;
         }
-        let lower = cx.w.with(cx.block()?, "half", "lower");
+        // Only the small dripleaf has a facing: toward the player.
+        let facing = crate::vanilla::blocks::look::name(cx.look().opposite());
+        let faced = |state| cx.w.with(state, "facing", facing);
+        let lower = faced(cx.w.with(cx.block()?, "half", "lower"));
         let upper = cx.state_of(cx.blocks.first()?, above)?;
         Some(vec![
             (cx.pos, lower),
-            (above, cx.w.with(upper, "half", "upper")),
+            (above, faced(cx.w.with(upper, "half", "upper"))),
         ])
     }
 

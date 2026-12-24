@@ -3,7 +3,8 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Cx, Dice, Growth, column};
+use super::{Cx, Dice, Growth, destroyed};
+use crate::vanilla::blocks::families::plants::bamboo_stands;
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
 
@@ -42,11 +43,15 @@ impl Growth for Stalk {
     }
 
     fn wants_tick(&self, cx: Cx<'_>) -> Option<u32> {
-        column::unsupported(cx)
+        (!bamboo_stands(&cx.w, cx.pos)).then_some(1)
     }
 
     fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        column::breaks(cx)
+        if bamboo_stands(&cx.w, cx.pos) {
+            Reaction::default()
+        } else {
+            destroyed(cx)
+        }
     }
 }
 

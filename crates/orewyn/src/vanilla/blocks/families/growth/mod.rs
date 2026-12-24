@@ -107,6 +107,10 @@ pub(crate) fn breaks_later(w: &World<'_>, state: State) -> bool {
         "FarmlandBlock",
         "GrowingPlantBlock",
         "PathBlock",
+        "BigDripleafStemBlock",
+        "ChorusPlantBlock",
+        "ChorusFlowerBlock",
+        "HangingMossBlock",
     ]
     .iter()
     .any(|class| w.is(state, class))

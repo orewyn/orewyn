@@ -17,7 +17,7 @@ use crate::kernel::tick::State;
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
 
 /// Vanilla's player: its width, height and eyes.
-const PLAYER: (f64, f64, f64) = (0.6, 1.8, 1.62);
+pub(super) const PLAYER: (f64, f64, f64) = (0.6, 1.8, 1.62);
 /// The eyes of another entity, as a part of its height.
 const EYES: f64 = 0.85;
 /// The health of a dropped item or an orb.
@@ -26,13 +26,13 @@ const ITEM_HEALTH: f64 = 5.0;
 const SHOWN: f64 = 64.0;
 
 /// What an explosion does to one box.
-struct Impact {
-    damage: f32,
-    push: [f64; 3],
+pub(super) struct Impact {
+    pub(super) damage: f32,
+    pub(super) push: [f64; 3],
 }
 
 /// Vanilla's damage and knockback for an entity with these feet and eyes.
-fn impact(
+pub(super) fn impact(
     blast: Blast,
     chunks: &WorldChunks,
     physics: &dyn Physics,
