@@ -1,14 +1,17 @@
-package orewyn:status@0.3.0;
+package orewyn:status@0.4.0;
 
 /// The status ping event: what the edge raises for each server list request,
 /// and what plugins decide. The edge turns the result into the Java status JSON.
 interface ping {
   /// A run of text with one style. `style` bits: 1 bold, 2 italic,
-  /// 4 underlined, 8 strikethrough, 16 obfuscated.
+  /// 4 underlined, 8 strikethrough, 16 obfuscated. `extra` holds clicks,
+  /// hovers and the other parts as a block of tagged parts
+  /// ([ADR i0965](../../../docs/adr/i0965-parts-in-event-texts.md)).
   record span {
     text: string,
     color: option<string>,
     style: u8,
+    extra: option<list<u8>>,
   }
 
   record sample-entry {

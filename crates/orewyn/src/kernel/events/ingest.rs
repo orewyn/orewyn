@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::check_png_64x64;
+use crate::model::{KnownItem, Text, check_png_64x64};
 use crate::plugin::{DecisionKind, EventDef, FieldDef, FieldType, MergeRule};
 
-use super::wire::{Datum, Decision, Op};
+use super::wire::{Datum, Decision, Op, Step};
 
 /// Longest MOTD, in characters.
 const MAX_MOTD_CHARS: usize = 2048;
@@ -60,11 +60,17 @@ fn fits(ty: FieldType, d: &Datum) -> bool {
     )
 }
 
+/// A hover may only show an item that the data has.
+fn items(t: &Text, known: KnownItem<'_>) -> Result<(), Reject> {
+    match t.unknown_item(known) {
+        Some(id) => Err(Reject::Limit(format!("there is no item `{id}`"))),
+        None => Ok(()),
+    }
+}
+
 fn limits(event: &str, f: &FieldDef, d: &mut Datum) -> Result<(), Reject> {
     match (event, f.name.as_str(), d) {
-        ("orewyn:status/ping", "motd", Datum::Text(t))
-            if t.to_plain().chars().count() > MAX_MOTD_CHARS =>
-        {
+        ("orewyn:status/ping", "motd", Datum::Text(t)) if t.carried_chars() > MAX_MOTD_CHARS => {
             Err(Reject::Limit(format!(
                 "the motd is over {MAX_MOTD_CHARS} characters"
             )))
@@ -80,21 +86,15 @@ fn limits(event: &str, f: &FieldDef, d: &mut Datum) -> Result<(), Reject> {
             e.name = e.name.chars().take(MAX_SAMPLE_CHARS).collect();
             Ok(())
         }
-        ("orewyn:player/join", _, Datum::Text(t))
-            if t.to_plain().chars().count() > MAX_TAB_CHARS =>
-        {
-            Err(Reject::Limit(format!(
-                "the text is over {MAX_TAB_CHARS} characters"
-            )))
-        }
+        ("orewyn:player/join", _, Datum::Text(t)) if t.carried_chars() > MAX_TAB_CHARS => Err(
+            Reject::Limit(format!("the text is over {MAX_TAB_CHARS} characters")),
+        ),
         ("orewyn:player/chat", "message", Datum::Str(s)) if s.chars().count() > MAX_CHAT_CHARS => {
             Err(Reject::Limit(format!(
                 "the message is over {MAX_CHAT_CHARS} characters"
             )))
         }
-        ("orewyn:player/chat", "format", Datum::Text(t))
-            if t.to_plain().chars().count() > MAX_TAB_CHARS =>
-        {
+        ("orewyn:player/chat", "format", Datum::Text(t)) if t.carried_chars() > MAX_TAB_CHARS => {
             Err(Reject::Limit(format!(
                 "the format is over {MAX_TAB_CHARS} characters"
             )))
@@ -103,7 +103,8 @@ fn limits(event: &str, f: &FieldDef, d: &mut Datum) -> Result<(), Reject> {
     }
 }
 
-/// Checks one decision. `declared` is what the manifest lists for the event.
+/// Checks one decision. `declared` is what the manifest lists for the event,
+/// and `known` says which items the data has.
 ///
 /// # Errors
 ///
@@ -112,6 +113,7 @@ pub fn check(
     def: &EventDef,
     declared: &BTreeMap<String, Vec<DecisionKind>>,
     mut d: Decision,
+    known: KnownItem<'_>,
 ) -> Result<Decision, Reject> {
     let f = def
         .field(&d.field)
@@ -134,12 +136,20 @@ pub fn check(
         Op::Override(v) | Op::Set(v) | Op::Add(v) | Op::Remove(v) => {
             let ok = fits(f.ty, v);
             if ok {
+                if let Datum::Text(t) = v {
+                    items(t, known)?;
+                }
                 limits(&def.id, f, v)?;
             }
             ok
         }
         Op::Modify(_) => f.ty == FieldType::Int,
-        Op::Transform(_) => f.ty == FieldType::Text,
+        Op::Transform(step) => {
+            if let Step::Prefix(t) | Step::Suffix(t) | Step::Replace(t) = step {
+                items(t, known)?;
+            }
+            f.ty == FieldType::Text
+        }
     };
     if ok {
         Ok(d)
