@@ -14,7 +14,7 @@ pub use tree::{Node, NodeKind, Suggestions, suggest, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
-pub const RESERVED: [&str; 35] = [
+pub const RESERVED: [&str; 36] = [
     "ban",
     "ban-ip",
     "banlist",
@@ -35,6 +35,7 @@ pub const RESERVED: [&str; 35] = [
     "op",
     "pardon",
     "pardon-ip",
+    "recipe",
     "say",
     "seed",
     "setblock",

@@ -52,7 +52,7 @@ mod waypoint;
 mod world;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CreativeItem, MenuClick, Movement};
+pub use action::{Acted, ClientAction, CreativeItem, Movement};
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
@@ -76,7 +76,7 @@ pub use management::{
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, SystemMessage,
 };
 pub use marks::{marked_tick, tick_mark};
-pub use menu::{MENU_ROWS, Menu, MenuId, MenuItem};
+pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{PlayerStore, SavedItems, SavedPlayer};
 pub use png::{PngError, check_png_64x64};

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::item::{ContainerData, ItemData, ItemStack, Maps};
+use crate::model::item::{ContainerData, ItemData, ItemStack, Maps, RecipeBook};
 use crate::model::{
     ClientAction, CreativeItem, Experience, PlayerCommand, SavedItems, SavedPlayer,
 };
@@ -14,6 +14,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod allowed;
+mod book;
 mod campfire;
 pub(crate) mod click;
 mod clicking;
@@ -28,8 +29,10 @@ mod layout;
 mod loot;
 mod outside;
 mod pick;
+mod place;
 mod screen;
 mod signal;
+mod spots;
 mod view;
 
 pub(crate) use furnace::Furnaces;
@@ -61,6 +64,7 @@ pub(crate) struct Inventory {
     /// The number of the last container window.
     pub windows: i32,
     pub experience: Experience,
+    pub book: RecipeBook,
 }
 
 impl Default for Inventory {
@@ -75,6 +79,7 @@ impl Default for Inventory {
             drag: click::Drag::default(),
             windows: 0,
             experience: Experience::default(),
+            book: RecipeBook::default(),
         }
     }
 }
@@ -138,6 +143,7 @@ impl State {
             self.inventory(player).experience = experience;
             self.send_experience(player);
         }
+        self.join_book(player, saved.map(|s| &s.recipes));
         let saved = saved.map(|s| &s.items);
         let inventory = self.inventory(player);
         if let Some(saved) = saved {
@@ -204,7 +210,7 @@ impl State {
             }
             ClientAction::Drop { all } => self.drop_held(player, *all),
             ClientAction::ReleaseItem => self.lower_shield(player),
-            _ => return false,
+            _ => return self.book_action(player, action),
         }
         true
     }
