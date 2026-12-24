@@ -1,5 +1,4 @@
-//! The world events: a player enters a world or leaves it, a copy is reset, or a setting of
-//! a world is set.
+//! The world events: players, resets and settings, entities, and worlds and chunks.
 
 use alloc::string::String;
 
@@ -21,6 +20,16 @@ pub enum WorldEventKind {
     EntitySpawned,
     /// `orewyn:world/entity-removed`: an entity is gone. There is no player.
     EntityRemoved,
+    /// `orewyn:world/loaded`: a world loaded. There is no player.
+    Loaded,
+    /// `orewyn:world/unloaded`: a temporary world unloads. There is no player.
+    Unloaded,
+    /// `orewyn:world/chunk-loaded`: a chunk is ready. There is no player.
+    ChunkLoaded,
+    /// `orewyn:world/chunk-unloaded`: a ready chunk left memory. There is no player.
+    ChunkUnloaded,
+    /// `orewyn:world/chunk-generated`: the generator finished a chunk. There is no player.
+    ChunkGenerated,
 }
 
 impl WorldEventKind {
@@ -34,6 +43,11 @@ impl WorldEventKind {
             Self::SettingsChanged => "orewyn:world/settings-changed",
             Self::EntitySpawned => "orewyn:world/entity-spawned",
             Self::EntityRemoved => "orewyn:world/entity-removed",
+            Self::Loaded => "orewyn:world/loaded",
+            Self::Unloaded => "orewyn:world/unloaded",
+            Self::ChunkLoaded => "orewyn:world/chunk-loaded",
+            Self::ChunkUnloaded => "orewyn:world/chunk-unloaded",
+            Self::ChunkGenerated => "orewyn:world/chunk-generated",
         }
     }
 }
@@ -69,8 +83,8 @@ pub struct EventEntity {
     pub position: [f64; 3],
 }
 
-/// Something happened in a world: a player entered or left, a copy was reset
-/// or an entity appeared or went. The host raises these for the worlds that the
+/// Something happened in a world: a player entered or left, a copy was reset,
+/// an entity appeared or went, or the world or a chunk of it loaded or went. The host raises these for the worlds that the
 /// plugin copy sees.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorldEvent {
@@ -85,6 +99,8 @@ pub struct WorldEvent {
     pub other_world: String,
     /// The entity of an entity event.
     pub entity: Option<EventEntity>,
+    /// The chunk of a chunk event, as `[x, z]` in chunk coordinates.
+    pub chunk: Option<[i32; 2]>,
 }
 
 impl WorldEvent {
@@ -117,6 +133,11 @@ pub(crate) fn world_event(
         "orewyn:world/settings-changed" => WorldEventKind::SettingsChanged,
         "orewyn:world/entity-spawned" => WorldEventKind::EntitySpawned,
         "orewyn:world/entity-removed" => WorldEventKind::EntityRemoved,
+        "orewyn:world/loaded" => WorldEventKind::Loaded,
+        "orewyn:world/unloaded" => WorldEventKind::Unloaded,
+        "orewyn:world/chunk-loaded" => WorldEventKind::ChunkLoaded,
+        "orewyn:world/chunk-unloaded" => WorldEventKind::ChunkUnloaded,
+        "orewyn:world/chunk-generated" => WorldEventKind::ChunkGenerated,
         _ => return None,
     };
     Some(WorldEvent {
@@ -130,5 +151,6 @@ pub(crate) fn world_event(
             number: i.number,
             position: [i.x, i.y, i.z],
         }),
+        chunk: e.chunk.map(|c| [c.x, c.z]),
     })
 }

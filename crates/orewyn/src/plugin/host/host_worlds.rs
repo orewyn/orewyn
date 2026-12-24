@@ -71,6 +71,11 @@ pub(crate) fn call(
             done(worlds.move_player(by, *p, *w, Some(at)))
         }
         (
+            "host:worlds/manage",
+            f @ ("keep-chunk" | "release-chunk"),
+            [Value::Handle(w), Value::S32(x), Value::S32(z)],
+        ) => done(worlds.chunk_ticket(by, *w, [*x, *z], f == "keep-chunk")),
+        (
             "host:templates/write",
             "save-template",
             [Value::Handle(w), Value::Str(id), Value::Str(path)],

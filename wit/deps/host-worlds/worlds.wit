@@ -101,4 +101,13 @@ interface manage {
   /// Moves a player to a position `x y z` of a world, which may be the one the
   /// player is in. The player keeps looking the same way.
   move-player-to: func(player: player-handle, target: world-handle, position: string) -> result<_, string>;
+
+  /// Keeps a chunk, by its chunk coordinates, loaded and ticking with no
+  /// player near it, from the end of the tick. The ticket belongs to the
+  /// plugin, is not saved, and goes when the plugin is turned off or the world
+  /// unloads. A plugin holds at most 256.
+  keep-chunk: func(target: world-handle, x: s32, z: s32) -> result<_, string>;
+
+  /// Lets go of a chunk that `keep-chunk` holds, at the end of the tick.
+  release-chunk: func(target: world-handle, x: s32, z: s32) -> result<_, string>;
 }

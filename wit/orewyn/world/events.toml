@@ -25,6 +25,23 @@ world = true
 [event."orewyn:world/entity-removed"]
 world = true
 
+# A world loaded, or is about to unload. No player.
+[event."orewyn:world/loaded"]
+world = true
+
+[event."orewyn:world/unloaded"]
+world = true
+
+# A chunk became ready, left memory, or was generated. No player.
+[event."orewyn:world/chunk-loaded"]
+world = true
+
+[event."orewyn:world/chunk-unloaded"]
+world = true
+
+[event."orewyn:world/chunk-generated"]
+world = true
+
 # A lightning bolt is about to come down. A cancel leaves no bolt, and no trap horse or
 # thunder of the same strike.
 [event."orewyn:world/lightning-strike"]

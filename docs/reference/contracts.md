@@ -401,6 +401,8 @@ Version 0.5.0; implemented by the host.
 - `set-spawn(target: Handle, position: String) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, position: String) -> ()`
+- `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `release-chunk(target: Handle, x: i32, z: i32) -> ()`
 
 ## `host:worlds/read`
 

@@ -24,6 +24,46 @@ impl State {
         self.load_world(info, false);
     }
 
+    /// Unloads a temporary world: its players leave, its copies end, it goes. A
+    /// persistent world stays.
+    pub(crate) fn unload_world(&mut self, id: &str) {
+        if self.worlds.row(id).is_none_or(|r| r.persistent) {
+            return;
+        }
+        let default = self.worlds.default_world().to_owned();
+        for entity in self.worlds.players_in(id) {
+            self.move_player(entity, &default);
+        }
+        self.tell_unload(id);
+        self.slots.retain_mut(|s| {
+            let ends = s.world.as_deref() == Some(id);
+            if ends {
+                s.instance.disabled();
+            }
+            !ends
+        });
+        self.inboxes.retain(|(_, w, _), msgs| {
+            if w == id && !msgs.is_empty() {
+                tracing::warn!(
+                    world = id,
+                    "{} bus messages dropped: the world unloaded",
+                    msgs.len()
+                );
+            }
+            w != id
+        });
+        self.worlds.drop_timers(|(_, w)| w == id);
+        self.worlds.remove_world(id);
+        self.npcs.unload(id);
+        self.worlds.drop_chunk_tickets(|_, w| w == id);
+        self.tracking.unload(id);
+        self.drop_entities(id);
+        self.worlds.forget_npcs(|k| k.world == id);
+        self.unload_chunks(id);
+        self.store.touch_layout();
+        tracing::info!(world = id, "world unloaded");
+    }
+
     /// Drops the chunks of a world that unloaded.
     pub(crate) fn unload_chunks(&mut self, id: &str) {
         self.chunks.remove(id);
