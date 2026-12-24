@@ -203,8 +203,15 @@ pub(crate) fn entity(c: &mut NbtCompound, visit: &mut Visit<'_>) -> Result<(), F
     for key in ["Particle", "custom_particle"] {
         child(c, key, |p| child(p, "item", |s| item(s, visit)))?;
     }
-    // A falling block's block entity, and the spawner of a spawner minecart.
-    child(c, "TileEntityData", |be| block_entity(be, visit))?;
+    // A falling block's block entity, and the spawner of a spawner minecart. Vanilla
+    // leaves block entity data without an `id` as it is, the items in it too.
+    child(c, "TileEntityData", |be| {
+        if be.get("id").is_some() {
+            block_entity(be, visit)
+        } else {
+            Ok(())
+        }
+    })?;
     spawner(c, visit)?;
     each(c, "Passengers", |e| entity(e, visit))?;
     visit(Node::Entity, c)

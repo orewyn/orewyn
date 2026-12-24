@@ -149,11 +149,13 @@ For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` 
 
 | Entry | Content |
 |---|---|
-| `input/` | The old server's world folder: seed 12345, no structures, the chunks -4 to 3 on both axes at status `full`, and a row of blocks at `y = 120`, `z = 0` with the data that upgrades change (containers, signs, a spawner, banner, head, beehive, jukebox, renamed blocks and items) |
+| `input/` | The old server's world folder: seed 12345, no structures, the chunks -4 to 3 on both axes at status `full`, and a row of blocks at `y = 120`, `z = 0` with the data that upgrades change (containers, signs, a spawner, banner, head, beehive, jukebox, renamed blocks and items), and south of it, under a roof, summoned entities (mobs with equipment, attributes, effects, leashes, saddles and trades, armor stands, hanging and dropped items, boats, minecarts, projectiles, clouds, displays, passengers) |
 | `forced/` | A copy after the current server's `--forceUpgrade` |
 | `expected/` | `forced/` after the current server loaded the chunks, with ticks frozen, and saved them |
 | `manifest.json` | The versions, the chunk bounds and the `DataVersion`s |
 
 Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
+
+The entity test (`upgrade_reference_entities`) compares the entity files of `input/`, upgraded, with those of `forced/`, entity by UUID. Vanilla's raw upgrade leaves some keys behind after it moved their value, such as `ArmorItems` next to `equipment`; the server drops them when it saves. The test lists them and ignores only their absence in orewyn's output. It skips the few entity chunks that `--forceUpgrade` leaves unchanged.
 
 `--forceUpgrade` alone is not what a player sees. For a chunk from before 26.1 it writes `status: minecraft:noise_biomes`, the old biomes as `noise_biomes`, and `retrogen`, so that the next load makes `biomes` again. Loading fills `biomes`, which differ from the old ones in places, and sets the status back to `full`.

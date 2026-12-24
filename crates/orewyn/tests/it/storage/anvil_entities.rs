@@ -8,8 +8,8 @@ use std::sync::Arc;
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{AnvilStorage, Compression, Upgrade, WorldFolder};
 use orewyn::storage::upgrade::VanillaUpgrade;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::provider::WorldStorage;
 
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
 
@@ -93,7 +93,10 @@ fn an_older_entity_chunk_is_upgraded_as_it_loads_and_kept_in_the_backup() {
     let id = |name: &str| Nbt::Compound(NbtCompound::new().with("id", Nbt::String(name.into())));
     let zombie = NbtCompound::new()
         .with("id", Nbt::String("minecraft:zombie".into()))
-        .with("HandItems", list(vec![id("minecraft:stick"), id("minecraft:bone")]));
+        .with(
+            "HandItems",
+            list(vec![id("minecraft:stick"), id("minecraft:bone")]),
+        );
     let dir = world(&entry(OLD, zombie));
     let before = std::fs::read(entity_file(dir.path())).unwrap();
     load_and_save(dir.path());
@@ -136,7 +139,12 @@ fn a_chunk_whose_last_entity_is_gone_leaves_no_entity_chunk() {
     let dir = world(&entry(VERSION, falling));
     let storage = open(dir.path());
     let mut chunk = storage.load(WORLD, &[HERE]).unwrap().remove(0).unwrap();
-    assert!(chunk.falling.replace(Vec::new()).is_some_and(|f| f.len() == 1));
+    assert!(
+        chunk
+            .falling
+            .replace(Vec::new())
+            .is_some_and(|f| f.len() == 1)
+    );
     storage.save(WORLD, &[chunk]).unwrap();
     assert_eq!(stored(dir.path()), None);
 }

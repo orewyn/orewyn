@@ -41,3 +41,4 @@ mod structure_nbt;
 mod tally;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;
+mod upgrade_reference_entities;

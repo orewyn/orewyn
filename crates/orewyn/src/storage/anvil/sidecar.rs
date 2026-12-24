@@ -153,13 +153,7 @@ impl Sidecars {
 }
 
 /// Moves the `from` of an entry of the current version into the chunk, as `to`.
-fn take(
-    entry: &mut NbtCompound,
-    data_version: i32,
-    from: &str,
-    to: &str,
-    chunk: &mut NbtCompound,
-) {
+fn take(entry: &mut NbtCompound, data_version: i32, from: &str, to: &str, chunk: &mut NbtCompound) {
     if upgrade::data_version(entry) == Some(data_version)
         && let Some(value) = entry.remove(from)
     {

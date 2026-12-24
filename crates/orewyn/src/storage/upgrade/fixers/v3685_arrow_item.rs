@@ -1,4 +1,4 @@
-//! 3685: arrows hold the stack that they were shot as.
+//! 3685: arrows hold the stack that they were shot as, and a trident keeps it in `item`.
 
 use crate::protocol::{Nbt, NbtCompound};
 
@@ -12,6 +12,12 @@ pub(crate) const FIXER: Fixer = Fixer {
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
 fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
+    if is_id(c, "minecraft:trident") {
+        if let Some(stack) = c.remove("Trident") {
+            c.insert("item", stack);
+        }
+        return Ok(());
+    }
     let id = if is_id(c, "minecraft:spectral_arrow") {
         "minecraft:spectral_arrow"
     } else if !is_id(c, "minecraft:arrow") {

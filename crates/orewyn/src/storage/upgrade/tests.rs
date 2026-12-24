@@ -102,3 +102,51 @@ fn entities_are_upgraded_in_entity_files_and_chunks() {
         );
     }
 }
+
+/// One entity of an entity chunk that `from` wrote, upgraded.
+fn upgraded_entity(from: i32, entity: Nbt) -> NbtCompound {
+    let mut data = NbtCompound::new().with("Entities", list(vec![entity]));
+    VanillaUpgrade::new(5141)
+        .upgrade_nbt(UPGRADE_ENTITIES, from, &mut data)
+        .unwrap();
+    let Some(Nbt::List(entities)) = data.get("Entities") else {
+        panic!("no Entities");
+    };
+    entities.items()[0].as_compound().unwrap().clone()
+}
+
+#[test]
+fn a_trident_keeps_its_stack_in_item() {
+    let stack = compound(&[("id", text("minecraft:trident")), ("Count", Nbt::Byte(1))]);
+    let trident = compound(&[("id", text("minecraft:trident")), ("Trident", stack)]);
+    let trident = upgraded_entity(OLDEST, trident);
+    assert!(trident.get("Trident").is_none(), "{trident:?}");
+    let item = trident.get("item").and_then(Nbt::as_compound).unwrap();
+    assert_eq!(item.get("count"), Some(&Nbt::Int(1)));
+}
+
+#[test]
+fn a_clouds_particle_becomes_custom_particle() {
+    let cloud = compound(&[
+        ("id", text("minecraft:area_effect_cloud")),
+        ("Particle", text("minecraft:flame")),
+    ]);
+    let cloud = upgraded_entity(OLDEST, cloud);
+    assert!(cloud.get("Particle").is_none(), "{cloud:?}");
+    assert_eq!(
+        cloud.get("custom_particle"),
+        Some(&compound(&[("type", text("minecraft:flame"))]))
+    );
+}
+
+#[test]
+fn a_falling_blocks_data_without_an_id_stays() {
+    let stack = compound(&[("id", text("minecraft:stone")), ("Count", Nbt::Byte(1))]);
+    let data = compound(&[("Items", list(vec![stack]))]);
+    let falling = compound(&[
+        ("id", text("minecraft:falling_block")),
+        ("TileEntityData", data.clone()),
+    ]);
+    let falling = upgraded_entity(OLDEST, falling);
+    assert_eq!(falling.get("TileEntityData"), Some(&data));
+}

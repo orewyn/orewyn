@@ -80,6 +80,7 @@ mod v4305_test_block_mode;
 mod v4306_thrown_potion;
 pub(crate) mod v4307_tooltip_display;
 mod v4314_inline_block_pos;
+mod v4420_cloud_particle;
 mod v4424_locator_bar_flag;
 mod v4424_locator_icon;
 mod v4535_copper_golem;
@@ -190,6 +191,7 @@ pub(crate) const FIXERS: &[Fixer] = &[
     v4306_thrown_potion::FIXER,
     v4307_tooltip_display::FIXER,
     v4314_inline_block_pos::FIXER,
+    v4420_cloud_particle::FIXER,
     v4424_locator_bar_flag::FIXER,
     v4424_locator_icon::FIXER,
     v4535_copper_golem::FIXER,
