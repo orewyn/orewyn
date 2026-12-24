@@ -5,6 +5,7 @@ mod gauges;
 mod phases;
 pub mod pool;
 mod raise;
+mod world;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -115,6 +116,10 @@ pub(crate) struct State {
     pub paths: crate::kernel::paths::Paths,
     pub trap_totals: BTreeMap<PluginId, u32>,
     pub tick: u64,
+    /// Ticks since a player was last online.
+    pub empty_ticks: u64,
+    /// The players who float, and for how many ticks.
+    pub floating: BTreeMap<EntityId, u32>,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
     pub catalog: Arc<Catalog>,
@@ -199,36 +204,7 @@ impl State {
                 }
             })
             .collect();
-        self.tick_clocks();
-        self.tick_borders();
-        self.poll_locate();
-        self.tick_tickets();
-        let autosave = self.begin_autosave();
-        let changed = self.tick_chunks_and_runs(autosave);
-        for (world, report) in &changed {
-            self.wake_loaded(world, &report.ready);
-        }
-        self.follow_cameras();
-        self.stream_chunks(&changed);
-        self.tick_portals();
-        self.push_carts();
-        self.find_touching();
-        self.shut_lost_lids();
-        self.tick_blocks();
-        self.tick_dispensers();
-        self.tick_furnaces();
-        self.tick_spawning();
-        self.tick_living();
-        self.tick_drops();
-        self.tick_projectiles();
-        self.tick_hoppers();
-        self.count_time();
-        self.tick_contacts();
-        self.tick_environment();
-        self.tick_status_effects();
-        self.tick_hunger();
-        self.tick_rest();
-        self.tick_advancements();
+        let autosave = self.tick_world();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
@@ -236,8 +212,7 @@ impl State {
         self.apply_recipe_edits();
         self.publish_entities();
         self.flush_blocks();
-        self.tick_paths();
-        self.tick_sensors();
+        self.tick_senses();
         self.track_entities();
         self.autosave_players();
         self.end_autosave(autosave);

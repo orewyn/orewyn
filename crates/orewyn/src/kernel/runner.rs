@@ -167,6 +167,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         blocks: blocks::Blocks::default(),
         inventories: inventories(&parts.players),
         player_settings: parts.players,
+        empty_ticks: 0,
+        floating: BTreeMap::new(),
         statistics: BTreeMap::new(),
         advancements: BTreeMap::new(),
         bodies: BTreeMap::new(),

@@ -227,3 +227,5 @@ mod vanilla_world;
 mod watchdog;
 mod witgen;
 mod world_border;
+mod world_settings;
+mod world_settings_ticks;

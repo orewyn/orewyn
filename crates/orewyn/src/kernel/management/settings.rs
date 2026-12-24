@@ -1,6 +1,6 @@
 //! The game rules and the live settings, for the management protocol.
 
-use crate::model::{ManagementReply, RuleState, Setting, SettingName};
+use crate::model::{Difficulty, ManagementReply, PlayerCommand, RuleState, Setting, SettingName};
 use orewyn_shared::world::game_rules::{GameRule, RuleKind};
 
 use crate::kernel::tick::State;
@@ -48,12 +48,45 @@ impl State {
             Setting::ViewDistance(chunks) if chunks != live.view_distance() => Some(chunks),
             _ => None,
         };
+        let distance = match setting {
+            Setting::SimulationDistance(chunks) if chunks != live.simulation_distance() => {
+                Some(chunks)
+            }
+            _ => None,
+        };
         let name = setting.name();
         live.set(setting);
+        if let Some(chunks) = distance {
+            self.set_simulation_distance(chunks);
+        }
         if let Some(chunks) = changed {
             self.set_view_distance(chunks);
         }
         self.setting(name)
+    }
+
+    pub(super) fn default_difficulty(&mut self) -> ManagementReply {
+        let world = self.worlds.default_world().to_owned();
+        ManagementReply::Difficulty(self.difficulty_of(&world))
+    }
+
+    /// Vanilla has one difficulty: every world gets it.
+    pub(super) fn set_every_difficulty(&mut self, difficulty: Difficulty) -> ManagementReply {
+        let worlds: Vec<String> = self.commands.rules.keys().cloned().collect();
+        let default = self.worlds.default_world().to_owned();
+        for world in worlds.iter().chain([&default]) {
+            self.set_difficulty(world, difficulty);
+        }
+        self.default_difficulty()
+    }
+
+    fn set_simulation_distance(&mut self, chunks: u32) {
+        self.cfg.simulation_distance = chunks;
+        self.parts.set_simulation_distance(chunks);
+        let players: Vec<_> = self.clients.keys().copied().collect();
+        for player in players {
+            self.send_command(player, PlayerCommand::SimulationDistance(chunks));
+        }
     }
 
     fn set_view_distance(&mut self, chunks: u32) {

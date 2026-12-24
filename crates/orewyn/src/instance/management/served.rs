@@ -1,6 +1,7 @@
 //! The methods that an instance serves, by what it is.
 
-use super::methods::{METHODS, Method};
+use super::method::Method;
+use super::methods::METHODS;
 
 /// Settings of the server list, the view and the connections, which the proxy
 /// holds for a game instance.

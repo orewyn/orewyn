@@ -89,6 +89,7 @@ impl State {
     /// A client sees an entity of a chunk world only when it has the entity's chunk.
     fn run_tracker<'t>(&self, world: &str, tracker: &'t mut Tracker, scene: &Scene) -> &'t Report {
         let chunked = self.chunks.contains_key(world);
+        tracker.set_range_percent(self.commands.access.live().world.entity_broadcast_range());
         let spectates = |w: &Watcher| scene.hidden.contains(&w.id);
         tracker.tick_where(&scene.entities, &scene.watchers, |w, e| {
             // As vanilla: nobody sees a spectator that views through an entity.

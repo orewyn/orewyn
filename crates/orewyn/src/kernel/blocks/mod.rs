@@ -32,6 +32,7 @@ mod meal;
 pub mod neighbors;
 pub(crate) mod pistons;
 mod place;
+mod protect;
 mod reach;
 pub(crate) mod react;
 pub(crate) mod toucher;

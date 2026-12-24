@@ -195,9 +195,8 @@ impl State {
         self.addresses.insert(entity, connection.remote_ip);
         if let Some(saved) = &saved {
             self.restore_player(entity, saved);
-        } else {
-            self.enter_game_mode(entity);
         }
+        self.join_game_mode(entity, saved.is_some());
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));
         self.show_difficulty(entity);
