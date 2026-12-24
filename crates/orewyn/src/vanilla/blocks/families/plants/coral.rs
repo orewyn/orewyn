@@ -1,7 +1,7 @@
 //! Coral: blocks, plants and fans die out of water, and plants and fans need a floor or a wall.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
-use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
+use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickPriority, TickRandom};
 
 use crate::vanilla::blocks::families::torch;
 use crate::vanilla::blocks::family::{Family, Place};
@@ -89,8 +89,13 @@ impl Family for Coral {
         _: &mut TickRandom,
     ) -> Reaction {
         let died = dead(w, state).filter(|_| !wet(w, pos, state));
+        let fades = |state| Change {
+            cause: Cause::Fade,
+            from: pos,
+            blocks: vec![(pos, state)],
+        };
         Reaction {
-            blocks: died.map(|s| (pos, s)).into_iter().collect(),
+            changes: died.map(fades).into_iter().collect(),
             ..Reaction::default()
         }
     }

@@ -1,0 +1,45 @@
+//! What the blocks of one world wait for the plugins with.
+
+use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::ticks::Cause;
+
+use super::react::Watched;
+use super::write::Editor;
+use crate::kernel::events::wire::BlockChange;
+
+/// The changes that do not come from a reaction of a tick.
+#[derive(Debug, Default)]
+pub(crate) struct HeldBack {
+    /// Which block events have a plugin that watches them, as of the start of the tick.
+    pub(crate) watched: Watched,
+    /// Blocks that would form and piston moves, raised at the start of the next tick.
+    pub(crate) changes: Vec<BlockChange>,
+}
+
+impl Editor<'_> {
+    /// Whether turning the block at `pos` into `next` waits for the plugins: it is a block
+    /// that forms, and a plugin watches that.
+    pub(super) fn holds_back(&mut self, pos: Pos, next: u32) -> bool {
+        if !self.chunks.live.held.watched.watches(Cause::Form) {
+            return false;
+        }
+        let Some(was) = self.chunks.state(pos) else {
+            return false;
+        };
+        let provider = self.chunks.behaviour(next);
+        if !provider.is_some_and(|b| b.forms(was, next)) {
+            return false;
+        }
+        // Each update of a neighbour asks again, and the last one is what counts.
+        let held = &mut self.chunks.live.held.changes;
+        held.retain(|c| c.cause != Cause::Form || c.from != pos);
+        held.push(BlockChange {
+            from: pos,
+            blocks: vec![(pos, next)],
+            was,
+            cause: Cause::Form,
+            owner: None,
+        });
+        true
+    }
+}

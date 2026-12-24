@@ -4,7 +4,7 @@
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::game_rules::MAX_SNOW_ACCUMULATION_HEIGHT;
-use orewyn_shared::world::ticks::{Reaction, TickRandom};
+use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickRandom};
 
 use super::biomes::Climate;
 use super::families;
@@ -104,17 +104,21 @@ pub(super) fn tick(w: &World<'_>, top: Pos, random: &mut TickRandom) -> Reaction
     };
     let below = Side::Down.from(top);
     let frozen = w.freezes_at(below, climate);
+    let forms = |pos, state| Change {
+        cause: Cause::Form,
+        from: pos,
+        blocks: vec![(pos, state)],
+    };
     if frozen && let Some(ice) = w.data.states.default_state("minecraft:ice") {
-        reaction.blocks.push((below, ice));
+        reaction.changes.push(forms(below, ice));
     }
     if !w.view.raining() {
         return reaction;
     }
     // Ice holds no snow, and the water that just froze is ice.
     if !frozen {
-        reaction
-            .blocks
-            .extend(w.snowed(top, climate).map(|s| (top, s)));
+        let snow = w.snowed(top, climate).map(|s| forms(top, s));
+        reaction.changes.extend(snow);
         let filled = families::filled(w, below, w.falls(below), random);
         reaction.blocks.extend(filled.map(|s| (below, s)));
     }
