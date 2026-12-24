@@ -1,9 +1,8 @@
 //! The rain and thunder levels of one dimension, which fade towards the weather.
 
-use crate::vanilla::worldgen::random::RandomSource;
-
 use super::Weather;
-use crate::vanilla::rules::game_rules::{ADVANCE_WEATHER, GameRules};
+use crate::world::game_rules::{ADVANCE_WEATHER, GameRules};
+use crate::world::ticks::TickRandom;
 
 /// How far a level fades in one tick.
 const FADE: f32 = 0.01;
@@ -58,7 +57,10 @@ impl WeatherLevels {
         f64::from(self.thunder * self.rain) > 0.9
     }
 
-    fn fade(&mut self, weather: &Weather) -> WeatherChange {
+    /// Fades the levels one tick towards the weather. [`tick`] does this; call it
+    /// for each further dimension that shares the weather of one.
+    #[must_use]
+    pub fn fade(&mut self, weather: &Weather) -> WeatherChange {
         let was_raining = self.is_raining();
         let rain = toward(self.rain, weather.raining);
         let thunder = toward(self.thunder, weather.thundering);
@@ -101,7 +103,7 @@ pub fn tick(
     weather: &mut Weather,
     levels: &mut WeatherLevels,
     rules: &GameRules,
-    random: &mut impl RandomSource,
+    random: &mut TickRandom,
 ) -> WeatherChange {
     if rules.bool(ADVANCE_WEATHER) {
         weather.advance(random);

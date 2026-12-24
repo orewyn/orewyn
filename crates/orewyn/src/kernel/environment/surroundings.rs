@@ -226,6 +226,10 @@ impl State {
         };
         at.suffocating = cells(eyes).any(|pos| cells_of.suffocates(pos, eyes));
         self.heat_underfoot(player, &mut at);
+        let body = [p.y, p.y + self.player_height(player)];
+        at.rain = body
+            .iter()
+            .any(|&y| cells_of.chunks.rains_at([floor(p.x), floor(y), floor(p.z)]));
         // Only the cold asks about the armour.
         at.warm = at.powder_snow
             && ARMOR.iter().any(|&slot| {

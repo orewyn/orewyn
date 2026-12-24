@@ -147,9 +147,9 @@ fn start(st: &mut State, world_set: &WorldSet) {
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
-    let inspector = inspector(&parts, stats);
     let (catalog, components) = declared::declared(&parts);
     let mut st = State {
+        inspector: inspector(&parts, stats),
         pool: declared::pool(parts.config.workers),
         facts: parts.facts,
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
@@ -158,7 +158,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         absorbed: BTreeMap::new(),
         paths: crate::kernel::paths::Paths::default(),
         catalog: Arc::new(catalog),
-        inspector,
         next_event: 0,
         deferred: Vec::new(),
         places: crate::kernel::places::Places::default(),
@@ -212,6 +211,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         clocks: crate::kernel::clock::Clocks::default(),
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),
+        weather: crate::kernel::weather::WorldWeather::default(),
         pregeneration: crate::kernel::pregen::Pregeneration::default(),
         health: crate::kernel::save_health::SaveHealth::default(),
         parked: BTreeMap::new(),

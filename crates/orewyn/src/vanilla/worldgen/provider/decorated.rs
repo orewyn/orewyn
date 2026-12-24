@@ -8,7 +8,7 @@ use orewyn_shared::world::Chunk;
 
 use super::convert::MAPS;
 use super::memo::State;
-use super::{Local, VanillaGenerator, convert, order};
+use super::{Local, VanillaGenerator, convert, entities, order};
 use crate::vanilla::worldgen::features::{ChunkChanges, ChunkData, Decoration, PackedChunk};
 
 /// Decorations by the chunk that each decorated.
@@ -199,7 +199,7 @@ impl VanillaGenerator {
         convert::biomes(chunk, data.biomes(), &self.biomes)?;
         if let Some(encode) = self.encode_entity {
             convert::block_entities(chunk, data, encode);
-            convert::chest_carts(chunk, data, encode);
+            entities::write(chunk, data, encode);
         }
         for (kind, map) in MAPS {
             let heights = world

@@ -175,6 +175,7 @@ impl Control {
             PlayerCommand::Message(t) => world::message(io, &t).await,
             PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
             PlayerCommand::Border(border) => super::border::send(io, &border).await,
+            PlayerCommand::Weather(shown) => super::weather::send(io, shown).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,

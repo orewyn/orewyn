@@ -39,9 +39,8 @@ impl Farmland {
 
 impl Growth for Farmland {
     fn random(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
-        // Rain also wets farmland; it comes with weather (0.5.2).
         let moisture = cx.number(cx.state, "moisture");
-        if near_water(cx) {
+        if near_water(cx) || cx.w.rains_at(Side::Up.from(cx.pos)) {
             if moisture == 7 {
                 return Reaction::default();
             }

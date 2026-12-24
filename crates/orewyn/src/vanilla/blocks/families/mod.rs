@@ -8,6 +8,7 @@ mod bell;
 pub(crate) mod cake;
 pub(crate) mod campfire;
 pub(crate) mod cauldron;
+pub(super) use cauldron::filled;
 pub(crate) mod chest;
 pub(crate) mod composter;
 mod connect;

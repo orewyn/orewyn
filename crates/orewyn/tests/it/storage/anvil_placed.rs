@@ -2,9 +2,10 @@
 //! their chunk loads, and written back as they were.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::protocol::Encode;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::provider::WorldStorage;
-use orewyn_shared::world::{ChunkPos, PlacedBody, Stand};
+use orewyn_shared::world::{ChunkPos, Frame, PlacedBody, SavedPlaced, Stand};
 
 use crate::storage::anvil_entities::{HERE, entry, load_and_save, open, stored, world};
 use crate::storage::anvil_storage::VERSION;
@@ -98,4 +99,43 @@ fn placed_entities_load_with_their_chunk_and_are_saved_as_they_were() {
     for item in &all {
         assert!(saved.items().contains(item), "{item:?} is gone");
     }
+}
+
+/// A frame that generation hung has no saved NBT, and its stack is saved all the same.
+#[test]
+fn the_stack_of_a_frame_that_generation_hung_is_saved() {
+    let dir = world(&entry(VERSION, entity("minecraft:pig", 1)));
+    let storage = open(dir.path());
+    let mut chunk = storage
+        .load("orewyn:world", &[HERE])
+        .unwrap()
+        .remove(0)
+        .unwrap();
+    let mut item = Vec::new();
+    let Nbt::Compound(elytra) = stack("minecraft:elytra") else {
+        panic!("a compound");
+    };
+    elytra.encode(&mut item);
+    chunk.placed = Some(vec![SavedPlaced {
+        uuid: [1; 16],
+        position: [0.03125, 70.5, 0.5],
+        rotation: [270.0, 0.0],
+        body: PlacedBody::Frame(Frame {
+            block: [0, 70, 0],
+            facing: 5,
+            item: item.clone(),
+            ..Frame::default()
+        }),
+        nbt: Vec::new(),
+    }]);
+    storage.save("orewyn:world", &[chunk]).unwrap();
+    let again = open(dir.path())
+        .load("orewyn:world", &[HERE])
+        .unwrap()
+        .remove(0);
+    let found = again.unwrap().placed.unwrap();
+    let [PlacedBody::Frame(frame)] = [&found[0].body] else {
+        panic!("{found:?}");
+    };
+    assert_eq!(frame.item, item);
 }

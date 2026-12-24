@@ -75,9 +75,49 @@ pub(crate) fn dispense(w: &World<'_>, item: &str, front: Pos) -> Used {
         "minecraft:bucket" => fill(w, front),
         "minecraft:water_bucket" => pour(w, front, Kind::Water),
         "minecraft:lava_bucket" => pour(w, front, Kind::Lava),
+        "minecraft:powder_snow_bucket" => snow(w, front),
         _ => return Used::NotMine,
     };
     used_up(done)
+}
+
+/// The water at `front` fills a dispenser's glass bottle, flowing water too.
+pub(crate) fn bottle(w: &World<'_>, front: Pos) -> Used {
+    let fluid = Fluid::of(w, w.get(front));
+    if !fluid.is_some_and(|f| matches!(f.kind, Kind::Water)) {
+        return Used::Refused;
+    }
+    let sound = w
+        .data
+        .sounds
+        .named("item.bottle.fill", 1.0, (1.0, Vary::No));
+    Used::Done {
+        reaction: Reaction {
+            effects: sound
+                .map(|s| (front, Effect::Sound(s)))
+                .into_iter()
+                .collect(),
+            ..Reaction::default()
+        },
+        held: Held::Edited(ItemEdit::WaterBottle),
+    }
+}
+
+/// Vanilla's `SolidBucketItem` at `pos`: powder snow goes into air only.
+fn snow(w: &World<'_>, pos: Pos) -> Option<Done> {
+    if !w.flag(w.view.state(pos)?, flag::AIR) {
+        return None;
+    }
+    let sound = w
+        .data
+        .sounds
+        .named("item.bucket.empty_powder_snow", 1.0, (1.0, Vary::No));
+    Some(Done {
+        at: pos,
+        state: w.data.states.default_state("minecraft:powder_snow")?,
+        item: "minecraft:bucket",
+        effects: sound.map(Effect::Sound).into_iter().collect(),
+    })
 }
 
 fn used_up(done: Option<Done>) -> Used {
