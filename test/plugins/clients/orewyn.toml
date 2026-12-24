@@ -142,6 +142,24 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 read = ["host:player/profile"]
 
 [[plugin]]
+id = "test:scores"
+version = "0.0.11"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[[plugin]]
 id = "test:particles"
 version = "0.0.11"
 kind = "extension"

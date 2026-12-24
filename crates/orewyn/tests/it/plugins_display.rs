@@ -1,5 +1,5 @@
 //! `host:display`: a plugin shows a player a styled message, an action bar,
-//! a title, a boss bar, the sidebar, a team and particles (milestone 0.0.11).
+//! a title, a boss bar, the sidebar, teams, numbers beside names and particles.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -66,6 +66,7 @@ fn team_named_red(s: Seen) -> Seen {
             suffix,
             color,
             members,
+            rules,
         } => {
             check(&name);
             Seen::Team {
@@ -74,6 +75,7 @@ fn team_named_red(s: Seen) -> Seen {
                 suffix,
                 color,
                 members,
+                rules,
             }
         }
         Seen::TeamJoined(n, m) => {
@@ -100,6 +102,7 @@ async fn a_plugin_shows_changes_and_removes_a_sidebar_and_a_team() {
         suffix: String::new(),
         color: Some("Red".into()),
         members: members.iter().map(|m| (*m).to_owned()).collect(),
+        rules: None,
     };
     let line = |t: &str, score| Seen::SidebarLine(t.into(), score);
     for scope in SCOPES {
@@ -130,6 +133,51 @@ async fn a_plugin_shows_changes_and_removes_a_sidebar_and_a_team() {
             ],
             "at scope {scope:?}"
         );
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn one_viewer_sees_scores_team_rules_and_score_texts_and_another_sees_nothing() {
+    let score = |place, name: &str, n| Seen::Score(place, name.to_owned(), n);
+    for scope in SCOPES {
+        let instance = plugins::start(&only("test:scores", scope), TWO_WORLDS).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        let (mut bob, _) = join(&instance, "Bob").await;
+        let got: Vec<_> = seen(&mut ann, 1500)
+            .await
+            .into_iter()
+            .map(team_named_red)
+            .collect();
+        assert_eq!(
+            got,
+            [
+                Seen::Sidebar("Bank".into()),
+                Seen::SidebarScoredLine("Coins".into(), 2, "[gold]120".into()),
+                Seen::SidebarLine("Arena 1".into(), 1),
+                Seen::Team {
+                    name: String::new(),
+                    prefix: String::new(),
+                    suffix: String::new(),
+                    color: None,
+                    members: vec!["Ann".into()],
+                    rules: Some(("HideForOtherTeams".into(), "PushOtherTeams".into(), true)),
+                },
+                Seen::BelowName("HP".into()),
+                score("below-name", "Ann", 20),
+                score("below-name", "Bob", 7),
+                Seen::ListScores,
+                score("list", "Bob", 3),
+                Seen::Message("refused: `no name 1` is not a name, a space and a number".into()),
+                Seen::BelowName("HP".into()),
+                score("below-name", "Ann", 18),
+                Seen::ScoreRemoved("below-name", "Bob".into()),
+                Seen::BelowNameRemoved,
+                Seen::ListScoresRemoved,
+            ],
+            "at scope {scope:?}"
+        );
+        assert_eq!(seen(&mut bob, 100).await, [], "at scope {scope:?}");
         instance.shutdown().await;
     }
 }

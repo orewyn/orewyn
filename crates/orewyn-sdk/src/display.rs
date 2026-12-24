@@ -23,7 +23,7 @@ mod particles;
 mod sound;
 mod tab;
 
-pub use board::Team;
+pub use board::{Team, Who};
 pub use environment::Weather;
 pub use fakes::{DyeColor, SignSide};
 pub use sound::{Sound, SoundCategory};

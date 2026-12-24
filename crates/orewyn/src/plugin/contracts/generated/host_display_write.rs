@@ -31,9 +31,15 @@ pub const INFO: ContractInfo = ContractInfo {
         ("boss-bar", true),
         ("remove-boss-bar", true),
         ("sidebar", true),
+        ("scored-sidebar", true),
         ("clear-sidebar", true),
         ("team", true),
+        ("ruled-team", true),
         ("remove-team", true),
+        ("below-name", true),
+        ("clear-below-name", true),
+        ("list-scores", true),
+        ("clear-list-scores", true),
         ("player-time", true),
         ("reset-player-time", true),
         ("player-weather", true),
@@ -136,6 +142,18 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn sidebar(&self, player: Handle, title: Vec<u8>, lines: Vec<u8>) -> Result<(), ContractError>;
+    /// `scored-sidebar`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn scored_sidebar(
+        &self,
+        player: Handle,
+        title: Vec<u8>,
+        lines: Vec<u8>,
+        scores: Vec<u8>,
+    ) -> Result<(), ContractError>;
     /// `clear-sidebar`.
     ///
     /// # Errors
@@ -156,12 +174,58 @@ pub trait DisplayWrite: Send + Sync {
         color: String,
         members: String,
     ) -> Result<(), ContractError>;
+    /// `ruled-team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn ruled_team(
+        &self,
+        player: Handle,
+        team: String,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        members: String,
+        name_tags: String,
+        collision: String,
+        see_invisible: bool,
+    ) -> Result<(), ContractError>;
     /// `remove-team`.
     ///
     /// # Errors
     ///
     /// The provider's error, or why the call failed.
     fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError>;
+    /// `below-name`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn below_name(
+        &self,
+        player: Handle,
+        title: Vec<u8>,
+        scores: String,
+    ) -> Result<(), ContractError>;
+    /// `clear-below-name`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_below_name(&self, player: Handle) -> Result<(), ContractError>;
+    /// `list-scores`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn list_scores(&self, player: Handle, scores: String) -> Result<(), ContractError>;
+    /// `clear-list-scores`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn clear_list_scores(&self, player: Handle) -> Result<(), ContractError>;
     /// `player-time`.
     ///
     /// # Errors
@@ -472,6 +536,18 @@ impl DisplayWrite for Guard {
         }
         self.inner.sidebar(player, title, lines)
     }
+    fn scored_sidebar(
+        &self,
+        player: Handle,
+        title: Vec<u8>,
+        lines: Vec<u8>,
+        scores: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.scored_sidebar(player, title, lines, scores)
+    }
     fn clear_sidebar(&self, player: Handle) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -493,11 +569,67 @@ impl DisplayWrite for Guard {
         self.inner
             .team(player, team, prefix, suffix, color, members)
     }
+    fn ruled_team(
+        &self,
+        player: Handle,
+        team: String,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        members: String,
+        name_tags: String,
+        collision: String,
+        see_invisible: bool,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.ruled_team(
+            player,
+            team,
+            prefix,
+            suffix,
+            color,
+            members,
+            name_tags,
+            collision,
+            see_invisible,
+        )
+    }
     fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.remove_team(player, team)
+    }
+    fn below_name(
+        &self,
+        player: Handle,
+        title: Vec<u8>,
+        scores: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.below_name(player, title, scores)
+    }
+    fn clear_below_name(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_below_name(player)
+    }
+    fn list_scores(&self, player: Handle, scores: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.list_scores(player, scores)
+    }
+    fn clear_list_scores(&self, player: Handle) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.clear_list_scores(player)
     }
     fn player_time(&self, player: Handle, time: u64, moves: bool) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -819,6 +951,17 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.sidebar(player, title, lines).map(Value::from)
             }
+            "scored-sidebar" => {
+                let mut a = Args::new("scored-sidebar", args);
+                let player = a.handle()?;
+                let title = a.bytes()?;
+                let lines = a.bytes()?;
+                let scores = a.bytes()?;
+                a.done()?;
+                self.0
+                    .scored_sidebar(player, title, lines, scores)
+                    .map(Value::from)
+            }
             "clear-sidebar" => {
                 let mut a = Args::new("clear-sidebar", args);
                 let player = a.handle()?;
@@ -838,12 +981,65 @@ impl DynContract for Adapter {
                     .team(player, team, prefix, suffix, color, members)
                     .map(Value::from)
             }
+            "ruled-team" => {
+                let mut a = Args::new("ruled-team", args);
+                let player = a.handle()?;
+                let team = a.string()?;
+                let prefix = a.bytes()?;
+                let suffix = a.bytes()?;
+                let color = a.string()?;
+                let members = a.string()?;
+                let name_tags = a.string()?;
+                let collision = a.string()?;
+                let see_invisible = a.boolean()?;
+                a.done()?;
+                self.0
+                    .ruled_team(
+                        player,
+                        team,
+                        prefix,
+                        suffix,
+                        color,
+                        members,
+                        name_tags,
+                        collision,
+                        see_invisible,
+                    )
+                    .map(Value::from)
+            }
             "remove-team" => {
                 let mut a = Args::new("remove-team", args);
                 let player = a.handle()?;
                 let team = a.string()?;
                 a.done()?;
                 self.0.remove_team(player, team).map(Value::from)
+            }
+            "below-name" => {
+                let mut a = Args::new("below-name", args);
+                let player = a.handle()?;
+                let title = a.bytes()?;
+                let scores = a.string()?;
+                a.done()?;
+                self.0.below_name(player, title, scores).map(Value::from)
+            }
+            "clear-below-name" => {
+                let mut a = Args::new("clear-below-name", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_below_name(player).map(Value::from)
+            }
+            "list-scores" => {
+                let mut a = Args::new("list-scores", args);
+                let player = a.handle()?;
+                let scores = a.string()?;
+                a.done()?;
+                self.0.list_scores(player, scores).map(Value::from)
+            }
+            "clear-list-scores" => {
+                let mut a = Args::new("clear-list-scores", args);
+                let player = a.handle()?;
+                a.done()?;
+                self.0.clear_list_scores(player).map(Value::from)
             }
             "player-time" => {
                 let mut a = Args::new("player-time", args);
@@ -1159,6 +1355,23 @@ impl DisplayWrite for Proxy {
             vec![Value::from(player), Value::from(title), Value::from(lines)],
         )?)
     }
+    fn scored_sidebar(
+        &self,
+        player: Handle,
+        title: Vec<u8>,
+        lines: Vec<u8>,
+        scores: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "scored-sidebar",
+            vec![
+                Value::from(player),
+                Value::from(title),
+                Value::from(lines),
+                Value::from(scores),
+            ],
+        )?)
+    }
     fn clear_sidebar(&self, player: Handle) -> Result<(), ContractError> {
         from_value(self.0.call("clear-sidebar", vec![Value::from(player)])?)
     }
@@ -1183,10 +1396,63 @@ impl DisplayWrite for Proxy {
             ],
         )?)
     }
+    fn ruled_team(
+        &self,
+        player: Handle,
+        team: String,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        members: String,
+        name_tags: String,
+        collision: String,
+        see_invisible: bool,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "ruled-team",
+            vec![
+                Value::from(player),
+                Value::from(team),
+                Value::from(prefix),
+                Value::from(suffix),
+                Value::from(color),
+                Value::from(members),
+                Value::from(name_tags),
+                Value::from(collision),
+                Value::from(see_invisible),
+            ],
+        )?)
+    }
     fn remove_team(&self, player: Handle, team: String) -> Result<(), ContractError> {
         from_value(
             self.0
                 .call("remove-team", vec![Value::from(player), Value::from(team)])?,
+        )
+    }
+    fn below_name(
+        &self,
+        player: Handle,
+        title: Vec<u8>,
+        scores: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "below-name",
+            vec![Value::from(player), Value::from(title), Value::from(scores)],
+        )?)
+    }
+    fn clear_below_name(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(self.0.call("clear-below-name", vec![Value::from(player)])?)
+    }
+    fn list_scores(&self, player: Handle, scores: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "list-scores",
+            vec![Value::from(player), Value::from(scores)],
+        )?)
+    }
+    fn clear_list_scores(&self, player: Handle) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("clear-list-scores", vec![Value::from(player)])?,
         )
     }
     fn player_time(&self, player: Handle, time: u64, moves: bool) -> Result<(), ContractError> {
