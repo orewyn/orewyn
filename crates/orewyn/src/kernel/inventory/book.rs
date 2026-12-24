@@ -3,9 +3,10 @@
 
 use std::sync::Arc;
 
-use crate::model::item::{BookKind, BookSettings, BookUpdate, RecipeBook};
+use crate::model::item::{BookKind, BookSettings, BookUpdate, ItemData, RecipeBook};
 use crate::model::{ClientAction, PlayerCommand};
 
+use super::container::Kind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -18,6 +19,32 @@ impl State {
     pub(crate) fn saved_book(&self, player: EntityId) -> RecipeBook {
         let inventory = self.inventories.players.get(&player);
         inventory.map(|i| i.book.clone()).unwrap_or_default()
+    }
+
+    /// Takes the recipes that plugins edited since the last tick, and shows them to players.
+    pub(crate) fn apply_recipe_edits(&mut self) {
+        let edits = self.inventories.data.edits.as_ref();
+        let Some(recipes) = edits.and_then(|e| e.take()) else {
+            return;
+        };
+        let mut data = ItemData::clone(&self.inventories.data);
+        data.recipes = recipes;
+        self.inventories.data = Arc::new(data);
+        self.share_item_data();
+        let players: Vec<EntityId> = self.inventories.players.keys().copied().collect();
+        for player in players {
+            if !self.clients.contains_key(&player) {
+                continue;
+            }
+            // These screens were opened with the recipes that there were.
+            let open = self.inventory(player).open.as_ref();
+            if open.is_some_and(|o| matches!(o.kind, Kind::Stonecutter | Kind::Smithing)) {
+                self.close_screen(player, true);
+            } else {
+                self.show_window(player);
+            }
+            self.join_book(player, None);
+        }
     }
 
     /// Gives a player who joins what its book held, and tells the client all of it.

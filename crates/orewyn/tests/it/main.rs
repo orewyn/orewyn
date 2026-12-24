@@ -121,6 +121,7 @@ mod plugins_inventory;
 mod plugins_islands;
 mod plugins_limits;
 mod plugins_loot;
+mod plugins_recipes;
 mod plugins_menus;
 mod plugins_npcs;
 mod plugins_portals;

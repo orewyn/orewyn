@@ -79,6 +79,9 @@ pub fn call(
         ("host:sensors/query", f, args) => sensors(worlds, &by, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
+        ("host:recipes/edit", f, args) => {
+            crate::plugin::host::host_recipes::call(worlds, &by, f, args)
+        }
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))
             .map(|()| Value::Unit)

@@ -89,7 +89,7 @@ impl Reader<'_> {
     pub(super) fn book(
         &self,
         groups: &mut Groups,
-        name: &str,
+        id: &str,
         recipe: &Value,
     ) -> anyhow::Result<Option<BookRecipe>> {
         let text = |key: &str| recipe.get(key).and_then(Value::as_str);
@@ -150,7 +150,7 @@ impl Reader<'_> {
         let result = (item, count.saturating_add(u8::from(added)));
         Ok(Some(BookRecipe {
             station,
-            name: Arc::from(format!("minecraft:{name}")),
+            name: Arc::from(id),
             kind: book,
             category,
             group: text("group").map(|g| groups.number(g)),

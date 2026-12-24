@@ -26,13 +26,13 @@ impl Board<'_> {
             .map(|s| s.stack.as_ref())
             .collect();
         match grid.make {
-            Make::Craft(width) => self.recipes.make(&inputs, width, self.items),
+            Make::Craft(width) => self.recipes.make(&inputs, width),
             Make::Cut(choice) => {
                 let input = inputs.first().copied().flatten()?;
                 let cut = self.recipes.cuts(input.kind.id).nth(choice?.into())?;
-                let (id, count) = cut.result;
-                ItemStack::new(self.items.by_id(id)?, count).map(Made::from)
+                Some(cut.result.clone().into())
             }
+            Make::Smith => self.recipes.smith(&inputs),
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;

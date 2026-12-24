@@ -181,7 +181,7 @@ impl State {
                 .recipes
                 .cooking
                 .get(&key)
-                .and_then(|r| ItemStack::new(items.table.by_id(r.result)?, 1));
+                .map(|r| r.result.clone());
             if let Some(made) = made {
                 *stack = made;
                 changed = true;

@@ -1,0 +1,143 @@
+//! The recipes with the edits of plugins, which `host:recipes` makes
+//! ([ADR i0445](../../../../../docs/adr/i0445-plugins-edit-recipes.md)). An edit is checked
+//! when it is made, and the recipes are read again once for all edits of a tick.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use crate::model::item::{ItemTable, RecipeEdits, Recipes};
+use crate::storage::anvil::VanillaContainers;
+use serde_json::Value;
+
+use super::{Tags, recipes};
+
+mod check;
+
+/// The longest JSON of one recipe, in bytes.
+const MAX_JSON: usize = 16 * 1024;
+/// The most edits that one plugin keeps.
+const MAX_EDITS: usize = 1024;
+
+/// What the edits of every plugin come to.
+#[derive(Debug, Default)]
+pub(super) struct Changes {
+    /// The vanilla recipes that are gone.
+    pub(super) removed: BTreeSet<String>,
+    /// The new recipes by ID.
+    pub(super) added: BTreeMap<String, Value>,
+}
+
+/// The edits of one plugin.
+#[derive(Debug, Default)]
+struct Own {
+    removed: BTreeSet<String>,
+    added: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Default)]
+struct State {
+    /// By plugin ID: of two that add one recipe, the one that sorts last wins.
+    plugins: BTreeMap<String, Own>,
+    changed: bool,
+}
+
+/// [`RecipeEdits`] over the data of one instance.
+#[derive(Debug)]
+pub(super) struct Editor {
+    version: PathBuf,
+    items: ItemTable,
+    state: Mutex<State>,
+}
+
+impl Editor {
+    pub(super) fn new(version: PathBuf, items: ItemTable) -> Arc<Self> {
+        Arc::new(Self {
+            version,
+            items,
+            state: Mutex::default(),
+        })
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn tags(&self) -> Tags {
+        Tags {
+            dir: self.version.join("data/minecraft/tags/item"),
+        }
+    }
+
+    fn edit(&self, plugin: &str, change: impl FnOnce(&mut Own) -> bool) -> Result<(), String> {
+        let mut state = self.state();
+        let own = state.plugins.entry(plugin.to_owned()).or_default();
+        if own.removed.len() + own.added.len() >= MAX_EDITS {
+            return Err(format!("a plugin keeps at most {MAX_EDITS} recipe edits"));
+        }
+        if change(own) {
+            state.changed = true;
+        }
+        Ok(())
+    }
+}
+
+impl RecipeEdits for Editor {
+    fn add(&self, plugin: &str, id: &str, json: &str) -> Result<(), String> {
+        check::id(id)?;
+        if json.len() > MAX_JSON {
+            return Err(format!("the JSON is over {MAX_JSON} bytes"));
+        }
+        let recipe: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        check::recipe(&self.items, &self.tags(), &recipe).map_err(|e| format!("{id}: {e:#}"))?;
+        self.edit(plugin, |own| {
+            own.added.insert(id.to_owned(), recipe.clone()) != Some(recipe)
+        })
+    }
+
+    fn remove(&self, plugin: &str, id: &str) -> Result<(), String> {
+        check::id(id)?;
+        let known = id.strip_prefix("minecraft:").is_some_and(|name| {
+            let file = self.version.join("data/minecraft/recipe");
+            !name.contains('/') && file.join(format!("{name}.json")).is_file()
+        });
+        if !known {
+            return Err(format!("there is no vanilla recipe `{id}`"));
+        }
+        self.edit(plugin, |own| own.removed.insert(id.to_owned()))
+    }
+
+    fn forget(&self, plugin: &str) {
+        let mut state = self.state();
+        if state.plugins.remove(plugin).is_some() {
+            state.changed = true;
+        }
+    }
+
+    fn take(&self) -> Option<Recipes> {
+        let mut state = self.state();
+        if !std::mem::take(&mut state.changed) {
+            return None;
+        }
+        let mut changes = Changes::default();
+        for own in state.plugins.values() {
+            changes.removed.extend(own.removed.iter().cloned());
+            changes.added.extend(own.added.clone());
+        }
+        drop(state);
+        // ponytail: reads every recipe file again. Upgrade path: keep the parsed JSON if a
+        // plugin edits recipes during play.
+        recipes::load(
+            &self.version,
+            &self.items,
+            &self.tags(),
+            &VanillaContainers,
+            &changes,
+        )
+        .map_err(|e| tracing::error!("the recipes were not read again: {e:#}"))
+        .ok()
+    }
+}
+
+#[cfg(test)]
+mod tests;

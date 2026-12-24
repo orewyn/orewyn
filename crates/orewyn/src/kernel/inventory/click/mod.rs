@@ -113,6 +113,8 @@ pub(crate) enum Make {
     Cut(Option<u16>),
     /// A cartography table.
     Chart,
+    /// A smithing table.
+    Smith,
 }
 
 impl Make {
@@ -122,6 +124,7 @@ impl Make {
             Self::Craft(width) => width * width,
             Self::Cut(_) => 1,
             Self::Chart => 2,
+            Self::Smith => 3,
         }
     }
 }

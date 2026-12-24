@@ -296,6 +296,7 @@ world world-plugin {
   import host:blocks/read@0.2.0;
   import host:blocks/write@0.2.0;
   import host:loot/tables@0.1.0;
+  import host:recipes/edit@0.1.0;
   import host:registry/read@0.1.0;
   import host:templates/write@0.1.0;
   import host:storage/write@0.1.0;

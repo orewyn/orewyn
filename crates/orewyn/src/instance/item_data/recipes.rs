@@ -6,19 +6,21 @@ use std::sync::Arc;
 use std::path::Path;
 
 use crate::model::item::{
-    Book, Cooking, CookingKind, Cut, Ingredient, ItemTable, Recipes, Shaped, Shapeless,
+    Book, ContainerFormat, Cooking, CookingKind, Cut, Ingredient, ItemStack, ItemTable, Recipes,
+    Shaped, Shapeless, Smithing,
 };
+use crate::storage::anvil::crafting::Transform;
 use anyhow::Context as _;
 use serde_json::Value;
 
 use super::book::Groups;
+use super::edits::Changes;
 use super::{Tags, json};
 
 /// The recipe types that are not built, with the milestone that builds each.
-const LATER: [(&str, &str); 3] = [
+const LATER: [(&str, &str); 2] = [
     // A larger map needs the saved data of maps.
     ("minecraft:crafting_special_mapextending", "0.5.2"),
-    ("minecraft:smithing_transform", "0.5.0"),
     ("minecraft:smithing_trim", "0.5.0"),
 ];
 
@@ -27,7 +29,25 @@ const LATER_FOLDERS: [(&str, &str); 1] = [("brewing", "0.5.0")];
 
 pub(super) struct Reader<'a> {
     pub(super) items: &'a ItemTable,
-    tags: &'a Tags,
+    pub(super) tags: &'a Tags,
+    pub(super) format: &'a dyn ContainerFormat,
+}
+
+/// What a reader has read so far.
+#[derive(Default)]
+pub(super) struct Built {
+    pub(super) recipes: Recipes,
+    cuts: Vec<Cut>,
+    book: Vec<crate::model::item::BookRecipe>,
+    groups: Groups,
+}
+
+impl Built {
+    fn finish(mut self) -> Recipes {
+        self.recipes.cutting = self.cuts.into();
+        self.recipes.book = Book::new(self.book);
+        self.recipes
+    }
 }
 
 impl Reader<'_> {
@@ -47,6 +67,22 @@ impl Reader<'_> {
         Ok((item.context("an unknown result")?.id, u8::try_from(count)?))
     }
 
+    /// The result as the stack that a player gets, with the components that it names.
+    pub(super) fn stack(&self, recipe: &Value) -> anyhow::Result<ItemStack> {
+        let (id, count) = self.result(recipe)?;
+        let kind = self.items.by_id(id).context("an unknown result")?;
+        match recipe.get("result").and_then(|r| r.get("components")) {
+            Some(components) => self.format.loot_stack(
+                self.items,
+                &kind.name,
+                count.into(),
+                &components.to_string(),
+            ),
+            None => ItemStack::new(kind, count),
+        }
+        .context("a result that is no stack")
+    }
+
     pub(super) fn shaped(&self, recipe: &Value) -> anyhow::Result<Shaped> {
         let key = recipe.get("key").context("no key")?;
         let rows = recipe.get("pattern").and_then(Value::as_array);
@@ -55,10 +91,18 @@ impl Reader<'_> {
             .iter()
             .filter_map(Value::as_str)
             .collect();
-        let width = rows.first().map_or(0, |r| r.chars().count());
+        // The empty rows and columns around the pattern are not part of it, as in vanilla.
+        let empty = |r: &&str| r.chars().all(|c| c == ' ');
+        let top = rows.iter().take_while(|r| empty(r)).count();
+        let bottom = rows.len() - rows.iter().rev().take_while(|r| empty(r)).count();
+        let rows = rows.get(top..bottom).context("an empty pattern")?;
+        let used = |r: &&str| r.chars().position(|c| c != ' ');
+        let left = rows.iter().filter_map(used).min().unwrap_or(0);
+        let right = |r: &&str| r.chars().rev().position(|c| c != ' ').map(|p| r.len() - p);
+        let width = rows.iter().filter_map(right).max().unwrap_or(0) - left;
         let pattern = rows
             .iter()
-            .flat_map(|r| r.chars())
+            .flat_map(|r| r.chars().skip(left).chain(std::iter::repeat(' ')).take(width))
             .map(|c| match c {
                 ' ' => Ok(None),
                 c => {
@@ -70,7 +114,7 @@ impl Reader<'_> {
         Ok(Shaped {
             width,
             pattern,
-            result: self.result(recipe)?,
+            result: self.stack(recipe)?,
         })
     }
 
@@ -81,7 +125,7 @@ impl Reader<'_> {
             ingredients: ingredients
                 .map(|i| self.ingredient(i))
                 .collect::<anyhow::Result<_>>()?,
-            result: self.result(recipe)?,
+            result: self.stack(recipe)?,
         })
     }
 
@@ -89,7 +133,7 @@ impl Reader<'_> {
         &self,
         out: &mut Recipes,
         kind: CookingKind,
-        name: &str,
+        id: &str,
         recipe: &Value,
     ) -> anyhow::Result<()> {
         let default = if kind == CookingKind::Smelting {
@@ -99,8 +143,8 @@ impl Reader<'_> {
         };
         let time = recipe.get("cookingtime").and_then(Value::as_u64);
         let cooking = Cooking {
-            recipe: format!("minecraft:{name}").into(),
-            result: self.result(recipe)?.0,
+            recipe: id.into(),
+            result: self.stack(recipe)?,
             time: u16::try_from(time.unwrap_or(default))?,
         };
         let experience = recipe.get("experience").and_then(Value::as_f64);
@@ -120,20 +164,65 @@ impl Reader<'_> {
         let input = recipe.get("ingredient").context("no ingredient")?;
         Ok(Cut {
             input: self.ingredient(input)?,
-            result: self.result(recipe)?,
+            result: self.stack(recipe)?,
         })
     }
 
-    /// Adds one recipe.
-    fn add(&self, out: &mut Recipes, name: &str, recipe: &Value) -> anyhow::Result<()> {
+    fn smithing(&self, recipe: &Value) -> anyhow::Result<Smithing> {
+        let part = |key: &str| {
+            let value = recipe.get(key).with_context(|| format!("no {key}"))?;
+            self.ingredient(value)
+        };
+        let inputs = [part("template")?, part("base")?, part("addition")?];
+        let transform = Transform {
+            inputs: inputs.clone(),
+            result: self.stack(recipe)?,
+        };
+        Ok(Smithing {
+            inputs,
+            recipe: Arc::new(transform),
+        })
+    }
+
+    /// Adds one recipe; `added` for a plugin's, which is tried before vanilla's.
+    pub(super) fn add(
+        &self,
+        built: &mut Built,
+        id: &str,
+        recipe: &Value,
+        added: bool,
+    ) -> anyhow::Result<()> {
+        let entry = self.book(&mut built.groups, id, recipe)?;
+        built.book.extend(entry);
+        let out = &mut built.recipes;
         let kind = recipe.get("type").and_then(Value::as_str);
         let cooking = match kind.context("a recipe has no type")? {
             "minecraft:crafting_shaped" => {
-                out.shaped.push(self.shaped(recipe)?);
+                let grids = if added {
+                    &mut out.added.shaped
+                } else {
+                    &mut out.shaped
+                };
+                grids.push(self.shaped(recipe)?);
                 return Ok(());
             }
             "minecraft:crafting_shapeless" => {
-                out.shapeless.push(self.shapeless(recipe)?);
+                let grids = if added {
+                    &mut out.added.shapeless
+                } else {
+                    &mut out.shapeless
+                };
+                grids.push(self.shapeless(recipe)?);
+                return Ok(());
+            }
+            "minecraft:stonecutting" => {
+                built.cuts.push(self.cut(recipe)?);
+                return Ok(());
+            }
+            "minecraft:smithing_transform" => {
+                let smithing = self.smithing(recipe)?;
+                let at = if added { 0 } else { out.smithing.len() };
+                out.smithing.insert(at, smithing);
                 return Ok(());
             }
             "minecraft:smelting" => CookingKind::Smelting,
@@ -146,11 +235,18 @@ impl Reader<'_> {
                 return Ok(());
             }
         };
-        self.cooking(out, cooking, name, recipe)
+        self.cooking(out, cooking, id, recipe)
     }
 }
 
-pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Result<Recipes> {
+/// Reads the recipes of the data with the `changes` of plugins.
+pub(super) fn load(
+    version: &Path,
+    items: &ItemTable,
+    tags: &Tags,
+    format: &dyn ContainerFormat,
+    changes: &Changes,
+) -> anyhow::Result<Recipes> {
     let dir = version.join("data/minecraft/recipe");
     let mut files = std::fs::read_dir(&dir)
         .with_context(|| format!("reading {}: run `cargo xtask extract-data`", dir.display()))?
@@ -167,26 +263,31 @@ pub(super) fn load(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Re
     files.retain(|f| f.extension().is_some_and(|e| e == "json"));
     // The order of the names, so that two recipes of one pattern always give the same one.
     files.sort();
-    let reader = Reader { items, tags };
-    let mut out = Recipes::default();
-    let mut cuts = Vec::new();
-    let mut book = Vec::new();
-    let mut groups = Groups::default();
+    let reader = Reader {
+        items,
+        tags,
+        format,
+    };
+    let mut built = Built::default();
     for file in files {
-        let recipe = json(&file)?;
         let name = file
             .file_stem()
             .and_then(|n| n.to_str())
             .unwrap_or_default();
-        let what = || file.display().to_string();
-        book.extend(reader.book(&mut groups, name, &recipe).with_context(what)?);
-        if recipe.get("type").and_then(Value::as_str) == Some("minecraft:stonecutting") {
-            cuts.push(reader.cut(&recipe).with_context(what)?);
-        } else {
-            reader.add(&mut out, name, &recipe).with_context(what)?;
+        let id = format!("minecraft:{name}");
+        if changes.removed.contains(&id) || changes.added.contains_key(&id) {
+            continue;
         }
+        let recipe = json(&file)?;
+        let what = || file.display().to_string();
+        reader
+            .add(&mut built, &id, &recipe, false)
+            .with_context(what)?;
     }
-    out.cutting = cuts.into();
-    out.book = Book::new(book);
-    Ok(out)
+    for (id, recipe) in &changes.added {
+        reader
+            .add(&mut built, id, recipe, true)
+            .with_context(|| id.clone())?;
+    }
+    Ok(built.finish())
 }

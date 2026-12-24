@@ -37,6 +37,7 @@ mod host_instance;
 mod host_inventory;
 mod host_items;
 mod host_loot;
+mod host_recipes;
 mod host_menus;
 mod host_npcs;
 mod host_registry;

@@ -24,8 +24,10 @@ pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, P
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
-pub use recipe::{Cooking, CookingKind, Ingredient, Recipes, Shaped, Shapeless};
-pub use station::{Cut, Made, SpecialRecipe};
+pub use recipe::{
+    Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing,
+};
+pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
 pub use tool::{Tool, ToolRule};
 pub use window::{ClickMode, SlotClick, Stonecutter, Window};
 
@@ -208,6 +210,8 @@ pub struct ItemData {
     pub table: ItemTable,
     /// The recipes.
     pub recipes: Recipes,
+    /// Where plugins change the recipes; `None` where they cannot.
+    pub edits: Option<Arc<dyn RecipeEdits>>,
     /// The painting variants that a placed painting can have, in name order.
     pub paintings: Vec<PaintingKind>,
     /// How block entities keep items; `None` where no storage does.

@@ -16,6 +16,7 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::loot::LootLoad;
+use super::recipe::RecipeLoad;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
@@ -81,6 +82,8 @@ pub enum Raised {
     BlockGrow(BlockGrow),
     /// `orewyn:loot/load`.
     LootLoad(LootLoad),
+    /// `orewyn:recipe/load`.
+    RecipeLoad(RecipeLoad),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

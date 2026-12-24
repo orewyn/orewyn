@@ -89,6 +89,12 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
             (SlotRef::Table(0), Rule::Result),
         ],
+        Kind::Smithing => [1, 2, 3, 0]
+            .map(|i| {
+                let rule = if i == 0 { Rule::Result } else { Rule::Any };
+                (SlotRef::Table(i), rule)
+            })
+            .into(),
         Kind::Crafting => (0..10)
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
@@ -116,6 +122,7 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Crafting => (0, 1, Make::Craft(3)),
         Kind::Stonecutter => (1, 0, Make::Cut(open.choice)),
         Kind::Cartography => (2, 0, Make::Chart),
+        Kind::Smithing => (3, 0, Make::Smith),
         _ => return None,
     };
     Some(Grid {
@@ -160,7 +167,7 @@ pub(crate) fn targets(
         // What a station takes goes back as the crafting grid does.
         let input = match open.kind {
             Kind::Crafting => from > 0,
-            Kind::Stonecutter | Kind::Cartography => from + 1 < upper,
+            Kind::Stonecutter | Kind::Cartography | Kind::Smithing => from + 1 < upper,
             _ => false,
         };
         return if input {
@@ -181,6 +188,10 @@ pub(crate) fn targets(
         Kind::Stonecutter if recipes.cuts(stack.kind.id).next().is_some() => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_MAPS) => vec![0],
         Kind::Cartography if is_one_of(stack, &CHART_EXTRAS) => vec![1],
+        Kind::Smithing => {
+            let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
+            place.map_or(other, |at| vec![at])
+        }
         Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => other,
         _ => (0..upper).collect(),
     }
@@ -227,6 +238,7 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Crafting => (13, "Crafting"),
         Kind::Stonecutter => (25, "Stonecutter"),
         Kind::Cartography => (24, "Cartography Table"),
+        Kind::Smithing => (22, "Upgrade Gear"),
         // No screen opens for a campfire.
         Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
     };
