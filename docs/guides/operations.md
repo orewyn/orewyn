@@ -130,7 +130,6 @@ Differences from vanilla:
 - `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.
-- `bypassesPlayerLimit` is kept in `ops.json` and does not yet let a player into a full instance ([#425](https://github.com/orewyn/orewyn/issues/425)).
 
 `minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
 

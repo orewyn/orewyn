@@ -107,10 +107,19 @@ impl Access {
         self.read(|l| l.ops.get(&player).map_or(0, |o| o.level))
     }
 
-    /// Makes a player an operator.
+    /// Whether the player joins a full instance: the `bypassesPlayerLimit` of
+    /// their entry, whatever its level.
+    #[must_use]
+    pub fn bypasses_player_limit(&self, player: Uuid) -> bool {
+        self.read(|l| l.ops.get(&player).is_some_and(|o| o.bypasses_player_limit))
+    }
+
+    /// Makes a player an operator. A `bypassesPlayerLimit` they have is kept.
     pub fn op(&self, player: Uuid, name: &str, level: u8) {
         self.change(|l| {
-            let entry = Operator::new(player, name, level);
+            let mut entry = Operator::new(player, name, level);
+            entry.bypasses_player_limit =
+                l.ops.get(&player).is_some_and(|o| o.bypasses_player_limit);
             l.ops.insert(player, entry);
         });
     }
