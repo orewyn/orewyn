@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+mod book;
 mod container;
 mod food;
 mod maps;
@@ -15,6 +16,10 @@ mod station;
 mod tool;
 mod window;
 
+pub use book::{
+    Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
+    RecipeBook,
+};
 pub use container::{ContainerData, ContainerFormat, CookingSlot, FurnaceTimes, PlacedBlock};
 pub use food::Food;
 pub use maps::{MapChange, Maps, NewMap};

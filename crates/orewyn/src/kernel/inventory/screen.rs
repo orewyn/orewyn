@@ -192,6 +192,7 @@ impl State {
         match action {
             ClientAction::ContainerClick(click) => self.container_click(player, *click),
             ClientAction::ContainerOpen(pos) => self.open_now(player, *pos),
+            ClientAction::PlaceRecipe(place) => self.place_recipe(player, *place),
             ClientAction::ContainerCraft(craft) => {
                 self.click_screen(player, craft.click, &Allowed::Craft(craft));
             }

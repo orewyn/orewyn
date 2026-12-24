@@ -44,7 +44,7 @@ impl Redstone {
     pub fn handles(&self, state: u32) -> bool {
         !matches!(
             self.table.info(state).kind,
-            Kind::Other | Kind::Hopper | Kind::Slime | Kind::Honey
+            Kind::Other | Kind::Slime | Kind::Honey
         )
     }
 
@@ -109,6 +109,7 @@ impl Redstone {
             Kind::Tripwire if !same_block => self.update_line(h, pos, state),
             Kind::Target if !same_block => self.target_placed(h, pos, state),
             Kind::Observer if !same_block => self.observer_placed(h, pos, state),
+            Kind::Hopper if !same_block => self.hopper_check(h, pos, state),
             _ => {}
         }
     }
@@ -158,6 +159,7 @@ impl Redstone {
             Kind::Tnt => self.tnt_check(h, pos),
             Kind::Piston { .. } => self.check_piston(h, pos),
             Kind::PistonHead => self.head_neighbor_changed(h, pos, &i, source),
+            Kind::Hopper => self.hopper_check(h, pos, state),
             _ => {}
         }
     }

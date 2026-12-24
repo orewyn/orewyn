@@ -206,6 +206,7 @@ impl State {
         self.tick_furnaces();
         self.tick_living();
         self.tick_drops();
+        self.tick_hoppers();
         self.count_time();
         self.tick_contacts();
         self.tick_environment();

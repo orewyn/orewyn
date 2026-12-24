@@ -17,6 +17,7 @@ use super::pistons::PistonState;
 use super::pistons::Push;
 use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::inventory::transfer::Hoppers;
 use crate::model::item::ItemData;
 
 /// An entity that reaches into a block.
@@ -49,6 +50,7 @@ pub(crate) struct LiveState {
     pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
     /// The items and the format of block entities, for the signals of containers.
     pub(crate) items: Option<Arc<ItemData>>,
+    pub(crate) hoppers: Hoppers,
     /// Block events and moving blocks.
     pub(crate) pistons: PistonState,
 }

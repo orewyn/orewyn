@@ -21,6 +21,7 @@ mod locate;
 mod lookup;
 mod moderation;
 mod players;
+mod recipes;
 mod selector;
 mod source;
 mod talk;
