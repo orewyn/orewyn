@@ -39,14 +39,16 @@ impl State {
         for player in ended {
             self.leave_bed(player);
         }
-        let hurt: Vec<(EntityId, f32)> = self
-            .rest
-            .asleep
-            .iter()
-            .map(|(&p, a)| (p, a.health))
-            .collect();
-        for (player, health) in hurt {
-            if self.health_of(player) < health {
+        let asleep: Vec<EntityId> = self.rest.asleep.keys().copied().collect();
+        for player in asleep {
+            // Against the last tick: healing in bed does not make up for a hit.
+            let health = self.health_of(player);
+            let before = self.rest.asleep.get_mut(&player).map(|a| {
+                let before = a.health;
+                a.health = health;
+                before
+            });
+            if before.is_some_and(|b| health < b) {
                 self.leave_bed(player);
             }
         }

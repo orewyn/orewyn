@@ -87,7 +87,6 @@ impl State {
             let mut tick = |key| statistics.add(StatType::Custom, key, 1);
             tick("minecraft:play_time");
             tick("minecraft:total_world_time");
-            // ponytail: a death does not reset this, so it follows play_time.
             tick("minecraft:time_since_death");
             // As vanilla: not while in bed.
             if !self.rest.is_asleep(*player) {

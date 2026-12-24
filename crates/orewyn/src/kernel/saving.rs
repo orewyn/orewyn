@@ -43,6 +43,8 @@ impl State {
         let (mut dimension, mut position) = (world.clone(), p.block());
         if self.deaths.is_dead(entity) {
             (dimension, position) = self.saved_respawn(entity, world, position);
+        } else if let Some(beside) = self.bedside(entity) {
+            position = beside;
         }
         let saved = SavedPlayer {
             dimension,

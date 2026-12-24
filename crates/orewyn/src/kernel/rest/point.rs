@@ -44,6 +44,9 @@ impl State {
                 self.keep_portal(world, pos.map(f64::from));
                 return None;
             }
+            // Nothing says that the bed is gone, so the point stays.
+            self.rest.waiting.remove(&player);
+            return Some(fallback);
         }
         self.rest.waiting.remove(&player);
         let bed = self.is_bed(world, pos);

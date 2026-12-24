@@ -7,6 +7,12 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
+    /// Where a sleeper is saved: beside its bed, as it would get up.
+    pub(crate) fn bedside(&self, player: EntityId) -> Option<[f64; 3]> {
+        let asleep = self.rest.asleep.get(&player)?;
+        Some(self.beside(&asleep.world, asleep.bed, Some(asleep.facing)))
+    }
+
     /// Marks both halves of a bed.
     pub(super) fn set_occupied(&mut self, world: &str, head: Pos, occupied: bool) {
         let Some(facing) = self.facing_at(world, head) else {

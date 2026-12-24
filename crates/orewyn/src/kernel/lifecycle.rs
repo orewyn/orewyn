@@ -195,6 +195,10 @@ impl State {
         if self.deaths.is_dead(entity) {
             self.respawn(entity);
         }
+        // Its bed is still loading: it moves once it is back.
+        if self.deaths.is_dead(entity) {
+            return;
+        }
         let Some(from) = self.members.get(&entity).cloned() else {
             return;
         };

@@ -42,7 +42,7 @@ struct Asleep {
     bed: Pos,
     /// The tick at which it lay down.
     since: u64,
-    /// The health it lay down with: less of it wakes the player.
+    /// Its health in the last tick: less of it wakes the player.
     health: f32,
     /// The bed's facing, to find where to stand up.
     facing: orewyn_shared::world::behaviour::Side,
@@ -80,11 +80,9 @@ impl State {
         self.spawn_phantoms();
     }
 
-    /// Frees the bed of a player who left and forgets the player.
+    /// Gets a player who leaves out of its bed and forgets it.
     pub(crate) fn forget_rest(&mut self, player: EntityId) {
-        if let Some(asleep) = self.rest.asleep.remove(&player) {
-            self.set_occupied(&asleep.world, asleep.bed, false);
-        }
+        self.leave_bed(player);
         self.rest.points.remove(&player);
         self.rest.waiting.remove(&player);
     }
