@@ -102,7 +102,7 @@ fn flights_match_vanilla_tick_for_tick() {
                 spent |= bounced;
                 let at = floats(at);
                 // An arrow or a trident stays in a block; all else that hits is gone.
-                let gone = !bounced && hit.is_some_and(|h| !(arrow && h == Hit::Block));
+                let gone = !bounced && hit.is_some_and(|h| !(arrow && matches!(h, Hit::Block(_))));
                 let mut seen = ours.position.to_vec();
                 if !gone {
                     seen.extend(ours.velocity);

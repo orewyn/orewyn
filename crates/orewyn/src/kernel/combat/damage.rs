@@ -1,11 +1,11 @@
 //! The damage pipeline: prepare a hit, let an event change its stages, apply it.
 
 use super::data::CombatData;
-use super::effect::Effect;
 use super::living::Living;
 use super::shield::ShieldBlock;
 use super::source::{Cause, DamageTag, DamageType, Difficulty, Scaling, Source};
 use super::stages::{DamageStages, Resolved};
+use crate::model::Effect;
 
 const INVULNERABLE_TICKS: u32 = 20;
 

@@ -229,7 +229,7 @@ TallDryGrassBlock plain
 TallFlowerBlock DoublePlantBlock
 TallGrassBlock plain
 TallSeagrassBlock DoublePlantBlock
-TargetBlock plain 0.4.0 the signal of a hit
+TargetBlock plain
 TestBlock plain 0.5.2 its own shapes and uses
 TestInstanceBlock plain 0.5.2 its own shapes and uses
 TintedGlassBlock plain

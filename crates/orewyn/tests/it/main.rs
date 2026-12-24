@@ -7,6 +7,7 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
+mod advancements;
 mod anvil_light;
 mod anvil_world;
 mod bench;
@@ -78,6 +79,7 @@ mod link;
 mod living;
 mod locate_poi;
 mod locator_bar;
+mod log_files;
 mod login;
 mod login_places;
 mod lookup;
@@ -182,6 +184,7 @@ mod spawning;
 mod spectator;
 mod statistics;
 mod status;
+mod status_effects;
 mod storage;
 #[path = "upgrade_world/support.rs"]
 mod support;

@@ -1,0 +1,134 @@
+//! A client earns advancements by what it does, sees the toast and the message, and
+//! finds them again after a restart.
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, TestClient};
+use tokio::time::Instant;
+
+use crate::common::building::{joined, start, world};
+use crate::common::inventory::Player;
+use crate::common::worlds::join;
+
+const GROUND: [i32; 3] = [2, 62, 0];
+
+/// All that the client has been told about its advancements.
+#[derive(Default)]
+struct Told {
+    toasts: Vec<String>,
+    obtained: Vec<(String, String)>,
+    messages: Vec<String>,
+}
+
+impl Told {
+    fn has(&self, advancement: &str, criterion: &str) -> bool {
+        let want = (format!("minecraft:{advancement}"), criterion.to_owned());
+        self.obtained.contains(&want)
+    }
+
+    /// Listens until the criterion arrives.
+    async fn hear(&mut self, client: &mut TestClient, advancement: &str, criterion: &str) {
+        let until = Instant::now() + Duration::from_secs(20);
+        while !self.has(advancement, criterion) {
+            assert!(
+                Instant::now() < until,
+                "no {advancement} {criterion}: {:?}",
+                self.obtained
+            );
+            let got = client.seen_for(Duration::from_millis(100)).await;
+            let got = got.unwrap_or_else(|e| panic!("{e}: {:#?}", crate::common::logs::lines()));
+            for event in got {
+                match event {
+                    Seen::Advancements { toasts, obtained } => {
+                        self.toasts.extend(toasts);
+                        self.obtained.extend(obtained);
+                    }
+                    Seen::Message(message) => self.messages.push(message),
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+async fn give_and_use(instance: &Instance, ann: &mut Player, block: &str, held: &str) {
+    let [x, y, z] = GROUND;
+    instance.command(&format!("setblock {x} {y} {z} {block}"));
+    instance.command("clear Ann");
+    instance.command(&format!("give Ann {held}"));
+    ann.wait(400).await;
+    ann.client.select_slot(0).await.unwrap();
+    ann.use_on(GROUND).await;
+}
+
+#[tokio::test]
+async fn what_a_player_does_earns_advancements_that_are_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    let config = world("survival", 0.5, Some(&folder));
+    let instance = start(&config, "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    let mut told = Told::default();
+
+    instance.command("give Ann crafting_table");
+    told.hear(&mut ann.client, "story/root", "crafting_table")
+        .await;
+    instance.command("give Ann cobblestone");
+    told.hear(&mut ann.client, "story/mine_stone", "get_stone")
+        .await;
+    assert!(
+        told.toasts
+            .contains(&"minecraft:story/mine_stone".to_owned()),
+        "{:?}",
+        told.toasts
+    );
+    assert!(
+        told.messages
+            .iter()
+            .any(|m| m.contains("chat.type.advancement.task") && m.contains("Ann")),
+        "{:?}",
+        told.messages
+    );
+
+    // Then deeds of advancements that the client does not show yet, because nothing
+    // above them is done: the saved file has them.
+    give_and_use(&instance, &mut ann, "farmland", "wheat_seeds").await;
+    let [x, y, z] = GROUND;
+    instance.command(&format!(
+        "setblock {x} {y} {z} chest{{LootTable:\"minecraft:chests/bastion_other\"}}"
+    ));
+    instance.command("clear Ann");
+    ann.wait(400).await;
+    ann.use_on(GROUND).await;
+    ann.wait(400).await;
+    ann.close().await;
+    instance.command("setblock 0 63 0 end_gateway");
+    // Long enough for the second that `location` waits for.
+    ann.wait(2_000).await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let files = folder.join("players/advancements");
+    let file = std::fs::read_dir(files).unwrap().next().unwrap().unwrap();
+    let saved: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(file.path()).unwrap()).unwrap();
+    for (advancement, criterion) in [
+        ("adventure/adventuring_time", "minecraft:plains"),
+        ("husbandry/plant_seed", "wheat"),
+        ("nether/loot_bastion", "loot_bastion_other"),
+        ("end/enter_end_gateway", "entered_end_gateway"),
+    ] {
+        let criteria = &saved[format!("minecraft:{advancement}")]["criteria"];
+        assert!(criteria[criterion].is_string(), "{advancement}: {saved:#}");
+    }
+
+    let instance = start(&config, "stone").await;
+    // Not `joined`, which reads past the screen that a join sends.
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let mut told = Told::default();
+    told.hear(&mut ann, "story/mine_stone", "get_stone").await;
+    instance.shutdown().await;
+}

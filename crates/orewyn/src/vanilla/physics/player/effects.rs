@@ -72,7 +72,7 @@ impl Step<'_> {
 
     fn inside(&mut self, at: Cell, traits: Traits, precise: bool) {
         match traits.inside {
-            Inside::Web => self.stick([0.25, f64::from(0.05_f32), 0.25]),
+            Inside::Web => self.stick(self.web_hold()),
             Inside::BerryBush => self.stick([0.8_f32, 0.75, 0.8].map(f64::from)),
             Inside::Honey => self.slide(at),
             Inside::PowderSnow => {

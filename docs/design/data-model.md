@@ -79,7 +79,7 @@ Plugins add recipes and remove vanilla ones; the instance then reads the recipes
 
 A player's recipe book is beside the items: the unlocked recipes, those not looked at yet, and whether each of the four books is open and filtering. The instance keeps it in the player data as vanilla's `recipeBook` compound, and keeps the names that it cannot show ([ADR i0254](../adr/i0254-the-recipe-book.md)).
 
-A recipe unlocks when a player takes what it crafted or cooked, and by `recipe give`. The [recipe advancements](progress.md) unlock nothing yet (issue 252).
+A recipe unlocks when a player takes what it crafted or cooked, by `recipe give`, and as the reward of an [advancement](progress.md).
 
 A click in the book is a request. The instance checks that the recipe is unlocked and belongs to the open screen, takes the grid back into the inventory and lays the recipe out from it, or shows a ghost recipe. Plugins see it as a `player/container-click` on the first input slot, so one that cancels clicks in a container stops it too. A plugin that guards single slots of the inventory does not see which of them the recipe takes from.
 

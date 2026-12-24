@@ -6,8 +6,6 @@ use super::{FLY_SPEED, Step, size};
 
 /// The attributes of a player.
 pub(super) const GRAVITY: f64 = 0.08;
-const SPEED: f64 = 0.1_f32 as f64;
-const SPRINT: f64 = 0.3_f32 as f64;
 
 /// `computeModifiedFriction` without a modifier: as vanilla rounds it.
 fn drag(friction: f32) -> f32 {
@@ -15,18 +13,6 @@ fn drag(friction: f32) -> f32 {
 }
 
 impl Step<'_> {
-    /// The walking speed, with sprint and freezing.
-    #[expect(clippy::cast_possible_truncation, reason = "as Java casts")]
-    fn speed(&self) -> f32 {
-        // ponytail: freezing does not slow others yet, whose speed their AI sets.
-        if let Some(drive) = self.body.drive {
-            return drive.speed;
-        }
-        let base = SPEED - f64::from(self.body.chill);
-        let sprint = if self.body.sprinting { SPRINT } else { 0.0 };
-        (base * (1.0 + sprint)) as f32
-    }
-
     /// The speed of the input of a player in the air.
     fn flying_speed(&self) -> f32 {
         if self.body.drive.is_some() {
@@ -57,7 +43,7 @@ impl Step<'_> {
     }
 
     pub(super) fn jump(&mut self) {
-        let power = self.body.build.jump * self.jump_factor();
+        let power = self.body.build.jump * self.jump_factor() + self.jump_boost();
         if power <= 1.0e-5 {
             return;
         }
@@ -99,19 +85,19 @@ impl Step<'_> {
         if (self.body.wall || self.body.keys.jump) && self.climbing() {
             y = 0.2;
         }
-        y -= GRAVITY;
+        y = self.pulled(y);
         let across = f64::from(friction * drag(0.91));
         self.body.velocity = [x * across, y * f64::from(drag(0.98)), z * across];
     }
 
     /// The pull of a fluid on a body that does not sprint.
-    fn settle(&mut self, falling: bool) {
+    fn settle(&mut self, falling: bool, gravity: f64) {
         if self.body.sprinting {
             return;
         }
         let y = &mut self.body.velocity[1];
-        let slow = falling && (*y - 0.005).abs() >= 0.003 && (*y - GRAVITY / 16.0).abs() < 0.003;
-        *y = if slow { -0.003 } else { *y - GRAVITY / 16.0 };
+        let slow = falling && (*y - 0.005).abs() >= 0.003 && (*y - gravity / 16.0).abs() < 0.003;
+        *y = if slow { -0.003 } else { *y - gravity / 16.0 };
     }
 
     /// Against a wall at the surface, a swimmer hops out.
@@ -134,8 +120,9 @@ impl Step<'_> {
 
     fn water(&mut self, input: [f32; 2]) {
         let falling = self.body.velocity[1] <= 0.0;
+        let gravity = self.gravity(self.body.velocity[1]);
         let from = self.body.pos[1];
-        let slow: f32 = if self.body.sprinting { 0.9 } else { 0.8 };
+        let slow = self.water_drag();
         self.push(0.02, input);
         self.shift(self.body.velocity);
         if self.body.wall && self.climbing() {
@@ -143,12 +130,13 @@ impl Step<'_> {
         }
         let drag = [slow, 0.8, slow].map(f64::from);
         self.body.velocity = times(self.body.velocity, drag);
-        self.settle(falling);
+        self.settle(falling, gravity);
         self.hop_out(from);
     }
 
     fn lava(&mut self, input: [f32; 2]) {
         let falling = self.body.velocity[1] <= 0.0;
+        let gravity = self.gravity(self.body.velocity[1]);
         let from = self.body.pos[1];
         self.push(0.02, input);
         self.shift(self.body.velocity);
@@ -161,9 +149,9 @@ impl Step<'_> {
         } else {
             let drag = [0.5_f32, 0.8, 0.5].map(f64::from);
             self.body.velocity = times(self.body.velocity, drag);
-            self.settle(falling);
+            self.settle(falling, gravity);
         }
-        self.body.velocity[1] -= GRAVITY / 4.0;
+        self.body.velocity[1] -= gravity / 4.0;
         self.hop_out(from);
     }
 
@@ -175,7 +163,7 @@ impl Step<'_> {
         let speed = (v[0] * v[0] + v[2] * v[2]).sqrt();
         let level = f64::from(lean).cos();
         let lift = level * level;
-        v[1] += GRAVITY * (-1.0 + lift * 0.75);
+        v[1] += self.gravity(v[1]) * (-1.0 + lift * 0.75);
         if v[1] < 0.0 && ahead > 0.0 {
             let turned = v[1] * -0.1 * lift;
             v = add(v, [lx * turned / ahead, turned, lz * turned / ahead]);
@@ -218,6 +206,7 @@ impl Step<'_> {
     }
 
     pub(super) fn travel(&mut self, input: [f32; 2]) {
+        self.hover();
         if self.body.swimming && !self.body.flying {
             self.dive();
         }

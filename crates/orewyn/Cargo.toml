@@ -119,7 +119,7 @@ time = { workspace = true, features = ["std"], optional = true }
 tokio-rustls = { workspace = true, features = ["aws_lc_rs"], optional = true }
 tokio-tungstenite = { workspace = true, features = ["handshake"], optional = true }
 tokio-util = { workspace = true, features = ["rt"], optional = true }
-tracing-subscriber = { workspace = true, features = ["env-filter"], optional = true }
+tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
 x25519-dalek = { workspace = true, features = ["static_secrets"], optional = true }
 wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache"], optional = true }

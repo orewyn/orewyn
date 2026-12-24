@@ -19,6 +19,8 @@ mod graph;
 #[cfg(feature = "instance")]
 pub mod host;
 mod id;
+#[cfg(feature = "instance")]
+pub(crate) mod logs;
 mod manifest;
 mod permissions;
 mod report;

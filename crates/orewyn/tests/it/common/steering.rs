@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, reason = "test setup fails loudly")]
 
-use orewyn_shared::world::physics::Keys;
+use orewyn_shared::world::physics::{Keys, MoveEffects};
 use serde_json::Value;
 
 /// The keys of one tick and how the player looked in it.
@@ -10,12 +10,14 @@ use serde_json::Value;
 pub struct Steering {
     pub keys: Keys,
     pub rot: [f32; 2],
+    pub effects: MoveEffects,
 }
 
 /// The keys and looks of a case, tick by tick, as `MovementOracle` holds them.
 #[expect(clippy::cast_possible_truncation, reason = "Java reads a float")]
 pub fn steering(parts: &Value) -> Vec<Steering> {
     let mut rot = [0.0_f32; 2];
+    let mut effects = MoveEffects::default();
     let mut out = Vec::new();
     for part in parts.as_array().unwrap() {
         let held: Vec<&str> = part["hold"].as_str().unwrap().split(' ').collect();
@@ -31,6 +33,9 @@ pub fn steering(parts: &Value) -> Vec<Steering> {
             use_item: on("use"),
         };
         let pair = |name: &str| part.get(name).map(pair_of);
+        if let Some(active) = part.get("effects") {
+            effects = effects_of(active);
+        }
         for tick in 0..part["ticks"].as_u64().unwrap() {
             if let Some([yaw, pitch]) = pair("look").filter(|_| tick == 0) {
                 rot = [yaw as f32, pitch as f32];
@@ -39,10 +44,27 @@ pub fn steering(parts: &Value) -> Vec<Steering> {
                 rot[0] += yaw as f32;
                 rot[1] = (rot[1] + pitch as f32).clamp(-90.0, 90.0);
             }
-            out.push(Steering { keys, rot });
+            out.push(Steering { keys, rot, effects });
         }
     }
     out
+}
+
+/// The effects of a part, which replace the active ones.
+fn effects_of(v: &Value) -> MoveEffects {
+    let level = |name: &str| {
+        let amplifier = v.get(format!("minecraft:{name}")).and_then(Value::as_u64);
+        amplifier.map_or(0, |a| u16::try_from(a).unwrap() + 1)
+    };
+    MoveEffects {
+        speed: level("speed"),
+        slowness: level("slowness"),
+        jump_boost: level("jump_boost"),
+        levitation: level("levitation"),
+        slow_falling: level("slow_falling") > 0,
+        dolphins_grace: level("dolphins_grace") > 0,
+        weaving: level("weaving") > 0,
+    }
 }
 
 fn pair_of(v: &Value) -> [f64; 2] {

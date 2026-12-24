@@ -19,7 +19,9 @@ use crate::edge::states::dialog::DialogView;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
-use crate::edge::states::{block_view, display, effects, particles, recipe_book, sounds, world};
+use crate::edge::states::{
+    advancements, block_view, display, effects, particles, recipe_book, sounds, world,
+};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 /// The state of the client that commands change.
@@ -151,6 +153,15 @@ impl Control {
         super::operator::tell(io, self.entity_id, self.operator_level).await
     }
 
+    async fn set_operator_level(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        level: u8,
+    ) -> Result<(), EdgeError> {
+        self.operator_level = level;
+        self.tell_operator_level(io).await
+    }
+
     /// Runs one command from the kernel. A kick ends the connection.
     pub(crate) async fn run(
         &mut self,
@@ -171,10 +182,7 @@ impl Control {
             PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
             PlayerCommand::Border(border) => super::border::send(io, &border).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
-            PlayerCommand::OperatorLevel(level) => {
-                self.operator_level = level;
-                super::operator::tell(io, self.entity_id, self.operator_level).await
-            }
+            PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => {
                 self.others.apply(io, ctx, changes, self.entity_id).await
@@ -201,6 +209,7 @@ impl Control {
             PlayerCommand::Blocks(blocks) => block_view::blocks(io, &blocks).await,
             PlayerCommand::BlockAck(n) => block_view::ack(io, n).await,
             PlayerCommand::Effect(e) => effects::effect(io, e).await,
+            PlayerCommand::Advancements(c) => advancements::run(io, &c).await,
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle

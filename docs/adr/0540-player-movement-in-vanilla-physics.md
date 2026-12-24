@@ -17,6 +17,6 @@ Status: accepted
 
 - Items, mobs and knocked players can move with the game's rules without a second implementation.
 - The client class for the own player is not in the server jar, so `MovementOracle` and `Physics::tick` hold its key handling and creative flight by hand. A session with a real client is what checks them.
-- Not modelled: status effects, attributes of items (depth strider, soul speed), boats and other entities, and the blocks in the middle of a move of more than a block a tick.
+- Not modelled: status effects (added by [ADR i0199](i0199-status-effects-are-synced-by-difference.md)), attributes of items (depth strider, soul speed), boats and other entities, and the blocks in the middle of a move of more than a block a tick.
 - The anti-cheat keeps its own bounds. It could use the tick where its bounds are loose.
 - Who checks out an older `data/vanilla` has to run `cargo xtask extract-data` again: the collision report gained `factors`.
