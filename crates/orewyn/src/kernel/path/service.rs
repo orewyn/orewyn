@@ -1,9 +1,9 @@
 //! The batched service: a queue, a work limit per tick, pool jobs, a cache.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use orewyn_shared::world::BlockPos;
+use orewyn_shared::world::{BlockPos, ChunkPos};
 
 use super::cache::{Entry, PathCache, key};
 use super::{Path, PathRequest, PathWorld, Scratch, find_path};
@@ -92,9 +92,14 @@ impl PathService {
         self.cache.invalidate(pos);
     }
 
+    /// Tells the cache that blocks of these chunk columns changed.
+    pub fn invalidate_chunks(&mut self, chunks: &BTreeSet<ChunkPos>) {
+        self.cache.invalidate_chunks(chunks);
+    }
+
     /// Answers waiting requests, oldest first, until at least `budget` nodes
-    /// are visited or none waits; the last wave is finished. The outcomes are
-    /// in entity order.
+    /// are visited or none waits; the budget is passed by less than one
+    /// search. The outcomes are in entity order.
     pub fn run<W: PathWorld + ?Sized>(
         &mut self,
         world: &W,
@@ -104,7 +109,7 @@ impl PathService {
         let mut outcomes = Vec::new();
         let mut spent = 0;
         while spent < budget && !self.queue.is_empty() {
-            spent += self.wave(world, pool, &mut outcomes);
+            spent += self.wave(world, pool, budget - spent, &mut outcomes);
         }
         self.tick += 1;
         outcomes.sort_unstable_by_key(|o| o.entity);
@@ -115,11 +120,18 @@ impl PathService {
         &mut self,
         world: &W,
         pool: &Pool,
+        left: u64,
         out: &mut Vec<PathOutcome>,
     ) -> u64 {
         let mut misses = Vec::new();
         let mut spent = 0;
+        // What the taken searches can visit at most, so that a tick passes its
+        // budget by less than one search.
+        let mut worst = 0;
         for _ in 0..WAVE {
+            if worst >= left {
+                break;
+            }
             let Some(((_, entity), request)) = self.queue.pop_first() else {
                 break;
             };
@@ -134,7 +146,10 @@ impl PathService {
                         work: 1,
                     });
                 }
-                None => misses.push((key, request)),
+                None => {
+                    worst += request.mover.max_visited();
+                    misses.push((key, request));
+                }
             }
         }
         let found = self.search(world, pool, &misses);

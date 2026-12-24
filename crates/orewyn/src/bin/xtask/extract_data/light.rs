@@ -55,6 +55,13 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
         "CollisionReport",
         &[out.join("reports/collision.json").as_os_str()],
     )?;
+    eprintln!("dumping what pathfinding sees in the blocks");
+    run_java(
+        java,
+        &classpath,
+        "PathReport",
+        &[out.join("reports/path.json").as_os_str()],
+    )?;
     eprintln!("lighting random worlds with the vanilla engine");
     let scenes = out.join("light-oracle");
     run_java(

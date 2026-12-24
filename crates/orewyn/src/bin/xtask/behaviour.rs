@@ -1,5 +1,6 @@
 //! `cargo xtask behaviour-record`: run the circuit cases of `orewyn::vanilla::redstone` in the vanilla
 //! server and commit what each watched block shows on each tick (ADR 0133).
+//! `cargo xtask path-record` asks vanilla's mobs for paths, and
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
 
@@ -34,6 +35,11 @@ pub fn falling(args: &[String]) -> Result<()> {
     record(args, "BehaviourOracle", &["crates/orewyn/tests/falling"])
 }
 
+/// Records the paths that vanilla's mobs find (ADR 0219).
+pub fn path(args: &[String]) -> Result<()> {
+    record(args, "PathOracle", &["crates/orewyn/tests/path"])
+}
+
 /// Records the walks of a vanilla player.
 pub fn movement(args: &[String]) -> Result<()> {
     let dir = flag_value(args, "--dir")
@@ -62,8 +68,12 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
         .or_else(|| std::env::var("JAVA").ok())
         .unwrap_or_else(|| "java".to_owned());
     let tests: Vec<_> = tests.iter().map(|t| root.join(t)).collect();
-    for t in &tests {
-        fs::create_dir_all(t.join("recordings"))?;
+    // The path oracle reads one file of cases and writes one recording.
+    let paths = oracle == "PathOracle";
+    if !paths {
+        for t in &tests {
+            fs::create_dir_all(t.join("recordings"))?;
+        }
     }
     let cache = root.join(".cache");
     let dir = cache.join(format!("{oracle}-{version}"));
@@ -76,7 +86,13 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
         .args(["--add-opens", "java.base/java.lang=ALL-UNNAMED", "-cp"])
         .arg(classpath(&cache, &version)?)
         .arg(root.join(format!("crates/orewyn/java/{oracle}.java")));
-    if let [only] = tests.as_slice() {
+    if let [only] = tests.as_slice()
+        && paths
+    {
+        command
+            .arg(only.join("cases.json"))
+            .arg(only.join("recording.json"));
+    } else if let [only] = tests.as_slice() {
         command.arg(only.join("cases")).arg(only.join("recordings"));
     } else {
         command.args(&tests);

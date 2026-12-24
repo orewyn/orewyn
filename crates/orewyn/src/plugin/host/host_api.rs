@@ -44,6 +44,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (DATABASE, "host:database/use"),
     (STRUCTURES, "host:structures/read"),
     (IMAGES, "host:images/render"),
+    ("host:paths/query", "host:paths/find"),
     ("host:http/serve", "host:http/serve"),
     (INSTANCE, "host:instance/read"),
 ];
@@ -130,6 +131,10 @@ pub fn call(
         ("host:storage/write", f, args) => {
             crate::plugin::host::host_storage::call(worlds, &by, f, args)
         }
+        ("host:paths/query", "find", [Value::Handle(w), Value::Bytes(b)]) => worlds
+            .ask_paths(&by, *w, b)
+            .map(Value::U64)
+            .map_err(failed),
         ("host:loot/tables", f, args) => crate::plugin::host::host_loot::call(worlds, &by, f, args),
         ("host:players/message", "send", [Value::Handle(p), Value::Str(text)]) => worlds
             .message(&by, *p, Text::plain(text.clone()))

@@ -21,6 +21,7 @@ pub mod host_log_log;
 pub mod host_loot_tables;
 pub mod host_menus_write;
 pub mod host_npcs_write;
+pub mod host_paths_query;
 pub mod host_players_message;
 pub mod host_scope_region_hooks;
 pub mod host_settings_read;
@@ -57,6 +58,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_loot_tables::INFO,
     host_menus_write::INFO,
     host_npcs_write::INFO,
+    host_paths_query::INFO,
     host_players_message::INFO,
     host_scope_region_hooks::INFO,
     host_settings_read::INFO,
@@ -104,6 +106,7 @@ pub fn provide_dynamic(
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
+        "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)

@@ -38,6 +38,8 @@ pub struct PipelineSettings<'a> {
     pub services: std::sync::Arc<crate::plugin::host::HostServices>,
     /// The loot tables, for `host:loot`.
     pub loot: Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>,
+    /// The path report of the vanilla data, for `host:paths`.
+    pub path_report: std::path::PathBuf,
 }
 
 /// The bands that the config sets and the rank list, as plugin IDs.

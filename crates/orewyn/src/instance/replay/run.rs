@@ -176,6 +176,7 @@ fn start(
             generators: chunked.generators.into_values().collect(),
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
+            path_report: crate::instance::vanilla::path_report(&config.data_dir),
         },
         full,
     )?;

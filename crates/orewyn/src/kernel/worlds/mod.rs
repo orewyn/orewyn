@@ -135,6 +135,8 @@ pub struct Worlds {
     items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
     /// What each player carries, as of the start of this tick.
     carried: RwLock<inventory::Snapshot>,
+    /// The paths that plugins wait for.
+    paths: Mutex<paths::PathBooks>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -174,6 +176,7 @@ impl Worlds {
             carried: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
+            paths: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
             storage: Mutex::default(),
@@ -201,6 +204,7 @@ mod entities;
 mod http;
 mod npcs;
 mod op;
+mod paths;
 pub use copies::{Catalog, check_template_path};
 pub use op::{Fetch, Op};
 mod fetch;

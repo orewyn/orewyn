@@ -134,6 +134,7 @@ impl Instance {
                 commands,
                 players: player_store::settings(config, chunked.physics, &items)?,
                 loot: Some(vanilla::loot(&config.data_dir)),
+                path_report: vanilla::path_report(&config.data_dir),
                 services,
             },
         )?;

@@ -68,9 +68,12 @@ fn the_limit_defers_work_and_results_are_in_entity_order() {
     let world = maze();
     let pool = Pool::single();
     let mut service = service(crowd(200));
-    let first = service.run(&world, &pool, 1);
-    assert_eq!(first.len(), 64, "one wave");
-    assert_eq!(service.pending(), 136);
+    assert_eq!(service.run(&world, &pool, 1).len(), 1, "one search");
+    let first = service.run(&world, &pool, 2_000);
+    let spent: u64 = first.iter().map(|o| u64::from(o.work)).sum();
+    // The budget is passed by less than one search of 256 nodes.
+    assert!((2_000..2_256).contains(&spent), "{spent}");
+    assert_eq!(service.pending(), 199 - first.len());
     assert!(first.windows(2).all(|w| w[0].entity < w[1].entity));
     // A newcomer with the lowest ID does not overtake those that wait.
     let mut late = request(Mode::Walk, at(0, 1, 0), at(9, 1, 9));

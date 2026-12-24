@@ -162,6 +162,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         pace: pool::Pace::default(),
         components,
         absorbed: BTreeMap::new(),
+        paths: crate::kernel::paths::Paths::default(),
         catalog: Arc::new(catalog),
         inspector,
         next_event: 0,

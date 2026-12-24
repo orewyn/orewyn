@@ -13,9 +13,15 @@ A native service in `orewyn::kernel::path` ([ADR 0219](../adr/0219-pathfinding-a
 | `find_path` | One search with vanilla's A*: the path, partial if the target cannot be reached |
 | `PathService` | Queue, limit of visited nodes per tick, pool jobs, cache, outcomes in entity-ID order |
 
-Numbers are those of the 26.4.1 classes. The tests assert paths that follow from those rules; they are not compared with a running vanilla server.
+Numbers are those of the 26.4.1 classes.
 
-The default `PathWorld::collides` treats every collision shape as full width. It will use the physics shapes of 0.2.0.
+### Parity with vanilla
+
+`cargo xtask path-record --accept-eula` builds each case of `crates/orewyn/tests/path/cases.json` in a vanilla server, spawns the mob and asks its navigation for a path (`java/PathOracle.java`). It commits `recording.json`: the blocks, what the mob is, and vanilla's answer. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
+
+What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
+
+Not compared, because they are not ported: amphibious mobs, striders and the random start cell of a small flying mob that starts inside a block.
 
 ### Cost
 
