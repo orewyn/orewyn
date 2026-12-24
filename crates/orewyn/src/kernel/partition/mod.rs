@@ -80,6 +80,12 @@ impl Partitions {
         self.dirty |= before.map(around) != Some(around(position));
     }
 
+    /// Changes how far around a player sections are active.
+    pub(crate) fn set_simulation_distance(&mut self, chunks: u32) {
+        self.simulation_distance = chunks;
+        self.dirty = true;
+    }
+
     /// Sets the sections that hold a loaded circuit block in a world.
     pub(crate) fn set_circuits(&mut self, world: &str, sections: BTreeSet<Section>) {
         let before = self.circuits.get(world);

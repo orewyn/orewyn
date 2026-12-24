@@ -73,6 +73,8 @@ pub struct WorldChunks {
     pub(crate) providers: Providers,
     pub(super) pipeline: Pipeline,
     pub(super) settings: Settings,
+    /// Whether changed chunks are saved between ticks.
+    pub(crate) autosave: bool,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
     /// The chunks that players stand in, sorted, each once.
     pub(super) viewers: Vec<ChunkPos>,
@@ -134,6 +136,9 @@ impl WorldChunks {
     /// Chunks for a world. The generator's plan is read once, here.
     #[must_use]
     pub fn new(ctx: WorldCtx, providers: Providers, settings: Settings) -> Self {
+        if let (Some(generator), Some(storage)) = (&providers.generator, &providers.storage) {
+            generator.use_storage(&ctx, Arc::clone(storage));
+        }
         let pipeline = Pipeline::new(&providers, &ctx);
         let seed = ctx.seed.cast_unsigned();
         let mut world = Self {
@@ -142,6 +147,7 @@ impl WorldChunks {
             providers,
             pipeline,
             settings,
+            autosave: true,
             entries: BTreeMap::new(),
             viewers: Vec::new(),
             kept: super::kept::Kept::default(),

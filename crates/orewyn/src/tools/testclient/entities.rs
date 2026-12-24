@@ -71,6 +71,12 @@ impl Entities {
 }
 
 impl TestClient {
+    /// The simulation distance that the instance last told the client, after login.
+    #[must_use]
+    pub fn simulation_distance(&self) -> Option<i32> {
+        self.view.simulation
+    }
+
     /// The entities that the client shows now, from every play packet it has read.
     pub fn entities(&self) -> impl Iterator<Item = &ShownEntity> {
         self.entities.0.values()

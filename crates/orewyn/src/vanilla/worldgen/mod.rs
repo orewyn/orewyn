@@ -15,6 +15,7 @@
 )]
 
 pub mod biome;
+pub mod blending;
 pub mod carver;
 pub mod data;
 pub mod density;

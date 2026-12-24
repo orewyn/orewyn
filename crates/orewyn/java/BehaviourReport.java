@@ -203,7 +203,11 @@ public final class BehaviourReport {
             + named("block.chiseled_bookshelf.pickup", SoundEvents.CHISELED_BOOKSHELF_PICKUP)
             + named("block.chiseled_bookshelf.pickup.enchanted", SoundEvents.CHISELED_BOOKSHELF_PICKUP_ENCHANTED)
             + named("block.decorated_pot.insert", SoundEvents.DECORATED_POT_INSERT)
-            + named("block.decorated_pot.insert_fail", SoundEvents.DECORATED_POT_INSERT_FAIL);
+            + named("block.decorated_pot.insert_fail", SoundEvents.DECORATED_POT_INSERT_FAIL)
+            + named("block.beehive.shear", SoundEvents.BEEHIVE_SHEAR)
+            + named("entity.copper_golem.become_statue", SoundEvents.COPPER_GOLEM_BECOME_STATUE)
+            + named("block.dried_ghast.transition", SoundEvents.DRIED_GHAST_TRANSITION)
+            + named("entity.ghastling.spawn", SoundEvents.GHASTLING_SPAWN);
     }
 
     /** The sounds of note blocks by instrument, of bells and of copper bulbs, and the block IDs

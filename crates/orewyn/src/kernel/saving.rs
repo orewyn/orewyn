@@ -129,8 +129,16 @@ impl State {
         self.unsaved(failed).is_empty()
     }
 
+    /// Whether the worlds are saved between ticks.
+    pub(crate) fn autosaves(&self) -> bool {
+        self.commands.access.live().world.autosave()
+    }
+
     /// Announces the periodic save of this tick, if one is due.
     pub(crate) fn begin_autosave(&self) -> bool {
+        if !self.autosaves() {
+            return false;
+        }
         let players = self.player_settings.store.is_some() && self.tick.is_multiple_of(AUTOSAVE);
         let due = players || self.chunks.values().any(WorldChunks::saves_next_tick);
         if due {
@@ -147,7 +155,7 @@ impl State {
     }
 
     pub(crate) fn autosave_players(&mut self) {
-        if self.tick.is_multiple_of(AUTOSAVE) {
+        if self.autosaves() && self.tick.is_multiple_of(AUTOSAVE) {
             self.save_players();
         }
     }

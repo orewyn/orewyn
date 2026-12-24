@@ -36,6 +36,7 @@ pub mod events;
 mod explosion;
 mod export_ops;
 mod falling;
+mod flight;
 pub mod grid;
 mod handles;
 mod http;
@@ -56,6 +57,7 @@ mod pace;
 mod partition;
 pub mod path;
 mod paths;
+mod pause;
 mod pipeline;
 mod places;
 mod player_settings;
@@ -144,9 +146,9 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, EntityChange, EntityKey, EntityView, ExportRequest,
-    MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits, WorldRow,
-    Worlds, check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, DataOwner, EntityChange, EntityKey, EntityView,
+    ExportRequest, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent, WorldLimits,
+    WorldRow, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

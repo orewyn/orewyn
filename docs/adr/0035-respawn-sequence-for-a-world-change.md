@@ -6,7 +6,7 @@ Status: accepted
 
 A move shows the client another world. The prompt asks to verify the sequence against a capture of a vanilla dimension change before building it.
 
-`cargo xtask capture --accept-eula --dimension-change` runs the vanilla server, connects the test client, and moves the player with the console command `execute in minecraft:the_end run tp Capture 0 100 0` half way through. `cargo run -p orewyn-testclient --example dump_capture -- <file>` prints the clientbound play packets. The capture of 26.4.1 holds, after the move: `respawn` (dimension `minecraft:the_end`), `change_difficulty`, `entity_event`, `commands`, `player_position`, `set_chunk_cache_center`, `system_chat`, `player_abilities`, `initialize_border`, `set_time`, `set_default_spawn_position`, `game_event 13`, then the chunks. The join packet had listed the End.
+`cargo xtask capture --accept-eula --dimension-change` runs the vanilla server, connects the test client, and moves the player with the console command `execute in minecraft:the_end run tp Capture 0 100 0` half way through. `cargo run -p orewyn --features testclient --example dump_capture -- <file>` prints the clientbound play packets. The capture of 26.4.1 holds, after the move: `respawn` (dimension `minecraft:the_end`), `change_difficulty`, `entity_event`, `commands`, `player_position`, `set_chunk_cache_center`, `system_chat`, `player_abilities`, `initialize_border`, `set_time`, `set_default_spawn_position`, `game_event 13`, then the chunks. The join packet had listed the End.
 
 ## Decision
 

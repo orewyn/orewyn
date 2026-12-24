@@ -17,7 +17,7 @@ mod fall;
 mod footing;
 mod gas;
 mod hazards;
-mod surroundings;
+pub(crate) mod surroundings;
 
 impl State {
     /// One tick of what the surroundings do to each player.

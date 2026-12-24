@@ -124,6 +124,20 @@ pub fn encode_chunk(c: &Chunk) -> Vec<u8> {
     out
 }
 
+fn get_block_entities(r: &mut Reader<'_>) -> Result<BTreeMap<BlockPos, BlockEntity>, WorldError> {
+    let mut out = BTreeMap::new();
+    for _ in 0..r.count(16)? {
+        let pos = BlockPos {
+            x: r.i32()?,
+            y: r.i32()?,
+            z: r.i32()?,
+        };
+        let nbt = r.blob()?.to_vec();
+        out.insert(pos, BlockEntity { pos, nbt });
+    }
+    Ok(out)
+}
+
 /// Reads a chunk from [`encode_chunk`] bytes.
 ///
 /// # Errors
@@ -176,21 +190,7 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
     }
     let light = decode_light(r.blob()?)?;
     light.check(sections.len())?;
-    let mut block_entities = BTreeMap::new();
-    for _ in 0..r.count(16)? {
-        let p = BlockPos {
-            x: r.i32()?,
-            y: r.i32()?,
-            z: r.i32()?,
-        };
-        block_entities.insert(
-            p,
-            BlockEntity {
-                pos: p,
-                nbt: r.blob()?.to_vec(),
-            },
-        );
-    }
+    let block_entities = get_block_entities(&mut r)?;
     let ticks = get_ticks(&mut r)?;
     let opaque = r.blob()?.to_vec();
     r.finish()?;
@@ -212,6 +212,9 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         // ponytail: nor the claims of points of interest. Upgrade path: the POI contract for
         // plugins.
         claims: BTreeMap::new(),
+        // ponytail: nor what plugins store on the chunk and its blocks, so a storage plugin
+        // loses that. Upgrade path: a field of the next version of the chunk bytes.
+        data: BTreeMap::new(),
         opaque,
         formats,
     })

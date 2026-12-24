@@ -64,6 +64,9 @@ pub struct Chunk {
     /// The tickets taken at the points of interest of its blocks. A point with no entry has
     /// all its tickets free ([`crate::world::poi::points_in`]).
     pub claims: BTreeMap<BlockPos, i32>,
+    /// What plugins store on the chunk (key `None`) and on its blocks: one binary NBT
+    /// compound each, saved with the chunk. A block loses its own when it becomes another.
+    pub data: BTreeMap<Option<BlockPos>, Vec<u8>>,
     /// Data that orewyn does not understand (unknown NBT keys, upgrade data),
     /// as an NBT compound that storage writes back unchanged. Empty for none.
     pub opaque: Vec<u8>,
@@ -97,6 +100,7 @@ impl Chunk {
             minecarts: None,
             placed: None,
             claims: BTreeMap::new(),
+            data: BTreeMap::new(),
             opaque: Vec::new(),
             formats,
         }

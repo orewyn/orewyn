@@ -220,6 +220,8 @@ pub enum ManagementCall {
     Setting(SettingName),
     /// Change one setting.
     SetSetting(Setting),
+    /// The difficulty of the default world; with a value, every world gets it first.
+    Difficulty(Option<crate::model::Difficulty>),
 }
 
 /// What the kernel answers to a [`ManagementCall`].
@@ -241,6 +243,8 @@ pub enum ManagementReply {
     Rules(Vec<RuleState>),
     /// A setting with its value.
     Setting(Setting),
+    /// The difficulty of the default world.
+    Difficulty(crate::model::Difficulty),
     /// The call was refused, with why.
     Refused(String),
 }

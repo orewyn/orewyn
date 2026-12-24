@@ -24,6 +24,7 @@ impl State {
             return Err("out of reach".to_owned());
         }
         self.inside_border(player, [[x, y, z]])?;
+        self.outside_protection(player, [x, y, z])?;
         Ok(creative)
     }
 

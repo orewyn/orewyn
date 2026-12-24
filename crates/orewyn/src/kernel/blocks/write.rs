@@ -25,12 +25,16 @@ pub(crate) struct Changed {
     pub cues: Vec<Cue>,
     /// Blocks that broke and have not dropped their loot: where, and the state they had.
     pub broken: Vec<(Pos, u32)>,
+    /// Mobs that blocks let appear and that are not there yet.
+    pub spawns: Vec<(&'static str, [f64; 3], f32)>,
     /// Moving blocks that moved on, for the entities in their way.
     pub pushes: Vec<Push>,
     /// Explosions that are due.
     pub blasts: Vec<Blast>,
     /// The minecarts whose fuse was lit, by number.
     pub primed: Vec<u64>,
+    /// The minecarts that fire broke, by number.
+    pub wrecked: Vec<u64>,
 }
 
 /// Writes blocks of one world.

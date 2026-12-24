@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
-use super::methods::Method;
+use super::method::Method;
 use super::notifications::NOTIFICATIONS;
 
 /// The type of a value on the wire.
@@ -17,6 +17,8 @@ pub(super) enum Schema {
     String,
     /// The type of a game rule, one of two names.
     RuleType,
+    Difficulty,
+    GameMode,
     /// The value of a game rule.
     RuleValue,
     Array(&'static Self),
@@ -85,6 +87,14 @@ impl Components {
             Schema::Bool => json!({ "type": "boolean" }),
             Schema::Int => json!({ "type": "integer" }),
             Schema::String => json!({ "type": "string" }),
+            Schema::Difficulty => {
+                let names = crate::model::Difficulty::ALL.map(crate::model::Difficulty::name);
+                self.named_type("difficulty", &names)
+            }
+            Schema::GameMode => self.named_type(
+                "game_type",
+                &["survival", "creative", "adventure", "spectator"],
+            ),
             Schema::RuleType => json!({ "type": "string", "enum": ["integer", "boolean"] }),
             Schema::RuleValue => json!({ "type": ["boolean", "integer"] }),
             Schema::Array(items) => json!({ "type": "array", "items": self.refer(*items) }),
@@ -101,6 +111,13 @@ impl Components {
                 json!({ "$ref": format!("#/components/schemas/{}", c.name) })
             }
         }
+    }
+
+    /// A string type with a name of its own and these values.
+    fn named_type(&mut self, name: &'static str, values: &[&str]) -> Value {
+        let object = json!({ "type": "string", "enum": values });
+        self.0.entry(name).or_insert(object);
+        json!({ "$ref": format!("#/components/schemas/{name}") })
     }
 
     fn named(&mut self, name: &str, schema: Schema) -> Value {

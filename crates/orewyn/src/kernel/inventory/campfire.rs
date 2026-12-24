@@ -1,9 +1,5 @@
-//! Campfires: food goes on by hand and cooks while the fire is lit, as vanilla's
-//! `CampfireBlockEntity` ticks it.
-//!
-//! `ponytail:` there are no items on the ground, so cooked food stays on the fire until a
-//! player takes it with an empty hand or breaks the campfire. Upgrade path: items on the
-//! ground of 0.3.0, which vanilla drops it as.
+//! Campfires: food goes on by hand and cooks while the fire is lit, and drops when it is done,
+//! as vanilla's `CampfireBlockEntity` ticks it.
 
 use crate::model::item::{ContainerData, CookingKind, CookingSlot, ItemStack};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
@@ -38,10 +34,8 @@ impl State {
         if !matches!(self.container_at(&world, pos), Some((Kind::Campfire, _))) {
             return false;
         }
-        match self.inventory(player).hotbar(hotbar).cloned() {
-            Some(held) => self.put_food(player, &world, pos, hotbar, &held),
-            None => self.take_food(player, &world, pos),
-        }
+        let held = self.inventory(player).hotbar(hotbar).cloned();
+        held.is_some_and(|held| self.put_food(player, &world, pos, hotbar, &held))
     }
 
     fn put_food(
@@ -77,26 +71,6 @@ impl State {
             self.show_window(player);
         }
         self.custom(player, "minecraft:interact_with_campfire", 1);
-        self.wake_campfire(world, pos, data);
-        self.show_block_entity(world, pos);
-        true
-    }
-
-    fn take_food(&mut self, player: EntityId, world: &str, pos: Pos) -> bool {
-        let mut data = self.read_container(world, pos);
-        let cooking = data.campfire;
-        let done = |i: u8| cooking.get(usize::from(i)).is_some_and(|s| s.total == 0);
-        let (taken, left): (Vec<_>, Vec<_>) = std::mem::take(&mut data.items)
-            .into_iter()
-            .partition(|i| done(i.0));
-        data.items = left;
-        if taken.is_empty() {
-            return false;
-        }
-        for (_, stack) in taken {
-            self.store_or_drop(player, stack);
-        }
-        self.show_window(player);
         self.wake_campfire(world, pos, data);
         self.show_block_entity(world, pos);
         true
@@ -144,7 +118,11 @@ impl State {
             if !written || !matches!(self.container_at(world, pos), Some((Kind::Campfire, _))) {
                 continue;
             }
-            if self.cook(&mut data, self.is_lit(world, pos)) {
+            let done = self.cook(&mut data, self.is_lit(world, pos));
+            if !done.is_empty() {
+                for stack in done {
+                    self.drop_from_block(world, pos, stack);
+                }
                 self.show_block_entity(world, pos);
                 self.wake_campfire(world, pos, data);
                 continue;
@@ -156,33 +134,40 @@ impl State {
         }
     }
 
-    /// One tick of the food of one campfire. Returns whether an item changed.
-    fn cook(&self, data: &mut ContainerData, lit: bool) -> bool {
+    /// One tick of the food of one campfire. Returns what is done, which leaves the fire.
+    fn cook(&self, data: &mut ContainerData, lit: bool) -> Vec<ItemStack> {
         let items = &self.inventories.data;
-        let mut changed = false;
-        for (place, stack) in &mut data.items {
+        let mut done = Vec::new();
+        data.items.retain(|(place, stack)| {
             let Some(slot) = data.campfire.get_mut(usize::from(*place)) else {
-                continue;
+                return true;
             };
             if slot.total == 0 {
-                continue;
+                return true;
             }
             if !lit {
                 slot.cooked = slot.cooked.saturating_sub(2);
-                continue;
+                return true;
             }
             slot.cooked = slot.cooked.saturating_add(1);
             if slot.cooked < slot.total {
-                continue;
+                return true;
             }
             *slot = CookingSlot::default();
             let key = (CookingKind::Campfire, stack.kind.id);
             let made = items.recipes.cooking.get(&key).map(|r| r.result.clone());
-            if let Some(made) = made {
-                *stack = made;
-                changed = true;
-            }
+            done.push(made.unwrap_or_else(|| stack.clone()));
+            false
+        });
+        done
+    }
+
+    /// Lights the campfire at `pos` that a burning arrow hit, unless water is in it.
+    pub(crate) fn light_campfire(&mut self, world: &str, pos: Pos) {
+        let dry = self.property(world, pos, "waterlogged") == Some("false");
+        let unlit = self.property(world, pos, "lit") == Some("false");
+        if dry && unlit && matches!(self.container_at(world, pos), Some((Kind::Campfire, _))) {
+            self.set_property(world, pos, "lit", "true");
         }
-        changed
     }
 }

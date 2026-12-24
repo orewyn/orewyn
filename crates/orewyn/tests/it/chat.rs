@@ -22,7 +22,7 @@ async fn heard(client: &mut TestClient) -> Vec<Seen> {
 
 #[tokio::test]
 async fn players_hear_each_other_and_text_is_never_markup() {
-    let instance = common::start("online-mode = false\n").await;
+    let instance = common::start("online-mode = false\ngamemode = \"spectator\"\n").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     ann.say("hello <red> {name}").await.unwrap();

@@ -11,7 +11,7 @@ use super::compile_ops::{binary, noise, shift, unary_op};
 use super::end;
 use super::gradient::Gradient;
 use super::graph::Graph;
-use super::node::{Id, Node};
+use super::node::{Blend, Id, Node};
 use super::sampler::Sampler;
 use super::spline::Spline;
 use crate::vanilla::worldgen::data::DataError;
@@ -131,8 +131,13 @@ fn typed(b: &mut Builder, v: &Value) -> Result<Compiled, DataError> {
     let ty = ty.strip_prefix("minecraft:").unwrap_or(ty);
     let node = match ty {
         "constant" => return Ok(b.constant(float(v, "value", ty)?)),
-        // Without a blender (new chunks), the blend functions are their fallbacks, and the
-        // beardifier, which structures fill in 0.1.5, is 0.
+        "blend_alpha" if b.state.blends() => Node::Blend(Blend::Alpha),
+        "blend_offset" if b.state.blends() => Node::Blend(Blend::Offset),
+        "blend_density" if b.state.blends() => {
+            Node::Blend(Blend::Density(b.child(v, "input", ty)?.id))
+        }
+        // In a world without old chunks the blend functions are their fallbacks. The
+        // beardifier is added after sampling.
         "blend_alpha" => Node::Constant(1.0),
         "blend_offset" | "beardifier" => Node::Constant(0.0),
         "gradient" => Node::Gradient(Gradient::parse(v, b.state.anchors())?),

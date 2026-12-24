@@ -39,6 +39,28 @@ pub(crate) fn distance(w: &World<'_>, pos: Pos) -> u8 {
     found
 }
 
+/// Where more scaffolding goes that is placed against scaffolding
+/// (`ScaffoldingBlockItem.updatePlacementContext`): past the end of the row or tower that
+/// starts there, at most seven blocks out.
+fn end(cx: &Place<'_>) -> Option<Pos> {
+    let toward = match cx.face {
+        face if cx.sneaking => face,
+        Side::Up => cx.look(),
+        _ => Side::Up,
+    };
+    let mut pos = toward.from(cx.pos);
+    let mut out = 0;
+    while out < UNSUPPORTED {
+        let state = cx.w.view.state(pos)?;
+        if !scaffolding(&cx.w, state) {
+            return cx.free(pos).then_some(pos);
+        }
+        pos = toward.from(pos);
+        out += u8::from(!matches!(toward, Side::Up | Side::Down));
+    }
+    None
+}
+
 /// The state with its distance and whether it shows a bottom.
 fn measured(w: &World<'_>, pos: Pos, state: State) -> State {
     let distance = distance(w, pos);
@@ -48,9 +70,20 @@ fn measured(w: &World<'_>, pos: Pos, state: State) -> State {
 }
 
 impl Family for Scaffolding {
+    /// A click on scaffolding with more of it stays with the clicked block, to walk from there.
+    fn merges(&self, cx: &Place<'_>, there: State, clicked: bool) -> bool {
+        clicked && scaffolding(&cx.w, there)
+    }
+
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let state = measured(&cx.w, cx.pos, cx.block()?);
-        (distance_of(&cx.w, state) < UNSUPPORTED).then(|| vec![(cx.pos, state)])
+        let pos = if scaffolding(&cx.w, cx.there()) {
+            end(cx)?
+        } else {
+            cx.pos
+        };
+        let block = cx.state_of(cx.blocks.first()?, pos)?;
+        let state = measured(&cx.w, pos, block);
+        (distance_of(&cx.w, state) < UNSUPPORTED).then(|| vec![(pos, state)])
     }
 
     /// It does not break at once: its tick finds out.
