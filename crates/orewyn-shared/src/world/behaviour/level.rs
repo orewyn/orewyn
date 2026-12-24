@@ -35,6 +35,32 @@ pub enum Pressing {
     Minecarts,
 }
 
+/// Where a player clicks a live block.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Click {
+    /// Where the player looks, in degrees.
+    pub yaw: f32,
+    /// The clicked side.
+    pub face: Side,
+    /// How high in the block the click was, from 0 to 1.
+    pub height: f32,
+    /// Whether the player holds a mob head, which some blocks take on top of them.
+    pub head: bool,
+}
+
+impl Click {
+    /// A click on the north side, in the middle, by a player who looks along `yaw`.
+    #[must_use]
+    pub const fn looking(yaw: f32) -> Self {
+        Self {
+            yaw,
+            face: Side::North,
+            height: 0.5,
+            head: false,
+        }
+    }
+}
+
 /// The world as a live block sees it (vanilla's `Level`). Changes apply before the call
 /// returns; the updates they cause run depth first, in the order they were made.
 pub trait BlockLevel: BlockView {
@@ -88,6 +114,8 @@ pub trait BlockLevel: BlockView {
     fn torch_toggles(&mut self) -> &mut TorchToggles;
     /// The signal of the contents of the container at `pos`, or `None` if it is none.
     fn container_signal(&self, pos: Pos) -> Option<u8>;
+    /// The number of players who have the container at `pos` open.
+    fn openers(&self, pos: Pos) -> u32;
     /// The number of entities of a kind that touch `area` of the block at `pos`.
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32;
     /// The output that the comparator at `pos` stores; 0 for a new one.
@@ -117,8 +145,12 @@ pub trait LiveBlocks: Send + Sync {
     fn indirect_shapes(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32);
     /// The scheduled tick of the block at `pos` is due.
     fn tick(&self, level: &mut dyn BlockLevel, pos: Pos);
-    /// A player who looks toward `yaw` uses the block. False if nothing happened.
-    fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool;
+    /// A player uses the block. False if nothing happened.
+    fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, click: Click) -> bool;
+    /// A player hits the block, as at the start of breaking it (`attack`).
+    fn attack(&self, level: &mut dyn BlockLevel, pos: Pos);
+    /// The number of players who have the container at `pos` open changed.
+    fn openers_changed(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// Whether entities that touch a block of the state matter to it.
     fn touches(&self, state: u32) -> bool;
     /// Whether the block of the state conducts redstone power (`isRedstoneConductor`).

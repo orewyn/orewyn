@@ -17,23 +17,30 @@ const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 40
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"survival\"\n\
     [worlds.\"orewyn:arena\"]\nspawn = [0.5, 64.0, 0.5]\n";
 
-struct Duel {
-    instance: Instance,
-    ann: TestClient,
+pub struct Duel {
+    pub instance: Instance,
+    pub ann: TestClient,
     ann_id: i32,
-    bob: TestClient,
+    pub bob: TestClient,
     bob_id: i32,
     /// Bob as Ann's client numbers it.
-    bob_seen: i32,
+    pub bob_seen: i32,
 }
 
 /// Ann and Bob a step apart, each standing on the ground and seeing the other.
-async fn duel(on: &str, scope: &str) -> Duel {
+pub async fn duel(on: &str, scope: &str) -> Duel {
     let instance = common::plugins::start(&only(on, scope), SURVIVAL).await;
+    duel_on(instance, 64.0).await
+}
+
+/// The same on a running instance whose floor is at `y`.
+pub async fn duel_on(instance: Instance, y: f64) -> Duel {
+    // Healing would hide what a hit takes; `hunger` covers it.
+    instance.command("gamerule natural_health_regeneration false");
     let (mut ann, ann_joined) = join(&instance, "Ann").await;
     let (mut bob, bob_joined) = join(&instance, "Bob").await;
-    ann.move_to(0.5, 64.0, 0.5).await.unwrap();
-    bob.move_to(2.0, 64.0, 0.5).await.unwrap();
+    ann.move_to(0.5, y, 0.5).await.unwrap();
+    bob.move_to(2.0, y, 0.5).await.unwrap();
     let got = ann.others_for(Duration::from_millis(800)).await.unwrap();
     let bob_seen = got
         .iter()
@@ -53,11 +60,11 @@ async fn duel(on: &str, scope: &str) -> Duel {
     }
 }
 
-async fn fought(client: &mut TestClient) -> Vec<Fought> {
+pub async fn fought(client: &mut TestClient) -> Vec<Fought> {
     client.fought_for(Duration::from_millis(600)).await.unwrap()
 }
 
-fn health(got: &[Fought]) -> Vec<f32> {
+pub fn health(got: &[Fought]) -> Vec<f32> {
     got.iter()
         .filter_map(|f| match f {
             Fought::Health(h) => Some(*h),

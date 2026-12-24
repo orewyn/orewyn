@@ -36,6 +36,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `dialog show <targets> <dialog>`, `dialog clear <targets>` | 2 | Shows a dialog of the vanilla data, such as `server_links`, or closes the one shown. A dialog definition in the command is not taken |
 | `time set <day|noon|night|midnight|ticks>`, `time add <ticks>`, `time query <daytime|gametime|day>` | 2 | The time of your world |
 | `setworldspawn [<x y z>]` | 2 | Sets where players appear, until the instance stops |
+| `difficulty [peaceful|easy|normal|hard]` | 2 | Asks or sets the difficulty of your world, saved in the save's `level.dat` |
 | `gamerule <rule> [<value>]` | 2 | Asks or sets a game rule of your world, saved in the save's `game_rules.dat`. [Which rules change something](../design/world-rules.md#which-rules-are-applied) |
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |

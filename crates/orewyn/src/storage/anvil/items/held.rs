@@ -148,12 +148,19 @@ fn add_data(entity: &NbtCompound, components: &mut NbtCompound) {
     }
 }
 
-pub(super) fn enchanted(components: &[u8]) -> bool {
+pub(super) fn enchantments(components: &[u8]) -> Vec<(String, i32)> {
     let components = decode(components);
     let levels = components
         .get("minecraft:enchantments")
         .and_then(Nbt::as_compound);
-    levels.is_some_and(|l| l.iter().next().is_some())
+    let levels = levels.into_iter().flat_map(NbtCompound::iter);
+    levels
+        .filter_map(|(id, level)| Some((id.to_owned(), i32::try_from(int(Some(level))?).ok()?)))
+        .collect()
+}
+
+pub(super) fn enchanted(components: &[u8]) -> bool {
+    !enchantments(components).is_empty()
 }
 
 /// `ItemStack.enchant` for each of `levels`, keeping the higher level.

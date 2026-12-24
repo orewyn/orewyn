@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::physics::BlockReader as _;
 
+use crate::kernel::combat::Travel;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -68,10 +69,24 @@ impl State {
         let (dx, dy, dz) = (x - fx, y - fy, z - fz);
         if step.was_on_ground && !step.on_ground && dy > 0.0 {
             self.custom(player, "minecraft:jump", 1);
+            self.jumped(player, step.stance.sprinting);
         }
         let flat = centimetres(dx.mul_add(dx, dz * dz));
         let all = centimetres(dy.mul_add(dy, dx.mul_add(dx, dz * dz)));
         let stance = step.stance;
+        let costs = if stance.swimming {
+            Some(Travel::Swimming)
+        } else if self.water_at(player, [x, y + EYES, z]) {
+            Some(Travel::Submerged)
+        } else if self.water_at(player, [x, y, z]) {
+            Some(Travel::Wading)
+        } else {
+            (step.on_ground && stance.sprinting && !self.climbable_at(player, [x, y, z]))
+                .then_some(Travel::Sprinting)
+        };
+        if let Some(travel) = costs {
+            self.travelled(player, travel, [dx, dy, dz]);
+        }
         let (key, distance) = if stance.swimming {
             ("minecraft:swim_one_cm", all)
         } else if self.water_at(player, [x, y + EYES, z]) {

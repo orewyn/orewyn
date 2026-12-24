@@ -168,7 +168,7 @@ impl State {
         self.note(|| Input::Joined {
             profile: profile.clone(),
             connection: connection.clone(),
-            saved: saved.clone(),
+            saved: saved.clone().map(Box::new),
         });
         self.remember_name(&profile);
         // The edge ends the old connection first; this is a late leave.
@@ -197,6 +197,8 @@ impl State {
             self.enter_game_mode(entity);
         }
         self.join_inventory(entity, saved.as_ref());
+        self.join_hunger(entity, saved.as_ref().map(|s| s.food));
+        self.show_difficulty(entity);
         self.join_statistics(entity, profile.uuid, saved.as_ref());
         self.send_tree(entity);
         self.notify_presence(entity, Notice::Joined);

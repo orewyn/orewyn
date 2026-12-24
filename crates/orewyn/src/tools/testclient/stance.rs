@@ -1,8 +1,8 @@
 //! What a client says about its own body.
 
-use crate::protocol::VarInt;
-use crate::protocol::generated::play::serverbound::{PlayerCommand, PlayerInput};
-use crate::protocol::generated::types::{PlayerCommandKind, PlayerInputFlags};
+use crate::protocol::generated::play::serverbound::{PlayerAction, PlayerCommand, PlayerInput};
+use crate::protocol::generated::types::{PlayerActionKind, PlayerCommandKind, PlayerInputFlags};
+use crate::protocol::{Position, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -24,6 +24,21 @@ impl TestClient {
             sprint: false,
         };
         self.send_packet(&PlayerInput { input }).await
+    }
+
+    /// Lets go of the item in use.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn release_use_item(&mut self, sequence: i32) -> Result<(), ClientError> {
+        self.send_packet(&PlayerAction {
+            action: PlayerActionKind::ReleaseUseItem,
+            pos: Position::default(),
+            face: 0,
+            sequence: VarInt(sequence),
+        })
+        .await
     }
 
     /// Starts or stops sprinting.

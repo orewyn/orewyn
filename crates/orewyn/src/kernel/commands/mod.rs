@@ -8,6 +8,7 @@ mod blocks;
 mod builtin;
 mod call;
 mod dialog;
+mod difficulty;
 mod env;
 mod execute;
 mod feedback;
