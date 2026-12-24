@@ -62,6 +62,7 @@ mod edge;
 mod enchanted_bows;
 mod enchanted_movement;
 mod enchanted_tools;
+mod enchanted_tridents;
 mod end_world;
 mod entity_tracking;
 mod environment;
