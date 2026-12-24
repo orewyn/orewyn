@@ -1,8 +1,9 @@
 //! The entities that structures place, the only ones that generation writes
 //! ([ADR i0193](../../../../../../../../docs/adr/i0193-one-list-of-structure-entities.md)).
 
+use orewyn_shared::world::Compound;
+
 use super::{ChunkData, Region};
-use crate::vanilla::worldgen::math::java;
 
 /// An entity that a structure placed.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,28 +26,30 @@ pub enum StructureEntity {
         /// The name of the item in it.
         item: &'static str,
     },
-    /// A mob that a structure template holds.
-    Mob(TemplateMob),
-}
-
-/// A mob of a template, where it stands in the world.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TemplateMob {
-    /// Its entity type, with the namespace.
-    pub kind: std::sync::Arc<str>,
-    /// The position of its feet.
-    pub position: [f64; 3],
-    /// The direction it faces, in degrees.
-    pub yaw: f32,
+    /// An armour stand of a structure template.
+    ArmorStand {
+        /// The block it stands in.
+        block: [i32; 3],
+        /// Its saved data, with its position and rotation in the world and no UUID.
+        nbt: Compound,
+    },
+    /// A mob of a structure template.
+    Mob {
+        /// The block it stands in.
+        block: [i32; 3],
+        /// Its saved data, with its position and rotation in the world.
+        nbt: Compound,
+    },
 }
 
 impl StructureEntity {
     /// The block that it is in.
-    fn block(&self) -> [i32; 3] {
+    const fn block(&self) -> [i32; 3] {
         match self {
             Self::ChestCart { at, .. } => *at,
-            Self::ItemFrame { block, .. } => *block,
-            Self::Mob(mob) => mob.position.map(|c| java::d2i(c.floor())),
+            Self::ItemFrame { block, .. }
+            | Self::ArmorStand { block, .. }
+            | Self::Mob { block, .. } => *block,
         }
     }
 }

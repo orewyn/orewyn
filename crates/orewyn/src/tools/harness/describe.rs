@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 
 use crate::tools::testclient::Dropped;
 use crate::tools::testclient::{Seen, ShownItem};
-use orewyn_shared::world::BlockRegistry;
 
+mod blocks;
 mod shown;
+pub(crate) use blocks::block_text;
 use shown::{abilities, boss_bar, dialog};
 
 /// The name of each item ID.
@@ -138,10 +139,21 @@ fn effect(seen: &Seen) -> (&'static str, String) {
             let (name, category) = (or_all(name), or_all(category));
             ("sound-stopped", format!("{name} {category}"))
         }
+        Seen::Weather(event, level) => ("weather", format!("{event} {level}")),
+        Seen::Teleport {
+            position, rotation, ..
+        } => (
+            "teleport",
+            format!(
+                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
+                position.0, position.1, position.2, rotation.0, rotation.1
+            ),
+        ),
         other => ("sound", format!("{other:?}")),
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm a variant")]
 pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) {
     match seen {
         s @ (Seen::LevelEvent(..)
@@ -151,6 +163,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::SoundStopped { .. }
         | Seen::BlockEvent(..)
         | Seen::Particles(..)
+        | Seen::Weather(..)
+        | Seen::Teleport { .. }
         | Seen::Title { .. }) => effect(&s),
         s @ (Seen::MenuOpened { .. }
         | Seen::MenuItems(_)
@@ -203,15 +217,6 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::Reconfigure => ("reconfigure", String::new()),
         // `heard` leaves these out of the observations.
         Seen::Waypoint(_) => ("waypoint", String::new()),
-        Seen::Teleport {
-            position, rotation, ..
-        } => (
-            "teleport",
-            format!(
-                "{:.1},{:.1},{:.1} looking {:.1},{:.1}",
-                position.0, position.1, position.2, rotation.0, rotation.1
-            ),
-        ),
         // Without entity IDs, which differ between scopes.
         Seen::Dropped(Dropped::Item(_, stack)) => (
             "item-entity",
@@ -221,27 +226,12 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
+        Seen::TestStatus(status, _) => ("test-status", status),
         s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..) | Seen::Book(_)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         // Without the entity ID, which differs between scopes.
         Seen::Camera(_) => ("camera", String::new()),
         s @ Seen::Abilities { .. } => abilities(&s),
-    }
-}
-
-/// The text of a block state: `name[k=v,...]`.
-pub(crate) fn block_text(blocks: &BlockRegistry, id: u32) -> String {
-    let name = blocks.block_name(id).unwrap_or("unknown");
-    match blocks.state(id) {
-        Some(s) if !s.properties.is_empty() => {
-            let props: Vec<String> = s
-                .properties
-                .iter()
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect();
-            format!("{name}[{}]", props.join(","))
-        }
-        _ => name.to_owned(),
     }
 }

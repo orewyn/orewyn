@@ -23,6 +23,7 @@ mod directory;
 mod earned;
 mod effect;
 mod entity;
+mod environment;
 mod experience;
 mod fake;
 mod hash;
@@ -60,6 +61,7 @@ pub mod statistics;
 mod status;
 mod status_effect;
 mod tab;
+mod testing;
 mod text;
 pub mod tickets;
 pub mod time;
@@ -68,9 +70,10 @@ mod travel;
 mod waypoint;
 mod weather;
 mod world;
+mod world_info;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CreativeItem};
+pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
@@ -92,6 +95,7 @@ pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
 };
+pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
 pub use fake::{Fake, FakeBlocks, FakeSign, SignSide};
 pub use hash::{StableHasher, hash_bytes};
@@ -129,6 +133,10 @@ pub use status_effect::{
     Operation,
 };
 pub use tab::{TabEntry, TabListing};
+pub use testing::{
+    TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
+    TestRotation,
+};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
@@ -136,5 +144,6 @@ pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
 pub use weather::WeatherShown;
-pub use world::{PlayerCommand, WorldInfo};
+pub use world::PlayerCommand;
+pub use world_info::WorldInfo;
 pub use world_set::WorldSet;

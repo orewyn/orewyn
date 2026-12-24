@@ -1,17 +1,8 @@
-//! Worlds and what the kernel tells the edge about a player.
+//! What the kernel tells the edge about a player.
 
-use crate::model::ChunkChange;
 use crate::model::client::{Abilities, GameMode};
 use crate::model::text::Text;
-
-/// A world as the edge needs it: the dimension name and the spawn point.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct WorldInfo {
-    /// The world ID, `namespace:name`. It is the dimension name that the client sees.
-    pub id: String,
-    /// Where a player appears.
-    pub spawn: (f64, f64, f64),
-}
+use crate::model::{ChunkChange, TestDescription, WorldInfo};
 
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -74,6 +65,13 @@ pub enum PlayerCommand {
         id: i32,
         /// The completions.
         found: crate::model::command::Suggestions,
+    },
+    /// What a test instance block's screen shows; `None` as the test for one that is not known.
+    TestStatus {
+        /// The test that is typed in.
+        test: Option<TestDescription>,
+        /// Its structure's size.
+        size: Option<[i32; 3]>,
     },
     /// A system message (not chat).
     Message(Text),
@@ -165,6 +163,8 @@ pub enum PlayerCommand {
         /// 0 for a plain bar, or 6, 10, 12 or 20 notches.
         notches: u8,
     },
+    /// What this player sees in place of the world's time, weather or border.
+    Environment(crate::model::EnvironmentChange),
     /// Takes a boss bar away.
     RemoveBossBar(uuid::Uuid),
     /// Shows the sidebar, or changes it: a title and at most 15 lines, top first.

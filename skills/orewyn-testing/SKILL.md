@@ -11,7 +11,7 @@ The command `cargo orewyn test` builds the package, then runs `tests/` against a
 ## Steps
 
 1. Build a `Scenario`: the plugin, players, steps, what to look at.
-2. Assert on observations: what a player saw (messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, sounds, stopped sounds and block effects, respawns, disconnects, teleports, cookies and transfers (`cookie`, `transfer`), pause menu links (`server-links`, as `label url, label url`), game mode and abilities, a change of the view as `camera` with no value, the experience bar as `experience`: level and total, changes of the advancement screen as `advancements`: the shown advancements that toast and the criteria obtained, and dropped items as `item-entity` and pickups as `collected`) or what the server list showed. Internal state is not observable, and the locator bar is not recorded.
+2. Assert on observations: what a player saw (messages, action bars, titles, boss bars, the sidebar and its lines, teams, particles, sounds, stopped sounds and block effects, respawns, disconnects, teleports, cookies and transfers (`cookie`, `transfer`), pause menu links (`server-links`, as `label url, label url`), weather changes (`weather`, as `event level`), game mode and abilities, a change of the view as `camera` with no value, the experience bar as `experience`: level and total, changes of the advancement screen as `advancements`: the shown advancements that toast and the criteria obtained, and dropped items as `item-entity` and pickups as `collected`) or what the server list showed. Internal state is not observable, and the locator bar is not recorded.
 3. Add `.at_every_declared_scope()` for a plugin that declares more than instance scope.
 4. Add `.reload_at(step)` for a plugin that keeps state.
 
@@ -44,6 +44,10 @@ A failed scope or reload test writes two recordings to `target/replays/`. Play o
 ## Failures to read
 
 `the declaration is wrong` means the scope promise is false (see `orewyn-scopes`). `the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `restore` failed, and the reason follows (see `orewyn-reload`).
+
+## Find a slow plugin
+
+On a running instance, `profiler start` and later `profiler stop` in the console list each plugin's time, calls, memory and traps, the dearest first: see the [operations guide](../../docs/guides/operations.md#plugin-profiler).
 
 ## Does not cover
 

@@ -12,4 +12,4 @@ The `fossil` and `template` features place vanilla structure templates, which th
 
 ## Consequences
 
-The generator needs no NBT reader and no new crate, and the structures milestone can read the same files. A data directory extracted before this change must be extracted again. A template that needs block entity data keeps it as JSON, which loses the NBT number types.
+The generator needs no NBT reader and no new crate, and the structures milestone can read the same files. A data directory extracted before this change must be extracted again. A template that needs block entity data keeps it as JSON, which loses the NBT number types. The data of block entities and of entities is typed JSON since ([ADR i0882](i0882-template-armour-stands.md)).

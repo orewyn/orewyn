@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::fits::{block_end, fits, spans, vector};
+use super::fits::{block_end, fits, spans, vector, why};
 use super::{ArgKind, CommandSpec, Part, Syntax, words};
 
 /// A line that matched: which syntax and the text of each argument.
@@ -23,11 +23,16 @@ impl Invocation {
 }
 
 /// No syntax fits the line.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mismatch {
     /// The byte of the arguments at which the best syntax stopped.
     pub at: usize,
+    /// What vanilla says of the word there, for a number or a time.
+    pub why: Option<String>,
 }
+
+/// How many words fitted, and what is wrong with the next one.
+type Stop = (usize, Option<String>);
 
 /// Matches one syntax against the start of a line; returns the arguments and the bytes used.
 pub(super) fn prefix(syntax: &Syntax, line: &str) -> Option<(BTreeMap<String, String>, usize)> {
@@ -36,17 +41,23 @@ pub(super) fn prefix(syntax: &Syntax, line: &str) -> Option<(BTreeMap<String, St
     Some((args, used))
 }
 
+/// Whether the whole line is the start of a syntax, its first `parts` parts.
+pub(super) fn typed(syntax: &[Part], parts: usize, line: &str) -> bool {
+    let head = syntax.get(..parts).unwrap_or_default();
+    one(&head.to_vec(), line).is_ok()
+}
+
 /// Matches one syntax; on failure, how many words fitted.
-fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
+fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, Stop> {
     let (args, count) = start(syntax, line)?;
     if count < words(line).len() {
-        return Err(count);
+        return Err((count, None));
     }
     Ok(args)
 }
 
 /// The arguments at the start of a line and the words that they took.
-fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize), usize> {
+fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize), Stop> {
     let words = words(line);
     let mut args = BTreeMap::new();
     let mut at = 0;
@@ -54,35 +65,36 @@ fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize
         match part {
             Part::Literal(l) => {
                 if words.get(at).is_none_or(|(_, w)| w != l) {
-                    return Err(at);
+                    return Err((at, None));
                 }
                 at += 1;
             }
-            Part::Arg { name, kind } if spans(kind, words.get(at)) => {
-                let start = words.get(at).ok_or(at)?.0;
+            Part::Arg { name, kind, .. } if spans(kind, words.get(at)) => {
+                let start = words.get(at).ok_or((at, None))?.0;
                 let rest = line.get(start..).unwrap_or_default();
                 let value = rest.get(..block_end(rest)).unwrap_or(rest).trim_end();
                 if !fits(kind, value) {
-                    return Err(at);
+                    return Err((at, None));
                 }
                 args.insert(name.clone(), value.to_owned());
                 let end = start + value.len();
                 at += words.iter().skip(at).take_while(|(w, _)| *w < end).count();
             }
-            Part::Arg { name, kind } => {
+            Part::Arg { name, kind, .. } => {
                 let take = match kind {
                     ArgKind::Position | ArgKind::BlockPos => 3,
                     ArgKind::Rotation => 2,
                     ArgKind::Text => words.len().saturating_sub(at).max(1),
                     _ => 1,
                 };
-                let found = words.get(at..at + take).ok_or(at)?;
+                let found = words.get(at..at + take).ok_or((at, None))?;
                 let bad = match kind {
                     ArgKind::Position | ArgKind::BlockPos => vector(kind, found),
                     _ => found.iter().position(|(_, w)| !fits(kind, w)),
                 };
                 if let Some(bad) = bad {
-                    return Err(at + bad);
+                    let why = found.get(bad).and_then(|(_, w)| why(kind, w));
+                    return Err((at + bad, why));
                 }
                 let value = match (kind, found.first()) {
                     // The text keeps its spaces.
@@ -105,15 +117,16 @@ fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize
 ///
 /// Where the syntax that got furthest stopped.
 pub fn matches(spec: &CommandSpec, line: &str) -> Result<Invocation, Mismatch> {
-    let mut furthest = 0;
+    let mut furthest = (0, None);
     for (syntax, parts) in spec.syntaxes.iter().enumerate() {
         match one(parts, line) {
             Ok(args) => return Ok(Invocation { syntax, args }),
-            Err(words_ok) => furthest = furthest.max(words_ok),
+            Err(stop) => furthest = furthest.max(stop),
         }
     }
-    let at = words(line).get(furthest).map_or(line.len(), |(at, _)| *at);
-    Err(Mismatch { at })
+    let (count, why) = furthest;
+    let at = words(line).get(count).map_or(line.len(), |(at, _)| *at);
+    Err(Mismatch { at, why })
 }
 
 #[cfg(test)]
@@ -165,7 +178,10 @@ mod tests {
         assert_eq!(what, Ok("hi   there".to_owned()));
         assert_eq!(
             matches(&spec(&["set <n:int(0..5)>"]), "set 9").err(),
-            Some(Mismatch { at: 4 })
+            Some(Mismatch {
+                at: 4,
+                why: Some("Integer must not be more than 5, found 9".into())
+            })
         );
     }
 

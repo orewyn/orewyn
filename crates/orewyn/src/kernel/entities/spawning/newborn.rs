@@ -89,6 +89,14 @@ impl State {
             })
             .collect();
         let seed = view.seed().cast_unsigned();
+        let first = !new.is_empty()
+            && self
+                .chunks
+                .get_mut(world)
+                .is_some_and(|c| c.settled.insert(pos));
+        if !first {
+            return;
+        }
         for (mob, by) in new {
             if let Some(id) = self.add_natural(world, seed, &mob, Some(by))
                 && let Some(entity) = self.entities.all.get_mut(&id)

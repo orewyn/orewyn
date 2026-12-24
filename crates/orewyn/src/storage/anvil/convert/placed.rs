@@ -47,6 +47,12 @@ fn bytes(nbt: Option<&NbtCompound>) -> Vec<u8> {
     nbt.map(encode_to_vec).unwrap_or_default()
 }
 
+/// The armour stand, item frame or painting that the network NBT of one entity holds.
+#[must_use]
+pub fn placed_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
+    one(&NbtCompound::decode_stored(&mut nbt).ok()?)
+}
+
 fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
     let entity = Entity::decode(nbt);
     let glowing = entity.id.as_deref() == Some(GLOW_FRAME);

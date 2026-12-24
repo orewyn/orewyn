@@ -2,19 +2,25 @@
 
 use crate::storage::anvil::add_entities;
 use crate::vanilla::worldgen::math::java;
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::NbtCompound;
 use orewyn_shared::world::{
     CartKind, Chunk, Compound, Frame, PlacedBody, SavedCart, SavedPlaced, Tag, hanging_middle,
     hanging_rotation,
 };
 
-use super::EncodeBlockEntity;
-use crate::vanilla::worldgen::features::{ChunkData, StructureEntity, TemplateMob};
+use super::{EncodeBlockEntity, ReadPlacedEntity};
+use crate::vanilla::worldgen::features::{ChunkData, StructureEntity};
 
 /// Writes the entities that structures placed into `chunk`: each chest minecart where vanilla
-/// spawns it, at the middle of the block of its rail, and each item frame hung in its block.
-pub(super) fn write(chunk: &mut Chunk, data: &ChunkData, encode: EncodeBlockEntity) {
-    let (mut carts, mut frames) = (Vec::new(), Vec::new());
+/// spawns it, at the middle of the block of its rail, each item frame hung in its block, and
+/// each armour stand of a template. Without `read`, the stands are left out.
+pub(super) fn write(
+    chunk: &mut Chunk,
+    data: &ChunkData,
+    encode: EncodeBlockEntity,
+    read: Option<ReadPlacedEntity>,
+) {
+    let (mut carts, mut placed) = (Vec::new(), Vec::new());
     for entity in data.entities() {
         match *entity {
             StructureEntity::ChestCart {
@@ -26,46 +32,71 @@ pub(super) fn write(chunk: &mut Chunk, data: &ChunkData, encode: EncodeBlockEnti
                 block,
                 facing,
                 item,
-            } => frames.push(item_frame(block, facing, item, encode)),
+            } => placed.push(item_frame(block, facing, item, encode)),
+            StructureEntity::ArmorStand { block, ref nbt } => {
+                placed.extend(read.and_then(|read| armor_stand(block, nbt, encode, read)));
+            }
             // Written by `write_mobs`, into what the chunk model keeps unread.
-            StructureEntity::Mob(_) => {}
+            StructureEntity::Mob { .. } => {}
         }
     }
     chunk.minecarts = (!carts.is_empty()).then_some(carts);
-    if !frames.is_empty() {
-        chunk.placed.get_or_insert_default().extend(frames);
+    if !placed.is_empty() {
+        chunk.placed.get_or_insert_default().extend(placed);
     }
 }
 
 /// Writes the mobs of templates into the entity list of `chunk`, which the model keeps unread
 /// and storage saves where vanilla reads it. The spawning of the world reads it too.
-pub(super) fn write_mobs(chunk: &mut Chunk, data: &ChunkData) -> Result<(), String> {
-    let mobs: Vec<_> = data
+pub(super) fn write_mobs(
+    chunk: &mut Chunk,
+    data: &ChunkData,
+    encode: EncodeBlockEntity,
+) -> Result<(), String> {
+    let mobs = data
         .entities()
         .iter()
         .filter_map(|entity| match entity {
-            StructureEntity::Mob(mob) => Some(mob_nbt(mob)),
+            StructureEntity::Mob { nbt, .. } => Some(mob_nbt(nbt, encode)),
             _ => None,
         })
-        .collect();
+        .collect::<Result<Vec<_>, _>>()?;
     add_entities(&mut chunk.opaque, mobs).map_err(|e| e.to_string())
 }
 
-fn mob_nbt(mob: &TemplateMob) -> NbtCompound {
-    let list = |items| Nbt::List(NbtList::new(items).unwrap_or_default());
-    // The block of the mob fixes its UUID, as it does that of a hung entity.
-    let block = mob.position.map(|c| java::d2i(c.floor()));
-    let uuid = hung_uuid(block, 0);
-    let ints = uuid
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|b| i32::from_be_bytes(*b));
-    NbtCompound::new()
-        .with("id", Nbt::String(mob.kind.to_string()))
-        .with("Pos", list(mob.position.map(Nbt::Double).to_vec()))
-        .with("Rotation", list([mob.yaw, 0.0].map(Nbt::Float).to_vec()))
-        .with("UUID", Nbt::IntArray(ints.collect()))
+fn mob_nbt(nbt: &Compound, encode: EncodeBlockEntity) -> Result<NbtCompound, String> {
+    // Two mobs of a template may share a block, so the exact place fixes the UUID. No hung
+    // entity or stand has the face 7.
+    let at = |i: usize| match nbt.get("Pos") {
+        Some(Tag::List(at)) => match at.get(i) {
+            Some(Tag::Double(v)) => java::d2i((v * 32.0).floor()),
+            _ => 0,
+        },
+        _ => 0,
+    };
+    let mut nbt = nbt.clone();
+    let uuid = uuid_tag(hung_uuid([at(0), at(1), at(2)], 7));
+    nbt.insert("UUID".into(), uuid);
+    let bytes = encode(&nbt);
+    NbtCompound::decode_stored(&mut bytes.as_slice()).map_err(|e| e.to_string())
+}
+
+fn uuid_tag(uuid: [u8; 16]) -> Tag {
+    let parts = uuid.as_chunks::<4>().0.iter();
+    Tag::IntArray(parts.map(|part| i32::from_be_bytes(*part)).collect())
+}
+
+fn armor_stand(
+    block: [i32; 3],
+    nbt: &Compound,
+    encode: EncodeBlockEntity,
+    read: ReadPlacedEntity,
+) -> Option<SavedPlaced> {
+    let mut nbt = nbt.clone();
+    // No hung entity has the face 6, so a stand in the block of a frame differs from it.
+    let uuid = hung_uuid(block, 6);
+    nbt.insert("UUID".into(), uuid_tag(uuid));
+    read(&encode(&nbt))
 }
 
 fn chest_cart(at: [i32; 3], loot_table: &str, seed: i64, encode: EncodeBlockEntity) -> SavedCart {

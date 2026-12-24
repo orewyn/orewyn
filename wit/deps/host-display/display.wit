@@ -20,6 +20,11 @@ interface write {
   /// in the tick of the command; later answers reach the log only.
   answer-console: func(console: u32, text: list<u8>) -> result<_, string>;
 
+  /// Answers `orewyn:player/command-suggest`: `ticket` is the number that the event
+  /// carries and `words` the completions, one a line. The player sees the first 100 that
+  /// start with what is typed. An answer for another plugin's command, or a second one, is dropped.
+  suggest: func(ticket: u32, words: string) -> result<_, string>;
+
   /// Text above the hotbar.
   action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
 
@@ -54,6 +59,30 @@ interface write {
 
   /// Removes a team of this plugin from this player's client.
   remove-team: func(player: player-handle, team: string) -> result<_, string>;
+
+  /// Sets the time of day that this player sees, in ticks as `/time set` takes them;
+  /// the world's own time does not change. With `moves` it goes on with the world's
+  /// clock from there, else it stands still. It lasts until the plugin resets it or
+  /// the player leaves the instance, also in other worlds. Among plugins the last
+  /// call wins, here and for the weather and the border.
+  player-time: func(player: player-handle, time: u64, moves: bool) -> result<_, string>;
+
+  /// Shows this player the world's own time again.
+  reset-player-time: func(player: player-handle) -> result<_, string>;
+
+  /// Sets the weather that this player sees: `clear`, `rain` or `thunder`.
+  player-weather: func(player: player-handle, weather: string) -> result<_, string>;
+
+  /// Shows this player the world's own weather again.
+  reset-player-weather: func(player: player-handle) -> result<_, string>;
+
+  /// Shows this player another world border. `square` is `x z size`: the centre
+  /// and the width in blocks. The screen edge turns red within `warning` blocks of
+  /// it. The server holds nobody to it; the client itself does not walk through it.
+  player-border: func(player: player-handle, square: string, warning: u32) -> result<_, string>;
+
+  /// Shows this player the world's own border again.
+  reset-player-border: func(player: player-handle) -> result<_, string>;
 
   /// Shows particles to this player. `particle` is a vanilla particle that
   /// takes no options, such as `flame` or `heart` (`minecraft:` may come

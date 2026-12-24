@@ -1,5 +1,6 @@
 //! What a client sees of an inventory screen, and its clicks on it.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -58,8 +59,9 @@ pub enum Timers {
 pub struct Window {
     /// 0 for the player's own inventory.
     pub id: i32,
-    /// The ID in the menu registry; `None` for the player's inventory.
-    pub menu: Option<i32>,
+    /// The name in the menu registry, without `minecraft:`; `None` for the player's
+    /// inventory.
+    pub menu: Option<Cow<'static, str>>,
     /// The title of the screen.
     pub title: Text,
     /// Every slot, the player's own 36 last (and, for window 0, the off hand after them).

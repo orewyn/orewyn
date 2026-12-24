@@ -200,7 +200,7 @@ impl VanillaGenerator {
         convert::biomes(chunk, data.biomes(), &self.biomes)?;
         if let Some(encode) = self.encode_entity {
             convert::block_entities(chunk, data, encode);
-            entities::write(chunk, data, encode);
+            entities::write(chunk, data, encode, self.read_entity);
         }
         for (kind, map) in MAPS {
             let heights = world
@@ -215,7 +215,9 @@ impl VanillaGenerator {
         }
         // The structure data of this chunk is saved with it, whether or not its terrain is kept.
         chunk.opaque = self.saved(local, world.terrain(), pos, Some(data))?;
-        entities::write_mobs(chunk, data)?;
+        if let Some(encode) = self.encode_entity {
+            entities::write_mobs(chunk, data, encode)?;
+        }
         if let Some(old) = self.old_chunk(pos).filter(|old| half_made(old)) {
             self.border_ticks(world.region(), &old, chunk);
         }

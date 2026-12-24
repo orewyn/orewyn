@@ -156,10 +156,16 @@ pub enum Seen {
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
     /// asks (`crate::model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
+    /// What a test instance block says of the typed test, as markup, and the size of its
+    /// structure.
+    TestStatus(String, Option<[i32; 3]>),
     /// The instance answered a dig or a use with this sequence number.
     BlockAck(i32),
     /// The client views through the entity with this ID; its own ID gives its view back.
     Camera(i32),
+    /// A game event of the weather: rain ends (2) or starts (1), or the level of the
+    /// rain (7) or of the thunder (8).
+    Weather(u8, f32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// A menu screen opened: its rows of 9 slots and its title as markup.

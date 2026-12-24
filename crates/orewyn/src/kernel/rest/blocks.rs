@@ -12,7 +12,7 @@ const RADIUS: f32 = 5.0;
 
 impl State {
     /// The name of the block at a position, if its chunk is loaded.
-    pub(super) fn name_of_block(&self, world: &str, pos: Pos) -> Option<&str> {
+    pub(crate) fn name_of_block(&self, world: &str, pos: Pos) -> Option<&str> {
         let chunks = self.chunks.get(world)?;
         chunks.registry()?.block_name(chunks.state(pos)?)
     }

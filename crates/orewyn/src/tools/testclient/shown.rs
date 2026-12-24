@@ -17,9 +17,14 @@ use crate::tools::testclient::seen::Seen;
     clippy::cast_sign_loss,
     reason = "a game mode ID"
 )]
+#[allow(clippy::too_many_lines, reason = "one arm a packet")]
 pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::Ping(p) => Seen::Ping(p.id),
+        Clientbound::TestInstanceBlockStatus(s) => Seen::TestStatus(
+            markup(&s.status),
+            s.size.as_ref().map(|v| [v.x.0, v.y.0, v.z.0]),
+        ),
         Clientbound::Waypoint(w) => Seen::Waypoint(Box::new(w.clone())),
         Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
         Clientbound::SystemChat(m) if m.overlay => Seen::ActionBar(markup(&m.content)),
@@ -53,6 +58,9 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         Clientbound::BlockChangedAck(a) => Seen::BlockAck(a.sequence.0),
         Clientbound::SetCamera(c) => Seen::Camera(c.camera_id.0),
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
+        Clientbound::GameEvent(e) if matches!(e.event, 1 | 2 | 7 | 8) => {
+            Seen::Weather(e.event, e.param)
+        }
         Clientbound::BossEvent(b) => boss(&b.operation)?,
         Clientbound::SetObjective(o) => match &o.change {
             ObjectiveChange::Add { display } | ObjectiveChange::Change { display } => {

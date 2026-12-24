@@ -9,6 +9,7 @@ use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
 mod difficulty;
+mod leave;
 mod operator_level;
 mod teleport;
 
@@ -17,6 +18,7 @@ use crate::edge::states::board::Board;
 use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
 use crate::edge::states::dialog::DialogView;
+use crate::edge::states::environment::Environment;
 use crate::edge::states::menu::{MenuView, closed};
 use crate::edge::states::others::Others;
 use crate::edge::states::window::Screens;
@@ -44,6 +46,7 @@ pub(crate) struct Control {
     pub(super) plugin_links: bool,
     /// The sidebar and the teams.
     board: Board,
+    environment: Environment,
     /// The menu that is open.
     pub menu: MenuView,
     /// The plugin dialog that awaits an answer.
@@ -110,6 +113,7 @@ impl Control {
         self.dialog.forget();
         world::respawn(io, ctx, to, &mut self.teleports).await?;
         self.screens.resend_own(io).await?;
+        self.environment.respawned(io, new_level).await?;
         // The respawn packet makes the client a spectator again.
         if self.mode != GameMode::Spectator {
             self.game_mode(io, player, self.mode, self.abilities)
@@ -143,20 +147,8 @@ impl Control {
         }
     }
 
-    /// Takes what stays on the client's screen when it leaves this instance.
-    pub(super) async fn leave(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
-        for bar in self.bars.clone() {
-            display::show(io, &mut self.bars, &PlayerCommand::RemoveBossBar(bar)).await?;
-        }
-        display::show(io, &mut self.bars, &PlayerCommand::ClearTitle).await?;
-        self.chunks.fakes.clear();
-        // The next instance sends only the links that its config has.
-        self.clear_links(io).await?;
-        let none = crate::model::Text::plain("");
-        world::tab_list(io, &none, &none).await
-    }
-
     /// Runs one command from the kernel. A kick ends the connection.
+    #[allow(clippy::too_many_lines, reason = "one arm a command")]
     pub(crate) async fn run(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -173,9 +165,10 @@ impl Control {
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => world::message(io, &t).await,
-            PlayerCommand::Time { game, day, rate } => super::time::send(io, game, day, rate).await,
-            PlayerCommand::Border(border) => super::border::send(io, &border).await,
-            PlayerCommand::Weather(shown) => super::weather::send(io, shown).await,
+            c @ (PlayerCommand::Time { .. }
+            | PlayerCommand::Border(_)
+            | PlayerCommand::Weather(_)
+            | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
@@ -236,6 +229,7 @@ impl Control {
             | PlayerCommand::HeldSlot(_)
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
+            | PlayerCommand::TestStatus { .. }
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
             c @ (PlayerCommand::ShowDialog(_)
             | PlayerCommand::ShowRegistryDialog(_)

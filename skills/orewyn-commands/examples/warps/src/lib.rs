@@ -18,6 +18,23 @@ impl Warps {
         Ok(text!("Welcome to {place}"))
     }
 
+    #[orewyn::command("back [spot:position]")]
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+        text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
+    }
+
+    #[orewyn::command("home <name:word>")]
+    fn home(&mut self, _ctx: &mut Ctx, _cmd: &Command, name: &str) -> Text {
+        text!("Home {name}")
+    }
+
+    /// The words that the client offers for `<name:word>`.
+    #[orewyn::suggests("home <name:word>", "name")]
+    fn homes(&mut self, _ctx: &mut Ctx, _at: &PlayerCommandSuggest) -> Vec<String> {
+        // A real plugin lists the homes of `at.player`.
+        Vec::from([String::from("base")])
+    }
+
     #[orewyn::command(
         "warp send <who:players> <to:position>",
         permission = "acme:warp-admin"
