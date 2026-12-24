@@ -139,7 +139,12 @@ pub(super) const MODULES: [ModuleRule; 35] = [
     // The Java random sources, the block state registry and the tags.
     (
         "vanilla::blocks",
-        &["vanilla::light", "vanilla::physics", "vanilla::worldgen"],
+        &[
+            "vanilla::light",
+            "vanilla::physics",
+            "vanilla::rules",
+            "vanilla::worldgen",
+        ],
     ),
     ("vanilla::light", &[]),
     ("vanilla::loot", &["extraction", "vanilla::worldgen"]),

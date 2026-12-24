@@ -37,6 +37,12 @@ pub(super) fn fire_is_off(w: &World<'_>) -> bool {
     w.view.game_rules().int(FIRE_SPREAD_RADIUS_AROUND_PLAYER) == 0
 }
 
+/// Whether rain falls on a block or beside it.
+fn near_rain(w: &World<'_>, pos: Pos) -> bool {
+    let beside = [Side::West, Side::East, Side::North, Side::South];
+    w.rains_at(pos) || beside.iter().any(|s| w.rains_at(s.from(pos)))
+}
+
 /// One tick of a flame.
 pub(super) fn tick(w: &World<'_>, pos: Pos, state: State, random: &mut TickRandom) -> Reaction {
     let mut reaction = Reaction {
@@ -56,9 +62,12 @@ pub(super) fn tick(w: &World<'_>, pos: Pos, state: State, random: &mut TickRando
     let held = w.sturdy(below, Side::Up);
     let age = age(w, state);
     let fuelled = beside_fuel(w, pos);
-    // ponytail: no weather, so rain puts nothing out. Upgrade path: 0.5.2 adds it here, before
-    // the age, and in `catch`.
     if !held && !fuelled {
+        reaction.blocks.push((pos, w.data.air));
+        return reaction;
+    }
+    // Rain puts a flame out that does not burn for ever, sooner the older it is.
+    if !forever && near_rain(w, pos) && random.next_below(100) < 20 + age * 3 {
         reaction.blocks.push((pos, w.data.air));
         return reaction;
     }
@@ -120,7 +129,7 @@ fn burn_neighbours(
         if random.next_below(chance) >= odds(&seen, there).1 {
             continue;
         }
-        let next = if random.next_below(age + 10) < 5 {
+        let next = if random.next_below(age + 10) < 5 && !w.rains_at(to) {
             let older = 15.min(age + random.next_below(5) / 4);
             aged(&seen, to, older)
         } else {
@@ -161,7 +170,8 @@ fn catch(
                     chance /= 2;
                 }
                 let height = u32::try_from(dy - 1).unwrap_or(0);
-                if chance == 0 || random.next_below(100 + height * 100) > chance {
+                if chance == 0 || random.next_below(100 + height * 100) > chance || near_rain(w, to)
+                {
                     continue;
                 }
                 let older = 15.min(age + random.next_below(5) / 4);

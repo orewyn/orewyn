@@ -8,6 +8,7 @@
 mod bare;
 mod convert;
 mod decorated;
+mod entities;
 mod find;
 mod generate;
 mod locate;
@@ -146,8 +147,8 @@ impl VanillaGenerator {
         self
     }
 
-    /// Keeps the block entities that features fill and the chest minecarts of structures, as
-    /// `encode` writes their data. A generator without it leaves them out.
+    /// Keeps the block entities that features fill, and the chest minecarts and item frames of
+    /// structures, as `encode` writes their data. A generator without it leaves them out.
     #[must_use]
     pub fn saving_block_entities(mut self, encode: EncodeBlockEntity) -> Self {
         self.encode_entity = Some(encode);

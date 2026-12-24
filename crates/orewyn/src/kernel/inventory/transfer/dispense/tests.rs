@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
-/// water and lava; fish and powder snow buckets are thrown out.
-const BUILT: [&str; 12] = [
+/// water, lava and powder snow; fish buckets are thrown out. `shears` cuts a full hive only.
+const BUILT: [&str; 15] = [
     "armor_stand",
     "bone_meal",
     "default",
@@ -17,8 +17,11 @@ const BUILT: [&str; 12] = [
     "empty_bucket",
     "filled_bucket",
     "flint_and_steel",
+    "glass_bottle",
     "glowstone",
     "honeycomb",
+    "potion",
+    "shears",
     "shulker_box",
     "spawn_egg",
     "tnt",
@@ -26,7 +29,7 @@ const BUILT: [&str; 12] = [
 
 /// Those whose items are thrown out until they are built
 /// (<https://github.com/orewyn/orewyn/issues/680>). `dropper` is the dropper's own.
-const PENDING: [&str; 15] = [
+const PENDING: [&str; 12] = [
     "boat",
     "brush",
     "carved_pumpkin",
@@ -35,10 +38,7 @@ const PENDING: [&str; 15] = [
     "equipment",
     "fire_charge",
     "firework_rocket",
-    "glass_bottle",
     "minecart",
-    "potion",
-    "shears",
     "thrown_potion",
     "wind_charge",
     "wither_skeleton_skull",
@@ -70,8 +70,12 @@ fn each_item_of_a_built_behaviour_has_it() {
             .as_str()
             .and_then(|b| b.strip_prefix("minecraft:"))
             .unwrap_or("default");
-        // Fish and powder snow buckets are still thrown out.
-        let poured = ["minecraft:water_bucket", "minecraft:lava_bucket"];
+        // Fish buckets are still thrown out.
+        let poured = [
+            "minecraft:water_bucket",
+            "minecraft:lava_bucket",
+            "minecraft:powder_snow_bucket",
+        ];
         let expected = (BUILT.contains(&vanilla) && vanilla != "default")
             && (vanilla != "filled_bucket" || poured.contains(&item.as_str()));
         let found = behaviour::of(&item).map(|b| format!("{b:?}").to_lowercase());

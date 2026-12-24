@@ -212,6 +212,8 @@ impl State {
             new_level: moved,
         };
         self.send_command(player, revive);
+        // The client builds the level anew, with a clear sky.
+        self.weather.shown.remove(&player);
         self.actions.teleported(player);
         if let Some((position, yaw)) = spot.position {
             let rotation = [yaw, 0.0];

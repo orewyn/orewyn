@@ -1,7 +1,7 @@
 //! Droppers and dispensers, as vanilla's `DropperBlock` and `DispenserBlock` give out an item
 //! ([redstone](../../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 
-use orewyn_shared::world::behaviour::{BlockView, Effect, Held, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Held, ItemEdit, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
 
 use self::behaviour::Behaviour;
@@ -174,21 +174,19 @@ fn spend<S: Store>(
     held: Held,
 ) {
     match held {
-        // A dispenser edits no item: no cauldron answers one.
-        Held::Keep | Held::Edited(_) => {}
+        Held::Keep => {}
         Held::UseOne => {
             own.take_one(slot);
         }
         Held::Becomes(name) => {
-            own.take_one(slot);
             let items = store.items();
-            let Some(stack) = items.table.get(&name).and_then(|k| ItemStack::new(k, 1)) else {
-                return;
-            };
-            if own.slots[slot].is_none() {
-                own.slots[slot] = Some(stack);
-            } else if let Some(left) = own.add(stack, Side::Up) {
-                store.throw(pos, facing, left);
+            let new = items.table.get(&name).and_then(|k| ItemStack::new(k, 1));
+            replace(store, pos, facing, own, slot, new);
+        }
+        Held::Edited(edit) => {
+            if edit == ItemEdit::WaterBottle {
+                let new = water_bottle(store);
+                replace(store, pos, facing, own, slot, new);
             }
         }
         Held::Damage(cost) => {
@@ -199,6 +197,36 @@ fn spend<S: Store>(
                 }
             }
         }
+    }
+}
+
+fn water_bottle<S: Store>(store: &mut S) -> Option<ItemStack> {
+    let items = store.items();
+    let potion = items.table.get("minecraft:potion")?;
+    let mut bottle = ItemStack::new(potion, 1)?;
+    let edited = items.format.as_ref()?.edited(&[], &ItemEdit::WaterBottle);
+    bottle.components = edited.into();
+    Some(bottle)
+}
+
+/// Uses one item up and keeps what it turned into: in its slot if that is free now, else
+/// wherever there is room, else thrown out.
+fn replace<S: Store>(
+    store: &mut S,
+    pos: Pos,
+    facing: Side,
+    own: &mut Holder,
+    slot: usize,
+    new: Option<ItemStack>,
+) {
+    own.take_one(slot);
+    let Some(new) = new else {
+        return;
+    };
+    if own.slots[slot].is_none() {
+        own.slots[slot] = Some(new);
+    } else if let Some(left) = own.add(new, Side::Up) {
+        store.throw(pos, facing, left);
     }
 }
 

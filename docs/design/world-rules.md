@@ -1,6 +1,6 @@
 # World rules
 
-Weather is the module `orewyn::vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Sleeping is counted by `orewyn_shared::world::sleep` and applied by the kernel ([ADR i0257](../adr/i0257-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The wiring of weather into the tick, the packets and the commands is not built yet: it is part of [0.5.2](../milestones/0.5.2.md). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
+The rules of a whole world are the module `orewyn::vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Weather is `orewyn_shared::world::weather`, which the kernel ticks, shows and saves ([ADR i0256](../adr/i0256-the-kernel-ticks-the-weather.md)). Sleeping is counted by `orewyn_shared::world::sleep` and applied by the kernel ([ADR i0257](../adr/i0257-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The day cycle belongs to [0.2.4](../milestones/0.2.4.md).
 
 ## Game rules
 
@@ -35,9 +35,13 @@ Every other rule is kept and saved and changes nothing yet: its behaviour is not
 
 `Weather` is the saved state: a clear time, a rain time, a thunder time and two flags. While `advance_weather` holds, each tick counts the timers down and draws new ones. `WeatherLevels` belong to a dimension with a sky, no ceiling and that is not the End; they fade by 0.01 a tick. It rains above a rain level of 0.2 and thunders when thunder times rain is above 0.9. `tick` returns what moved, for the packets to players.
 
-A loaded chunk can be struck (one in 100,000 each thunder tick) and gets a snow and ice tick with one chance in 48, `random_tick_speed` times. Each decision takes the few facts it needs (a heightmap height, the block light, whether a neighbour is water) and returns what to do.
+A player is told of rain and thunder when they change and on entering a world, and [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm lets players sleep by day, and a skipped night ends rain and thunder.
 
-Vanilla draws these from unseeded generators, so there is no seed to match. orewyn takes a seeded generator and draws in vanilla's order, so a run can be repeated.
+Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
+
+Vanilla draws these from unseeded generators, so there is no seed to match.
+
+Not built yet: lightning (the rules for where it strikes exist), monsters that spawn in a thunderstorm, riptide and conduits in rain, and channeling. The ice and snow of the weather raise no plugin event.
 
 ## Sleeping
 
@@ -57,7 +61,7 @@ In the Nether and the End a bed explodes when used, as does a charged anchor out
 
 Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
 
-Where orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI). Weather is not wired yet, so a thunderstorm does not let anyone sleep by day. A player who leaves while dead comes back on top of its point, and an anchor keeps its charge.
+Where orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI). A player who leaves while dead comes back on top of its point, and an anchor keeps its charge.
 
 ## World border
 

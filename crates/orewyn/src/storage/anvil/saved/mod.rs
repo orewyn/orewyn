@@ -22,6 +22,7 @@ pub use maps::AnvilMaps;
 pub use rules::AnvilRules;
 pub use tickets::AnvilTickets;
 pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
+pub use weather::AnvilWeather;
 
 use std::path::{Path, PathBuf};
 

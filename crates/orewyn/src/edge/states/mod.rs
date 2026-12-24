@@ -54,5 +54,6 @@ mod travel;
 mod values;
 mod wait;
 mod waypoint;
+mod weather;
 mod window;
 pub(crate) mod world;

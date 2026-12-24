@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::border::Border;
 use orewyn_shared::world::game_rules::GameRules;
+use orewyn_shared::world::weather::Weather;
 
 use crate::model::Difficulty;
 
@@ -73,4 +74,30 @@ pub struct BorderSlot {
     pub id: String,
     /// Where it is kept.
     pub saved: Arc<dyn SavedBorder>,
+}
+
+/// The file that keeps the weather of a save.
+pub trait SavedWeather: Debug + Send + Sync {
+    /// The saved weather, or `None` for a save that has none.
+    ///
+    /// # Errors
+    ///
+    /// The file exists and cannot be read.
+    fn read(&self) -> io::Result<Option<Weather>>;
+
+    /// Keeps the weather. A read-only save is left alone.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be written.
+    fn write(&self, weather: &Weather) -> io::Result<()>;
+}
+
+/// The weather that a world follows. Worlds of one save share it.
+#[derive(Debug, Clone)]
+pub struct WeatherSlot {
+    /// The same for the worlds that share the weather.
+    pub id: String,
+    /// Where it is kept.
+    pub saved: Arc<dyn SavedWeather>,
 }

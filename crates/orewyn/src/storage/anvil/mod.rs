@@ -50,7 +50,8 @@ pub use lock::SessionLock;
 pub use players::PlayerData;
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use saved::{
-    AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, END_CLOCK, OVERWORLD_CLOCK,
+    AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, AnvilWeather, END_CLOCK,
+    OVERWORLD_CLOCK,
 };
 pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;
