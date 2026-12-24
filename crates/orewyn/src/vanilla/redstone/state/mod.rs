@@ -1,5 +1,6 @@
 //! The block states that the engine knows, decoded from the block registry.
 
+mod names;
 mod props;
 mod table;
 
