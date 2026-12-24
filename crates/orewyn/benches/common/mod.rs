@@ -10,6 +10,7 @@
 )]
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -81,6 +82,7 @@ pub fn host(
 
 pub fn one_world() -> WorldSet {
     WorldSet {
+        hardcore: BTreeSet::new(),
         default: "bench:w".to_owned(),
         max: 4,
         worlds: vec![WorldInfo {
