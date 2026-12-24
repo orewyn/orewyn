@@ -167,6 +167,7 @@ fn an_empty_hand_puts_a_candle_out() {
     let rules = Rules::load();
     let world = rules.world(&[(AT, "candle[lit=true]")]);
     let used = BlockUse {
+        hungry: false,
         pos: AT,
         face: Side::Up,
         cursor: [0.5, 0.4, 0.5],

@@ -163,6 +163,8 @@ final class BlockOracle {
             }
         };
         player.getAbilities().instabuild = true;
+        // As creative mode gives it, so that the player can eat.
+        player.getAbilities().invulnerable = true;
         player.getAbilities().mayBuild = true;
         stand(0, 0);
         seen.clear();
