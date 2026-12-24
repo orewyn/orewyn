@@ -187,3 +187,27 @@ async fn a_piston_pushes_a_loose_item() {
     assert!(after >= 5.0, "the item was left at {after}");
     instance.shutdown().await;
 }
+
+/// A creative player who breaks the head of an extended piston takes the base with it.
+#[tokio::test]
+async fn breaking_a_piston_head_in_creative_removes_the_base() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 3 63 2 piston[facing=east]");
+    instance.command("setblock 2 63 2 redstone_block");
+    becomes(&mut ann, FRONT, "piston_head[facing=east]").await;
+    ann.others_for(Duration::from_millis(200)).await.unwrap();
+
+    dig(&mut ann, PlayerActionKind::StartDestroyBlock, FRONT, 1).await;
+    becomes(&mut ann, PISTON, "air").await;
+    becomes(&mut ann, FRONT, "air").await;
+    let dropped = id_of("minecraft:entity_type", "item");
+    let later = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    assert!(
+        !later
+            .iter()
+            .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == dropped)),
+        "{later:?}"
+    );
+    instance.shutdown().await;
+}

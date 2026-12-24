@@ -34,7 +34,7 @@ pub(super) fn encode(registry: &BlockRegistry, moving: &Moving) -> Vec<u8> {
     binary::write(&Compound::from([
         ("id".to_owned(), Tag::String(PISTON.to_owned())),
         ("blockState".to_owned(), Tag::Compound(state)),
-        ("facing".to_owned(), Tag::Int(facing)),
+        ("facing".to_owned(), Tag::Byte(facing)),
         ("progress".to_owned(), Tag::Float(moving.previous)),
         ("extending".to_owned(), flag(moving.extending)),
         ("source".to_owned(), flag(moving.source)),
@@ -65,18 +65,65 @@ pub(super) fn decode(registry: &BlockRegistry, nbt: &[u8]) -> Option<Moving> {
         _ => Vec::new(),
     };
     let block = registry.state_id(&text(state, "Name")?, &properties)?;
-    let facing = match c.get("facing") {
-        Some(Tag::Int(1)) => Side::Up,
-        Some(Tag::Int(2)) => Side::North,
-        Some(Tag::Int(3)) => Side::South,
-        Some(Tag::Int(4)) => Side::West,
-        Some(Tag::Int(5)) => Side::East,
+    let number = match c.get("facing") {
+        Some(Tag::Byte(n)) => i64::from(*n),
+        Some(Tag::Int(n)) => i64::from(*n),
+        _ => 0,
+    };
+    let facing = match number {
+        1 => Side::Up,
+        2 => Side::North,
+        3 => Side::South,
+        4 => Side::West,
+        5 => Side::East,
         _ => Side::Down,
     };
     let flag = |key: &str| matches!(c.get(key), Some(Tag::Byte(b)) if *b != 0);
     let mut moving = Moving::new(block, facing, flag("extending"), flag("source"));
     if let Some(Tag::Float(progress)) = c.get("progress") {
-        (moving.progress, moving.previous) = (*progress, *progress);
+        // A saved number is not trusted: a block that never arrives would tick for ever.
+        let progress = if progress.is_finite() {
+            progress.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        (moving.progress, moving.previous) = (progress, progress);
     }
     Some(moving)
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests")]
+
+    use super::*;
+
+    fn registry() -> BlockRegistry {
+        let air = r#"{"minecraft:air": {"states": [{"id": 0, "default": true}]}}"#;
+        BlockRegistry::from_report(air).unwrap()
+    }
+
+    fn saved(registry: &BlockRegistry, facing: Tag, progress: f32) -> Option<Moving> {
+        let moving = Moving::new(0, Side::East, true, false);
+        let mut c = binary::read(&encode(registry, &moving)).ok()?;
+        c.insert("facing".to_owned(), facing);
+        c.insert("progress".to_owned(), Tag::Float(progress));
+        decode(registry, &binary::write(&c))
+    }
+
+    #[test]
+    fn a_saved_moving_block_is_read_as_vanilla_writes_it() {
+        let registry = registry();
+        let read = saved(&registry, Tag::Byte(5), 0.5).map(|m| (m.facing, m.progress));
+        assert_eq!(read, Some((Side::East, 0.5)));
+    }
+
+    #[test]
+    fn a_hostile_progress_still_arrives() {
+        let registry = registry();
+        for (given, kept) in [(-1e9, 0.0), (f32::NAN, 0.0), (7.0, 1.0)] {
+            let read = saved(&registry, Tag::Byte(1), given).map(|m| m.progress);
+            assert_eq!(read, Some(kept));
+        }
+    }
 }

@@ -187,8 +187,10 @@ impl LiveBlocks for RedstoneLive {
             .entity_inside(&mut self.host(level), block_pos(pos));
     }
 
-    fn sheared(&self, level: &mut dyn BlockLevel, pos: Pos) {
-        self.engine.sheared(&mut self.host(level), block_pos(pos));
+    fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool) {
+        let host = &mut self.host(level);
+        self.engine
+            .will_destroy(host, block_pos(pos), shears, drops);
     }
 
     fn gives_output(&self, state: u32) -> bool {

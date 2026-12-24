@@ -38,7 +38,9 @@ impl Redstone {
         connection: Direction,
     ) -> bool {
         let (lowest, highest) = h.height();
-        if pos.y < lowest || pos.y > highest || !h.within_border(pos) {
+        // A block that is pushed into a chunk that is not there would be lost.
+        let inside = pos.y >= lowest && pos.y <= highest && h.within_border(pos);
+        if !inside || !h.loaded(pos) {
             return false;
         }
         if state == self.air {
@@ -173,7 +175,7 @@ impl<H: Host> Resolver<'_, H> {
             if let Some(hit) = self.out.push.iter().position(|&p| p == at) {
                 return self.collide(added, hit);
             }
-            if self.h.state(at) == self.engine.air {
+            if self.h.state(at) == self.engine.air && self.h.loaded(at) {
                 return true;
             }
             if !self.pushable(at, true, self.push) || at == self.piston {

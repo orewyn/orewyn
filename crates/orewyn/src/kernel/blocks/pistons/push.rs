@@ -95,18 +95,20 @@ impl Mover<'_> {
         }
     }
 
-    /// Honey carries what stands on it, sideways.
+    /// Honey carries what stands on it, sideways: whatever has its centre above the block.
+    ///
+    /// `ponytail:` vanilla also carries what the block supports past its edge. Upgrade path:
+    /// the supporting block of entity physics.
     fn carry(&self, e: &mut Entity, body: Aabb) {
         let top = self.boxes.iter().map(|b| at(b.max, 1)).fold(0.0, f64::max);
-        let Some(first) = self.boxes.first() else {
-            return;
-        };
-        let [x, z] = [at(first.min, 0), at(first.min, 2)];
+        let [x, y, z] = origin(&self.push);
         let above = Aabb {
             min: [x, top, z],
-            max: [x + 1.0, top - 1.0 + CARRIES, z + 1.0],
+            max: [x + 1.0, y + CARRIES, z + 1.0],
         };
-        if e.on_ground && above.intersects(&body) {
+        let [ex, _, ez] = e.position;
+        let over = (x..=x + 1.0).contains(&ex) && (z..=z + 1.0).contains(&ez);
+        if e.on_ground && over && above.intersects(&body) {
             let delta = f64::from(self.push.progress - self.push.moving.progress);
             self.shift(e, body, along(self.way, delta));
         }
@@ -134,7 +136,7 @@ fn pushing_state(chunks: &WorldChunks, push: &Push) -> Option<u32> {
     } else {
         "normal"
     };
-    let short = if push.progress > 0.25 {
+    let short = if moving.progress > 0.25 {
         "true"
     } else {
         "false"
@@ -145,8 +147,8 @@ fn pushing_state(chunks: &WorldChunks, push: &Push) -> Option<u32> {
     )
 }
 
-/// The boxes of the block where it is now.
-fn boxes(physics: &dyn Physics, state: u32, push: &Push, pos: Pos) -> Vec<Aabb> {
+/// Where the block of a push is now.
+fn origin(push: &Push) -> [f64; 3] {
     let moving = push.moving;
     let progress = f64::from(moving.progress);
     let from = if moving.extending {
@@ -155,7 +157,12 @@ fn boxes(physics: &dyn Physics, state: u32, push: &Push, pos: Pos) -> Vec<Aabb> 
         1.0 - progress
     };
     let offset = along(moving.facing, from);
-    let origin: [f64; 3] = std::array::from_fn(|a| f64::from(at_block(pos, a)) + at(offset, a));
+    std::array::from_fn(|a| f64::from(at_block(push.pos, a)) + at(offset, a))
+}
+
+/// The boxes of the block where it is now.
+fn boxes(physics: &dyn Physics, state: u32, push: &Push) -> Vec<Aabb> {
+    let origin = origin(push);
     physics
         .boxes(state)
         .iter()
@@ -180,6 +187,10 @@ impl State {
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
+        let here = self.entities.all.values_mut();
+        let mut here: Vec<&mut Entity> = here
+            .filter(|e| e.world == world && e.loose.is_some())
+            .collect();
         for push in pushes {
             let Some(state) = pushing_state(chunks, push) else {
                 continue;
@@ -192,7 +203,7 @@ impl State {
             let mover = Mover {
                 push: *push,
                 way,
-                boxes: boxes(&*physics, state, push, push.pos),
+                boxes: boxes(&*physics, state, push),
                 chunks,
                 physics: &*physics,
             };
@@ -201,8 +212,7 @@ impl State {
                 .and_then(|r| r.block_name(push.moving.state));
             let slime = name == Some("minecraft:slime_block");
             let honey = name == Some("minecraft:honey_block") && step(way).0 != 1;
-            let here = self.entities.all.values_mut();
-            for e in here.filter(|e| e.world == world && e.loose.is_some()) {
+            for e in &mut here {
                 let body = body_of(e);
                 mover.collide(e, body, slime);
                 if honey {

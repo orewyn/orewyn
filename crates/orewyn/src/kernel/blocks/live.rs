@@ -182,6 +182,12 @@ impl BlockLevel for Editor<'_> {
         self.shaped_or_air(pos, state)
     }
 
+    fn dried(&self, state: u32) -> u32 {
+        self.chunks
+            .registry()
+            .map_or(state, |registry| registry.dried(state))
+    }
+
     fn height(&self) -> (i32, i32) {
         self.chunks.layers()
     }

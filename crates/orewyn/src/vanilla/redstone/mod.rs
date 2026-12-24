@@ -6,6 +6,7 @@
 //! The engine is immutable, so a hook may re-enter it while another hook runs.
 
 mod blocks;
+mod broken;
 mod diode;
 mod dir;
 mod engine;

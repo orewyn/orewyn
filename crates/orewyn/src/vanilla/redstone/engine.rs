@@ -4,7 +4,7 @@ use orewyn_shared::world::{BlockPos, BlockRegistry};
 
 use crate::vanilla::redstone::blocks::tripwire::Change;
 use crate::vanilla::redstone::state::{Kind, Prop, Table};
-use crate::vanilla::redstone::{BlockId, Direction, Flags, Host};
+use crate::vanilla::redstone::{BlockId, Direction, Host};
 
 /// The redstone engine of one block registry. It holds only tables, so it is shared and every
 /// hook takes `&self`; a hook may run inside another one, as in vanilla.
@@ -225,16 +225,6 @@ impl Redstone {
             self.table.info(state).kind,
             Kind::Plate { .. } | Kind::WeightedPlate { .. } | Kind::Tripwire
         )
-    }
-
-    /// Shears are about to break the block at `pos` (`playerWillDestroy`): a tripwire is
-    /// disarmed first, so that its hooks let go without a signal.
-    pub fn sheared<H: Host>(&self, h: &mut H, pos: BlockPos) {
-        let state = h.state(pos);
-        if self.table.info(state).kind == Kind::Tripwire {
-            let disarmed = self.table.with_bool(state, Prop::Disarmed, true);
-            h.set_state(pos, disarmed, Flags::SHAPES);
-        }
     }
 
     /// `entityInside`: an entity touches the plate, button or tripwire at `pos`.

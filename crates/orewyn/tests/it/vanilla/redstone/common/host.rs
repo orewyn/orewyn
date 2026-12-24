@@ -109,6 +109,14 @@ impl Host for World {
         true
     }
 
+    fn loaded(&self, _pos: BlockPos) -> bool {
+        true
+    }
+
+    fn dried(&self, state: u32) -> u32 {
+        self.registry.dried(state)
+    }
+
     fn height(&self) -> (i32, i32) {
         (-64, 319)
     }

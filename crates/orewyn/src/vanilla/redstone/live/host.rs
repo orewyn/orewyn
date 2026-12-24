@@ -69,6 +69,14 @@ impl Host for LevelHost<'_> {
             .unwrap_or(self.live.engine.air)
     }
 
+    fn loaded(&self, pos: BlockPos) -> bool {
+        self.level.state(side_of(pos)).is_some()
+    }
+
+    fn dried(&self, state: u32) -> u32 {
+        self.level.dried(state)
+    }
+
     fn set_state(&mut self, pos: BlockPos, state: u32, flags: Flags) {
         self.level.set(side_of(pos), state, flags);
     }

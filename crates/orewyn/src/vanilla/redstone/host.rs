@@ -84,6 +84,10 @@ pub trait Host {
     fn pushing(&self, state: u32) -> Pushing;
     /// Whether `pos` is inside the world border.
     fn within_border(&self, pos: BlockPos) -> bool;
+    /// Whether the block at `pos` is there to be read and written: its chunk is loaded.
+    fn loaded(&self, pos: BlockPos) -> bool;
+    /// `state` without the water that it holds.
+    fn dried(&self, state: u32) -> u32;
     /// The lowest and highest block layer of the world.
     fn height(&self) -> (i32, i32);
     /// `updateFromNeighbourShapes`: `state` as it would be at `pos`; air means it cannot stay.

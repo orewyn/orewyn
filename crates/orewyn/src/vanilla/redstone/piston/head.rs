@@ -3,7 +3,7 @@
 use orewyn_shared::world::BlockPos;
 
 use crate::vanilla::redstone::state::Info;
-use crate::vanilla::redstone::{BlockId, Direction, Host, Kind, Redstone, offset};
+use crate::vanilla::redstone::{BlockId, Direction, Flags, Host, Kind, Redstone, offset};
 
 impl Redstone {
     /// Whether `base` is the extended piston of this head.
@@ -22,6 +22,14 @@ impl Redstone {
         let base = h.state(offset(pos, head.facing.opposite()));
         let b = self.table.info(base);
         self.fits(head, base) || (b.kind == Kind::MovingPiston && b.facing == head.facing)
+    }
+
+    /// The base of a head that a creative player breaks, which drops nothing.
+    pub(crate) fn remove_base<H: Host>(&self, h: &mut H, pos: BlockPos, head: &Info) {
+        let base = offset(pos, head.facing.opposite());
+        if self.fits(head, h.state(base)) {
+            h.set_state(base, self.air, Flags::ALL);
+        }
     }
 
     pub(crate) fn head_removed<H: Host>(&self, h: &mut H, pos: BlockPos, head: &Info) {

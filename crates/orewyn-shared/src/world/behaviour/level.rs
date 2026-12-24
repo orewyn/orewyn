@@ -40,6 +40,8 @@ pub trait BlockLevel: BlockView {
     fn set(&mut self, pos: Pos, state: u32, flags: Flags);
     /// Vanilla's `updateFromNeighbourShapes`: `state` as it would be at `pos`.
     fn shaped(&mut self, pos: Pos, state: u32) -> u32;
+    /// `state` without the water that it holds.
+    fn dried(&self, state: u32) -> u32;
     /// Whether vanilla's build limits hold `pos`.
     fn height(&self) -> (i32, i32);
     /// Queues a block event (`blockEvent`), which runs after the scheduled ticks of the tick
@@ -116,8 +118,9 @@ pub trait LiveBlocks: Send + Sync {
     fn touches(&self, state: u32) -> bool;
     /// An entity reaches into the block at `pos` (`entityInside`).
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
-    /// Shears are about to break the block at `pos`.
-    fn sheared(&self, level: &mut dyn BlockLevel, pos: Pos);
+    /// A player is about to break the block at `pos` (`playerWillDestroy`), with shears or
+    /// not, and with drops or, in creative mode, without.
+    fn will_destroy(&self, level: &mut dyn BlockLevel, pos: Pos, shears: bool, drops: bool);
     /// Whether a block of the state gives comparators a signal by itself.
     fn gives_output(&self, state: u32) -> bool;
     /// A queued block event of the block at `pos`. If the clients are to play it too, the

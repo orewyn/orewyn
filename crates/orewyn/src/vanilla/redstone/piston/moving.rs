@@ -43,6 +43,7 @@ impl Redstone {
                 h.destroy(pos);
             }
         } else {
+            let new = h.dried(new);
             h.set_state(pos, new, Flags::new(67));
             h.neighbor_changed(pos, self.block_of(new));
         }
