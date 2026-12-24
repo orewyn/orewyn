@@ -1,0 +1,31 @@
+{
+"ticks": 12,
+"area": [[0, 98, 64], [48, 110, 96]],
+"blocks": [
+ {"from": [0, 99, 64], "to": [48, 99, 96], "state": "minecraft:stone"},
+ {"from": [3, 100, 66], "to": [3, 100, 66], "state": "minecraft:oak_door[half=lower]"},
+ {"from": [3, 101, 66], "to": [3, 101, 66], "state": "minecraft:oak_door[half=upper]"},
+ {"from": [9, 100, 66], "to": [9, 100, 66], "state": "minecraft:iron_door[half=lower]"},
+ {"from": [9, 101, 66], "to": [9, 101, 66], "state": "minecraft:iron_door[half=upper]"},
+ {"from": [15, 100, 66], "to": [15, 100, 66], "state": "minecraft:oak_trapdoor"},
+ {"from": [21, 100, 66], "to": [21, 100, 66], "state": "minecraft:oak_fence_gate"},
+ {"from": [27, 100, 66], "to": [27, 100, 66], "state": "minecraft:stone_button[face=floor]"},
+ {"from": [33, 100, 66], "to": [33, 100, 66], "state": "minecraft:lever[face=floor]"},
+ {"from": [39, 100, 66], "to": [39, 100, 66], "state": "minecraft:candle[lit=true]"},
+ {"from": [45, 100, 66], "to": [45, 100, 66], "state": "minecraft:bell[attachment=floor]"}
+],
+"targets": [],
+"watch": [[3, 100, 66], [3, 101, 66], [9, 100, 66], [15, 100, 66], [21, 100, 66], [27, 100, 66], [33, 100, 66], [39, 100, 66], [45, 100, 66]],
+"victims": [[3.5, 100.0, 80.5]],
+"throws": [
+ {"kind": "wind_charge", "position": [4.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [10.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [16.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [22.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [28.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [34.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [40.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [44.5, 101.62, 66.5], "velocity": [0.0, -1.5, 0.0]},
+ {"kind": "wind_charge", "position": [2.5, 101.62, 80.5], "velocity": [0.0, -1.5, 0.0]}
+]
+}

@@ -2,7 +2,7 @@
 
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, UseOnBlock};
-use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemEdit};
+use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemEdit, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
 use super::use_item::answer;
@@ -53,9 +53,11 @@ impl State {
         let Some((reaction, held)) = self.block_answer(player, &used)? else {
             return Ok(false);
         };
-        let (spills, eats) = (reaction.spills.clone(), reaction.eats);
+        let (spills, gives) = (reaction.spills.clone(), reaction.gives.clone());
+        let eats = reaction.eats;
         self.react_now(player, reaction)?;
-        self.hand_out(player, spills, eats);
+        self.hand_out(player, spills, gives, eats);
+        self.count_potted(player, clicked.block, &held);
         self.count_cauldron(player, clicked.block, item.as_deref(), &held);
         let kept = matches!(held, Held::Keep);
         self.used_deed(player, clicked.block, hotbar, kept);
@@ -70,6 +72,17 @@ impl State {
             self.spend(player, hotbar, held);
         }
         Ok(true)
+    }
+
+    /// Counts a plant that went into a flower pot.
+    fn count_potted(&mut self, player: EntityId, pos: Pos, held: &Held) {
+        let world = self.members.get(&player);
+        let chunks = world.and_then(|w| self.chunks.get(w));
+        let block = chunks.and_then(|c| c.registry()?.block_name(c.state(pos)?));
+        let potted = block.is_some_and(|name| name.starts_with("minecraft:potted_"));
+        if potted && matches!(held, Held::UseOne) {
+            self.custom(player, "minecraft:pot_flower", 1);
+        }
     }
 
     fn block_answer(

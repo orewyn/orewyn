@@ -30,7 +30,7 @@ pub(super) fn help(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 pub(super) fn list(st: &mut State, by: &Source, _: &Invocation) {
-    let names = st.online_names();
+    let names = st.online_names(by.player);
     let message = format!(
         "There are {} of a max of {} players online: {}",
         names.len(),

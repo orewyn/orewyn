@@ -59,6 +59,9 @@ fn flights_match_vanilla_tick_for_tick() {
         "targets",
         "arrows",
         "tridents",
+        "wind",
+        "rockets",
+        "burst",
     ] {
         let case = read("cases", name);
         let recording = read("recordings", name);
@@ -90,7 +93,14 @@ fn flights_match_vanilla_tick_for_tick() {
         {
             let (position, velocity) = (three(&throw["position"]), three(&throw["velocity"]));
             let arrow = throw["kind"] == "arrow" || throw["kind"] == "trident";
+            let rocket = throw["kind"] == "firework_rocket";
+            let starred = throw["stars"].as_u64().is_some_and(|n| n > 0);
             let mut ours = match throw["kind"].as_str() {
+                Some("wind_charge") => Flight::wind(position, velocity),
+                Some("firework_rocket") => {
+                    let angled = throw["angled"].as_bool().unwrap_or(false);
+                    Flight::rocket(position, velocity, angled)
+                }
                 Some("arrow") => Flight::arrow(position, velocity),
                 Some("trident") => Flight::trident(position, velocity),
                 Some("splash_potion" | "lingering_potion") => Flight::potion(position, velocity),
@@ -106,8 +116,10 @@ fn flights_match_vanilla_tick_for_tick() {
                 let bounced = trident && matches!(hit, Some(Hit::Entity(_)));
                 spent |= bounced;
                 let at = floats(at);
-                // An arrow or a trident stays in a block; all else that hits is gone.
-                let gone = !bounced && hit.is_some_and(|h| !(arrow && matches!(h, Hit::Block(_))));
+                // An arrow or a trident stays in a block and a rocket without stars flies on;
+                // all else that hits is gone.
+                let stays = arrow || (rocket && !starred);
+                let gone = !bounced && hit.is_some_and(|h| !(stays && matches!(h, Hit::Block(_))));
                 let mut seen = ours.position.to_vec();
                 if !gone {
                     seen.extend(ours.velocity);
@@ -160,7 +172,7 @@ fn splashes_give_what_vanilla_gives() {
             } else if lingering {
                 given.extend(
                     potion
-                        .lingering_effects()
+                        .scaled_effects()
                         .iter()
                         .filter(|e| e.effect == effect.effect)
                         .map(|e| (e.effect, e.amplifier, e.duration)),

@@ -7,6 +7,7 @@ mod table;
 use crate::vanilla::redstone::Direction;
 use crate::vanilla::redstone::rail::RailShape;
 
+pub(crate) use names::{HEADS, INSTRUMENTS};
 pub(crate) use props::{Prop, Props};
 pub(crate) use table::Table;
 
@@ -69,6 +70,8 @@ pub(crate) enum Kind {
     Dispenser,
     Crafter,
     RedstoneOre,
+    /// A wooden shelf.
+    Shelf,
 }
 
 impl Kind {
@@ -86,6 +89,7 @@ impl Kind {
                 | Self::CopperBulb
                 | Self::Hopper
                 | Self::RedstoneOre
+                | Self::Shelf
                 | Self::Lamp
                 | Self::Door { .. }
                 | Self::Trapdoor { .. }
@@ -118,41 +122,8 @@ pub(crate) enum Side {
     Up,
 }
 
-/// The values of the `instrument` property of a note block, in the order of vanilla's
-/// `NoteBlockInstrument`, whose ordinal a host answers for a block.
-pub(crate) const INSTRUMENTS: [&str; 27] = [
-    "harp",
-    "basedrum",
-    "snare",
-    "hat",
-    "bass",
-    "flute",
-    "bell",
-    "guitar",
-    "chime",
-    "xylophone",
-    "iron_xylophone",
-    "cow_bell",
-    "didgeridoo",
-    "bit",
-    "banjo",
-    "pling",
-    "trumpet",
-    "trumpet_exposed",
-    "trumpet_oxidized",
-    "trumpet_weathered",
-    "zombie",
-    "skeleton",
-    "creeper",
-    "dragon",
-    "wither_skeleton",
-    "piglin",
-    "custom_head",
-];
-
-/// The first instrument of a mob head. A head sounds from on top of a note block, and lets it
-/// play although the block above is not air.
-pub(crate) const HEADS: u8 = 20;
+/// The values of the `side_chain` property of a shelf, in the order of the codes.
+pub(crate) const CHAIN: [&str; 4] = ["unconnected", "right", "center", "left"];
 
 /// One decoded state.
 #[derive(Debug, Clone, Copy)]
@@ -185,6 +156,8 @@ pub(crate) struct Info {
     pub triggered: bool,
     /// A crafter that shows a craft.
     pub crafting: bool,
+    /// A shelf's part of a chain, the index of its value in [`CHAIN`].
+    pub chain: u8,
     pub lit: bool,
     pub open: bool,
     pub locked: bool,

@@ -3,7 +3,7 @@
 mod beacon;
 mod crafter;
 mod enchanting;
-mod furnace;
+mod timers;
 
 use crate::model::Experience;
 use crate::model::item::{Cut, Ingredient, Stonecutter, Window};
@@ -109,18 +109,18 @@ impl Screens {
             self.open = Some(window.id);
             self.shown = None;
         }
-        // A burning furnace changes its timers each tick and its items seldom.
+        // A burning furnace and a brewing stand change their timers each tick and its items seldom.
         let same = self
             .shown
             .as_ref()
             .is_some_and(|w| w.slots == window.slots && w.cursor == window.cursor);
         let mut items = items;
         items.extend(preview);
-        if !same || window.furnace.is_none() {
+        if !same || window.timers.is_none() {
             self.contents(io, window.id, items, cursor).await?;
         }
-        if let Some(times) = window.furnace {
-            furnace::send(io, window.id, times).await?;
+        if let Some(times) = window.timers {
+            timers::send(io, window.id, times).await?;
         }
         if let Some(Stonecutter { selected, .. }) = &window.stonecutter {
             let value = selected.and_then(|s| i16::try_from(s).ok());

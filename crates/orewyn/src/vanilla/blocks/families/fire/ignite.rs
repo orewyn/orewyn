@@ -57,6 +57,19 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     can_light_air(w, beside).map_or(Used::Refused, |fire| done(beside, fire, held, sound))
 }
 
+/// A gust of wind blows out a lit candle, on a cake too.
+pub(crate) fn blow_out(w: &World<'_>, pos: Pos) -> Reaction {
+    let state = BlockView::state(w.view, pos).filter(|&s| w.is(s, "AbstractCandleBlock"));
+    let lit = state.filter(|&s| w.prop(s, "lit") == "true");
+    Reaction {
+        blocks: lit
+            .map(|s| (pos, w.with(s, "lit", "false")))
+            .into_iter()
+            .collect(),
+        ..Reaction::default()
+    }
+}
+
 /// An empty hand on a lit candle, or on the candle of a cake.
 pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
     let Some(state) = BlockView::state(w.view, used.pos) else {

@@ -20,6 +20,8 @@ impl State {
             if let Some(item) = self.boxed(world, pos, creative) {
                 self.drop_from_block(world, pos, item);
             }
+        } else if kind == Kind::Pot {
+            self.empty_pot(world, pos, creative);
         } else if kind.entity().is_some() {
             // A chest that nobody opened still has only the name of its loot table.
             self.unpack_loot(world, pos, kind);
@@ -60,13 +62,7 @@ impl State {
         };
         let slots = match self.container_at(&world, pos).and_then(|(k, _)| k.entity()) {
             Some((_, slots)) => slots,
-            // Those with slots that have no screen yet.
-            None => match block_entity.as_str() {
-                "minecraft:chiseled_bookshelf" => 6,
-                "minecraft:brewing_stand" => 5,
-                "minecraft:shelf" => 3,
-                _ => 0,
-            },
+            None => 0,
         };
         let block = PlacedBlock {
             block_entity: &block_entity,

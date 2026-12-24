@@ -161,6 +161,23 @@ impl State {
         let Some(mut enchanted) = shot.arrow.as_ref().map(|a| a.enchanted.clone()) else {
             return;
         };
+        let speed = shot
+            .flight
+            .velocity
+            .iter()
+            .map(|v| v * v)
+            .sum::<f64>()
+            .sqrt();
+        let mut amount = narrow((speed * (BASE_DAMAGE + f64::from(enchanted.damage))).ceil());
+        if shot.arrow.as_ref().is_some_and(|a| a.critical) {
+            amount += narrow((unit(&mut random) * f64::from(amount / 2.0 + 2.0).floor()).floor());
+        }
+        let cart = self.tnt_carts(&world).into_iter().find(|c| c.0 == target);
+        if let Some((_, number, _)) = cart {
+            let velocity = shot.flight.velocity;
+            self.burning_arrow_hits_cart(&world, number, velocity, amount, shot.owner);
+            return self.remove_entity(id);
+        }
         let pierces = enchanted.piercing > 0;
         if pierces {
             // One more than its level, and it is gone.
@@ -175,17 +192,6 @@ impl State {
         // ponytail: a mob only takes the arrow, until mobs have health (issue 207).
         if !self.members.contains_key(&target) {
             return self.end_or_pierce(id, shot, pierces);
-        }
-        let speed = shot
-            .flight
-            .velocity
-            .iter()
-            .map(|v| v * v)
-            .sum::<f64>()
-            .sqrt();
-        let mut amount = narrow((speed * (BASE_DAMAGE + f64::from(enchanted.damage))).ceil());
-        if shot.arrow.as_ref().is_some_and(|a| a.critical) {
-            amount += narrow((unit(&mut random) * f64::from(amount / 2.0 + 2.0).floor()).floor());
         }
         let hit = Projectile {
             attacker: shot.owner,

@@ -1,0 +1,16 @@
+{
+"ticks": 18,
+"area": [[0, 98, 64], [32, 110, 80]],
+"blocks": [
+ {"from": [0, 99, 64], "to": [32, 99, 80], "state": "minecraft:stone"},
+ {"from": [12, 100, 74], "to": [12, 102, 74], "state": "minecraft:stone"}
+],
+"targets": [[10.5, 100.0, 70.5]],
+"throws": [
+ {"kind": "wind_charge", "position": [2.5, 103.5, 66.5], "velocity": [1.5, 0.02, 0.0]},
+ {"kind": "wind_charge", "position": [2.5, 101.0, 70.5], "velocity": [1.4, 0.0, 0.0]},
+ {"kind": "wind_charge", "position": [2.5, 101.5, 74.5], "velocity": [1.3, 0.0, 0.0]},
+ {"kind": "wind_charge", "position": [2.5, 101.5, 78.5], "velocity": [1.2, -0.02, 0.0]},
+ {"kind": "wind_charge", "position": [20.5, 103.5, 70.5], "velocity": [0.4, -0.5, 0.1]}
+]
+}

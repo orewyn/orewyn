@@ -141,13 +141,10 @@ impl State {
         self.worlds.client(handle).map_or(0, |r| r.operator)
     }
 
-    /// The names of the players online, sorted.
-    pub(crate) fn online_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self
-            .players
-            .values()
-            .map(|p| self.player_name(*p))
-            .collect();
+    /// The names of the players online that `viewer` is told, sorted.
+    pub(crate) fn online_names(&self, viewer: Option<EntityId>) -> Vec<String> {
+        let players = self.named_players(viewer);
+        let mut names: Vec<String> = players.map(|p| self.player_name(p)).collect();
         names.sort();
         names
     }

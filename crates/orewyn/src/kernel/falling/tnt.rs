@@ -146,6 +146,7 @@ impl Editor<'_> {
                 decay,
                 owner,
                 respawn_point: false,
+                spares_rails: false,
             });
         }
     }

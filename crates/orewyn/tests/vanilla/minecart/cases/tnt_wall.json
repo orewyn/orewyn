@@ -1,0 +1,55 @@
+{
+ "ticks": 40,
+ "blocks": [
+  {
+   "at": [
+    0,
+    99,
+    640
+   ],
+   "state": "minecraft:stone",
+   "count": 9,
+   "toward": "east"
+  },
+  {
+   "at": [
+    0,
+    100,
+    640
+   ],
+   "state": "minecraft:rail[shape=east_west]",
+   "count": 8,
+   "toward": "east"
+  },
+  {
+   "at": [
+    8,
+    100,
+    640
+   ],
+   "state": "minecraft:stone"
+  }
+ ],
+ "actions": [
+  {
+   "tick": 1,
+   "do": "summon",
+   "at": [
+    5.5,
+    100.0625,
+    640.5
+   ],
+   "motion": [
+    0.4,
+    0,
+    0
+   ],
+   "kind": "minecraft:tnt_minecart"
+  }
+ ],
+ "watch": [
+  {
+   "cart": 0
+  }
+ ]
+}

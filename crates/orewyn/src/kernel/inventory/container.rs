@@ -1,97 +1,15 @@
-//! The blocks that hold items, and how their block entities are read and written.
+//! The blocks that hold items: how their block entities are read and written.
 
 use std::sync::Arc;
 
-use crate::model::item::{CAMPFIRE_SLOTS, ContainerData, CookingKind, ItemStack};
+use crate::model::item::{ContainerData, ItemStack};
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
-/// What a block with a screen is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kind {
-    /// A chest, barrel or shulker box: rows of 9. The text is its block entity type.
-    Rows(&'static str),
-    /// A shulker box.
-    Shulker,
-    Ender,
-    Hopper,
-    /// A dispenser or dropper.
-    Grid(&'static str),
-    Crafter,
-    Furnace(CookingKind),
-    Crafting,
-    Stonecutter,
-    Cartography,
-    Enchanting,
-    Smithing,
-    /// A beacon: a payment slot that is the player's, and powers in the block entity.
-    Beacon,
-    /// A campfire or soul campfire, which has places but no screen.
-    Campfire,
-}
-
-impl Kind {
-    /// The kind of a block, by its name.
-    pub(crate) fn of(block: &str) -> Option<Self> {
-        let name = block.strip_prefix("minecraft:")?;
-        Some(match name {
-            "ender_chest" => Self::Ender,
-            "trapped_chest" => Self::Rows("minecraft:trapped_chest"),
-            "barrel" => Self::Rows("minecraft:barrel"),
-            "hopper" => Self::Hopper,
-            "dispenser" => Self::Grid("minecraft:dispenser"),
-            "dropper" => Self::Grid("minecraft:dropper"),
-            "crafter" => Self::Crafter,
-            "furnace" => Self::Furnace(CookingKind::Smelting),
-            "blast_furnace" => Self::Furnace(CookingKind::Blasting),
-            "smoker" => Self::Furnace(CookingKind::Smoking),
-            "crafting_table" => Self::Crafting,
-            "stonecutter" => Self::Stonecutter,
-            "cartography_table" => Self::Cartography,
-            "enchanting_table" => Self::Enchanting,
-            "smithing_table" => Self::Smithing,
-            "beacon" => Self::Beacon,
-            "campfire" | "soul_campfire" => Self::Campfire,
-            _ if name.ends_with("shulker_box") => Self::Shulker,
-            _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
-            _ => return None,
-        })
-    }
-
-    /// Whether a player can open it. A campfire has places but no screen.
-    pub(crate) const fn has_screen(self) -> bool {
-        !matches!(self, Self::Campfire | Self::Furnace(CookingKind::Campfire))
-    }
-
-    /// The slots of one block of the kind, and its block entity type.
-    pub(crate) const fn entity(self) -> Option<(&'static str, u8)> {
-        match self {
-            Self::Rows(id) => Some((id, 27)),
-            Self::Shulker => Some(("minecraft:shulker_box", 27)),
-            Self::Hopper => Some(("minecraft:hopper", 5)),
-            Self::Grid(id) => Some((id, 9)),
-            Self::Crafter => Some(("minecraft:crafter", 9)),
-            Self::Furnace(CookingKind::Smelting) => Some(("minecraft:furnace", 3)),
-            Self::Furnace(CookingKind::Blasting) => Some(("minecraft:blast_furnace", 3)),
-            Self::Furnace(CookingKind::Smoking) => Some(("minecraft:smoker", 3)),
-            Self::Beacon => Some(("minecraft:beacon", 0)),
-            Self::Campfire | Self::Furnace(CookingKind::Campfire) =>
-            {
-                #[allow(clippy::cast_possible_truncation, reason = "four slots")]
-                Some(("minecraft:campfire", CAMPFIRE_SLOTS as u8))
-            }
-            Self::Ender
-            | Self::Crafting
-            | Self::Stonecutter
-            | Self::Cartography
-            | Self::Enchanting
-            | Self::Smithing => None,
-        }
-    }
-}
+pub(crate) use super::kind::Kind;
 
 /// The other half of a double chest, and whether `pos` is the first half.
 fn partner(pos: Pos, properties: &[(Arc<str>, Arc<str>)]) -> Option<(Pos, bool)> {
@@ -165,6 +83,9 @@ impl State {
             if let Some(active) = self.inventories.furnaces.get(world, pos) {
                 return active.data();
             }
+            if let Some(active) = self.inventories.stands.get(world, pos) {
+                return active.data();
+            }
             if let Some(active) = self.inventories.campfires.get(&(world.to_owned(), pos)) {
                 return active.clone();
             }
@@ -194,9 +115,22 @@ impl State {
         };
         let old = chunks.block_entity(pos).unwrap_or_default().to_vec();
         chunks.set_block_entity(pos, format.write(&old, entity, data));
+        if kind == Kind::Bookshelf {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            Editor::new(chunks, changed).show_books(pos, data);
+        }
         let chunk = orewyn_shared::world::ChunkPos::of_block(pos[0], pos[2]);
         self.blocks.stored.insert((world.to_owned(), chunk));
         self.tell_comparators(world, pos);
+    }
+
+    /// Keeps the new contents of a block, and takes up the work that they give it.
+    pub(crate) fn put_contents(&mut self, world: &str, pos: Pos, kind: Kind, data: &ContainerData) {
+        match kind {
+            Kind::Furnace(_) => self.wake_furnace(world, pos, data),
+            Kind::Brewing => self.wake_stand(world, pos, data),
+            _ => self.write_container(world, pos, kind, data),
+        }
     }
 
     /// Tells the comparators that read the container at `pos` that its contents changed.
