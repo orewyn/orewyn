@@ -57,7 +57,7 @@ Not built: block entities of placed or written blocks, drops, tools, the off han
 
 ## Sounds and block effects
 
-Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back.
+Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
 
 | What happens | What others get |
 |---|---|
@@ -67,11 +67,16 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 | A chest, ender chest or shulker box gets or loses a viewer | A block event with the number of viewers, and a sound for the first and the last |
 | A barrel gets its first or loses its last viewer | Its sound, and its `open` state |
 | Flint and steel or a fire charge lights something | Its sound |
+| A bucket is emptied | Its sound; level event 2001 for a block that the fluid washes away |
+| A bucket is filled | Its sound, from where the player stands, in the players category; powder snow also sends level event 2001 |
+| Water is poured in the Nether | The fire extinguish sound |
+| Bone meal is used | Level event 1505, to the user too |
+| A tick breaks a cactus, sugar cane, bamboo, kelp or a vine | Level event 2001 with its state |
 | Lava turns to stone or washes a block away | Level event 1501 |
 | An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
 | A player goes through a portal | Level event 1032, to that player alone |
 
-Not built: pressure plates, note blocks, pistons, dispensers, buckets and bone meal, the sound of a block that a random or scheduled tick removes, steps and hits, and random pitch (the middle of vanilla's range is sent).
+Not built: pressure plates, note blocks, pistons and dispensers, steps and hits, and the smoke of water that boils away.
 
 ## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 
@@ -84,7 +89,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
 - `vanilla:blocks` grows and decays ([ADR 0530](../adr/0530-growth-and-decay.md)): crops, stems, saplings and propagules (with the tree features of world generation), sugar cane, cactus, bamboo, kelp and vines, berries, cocoa and nether wart, farmland moisture, grass, mycelium, nylium and mushrooms, leaf decay, ice and snow melting, copper ageing, amethyst, and the cracking of eggs. Not yet: hatching, the loot of decayed leaves, and rain on farmland.
 - `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. Every spread and burn is an `orewyn:block/spread` change. There is no difficulty or rain yet, and `fire_spread_radius_around_player` only stops fire at 0 ([ADR 0611](../adr/0611-fire-follows-vanilla-rules.md)).
-- Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR 0630](../adr/0630-falling-blocks.md)). A block that cannot be placed where it arrives is lost until there are item entities.
+- Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR 0630](../adr/0630-falling-blocks.md)). A block that cannot be placed where it arrives is lost: it drops no item yet.
 
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 

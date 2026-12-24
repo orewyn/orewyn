@@ -42,6 +42,8 @@ pub enum Input {
     },
     /// A command line from standard input.
     Console(String),
+    /// A command line from RCON.
+    Rcon(String),
     /// Something a client did: a movement, a pong.
     Acted(Acted),
     /// A login waited for decisions.
@@ -96,6 +98,11 @@ impl EdgeLink {
             }
             Input::Console(line) => {
                 self.console(line);
+                Fed::Nothing
+            }
+            Input::Rcon(line) => {
+                // Nobody waits for the answer of a replay.
+                drop(self.rcon(line));
                 Fed::Nothing
             }
             Input::Acted(acted) => {

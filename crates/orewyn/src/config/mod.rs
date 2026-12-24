@@ -29,7 +29,7 @@ mod world_table;
 mod worlds;
 
 pub use admin::{MetricsFile, RconFile, RconSettings};
-pub use commands::CommandsFile;
+pub use commands::{BroadcastToOps, CommandsFile};
 pub use create::default_file_text;
 pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};
 pub use defaults::{Key, default_of};

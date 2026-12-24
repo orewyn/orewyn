@@ -123,6 +123,12 @@ impl Entities {
         }
     }
 
+    /// Adds an entity that the kernel makes itself.
+    pub(crate) fn add(&mut self, id: EntityId, entity: Entity) {
+        self.by_uuid.insert(entity.uuid, id);
+        self.all.insert(id, entity);
+    }
+
     /// Removes the entity of `id`; its riders get off.
     pub(super) fn remove(&mut self, id: EntityId) {
         for rider in self
@@ -175,6 +181,7 @@ impl State {
                     pushed: false,
                     vehicle: None,
                     riders: Vec::new(),
+                    loose: None,
                 };
                 self.entities.all.insert(id, entity);
             }
@@ -216,7 +223,7 @@ impl State {
         }
     }
 
-    fn remove_entity(&mut self, id: EntityId) {
+    pub(crate) fn remove_entity(&mut self, id: EntityId) {
         self.entities.remove(id);
         self.store.despawn(id);
     }

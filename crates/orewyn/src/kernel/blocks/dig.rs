@@ -146,7 +146,7 @@ impl State {
     fn break_block(&mut self, player: EntityId, pos: Pos, creative: bool) -> Result<(), String> {
         self.may_use_game_master(player, &[], Some(pos))?;
         if let Some(world) = self.members.get(&player).cloned() {
-            self.empty_container(player, &world, pos, creative)?;
+            self.empty_container(&world, pos, creative);
         }
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let chunks = self

@@ -34,7 +34,9 @@ async fn taking_from_a_furnace_pays_the_experience_once_and_it_is_kept() {
     assert_eq!(ann.screen().at(2), some("netherite_scrap", 1));
     assert_eq!(ann.experience, None);
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
-    ann.wait(400).await;
+    // The points come as orbs, which fly to the player and are taken one by one.
+    ann.wait(2_000).await;
+    assert!(!ann.collected.is_empty());
     assert_eq!(ann.experience, Some((0, 2)));
     drop(ann);
     instance.shutdown().await;

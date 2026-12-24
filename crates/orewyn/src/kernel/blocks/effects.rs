@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::model::{PlayerCommand, WorldEffect};
 use orewyn_shared::world::behaviour::{BlockView, END_PORTAL, Effect, Pos};
+use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -37,6 +38,13 @@ impl Cue {
         }
     }
 
+    /// The player who makes or causes it, left out where their client has played it: a
+    /// sound of theirs, but no level event or block event.
+    pub(crate) fn by(self, actor: Option<EntityId>) -> Self {
+        let heard = matches!(self.effect, Effect::Sound(_) | Effect::PlayerSound(_));
+        self.except(actor.filter(|_| heard))
+    }
+
     /// Without the client of `player`.
     pub(crate) const fn except(mut self, player: Option<EntityId>) -> Self {
         self.except = player;
@@ -49,7 +57,9 @@ impl Cue {
             Effect::Level {
                 event: END_PORTAL, ..
             } => return true,
-            Effect::Sound(s) => (self.at, SOUND_RANGE * f64::from(s.volume.max(1.0))),
+            Effect::Sound(s) | Effect::PlayerSound(s) => {
+                (self.at, SOUND_RANGE * f64::from(s.volume.max(1.0)))
+            }
             Effect::Level { .. } | Effect::Block { .. } => (self.pos.map(f64::from), EVENT_RANGE),
         };
         let (dx, dy, dz) = (x - from[0], y - from[1], z - from[2]);
@@ -71,7 +81,8 @@ impl State {
                 (w == world).then_some((*e, [p.x, p.y, p.z]))
             })
             .collect();
-        for cue in cues {
+        for (nth, mut cue) in (0_u64..).zip(cues) {
+            self.sound_out(&mut cue, nth, &here);
             // An end portal that opens is heard in every world.
             let everywhere = matches!(
                 cue.effect,
@@ -97,6 +108,23 @@ impl State {
                     self.send_command(player, PlayerCommand::Effect(effect));
                 }
             }
+        }
+    }
+
+    /// Settles what only the end of the tick knows of a sound: its pitch, and where the
+    /// player who makes it stands.
+    fn sound_out(&self, cue: &mut Cue, nth: u64, here: &BTreeMap<EntityId, [f64; 3]>) {
+        let [x, y, z] = cue.pos.map(|v| i64::from(v).cast_unsigned());
+        let mut random = TickRandom::new(&[self.tick, x, y, z, nth]);
+        match &mut cue.effect {
+            Effect::Sound(s) => *s = s.rolled(&mut random),
+            Effect::PlayerSound(s) => {
+                *s = s.rolled(&mut random);
+                if let Some(&at) = cue.except.and_then(|e| here.get(&e)) {
+                    cue.at = at;
+                }
+            }
+            Effect::Level { .. } | Effect::Block { .. } => {}
         }
     }
 

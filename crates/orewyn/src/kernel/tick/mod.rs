@@ -127,6 +127,8 @@ pub(crate) struct State {
     pub rules: crate::kernel::rules::WorldRules,
     /// The world border of each world.
     pub borders: crate::kernel::border::Borders,
+    /// Failing saves and the free space.
+    pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::kernel::replay::Tap>,
 }
@@ -187,6 +189,7 @@ impl State {
         self.tick_portals();
         self.tick_blocks();
         self.tick_furnaces();
+        self.tick_drops();
         self.run_systems();
         self.settle_traps();
         self.apply_requests();
@@ -194,6 +197,7 @@ impl State {
         self.track_entities();
         self.autosave_players();
         self.periodic_saves();
+        self.watch_saves();
         self.close_tap();
         self.mark_tick();
         self.publish_gauges();
