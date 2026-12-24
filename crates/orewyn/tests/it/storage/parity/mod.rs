@@ -10,7 +10,7 @@ use std::sync::Arc;
 use orewyn::storage::anvil::{ChunkCodec, Registries};
 use orewyn::vanilla::worldgen::provider::VanillaGenerator;
 use orewyn::vanilla::worldgen::stem::Stem;
-use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, WorldStorage};
 mod washed;
 
 use orewyn_shared::world::{
@@ -140,14 +140,23 @@ impl Case {
         Chunk::empty(ChunkPos { x, z }, self.stem.dimension, formats, air, 0)
     }
 
-    pub fn generate(&self, seed: i64, x: i32, z: i32) -> Chunk {
-        let chunk = self.empty(x, z);
-        let world = WorldCtx {
+    /// Makes the generator blend with the old chunks in `storage`, as the kernel does.
+    pub fn blend(&self, seed: i64, storage: Arc<dyn WorldStorage>) {
+        self.generator.use_storage(&self.world(seed), storage);
+    }
+
+    fn world(&self, seed: i64) -> WorldCtx {
+        WorldCtx {
             structures: false,
             preset: Preset::Normal,
             world: self.name.to_owned(),
             seed,
-        };
+        }
+    }
+
+    pub fn generate(&self, seed: i64, x: i32, z: i32) -> Chunk {
+        let chunk = self.empty(x, z);
+        let world = self.world(seed);
         self.generator
             .generate(&world, chunk, Status::Carvers, &[])
             .unwrap()

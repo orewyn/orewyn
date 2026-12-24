@@ -21,6 +21,18 @@ The server list names up to 12 of the players online. A player who turned off "A
 
 `player-idle-timeout` kicks a player after that many minutes without an action; `0`, the default, never does. Moving, chat, commands and using items, blocks, entities or menus are actions. Turning the head is not.
 
+## Game mode, spawn and flight
+
+`gamemode` (default `survival`) is the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. A player who comes back keeps the mode it left with, unless `force-gamemode = true` gives the mode at every join. An instance that used worlds without `game-mode` as spectator worlds sets `gamemode = "spectator"`.
+
+`spawn-protection` (default 16) keeps everyone but operators from breaking, placing and using blocks within that many blocks of the spawn point of an overworld. As vanilla, it does nothing while the operator list is empty.
+
+With `allow-flight = false`, the default, a survival or adventure player who stays in the air for more than 4 seconds without being able to fly is kicked. Only a world with physics checks this.
+
+## What ticks, and saves
+
+`pause-when-empty-seconds` (default 60) stops time, blocks, mobs and drops after that long with nobody online; chunks still load and plugin systems still run. `regions.simulation-distance-chunks` (default 10) is vanilla's `simulation-distance`, how far from a player the world ticks. `entity-broadcast-range-percentage` (default 100) shows entities nearer or farther away.
+
 ## Change settings while the instance runs
 
 These keys can change without a restart. The change lasts until the instance stops; the config file is not written.
@@ -37,6 +49,15 @@ These keys can change without a restart. The change lasts until the instance sto
 | `player-idle-timeout` | `serversettings/player_idle_timeout/set` |
 | `op-permission-level` | `serversettings/operator_user_permission_level/set` |
 | `worlds.view-distance` | `serversettings/view_distance/set` |
+| `regions.simulation-distance-chunks` | `serversettings/simulation_distance/set` |
+| `gamemode` | `serversettings/game_mode/set` |
+| `force-gamemode` | `serversettings/force_game_mode/set` |
+| `spawn-protection` | `serversettings/spawn_protection_radius/set` |
+| `allow-flight` | `serversettings/allow_flight/set` |
+| `pause-when-empty-seconds` | `serversettings/pause_when_empty_seconds/set` |
+| `entity-broadcast-range-percentage` | `serversettings/entity_broadcast_range/set` |
+| `difficulty` of the worlds | `serversettings/difficulty/set` |
+| none: worlds are saved | `serversettings/autosave/set` |
 
 The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `worlds.view-distance` cannot be changed this way.
 

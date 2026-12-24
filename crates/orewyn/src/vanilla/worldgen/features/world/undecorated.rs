@@ -1,5 +1,6 @@
 //! Terrain as decoration reads and writes it, before anything is placed.
 
+use orewyn_shared::world::Chunk;
 use std::sync::Arc;
 
 use super::FeatureWorld;
@@ -37,6 +38,29 @@ impl FeatureWorld {
                         last = (block, state);
                     }
                     states.push(last.1);
+                }
+            }
+        }
+        ChunkData::new(states, biomes)
+    }
+
+    /// The chunk at `pos` as storage holds it, an old chunk that new ones decorate around.
+    #[must_use]
+    pub fn stored(&self, chunk: &Chunk) -> ChunkData {
+        let pos = (chunk.pos.x, chunk.pos.z);
+        let biomes = Arc::new(self.terrain.chunk_biomes(pos.0, pos.1));
+        let air = self
+            .region
+            .shared
+            .registry
+            .default_state("minecraft:air")
+            .unwrap_or(0);
+        let mut states = Vec::new();
+        for y in self.region.min_y()..=self.region.max_y() {
+            for z in 0..16 {
+                for x in 0..16 {
+                    let block = chunk.block(pos.0 * 16 + x, y, pos.1 * 16 + z);
+                    states.push(block.unwrap_or(air));
                 }
             }
         }

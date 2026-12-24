@@ -89,6 +89,18 @@ pub struct ConfigFile {
     pub player_idle_timeout: u32,
     /// The level that `op` gives, 0 to 4.
     pub op_permission_level: u8,
+    /// Seconds with no player after which the worlds stand still; 0 never.
+    pub pause_when_empty_seconds: u32,
+    /// Blocks around the spawn point that only operators change; 0 none.
+    pub spawn_protection: u32,
+    /// Let a player float without being able to fly.
+    pub allow_flight: bool,
+    /// The game mode of a new player in a world that sets none.
+    pub gamemode: String,
+    /// Give that mode at every join.
+    pub force_gamemode: bool,
+    /// The tracking ranges of entities, in percent.
+    pub entity_broadcast_range_percentage: u32,
     /// Tell operators what the console's commands did.
     pub broadcast_console_to_ops: bool,
     /// Tell operators what RCON's commands did.
@@ -176,6 +188,12 @@ impl Default for ConfigFile {
             hide_online_players: false,
             player_idle_timeout: 0,
             op_permission_level: 4,
+            pause_when_empty_seconds: 60,
+            spawn_protection: 16,
+            allow_flight: false,
+            gamemode: "survival".to_owned(),
+            force_gamemode: false,
+            entity_broadcast_range_percentage: 100,
             broadcast_console_to_ops: true,
             broadcast_rcon_to_ops: true,
             commands: crate::config::commands::CommandsFile::default(),

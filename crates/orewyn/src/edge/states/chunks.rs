@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 use crate::model::{ChunkChange, PlayerCommand};
 use crate::protocol::generated::play::clientbound::{
-    ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter, SetChunkCacheRadius,
+    ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter,
+    SetChunkCacheRadius, SetSimulationDistance,
 };
 use crate::protocol::{VarInt, marker};
 use orewyn_shared::world::BlockRegistry;
@@ -85,6 +86,10 @@ impl ChunkOut {
             }
             PlayerCommand::Forget(gone) => self.forget(io, &gone).await,
             PlayerCommand::ViewDistance(chunks) => self.radius(io, chunks).await,
+            PlayerCommand::SimulationDistance(chunks) => {
+                let distance = VarInt(i32::try_from(chunks).unwrap_or(2));
+                io.send(&SetSimulationDistance { distance }).await
+            }
             PlayerCommand::ChunkChanged(c) => {
                 let reg = ctx.settings.blocks.as_deref();
                 self.changed(io, &c, reg).await

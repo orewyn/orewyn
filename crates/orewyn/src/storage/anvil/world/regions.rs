@@ -173,6 +173,11 @@ impl Regions {
         }
     }
 
+    /// Whether the folder has no region file.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.keys(self.format).is_empty()
+    }
+
     /// Every stored chunk of every region file in the folder, sorted by region then position.
     ///
     /// # Errors

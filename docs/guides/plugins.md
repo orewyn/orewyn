@@ -234,7 +234,7 @@ preset = "performance"   # first-party region-safe foundations at region scope
 - Calls to an instance-scope provider run in a fixed order and give the same answers on any `tick.workers`; a copy that makes more than `tick.max-call-rounds` (default 8) calls in one tick gets the error `call-rounds`.
 - Test a region-safe plugin at instance scope and at region scope: different results mean the declaration is wrong.
 
-Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (2). Under `[tick]`: `workers` (0, the cores) and `max-call-rounds` (8). See the [config reference](../reference/config.md).
+Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores) and `max-call-rounds` (8). See the [config reference](../reference/config.md).
 
 ## Replace a plugin while the instance runs
 

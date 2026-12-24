@@ -161,9 +161,13 @@ For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` 
 | `input/` | The old server's world folder: seed 12345, no structures, the chunks -4 to 3 on both axes at status `full`, and a row of blocks at `y = 120`, `z = 0` with the data that upgrades change (containers, signs, a spawner, banner, head, beehive, jukebox, renamed blocks and items), and south of it, under a roof, summoned entities (mobs with equipment, attributes, effects, leashes, saddles and trades, armor stands, hanging and dropped items, boats, minecarts, projectiles, clouds, displays, passengers) |
 | `forced/` | A copy after the current server's `--forceUpgrade` |
 | `expected/` | `forced/` after the current server loaded the chunks, with ticks frozen, and saved them |
+| `blend_input/` | `expected/` without the chunks that are not `full` |
+| `blended/` | `blend_input/` after the current server generated the chunks -12 to 11 around it, with empty feature lists |
 | `manifest.json` | The versions, the chunk bounds and the `DataVersion`s |
 
 Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
+
+`cargo test -p orewyn --test it anvil_blending_parity --release` generates the chunks around `blend_input/` and compares every block and biome with `blended/` ([blending](../design/worlds.md#blending-with-old-chunks-adr-i0422)). It takes 12 chunks of each recording, those next to the old ones among them; `OREWYN_PARITY_ALL=1` takes all. A recording without `blending_data`, as of a version close to the current one, has nothing to blend with and is not compared. A recording from before blending has no `blended/`: record it again.
 
 The entity test (`upgrade_reference_entities`) compares the entity files of `input/`, upgraded, with those of `forced/`, entity by UUID. Vanilla's raw upgrade leaves some keys behind after it moved their value, such as `ArmorItems` next to `equipment`; the server drops them when it saves. The test lists them and ignores only their absence in orewyn's output. It skips the few entity chunks that `--forceUpgrade` leaves unchanged.
 

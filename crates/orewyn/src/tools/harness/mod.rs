@@ -12,7 +12,7 @@
 //! logs differ: the declaration is wrong.
 //!
 //! ```no_run
-//! use crate::tools::harness::prelude::*;
+//! use orewyn::tools::harness::prelude::*;
 //!
 //! #[test]
 //! fn the_motd_is_set() {

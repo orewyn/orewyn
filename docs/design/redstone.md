@@ -89,7 +89,8 @@ vanilla saves them.
 Hits, arrows, tridents, explosions, fire and lava damage a cart, and enough damage breaks it into
 its item unless `doEntityDrops` is off ([ADR i0786](../adr/i0786-minecart-damage.md)). A hit or a
 projectile of a player in creative takes it away without the item. A snowball, egg or ender pearl
-only wobbles it. An explosion also pushes it.
+only wobbles it. An explosion also pushes it. A wind burst
+pushes it and does not harm it.
 
 - A plain minecart shakes on a powered activator rail.
 - A chest minecart has 27 slots and a hopper minecart 5. A use opens the screen. A cart that
@@ -113,8 +114,7 @@ the circuits. Sixteen cases match vanilla in position, speed and direction on ev
 move between carts and blocks are a case in `tests/vanilla/transfer`.
 
 Not built: riding
-([issue 635](https://github.com/orewyn/orewyn/issues/635)), damage to carts other than TNT ones
-from fire, lava and projectiles, damage and push from explosions, the push of flowing water, lava,
+([issue 635](https://github.com/orewyn/orewyn/issues/635)), the push of flowing water, lava,
 cobweb and slime bounce on a cart, and plugin events for carts. A cart waits at the edge of the
 loaded chunks, where vanilla's goes on into a chunk that does not tick. As in vanilla, nothing
 limits how many carts stand in one place. A storage plugin and Polar worlds keep no carts, as they

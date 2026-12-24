@@ -48,6 +48,8 @@ impl State {
             ManagementCall::UpdateGameRule(rule) => self.update_rule(&rule),
             ManagementCall::Setting(name) => self.setting(name),
             ManagementCall::SetSetting(setting) => self.change_setting(setting),
+            ManagementCall::Difficulty(None) => self.default_difficulty(),
+            ManagementCall::Difficulty(Some(all)) => self.set_every_difficulty(all),
         }
     }
 

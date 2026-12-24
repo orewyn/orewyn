@@ -65,7 +65,7 @@ async fn talk_teleport_and_game_mode_reach_the_clients() {
     let got = seen(&mut bob, 800).await;
     assert!(
         got.iter()
-            .any(|s| matches!(s, Seen::Teleport { position, .. } if *position == (3.0, 70.0, 4.0))),
+            .any(|s| matches!(s, Seen::Teleport { position, .. } if *position == (3.5, 70.0, 4.5))),
         "{got:?}"
     );
     instance.command("say from the console");
