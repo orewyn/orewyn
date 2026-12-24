@@ -49,21 +49,7 @@ impl State {
         for (id, world, region, from, entries) in parked {
             self.parked.insert((id, world, region), (from, entries));
         }
-        // The new code edits the loot tables and recipes again, without what the old code did.
-        let book = self.worlds.loot_book();
-        for change in &changes {
-            let id = match change {
-                Change::Replace { manifest, .. } => &manifest.id,
-                Change::Remove(id) | Change::Rescope { id, .. } | Change::Add { id, .. } => id,
-            };
-            if let Some(book) = &book {
-                book.forget(id.as_str());
-            }
-            if let Some(edits) = &self.inventories.data.edits {
-                edits.forget(id.as_str());
-            }
-        }
-        self.data_load = true;
+        self.forget_edits(&changes);
         for change in changes {
             match change {
                 Change::Replace {
@@ -216,5 +202,30 @@ impl State {
         self.bands = events.bands;
         self.max_child_depth = events.max_child_depth;
         self.publish_plugins();
+    }
+}
+
+impl State {
+    /// The new code edits the loot tables and recipes and adds its advancements again, without
+    /// what the old code did.
+    fn forget_edits(&mut self, changes: &[Change]) {
+        let loot = self.worlds.loot_book();
+        let advancements = self.worlds.advancement_book();
+        for change in changes {
+            let id = match change {
+                Change::Replace { manifest, .. } => &manifest.id,
+                Change::Remove(id) | Change::Rescope { id, .. } | Change::Add { id, .. } => id,
+            };
+            if let Some(book) = &loot {
+                book.forget(id.as_str());
+            }
+            if let Some(edits) = &self.inventories.data.edits {
+                edits.forget(id.as_str());
+            }
+            if let Some(book) = &advancements {
+                book.forget(id.as_str());
+            }
+        }
+        self.data_load = true;
     }
 }

@@ -11,6 +11,7 @@ use crate::protocol::marker::Serverbound;
 use crate::protocol::{
     BoundedString, DecodeResult, PROTOCOL_VERSION, Packet, State, VarInt, read_varint, write_varint,
 };
+use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpStream;
 
 use crate::tools::testclient::capture::Captured;
@@ -74,7 +75,18 @@ impl TestClient {
     ///
     /// Fails if the connection cannot be opened.
     pub async fn connect(addr: SocketAddr) -> Result<Self, ClientError> {
-        let stream = TcpStream::connect(addr).await?;
+        Self::connect_through(addr, &[]).await
+    }
+
+    /// Connects to `addr` and sends `header` first, as a load balancer sends a
+    /// PROXY protocol header.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the connection cannot be opened or written.
+    pub async fn connect_through(addr: SocketAddr, header: &[u8]) -> Result<Self, ClientError> {
+        let mut stream = TcpStream::connect(addr).await?;
+        stream.write_all(header).await?;
         Ok(Self {
             conn: Connection::new(stream, addr, ConnectionConfig::default()),
             addr,

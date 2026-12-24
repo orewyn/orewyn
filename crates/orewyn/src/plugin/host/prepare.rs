@@ -219,6 +219,10 @@ fn worlds_for(
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));
     }
+    if let Some(advancements) = &pipeline.players.advancements {
+        let book: Arc<dyn crate::model::Advancements> = Arc::clone(advancements);
+        worlds.set_advancement_book(book);
+    }
     if let Some(facts) = &pipeline.facts {
         worlds.set_facts(Arc::clone(facts));
     }

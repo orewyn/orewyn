@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::edge::EdgeContext;
-use crate::net::Listener;
+use crate::net::{Incoming, Listener};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -20,13 +20,10 @@ pub(super) async fn run(
             () = shutdown.cancelled() => return,
         };
         match accepted {
-            Ok((conn, permit, admission)) => {
+            Ok(incoming) => {
                 // A proxy with no linked game instance has no edge to serve with.
                 let Some(ctx) = edge() else { continue };
-                tasks.spawn(async move {
-                    crate::edge::serve(conn, admission, ctx).await;
-                    drop(permit);
-                });
+                tasks.spawn(serve(incoming, ctx));
             }
             Err(e) => {
                 // Accept fails on resource exhaustion (such as too many
@@ -35,5 +32,23 @@ pub(super) async fn run(
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
         }
+    }
+}
+
+async fn serve(incoming: Incoming, ctx: Arc<EdgeContext>) {
+    let peer = incoming.peer();
+    let opening = tokio::time::timeout(ctx.settings.handshake_timeout, incoming.open());
+    let opened = tokio::select! {
+        opened = opening => opened,
+        () = ctx.shutdown.cancelled() => return,
+    };
+    match opened {
+        Ok(Ok((conn, permit, admission))) => {
+            crate::edge::serve(conn, admission, ctx).await;
+            drop(permit);
+        }
+        // Debug: anyone who reaches the port can cause these as often as they like.
+        Ok(Err(e)) => tracing::debug!(%peer, "connection refused: {e}"),
+        Err(_) => tracing::debug!(%peer, "connection refused: no PROXY protocol header in time"),
     }
 }
