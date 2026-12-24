@@ -79,7 +79,7 @@ impl State {
     }
 
     /// The name of what a player holds or wears in a slot.
-    fn item_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<String> {
+    pub(crate) fn item_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<String> {
         let inventory = self.inventories.players.get(&player)?;
         inventory.shown(slot).map(|s| s.kind.name.clone())
     }

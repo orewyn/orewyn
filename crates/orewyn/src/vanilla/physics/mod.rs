@@ -6,6 +6,7 @@
 mod block;
 mod collide;
 mod player;
+mod sight;
 
 use self::collide::Who;
 
@@ -173,6 +174,10 @@ impl Physics for VanillaPhysics {
 
     fn live(&self, blocks: &dyn BlockReader, body: &mut Mover, drive: Drive) {
         self.living_tick(blocks, body, drive);
+    }
+
+    fn clips(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> bool {
+        sight::clips(&self.shapes, blocks, from, to)
     }
 
     fn is_water(&self, state: u32) -> bool {

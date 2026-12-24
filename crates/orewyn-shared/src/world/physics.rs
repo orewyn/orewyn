@@ -100,6 +100,10 @@ pub trait Physics: Send + Sync {
     /// Moves a living entity that is no player on by one tick, steered by `drive`.
     fn live(&self, blocks: &dyn BlockReader, body: &mut Mover, drive: Drive);
 
+    /// Whether the straight line from `from` to `to` meets the collision shape of a
+    /// block: what takes away a mob's line of sight.
+    fn clips(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> bool;
+
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
 }

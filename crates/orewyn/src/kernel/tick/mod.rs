@@ -212,6 +212,7 @@ impl State {
         self.publish_entities();
         self.flush_blocks();
         self.tick_paths();
+        self.tick_sensors();
         self.track_entities();
         self.autosave_players();
         self.periodic_saves();

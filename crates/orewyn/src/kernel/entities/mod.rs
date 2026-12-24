@@ -13,6 +13,7 @@ mod grids;
 mod living;
 mod op;
 mod plugins;
+mod sizes;
 mod walkers;
 
 use std::collections::BTreeMap;
@@ -23,6 +24,7 @@ pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::physics::Mover;
 pub(crate) use plugins::{REMOVED, SPAWNED};
+pub(crate) use sizes::living_size;
 use uuid::Uuid;
 
 use crate::kernel::drops::Loose;

@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::physics::{Build, Mover};
 
+use super::sizes::living_size;
 use super::walkers::WALKERS;
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
@@ -17,7 +18,8 @@ use crate::kernel::tick::State;
 /// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
 #[must_use]
 pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
-    let &(_, width, height, eyes, step) = WALKERS.iter().find(|w| w.0 == name)?;
+    let &(_, step) = WALKERS.iter().find(|w| w.0 == name)?;
+    let (width, height, eyes) = living_size(name)?;
     let jump = match name {
         "horse" | "skeleton_horse" | "zombie_horse" => 0.7,
         "donkey" | "mule" | "llama" | "trader_llama" => 0.5,
