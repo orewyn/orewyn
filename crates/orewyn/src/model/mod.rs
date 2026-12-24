@@ -51,6 +51,7 @@ mod spawns;
 pub mod statistics;
 mod status;
 mod status_effect;
+mod tab;
 mod text;
 pub mod tickets;
 pub mod time;
@@ -111,6 +112,7 @@ pub use status_effect::{
     AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
     Operation,
 };
+pub use tab::{TabEntry, TabListing};
 pub use text::{Span, Style, Suggestion, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};

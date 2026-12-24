@@ -115,7 +115,7 @@ pub fn call(
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
             respond(worlds, &caller.plugin, *request, response)
         }
-        ("host:display/write", f, args) if f == "answer-console" || f.contains("server-links") => {
+        ("host:display/write", f, args) if unaddressed(f) => {
             crate::plugin::host::host_display::unaddressed(worlds, &by, f, args)
         }
         (
@@ -136,6 +136,11 @@ pub fn call(
         }
         (_, f, _) => Err(bad(f)),
     }
+}
+
+/// Whether a call of `host:display/write` names no player first.
+fn unaddressed(function: &str) -> bool {
+    matches!(function, "answer-console" | "tab-header-all") || function.contains("server-links")
 }
 
 /// The contracts about what players see: the first argument is the player or

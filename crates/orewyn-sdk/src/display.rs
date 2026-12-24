@@ -1,6 +1,7 @@
 //! Showing a player things that are not chat (`host:display/write`):
 //! styled system messages, the action bar, titles, boss bars, particles,
-//! and in [`board`] the sidebar and teams. Each call applies after this tick's calls.
+//! the tab list ([`TabEntry`]), and in [`board`] the sidebar and teams. Each call applies
+//! after this tick's calls.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -17,9 +18,11 @@ pub mod board;
 mod links;
 mod particles;
 mod sound;
+mod tab;
 
 pub use board::Team;
 pub use sound::{Sound, SoundCategory};
+pub use tab::TabEntry;
 
 /// The colour of a boss bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

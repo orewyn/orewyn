@@ -1,6 +1,6 @@
 //! Done: answer the edge with the result.
 
-use crate::model::{LoginDecision, PlayerCommand, StatusDecision, Text};
+use crate::model::{LoginDecision, StatusDecision, Text};
 
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::state::{Core, Reply, Work};
@@ -118,7 +118,7 @@ impl State {
         }
     }
 
-    /// The tab list that the join event resolved goes to the player's client.
+    /// The tab list that the join event resolved, which tracking sends to the client.
     fn finish_join(&mut self, core: &Core, work: &Work) {
         let Body::Join(j) = &core.body else { return };
         let header = text(&work.resolution, "tab-header");
@@ -126,23 +126,13 @@ impl State {
         if header.is_none() && footer.is_none() {
             return;
         }
-        let Some(entity) = self.players.get(&j.profile.uuid) else {
-            return;
-        };
-        let entity = *entity;
-        if self.clients.contains_key(&entity) {
-            let command = PlayerCommand::TabList {
-                header: header.unwrap_or_default(),
-                footer: footer.unwrap_or_default(),
-            };
-            let (player, sent) = (j.profile.uuid, command.clone());
-            self.tee(|| format!("command {player} {sent:?}"));
-            let Some(tx) = self.clients.get(&entity) else {
-                return;
-            };
-            if tx.try_send(command).is_err() {
-                tracing::warn!("a player's command queue is full; the tab list was dropped");
-            }
+        if let Some(&entity) = self.players.get(&j.profile.uuid) {
+            let tab = &mut self.tracking.tab;
+            tab.joined(
+                entity,
+                header.unwrap_or_default(),
+                footer.unwrap_or_default(),
+            );
         }
     }
 }
