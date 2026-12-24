@@ -107,6 +107,10 @@ impl Rig for Kernel<'_> {
         self.sim.stand(array(at), count);
     }
 
+    fn land(&mut self, at: BlockPos) {
+        self.sim.land(array(at));
+    }
+
     fn cart(&mut self, at: BlockPos) {
         let [x, y, z] = array(at).map(f64::from);
         let at = [x + 0.5, y + 0.0625, z + 0.5];
@@ -194,6 +198,11 @@ fn a_running_world_matches_vanilla_on_every_tick() {
 #[test]
 fn arrows_press_wooden_buttons_and_hit_targets_as_in_vanilla() {
     matches_vanilla(&root().with_file_name("arrows"));
+}
+
+#[test]
+fn big_dripleaves_tilt_as_in_vanilla() {
+    matches_vanilla(&root().with_file_name("dripleaf"));
 }
 
 #[test]

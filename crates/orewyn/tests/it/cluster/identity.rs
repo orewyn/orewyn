@@ -12,7 +12,7 @@ use orewyn::model::{LoginDecision, Text};
 use orewyn::net::link::{Identity, InstanceName, Limits, Link, Role, certs, connect};
 use uuid::Uuid;
 
-use crate::cluster_messages::{WAIT, connection, profile};
+use super::messages::{WAIT, connection, profile};
 use crate::common;
 
 /// A proxy's end of a link, made by hand.

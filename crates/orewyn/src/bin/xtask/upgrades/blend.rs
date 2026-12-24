@@ -4,8 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
-use orewyn::storage::anvil::{REGION_CHUNKS, RegionFile};
+use anyhow::Result;
 
 use super::record::copy_world;
 use super::{Release, session, world};
@@ -22,7 +21,7 @@ pub struct Pack {
     pub format: u64,
 }
 
-/// Writes `out/blend_input`, the full chunks of `expected`, and `out/blended`, which also
+/// Writes `out/blend_input`, a copy of `expected`, and `out/blended`, which also
 /// holds the chunks that the current server generated around them.
 pub fn run(
     current: &Release,
@@ -34,9 +33,6 @@ pub fn run(
 ) -> Result<()> {
     let folder = dir.join("world");
     copy_world(expected, &folder)?;
-    // A chunk that the old server left half made keeps its old terrain in vanilla, and
-    // orewyn generates it again: without them both blend with the same chunks.
-    remove_unfinished(&world::overworld(&folder))?;
     copy_world(&folder, &out.join("blend_input"))?;
     pack::write(&folder, &pack.data, pack.format)?;
     let mut server = Server::start_with(
@@ -57,19 +53,4 @@ fn load(server: &mut Server, folder: &Path) -> Result<()> {
     session::command(server, "tick freeze", "frozen")?;
     session::load_square(server, folder, RADIUS)?;
     session::unload(server)
-}
-
-/// Deletes the chunks of `region` that are not `full`.
-fn remove_unfinished(region: &Path) -> Result<()> {
-    let unfinished = world::chunks(region)?
-        .into_iter()
-        .filter(|(_, chunk)| !world::is_full(chunk));
-    for ((x, z), _) in unfinished {
-        let (rx, rz) = (x.div_euclid(REGION_CHUNKS), z.div_euclid(REGION_CHUNKS));
-        let path = region.join(format!("r.{rx}.{rz}.mca"));
-        let mut file =
-            RegionFile::open(&path).with_context(|| format!("opening {}", path.display()))?;
-        file.delete_chunk(x.rem_euclid(REGION_CHUNKS), z.rem_euclid(REGION_CHUNKS))?;
-    }
-    Ok(())
 }

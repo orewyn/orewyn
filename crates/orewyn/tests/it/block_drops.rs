@@ -118,3 +118,28 @@ async fn setblock_and_fill_destroy_spill_a_container() {
     }
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
+    for (fluid, want) in [("water", vec![item("torch")]), ("lava", Vec::new())] {
+        let (instance, mut ann) = with("survival", None).await;
+        instance.command("setblock 3 63 0 torch");
+        seen(&mut ann, 300).await;
+        instance.command(&format!("setblock 4 63 0 {fluid}"));
+        // Lava flows every 30 ticks.
+        assert_eq!(dropped(&seen(&mut ann, 4_000).await), want, "{fluid}");
+        instance.shutdown().await;
+    }
+}
+
+#[tokio::test]
+async fn leaves_that_decay_drop_their_loot() {
+    let (instance, mut ann) = with("survival", None).await;
+    instance.command("gamerule random_tick_speed 4096");
+    instance.command("fill 2 64 -3 8 68 3 oak_leaves[distance=7,persistent=false]");
+    let got = dropped(&seen(&mut ann, 4_000).await);
+    let loot = [item("oak_sapling"), item("stick"), item("apple")];
+    assert!(!got.is_empty(), "245 leaves drop something");
+    assert!(got.iter().all(|i| loot.contains(i)), "{got:?}");
+    instance.shutdown().await;
+}
