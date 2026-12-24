@@ -81,6 +81,11 @@ pub(super) fn of_state(chunks: &WorldChunks, state: u32) -> Option<Rail> {
     })
 }
 
+/// Whether a rail of any kind is at `pos`.
+pub(crate) fn is_rail(chunks: &WorldChunks, pos: Pos) -> bool {
+    at(chunks, pos).is_some()
+}
+
 pub(super) fn at(chunks: &WorldChunks, pos: Pos) -> Option<Rail> {
     of_state(chunks, chunks.state(pos)?)
 }

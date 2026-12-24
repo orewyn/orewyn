@@ -115,7 +115,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 The kernel has one explosion service ([ADR i0202](../adr/i0202-explosions.md)). An explosion finds its blocks with rays as vanilla does, hurts and pushes what is near by the part of it that the center sees, then takes the blocks in a random order. A block's loot drops, decayed under the `tnt_explosion_drop_decay` rule, unless `block_drops` is off; containers spill. Each block is an `orewyn:block/explode` change that a plugin can cancel; a watched block goes one tick later. Players take the damage through `orewyn:player/damage`, so a cancelled block event does not protect them.
 
-TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
+TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. The [TNT minecart](redstone.md#minecarts) explodes through the same service. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
 
 Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players take damage, and every entity but a dropped item or an experience orb is pushed as if it had a player's size.
 

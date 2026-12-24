@@ -79,7 +79,7 @@ straight shape of the way the player looked.
 
 ## Minecarts
 
-`orewyn::kernel::minecart` runs the plain, chest, hopper and furnace minecarts with vanilla's old
+`orewyn::kernel::minecart` runs the plain, chest, hopper, furnace and TNT minecarts with vanilla's old
 minecart physics ([ADR i0633](../adr/i0633-minecarts.md),
 [ADR i0634](../adr/i0634-minecart-kinds.md)). Their items put them on a rail. A cart rides slopes
 and curves, is sped up and braked by powered rails, presses detector rails, is pushed by players
@@ -96,13 +96,21 @@ them.
 - Hoppers and droppers put into and take from a chest or hopper minecart where no block holds
   items.
 - A furnace minecart burns coal and charcoal. A use with fuel makes it drive away from the player.
+- A TNT minecart is lit by a powered activator rail and explodes four seconds later. It explodes
+  at once when it falls three blocks or more, when it runs into a wall fast enough with speed left
+  along the wall, and when a burning arrow hits it. Fire, lava and a hit while it moves light it
+  with a short, random fuse of at most 38 ticks. The faster it goes, the stronger the explosion, and
+  a lit cart leaves rails and what they lie on. With `tnt_explodes` off it is not lit, and one that
+  would explode stays, or goes without a trace if it was lit
+  ([ADR i0722](../adr/i0722-tnt-minecart.md)).
 
 Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
-the circuits. Ten cases match vanilla in position, speed and direction on every tick. Items that
+the circuits. Sixteen cases match vanilla in position, speed and direction on every tick. Items that
 move between carts and blocks are a case in `tests/vanilla/transfer`.
 
-Not built: the TNT minecart ([issue 722](https://github.com/orewyn/orewyn/issues/722)), riding
-([issue 635](https://github.com/orewyn/orewyn/issues/635)), the push of flowing water, lava,
+Not built: riding
+([issue 635](https://github.com/orewyn/orewyn/issues/635)), damage to carts other than TNT ones
+from fire, lava and projectiles, damage and push from explosions, the push of flowing water, lava,
 cobweb and slime bounce on a cart, and plugin events for carts. A cart waits at the edge of the
 loaded chunks, where vanilla's goes on into a chunk that does not tick. As in vanilla, nothing
 limits how many carts stand in one place. A storage plugin and Polar worlds keep no carts, as they

@@ -102,6 +102,7 @@ mod management_state;
 mod melee;
 mod melee_enchanted;
 mod minecarts;
+mod minecarts_tnt;
 mod mobs;
 mod model;
 mod movement;

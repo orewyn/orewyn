@@ -28,11 +28,14 @@ pub(crate) struct Blast {
     pub owner: Option<EntityId>,
     /// The explosion of a bed or an anchor: it sets fire and kills in its own words.
     pub respawn_point: bool,
+    /// The explosion of a lit TNT minecart: it leaves rails and what they lie on.
+    pub spares_rails: bool,
 }
 
 impl State {
     /// Runs the explosions that the blocks of this tick set off, one after the other.
     pub(crate) fn explode_due(&mut self) {
+        self.show_lit_carts();
         let queue = &mut self.blocks.blasts;
         for (world, c) in &mut self.blocks.changed {
             let blasts = std::mem::take(&mut c.blasts);
@@ -49,7 +52,7 @@ impl State {
             return;
         };
         debug_assert!(reach(blast.radius).is_finite());
-        let exploded = taken(chunks, blast.center, blast.radius);
+        let exploded = taken(chunks, blast.center, blast.radius, blast.spares_rails);
         let pushed = self.hurt_by(world, blast);
         self.show_explosion(world, blast, exploded.len(), &pushed);
         #[allow(
