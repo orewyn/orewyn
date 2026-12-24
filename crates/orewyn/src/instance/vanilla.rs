@@ -238,7 +238,7 @@ pub(crate) fn registries(
     Ok((blocks, BiomeRegistry::new(names)))
 }
 
-/// The loot tables that plugins edit and roll. They are read on the first use.
+/// The loot tables of blocks, containers and plugins. The plugin host reads them at the start.
 pub(crate) fn loot(data_dir: &Path) -> Arc<dyn orewyn_shared::world::loot::LootBook> {
     let dir = data_dir.join(VERSION_NAME);
     Arc::new(crate::vanilla::loot::Book::new(dir))

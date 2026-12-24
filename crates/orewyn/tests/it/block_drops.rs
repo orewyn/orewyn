@@ -5,6 +5,7 @@
 use crate::common;
 
 use common::building::{dig, item, joined, seen_until_ack, start, world};
+use common::logs;
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
@@ -141,5 +142,17 @@ async fn leaves_that_decay_drop_their_loot() {
     let loot = [item("oak_sapling"), item("stick"), item("apple")];
     assert!(!got.is_empty(), "245 leaves drop something");
     assert!(got.iter().all(|i| loot.contains(i)), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Reading the tables takes longer than many ticks, so no tick may do it (issue 891).
+#[tokio::test]
+async fn the_loot_tables_are_read_before_anyone_breaks_a_block() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    assert!(
+        logs::has_line(&["the loot tables were read"]),
+        "{:#?}",
+        logs::lines()
+    );
     instance.shutdown().await;
 }
