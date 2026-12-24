@@ -119,7 +119,7 @@ fn expected(recorded: &Value) -> Vec<String> {
 #[tokio::test]
 async fn mobs_and_things_take_a_strike_as_in_vanilla() {
     for (case, recorded) in cases("mobs") {
-        // Orewyn's mobs have no health yet: what a cow loses, a player is checked to lose.
+        // No mob has health yet: what a cow loses, a player is checked to lose.
         if list(&case, "entities")[0]["type"] == "cow" {
             continue;
         }
@@ -174,7 +174,7 @@ async fn a_player_loses_what_a_vanilla_mob_loses() {
 
 #[tokio::test]
 async fn a_skeleton_trap_springs_as_in_vanilla() {
-    let [(case, recorded)] = &cases("trap")[..] else {
+    let [(case, recorded)] = &*cases("trap") else {
         panic!("one trap case");
     };
     let (instance, mut ann) = stage(case).await;

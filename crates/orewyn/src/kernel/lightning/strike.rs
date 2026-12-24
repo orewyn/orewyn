@@ -7,16 +7,15 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::game_rules::SPAWN_MOBS;
 use orewyn_shared::world::spawning::SpawnView as _;
+use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::weather::{
+    effective_difficulty, is_lightning_tick, lightning_target, skeleton_trap,
+};
 
 use super::SALT;
 use super::bolt::block_at;
 use crate::kernel::entities::living_size;
 use crate::kernel::tick::State;
-use crate::vanilla::rules::BlockPos;
-use crate::vanilla::rules::weather::{
-    effective_difficulty, is_lightning_tick, lightning_target, skeleton_trap,
-};
-use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 /// How far around the column, and above it, mobs that see the sky draw a strike.
 const MOB_RANGE: f64 = 3.0;
@@ -31,34 +30,30 @@ impl State {
         let levels = chunks.weather_levels();
         for &chunk in ticking {
             let at = |v: i32| i64::from(v).cast_unsigned();
-            let mixed = seed ^ SALT ^ (at(chunk.x) << 40) ^ (at(chunk.z) << 20) ^ now;
-            let mut random = LegacyRandom::new(mixed.cast_signed());
+            let mut random = TickRandom::new(&[seed, SALT, at(chunk.x), at(chunk.z), now]);
             if !is_lightning_tick(&levels, &mut random) {
                 continue;
             }
-            let x = (chunk.x << 4) + random.next_int_bounded(16);
-            let z = (chunk.z << 4) + random.next_int_bounded(16);
+            let x = (chunk.x << 4) + random.next_between(0, 15);
+            let z = (chunk.z << 4) + random.next_between(0, 15);
             self.strike_column(world, x, z, &mut random);
         }
     }
 
     /// A strike that the storm aims at the column of `x` and `z`.
-    pub(crate) fn strike_column(&mut self, world: &str, x: i32, z: i32, random: &mut LegacyRandom) {
+    pub(crate) fn strike_column(&mut self, world: &str, x: i32, z: i32, random: &mut TickRandom) {
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
         let Some(top) = chunks.motion_surface(x, z) else {
             return;
         };
-        let surface = BlockPos::new(x, top, z);
         let rod = chunks.lightning_rod([x, top, z]);
         let exposed = self.exposed(world, [x, top, z]);
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
-        let rod = rod.map(|[x, y, z]| BlockPos::new(x, y, z));
-        let target = lightning_target(surface, rod, &exposed, chunks.min_y(), random);
-        let pos = [target.x, target.y, target.z];
+        let pos = lightning_target([x, top, z], rod, &exposed, chunks.min_y(), random);
         if !chunks.rains_at(pos) {
             return;
         }
@@ -79,7 +74,7 @@ impl State {
     }
 
     /// Where the players and mobs that see the sky by the column stand.
-    fn exposed(&self, world: &str, [x, y, z]: Pos) -> Vec<BlockPos> {
+    fn exposed(&self, world: &str, [x, y, z]: Pos) -> Vec<Pos> {
         let Some(chunks) = self.chunks.get(world) else {
             return Vec::new();
         };
@@ -102,7 +97,6 @@ impl State {
             .filter(|p| near(p[0], x) && near(p[2], z) && p[1] >= f64::from(y) - MOB_RANGE)
             .map(block_at)
             .filter(|&p| chunks.light(p).is_none_or(|(sky, _)| sky >= 15))
-            .map(|[x, y, z]| BlockPos::new(x, y, z))
             .collect()
     }
 }

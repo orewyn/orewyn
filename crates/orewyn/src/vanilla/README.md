@@ -239,7 +239,7 @@ Purpose: the vanilla rules that hold for a whole world: game rules, the weather 
 Public API:
 
 - `game_rules`: `GameRule` (every rule of 26.4.1: ID, category, type, default, bounds), the typed keys such as `KEEP_INVENTORY` and `RANDOM_TICK_SPEED`, and `GameRules`, the values of a world. `set` returns a `RuleChange`, the change event.
-- `weather`: `Weather` (the saved timers), `WeatherLevels` and `tick` (the fading levels and what players are told), `is_lightning_tick`, `lightning_target`, `skeleton_trap`, `precipitation`, `is_raining_at`, `freezes`, `snow_layers`, `is_precipitation_tick` and `BlockRandom`.
+- `weather`: `Weather` (the saved timers), `WeatherLevels` and `tick` (the fading levels and what players are told), `precipitation`, `is_raining_at`, `freezes`, `snow_layers`, `is_precipitation_tick` and `BlockRandom`.
 - `sleep`: `Sleepers` (counted by region, added up for the world) and `NightSkip`.
 - `border`: `Border` (size, centre, change over ticks, warning values, damage), `Bounds` (containment) and `BorderSettings` (what is saved).
 

@@ -146,14 +146,6 @@ impl State {
         self.worlds.client(handle).map_or(0, |r| r.operator)
     }
 
-    /// The names of the players online that `viewer` is told, sorted.
-    pub(crate) fn online_names(&self, viewer: Option<EntityId>) -> Vec<String> {
-        let players = self.named_players(viewer);
-        let mut names: Vec<String> = players.map(|p| self.player_name(p)).collect();
-        names.sort();
-        names
-    }
-
     /// Runs a line of standard input or, with `rcon`, of RCON, and returns what it said.
     pub(crate) fn run_console(&mut self, line: &str, rcon: bool) -> String {
         self.consoles.answer = Some(String::new());

@@ -32,7 +32,6 @@ use crate::vanilla::worldgen::features::flag;
 pub use data::{Data, LoadError};
 use families::{eyeblossom, growth::Dice};
 use family::family;
-use ticking::Nowhere;
 pub use vanilla::VanillaBlocks;
 
 impl BlockBehaviour for VanillaBlocks {
