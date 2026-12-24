@@ -96,10 +96,6 @@ impl Control {
                 .await?;
         }
         // Vanilla sends the level again after each respawn.
-        self.tell_operator_level(io).await
-    }
-
-    async fn tell_operator_level(&self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
         super::operator::tell(io, self.entity_id, self.operator_level).await
     }
 
@@ -121,7 +117,7 @@ impl Control {
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => {
                 self.operator_level = level;
-                self.tell_operator_level(io).await
+                super::operator::tell(io, self.entity_id, self.operator_level).await
             }
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             PlayerCommand::Others(changes) => self.others.apply(io, ctx, changes).await,
