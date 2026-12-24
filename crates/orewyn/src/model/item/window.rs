@@ -81,6 +81,8 @@ pub struct Window {
     /// The items that the three places of a smithing table take, which the client needs to
     /// let a player put them there.
     pub smithing: Option<[Ingredient; 3]>,
+    /// The page of the book on a lectern.
+    pub page: Option<i16>,
 }
 
 /// What a crafter screen shows beside its slots.

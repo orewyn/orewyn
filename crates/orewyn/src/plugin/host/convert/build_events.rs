@@ -44,11 +44,28 @@ pub(super) fn build_to_wit(call: &BuildCall) -> wit::Body {
                 .collect(),
             experience: *experience,
         }),
+        BuildAct::Bucket { item } => wit::Body::UseBucket(use_to_wit(player, updates, item)),
+        BuildAct::Ignite { item } => wit::Body::Ignite(use_to_wit(player, updates, item)),
         BuildAct::Place { against, item } => wit::Body::PlaceBlock(pe::PlaceRequest {
             player,
             against: position(*against),
             updates,
             item: item.clone(),
         }),
+    }
+}
+
+fn use_to_wit(
+    player: wit::PlayerHandle,
+    updates: Vec<pe::BlockUpdate>,
+    item: &str,
+) -> pe::UseRequest {
+    // The kernel raises no use that changes nothing.
+    let block = updates.first().map_or(position([0; 3]), |u| u.block);
+    pe::UseRequest {
+        player,
+        block,
+        updates,
+        item: item.to_owned(),
     }
 }

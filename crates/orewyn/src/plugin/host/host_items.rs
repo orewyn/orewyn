@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use crate::model::item::{ItemData, ItemStack, MAX_COMPONENT_BYTES, SlotStacks};
+use crate::model::Text;
+use crate::model::item::{ItemData, ItemStack, ItemTable, MAX_COMPONENT_BYTES, SlotStacks};
 use crate::plugin::contracts::ContractError;
 use orewyn_shared::world::item_stacks::{self, Entry, Stack};
 
@@ -10,6 +11,11 @@ use crate::plugin::host::host_api::failed;
 
 /// The most entries of one call: more than any screen has slots.
 const MAX_ENTRIES: usize = 256;
+
+/// A text of the SDK's wire form. An item that a hover shows must be one of the data.
+pub(crate) fn text(items: &ItemTable, bytes: &[u8]) -> Result<Text, ContractError> {
+    Text::from_wire(bytes, &|id| items.get(id).is_some()).map_err(failed)
+}
 
 /// The item of a name; `minecraft:` may be left out.
 pub(crate) fn kind<'a>(

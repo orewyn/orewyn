@@ -11,20 +11,20 @@ use super::{failed, text};
 /// never be too long for a packet.
 const MAX_TEXT: usize = 32_767;
 
-fn kept(bytes: &[u8]) -> Result<Text, ContractError> {
+fn kept(worlds: &Worlds, bytes: &[u8]) -> Result<Text, ContractError> {
     if bytes.len() > MAX_TEXT {
         return Err(failed(format!(
             "a tab list text is at most {MAX_TEXT} bytes, not {}",
             bytes.len()
         )));
     }
-    text(bytes)
+    text(worlds, bytes)
 }
 
 /// The entry as the SDK writes it: a byte of flags (1 name, 2 order, 4 listed), then the
 /// order (four bytes, little-endian), whether it is listed (one byte) and the name, each
 /// only with its flag.
-fn entry(bytes: &[u8]) -> Result<TabEntry, ContractError> {
+fn entry(worlds: &Worlds, bytes: &[u8]) -> Result<TabEntry, ContractError> {
     let short = || failed("a tab list entry is cut short");
     let (&flags, mut rest) = bytes.split_first().ok_or_else(short)?;
     let mut out = TabEntry::default();
@@ -37,7 +37,7 @@ fn entry(bytes: &[u8]) -> Result<TabEntry, ContractError> {
         (out.listed, rest) = (Some(listed != 0), after);
     }
     if flags & 1 != 0 {
-        out.name = Some(kept(rest)?);
+        out.name = Some(kept(worlds, rest)?);
     }
     Ok(out)
 }
@@ -53,12 +53,14 @@ pub(super) fn call(
     let done = match (function, rest) {
         ("tab-header", [Value::Bytes(h), Value::Bytes(f)]) => header(worlds, by, Some(first), h, f),
         ("tab-entry", [Value::Bytes(e)]) => {
-            entry(e).and_then(|e| worlds.tab_entry(by, None, first, e).map_err(failed))
+            entry(worlds, e).and_then(|e| worlds.tab_entry(by, None, first, e).map_err(failed))
         }
-        ("tab-entry-for", [Value::Handle(target), Value::Bytes(e)]) => entry(e).and_then(|e| {
-            let sent = worlds.tab_entry(by, Some(first), *target, e);
-            sent.map_err(failed)
-        }),
+        ("tab-entry-for", [Value::Handle(target), Value::Bytes(e)]) => {
+            entry(worlds, e).and_then(|e| {
+                let sent = worlds.tab_entry(by, Some(first), *target, e);
+                sent.map_err(failed)
+            })
+        }
         _ => return None,
     };
     Some(done)
@@ -71,7 +73,7 @@ fn header(
     header: &[u8],
     footer: &[u8],
 ) -> Result<(), ContractError> {
-    let (header, footer) = (kept(header)?, kept(footer)?);
+    let (header, footer) = (kept(worlds, header)?, kept(worlds, footer)?);
     let sent = worlds.tab_header(by, viewer, header, footer);
     sent.map_err(failed)
 }

@@ -1,5 +1,11 @@
 // ponytail: the server is found by reflection on its main thread, which a new version may
 // rename. Upgrade path: the Fabric or GameTest entry point, when 0.4.2 extends the recorder.
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.server.network.Filterable;
+import java.util.Collections;
+import java.lang.reflect.Method;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -236,6 +242,7 @@ public final class BehaviourOracle {
                     throw new IllegalArgumentException("the oracle cannot use " + describe(state));
                 }
             }
+            case "page" -> turnPage(at, action.get("value").getAsInt());
             case "enter" -> {
                 int count = action.has("count") ? action.get("count").getAsInt() : 1;
                 for (int i = 0; i < count; i++) {
@@ -318,6 +325,26 @@ public final class BehaviourOracle {
             container.setItem(item.get(0).getAsInt(), stack);
         }
         container.setChanged();
+    }
+
+    /** A lectern's book of {@code pages} empty pages, put there as a player does. */
+    private void shelve(BlockPos at, int pages) {
+        ItemStack book = new ItemStack(Items.WRITABLE_BOOK);
+        book.set(DataComponents.WRITABLE_BOOK_CONTENT,
+                new WritableBookContent(Collections.nCopies(pages, Filterable.passThrough(""))));
+        ((LecternBlockEntity) level.getBlockEntity(at)).setBook(book);
+        LecternBlock.resetBookState(null, level, at, level.getBlockState(at), true);
+    }
+
+    /** Turns a lectern's page, which a player does through the buttons of its screen. */
+    private void turnPage(BlockPos at, int page) {
+        try {
+            Method turn = LecternBlockEntity.class.getDeclaredMethod("setPage", int.class);
+            turn.setAccessible(true);
+            turn.invoke(level.getBlockEntity(at), page);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** The stacks of the container at {@code at}, each as "slot item count". */
@@ -474,6 +501,9 @@ public final class BehaviourOracle {
                     place(at, state);
                     if (block.has("items")) {
                         fill((Container) level.getBlockEntity(at), block.getAsJsonArray("items"));
+                    }
+                    if (block.has("pages")) {
+                        shelve(at, block.get("pages").getAsInt());
                     }
                     if (block.has("disabled")) {
                         CrafterBlockEntity crafter = (CrafterBlockEntity) level.getBlockEntity(at);
