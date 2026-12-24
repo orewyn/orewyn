@@ -1,0 +1,26 @@
+{
+"ticks": 10,
+"blocks": [
+ {"at": [-1, 100, 639], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 640], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 641], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 642], "state": "minecraft:stone", "count": 8},
+ {"at": [-1, 100, 643], "state": "minecraft:stone", "count": 8},
+ {"at": [0, 101, 640], "state": "minecraft:target"},
+ {"at": [1, 101, 640], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 640], "state": "minecraft:redstone_lamp"},
+ {"at": [0, 101, 642], "state": "minecraft:target[power=7]"},
+ {"at": [1, 101, 642], "state": "minecraft:redstone_wire"}
+],
+"actions": [
+ {"tick": 2, "do": "set", "at": [0, 101, 640], "state": "minecraft:target[power=12]"}
+],
+"watch": [
+ {"state": [0, 101, 640]},
+ {"state": [1, 101, 640]},
+ {"state": [2, 101, 640]},
+ {"state": [0, 101, 642]},
+ {"state": [1, 101, 642]},
+ {"signal": [1, 101, 640]}
+]
+}

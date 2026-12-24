@@ -6,7 +6,7 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
-use super::{CONTENT, Content};
+use super::{CONTENT, Content, Loose};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
@@ -14,6 +14,15 @@ use crate::kernel::tick::State;
 
 /// The width and height of an item and of an orb.
 pub(super) const ITEM: f64 = 0.25;
+
+/// The width and height of a loose entity.
+pub(crate) fn size_of(loose: &Loose) -> f64 {
+    if matches!(loose.content, Content::Orb(_)) {
+        ORB
+    } else {
+        ITEM
+    }
+}
 const ORB: f64 = 0.5;
 /// Ticks after which a loose entity goes.
 const LIFE: u32 = 6000;
@@ -106,7 +115,7 @@ impl State {
     }
 
     /// Whether a region runs where the entity is.
-    fn simulates(&self, e: &Entity) -> bool {
+    pub(crate) fn simulates(&self, e: &Entity) -> bool {
         let [x, _, z] = block_of(e.position);
         let loaded = self
             .chunks

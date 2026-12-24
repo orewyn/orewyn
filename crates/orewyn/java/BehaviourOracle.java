@@ -156,6 +156,9 @@ public final class BehaviourOracle {
         if (state.is(Blocks.REDSTONE_WIRE)) {
             state = Blocks.REDSTONE_WIRE.getStateForPlacement(
                     new DirectionalPlaceContext(level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
+        } else if (state.is(Blocks.TRIPWIRE)) {
+            state = state.getBlock().getStateForPlacement(new DirectionalPlaceContext(
+                    level, at, Direction.DOWN, ItemStack.EMPTY, Direction.UP));
         } else if (state.getBlock() instanceof RepeaterBlock repeater) {
             state = state.setValue(RepeaterBlock.LOCKED, repeater.isLocked(level, at, state));
         }

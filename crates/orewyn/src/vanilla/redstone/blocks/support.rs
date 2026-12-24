@@ -11,7 +11,7 @@ impl Redstone {
     pub(crate) fn lost_support<H: Host>(h: &H, pos: BlockPos, i: &Info, dir: Direction) -> bool {
         let (towards, any_of): (Direction, &[Support]) = match i.kind {
             Kind::Torch => (Direction::Down, &[Support::Center]),
-            Kind::WallTorch => (i.facing.opposite(), &[Support::Full]),
+            Kind::WallTorch | Kind::TripwireHook => (i.facing.opposite(), &[Support::Full]),
             Kind::Lever | Kind::Button { .. } => (i.attached().opposite(), &[Support::Full]),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => {
                 (Direction::Down, &[Support::Rigid, Support::Center])

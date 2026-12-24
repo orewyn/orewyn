@@ -59,6 +59,7 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("WallHangingSignBlock", &hanging::HangingSign),
     ("LadderBlock", &attached::Ladder),
     ("FaceAttachedHorizontalDirectionalBlock", &attached::OnFace),
+    ("TripWireHookBlock", &attached::Ladder),
     ("LanternBlock", &attached::Lantern),
     ("BasePressurePlateBlock", &attached::OnTop),
     ("BaseRailBlock", &attached::Rail),
