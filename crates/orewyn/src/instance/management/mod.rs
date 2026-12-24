@@ -3,7 +3,9 @@
 
 mod connection;
 mod handshake;
+mod lists;
 mod methods;
+mod notifications;
 mod params;
 mod schema;
 mod tls;
@@ -15,6 +17,7 @@ use std::time::Duration;
 
 use crate::config::{ManagementSettings, SECRET_LENGTH, is_management_secret};
 use crate::model::EdgeLink;
+use crate::model::access::Notices;
 use anyhow::Context as _;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
@@ -40,6 +43,13 @@ const MAX_HANDSHAKES: usize = 64;
 const MAX_MESSAGE: usize = 65_536;
 /// Time for TLS and the WebSocket handshake, as in vanilla.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The ways into the instance that a client uses.
+#[derive(Clone)]
+pub(crate) struct Links {
+    pub(crate) kernel: EdgeLink,
+    pub(crate) notices: Notices,
+}
 
 /// What the listener needs, read before it starts.
 pub(crate) struct Management {
@@ -94,7 +104,7 @@ impl Management {
         &self,
         stream: TcpStream,
         address: IpAddr,
-        kernel: EdgeLink,
+        links: Links,
         stop: CancellationToken,
         clients: Arc<Semaphore>,
         handshake: OwnedSemaphorePermit,
@@ -123,8 +133,8 @@ impl Management {
             return;
         };
         match opened {
-            Ok(Ok(Client::Plain(socket))) => connection::serve(*socket, kernel, stop).await,
-            Ok(Ok(Client::Tls(socket))) => connection::serve(*socket, kernel, stop).await,
+            Ok(Ok(Client::Plain(socket))) => connection::serve(*socket, links, stop).await,
+            Ok(Ok(Client::Tls(socket))) => connection::serve(*socket, links, stop).await,
             Ok(Err(e)) => tracing::debug!("management handshake failed: {e}"),
             Err(_) => tracing::debug!("management handshake took too long"),
         }
@@ -169,7 +179,7 @@ enum Client {
 pub(crate) async fn serve(
     listener: TcpListener,
     management: Management,
-    kernel: EdgeLink,
+    links: Links,
     stop: CancellationToken,
     tasks: TaskTracker,
 ) {
@@ -191,11 +201,11 @@ pub(crate) async fn serve(
         let Ok(handshake) = Arc::clone(&handshakes).try_acquire_owned() else {
             continue;
         };
-        let (management, kernel, stop) = (Arc::clone(&management), kernel.clone(), stop.clone());
+        let (management, links, stop) = (Arc::clone(&management), links.clone(), stop.clone());
         let clients = Arc::clone(&clients);
         tasks.spawn(async move {
             management
-                .client(stream, peer.ip(), kernel, stop, clients, handshake)
+                .client(stream, peer.ip(), links, stop, clients, handshake)
                 .await;
         });
     }

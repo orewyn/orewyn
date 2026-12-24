@@ -1,4 +1,4 @@
-package host:menus@0.1.0;
+package host:menus@0.2.0;
 
 /// Shows a player a menu: a chest screen with named items that the player
 /// cannot take. Needs the permission `host:menus/write`. Each call applies
@@ -11,12 +11,9 @@ interface write {
   /// Opens a menu of `rows` (1 to 6) rows of 9 slots, or changes the one the
   /// player has open with this number. Each plugin numbers its own menus. A
   /// player sees one menu at a time: the last call wins. `title` is a text in
-  /// the wire form of `host:display`. `items` holds, for each item: the slot
-  /// (one byte, 0 is top left), the count (one byte, 1 to 99), the item's
-  /// name such as `stone` (one byte of length, then the bytes), the display
-  /// name (four bytes of length, little-endian, then a text; length 0 keeps
-  /// the vanilla name), the number of lore lines (one byte, at most 32) and
-  /// each line (four bytes of length, then a text).
+  /// the wire form of `host:display`. `items` holds the items as
+  /// `host:inventory` packs them, at most one in a slot (0 is top left), with a
+  /// count of 1 to 99. A count of 0 is refused.
   open: func(player: player-handle, menu: u32, rows: u8, title: list<u8>, items: list<u8>) -> result<_, string>;
 
   /// Closes the menu with this number, if the player has it open.

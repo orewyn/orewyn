@@ -7,6 +7,7 @@ use crate::model::Text;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
+pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host::host_contracts::{DATABASE, IMAGES, INSTANCE, STRUCTURES};
 pub use crate::plugin::host::host_contracts::{HOST_CONTRACTS, read_only};
@@ -110,12 +111,7 @@ pub fn call(
             worlds.wake_later(&by).map(|()| Value::Unit).map_err(failed)
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
-            let response = orewyn_shared::world::db::decode(response)
-                .ok_or_else(|| failed("the response is not valid"))?;
-            worlds
-                .http_respond(&caller.plugin, *request, response)
-                .map(|()| Value::Unit)
-                .map_err(failed)
+            respond(worlds, &caller.plugin, *request, response)
         }
         (
             "host:display/write"
@@ -126,6 +122,9 @@ pub fn call(
             f,
             [Value::Handle(h), rest @ ..],
         ) => shown(worlds, caller, &by, contract, f, *h, rest),
+        ("host:inventory/read" | "host:inventory/write", f, args) => {
+            crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
+        }
         ("host:settings/read", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
@@ -153,25 +152,19 @@ fn shown(
     }
 }
 
-/// A region copy cannot reach a player of another region: the handle in
-/// any argument must belong to its own region.
-pub(crate) fn outside_region(
+/// The answer to an HTTP request that reached the plugin.
+fn respond(
     worlds: &Worlds,
-    caller: &Caller,
-    args: &[Value],
-) -> Result<(), ContractError> {
-    if caller.region == 0 {
-        return Ok(());
-    }
-    let own = (caller.world.clone().unwrap_or_default(), caller.region);
-    for a in args {
-        if let Value::Handle(h) = a
-            && worlds.region_of(*h).is_some_and(|r| r != own)
-        {
-            return Err(failed("outside-region"));
-        }
-    }
-    Ok(())
+    plugin: &str,
+    request: u64,
+    response: &[u8],
+) -> Result<Value, ContractError> {
+    let response = orewyn_shared::world::db::decode(response)
+        .ok_or_else(|| failed("the response is not valid"))?;
+    worlds
+        .http_respond(plugin, request, response)
+        .map(|()| Value::Unit)
+        .map_err(failed)
 }
 
 fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {

@@ -5,7 +5,7 @@ mod operators;
 mod start;
 pub use operators::Completer;
 
-use crate::instance::{commands, player_store, replay, settings};
+use crate::instance::{cluster, commands, player_store, replay, settings};
 use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -17,7 +17,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use start::{bind_game, longest_call, random_uuid};
+use start::{longest_call, random_uuid};
 
 use crate::plugin::host::{Host, LoadReport, NativeFoundation, PipelineSettings};
 
@@ -94,9 +94,11 @@ impl Instance {
         recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
+        cluster::refuse_proxy(config)?;
         let greeting = crate::instance::greeting::load(config)?;
         let registries = vanilla::load(&config.data_dir)?;
         let access = Arc::new(commands::access(config)?);
+        let notices = access.notices().clone();
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let admin = admin::listen(config).await?;
@@ -132,7 +134,6 @@ impl Instance {
                 generators: chunked.generators.into_values().collect(),
                 commands,
                 players: player_store::settings(config, chunked.physics, &items)?,
-                items: Arc::clone(&items),
                 loot: Some(vanilla::loot(&config.data_dir)),
                 services,
             },
@@ -158,11 +159,9 @@ impl Instance {
             shutdown.clone(),
         )?);
         let game = crate::instance::query::Game::new(config, Arc::clone(&ctx));
-        let (listener, addr) = bind_game(config).await?;
         let tasks = TaskTracker::new();
-        let accept = tokio::spawn(accept::run(listener, ctx, tasks.clone()));
-        tracing::info!(%addr, "listening");
-        let admin = admin.serve(console.clone(), host.stats(), game.listening(addr));
+        let (addr, accept) = start::listen(config, ctx, &shutdown, &tasks).await?;
+        let admin = admin.serve(console.clone(), notices, host.stats(), game.listening(addr));
         Ok(Self {
             addr,
             shutdown,
@@ -204,7 +203,7 @@ impl Instance {
         self.host.stats()
     }
 
-    /// The bound address.
+    /// The bound address: the game port, or the link port of a game instance.
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
         self.addr

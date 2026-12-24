@@ -1,6 +1,7 @@
 //! The changes that plugins ask for.
 
 use crate::model::Text;
+use crate::model::item::{InventoryOp, SlotWrite};
 
 use super::ClientOp;
 use crate::kernel::chunks::CopyRequest;
@@ -48,6 +49,22 @@ pub enum Op {
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
     /// Block entities to set, from `host:blocks/write`: the world, positions with NBT.
     SetBlockEntities(String, Vec<([i32; 3], Vec<u8>)>),
+    /// A change of what a player carries, from `host:inventory/write`.
+    Inventory {
+        /// The player.
+        entity: EntityId,
+        /// The change.
+        op: InventoryOp,
+    },
+    /// A change of a container, from `host:inventory/write`.
+    Container {
+        /// The world ID.
+        world: String,
+        /// The block that was named.
+        pos: [i32; 3],
+        /// The slots to set; `None` empties every slot.
+        slots: Option<Vec<SlotWrite>>,
+    },
     /// A copy to wake in the next tick: plugin ID, its world and region key.
     Wake {
         /// The plugin of the copy.

@@ -24,6 +24,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:settings/read", "host:settings/read"),
     ("host:display/write", "host:display/write"),
     ("host:menus/write", "host:menus/write"),
+    ("host:inventory/read", "host:inventory/read"),
+    ("host:inventory/write", "host:inventory/write"),
     ("host:npcs/write", "host:npcs/write"),
     ("host:entities/read", "host:entities/read"),
     ("host:entities/write", "host:entities/write"),
@@ -54,6 +56,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:worlds/read"
             | "host:clients/read"
             | "host:settings/read"
+            | "host:inventory/read"
             | "host:blocks/read"
             | "host:entities/read"
             | INSTANCE

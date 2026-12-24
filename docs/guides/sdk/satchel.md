@@ -2,16 +2,17 @@
 
 Preview: this API changes before 0.7.3.
 
-`orewyn::satchel` holds helpers that plugins on other platforms take from shared libraries: shapes, particle patterns and animated effects, text drawn in blocks, blueprints, schematics, cooldowns and player NPCs. A helper computes and never calls the host. The crate lives in [orewyn/satchel](https://github.com/orewyn/satchel), with its [guide](https://github.com/orewyn/satchel/blob/main/docs/guides/satchel.md), [particle effects guide](https://github.com/orewyn/satchel/blob/main/docs/guides/effects.md) and [design](https://github.com/orewyn/satchel/blob/main/docs/design/satchel.md); its kitchen sink plugin shows every helper. The SDK pins one commit of it, so a plugin depends on `orewyn-sdk` only.
+`orewyn::satchel` holds helpers that plugins on other platforms take from shared libraries: shapes, particle patterns and animated effects, text drawn in blocks, blueprints, schematics, structure files, cooldowns and player NPCs. A helper computes and never calls the host. The crate lives in [orewyn/satchel](https://github.com/orewyn/satchel), with its [guide](https://github.com/orewyn/satchel/blob/main/docs/guides/satchel.md), [particle effects guide](https://github.com/orewyn/satchel/blob/main/docs/guides/effects.md) and [design](https://github.com/orewyn/satchel/blob/main/docs/design/satchel.md); its kitchen sink plugin shows every helper. The SDK pins one commit of it, so a plugin depends on `orewyn-sdk` only.
 
 This page covers what the SDK adds around it.
 
-## Placing shapes, block text and schematics
+## Placing shapes, block text, schematics and structures
 
 `ctx.set_blocks` takes at most 32768 blocks in a tick. For more, these calls write over as many ticks as it takes, 16384 blocks in each (permission `host:blocks/write`):
 
 - `ctx.fill(world, &positions, state, updates)` sets one state at the positions of a shape or of block text.
 - `ctx.paste(world, &schematic, at)` places a schematic with its air and block entities, its lowest corner at `at` plus its offset. It also needs `host:blocks/read`.
+- `ctx.place(world, &structure, at)` places a vanilla structure file (`.nbt`, as a structure block saves it), read with `orewyn::satchel::structure::Structure::read`, its lowest corner at `at`. It places the block entities too, such as a filled chest, and needs `host:blocks/read`. A position that the file leaves out (a `structure_void`) keeps its block. It does not turn or mirror the structure, spawn its entities or upgrade data of an older version.
 - `ctx.build(world, blocks, block_entities, updates)` takes any list; `ctx.building()` says how much still waits.
 
 Builds queue behind each other and a reload forgets them.
@@ -28,6 +29,19 @@ fn dome(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.fill(world, &shell, glass, false)
 }
 # let _ = dome;
+```
+
+A plugin has no files, so a structure comes with the package:
+
+```rust,ignore
+use orewyn::prelude::*;
+use orewyn::satchel::structure::Structure;
+
+fn house(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let house = Structure::read(include_bytes!("../house.nbt"))
+        .map_err(|e| Error::new(e.to_string()))?;
+    ctx.place(world, &house, [0, 64, 0])
+}
 ```
 
 ## Player NPCs

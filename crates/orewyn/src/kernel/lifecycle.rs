@@ -84,8 +84,7 @@ impl State {
     pub(crate) fn share_settings(&self) {
         self.worlds
             .set_physics(self.player_settings.physics.clone());
-        self.worlds
-            .set_block_entity_format(self.inventories.data.format.clone());
+        self.share_item_data();
     }
 
     /// Loads the worlds of the config.

@@ -36,8 +36,6 @@ pub struct PipelineSettings<'a> {
     pub players: crate::kernel::PlayerSettings,
     /// The database and the structure search, which answer in a later tick.
     pub services: std::sync::Arc<crate::plugin::host::HostServices>,
-    /// Each item name with its ID, for `host:menus`.
-    pub items: std::sync::Arc<BTreeMap<String, i32>>,
     /// The loot tables, for `host:loot`.
     pub loot: Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>,
 }
