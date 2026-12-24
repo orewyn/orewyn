@@ -95,6 +95,9 @@ impl State {
                 Body::Item(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_item(call);
                 }
+                Body::Build(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_build(call);
+                }
                 Body::Client(e) if core.refused.is_none() => {
                     self.finish_chat(e, &work.resolution);
                 }

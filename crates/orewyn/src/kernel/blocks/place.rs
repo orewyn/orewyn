@@ -5,16 +5,11 @@ use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::CartKind;
-use orewyn_shared::world::behaviour::{BlockView, Effect, Held, Placed, Placement, Pos, Side};
+use orewyn_shared::world::behaviour::{Held, Placed, Placement, Pos, Side};
 
-use super::effects::Cue;
-use super::write::Editor;
+use super::asked::{PLACE_BLOCK, Placing};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// Half the width and the height of a standing player.
-const HALF_WIDTH: f64 = 0.3;
-const HEIGHT: f64 = 1.8;
 
 pub(crate) const fn side(face: Face) -> Side {
     match face {
@@ -104,15 +99,40 @@ impl State {
         let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
         self.may_use_game_master(player, &placed, None)?;
         self.may_change_all(player, states.iter().map(|(p, _)| *p))?;
-        self.put(player, &states)?;
+        self.room_for(player, &states)?;
+        let placing = Placing {
+            hotbar,
+            creative,
+            held,
+            states,
+        };
+        if self.watched(PLACE_BLOCK) {
+            return self.hold_place(player, used.block, placing);
+        }
+        self.place_blocks(player, &placing)
+    }
+
+    /// Puts the blocks in the world and takes the item.
+    pub(super) fn place_blocks(
+        &mut self,
+        player: EntityId,
+        placing: &Placing,
+    ) -> Result<(), String> {
+        let Placing {
+            hotbar,
+            creative,
+            held,
+            states,
+        } = placing;
+        self.put(player, states)?;
         self.count(player, StatType::Used, &held.kind.name, 1);
         if let Some(&(pos, state)) = states.first() {
-            self.fill_placed(player, pos, state, &held);
-            self.block_deed(player, BlockDeed::Placed, pos, Some(&held));
+            self.fill_placed(player, pos, state, held);
+            self.block_deed(player, BlockDeed::Placed, pos, Some(held));
         }
-        self.swing(player, used.hand);
+        self.swing(player, Hand::Main);
         if !creative {
-            self.spend(player, hotbar, placing_costs(&held.kind.name));
+            self.spend(player, *hotbar, placing_costs(&held.kind.name));
         }
         Ok(())
     }
@@ -168,63 +188,6 @@ impl State {
         }
         // An item that places no block does nothing here.
         Ok(Vec::new())
-    }
-
-    fn put(&mut self, player: EntityId, states: &[(Pos, u32)]) -> Result<(), String> {
-        let world = self.members.get(&player).ok_or("the player is nowhere")?;
-        let chunks = self
-            .chunks
-            .get_mut(world)
-            .ok_or("this world has no blocks")?;
-        for (pos, state) in states {
-            chunks.state(*pos).ok_or("outside the loaded world")?;
-            let full = chunks.traits(*state).is_some_and(|t| t.full_cube);
-            if full && self.parts.inside(&self.members, world, *pos) {
-                return Err("a player is in the way".to_owned());
-            }
-        }
-        let changed = self.blocks.changed.entry(world.clone()).or_default();
-        let mut editor = Editor::new(chunks, changed);
-        for &(pos, mut state) in states {
-            editor.live(state, |live, level| {
-                state = live.placement_state(level, pos, state);
-            });
-            editor.set(pos, state, true);
-            editor.live(state, |live, level| live.placed_by(level, pos));
-        }
-        // The first block is the one that the player placed; the placer's client has played it.
-        if let Some(&(pos, state)) = states.first() {
-            let sound = editor.chunks.behaviour(state);
-            if let Some(sound) = sound.and_then(|p| p.place_sound(state)) {
-                let cue = Cue::new(pos, Effect::Sound(sound)).except(Some(player));
-                editor.changed.cues.push(cue);
-            }
-        }
-        Ok(())
-    }
-}
-
-impl crate::kernel::partition::Partitions {
-    /// Whether a player of the world stands in the block at `pos`.
-    ///
-    /// `ponytail:` the whole cube and a standing player. Upgrade path: the collision shapes of
-    /// 0.2.0.
-    pub(crate) fn inside(
-        &self,
-        members: &std::collections::BTreeMap<EntityId, String>,
-        world: &str,
-        [x, y, z]: Pos,
-    ) -> bool {
-        let overlaps = |low: f64, high: f64, block: i32| {
-            let block = f64::from(block);
-            low < block + 1.0 && high > block
-        };
-        self.positions.iter().any(|(e, p)| {
-            members.get(e).is_some_and(|w| w == world)
-                && overlaps(p.x - HALF_WIDTH, p.x + HALF_WIDTH, x)
-                && overlaps(p.y, p.y + HEIGHT, y)
-                && overlaps(p.z - HALF_WIDTH, p.z + HALF_WIDTH, z)
-        })
     }
 }
 

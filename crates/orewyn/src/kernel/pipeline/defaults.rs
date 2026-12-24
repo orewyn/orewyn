@@ -4,7 +4,7 @@ use crate::model::Text;
 
 use crate::kernel::events::resolve::Defaults;
 use crate::kernel::events::state::Core;
-use crate::kernel::events::wire::{Body, Datum};
+use crate::kernel::events::wire::{Body, BuildAct, BuildCall, Datum, drop_element};
 use crate::kernel::tick::State;
 
 /// The defaults of an event: the edge's server list entry for a ping, an
@@ -48,6 +48,19 @@ fn of(core: &Core) -> Defaults {
             ] {
                 d.one.insert(field.to_owned(), Datum::Int(value));
             }
+        }
+        Body::Build(BuildCall {
+            act: BuildAct::Break { drops, .. },
+            ..
+        }) => {
+            d.many.insert(
+                "drops".to_owned(),
+                drops
+                    .iter()
+                    .map(|(item, count)| Datum::Str(drop_element(item, *count)))
+                    .collect(),
+            );
+            d.one.insert("experience".to_owned(), Datum::Int(0));
         }
         Body::Join(_) => {
             for f in ["tab-header", "tab-footer"] {
