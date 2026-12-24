@@ -148,7 +148,7 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            services: std::sync::Arc::default(),
+            services: crate::plugin::host::HostServices::unanswered(config.offline_mode()),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),
@@ -224,7 +224,7 @@ pub fn run(
                 kept.push(fed);
             }
         }
-        headless.stepper.set_chunk_jobs(&record.jobs);
+        headless.stepper.follow(record);
         for set in &record.reload {
             headless.reload(set).map_err(ReplayRunError::Reload)?;
         }

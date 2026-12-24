@@ -168,6 +168,17 @@ impl EdgeContext {
         self.shared.online()
     }
 
+    /// The players of this edge and, on a proxy, of its game instances, as a
+    /// server list may name them.
+    pub(crate) fn listed_players(&self) -> Vec<(Uuid, String)> {
+        // A proxy answers a ping with the edge of a game instance, which is one of them.
+        let games = self.shared.all_games();
+        if games.is_empty() {
+            return self.roster.listed();
+        }
+        games.iter().flat_map(|game| game.roster.listed()).collect()
+    }
+
     /// The names of the players in play, sorted.
     #[must_use]
     pub fn player_names(&self) -> Vec<String> {

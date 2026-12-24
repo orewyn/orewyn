@@ -15,6 +15,7 @@ use super::schema::{
     INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, SYSTEM_MESSAGE, Schema,
     TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
 };
+use super::served::served;
 use super::{rules, server, settings};
 
 /// Time for the kernel to answer a call.
@@ -124,6 +125,26 @@ methods! {
         None => "distance" Schema::Int, get!(ViewDistance);
     "serversettings/view_distance/set" "Set the server's view distance in chunks"
         Some(("distance", Schema::Int)) => "distance" Schema::Int, set!(ViewDistance);
+    "serversettings/enforce_allowlist" "Get whether allowlist enforcement is enabled (kicks players immediately when removed from allowlist)"
+        None => "enforced" Schema::Bool, get!(EnforceAllowlist);
+    "serversettings/enforce_allowlist/set" "Enable or disable allowlist enforcement (when enabled, players are kicked immediately upon removal from allowlist)"
+        Some(("enforce", Schema::Bool)) => "enforced" Schema::Bool, set!(EnforceAllowlist);
+    "serversettings/status_replies" "Get whether the server responds to connection status requests"
+        None => "enabled" Schema::Bool, get!(StatusReplies);
+    "serversettings/status_replies/set" "Enable or disable the server responding to connection status requests"
+        Some(("enable", Schema::Bool)) => "enabled" Schema::Bool, set!(StatusReplies);
+    "serversettings/hide_online_players" "Get whether the server hides online player information from status queries"
+        None => "hidden" Schema::Bool, get!(HideOnlinePlayers);
+    "serversettings/hide_online_players/set" "Enable or disable hiding online player information from status queries"
+        Some(("hide", Schema::Bool)) => "hidden" Schema::Bool, set!(HideOnlinePlayers);
+    "serversettings/player_idle_timeout" "Get the number of seconds before idle players are automatically kicked from the server"
+        None => "seconds" Schema::Int, get!(PlayerIdleTimeout);
+    "serversettings/player_idle_timeout/set" "Set the number of seconds before idle players are automatically kicked from the server"
+        Some(("seconds", Schema::Int)) => "seconds" Schema::Int, set!(PlayerIdleTimeout);
+    "serversettings/operator_user_permission_level" "Get default operator permission level"
+        None => "level" Schema::Int, get!(OperatorUserPermissionLevel);
+    "serversettings/operator_user_permission_level/set" "Set default operator permission level"
+        Some(("level", Schema::Int)) => "level" Schema::Int, set!(OperatorUserPermissionLevel);
     "gamerules" "Get the available game rule keys and their current values"
         None => "gamerules" RULES,
         |links, _| Box::pin(rules::list(links));
@@ -178,18 +199,6 @@ methods! {
         None => "banlist" IP_BANS, list!(ip_bans, Clear);
 }
 
-/// Settings of the server list and the view, which a game instance has none of.
-const FRONT_ONLY: [&str; 3] = ["motd", "accept_transfers", "view_distance"];
-
-/// The methods that work on this instance.
-fn served(front: bool) -> impl Iterator<Item = &'static Method> {
-    METHODS.iter().filter(move |m| {
-        let setting = m.name.strip_prefix("minecraft:serversettings/");
-        let setting = setting.map(|s| s.trim_end_matches("/set"));
-        front || !setting.is_some_and(|s| FRONT_ONLY.contains(&s))
-    })
-}
-
 pub(super) async fn ask(
     kernel: &EdgeLink,
     call: ManagementCall,
@@ -219,20 +228,4 @@ pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
     }
     let param = params::read(method.param, call.params)?;
     (method.handler)(links, param).await
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_game_instance_serves_no_setting_of_the_server_list_or_the_view() {
-        let game: Vec<&str> = served(false).map(|m| m.name).collect();
-        for setting in FRONT_ONLY {
-            let name = format!("minecraft:serversettings/{setting}");
-            assert!(!game.iter().any(|m| m.starts_with(&name)), "{name}");
-        }
-        assert!(game.contains(&"minecraft:serversettings/max_players/set"));
-        assert_eq!(served(true).count(), game.len() + 2 * FRONT_ONLY.len());
-    }
 }

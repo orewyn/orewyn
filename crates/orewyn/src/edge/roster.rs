@@ -14,6 +14,8 @@ pub(crate) struct Member {
     pub profile: Profile,
     /// The visible skin parts, from the client's settings.
     pub skin_parts: u8,
+    /// Whether the server list may name them, from the client's settings.
+    pub allows_listing: bool,
 }
 
 /// Who is in play.
@@ -31,6 +33,27 @@ impl Roster {
 
     pub(crate) fn get(&self, uuid: Uuid) -> Option<Member> {
         self.lock().get(&uuid).cloned()
+    }
+
+    pub(crate) fn set_listing(&self, uuid: Uuid, allows: bool) {
+        if let Some(member) = self.lock().get_mut(&uuid) {
+            member.allows_listing = allows;
+        }
+    }
+
+    /// The players as a server list may name them.
+    pub(crate) fn listed(&self) -> Vec<(Uuid, String)> {
+        let listed = self.lock();
+        listed
+            .values()
+            .map(|m| {
+                if m.allows_listing {
+                    (m.profile.id, m.profile.name.clone())
+                } else {
+                    (Uuid::nil(), "Anonymous Player".to_owned())
+                }
+            })
+            .collect()
     }
 
     /// The names of the players, sorted.

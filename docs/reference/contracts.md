@@ -152,6 +152,11 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `offline-mode() -> bool`
+- `orewyn-version() -> String`
+- `minecraft-version() -> String`
+- `tick-time-micros() -> u64`
+- `max-players() -> u32`
+- `plugins() -> String`
 
 ## `host:inventory/read`
 

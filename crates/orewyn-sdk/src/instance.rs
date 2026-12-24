@@ -17,6 +17,10 @@
 
 #[cfg(orewyn_worlds)]
 mod calls {
+    use alloc::string::String;
+    use alloc::vec::Vec;
+    use core::time::Duration;
+
     use crate::ctx::Ctx;
     use crate::world::host::instance::read;
 
@@ -27,6 +31,48 @@ mod calls {
         #[must_use]
         pub fn offline_mode(&self) -> bool {
             read::offline_mode().unwrap_or(false)
+        }
+
+        /// The version of orewyn; empty when the host refuses the call.
+        #[must_use]
+        pub fn orewyn_version(&self) -> String {
+            read::orewyn_version().unwrap_or_default()
+        }
+
+        /// The release of the game, such as `26.4.1`; empty when the host
+        /// refuses the call.
+        #[must_use]
+        pub fn minecraft_version(&self) -> String {
+            read::minecraft_version().unwrap_or_default()
+        }
+
+        /// The average time of the last 100 ticks. Zero before the first tick
+        /// ends and when the host refuses the call.
+        #[must_use]
+        pub fn tick_time(&self) -> Duration {
+            Duration::from_micros(read::tick_time_micros().unwrap_or(0))
+        }
+
+        /// The ticks a second that the instance keeps up: 20, or fewer when
+        /// the average tick takes more than 50 milliseconds.
+        #[must_use]
+        pub fn tick_rate(&self) -> f64 {
+            let micros = read::tick_time_micros().unwrap_or(0).max(50_000);
+            1e6 / f64::from(u32::try_from(micros).unwrap_or(u32::MAX))
+        }
+
+        /// The most players at once; 0 when the host refuses the call.
+        #[must_use]
+        pub fn max_players(&self) -> u32 {
+            read::max_players().unwrap_or(0)
+        }
+
+        /// The IDs of the plugins that run, sorted; empty when the host
+        /// refuses the call.
+        #[must_use]
+        pub fn running_plugins(&self) -> Vec<String> {
+            let ids = read::plugins().unwrap_or_default();
+            ids.lines().map(String::from).collect()
         }
     }
 }

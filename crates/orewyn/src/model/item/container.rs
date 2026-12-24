@@ -42,6 +42,19 @@ pub struct ContainerData {
     pub campfire: [CookingSlot; CAMPFIRE_SLOTS],
     /// The disabled slots of a crafter, one bit for each; zero for other containers.
     pub disabled: u16,
+    /// What a beacon keeps; `None` for every other block.
+    pub beacon: Option<BeaconData>,
+}
+
+/// The powers of a beacon and the levels of its pyramid.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct BeaconData {
+    /// The complete layers of the pyramid, 0 to 4.
+    pub levels: u8,
+    /// The first power.
+    pub primary: Option<crate::model::Effect>,
+    /// The second power, of a full pyramid.
+    pub secondary: Option<crate::model::Effect>,
 }
 
 /// A block entity that an item has just placed, for [`ContainerFormat::filled_by_item`].

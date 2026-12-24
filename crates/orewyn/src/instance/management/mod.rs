@@ -10,6 +10,7 @@ mod notifications;
 mod params;
 mod rules;
 mod schema;
+mod served;
 mod server;
 mod settings;
 mod tls;

@@ -2,6 +2,7 @@
 //! payloads, as neutral client actions.
 
 use crate::edge::components::ComponentCodec;
+use crate::model::Effect;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 use crate::protocol::Position;
 use crate::protocol::generated::play::Serverbound;
@@ -13,6 +14,10 @@ use crate::protocol::generated::types::{
 pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<ClientAction> {
     Some(match packet {
         Serverbound::Punch(_) => ClientAction::Swing,
+        Serverbound::SetBeacon(b) => ClientAction::SetBeacon {
+            primary: b.primary.and_then(|id| effect(id.0)),
+            secondary: b.secondary.and_then(|id| effect(id.0)),
+        },
         Serverbound::ClientCommand(c) if c.action == ClientCommandAction::RequestStats => {
             ClientAction::RequestStatistics
         }
@@ -109,4 +114,9 @@ fn face_of(id: u8) -> Option<Face> {
 
 fn block(p: Position) -> [i32; 3] {
     [p.x(), p.y(), p.z()]
+}
+
+/// The effect with this ID in the mob effect registry.
+fn effect(id: i32) -> Option<Effect> {
+    Effect::ALL.get(usize::try_from(id).ok()?).copied()
 }
