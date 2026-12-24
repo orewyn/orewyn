@@ -8,7 +8,7 @@ Vanilla places herds of animals while it generates a chunk (`NaturalSpawner.spaw
 
 ## Decision
 
-The chunk model does not change. The generator says whether its new chunks have animals (`WorldGenerator::animals`: the vanilla overworld and Nether, not flat worlds or the End). When generation brings such a chunk to `full`, the kernel asks the spawning of the world for its animals (`Spawning::generation`) and adds them as natural mobs.
+The chunk model does not change. The generator says whether its new chunks have animals (`WorldGenerator::animals`: the vanilla overworld and Nether, not flat worlds or the End). When generation brings such a chunk to `full`, unless it was loaded at status `light` or later (a saved chunk that lacks its light, as an upgraded one does, is loaded at `light`), the kernel asks the spawning of the world for its animals (`Spawning::generation`) and adds them as natural mobs.
 
 The draws come from the decoration seed of the chunk, as in vanilla. As in vanilla, two animals may stand in one place. The list and chance of the biome are those at the top of the chunk's lowest corner. `cargo xtask reference-chunks --entities` records vanilla's animals, and `anvil_animals_parity` compares type, position and heading on vanilla's own blocks and light.
 
