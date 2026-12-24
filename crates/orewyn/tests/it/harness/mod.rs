@@ -5,6 +5,7 @@ mod common;
 mod faults;
 mod images;
 mod paths;
+mod rays;
 mod scenarios;
 mod sensors;
 mod structures;

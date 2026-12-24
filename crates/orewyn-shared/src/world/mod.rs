@@ -41,6 +41,7 @@ mod pos;
 pub mod preset;
 mod prime;
 pub mod provider;
+pub mod rays;
 mod registry;
 mod section;
 mod seed;
