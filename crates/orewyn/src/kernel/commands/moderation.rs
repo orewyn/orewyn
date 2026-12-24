@@ -12,7 +12,7 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 
 /// Vanilla's reason when none is given.
-const REASON: &str = "Banned by an operator.";
+pub(crate) const REASON: &str = "Banned by an operator.";
 
 fn source_name(st: &State, by: Source) -> String {
     by.player

@@ -80,6 +80,10 @@ Version 0.1.0; implemented by the host.
 - `remove-team(player: Handle, team: String) -> ()`
 - `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
+- `sound(player: Handle, sound: String, category: String, at: String, volume: u32, pitch: u32, seed: i64) -> ()`
+- `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
+- `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
+- `stop-sound(player: Handle, sound: String, category: String) -> ()`
 
 ## `host:http/serve`
 

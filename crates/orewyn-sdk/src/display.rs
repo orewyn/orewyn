@@ -15,8 +15,10 @@
 
 pub mod board;
 mod particles;
+mod sound;
 
 pub use board::Team;
+pub use sound::{Sound, SoundCategory};
 
 /// The colour of a boss bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
