@@ -145,6 +145,8 @@ pub enum Seen {
     Ping(i32),
     /// The instance answered a dig or a use with this sequence number.
     BlockAck(i32),
+    /// The client views through the entity with this ID; its own ID gives its view back.
+    Camera(i32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
     /// A menu screen opened: its rows of 9 slots and its title as markup.

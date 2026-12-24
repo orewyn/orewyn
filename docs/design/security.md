@@ -90,14 +90,16 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 
 ### The link between a proxy and a game instance
 
-The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) answer the [six questions](#before-you-merge-a-change):
+The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed player identity in them ([ADR i0266](../adr/i0266-signed-player-identity.md)) answer the [six questions](#before-you-merge-a-change):
 
+- **test** (`crates/orewyn/tests/it/cluster_identity.rs`): a game instance believes a player's identity only as a token that the proxy of the link signed for it, and believes each once: a replayed (also on another link), expired or altered one, or one for another instance, is refused, and only a player whose login was accepted can join. The signature does not protect against whoever holds a proxy's key.
+- **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
 - **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
-- **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic.
+- **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
 - **review**: there is no key for this; a game instance listens on loopback by default.
-- **review**: a log line names a player's UUID at most, and a message is never logged.
+- **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
 
 ### Cookies and transfers
 

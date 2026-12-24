@@ -155,6 +155,10 @@ pub enum ClientAction {
     Chat(String),
     /// `orewyn:player/command`: a command line, without its `/`.
     Command(String),
+    /// A spectator clicked an entity, to view through it. Not an event.
+    Spectate(Uuid),
+    /// A spectator picked an entity in the spectator menu, to go there. Not an event.
+    TeleportToEntity(Uuid),
     /// The client asks for completions. Not an event: the kernel answers.
     Suggest {
         /// The ID that the answer carries.
@@ -201,6 +205,8 @@ impl ClientAction {
             | Self::RecipeSeen(_)
             | Self::SwapHands
             | Self::Drop { .. }
+            | Self::Spectate(_)
+            | Self::TeleportToEntity(_)
             | Self::ReleaseItem
             | Self::PickBlock { .. } => None,
         }

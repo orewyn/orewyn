@@ -56,4 +56,10 @@ The names must be the names in the certificates, and the role of each certificat
 
 ## The link
 
-Instances talk over TCP with mutual TLS 1.3. A game instance takes its proxy's word for who a player is, so give a proxy certificate only to a proxy that you run. A proxy drops a player whose connection falls 32 MiB behind. Keep the link port on a private network. Instances of the current and the previous version of a release can talk to each other, so upgrade one instance at a time. Keep the clocks in step (NTP): a signed player identity is refused when it is over 30 seconds old or over 5 seconds ahead, and a game instance accepts none for its first 5 seconds.
+Instances talk over TCP with mutual TLS 1.3. A game instance believes whoever its proxy signs for, so give a proxy certificate only to a proxy that you run. A proxy drops a player whose connection falls 32 MiB behind. Keep the link port on a private network. Instances of the current and the previous version of a release can talk to each other, so upgrade one instance at a time.
+
+## Player identity
+
+The proxy signs who each player is, and a game instance accepts each signed identity once ([ADR i0266](../adr/i0266-signed-player-identity.md)). Keep the clocks of the proxy and game hosts in step (NTP): an identity is refused when it is over 30 seconds old or over 5 seconds ahead. A game instance also accepts none for about 5 seconds after its start, so logins in that moment fail and the player has to try again.
+
+A game instance logs `a player's identity is refused:` with the proxy's name and the reason, such as `token too old` or `token from the future: check the clocks`. It warns once for each link; later refusals on that link are at `debug`.

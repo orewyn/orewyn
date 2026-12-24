@@ -50,6 +50,7 @@ pub mod reload;
 pub mod replays;
 pub mod sets;
 pub mod status;
+pub mod steering;
 pub mod templates;
 pub mod traces;
 pub mod vanilla;

@@ -39,6 +39,7 @@ pub const RESERVED: [&str; 34] = [
     "seed",
     "setblock",
     "setworldspawn",
+    "spectate",
     "stop",
     "teleport",
     "tell",

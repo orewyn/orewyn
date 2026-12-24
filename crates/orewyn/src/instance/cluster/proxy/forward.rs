@@ -9,8 +9,8 @@ use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
 
 use self::players::{PLAYER_BUDGET, PLAYER_COMMANDS, State, Stay, hand, lock, queue};
-use super::super::protocol::{self, ToGame, ToProxy};
-use crate::model::{Acted, EdgeEvent, EdgeEvents, LoginDecision};
+use super::super::protocol::{self, PlayerIdentity, ToGame, ToProxy, Voucher};
+use crate::model::{Acted, EdgeEvent, EdgeEvents, LoginDecision, LoginRequest};
 use crate::net::link::{LinkError, LinkReceiver, LinkSender};
 
 /// What the reading half may have asked of the writing one and not yet got.
@@ -22,12 +22,13 @@ pub(super) async fn forward(
     sender: LinkSender,
     receiver: LinkReceiver,
     mut events: EdgeEvents,
+    voucher: Voucher,
 ) -> String {
     let state = Arc::new(Mutex::new(State::default()));
     let (tell, told) = mpsc::channel(TOLD);
     // Two halves, so that a full send queue never stops the reading.
     tokio::select! {
-        ended = write(&sender, &mut events, &state, told) => ended,
+        ended = write(&sender, &mut events, &state, told, &voucher) => ended,
         ended = read(receiver, &state, tell) => ended,
     }
 }
@@ -48,6 +49,7 @@ async fn write(
     events: &mut EdgeEvents,
     state: &Mutex<State>,
     mut told: mpsc::Receiver<Told>,
+    voucher: &Voucher,
 ) -> String {
     loop {
         let batch = tokio::select! {
@@ -61,7 +63,7 @@ async fn write(
                 }
             },
         };
-        for message in batch.unwrap_or_else(|| take(events, state)) {
+        for message in batch.unwrap_or_else(|| take(events, state, voucher)) {
             if let Err(e) = send(sender, &message).await {
                 return e.to_string();
             }
@@ -72,16 +74,37 @@ async fn write(
 /// The queued events as messages: logins, then who came and went, then what
 /// they did. The actions are drained first, so that the join of each one is in
 /// this batch or an earlier one.
-fn take(events: &EdgeEvents, state: &Mutex<State>) -> Vec<ToGame> {
+fn take(events: &EdgeEvents, state: &Mutex<State>, voucher: &Voucher) -> Vec<ToGame> {
     let actions = events.drain_actions();
     let presence = events.drain_presence();
     let mut out = Vec::new();
     let mut state = lock(state);
     for login in events.drain_login(usize::MAX) {
+        let LoginRequest {
+            profile,
+            connection,
+            cookies,
+        } = login.request;
+        let identity = PlayerIdentity {
+            profile,
+            remote_ip: connection.remote_ip,
+        };
+        let identity = match voucher.sign(&identity) {
+            Ok(identity) => identity,
+            // Dropping the reply refuses the login.
+            Err(e) => {
+                tracing::error!("cannot sign a player's identity: {e}");
+                continue;
+            }
+        };
         let id = state.number();
         state.logins.insert(id, login.reply);
-        let request = login.request;
-        out.push(ToGame::Login { id, request });
+        out.push(ToGame::Login {
+            id,
+            identity,
+            connection,
+            cookies,
+        });
     }
     for status in events.drain_status(usize::MAX) {
         let id = state.number();
@@ -119,7 +142,7 @@ fn came(state: &mut State, event: EdgeEvent) -> Option<ToGame> {
             state.players.insert(profile.uuid, session);
             Some(ToGame::Joined {
                 session,
-                profile,
+                uuid: profile.uuid,
                 connection,
             })
         }
