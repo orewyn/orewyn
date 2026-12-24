@@ -189,6 +189,10 @@ name = "dispatch"
 harness = false
 
 [[bench]]
+name = "ai"
+harness = false
+
+[[bench]]
 name = "host_events"
 harness = false
 

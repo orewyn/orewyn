@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding and its host service for plugins are built (milestone 0.3.2, in part). Goals, brains, spawning and movement are not.
+Status: pathfinding with its host service for plugins, and the goal selector and brain, are built (milestone 0.3.2, in part). No mob runs them yet: spawning, movement, the sensors of the world and `orewyn::mobs` are not built.
 
 ## Pathfinding
 
@@ -41,13 +41,66 @@ Not compared, because they are not ported: amphibious mobs, striders and the ran
 
 The budget of 5,000 nodes a tick is then 3 to 6 ms of one core for each world. It is a constant until the mob benchmarks choose a default.
 
+## Goals and brains
+
+The engine is `orewyn_shared::ai` ([ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md)): plain code with no I/O, which the native mobs and a plugin's mobs both compile. A mob's own view of the world is its context type, and the engine names no mob.
+
+Vanilla splits the two ways a mob chooses, and so does the engine.
+
+### Goals
+
+`goals::GoalSelector` runs goals by priority; a lower number wins.
+
+| Piece | What it does |
+|---|---|
+| `Goal` | `can_use`, `can_continue`, `start`, `stop`, `tick`, `flags` |
+| `Flag` | Move, look, jump, target. Two running goals never share one |
+| `tick` | Stops what is done, starts what can take its flags, ticks what runs |
+| `tick_running` | The other half of the ticks: only goals with `every_tick` |
+| `is_full_tick` | Which of the two a mob gets, from its age and entity ID |
+
+A goal takes a flag from another one only with a lower priority number, and only when the holder is interruptable. A mob with a target selector has two selectors and ticks the target one first.
+
+### Brains
+
+`brain::Brain` is for mobs whose behaviour depends on what they remember.
+
+| Piece | What it does |
+|---|---|
+| `Memories` | A value for each registered key, with an optional expiry in ticks |
+| `Sensor` | Writes memories every `scan_rate` ticks (20 by default), first at a random offset |
+| `Behaviour` | Starts when its memory conditions hold, runs until its duration ends or `can_continue` says no |
+| `Gate` | Behaviours that start and stop together: ordered or shuffled by weight, run one or try all |
+| Activity | Which behaviours may start: core activities always, one other chosen |
+| `Schedule` | The activity for each time of day, looked at most once in 20 ticks |
+
+One tick forgets outdated memories, runs the due sensors, starts the behaviours of the active activities in priority order, then ticks or stops every running one. A mob chooses its activity with `set_active_activity_to_first_valid`, `set_active_activity_if_possible` or `update_from_schedule`. Changing activity erases the memories that the old one names, and does not stop its running behaviours.
+
+Schedules of 26.4.1 are timeline data (`timeline/villager_schedule.json`), so a `Schedule` is a list of keyframes that the mob gives.
+
+### Parity with vanilla
+
+`cargo xtask ai-record --accept-eula` plays `crates/orewyn-shared/tests/ai/cases.json` on vanilla's own `GoalSelector`, `Brain`, `Behavior`, `GateBehavior` and villager schedule (`java/AiOracle.java`) and commits `recording.json`: what started, ticked and stopped, the active activities and the memories after every step. The test `ai` of `orewyn-shared` wants the same from the engine.
+
+Differences from vanilla, all where vanilla's answer is not fixed:
+
+- Behaviours of one priority in different activities start in the order the activities were added. Vanilla walks a hash map there.
+- Random numbers come from the mob's seeded source, not from the world's. A shuffled gate has vanilla's odds, not its draws.
+
+Sensors that look at the world, and the memories of vanilla's mobs, come with the mobs (0.3.3 and later).
+
+### Cost
+
+10,000 mobs take 39 ns (goals) and 119 ns (brains) for each mob and tick natively, and 136 and 348 ns inside a plugin, against a budget of about 5 µs for a mob ([ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md), `cargo bench -p orewyn --bench ai`).
+
 ## Where the code of a mob lives
 
-Not built yet; decided in [ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md).
+Decided in [ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md) and [ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md).
 
 | Code | Place |
 |---|---|
-| The mob engine: movement, goals, brains, sensors, paths, spawning | The kernel side; third-party mobs reach it through `orewyn::mobs` of the SDK |
+| Goals and brains | `orewyn_shared::ai`, compiled into whoever runs the mob |
+| Movement, sensors of the world, paths, spawning | The kernel side; third-party mobs reach it through `orewyn::mobs` of the SDK |
 | Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `mobs::behaviour` of the vanilla module, native; it names no mob |
 | One vanilla mob | A module of `mobs` in the vanilla module, native, with its own ID `vanilla:mobs/<name>` |
 | A third-party mob | A WebAssembly extension |

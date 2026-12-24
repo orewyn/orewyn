@@ -1,0 +1,1786 @@
+{
+ "goals": [
+  {
+   "name": "a lower priority number takes the flag",
+   "goals": [
+    {
+     "name": "stroll",
+     "priority": 7,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "flee",
+     "priority": 1,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "look",
+     "priority": 8,
+     "flags": [
+      "look"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "stroll",
+      "look"
+     ],
+     "can_continue": [
+      "stroll",
+      "look"
+     ]
+    },
+    {
+     "can_use": [
+      "stroll",
+      "look",
+      "flee"
+     ],
+     "can_continue": [
+      "stroll",
+      "look",
+      "flee"
+     ]
+    },
+    {
+     "can_use": [
+      "stroll",
+      "look",
+      "flee"
+     ],
+     "can_continue": [
+      "stroll",
+      "look",
+      "flee"
+     ]
+    },
+    {
+     "can_use": [
+      "stroll",
+      "look"
+     ],
+     "can_continue": [
+      "look"
+     ]
+    },
+    {
+     "can_use": [
+      "stroll"
+     ],
+     "can_continue": []
+    }
+   ]
+  },
+  {
+   "name": "an equal or higher number does not take a flag",
+   "goals": [
+    {
+     "name": "a",
+     "priority": 3,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "b",
+     "priority": 3,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "c",
+     "priority": 4,
+     "flags": [
+      "move"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "b"
+     ],
+     "can_continue": [
+      "b"
+     ]
+    },
+    {
+     "can_use": [
+      "a",
+      "b",
+      "c"
+     ],
+     "can_continue": [
+      "a",
+      "b",
+      "c"
+     ]
+    },
+    {
+     "can_use": [
+      "a",
+      "c"
+     ],
+     "can_continue": [
+      "a",
+      "c"
+     ]
+    },
+    {
+     "can_use": [
+      "c"
+     ],
+     "can_continue": [
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a goal that is not interruptable keeps its flag",
+   "goals": [
+    {
+     "name": "leap",
+     "priority": 5,
+     "flags": [
+      "move",
+      "jump"
+     ],
+     "interruptable": false
+    },
+    {
+     "name": "panic",
+     "priority": 1,
+     "flags": [
+      "move"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "leap"
+     ],
+     "can_continue": [
+      "leap"
+     ]
+    },
+    {
+     "can_use": [
+      "leap",
+      "panic"
+     ],
+     "can_continue": [
+      "leap",
+      "panic"
+     ]
+    },
+    {
+     "can_use": [
+      "panic"
+     ],
+     "can_continue": [
+      "leap"
+     ]
+    },
+    {
+     "can_use": [
+      "panic"
+     ],
+     "can_continue": []
+    },
+    {
+     "can_use": [
+      "panic"
+     ],
+     "can_continue": [
+      "panic"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a goal of two flags needs both",
+   "goals": [
+    {
+     "name": "look",
+     "priority": 2,
+     "flags": [
+      "look"
+     ]
+    },
+    {
+     "name": "attack",
+     "priority": 4,
+     "flags": [
+      "move",
+      "look"
+     ]
+    },
+    {
+     "name": "walk",
+     "priority": 6,
+     "flags": [
+      "move"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "look",
+      "attack",
+      "walk"
+     ],
+     "can_continue": [
+      "look",
+      "attack",
+      "walk"
+     ]
+    },
+    {
+     "can_use": [
+      "attack"
+     ],
+     "can_continue": [
+      "walk"
+     ]
+    },
+    {
+     "can_use": [
+      "attack"
+     ],
+     "can_continue": [
+      "attack"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a stopped holder keeps its other flag until the next tick",
+   "goals": [
+    {
+     "name": "late",
+     "priority": 9,
+     "flags": [
+      "look"
+     ]
+    },
+    {
+     "name": "both",
+     "priority": 5,
+     "flags": [
+      "move",
+      "look"
+     ]
+    },
+    {
+     "name": "first",
+     "priority": 1,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "after",
+     "priority": 7,
+     "flags": [
+      "look"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "both"
+     ],
+     "can_continue": [
+      "both"
+     ]
+    },
+    {
+     "can_use": [
+      "both",
+      "first",
+      "after"
+     ],
+     "can_continue": [
+      "both",
+      "first",
+      "after"
+     ]
+    },
+    {
+     "can_use": [
+      "both",
+      "first",
+      "after"
+     ],
+     "can_continue": [
+      "both",
+      "first",
+      "after"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a disabled flag stops and blocks its goals",
+   "goals": [
+    {
+     "name": "walk",
+     "priority": 2,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "look",
+     "priority": 3,
+     "flags": [
+      "look"
+     ]
+    },
+    {
+     "name": "free",
+     "priority": 1,
+     "flags": []
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "walk",
+      "look",
+      "free"
+     ],
+     "can_continue": [
+      "walk",
+      "look",
+      "free"
+     ]
+    },
+    {
+     "can_use": [
+      "walk",
+      "look",
+      "free"
+     ],
+     "can_continue": [
+      "walk",
+      "look",
+      "free"
+     ],
+     "disable": [
+      "move"
+     ]
+    },
+    {
+     "can_use": [
+      "walk",
+      "look",
+      "free"
+     ],
+     "can_continue": [
+      "walk",
+      "look",
+      "free"
+     ]
+    },
+    {
+     "can_use": [
+      "walk",
+      "look",
+      "free"
+     ],
+     "can_continue": [
+      "walk",
+      "look",
+      "free"
+     ],
+     "enable": [
+      "move"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "half ticks only tick the goals that ask for every tick",
+   "goals": [
+    {
+     "name": "swim",
+     "priority": 0,
+     "flags": [
+      "jump"
+     ],
+     "every_tick": true
+    },
+    {
+     "name": "walk",
+     "priority": 2,
+     "flags": [
+      "move"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "swim",
+      "walk"
+     ],
+     "can_continue": [
+      "swim",
+      "walk"
+     ]
+    },
+    {
+     "can_use": [],
+     "can_continue": [
+      "swim",
+      "walk"
+     ],
+     "full": false
+    },
+    {
+     "can_use": [],
+     "can_continue": [],
+     "full": false
+    },
+    {
+     "can_use": [
+      "swim",
+      "walk"
+     ],
+     "can_continue": []
+    }
+   ]
+  },
+  {
+   "name": "target goals hand over",
+   "goals": [
+    {
+     "name": "revenge",
+     "priority": 1,
+     "flags": [
+      "target"
+     ]
+    },
+    {
+     "name": "player",
+     "priority": 2,
+     "flags": [
+      "target"
+     ]
+    },
+    {
+     "name": "melee",
+     "priority": 2,
+     "flags": [
+      "move",
+      "look"
+     ]
+    },
+    {
+     "name": "stroll",
+     "priority": 5,
+     "flags": [
+      "move"
+     ]
+    },
+    {
+     "name": "watch",
+     "priority": 6,
+     "flags": [
+      "look"
+     ]
+    },
+    {
+     "name": "idle_look",
+     "priority": 6,
+     "flags": [
+      "look"
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "can_use": [
+      "stroll",
+      "watch",
+      "idle_look"
+     ],
+     "can_continue": [
+      "stroll",
+      "watch",
+      "idle_look"
+     ]
+    },
+    {
+     "can_use": [
+      "player",
+      "melee",
+      "stroll",
+      "watch"
+     ],
+     "can_continue": [
+      "player",
+      "melee",
+      "stroll",
+      "watch"
+     ]
+    },
+    {
+     "can_use": [
+      "revenge",
+      "player",
+      "melee"
+     ],
+     "can_continue": [
+      "revenge",
+      "player",
+      "melee"
+     ]
+    },
+    {
+     "can_use": [
+      "player",
+      "melee"
+     ],
+     "can_continue": [
+      "melee"
+     ]
+    },
+    {
+     "can_use": [
+      "player",
+      "stroll"
+     ],
+     "can_continue": []
+    }
+   ]
+  }
+ ],
+ "brains": [
+  {
+   "name": "the example mob chooses the first activity its memories allow",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "home",
+    "job_site",
+    "walk_target",
+    "is_panicking",
+    "hurt_by"
+   ],
+   "sensors": [
+    {
+     "name": "threats",
+     "rate": 5,
+     "delay": 2,
+     "memories": [
+      "attack_target"
+     ]
+    },
+    {
+     "name": "players",
+     "rate": 20,
+     "delay": 0,
+     "memories": [
+      "nearest_players"
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "name": "core",
+     "behaviours": [
+      {
+       "name": "swim",
+       "priority": 0,
+       "ticks": 2
+      },
+      {
+       "name": "look",
+       "priority": 0
+      }
+     ]
+    },
+    {
+     "name": "idle",
+     "behaviours": [
+      {
+       "name": "stroll",
+       "priority": 2,
+       "requires": {
+        "walk_target": "absent"
+       },
+       "ticks": 3
+      },
+      {
+       "name": "greet",
+       "priority": 3,
+       "requires": {
+        "nearest_players": "present"
+       }
+      }
+     ]
+    },
+    {
+     "name": "work",
+     "requires": {
+      "job_site": "present"
+     },
+     "behaviours": [
+      {
+       "name": "work",
+       "priority": 2,
+       "requires": {
+        "job_site": "present"
+       }
+      }
+     ]
+    },
+    {
+     "name": "rest",
+     "requires": {
+      "home": "present"
+     },
+     "erase": [
+      "walk_target"
+     ],
+     "behaviours": [
+      {
+       "name": "sleep",
+       "priority": 2,
+       "ticks": 100
+      }
+     ]
+    },
+    {
+     "name": "meet",
+     "requires": {
+      "home": "present"
+     },
+     "behaviours": [
+      {
+       "name": "gossip",
+       "priority": 2
+      }
+     ]
+    },
+    {
+     "name": "fight",
+     "requires": {
+      "attack_target": "present"
+     },
+     "erase": [
+      "attack_target",
+      "look_target"
+     ],
+     "behaviours": [
+      {
+       "name": "chase",
+       "priority": 0,
+       "requires": {
+        "attack_target": "present",
+        "walk_target": "registered",
+        "look_target": "registered"
+       }
+      },
+      {
+       "name": "strike",
+       "priority": 1,
+       "requires": {
+        "attack_target": "present"
+       },
+       "ticks": 4
+      }
+     ]
+    },
+    {
+     "name": "panic",
+     "requires": {
+      "is_panicking": "present"
+     },
+     "erase": [
+      "walk_target"
+     ],
+     "behaviours": [
+      {
+       "name": "run",
+       "priority": 0
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "sees": [
+      "attack_target",
+      "nearest_players"
+     ],
+     "keep": [
+      "chase",
+      "stroll"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "sees": [
+      "attack_target"
+     ],
+     "keep": [
+      "chase"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "sees": [
+      "attack_target"
+     ],
+     "keep": [
+      "chase"
+     ],
+     "set": {
+      "walk_target": null,
+      "look_target": null
+     }
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "sees": [
+      "attack_target"
+     ],
+     "keep": [
+      "chase",
+      "strike"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "set": {
+      "is_panicking": 3
+     },
+     "keep": [
+      "chase",
+      "run"
+     ],
+     "sees": [
+      "attack_target"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "run"
+     ],
+     "sees": [
+      "attack_target"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "run"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "run"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "run"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "run"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "first_valid": [
+      "panic",
+      "fight",
+      "idle"
+     ],
+     "keep": [
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "first_valid": [
+      "work",
+      "rest"
+     ]
+    },
+    {
+     "first_valid": [
+      "work",
+      "rest"
+     ],
+     "set": {
+      "home": null,
+      "walk_target": null
+     }
+    },
+    {
+     "first_valid": [
+      "work",
+      "rest"
+     ],
+     "set": {
+      "job_site": null
+     }
+    },
+    {
+     "stop_all": true
+    }
+   ]
+  },
+  {
+   "name": "an activity that is not possible falls back to the default",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "home",
+    "job_site",
+    "walk_target",
+    "is_panicking",
+    "hurt_by"
+   ],
+   "sensors": [
+    {
+     "name": "threats",
+     "rate": 5,
+     "delay": 2,
+     "memories": [
+      "attack_target"
+     ]
+    },
+    {
+     "name": "players",
+     "rate": 20,
+     "delay": 0,
+     "memories": [
+      "nearest_players"
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "name": "core",
+     "behaviours": [
+      {
+       "name": "swim",
+       "priority": 0,
+       "ticks": 2
+      },
+      {
+       "name": "look",
+       "priority": 0
+      }
+     ]
+    },
+    {
+     "name": "idle",
+     "behaviours": [
+      {
+       "name": "stroll",
+       "priority": 2,
+       "requires": {
+        "walk_target": "absent"
+       },
+       "ticks": 3
+      },
+      {
+       "name": "greet",
+       "priority": 3,
+       "requires": {
+        "nearest_players": "present"
+       }
+      }
+     ]
+    },
+    {
+     "name": "work",
+     "requires": {
+      "job_site": "present"
+     },
+     "behaviours": [
+      {
+       "name": "work",
+       "priority": 2,
+       "requires": {
+        "job_site": "present"
+       }
+      }
+     ]
+    },
+    {
+     "name": "rest",
+     "requires": {
+      "home": "present"
+     },
+     "erase": [
+      "walk_target"
+     ],
+     "behaviours": [
+      {
+       "name": "sleep",
+       "priority": 2,
+       "ticks": 100
+      }
+     ]
+    },
+    {
+     "name": "meet",
+     "requires": {
+      "home": "present"
+     },
+     "behaviours": [
+      {
+       "name": "gossip",
+       "priority": 2
+      }
+     ]
+    },
+    {
+     "name": "fight",
+     "requires": {
+      "attack_target": "present"
+     },
+     "erase": [
+      "attack_target",
+      "look_target"
+     ],
+     "behaviours": [
+      {
+       "name": "chase",
+       "priority": 0,
+       "requires": {
+        "attack_target": "present",
+        "walk_target": "registered",
+        "look_target": "registered"
+       }
+      },
+      {
+       "name": "strike",
+       "priority": 1,
+       "requires": {
+        "attack_target": "present"
+       },
+       "ticks": 4
+      }
+     ]
+    },
+    {
+     "name": "panic",
+     "requires": {
+      "is_panicking": "present"
+     },
+     "erase": [
+      "walk_target"
+     ],
+     "behaviours": [
+      {
+       "name": "run",
+       "priority": 0
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "possible": "work"
+    },
+    {
+     "possible": "rest",
+     "set": {
+      "home": null
+     }
+    },
+    {
+     "possible": "work",
+     "set": {
+      "walk_target": null
+     }
+    },
+    {
+     "possible": "work",
+     "set": {
+      "job_site": 2
+     }
+    },
+    {
+     "tick": true
+    },
+    {},
+    {},
+    {
+     "possible": "work"
+    },
+    {
+     "possible": "core"
+    },
+    {
+     "possible": "play"
+    }
+   ]
+  },
+  {
+   "name": "behaviours time out and do not start when blocked",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "home",
+    "job_site",
+    "walk_target",
+    "is_panicking",
+    "hurt_by"
+   ],
+   "sensors": [
+    {
+     "name": "threats",
+     "rate": 5,
+     "delay": 2,
+     "memories": [
+      "attack_target"
+     ]
+    },
+    {
+     "name": "players",
+     "rate": 20,
+     "delay": 0,
+     "memories": [
+      "nearest_players"
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "name": "core",
+     "behaviours": [
+      {
+       "name": "swim",
+       "priority": 0,
+       "ticks": 2
+      },
+      {
+       "name": "look",
+       "priority": 0
+      }
+     ]
+    },
+    {
+     "name": "idle",
+     "behaviours": [
+      {
+       "name": "stroll",
+       "priority": 2,
+       "requires": {
+        "walk_target": "absent"
+       },
+       "ticks": 3
+      },
+      {
+       "name": "greet",
+       "priority": 3,
+       "requires": {
+        "nearest_players": "present"
+       }
+      }
+     ]
+    },
+    {
+     "name": "work",
+     "requires": {
+      "job_site": "present"
+     },
+     "behaviours": [
+      {
+       "name": "work",
+       "priority": 2,
+       "requires": {
+        "job_site": "present"
+       }
+      }
+     ]
+    },
+    {
+     "name": "rest",
+     "requires": {
+      "home": "present"
+     },
+     "erase": [
+      "walk_target"
+     ],
+     "behaviours": [
+      {
+       "name": "sleep",
+       "priority": 2,
+       "ticks": 100
+      }
+     ]
+    },
+    {
+     "name": "meet",
+     "requires": {
+      "home": "present"
+     },
+     "behaviours": [
+      {
+       "name": "gossip",
+       "priority": 2
+      }
+     ]
+    },
+    {
+     "name": "fight",
+     "requires": {
+      "attack_target": "present"
+     },
+     "erase": [
+      "attack_target",
+      "look_target"
+     ],
+     "behaviours": [
+      {
+       "name": "chase",
+       "priority": 0,
+       "requires": {
+        "attack_target": "present",
+        "walk_target": "registered",
+        "look_target": "registered"
+       }
+      },
+      {
+       "name": "strike",
+       "priority": 1,
+       "requires": {
+        "attack_target": "present"
+       },
+       "ticks": 4
+      }
+     ]
+    },
+    {
+     "name": "panic",
+     "requires": {
+      "is_panicking": "present"
+     },
+     "erase": [
+      "walk_target"
+     ],
+     "behaviours": [
+      {
+       "name": "run",
+       "priority": 0
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "keep": [
+      "stroll",
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "keep": [
+      "stroll",
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "keep": [
+      "stroll",
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "keep": [
+      "stroll",
+      "swim",
+      "look"
+     ]
+    },
+    {
+     "keep": [
+      "stroll",
+      "swim",
+      "look"
+     ],
+     "blocked": [
+      "stroll"
+     ]
+    },
+    {
+     "blocked": [
+      "swim",
+      "look",
+      "stroll"
+     ]
+    },
+    {
+     "blocked": [
+      "swim"
+     ]
+    },
+    {
+     "keep": [
+      "look"
+     ],
+     "after": 59
+    },
+    {
+     "keep": [
+      "look"
+     ],
+     "after": 1
+    },
+    {
+     "keep": [
+      "look"
+     ],
+     "after": 1
+    }
+   ]
+  },
+  {
+   "name": "memories expire one tick after their time",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "home",
+    "job_site",
+    "hurt_by",
+    "walk_target"
+   ],
+   "sensors": [],
+   "activities": [
+    {
+     "name": "core",
+     "behaviours": []
+    },
+    {
+     "name": "idle",
+     "behaviours": [
+      {
+       "name": "go",
+       "priority": 1,
+       "requires": {
+        "walk_target": "present",
+        "home": "absent"
+       },
+       "ticks": 1
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "set": {
+      "walk_target": 2,
+      "hurt_by": 0,
+      "job_site": null,
+      "attack_target": 5
+     },
+     "keep": [
+      "go"
+     ]
+    },
+    {
+     "keep": [
+      "go"
+     ]
+    },
+    {
+     "keep": [
+      "go"
+     ]
+    },
+    {
+     "keep": [
+      "go"
+     ]
+    },
+    {
+     "set": {
+      "home": 1,
+      "walk_target": null
+     },
+     "keep": [
+      "go"
+     ]
+    },
+    {},
+    {},
+    {},
+    {
+     "erase": [
+      "walk_target",
+      "job_site"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sensors run at their rate",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [],
+   "sensors": [
+    {
+     "name": "near",
+     "rate": 3,
+     "delay": 0,
+     "memories": [
+      "nearest_players"
+     ]
+    },
+    {
+     "name": "far",
+     "rate": 4,
+     "delay": 3,
+     "memories": [
+      "hurt_by",
+      "home"
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "name": "idle",
+     "behaviours": []
+    }
+   ],
+   "steps": [
+    {
+     "sees": [
+      "nearest_players",
+      "home"
+     ]
+    },
+    {
+     "sees": [
+      "nearest_players",
+      "home"
+     ]
+    },
+    {
+     "sees": [
+      "nearest_players",
+      "home"
+     ]
+    },
+    {
+     "sees": [
+      "nearest_players",
+      "home"
+     ]
+    },
+    {
+     "sees": [
+      "nearest_players",
+      "home"
+     ]
+    },
+    {
+     "sees": [
+      "nearest_players",
+      "home"
+     ]
+    },
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
+   ]
+  },
+  {
+   "name": "gates run one or try all of their behaviours",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "walk_target",
+    "home",
+    "look_target"
+   ],
+   "sensors": [],
+   "activities": [
+    {
+     "name": "idle",
+     "behaviours": [
+      {
+       "priority": 1,
+       "gate": {
+        "policy": "run_one",
+        "requires": {
+         "walk_target": "absent"
+        },
+        "erase": [
+         "look_target"
+        ],
+        "behaviours": [
+         {
+          "name": "a",
+          "requires": {
+           "home": "present"
+          }
+         },
+         {
+          "name": "b",
+          "ticks": 2
+         },
+         {
+          "name": "c"
+         }
+        ]
+       }
+      },
+      {
+       "priority": 2,
+       "gate": {
+        "policy": "try_all",
+        "behaviours": [
+         {
+          "name": "d",
+          "requires": {
+           "home": "present"
+          }
+         },
+         {
+          "name": "e",
+          "ticks": 3
+         },
+         {
+          "gate": {
+           "policy": "run_one",
+           "behaviours": [
+            {
+             "name": "f"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "set": {
+      "look_target": null
+     },
+     "keep": [
+      "b",
+      "c",
+      "e",
+      "f"
+     ]
+    },
+    {
+     "keep": [
+      "b",
+      "e",
+      "f"
+     ]
+    },
+    {
+     "keep": [
+      "b",
+      "e"
+     ]
+    },
+    {
+     "keep": [
+      "b",
+      "e"
+     ]
+    },
+    {
+     "keep": [
+      "e"
+     ],
+     "set": {
+      "home": null,
+      "look_target": null
+     }
+    },
+    {
+     "keep": [
+      "a",
+      "d",
+      "e"
+     ],
+     "blocked": [
+      "b"
+     ]
+    },
+    {
+     "keep": [
+      "a",
+      "d"
+     ],
+     "set": {
+      "walk_target": null
+     }
+    },
+    {
+     "stop_all": true
+    }
+   ]
+  },
+  {
+   "name": "a villager follows its schedule",
+   "core": [
+    "core"
+   ],
+   "default": "idle",
+   "memories": [
+    "home",
+    "job_site"
+   ],
+   "sensors": [],
+   "schedule": true,
+   "activities": [
+    {
+     "name": "core",
+     "requires": {},
+     "behaviours": []
+    },
+    {
+     "name": "idle",
+     "requires": {},
+     "behaviours": []
+    },
+    {
+     "name": "work",
+     "requires": {
+      "job_site": "present"
+     },
+     "behaviours": []
+    },
+    {
+     "name": "meet",
+     "requires": {},
+     "behaviours": []
+    },
+    {
+     "name": "rest",
+     "requires": {
+      "home": "present"
+     },
+     "behaviours": []
+    }
+   ],
+   "steps": [
+    {
+     "schedule_at": 2000,
+     "tick": false
+    },
+    {
+     "schedule_at": 2000,
+     "set": {
+      "job_site": null,
+      "home": null
+     },
+     "after": 20
+    },
+    {
+     "schedule_at": 2000
+    },
+    {
+     "schedule_at": 0,
+     "after": 21
+    },
+    {
+     "schedule_at": 9,
+     "after": 21
+    },
+    {
+     "schedule_at": 10,
+     "after": 21
+    },
+    {
+     "schedule_at": 1999,
+     "after": 21
+    },
+    {
+     "schedule_at": 2000,
+     "after": 21
+    },
+    {
+     "schedule_at": 8999,
+     "after": 21
+    },
+    {
+     "schedule_at": 9000,
+     "after": 21
+    },
+    {
+     "schedule_at": 10999,
+     "after": 21
+    },
+    {
+     "schedule_at": 11000,
+     "after": 21
+    },
+    {
+     "schedule_at": 11999,
+     "after": 21
+    },
+    {
+     "schedule_at": 12000,
+     "after": 21
+    },
+    {
+     "schedule_at": 23999,
+     "after": 21
+    },
+    {
+     "schedule_at": 24000,
+     "after": 21
+    },
+    {
+     "schedule_at": 24010,
+     "after": 21
+    },
+    {
+     "schedule_at": 26000,
+     "after": 21
+    },
+    {
+     "schedule_at": 50000,
+     "after": 21
+    },
+    {
+     "schedule_at": 2000,
+     "after": 5
+    },
+    {
+     "schedule_at": 2000,
+     "after": 16
+    },
+    {
+     "schedule_at": 12000,
+     "after": 21,
+     "erase": [
+      "home"
+     ]
+    },
+    {
+     "schedule_at": 2000,
+     "after": 21,
+     "erase": [
+      "job_site"
+     ]
+    }
+   ]
+  }
+ ]
+}
