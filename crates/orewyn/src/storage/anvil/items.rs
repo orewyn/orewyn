@@ -79,12 +79,14 @@ pub(crate) fn write_stack(stack: &ItemStack) -> NbtCompound {
 mod comparator;
 mod components;
 mod cooking;
+mod crafter;
 mod held;
 mod loot;
 mod placed;
 mod slots;
 
 use cooking::{read_campfire, read_used, write_cooking};
+use crafter::{DISABLED, read_disabled, write_disabled};
 
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
@@ -161,6 +163,7 @@ impl ContainerFormat for VanillaContainers {
             },
             recipes_used: read_used(&c),
             campfire: read_campfire(&c),
+            disabled: read_disabled(c.get(DISABLED)),
         }
     }
 
@@ -170,6 +173,7 @@ impl ContainerFormat for VanillaContainers {
         let items = data.items.iter().map(|(slot, stack)| (*slot, stack));
         c.insert("Items", write_slots(items));
         write_cooking(&mut c, block_entity, data);
+        write_disabled(&mut c, block_entity, data.disabled);
         let mut out = Vec::new();
         c.encode(&mut out);
         out

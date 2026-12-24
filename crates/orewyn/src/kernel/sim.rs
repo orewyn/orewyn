@@ -1,7 +1,7 @@
 //! One world whose blocks tick on demand, with no players, clients or plugins: for the tests
 //! that hold a block behaviour to recordings of vanilla, tick by tick.
 
-use crate::kernel::blocks::live::Toucher;
+use crate::kernel::blocks::contacts::Toucher;
 use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;
@@ -82,6 +82,11 @@ impl Sim {
     /// Fills the slots of the container at `pos`.
     pub fn fill(&mut self, pos: Pos, data: &ContainerData) {
         transfer::fill(&mut self.chunks, &mut self.changed, pos, data);
+    }
+
+    /// Disables the slots of the crafter at `pos`, one bit for each.
+    pub fn disable(&mut self, pos: Pos, slots: u16) {
+        transfer::disable(&mut self.chunks, &mut self.changed, pos, slots);
     }
 
     /// What the container block at `pos` holds.

@@ -37,6 +37,10 @@ pub trait Rig {
     fn fill(&mut self, _at: BlockPos, _items: &Value) {
         panic!("this host holds no items");
     }
+    /// Disables these slots of the crafter at `at`.
+    fn disable(&mut self, _at: BlockPos, _slots: &Value) {
+        panic!("this host holds no items");
+    }
 }
 
 impl Rig for World {
@@ -136,6 +140,9 @@ pub fn run(
             w.place(at, state);
             if let Some(items) = block.get("items") {
                 w.fill(at, items);
+            }
+            if let Some(slots) = block.get("disabled") {
+                w.disable(at, slots);
             }
             at = offset(at, step);
         }

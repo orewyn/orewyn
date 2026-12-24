@@ -45,6 +45,7 @@ mod containers_station_events;
 mod containers_stations;
 mod contracts;
 mod convert;
+mod crafter;
 mod crash;
 mod day_cycle;
 mod death;

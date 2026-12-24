@@ -5,9 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::model::item::{ContainerData, ItemData, ItemStack, Maps, RecipeBook};
-use crate::model::{
-    ClientAction, CreativeItem, Experience, PlayerCommand, SavedItems, SavedPlayer,
-};
+use crate::model::{ClientAction, Experience, PlayerCommand, SavedItems, SavedPlayer};
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::store::EntityId;
@@ -19,6 +17,8 @@ mod campfire;
 pub(crate) mod click;
 mod clicking;
 pub(crate) mod container;
+mod crafter;
+mod creative;
 mod equip;
 mod experience;
 mod furnace;
@@ -201,6 +201,11 @@ impl State {
             ClientAction::ContainerButton { window, button } => {
                 self.container_button(player, *window, *button);
             }
+            ClientAction::ContainerSlotState {
+                window,
+                slot,
+                enabled,
+            } => self.set_slot_state(player, *window, *slot, *enabled),
             ClientAction::SwapHands => {
                 let inventory = self.inventory(player);
                 let held = HOTBAR + usize::from(inventory.selected);
@@ -214,37 +219,5 @@ impl State {
             _ => return self.book_action(player, action),
         }
         true
-    }
-
-    /// The only way an item comes from a client: a creative client filled a slot.
-    fn creative_slot(&mut self, player: EntityId, slot: i16, item: Option<&CreativeItem>) {
-        if self.game_mode(player) != crate::model::GameMode::Creative {
-            return self.show_window(player);
-        }
-        let stack = item.and_then(|c| {
-            let kind = self.inventories.data.table.by_id(c.item)?;
-            let count = u8::try_from(c.count.clamp(0, i32::from(kind.max_stack))).ok()?;
-            let mut stack = ItemStack::new(kind, count)?;
-            stack.damage = c.damage.min(kind.max_damage);
-            if c.components.len() <= crate::model::item::MAX_COMPONENT_BYTES {
-                stack.components = c.components.clone().into();
-            }
-            Some(stack)
-        });
-        // -1 is a drop into the world.
-        if slot == -1 {
-            // Vanilla throttles these too: a client makes them out of nothing.
-            if let Some(stack) = stack
-                && self.entities.drops.allow_creative(player, self.tick)
-            {
-                self.count_drop(player, &stack);
-                self.throw_item(player, stack);
-            }
-            return;
-        }
-        let at = usize::try_from(slot).ok().filter(|s| (1..OWN).contains(s));
-        if let Some(s) = at.and_then(|at| self.inventory(player).own.get_mut(at)) {
-            *s = stack;
-        }
     }
 }

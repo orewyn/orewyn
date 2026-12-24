@@ -31,9 +31,10 @@ pub(crate) enum Prop {
     Disarmed,
     Enabled,
     Triggered,
+    Crafting,
 }
 
-const NAMES: [(Prop, &str); 20] = [
+const NAMES: [(Prop, &str); 21] = [
     (Prop::Power, "power"),
     (Prop::Powered, "powered"),
     (Prop::Lit, "lit"),
@@ -54,6 +55,7 @@ const NAMES: [(Prop, &str); 20] = [
     (Prop::Disarmed, "disarmed"),
     (Prop::Enabled, "enabled"),
     (Prop::Triggered, "triggered"),
+    (Prop::Crafting, "crafting"),
 ];
 
 /// The values of one property fit in this many codes.

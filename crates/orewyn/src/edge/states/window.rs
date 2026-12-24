@@ -1,7 +1,7 @@
 //! The inventory screens of a client: the kernel says what they hold, and the edge sends it.
 
 use crate::model::Experience;
-use crate::model::item::{Cut, FurnaceTimes, Stonecutter, Window};
+use crate::model::item::{CrafterScreen, Cut, FurnaceTimes, Stonecutter, Window};
 use crate::protocol::generated::play::clientbound::{
     ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetExperience, SetHeldSlot,
     UpdateRecipes,
@@ -76,6 +76,8 @@ impl Screens {
             .map(|s| wire(codec, s.as_ref()))
             .collect();
         let cursor = wire(codec, window.cursor.as_ref());
+        let preview = window.crafter.as_ref();
+        let preview = preview.map(|c| wire(codec, c.result.as_ref()));
         let Some(menu) = window.menu else {
             self.lower = items.iter().skip(9).take(PLAYER_SLOTS).cloned().collect();
             self.own.clone_from(&items);
@@ -102,6 +104,8 @@ impl Screens {
             .shown
             .as_ref()
             .is_some_and(|w| w.slots == window.slots && w.cursor == window.cursor);
+        let mut items = items;
+        items.extend(preview);
         if !same || window.furnace.is_none() {
             self.contents(io, window.id, items, cursor).await?;
         }
@@ -116,6 +120,9 @@ impl Screens {
                 value: value.unwrap_or(-1),
             })
             .await?;
+        }
+        if let Some(crafter) = &window.crafter {
+            switches(io, window.id, crafter).await?;
         }
         self.shown = Some(window);
         Ok(())
@@ -143,6 +150,25 @@ impl Screens {
         })
         .await
     }
+}
+
+/// The data slots of a crafter: nine for the disabled slots, then the signal.
+async fn switches(
+    io: &mut Io<marker::Play>,
+    id: i32,
+    crafter: &CrafterScreen,
+) -> Result<(), EdgeError> {
+    let disabled = (0..9).map(|slot| i16::from(crafter.disabled & 1 << slot != 0));
+    let values = disabled.chain([i16::from(crafter.powered)]);
+    for (property, value) in (0..).zip(values) {
+        io.send(&ContainerSetData {
+            container_id: VarInt(id),
+            id: property,
+            value,
+        })
+        .await?;
+    }
+    Ok(())
 }
 
 async fn data(io: &mut Io<marker::Play>, id: i32, t: FurnaceTimes) -> Result<(), EdgeError> {
