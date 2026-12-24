@@ -85,10 +85,8 @@ pub fn call(
             f,
             [Value::Handle(p), rest @ ..],
         ) => crate::plugin::host::host_players::call(worlds, &by, contract, f, *p, rest),
-        ("host:bus/send", f, args) => crate::plugin::host::host_queued::bus(worlds, &by, f, args),
-        ("host:schedule/timers", f, args) => {
-            crate::plugin::host::host_queued::timers(worlds, &by, f, args)
-        }
+        ("host:bus/send", f, args) => host_queued::bus(worlds, &by, f, args),
+        ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
         ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
             crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
         }
