@@ -1,7 +1,7 @@
 //! What the kernel tells clients about a fight.
 
 /// How an entity was hurt, as a client shows it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Hurt {
     /// The damage type, such as `minecraft:player_attack`.
     pub kind: String,
@@ -12,7 +12,7 @@ pub struct Hurt {
 }
 
 /// What a fight does to a client's own entity.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum CombatCommand {
     /// Its health, on each change.
     Health(f32),

@@ -12,15 +12,24 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use orewyn_shared::world::physics::{BlockReader, Keys};
+use orewyn_shared::world::physics::BlockReader;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Status, StatusPlan};
 use serde_json::Value;
 
 use super::flat::{Flat, flat, registry};
+pub use super::steering::Steering;
+use super::steering::steering;
 
-/// One recorded case.
+/// One recorded case. A name such as `living/walk` is a case of a mob, in
+/// `tests/movement/living`.
 pub struct Trace {
+    /// The type of mob that walks, without `minecraft:`; `None` for a player.
+    pub mob: Option<String>,
+    /// The speed that drives a mob.
+    pub speed: f32,
+    /// The mob's AI can float.
+    pub floats: bool,
     blocks: BTreeMap<ChunkPos, Vec<([i32; 3], u32)>>,
     /// Where the player starts.
     pub start: [f64; 3],
@@ -32,46 +41,6 @@ pub struct Trace {
     pub elytra: bool,
     /// The player starts in creative flight.
     pub fly: bool,
-}
-
-/// The keys of one tick and how the player looked in it.
-#[derive(Clone, Copy)]
-pub struct Steering {
-    pub keys: Keys,
-    pub rot: [f32; 2],
-}
-
-/// The keys and looks of a case, tick by tick, as `MovementOracle` holds them.
-#[expect(clippy::cast_possible_truncation, reason = "Java reads a float")]
-fn steering(parts: &Value) -> Vec<Steering> {
-    let mut rot = [0.0_f32; 2];
-    let mut out = Vec::new();
-    for part in parts.as_array().unwrap() {
-        let held: Vec<&str> = part["hold"].as_str().unwrap().split(' ').collect();
-        let on = |key: &str| held.contains(&key);
-        let keys = Keys {
-            forward: on("forward"),
-            back: on("back"),
-            left: on("left"),
-            right: on("right"),
-            jump: on("jump"),
-            sneak: on("sneak"),
-            sprint: on("sprint"),
-            use_item: on("use"),
-        };
-        let pair = |name: &str| part.get(name).map(numbers::<2>);
-        for tick in 0..part["ticks"].as_u64().unwrap() {
-            if let Some([yaw, pitch]) = pair("look").filter(|_| tick == 0) {
-                rot = [yaw as f32, pitch as f32];
-            }
-            if let Some([yaw, pitch]) = pair("turn") {
-                rot[0] += yaw as f32;
-                rot[1] = (rot[1] + pitch as f32).clamp(-90.0, 90.0);
-            }
-            out.push(Steering { keys, rot });
-        }
-    }
-    out
 }
 
 /// Where the vanilla player was after one tick, and what it did.
@@ -90,15 +59,26 @@ pub struct Tick {
     pub glide: bool,
 }
 
-fn directory(kind: &str) -> PathBuf {
+fn directory(set: &str, kind: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/movement")
+        .join(set)
         .join(kind)
 }
 
-/// The names of the recorded cases.
+/// The names of the recorded cases of players.
 pub fn names() -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(directory("cases"))
+    names_in("")
+}
+
+/// The names of the recorded cases of mobs.
+pub fn mob_names() -> Vec<String> {
+    let names = names_in("living");
+    names.into_iter().map(|n| format!("living/{n}")).collect()
+}
+
+fn names_in(set: &str) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(directory(set, "cases"))
         .unwrap()
         .map(|f| {
             f.unwrap()
@@ -115,7 +95,8 @@ pub fn names() -> Vec<String> {
 }
 
 fn read(kind: &str, name: &str) -> Value {
-    let path = directory(kind).join(format!("{name}.json"));
+    let (set, name) = name.split_once('/').unwrap_or(("", name));
+    let path = directory(set, kind).join(format!("{name}.json"));
     let text = std::fs::read_to_string(&path).unwrap_or_else(|_| {
         panic!(
             "{} is missing: run `cargo xtask movement-record --accept-eula`",
@@ -179,7 +160,13 @@ impl Trace {
             }
         }
         let recording = read("recordings", name);
+        let mob = case["mob"].as_str();
+        #[expect(clippy::cast_possible_truncation, reason = "Java reads a float")]
+        let speed = case["speed"].as_f64().unwrap_or(0.0) as f32;
         Self {
+            mob: mob.map(|m| m.trim_start_matches("minecraft:").to_owned()),
+            speed,
+            floats: case.get("floats").is_some(),
             blocks,
             steering: steering(&case["keys"]),
             elytra: case.get("elytra").is_some(),

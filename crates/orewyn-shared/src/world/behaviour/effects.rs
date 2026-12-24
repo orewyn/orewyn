@@ -4,6 +4,7 @@
 use crate::world::ticks::TickRandom;
 
 /// A sound.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sound {
     /// The ID in the `minecraft:sound_event` registry.
@@ -17,6 +18,7 @@ pub struct Sound {
 }
 
 /// The random part of a pitch, rolled once for all who hear the sound.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub enum Vary {
     /// Always the same.
@@ -52,6 +54,7 @@ impl Sound {
 }
 
 /// One effect at a block.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Effect {
     /// A vanilla level event: sounds and particles that the client knows by number.

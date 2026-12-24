@@ -5,7 +5,7 @@
 pub const MAX_COOKIE: usize = 5_120;
 
 /// One of the two things the instance sends a client for a transfer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Travel {
     /// The client keeps `data` under `key` until it leaves the game.
     StoreCookie {

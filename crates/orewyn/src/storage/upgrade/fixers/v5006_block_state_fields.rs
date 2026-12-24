@@ -9,6 +9,7 @@ use crate::storage::upgrade::walk;
 pub(crate) const FIXER: Fixer = Fixer {
     chunk: Some(|c| walk::block_states(c, &mut rename)),
     block_entity: Some(|e| walk::entity_block_state(e, rename)),
+    entity: Some(|e| walk::entity_block_states(e, FIXER.version, &mut rename)),
     ..Fixer::new(5006, "rename the fields of block states")
 };
 

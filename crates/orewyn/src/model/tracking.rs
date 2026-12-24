@@ -15,7 +15,7 @@ use crate::model::interaction::Hand;
 use crate::model::item::ItemStack;
 
 /// What a player is doing with its body.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "four independent bits of the client's state"
@@ -65,7 +65,7 @@ impl Stance {
 }
 
 /// A place on a player's body that others see.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum EquipmentSlot {
     /// The held item.
     MainHand,
@@ -86,7 +86,7 @@ pub type Equipped = (EquipmentSlot, Option<ItemStack>);
 
 /// One change of what a client knows. The tab list names players by UUID; entities are named
 /// by their stable kernel ID, which the edge maps to the client's.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Tracked {
     /// Add the player to the tab list, or change its game mode there.
     List {
@@ -159,4 +159,11 @@ pub enum Tracked {
     },
     /// The entity left view.
     Despawn(u64),
+    /// The client views through an entity that it shows, or `None` for its own player.
+    Camera {
+        /// The client's own player.
+        player: Uuid,
+        /// The entity.
+        target: Option<u64>,
+    },
 }

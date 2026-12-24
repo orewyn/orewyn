@@ -21,7 +21,7 @@ pub const DIALOG_KEY: usize = 32;
 pub const DIALOG_TEXT: u16 = 1024;
 
 /// A dialog as one player sees it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Dialog {
     /// Which dialog of which plugin it is.
     pub id: MenuId,
@@ -36,7 +36,7 @@ pub struct Dialog {
 }
 
 /// One field of a dialog.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct DialogInput {
     /// The name of its value in the answer: ASCII letters, digits and `_`.
     pub key: String,
@@ -47,7 +47,7 @@ pub struct DialogInput {
 }
 
 /// What a field takes. The numbers are finite.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum InputKind {
     /// A line of text.
     Text {
@@ -82,7 +82,7 @@ pub enum InputKind {
 }
 
 /// A button; a click on it answers the dialog.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DialogButton {
     /// The label.
     pub label: Text,

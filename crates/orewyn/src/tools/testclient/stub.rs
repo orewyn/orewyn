@@ -1,5 +1,5 @@
-//! A local stand-in for the Minecraft services: the discovery document and
-//! the session check, over plain HTTP.
+//! A local stand-in for the Minecraft services: the discovery document, the
+//! session check and the profile lookup by name, over plain HTTP.
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -12,12 +12,20 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 
 type Joins = Arc<Mutex<BTreeMap<(String, String), Uuid>>>;
+/// The players the stub knows, by their name in lower case.
+type Profiles = Arc<Mutex<BTreeMap<String, (String, Uuid)>>>;
+
+#[derive(Debug, Clone, Default)]
+struct State {
+    joins: Joins,
+    profiles: Profiles,
+    down: Arc<AtomicBool>,
+}
 
 /// The stub. It answers until dropped.
 pub struct StubSessionService {
     addr: SocketAddr,
-    joins: Joins,
-    down: Arc<AtomicBool>,
+    state: State,
     task: JoinHandle<()>,
 }
 
@@ -30,20 +38,23 @@ impl StubSessionService {
     pub async fn start() -> std::io::Result<Self> {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let addr = listener.local_addr()?;
-        let joins = Joins::default();
-        let down = Arc::new(AtomicBool::new(false));
-        let (j, d) = (Arc::clone(&joins), Arc::clone(&down));
+        let state = State::default();
+        let shared = state.clone();
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
-                tokio::spawn(answer(stream, addr, Arc::clone(&j), Arc::clone(&d)));
+                tokio::spawn(answer(stream, addr, shared.clone()));
             }
         });
-        Ok(Self {
-            addr,
-            joins,
-            down,
-            task,
-        })
+        Ok(Self { addr, state, task })
+    }
+
+    /// Adds a player whom the lookup by name finds.
+    pub fn register(&self, name: &str, id: Uuid) {
+        self.state
+            .profiles
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(name.to_ascii_lowercase(), (name.to_owned(), id));
     }
 
     /// The URL to put in `services-discovery-url`.
@@ -55,15 +66,16 @@ impl StubSessionService {
     /// Records that `name` joined with `server_id`, as the session service
     /// does when a vanilla client calls `join`.
     pub fn join(&self, name: &str, server_id: &str, id: Uuid) {
-        self.joins
+        self.state
+            .joins
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .insert((name.to_owned(), server_id.to_owned()), id);
     }
 
-    /// Makes every session check fail with 503, or work again.
+    /// Makes every session check and lookup fail with 503, or work again.
     pub fn set_down(&self, down: bool) {
-        self.down.store(down, Ordering::Relaxed);
+        self.state.down.store(down, Ordering::Relaxed);
     }
 }
 
@@ -73,7 +85,7 @@ impl Drop for StubSessionService {
     }
 }
 
-async fn answer(mut stream: TcpStream, addr: SocketAddr, joins: Joins, down: Arc<AtomicBool>) {
+async fn answer(mut stream: TcpStream, addr: SocketAddr, state: State) {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 1024];
     while !buf.windows(4).any(|w| w == b"\r\n\r\n") && buf.len() < 16_384 {
@@ -87,9 +99,11 @@ async fn answer(mut stream: TcpStream, addr: SocketAddr, joins: Joins, down: Arc
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let (status, body) = match path {
         "/discovery" => ("200 OK", discovery(addr)),
-        "/verify" if down.load(Ordering::Relaxed) => ("503 Service Unavailable", String::new()),
-        "/verify" => verify(query, &joins),
-        _ => ("404 Not Found", String::new()),
+        _ if state.down.load(Ordering::Relaxed) => ("503 Service Unavailable", String::new()),
+        "/verify" => verify(query, &state.joins),
+        _ => path
+            .strip_prefix("/profile/")
+            .map_or_else(not_found, |name| profile(name, &state.profiles)),
     };
     let response = format!(
         "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -103,9 +117,14 @@ fn discovery(addr: SocketAddr) -> String {
     serde_json::json!({
         "environment": "stub",
         "product": "minecraft",
-        "discovery": { "session": { "endpoints": {
-            "verify": { "uri": format!("http://{addr}/verify") },
-        } } },
+        "discovery": {
+            "session": { "endpoints": {
+                "verify": { "uri": format!("http://{addr}/verify") },
+            } },
+            "profiles": { "endpoints": {
+                "getByName": { "uri": format!("http://{addr}/profile/{{name}}") },
+            } },
+        },
     })
     .to_string()
 }
@@ -136,4 +155,18 @@ fn verify(query: &str, joins: &Joins) -> (&'static str, String) {
         ),
         None => ("204 No Content", String::new()),
     }
+}
+
+fn not_found() -> (&'static str, String) {
+    ("404 Not Found", String::new())
+}
+
+fn profile(name: &str, profiles: &Profiles) -> (&'static str, String) {
+    let profiles = profiles.lock().unwrap_or_else(PoisonError::into_inner);
+    profiles
+        .get(&name.to_ascii_lowercase())
+        .map_or_else(not_found, |(name, id)| {
+            let body = serde_json::json!({ "id": id.simple().to_string(), "name": name });
+            ("200 OK", body.to_string())
+        })
 }

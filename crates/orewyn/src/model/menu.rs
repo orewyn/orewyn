@@ -9,7 +9,7 @@ use crate::model::text::Text;
 pub const MENU_ROWS: u8 = 6;
 
 /// A menu as one player sees it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Menu {
     /// Which menu of which plugin it is.
     pub id: MenuId,
@@ -31,7 +31,7 @@ pub struct MenuId {
 }
 
 /// One item of a menu.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct MenuItem {
     /// The slot, 0 at the top left.
     pub slot: u8,

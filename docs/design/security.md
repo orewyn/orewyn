@@ -12,7 +12,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
 | A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
 | A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
-| The session service and its network | Answers to the discovery and verify requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
+| The session service and its network | Answers to the discovery, verify and profile requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
 | A cluster peer (from 0.6.0) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
 | An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
 | A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick |
@@ -39,7 +39,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
-- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The one exception is the time to accept the code of conduct, which has its own limit (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md)).
+- **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
@@ -88,6 +88,30 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 
+### The link between a proxy and a game instance
+
+The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed player identity in them ([ADR i0266](../adr/i0266-signed-player-identity.md)) answer the [six questions](#before-you-merge-a-change):
+
+- **test** (`crates/orewyn/tests/it/cluster_identity.rs`): a game instance believes a player's identity only as a token that the proxy of the link signed for it, and believes each once: a replayed (also on another link), expired or altered one, or one for another instance, is refused, and only a player whose login was accepted can join. The signature does not protect against whoever holds a proxy's key.
+- **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
+- **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
+- **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
+- **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
+- **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
+- **review**: there is no key for this; a game instance listens on loopback by default.
+- **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
+
+### Names of players who are away
+
+In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for the ID of a name ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The [six questions](#before-you-merge-a-change):
+
+- **type**: a name is sent only if it is 1 to 16 ASCII letters, digits or `_`, so it cannot change the path of the request. An answer is read up to 256 KiB, and the user cache holds 1000 players.
+- **review**: only a sender of level 3 or more can run these commands. At most 8 lookups wait at once.
+- **review**: a request has `session-timeout-ms`, and none holds the tick.
+- **test**: the address comes from the discovery document, under the TLS rule of the session check. A service that does not answer changes no list.
+- **test**: a replay holds each answer and asks nobody.
+- **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR i0444](../adr/i0444-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):
@@ -130,6 +154,7 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game instance, and only to this machine until the admin says more; only a proxy with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
+| `metrics.enabled`, `metrics.bind` | `false`, `127.0.0.1` | The endpoint has no password: who can reach it reads the player count and the plugin IDs ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)) |
 | `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 

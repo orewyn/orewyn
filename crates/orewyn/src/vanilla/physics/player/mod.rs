@@ -1,4 +1,5 @@
-//! One tick of a player: the client's `aiStep` with `Player.tick` around it
+//! One tick of a player: the client's `aiStep` with `Player.tick` around it.
+//! Other living entities share it, without what only a player does
 //! ([ADR 0540](../../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
 //!
 //! `ponytail:` no status effects, attributes of items, boats or other
@@ -8,6 +9,7 @@
 
 mod effects;
 mod fluids;
+mod living;
 mod math;
 mod moving;
 mod travel;
@@ -123,6 +125,9 @@ impl Step<'_> {
 
     /// The sideways and forward input that the held keys make.
     fn input(&self, keys: Keys) -> [f32; 2] {
+        if let Some(drive) = self.body.drive {
+            return [drive.side, drive.ahead];
+        }
         let axis = |plus: bool, minus: bool| f32::from(u8::from(plus)) - f32::from(u8::from(minus));
         let (side, ahead) = (axis(keys.left, keys.right), axis(keys.forward, keys.back));
         if side == 0.0 && ahead == 0.0 {
@@ -153,7 +158,9 @@ impl Step<'_> {
             _ => 0.0,
         };
         if self.wet.deeper_than(threshold) {
-            self.body.velocity[1] += f64::from(0.04_f32);
+            // `Mob.jumpInLiquid`: only a player or a mob that floats swims up softly.
+            let sinks = self.body.drive.is_some_and(|d| !d.floats);
+            self.body.velocity[1] += if sinks { 0.3 } else { f64::from(0.04_f32) };
         } else if self.body.on_ground && self.body.jump_delay == 0 {
             self.jump();
             self.body.jump_delay = 10;
@@ -164,11 +171,19 @@ impl Step<'_> {
     fn advance(&mut self, keys: Keys) {
         self.body.jump_delay = self.body.jump_delay.saturating_sub(1);
         let [x, y, z] = self.body.velocity;
+        // A player stops when the whole horizontal speed is small, others axis by axis.
         let still = x * x + z * z < 9.0e-6;
+        let small = |v: f64| {
+            if self.body.drive.is_some() {
+                v.abs() < 0.003
+            } else {
+                still
+            }
+        };
         self.body.velocity = [
-            if still { 0.0 } else { x },
+            if small(x) { 0.0 } else { x },
             if y.abs() < 0.003 { 0.0 } else { y },
-            if still { 0.0 } else { z },
+            if small(z) { 0.0 } else { z },
         ];
         let input = self.input(keys);
         self.jump_or_swim(keys);
@@ -230,14 +245,6 @@ impl Step<'_> {
 
 impl VanillaPhysics {
     pub(super) fn player_tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys) {
-        Step {
-            physics: self,
-            blocks,
-            body,
-            wet: Wet::default(),
-            moved: Vec::new(),
-            cold: Cold::default(),
-        }
-        .tick(keys);
+        self.step(blocks, body).tick(keys);
     }
 }

@@ -30,7 +30,7 @@ impl Redstone {
             Kind::Wire => self.wire_signal(h, pos, state, dir, wires),
             Kind::Torch if dir == Direction::Up => 0,
             Kind::WallTorch if dir == i.facing => 0,
-            Kind::Repeater | Kind::Comparator if dir != i.facing => 0,
+            Kind::Repeater | Kind::Comparator | Kind::Observer if dir != i.facing => 0,
             _ => Self::own_signal(h, pos, &i),
         }
     }
@@ -40,13 +40,18 @@ impl Redstone {
         match i.kind {
             Kind::RedstoneBlock => 15,
             Kind::Torch | Kind::WallTorch if i.lit => 15,
-            Kind::Repeater | Kind::Lever | Kind::Button { .. } | Kind::Plate { .. }
+            Kind::Repeater
+            | Kind::Lever
+            | Kind::Button { .. }
+            | Kind::Plate { .. }
+            | Kind::TripwireHook
+            | Kind::Observer
                 if i.powered =>
             {
                 15
             }
             Kind::Comparator if i.powered => h.comparator_output(pos),
-            Kind::Wire | Kind::WeightedPlate { .. } => i.power,
+            Kind::Wire | Kind::WeightedPlate { .. } | Kind::Target => i.power,
             _ => 0,
         }
     }
@@ -68,10 +73,11 @@ impl Redstone {
     ) -> u8 {
         let i = self.table.info(state);
         let through = match i.kind {
-            Kind::Wire | Kind::Repeater | Kind::Comparator => true,
+            Kind::Wire | Kind::Repeater | Kind::Comparator | Kind::Observer => true,
             Kind::Torch | Kind::WallTorch => dir == Direction::Down,
             Kind::Lever | Kind::Button { .. } => dir == i.attached(),
             Kind::Plate { .. } | Kind::WeightedPlate { .. } => dir == Direction::Up,
+            Kind::TripwireHook => dir == i.facing,
             _ => false,
         };
         if through {
@@ -154,6 +160,7 @@ impl Redstone {
             | Kind::Hopper
             | Kind::Lamp
             | Kind::Tnt
+            | Kind::Tripwire
             | Kind::Gate
             | Kind::Door { .. }
             | Kind::Trapdoor { .. } => 0,

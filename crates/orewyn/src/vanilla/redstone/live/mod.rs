@@ -123,7 +123,7 @@ impl LiveBlocks for RedstoneLive {
     fn update_shape(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32, side: Side) -> u32 {
         let dir = host::direction(side);
         self.engine
-            .update_shape(&self.host(level), block_pos(pos), state, dir)
+            .update_shape(&mut self.host(level), block_pos(pos), state, dir)
     }
 
     fn indirect_shapes(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32) {
@@ -138,6 +138,19 @@ impl LiveBlocks for RedstoneLive {
     fn use_block(&self, level: &mut dyn BlockLevel, pos: Pos, yaw: f32) -> bool {
         self.engine
             .use_block(&mut self.host(level), block_pos(pos), host::facing(yaw))
+    }
+
+    fn touches(&self, state: u32) -> bool {
+        self.engine.touches(state)
+    }
+
+    fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine
+            .entity_inside(&mut self.host(level), block_pos(pos));
+    }
+
+    fn sheared(&self, level: &mut dyn BlockLevel, pos: Pos) {
+        self.engine.sheared(&mut self.host(level), block_pos(pos));
     }
 
     fn gives_output(&self, state: u32) -> bool {

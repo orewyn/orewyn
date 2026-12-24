@@ -28,6 +28,12 @@ pub struct LoginEvent {
 }
 
 impl EdgeEvents {
+    /// Waits until the edge has queued something since the last wait. A reader
+    /// that ticks does not need this; the link to another instance does.
+    pub async fn ready(&mut self) {
+        self.bell.notified().await;
+    }
+
     /// Up to `max` login events queued since the last call, in order.
     #[must_use]
     pub fn drain_login(&self, max: usize) -> Vec<LoginEvent> {

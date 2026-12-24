@@ -9,6 +9,8 @@ mod merge;
 mod pickup;
 mod step;
 
+pub(crate) use step::size_of;
+
 use crate::model::MetadataValue;
 use crate::model::item::ItemStack;
 use orewyn_shared::world::behaviour::Pos;

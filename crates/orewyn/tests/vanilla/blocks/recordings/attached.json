@@ -18,8 +18,10 @@
  [[-3,0,0,"minecraft:cocoa[age=0,facing=south]"]],
  [[-2,0,1,"minecraft:cocoa[age=0,facing=west]"]],
  [[3,0,1,"minecraft:stone_pressure_plate[powered=false]"]],
- [[0,0,1,"minecraft:air"],[0,0,2,"minecraft:air"],[-1,0,2,"minecraft:air"]],
- [[0,1,2,"minecraft:air"],[1,1,2,"minecraft:air"],[-1,1,2,"minecraft:air"]],
+ [[1,0,2,"minecraft:tripwire_hook[attached=false,facing=east,powered=false]"]],
+ [[0,1,1,"minecraft:tripwire_hook[attached=false,facing=north,powered=false]"]],
+ [[0,0,1,"minecraft:air"],[0,0,2,"minecraft:air"],[1,0,2,"minecraft:air"],[-1,0,2,"minecraft:air"]],
+ [[0,1,1,"minecraft:air"],[0,1,2,"minecraft:air"],[1,1,2,"minecraft:air"],[-1,1,2,"minecraft:air"]],
  [[2,1,1,"minecraft:air"],[2,2,1,"minecraft:air"]],
  [[-1,0,0,"minecraft:air"],[-1,-1,0,"minecraft:air"]],
  [[-3,0,0,"minecraft:air"],[-2,0,1,"minecraft:air"],[-3,0,1,"minecraft:air"]]

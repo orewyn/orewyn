@@ -82,6 +82,10 @@ impl State {
         let chunked = self.chunks.contains_key(world);
         let spectates = |w: &Watcher| scene.hidden.contains(&w.id);
         tracker.tick_where(&scene.entities, &scene.watchers, |w, e| {
+            // As vanilla: nobody sees a spectator that views through an entity.
+            if self.cameras.contains_key(&e.id) {
+                return false;
+            }
             if scene.hidden.contains(&e.id) && !spectates(w) {
                 return false;
             }

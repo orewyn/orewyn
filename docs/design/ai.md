@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, and the goal selector and brain, are built (milestone 0.3.2, in part). No mob runs them yet: spawning, movement, the sensors of the world and `orewyn::mobs` are not built.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), and the goal selector and brain are built (milestone 0.3.2, in part). No mob runs goals or brains yet: spawning, the sensors of the world and `orewyn::mobs` are not built.
 
 ## Pathfinding
 

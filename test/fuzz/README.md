@@ -15,7 +15,7 @@ For a crash, the input is in `artifacts/<target>/`. Minimise it with `cargo +nig
 
 The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `orewyn::plugin`: any text or bytes must parse or fail with an error, never panic.
 
-Since 0.6.0: `link_reader` fuzzes what a link reads from a peer: `orewyn::net::link`'s frames, handshake and token parser.
+Since 0.6.0: `link_reader` fuzzes what a link reads from a peer: `orewyn::net::link`'s frames, handshake and token parser. `link_messages` fuzzes the messages between a proxy and a game instance.
 
 Since 0.0.5: `replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic) and `scenario_parse` fuzzes the scenario and behaviour parsers of `orewyn-bench`. `snbt` fuzzes the reader of NBT written as text, which `setblock` and `fill` take from their sender.
 
