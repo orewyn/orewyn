@@ -144,6 +144,8 @@ Not built:
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.
 
+The mobs that structure templates hold are a second source. Generation turns them with their template and keeps them in the chunk's entity list, and a new, full chunk spawns each one whose type a plugin's spawn rule looks like, as a persistent mob of that plugin ([ADR i0209](../adr/i0209-plugin-mobs-of-structure-templates.md)). Vanilla mobs that no plugin looks like do not appear.
+
 ## Mobs of plugins
 
 `orewyn::mobs` of the SDK is what a plugin's mob is written with ([guide](../guides/sdk/mobs.md), [ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)): the engine above, `Walk` to follow a found path as vanilla's `PathNavigation` and `MoveControl` do, and `drive_mobs` (`host:entities/write.drive`), which steers up to 1,024 mobs in one call. A drive sets the yaw and the inputs that `vanilla:physics` moves the mob with until the next one; `side`, `ahead` and `speed` are at most 4, and a type that does not walk is passed over.

@@ -17,6 +17,9 @@ impl Editor<'_> {
                     b.neighbour_changed(&*self.chunks, pos, state, source)
                 });
                 for (at, next) in next {
+                    if self.holds_back(at, next) {
+                        continue;
+                    }
                     self.hear(at, next, None);
                     self.change(at, next, Flags::ALL);
                 }
@@ -46,7 +49,7 @@ impl Editor<'_> {
         if let Some(live) = live.filter(|_| next != air) {
             next = live.update_shape(self, pos, next, side);
         }
-        if next == state {
+        if next == state || self.holds_back(pos, next) {
             return;
         }
         if next == air {

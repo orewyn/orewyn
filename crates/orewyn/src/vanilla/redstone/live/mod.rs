@@ -200,6 +200,10 @@ impl LiveBlocks for RedstoneLive {
         played.then_some(sent)
     }
 
+    fn piston_reach(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8) -> Option<Pos> {
+        self.engine.piston_reach(&self.host(level), pos, id)
+    }
+
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos) {
         self.engine
             .tick_moving(&mut self.host(level), block_pos(pos));

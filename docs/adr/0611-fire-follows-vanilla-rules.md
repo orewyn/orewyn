@@ -10,7 +10,7 @@ Fire needs how readily each block catches and burns, whether lava lights it, whe
 
 - `cargo xtask extract-data` writes the odds and `ignitedByLava` into `reports/behaviour.json`; no table is copied into the source. The `infiniburn` tags of the dimension types and the biomes with `increased_fire_burnout` are read from vanilla's data.
 - `BlockView` gains `dimension_type`, because `infiniburn` depends on it. `vanilla:blocks` learns the biome IDs when it is made.
-- Everything fire does to another block is a change with the cause spread, burning a block away included, so that a plugin that cancels `orewyn:block/spread` protects a build from fire and lava. A flame aging and going out are not events.
+- Everything fire does to another block is a change with the cause spread, burning a block away included, so that a plugin that cancels `orewyn:block/spread` protects a build from fire and lava. A flame aging and going out are not events. [ADR i0512](i0512-world-block-events.md) gives these changes the causes burn and ignite instead of spread.
 - Until the settings exist: normal difficulty, no rain, and no game rule that turns fire off. Fire ticks only within the simulation distance. TNT does not burn until it can be primed (0.3.1).
 
 ## Consequences

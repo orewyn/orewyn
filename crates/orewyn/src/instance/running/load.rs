@@ -65,7 +65,8 @@ pub(super) fn load(
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
     let mut commands = commands::env(config, access);
-    commands.directory = crate::instance::directory::of(config)?;
+    let names = crate::instance::directory::of(config)?;
+    commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
     commands.dialogs = commands::dialogs(&registries);
     let biomes = world_providers::biome_registry(&registries);
@@ -73,7 +74,7 @@ pub(super) fn load(
         .filter_map(|id| biomes.name(id).map(str::to_owned))
         .collect();
     let spawns = commands.spawns.clone();
-    let services = settings::services(config, link)?;
+    let services = settings::services(config, link, names)?;
     let mut players = player_store::settings(config, chunked.physics, &items)?;
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);

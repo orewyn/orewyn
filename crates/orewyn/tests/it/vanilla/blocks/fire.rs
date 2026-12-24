@@ -21,7 +21,10 @@ fn outcomes(tick: impl Fn(&mut TickRandom) -> Reaction) -> BTreeSet<(Pos, u32)> 
         .flat_map(|seed| {
             let reaction = tick(&mut TickRandom::new(&[seed]));
             let changes = reaction.changes.into_iter().flat_map(|c| {
-                assert_eq!(c.cause, Cause::Spread);
+                // Wool at `EAST` is the only fuel that is a target; the rest is air.
+                let burns = c.blocks[0].0 == EAST;
+                let cause = if burns { Cause::Burn } else { Cause::Ignite };
+                assert_eq!(c.cause, cause);
                 c.blocks
             });
             reaction.blocks.into_iter().chain(changes)

@@ -49,7 +49,7 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `tick`, `location` | Once a second for each player. A location's biome and dimension are known; structures and `stepping_on` are not yet |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
-| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Waxing, glow ink, jukeboxes and lodestones, which the vanilla advancements use, are not built |
+| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Waxing, glow ink and lodestones, which the vanilla advancements use, are not built |
 | `enter_block` | The block at the feet or the head, when it is new there |
 | `changed_dimension`, `nether_travel` | The player's dimension type changing. Where it left the overworld is not kept over a restart |
 | `filled_bucket` | A use that turns the held item into a bucket. Vanilla's advancements want a mob in the bucket, which waits for mobs |
@@ -75,7 +75,7 @@ As vanilla: an advancement with a display is shown when it or a descendant is do
 
 ## Player files
 
-The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements.
+The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
 
 ## Performance
 

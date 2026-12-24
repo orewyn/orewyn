@@ -31,6 +31,7 @@ pub mod host_paths_query;
 pub mod host_players_change;
 pub mod host_players_message;
 pub mod host_players_state;
+pub mod host_profiles_lookup;
 pub mod host_progress_read;
 pub mod host_progress_write;
 pub mod host_rays_query;
@@ -83,6 +84,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_players_change::INFO,
     host_players_message::INFO,
     host_players_state::INFO,
+    host_profiles_lookup::INFO,
     host_progress_read::INFO,
     host_progress_write::INFO,
     host_rays_query::INFO,
@@ -146,6 +148,7 @@ pub fn provide_dynamic(
         "host:players/change" => host_players_change::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
         "host:players/state" => host_players_state::provide_dynamic(reg, plugin, provider),
+        "host:profiles/lookup" => host_profiles_lookup::provide_dynamic(reg, plugin, provider),
         "host:progress/read" => host_progress_read::provide_dynamic(reg, plugin, provider),
         "host:progress/write" => host_progress_write::provide_dynamic(reg, plugin, provider),
         "host:rays/query" => host_rays_query::provide_dynamic(reg, plugin, provider),

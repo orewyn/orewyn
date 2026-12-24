@@ -183,7 +183,7 @@ impl WorldChunks {
                 Some(Ok(chunk)) => {
                     // From `light` on, vanilla's spawn step has run for the chunk.
                     let new = job.center.status < Status::Light && chunk.status == Status::Full;
-                    if new && self.pipeline.animals {
+                    if new {
                         self.newborn.insert(job.pos);
                     }
                     e.chunk = Some(Arc::new(chunk));

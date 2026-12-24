@@ -88,6 +88,20 @@ pub enum Seen {
     SidebarLineRemoved,
     /// The sidebar went away.
     SidebarRemoved,
+    /// A sidebar line with a text in place of its score: the line, the score and the text.
+    SidebarScoredLine(String, i32, String),
+    /// The numbers under names appeared or changed: the title that follows them.
+    BelowName(String),
+    /// The numbers under names went away.
+    BelowNameRemoved,
+    /// The numbers of the tab list appeared or changed.
+    ListScores,
+    /// The numbers of the tab list went away.
+    ListScoresRemoved,
+    /// A number beside a name: the place (`below-name` or `list`), the name and the number.
+    Score(&'static str, String, i32),
+    /// A name lost its number in a place.
+    ScoreRemoved(&'static str, String),
     /// A team was added or changed: its prefix and suffix as markup, and its colour, such as `Red`.
     Team {
         /// The team's name on the client.
@@ -100,6 +114,9 @@ pub enum Seen {
         color: Option<String>,
         /// The members, when the team is added; empty when it changes.
         members: Vec<String>,
+        /// Who sees the name tags, whom members push and whether they see each other
+        /// when invisible; `None` when the team sets no rule.
+        rules: Option<(String, String, bool)>,
     },
     /// Players joined a team: the team, then their names.
     TeamJoined(String, Vec<String>),

@@ -129,6 +129,14 @@ impl Cx<'_> {
         }
     }
 
+    /// The block at hand melts, dies or dries into `state`, which a plugin can cancel.
+    pub fn fade(&self, state: State) -> Reaction {
+        Reaction {
+            changes: vec![self.change(Cause::Fade, vec![(self.pos, state)])],
+            ..Reaction::default()
+        }
+    }
+
     /// Spread to another place, which a plugin can cancel.
     pub fn spread(&self, blocks: Vec<(Pos, State)>) -> Reaction {
         Reaction {

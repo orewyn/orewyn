@@ -117,3 +117,30 @@ fn statistic_types_and_the_data_version_are_vanilla_s() {
     let version = std::fs::read_to_string(common::data().join("version.json")).unwrap();
     assert_eq!(json(&version)["world_version"], DATA_VERSION);
 }
+
+/// The files in `tests/fixtures/player-files` are what the vanilla 26.4.1 server wrote for a
+/// player who was granted advancements, given a recipe and damaged.
+fn recorded(text: &str) -> Value {
+    let mut file = json(text);
+    // A later Minecraft version writes another number; the rest must stay as it is.
+    file.as_object_mut().unwrap().remove("DataVersion");
+    file
+}
+
+#[test]
+fn the_files_that_vanilla_wrote_are_saved_as_they_were() {
+    let advancements = include_str!("../../../fixtures/player-files/advancements.json");
+    let statistics = include_str!("../../../fixtures/player-files/stats.json");
+    let (s, dropped) = Statistics::from_json(statistics).unwrap();
+    assert!(dropped.is_empty());
+    let version = i32::try_from(DATA_VERSION).unwrap();
+    assert_eq!(recorded(&s.to_json(version)), recorded(statistics));
+
+    let Some(c) = common::vanilla() else {
+        return;
+    };
+    let p = Progress::from_json(&c, advancements).unwrap();
+    // Read as advancements, not only carried along as unknown entries.
+    assert!(p.is_done(c.find(&id("recipes/decorations/torch")).unwrap()));
+    assert_eq!(recorded(&p.to_json(&c)), recorded(advancements));
+}

@@ -65,6 +65,7 @@ impl Redstone {
             }
             Kind::Gate => self.toggle_gate(h, pos, state, facing),
             Kind::NoteBlock => self.tune(h, pos, state),
+            Kind::DaylightDetector => self.invert_detector(h, pos, state),
             // ponytail: the click is not taken, so that a held block is placed as in vanilla,
             // but a held item that is no block is used too. Upgrade path: tell the click what
             // the hand holds.

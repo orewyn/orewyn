@@ -105,9 +105,15 @@ Version 0.1.0; implemented by the host.
 - `boss-bar(player: Handle, bar: u32, name: Vec<u8>, progress: u32, color: String, notches: u8) -> ()`
 - `remove-boss-bar(player: Handle, bar: u32) -> ()`
 - `sidebar(player: Handle, title: Vec<u8>, lines: Vec<u8>) -> ()`
+- `scored-sidebar(player: Handle, title: Vec<u8>, lines: Vec<u8>, scores: Vec<u8>) -> ()`
 - `clear-sidebar(player: Handle) -> ()`
 - `team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String) -> ()`
+- `ruled-team(player: Handle, team: String, prefix: Vec<u8>, suffix: Vec<u8>, color: String, members: String, name_tags: String, collision: String, see_invisible: bool) -> ()`
 - `remove-team(player: Handle, team: String) -> ()`
+- `below-name(player: Handle, title: Vec<u8>, scores: String) -> ()`
+- `clear-below-name(player: Handle) -> ()`
+- `list-scores(player: Handle, scores: String) -> ()`
+- `clear-list-scores(player: Handle) -> ()`
 - `player-time(player: Handle, time: u64, moves: bool) -> ()`
 - `reset-player-time(player: Handle) -> ()`
 - `player-weather(player: Handle, weather: String) -> ()`
@@ -269,6 +275,13 @@ Version 0.3.0; implemented by the host.
 - `vitals(player: Handle) -> String`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> String`
+
+## `host:profiles/lookup`
+
+Version 0.1.0; implemented by the host.
+
+- `by-name(name: String) -> u64`
+- `by-uuid(uuid: String) -> u64`
 
 ## `host:progress/read`
 

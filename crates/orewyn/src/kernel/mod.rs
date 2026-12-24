@@ -117,6 +117,9 @@ pub const SENSORS_SENDER: &str = "host:sensors";
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";
 
+/// The sender of the message that carries a profile to a copy.
+pub const PROFILES_SENDER: &str = "host:profiles";
+
 /// The sender of the message that carries an HTTP request to a plugin.
 pub const HTTP_SENDER: &str = "host:http";
 

@@ -53,7 +53,7 @@ pub use saved::{
     AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, AnvilWeather, END_CLOCK,
     OVERWORLD_CLOCK,
 };
-pub use sidecar::{ENTITIES_KEY, POI_KEY};
+pub use sidecar::{ENTITIES_KEY, POI_KEY, add_entities};
 pub use storage::AnvilStorage;
 pub use structures::structures_opaque;
 pub use upgrade::{Backup, RegionJob, RegionReport, Upgrade};
