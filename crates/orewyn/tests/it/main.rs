@@ -121,6 +121,7 @@ mod plugins_worlds;
 mod plugins_worlds_bus;
 mod plugins_worlds_faults;
 mod plugins_worlds_more;
+mod poi_claims;
 mod portals;
 mod portals_rules;
 mod protocol;
