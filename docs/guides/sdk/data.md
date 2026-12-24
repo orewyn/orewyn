@@ -170,6 +170,33 @@ fn drawn(ctx: &mut Ctx, picture: &Rendered) {
 
 To show the picture on a web page, keep the bytes and serve them with `host:http/serve`.
 
+## Look up profiles
+
+`ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR i0529](../../adr/i0529-plugins-look-up-profiles.md)).
+
+```rust
+use orewyn::prelude::*;
+use orewyn::profiles::Profiled;
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::npc::Npc;
+
+fn ask(ctx: &mut Ctx) -> Result<(), Error> {
+    ctx.look_up_profile("Notch")?;
+    Ok(())
+}
+
+fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Profiled) -> Result<(), Error> {
+    let Ok(player) = &reply.result else {
+        return Ok(());
+    };
+    let mut guide = Npc::new(&player.name, Vec3::new(0.5, 64.0, 0.5));
+    guide.skin = player.skin.clone();
+    ctx.spawn_npc(world, 1, &guide)
+}
+```
+
+A player who is online needs no lookup for the skin: `ctx.client_info(player)?.skin` is the one they joined with (permission `host:clients/read`), and `None` in offline mode.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
@@ -323,6 +350,30 @@ fn set_up(ctx: &mut Ctx, admin: PlayerHandle, owner: PlayerHandle, world: WorldH
 The last argument of the player calls that hide, `unlist`, takes the tab entry too. `..._from_all` also covers those who join later, and `show_...` for one viewer makes an exception to it.
 
 A rule lasts, also across reconnects, until the plugin shows the thing again or stops. It is not saved. A viewer does not see what any plugin hides. An unlisted player is also left out of that viewer's `/list`, its count, its command suggestions and its `waypoint list`; the console and RCON still name everyone. A player unlisted with `hide_player_from_all`, whatever single viewers are shown, is also left out of the server list ping, its sample and online count, and of Query, whose full answer is up to 5 seconds old. A plugin hides at most 4096 things. Chat, join and death messages and sounds at a place are not hidden.
+
+## Outlines
+
+A plugin gives a player, one of its NPCs or one of its entities a glowing outline that only the viewers it chooses see, in one of the 16 chat colours.
+
+```rust
+use orewyn::prelude::*;
+
+/// One seeker sees the hider in red, and everyone sees the quest NPC in gold.
+fn mark(ctx: &mut Ctx, seeker: PlayerHandle, hider: PlayerHandle, world: WorldHandle) -> Result<(), Error> {
+    ctx.outline_player(seeker, hider, "red")?;
+    ctx.outline_npc_for_all(world, 1, "gold")
+}
+```
+
+| What | Calls | Permission |
+|---|---|---|
+| A player | `outline_player`, `clear_player_outline`, `outline_player_for_all`, `clear_player_outline_for_all` | `host:display/write` |
+| An NPC | `outline_npc`, `clear_npc_outline`, `outline_npc_for_all`, `clear_npc_outline_for_all` | `host:npcs/write` |
+| An entity | `outline_entity`, `clear_entity_outline`, `outline_entity_for_all`, `clear_entity_outline_for_all` | `host:entities/write` |
+
+`..._for_all` also covers those who join later, and a call for one viewer makes an exception to it. A rule lasts until the plugin ends it or stops; among plugins the last call wins.
+
+The glowing effect, the stance and the team of the entity stay. The client takes the colour of an outline from the team, so the colour of the name changes with it; the prefix and suffix that a plugin's team gives stay. A client has one colour for each name, so an NPC with the name of a player shares it. A viewer gets no outline of what is hidden from it, and nobody is outlined for itself.
 
 ## Rays
 

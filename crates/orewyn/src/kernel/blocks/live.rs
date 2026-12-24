@@ -46,6 +46,10 @@ impl BlockView for Editor<'_> {
         self.chunks.sky_darken()
     }
 
+    fn sun_angle(&self) -> f32 {
+        self.chunks.sun_angle()
+    }
+
     fn raining(&self) -> bool {
         self.chunks.raining()
     }
@@ -168,7 +172,8 @@ impl BlockLevel for Editor<'_> {
     }
 
     fn shaped(&mut self, pos: Pos, state: u32) -> u32 {
-        self.shaped_or_air(pos, state)
+        let shaped = self.shaped_or_air(pos, state);
+        self.arriving(pos, state, shaped)
     }
 
     fn dried(&self, state: u32) -> u32 {

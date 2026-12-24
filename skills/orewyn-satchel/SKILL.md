@@ -97,7 +97,7 @@ assert!(Schematic::read(b"not gzip").is_err());
 
 ## Player NPCs
 
-`orewyn::satchel::npc::Npc` is a player entity that no client controls. `ctx.spawn_npc(world, number, &npc)` spawns or changes it and needs `host:npcs/write`; `ctx.remove_npc(world, number)` removes it. Spawn a plugin's NPCs whenever it starts: the same number never doubles. `skin(value, signature)` takes a signed Mojang `textures` property; without it the skin is a default one. A click on an NPC reaches no plugin yet, so do not build a shop or selector on one.
+`orewyn::satchel::npc::Npc` is a player entity that no client controls. `ctx.spawn_npc(world, number, &npc)` spawns or changes it and needs `host:npcs/write`; `ctx.remove_npc(world, number)` removes it. Spawn a plugin's NPCs whenever it starts: the same number never doubles. `skin(value, signature)` takes a signed Mojang `textures` property; without it the skin is a default one. A lookup gives a player's skin (`ctx.look_up_profile`, see orewyn-extension). A click on an NPC reaches no plugin yet, so do not build a shop or selector on one.
 
 ```rust,fn
 use orewyn::satchel::geom::Vec3;

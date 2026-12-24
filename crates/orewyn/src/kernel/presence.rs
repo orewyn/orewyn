@@ -109,6 +109,11 @@ impl State {
                     self.worlds.end_job(&reply.plugin, Job::Render);
                     self.host_reply(crate::kernel::IMAGES_SENDER, *reply);
                 }
+                EdgeEvent::Profiled(reply) => {
+                    self.note(|| Input::Profiled(reply.clone()));
+                    self.worlds.end_job(&reply.plugin, Job::Profile);
+                    self.host_reply(crate::kernel::PROFILES_SENDER, *reply);
+                }
                 EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
                 EdgeEvent::Left { uuid } => {

@@ -61,8 +61,16 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "wind_charge" => Behaviour::WindCharge,
         "firework_rocket" => Behaviour::FireworkRocket,
         "bucket" => Behaviour::EmptyBucket,
-        // ponytail: fish buckets are thrown out until they are built (#680).
-        "water_bucket" | "lava_bucket" | "powder_snow_bucket" => Behaviour::FilledBucket,
+        "water_bucket"
+        | "lava_bucket"
+        | "powder_snow_bucket"
+        | "cod_bucket"
+        | "salmon_bucket"
+        | "pufferfish_bucket"
+        | "tropical_fish_bucket"
+        | "axolotl_bucket"
+        | "tadpole_bucket"
+        | "sulfur_cube_bucket" => Behaviour::FilledBucket,
         "flint_and_steel" => Behaviour::FlintAndSteel,
         "glass_bottle" => Behaviour::GlassBottle,
         "glowstone" => Behaviour::Glowstone,

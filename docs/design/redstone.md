@@ -5,7 +5,7 @@
 experimental redstone variant off.
 
 It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
-targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
+targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
 outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: item frames. A powered TNT is
 primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
@@ -201,6 +201,15 @@ the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
 
 Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
 sound of a custom head on a note block, and the game events that sculk sensors hear.
+
+## Daylight detectors
+
+A detector gives the sky light above it less the darkening of the hour and the weather. By day
+the angle of the sun dims it towards morning and evening; a click by a player who may build
+inverts it, to 15 less that sky light. As vanilla's block entity, it reads the sky every 20
+ticks, in a dimension with sky light and in loaded chunks that a player keeps active
+([ADR i0935](../adr/i0935-the-kernel-clocks-daylight-detectors.md)). The case is in
+`crates/orewyn/tests/vanilla/daylight/`.
 
 ## Big dripleaves
 

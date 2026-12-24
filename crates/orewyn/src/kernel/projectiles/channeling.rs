@@ -4,19 +4,19 @@
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use super::Struck;
+use crate::kernel::lightning::Cause;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 
-const VOLUME: f32 = 5.0;
 /// How far inside the block that it hit a bolt comes down, as vanilla's
 /// `clampLocationWithin`.
 const INSIDE: f64 = 1.0e-5;
 
 impl State {
     /// The trident hurt `target`.
-    pub(super) fn channel_entity(&mut self, world: &str, target: EntityId) {
+    pub(super) fn channel_entity(&mut self, world: &str, target: EntityId, by: Option<EntityId>) {
         let player = self.members.contains_key(&target);
         let at = if player {
             self.parts.positions.get(&target).map(Position::block)
@@ -41,11 +41,11 @@ impl State {
         } else {
             SoundCategory::Neutral
         };
-        self.channel(world, block, at, category);
+        self.channel(world, block, at, Cause::Channeling { by, category });
     }
 
     /// The trident hit a block, which draws lightning if it is a lightning rod.
-    pub(super) fn channel_block(&mut self, world: &str, struck: Struck) {
+    pub(super) fn channel_block(&mut self, world: &str, struck: Struck, by: Option<EntityId>) {
         let rod = self.chunks.get(world).is_some_and(|chunks| {
             let name = chunks
                 .state(struck.block)
@@ -55,17 +55,17 @@ impl State {
         });
         if rod {
             let at = within(struck);
-            self.channel(world, struck.block, at, SoundCategory::Neutral);
+            let category = SoundCategory::Neutral;
+            self.channel(world, struck.block, at, Cause::Channeling { by, category });
         }
     }
 
-    fn channel(&mut self, world: &str, block: Pos, at: [f64; 3], category: SoundCategory) {
+    fn channel(&mut self, world: &str, block: Pos, at: [f64; 3], cause: Cause) {
         let open = self.chunks.get(world).is_some_and(|chunks| {
             chunks.thunders() && chunks.light(block).is_none_or(|(sky, _)| sky >= 15)
         });
         if open {
-            self.summon_lightning(world, at, false);
-            self.sound_near(world, at, "item.trident.thunder", category, (VOLUME, 1.0));
+            self.lightning_strikes(world, at, cause);
         }
     }
 }

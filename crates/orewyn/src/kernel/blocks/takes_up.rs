@@ -5,6 +5,8 @@ use orewyn_shared::world::{BlockEntity, BlockPos, BlockRegistry};
 use super::live::LiveState;
 use crate::model::item::ContainerData;
 
+pub(super) const DETECTOR: &str = "minecraft:daylight_detector";
+
 impl LiveState {
     /// Takes up what lives at `at`, where a block named `name` replaced another one. Returns
     /// the block entity that it has from the start, as vanilla's hoppers, beacons and
@@ -23,12 +25,20 @@ impl LiveState {
         } else {
             self.hoppers.remove(pos);
         }
+        let detector = name == Some(DETECTOR);
+        if detector {
+            self.detectors.insert(pos);
+        } else {
+            self.detectors.remove(&pos);
+        }
         let source = name.and_then(crate::kernel::beacons::entity_of);
         if source.is_some() {
             self.sources.entry(pos).or_default();
         }
         let format = self.items.as_ref().and_then(|d| d.format.clone())?;
-        let container = source.or_else(|| hopper.then_some("minecraft:hopper"));
+        let container = source
+            .or_else(|| hopper.then_some("minecraft:hopper"))
+            .or_else(|| detector.then_some(DETECTOR));
         let nbt = match container {
             Some(entity) => format.write(&[], entity, &ContainerData::default()),
             None => crate::kernel::testing::born(format.as_ref(), name?, registry.state(state)?)?,

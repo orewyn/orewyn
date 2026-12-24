@@ -63,6 +63,7 @@ pub mod statistics;
 mod status;
 mod status_effect;
 mod tab;
+mod team;
 mod testing;
 mod text;
 pub mod tickets;
@@ -91,7 +92,7 @@ pub use dialog::{
     DialogAnswer, DialogButton, DialogInput, DialogValue, InputKind,
 };
 pub use difficulty::Difficulty;
-pub use directory::{Directory, Lookup, valid_name};
+pub use directory::{Directory, Lookup, ProfileSource, Who, valid_name};
 pub use earned::{AdvancementBook, Advancements, Announcement, Earned, PlayerAdvancements};
 pub use effect::WorldEffect;
 pub use entity::{
@@ -136,6 +137,7 @@ pub use status_effect::{
     Operation,
 };
 pub use tab::{TabEntry, TabListing};
+pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
     TestRotation,

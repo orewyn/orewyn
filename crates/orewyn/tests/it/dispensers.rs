@@ -173,3 +173,39 @@ async fn a_dispensed_splash_potion_hurts_the_player_that_it_bursts_on() {
     );
     instance.shutdown().await;
 }
+
+const BUCKETS: [&str; 7] = [
+    "cod",
+    "salmon",
+    "pufferfish",
+    "tropical_fish",
+    "axolotl",
+    "tadpole",
+    "sulfur_cube",
+];
+
+#[tokio::test]
+async fn a_dispenser_lets_the_mob_of_a_bucket_out_into_its_water() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let _ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    let x = |i: usize| 2 + 2 * i32::try_from(i).unwrap();
+    for (i, kind) in BUCKETS.iter().enumerate() {
+        instance.command(&format!(
+            "setblock {} 63 0 dispenser[facing=up]{{Items:[{{Slot:0b,id:\"minecraft:{kind}_bucket\",count:1}}]}}",
+            x(i)
+        ));
+    }
+    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    for (i, kind) in BUCKETS.iter().enumerate() {
+        instance.command(&format!("setblock {} 63 1 redstone_block", x(i)));
+        let got = bob.others_for(Duration::from_millis(800)).await.unwrap();
+        let wanted = entity_kind(kind);
+        let spawned = got
+            .iter()
+            .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted));
+        assert_eq!(spawned.count(), 1, "{kind}: {got:?}");
+        assert_blocks(&bob, &[([x(i), 64, 0], state_of("water"))]);
+    }
+    instance.shutdown().await;
+}

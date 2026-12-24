@@ -18,6 +18,7 @@ pub use super::command_call::{
 };
 pub use super::damage_call::DamageCall;
 pub use super::item_call::{ItemActKind, ItemCall};
+pub use super::lightning_call::{LightningCall, LightningCause};
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};
 
@@ -168,6 +169,8 @@ pub enum Body {
     Block(BlockChange),
     /// A player about to travel through a portal.
     Portal(PortalTravel),
+    /// A lightning bolt about to come down.
+    Lightning(LightningCall),
     /// What a player changed, or is about to.
     Change(ChangeCall),
     /// A player about to lie down, get up or keep a respawn point.

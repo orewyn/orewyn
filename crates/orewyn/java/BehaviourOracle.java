@@ -47,6 +47,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.entity.CrafterBlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.DaylightDetectorBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
@@ -195,7 +196,26 @@ public final class BehaviourOracle {
         state.getBlock().setPlacedBy(level, at, state, null, ItemStack.EMPTY);
     }
 
+    /** What a player's click does to a daylight detector, whose method wants the player. */
+    private void detectorUse(BlockState state, BlockPos at) {
+        BlockState inverted = state.cycle(DaylightDetectorBlock.INVERTED);
+        level.setBlock(at, inverted, 2);
+        try {
+            var update = DaylightDetectorBlock.class.getDeclaredMethod(
+                    "updateSignalStrength", BlockState.class, Level.class, BlockPos.class);
+            update.setAccessible(true);
+            update.invoke(null, inverted, level, at);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void act(JsonObject action) {
+        if (action.get("do").getAsString().equals("time")) {
+            server.getCommands().performPrefixedCommand(
+                    server.createCommandSourceStack(), "time set " + action.get("value").getAsLong());
+            return;
+        }
         BlockPos at = pos(action.get("at"));
         BlockState state = level.getBlockState(at);
         switch (action.get("do").getAsString()) {
@@ -210,6 +230,8 @@ public final class BehaviourOracle {
                 } else if (state.getBlock() instanceof NoteBlock) {
                     // `useWithoutItem` needs a player for its statistic.
                     level.setBlock(at, state.cycle(NoteBlock.NOTE), 3);
+                } else if (state.getBlock() instanceof DaylightDetectorBlock) {
+                    detectorUse(state, at);
                 } else {
                     throw new IllegalArgumentException("the oracle cannot use " + describe(state));
                 }

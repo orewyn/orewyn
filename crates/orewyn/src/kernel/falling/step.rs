@@ -171,6 +171,7 @@ impl Editor<'_> {
             Landing::Place(blocks) => {
                 self.chunks.falls.remove(id);
                 for (pos, state) in blocks {
+                    let state = self.arriving(pos, fall.state, state);
                     self.set(pos, state, true);
                 }
             }

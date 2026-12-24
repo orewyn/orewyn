@@ -127,6 +127,10 @@ impl Rig for Kernel<'_> {
         data.map_or(Value::Null, |d| slots(d.items))
     }
 
+    fn set_day_time(&mut self, day_time: u64) {
+        self.sim.set_day_time(day_time);
+    }
+
     fn step(&mut self) {
         self.sim.tick();
     }
@@ -208,4 +212,9 @@ fn big_dripleaves_tilt_as_in_vanilla() {
 #[test]
 fn items_move_between_containers_as_in_vanilla() {
     matches_vanilla(&root().with_file_name("transfer"));
+}
+
+#[test]
+fn daylight_detectors_read_the_sky_as_in_vanilla() {
+    matches_vanilla(&root().with_file_name("daylight"));
 }

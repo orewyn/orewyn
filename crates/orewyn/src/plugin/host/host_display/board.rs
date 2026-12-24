@@ -3,7 +3,7 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::model::board::{BoardCommand, ScoreSlot, TeamRules, Who};
-use crate::model::{PlayerCommand, Text};
+use crate::model::{PlayerCommand, Text, team_color_index};
 use crate::plugin::contracts::{ContractError, Value};
 
 use super::{failed, text, texts};
@@ -13,25 +13,6 @@ const SIDEBAR_LINES: usize = 15;
 
 /// The most players one call gives a number.
 const SCORES: usize = 1024;
-
-const TEAM_COLORS: [&str; 16] = [
-    "black",
-    "dark_blue",
-    "dark_green",
-    "dark_aqua",
-    "dark_red",
-    "dark_purple",
-    "gold",
-    "gray",
-    "dark_gray",
-    "blue",
-    "green",
-    "aqua",
-    "red",
-    "light_purple",
-    "yellow",
-    "white",
-];
 
 /// The command of a sidebar, team or score call; `None` for another function.
 pub(super) fn command(
@@ -168,7 +149,7 @@ fn team(
     members: &str,
     rules: TeamRules,
 ) -> Result<BoardCommand, ContractError> {
-    if !color.is_empty() && !TEAM_COLORS.contains(&color) {
+    if !color.is_empty() && team_color_index(color).is_none() {
         return Err(failed(format!("no team colour `{color}`")));
     }
     Ok(BoardCommand::Team {

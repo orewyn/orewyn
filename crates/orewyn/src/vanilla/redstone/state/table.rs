@@ -89,6 +89,7 @@ impl Table {
             Prop::Short => i.short,
             Prop::Attached => i.attached,
             Prop::Disarmed => i.disarmed,
+            Prop::Inverted => i.inverted,
             _ => i.locked,
         };
         self.with(id, u8::from(now), prop, u8::from(value))
@@ -182,6 +183,7 @@ fn blank(kind: Kind, block: BlockId) -> Info {
         open: false,
         locked: false,
         subtract: false,
+        inverted: false,
         extended: false,
         sticky: false,
         short: false,
@@ -220,6 +222,7 @@ fn decode(kind: Kind, block: BlockId, state: &StateInfo) -> Info {
             "lit" => i.lit = on,
             "open" => i.open = on,
             "locked" => i.locked = on,
+            "inverted" => i.inverted = on,
             "attached" => i.attached = on,
             "disarmed" => i.disarmed = on,
             "mode" => i.subtract = value == "subtract",

@@ -157,6 +157,9 @@ pub trait Host {
     /// The number of players who have the container at `pos` open.
     fn openers(&self, pos: BlockPos) -> u32;
 
+    /// The sky light at `pos` less the darkening of the hour and the weather
+    /// (`getEffectiveSkyBrightness`), and the angle of the sun in degrees.
+    fn daylight(&self, pos: BlockPos) -> (i32, f32);
     /// Whether the jukebox at `pos` plays a song.
     fn playing(&self, pos: BlockPos) -> bool;
     /// Primes the TNT at `pos` (`TntBlock.prime`). False if TNT may not explode here.

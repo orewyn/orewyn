@@ -61,19 +61,19 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### Plugins
 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
-- **test** (`plugins_limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
+- **test** (`plugins/limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline, a bus message limit and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled.
 - **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
 - **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR i0445](../adr/i0445-plugins-edit-recipes.md)).
-- **test** (`plugins_advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
+- **test** (`plugins/advancements.rs`): an advancement from a plugin is refused unless its icon, texts and names are ones a client surely reads (also `instance/advancements/checks.rs`), and cannot replace vanilla's. Its JSON and each plugin's number of advancements have a limit ([ADR i0610](../adr/i0610-plugins-add-advancements.md)).
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
-- **test** (`plugins_data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
+- **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
 
-- **test** (`crates/orewyn/tests/it/plugins_http.rs`): a request reaches only the plugin whose prefix it has; on a loopback address a `Host` of another machine is refused.
+- **test** (`crates/orewyn/tests/it/plugins/http.rs`): a request reaches only the plugin whose prefix it has; on a loopback address a `Host` of another machine is refused.
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
 
@@ -136,6 +136,16 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 - **test**: a replay holds each answer and asks nobody.
 - **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
 
+### Profiles for plugins
+
+A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR i0529](../adr/i0529-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a name is sent only if it is 1 to 16 ASCII letters, digits or `_`, and a UUID is parsed and written again, so neither can change the path of the request. An answer is read up to 256 KiB, a plugin has at most 8 lookups open and at most 1000 answers are kept.
+- **review**: a plugin pays for its own lookups. All share Mojang's rate limit for the instance's address, so the kept answers spare the logins of players.
+- **review**: a request has `session-timeout-ms`, and none holds the tick.
+- **test**: the address comes from the discovery document, under the TLS rule of the session check. In offline mode the instance connects to it only when a plugin with the permission asks.
+- **review**: names and UUIDs that a plugin asks about go to Mojang. The log holds a failure, not who was asked about.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):
@@ -158,6 +168,8 @@ Plugins hide players, NPCs and entities from chosen viewers ([ADR i0516](../adr/
 - **review**: the kernel keeps at most 4096 hidden things for each plugin, each with the viewers that differ, and forgets them when the plugin stops.
 - **review**: only a plugin that may already show the thing can hide it. It adds no listener, key or log line beside the warning at the limit.
 - **review**: hiding is not a secret from the instance: chat, messages and sounds at a place can still tell of a hidden player.
+
+Outlines ([ADR i0544](../adr/i0544-plugins-outline-entities-for-viewers.md)) follow the same rules: at most 4096 for each plugin, only of what the plugin may already show, a colour from a fixed list, and no new listener, file or key.
 
 ### Cookies and transfers
 

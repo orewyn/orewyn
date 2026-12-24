@@ -61,7 +61,7 @@ fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Err
 # let _ = guide;
 ```
 
-- Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. A plugin has no network, so put both strings in the plugin or in its settings.
+- Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. Get them from a [profile lookup](data.md#look-up-profiles), or put both strings in the plugin or in its settings.
 - A player sees the NPCs of its world within the view distance. They are not in the tab list.
 - `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
 - A click on an NPC reaches no plugin yet.

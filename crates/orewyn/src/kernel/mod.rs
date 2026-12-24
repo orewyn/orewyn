@@ -116,6 +116,9 @@ pub const SENSORS_SENDER: &str = "host:sensors";
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";
 
+/// The sender of the message that carries a profile to a copy.
+pub const PROFILES_SENDER: &str = "host:profiles";
+
 /// The sender of the message that carries an HTTP request to a plugin.
 pub const HTTP_SENDER: &str = "host:http";
 
@@ -156,5 +159,5 @@ pub use worlds::{
     ExportRequest, FakeChange, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent,
     WorldLimits, WorldRow, Worlds, check_template_path,
 };
-pub use worlds::{HiddenChange, HiddenSubject, Hide, Sight};
+pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

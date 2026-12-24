@@ -75,13 +75,14 @@ pub(crate) enum Kind {
     Shelf,
     Jukebox,
     BigDripleaf,
+    DaylightDetector,
 }
 
 impl Kind {
     /// `isSignalSource`, of the blocks that the engine knows.
     ///
-    /// `ponytail:` daylight detectors and lecterns are not known.
-    /// Upgrade path: add them with their signals.
+    /// `ponytail:` lecterns are not known.
+    /// Upgrade path: add them with their signal.
     pub(crate) fn is_signal_source(self) -> bool {
         !matches!(
             self,
@@ -171,6 +172,8 @@ pub(crate) struct Info {
     pub open: bool,
     pub locked: bool,
     pub subtract: bool,
+    /// A daylight detector that gives its signal at night.
+    pub inverted: bool,
     /// The `shape` of a rail.
     pub shape: RailShape,
     pub extended: bool,
