@@ -4,6 +4,7 @@
 //! answers queries and takes claims is the kernel's (`WorldChunks::points_within`).
 
 mod chunk;
+mod points;
 #[cfg(test)]
 mod tests;
 
