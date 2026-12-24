@@ -1,0 +1,139 @@
+//! Holding an act back, and raising its event.
+
+use crate::model::item::ItemStack;
+
+use super::{ASK_AGAIN, Asked, CONSUME, DAMAGE, DROP, DropFrom, Intent, PICKUP};
+use crate::kernel::events::chain::New;
+use crate::kernel::events::wire::{Body, ItemActKind, ItemCall};
+use crate::kernel::hunger::Eating;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    pub(crate) fn hold_drop(&mut self, player: EntityId, item: &str, count: u8, from: DropFrom) {
+        self.hold_item(player, item, count, ItemActKind::Drop, Intent::Drop(from));
+    }
+
+    pub(crate) fn hold_consume(&mut self, player: EntityId, item: &str, eating: Eating) {
+        self.hold_item(
+            player,
+            item,
+            1,
+            ItemActKind::Consume,
+            Intent::Consume(eating),
+        );
+    }
+
+    /// Holds back the pickup of an item entity, unless one waits already or the player was
+    /// refused a moment ago.
+    pub(crate) fn hold_pickup(&mut self, player: EntityId, entity: EntityId, stack: &ItemStack) {
+        let tick = self.tick;
+        let events = &mut self.inventories.asked;
+        let early = events
+            .refused
+            .get(&(entity, player))
+            .is_some_and(|&at| tick < at);
+        if early || !events.picking.insert(entity) {
+            return;
+        }
+        let intent = Intent::Pickup(entity);
+        self.hold_item(
+            player,
+            &stack.kind.name,
+            stack.count,
+            ItemActKind::Pickup,
+            intent,
+        );
+    }
+
+    /// Holds back the durability that a stack in a slot of the inventory is about to lose.
+    pub(crate) fn hold_damage(
+        &mut self,
+        player: EntityId,
+        slot: usize,
+        stack: ItemStack,
+        cost: u32,
+    ) {
+        // Two wears of one tick may break what neither breaks alone.
+        let pending: u32 = self
+            .inventories
+            .asked
+            .held
+            .values()
+            .filter(|a| a.player == player)
+            .filter_map(|a| match &a.intent {
+                Intent::Damage {
+                    stack: held, cost, ..
+                } if *held == stack => Some(*cost),
+                _ => None,
+            })
+            .sum();
+        let after = stack.damage.saturating_add(pending).saturating_add(cost);
+        let act = ItemActKind::Damage {
+            damage: cost,
+            breaks: after >= stack.kind.max_damage,
+        };
+        let (name, count) = (stack.kind.name.clone(), stack.count);
+        let intent = Intent::Damage { stack, slot, cost };
+        self.hold_item(player, &name, count, act, intent);
+    }
+
+    pub(crate) fn pickup_refused(&mut self, player: EntityId, entity: EntityId) {
+        let tick = self.tick;
+        let refused = &mut self.inventories.asked.refused;
+        refused.retain(|_, at| *at > tick);
+        refused.insert((entity, player), tick + ASK_AGAIN);
+    }
+
+    fn hold_item(
+        &mut self,
+        player: EntityId,
+        item: &str,
+        count: u8,
+        act: ItemActKind,
+        intent: Intent,
+    ) {
+        let events = &mut self.inventories.asked;
+        events.next += 1;
+        events.new.push(events.next);
+        let asked = Asked {
+            player,
+            item: item.to_owned(),
+            count,
+            act,
+            intent,
+        };
+        events.held.insert(events.next, asked);
+    }
+
+    /// The events of what was held back since the last raise, in that order.
+    pub(crate) fn item_events(&mut self) -> Vec<New> {
+        std::mem::take(&mut self.inventories.asked.new)
+            .into_iter()
+            .filter_map(|ticket| {
+                let asked = self.inventories.asked.held.get(&ticket)?;
+                let (player, item, count, act) =
+                    (asked.player, asked.item.clone(), asked.count, asked.act);
+                let event = match act {
+                    ItemActKind::Drop => DROP,
+                    ItemActKind::Pickup => PICKUP,
+                    ItemActKind::Consume => CONSUME,
+                    ItemActKind::Damage { .. } => DAMAGE,
+                };
+                Some(New {
+                    event: event.to_owned(),
+                    world: self.members.get(&player).cloned().unwrap_or_default(),
+                    region: self.parts.region_of(player).map(|(_, k)| *k),
+                    body: Body::Item(ItemCall {
+                        player: self.handles.ensure(player),
+                        item,
+                        count,
+                        act,
+                        ticket,
+                    }),
+                    reply: None,
+                })
+            })
+            .collect()
+    }
+}

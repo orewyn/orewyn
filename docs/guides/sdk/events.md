@@ -186,6 +186,31 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 
 The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
 
+### Items
+
+| Event | SDK type | Fields | A cancel keeps |
+|---|---|---|---|
+| `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
+| `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground |
+| `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
+| `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
+
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that orewyn takes today: mining, flint and steel, bows, crossbows, spears and riptide. A thrown trident, and picking up an arrow or a trident, raise no event.
+
+```rust
+use orewyn::prelude::*;
+
+fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
+    match ev.item.as_str() {
+        "minecraft:compass" => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = keep_the_compass;
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
+
 ### Sleep and respawn points
 
 | Event | SDK type | Fields | Cancel |

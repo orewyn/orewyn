@@ -141,6 +141,8 @@ pub(crate) struct Inventories {
     pub furnaces: Furnaces,
     /// The campfires with food that still cooks.
     pub campfires: BTreeMap<(String, Pos), ContainerData>,
+    /// What waits for plugins to decide on it.
+    pub asked: crate::kernel::item_events::ItemEvents,
 }
 
 impl State {

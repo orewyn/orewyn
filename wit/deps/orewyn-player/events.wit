@@ -244,6 +244,28 @@ interface events {
     call: option<command-call>,
   }
 
+  /// The body of `orewyn:player/drop-item`, `orewyn:player/pickup-item` and
+  /// `orewyn:player/consume-item`: an item that a player is about to drop, pick up, eat or
+  /// drink.
+  record item-request {
+    player: player-handle,
+    /// Its ID, such as `minecraft:bread`.
+    item: string,
+    /// How many items it concerns.
+    count: u8,
+  }
+
+  /// The body of `orewyn:player/damage-item`: an item that is about to lose durability.
+  record item-damage-request {
+    player: player-handle,
+    /// Its ID, such as `minecraft:iron_pickaxe`.
+    item: string,
+    /// The durability that it loses, after Unbreaking.
+    damage: u32,
+    /// Whether that breaks it.
+    breaks: bool,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `orewyn:player/move`.

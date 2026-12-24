@@ -8,6 +8,7 @@ use super::allowed::{Allowed, Ask};
 use super::click::{Board, Drag, Grid, Make, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
+use crate::kernel::item_events::{DROP, DropFrom};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -15,6 +16,17 @@ impl State {
     /// Carries out a click of a client, then shows the true contents.
     pub(crate) fn container_click(&mut self, player: EntityId, click: SlotClick) {
         self.click_screen(player, click, &Allowed::Nothing);
+    }
+
+    /// Runs a click again whose drop the plugins allowed.
+    pub(crate) fn click_allowed_drop(
+        &mut self,
+        player: EntityId,
+        click: SlotClick,
+        item: &str,
+        count: u8,
+    ) {
+        self.click_screen(player, click, &Allowed::Drop { item, count });
     }
 
     /// The same, with what plugins already allowed. A click that crafts or ends a drag waits
@@ -168,6 +180,11 @@ impl State {
     ) -> Option<bool> {
         match allowed.ask(click, board)? {
             Ask::Plugins(action) => self.raise_screen(player, action).then_some(false),
+            Ask::Drop(item, count) if self.watched(DROP) => {
+                self.hold_drop(player, &item, count, DropFrom::Click(click));
+                Some(false)
+            }
+            Ask::Drop(..) => None,
             Ask::Refuse => Some(true),
         }
     }

@@ -39,6 +39,7 @@ mod handles;
 mod http;
 mod hunger;
 mod inventory;
+mod item_events;
 mod kept;
 mod lifecycle;
 mod links;

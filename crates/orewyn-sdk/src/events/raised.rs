@@ -16,6 +16,7 @@ use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
 };
+use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::loot::LootLoad;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
@@ -82,6 +83,14 @@ pub enum Raised {
     PlayerWake(PlayerWake),
     /// `orewyn:player/respawn-point`.
     PlayerRespawnPoint(PlayerRespawnPoint),
+    /// `orewyn:player/drop-item`.
+    PlayerDropItem(PlayerDropItem),
+    /// `orewyn:player/pickup-item`.
+    PlayerPickupItem(PlayerPickupItem),
+    /// `orewyn:player/consume-item`.
+    PlayerConsumeItem(PlayerConsumeItem),
+    /// `orewyn:player/damage-item`.
+    PlayerDamageItem(PlayerDamageItem),
     /// `orewyn:block/flow`.
     BlockFlow(BlockFlow),
     /// `orewyn:block/spread`.
