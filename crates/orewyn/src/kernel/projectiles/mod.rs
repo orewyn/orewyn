@@ -14,9 +14,13 @@ mod flight;
 mod hit;
 mod launch;
 mod step;
+mod strike;
+mod struck;
 mod trident;
 
-pub use flight::{Flight, Hit};
+pub use flight::Flight;
+pub(crate) use step::Blocks;
+pub use struck::{Hit, Struck};
 
 use std::collections::BTreeMap;
 
