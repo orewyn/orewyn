@@ -17,6 +17,7 @@ pub(crate) mod commands;
 pub(crate) mod conduct;
 pub(crate) mod configuration;
 pub(crate) mod control;
+mod dialog;
 mod dimension;
 pub(crate) mod display;
 mod effects;

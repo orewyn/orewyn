@@ -16,10 +16,9 @@ use std::path::PathBuf;
 
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::entity::{Entity, EntityChunk, Family};
-use orewyn::storage::anvil::poi::{Occupancy, PoiChunk, PoiIndex, poi_type};
+use orewyn::storage::anvil::poi::{PoiChunk, poi_type};
 use orewyn::storage::anvil::{Regions, WorldFolder};
-use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::poi::poi_types;
+use orewyn_shared::world::poi::{Occupancy, poi_types};
 
 use crate::storage::common::canonical;
 
@@ -109,7 +108,7 @@ fn vanilla_entities_round_trip_and_are_typed() {
 }
 
 #[test]
-fn vanilla_points_of_interest_round_trip_and_answer_queries() {
+fn vanilla_points_of_interest_round_trip_with_their_claims() {
     let Some((world, version)) = recording() else {
         return;
     };
@@ -122,24 +121,24 @@ fn vanilla_points_of_interest_round_trip_and_answer_queries() {
     assert!(registry.keys().all(|k| poi_type(k).is_some()));
 
     let mut regions = world.poi(OVERWORLD, false).unwrap();
-    let mut index = PoiIndex::default();
-    for (x, z, nbt) in each_chunk(&mut regions) {
+    let mut points = Vec::new();
+    for (_, _, nbt) in each_chunk(&mut regions) {
         let chunk = PoiChunk::decode(&nbt, "reference").unwrap();
         let again = Nbt::Compound(chunk.encode());
         assert_eq!(
             canonical::canonical(&again),
             canonical::canonical(&Nbt::Compound(nbt))
         );
-        index.load_chunk(x, z, chunk);
+        points.extend(chunk.points());
     }
-    let center = BlockPos {
-        x: 16,
-        y: -60,
-        z: 20,
+    let near = |p: [i32; 3]| {
+        let gaps = p.into_iter().zip([16, -60, 20]);
+        gaps.map(|(a, b)| i64::from(a - b).pow(2)).sum::<i64>() <= 64 * 64
     };
-    let count = |types: &str, occupancy| {
-        index
-            .in_range(|k| k == types, center, 64, occupancy)
+    let count = |id: &str, occupancy: Occupancy| {
+        points
+            .iter()
+            .filter(|p| p.kind.id == id && near(p.pos) && occupancy.accepts(p))
             .count()
     };
     assert_eq!(count("minecraft:nether_portal", Occupancy::Any), 6);

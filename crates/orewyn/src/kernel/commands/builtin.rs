@@ -3,8 +3,8 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, fill, gamerule, info, items, lists, locate, moderation, players, recipes, talk,
-    transfer, waypoint, world, worldborder,
+    Run, blocks, dialog, fill, gamerule, info, items, lists, locate, moderation, players, recipes,
+    talk, transfer, waypoint, world, worldborder,
 };
 
 /// One built-in command.
@@ -72,6 +72,10 @@ builtins! {
     "gamerule" [] 2 gamerule::gamerule, "Sets or asks a game rule", [
         "<rule:word>",
         "<rule:word> <value:word>"
+    ];
+    "dialog" [] 2 dialog::dialog, "Shows or closes a dialog", [
+        "show <targets:players> <dialog:word>",
+        "clear <targets:players>"
     ];
     "give" [] 2 items::give, "Gives items to players", [
         "<targets:players> <item:word>",

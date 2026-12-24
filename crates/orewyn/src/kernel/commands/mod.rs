@@ -7,6 +7,7 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod dialog;
 mod env;
 mod feedback;
 mod fill;
