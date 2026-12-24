@@ -78,6 +78,7 @@ mod link;
 mod living;
 mod locate_poi;
 mod locator_bar;
+mod log_files;
 mod login;
 mod login_places;
 mod lookup;

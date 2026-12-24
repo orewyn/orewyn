@@ -206,6 +206,6 @@ fn log(plugin: &str, params: &[Val], results: &mut [Val]) {
         results[0] = Val::Result(Err(Some(Box::new(Val::String("bad log call".into())))));
         return;
     };
-    crate::plugin::host::logs::line(plugin, *level, msg);
+    crate::plugin::logs::line(plugin, *level, msg);
     results[0] = Val::Result(Ok(None));
 }

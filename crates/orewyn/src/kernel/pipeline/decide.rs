@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 
 use crate::plugin::{DecisionKind, EventDef, PluginId};
 
-use super::call::log_line;
 use super::jobs::Job;
 use crate::kernel::events::Origin;
 use crate::kernel::events::chain::{Decide, Fault, FaultKind};
@@ -14,6 +13,7 @@ use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{Batch, Item};
 use crate::kernel::plugin::{Command, PluginFault, TickOutput};
 use crate::kernel::tick::State;
+use crate::plugin::logs;
 
 pub(crate) fn item(c: &Core) -> Item {
     Item {
@@ -126,7 +126,7 @@ impl Sink<'_> {
         let mut dropped = o.writes.len();
         for c in &o.commands {
             match c {
-                Command::Log { level, message } => log_line(plugin, *level, message),
+                Command::Log { level, message } => logs::line(plugin, *level, message),
                 Command::Raise { .. } => dropped += 1,
             }
         }
