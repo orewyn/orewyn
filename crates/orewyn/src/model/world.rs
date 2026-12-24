@@ -54,6 +54,8 @@ pub enum PlayerCommand {
     LowDiskSpace,
     /// The whole world border, on each change.
     Border(Box<orewyn_shared::world::border::Border>),
+    /// The statistics that changed since the client last asked.
+    Statistics(Vec<crate::model::statistics::Stat>),
     /// A sound, a level event or a block event.
     Effect(crate::model::WorldEffect),
     /// The world's age and time of day, in ticks.

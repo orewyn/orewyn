@@ -53,6 +53,8 @@ impl Board<'_> {
             return;
         };
         let made = self.made.take();
+        let count = made.as_ref().map_or(0, |m| u32::from(m.stack.count));
+        self.crafted = self.crafted.saturating_add(count);
         self.taken = self
             .taken
             .take()

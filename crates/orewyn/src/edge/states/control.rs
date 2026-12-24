@@ -112,6 +112,9 @@ impl Control {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
+            PlayerCommand::Statistics(changed) => {
+                super::statistics::send(io, &ctx.settings.statistics, &changed).await
+            }
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w).await,
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,

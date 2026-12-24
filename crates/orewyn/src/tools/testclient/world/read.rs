@@ -23,6 +23,11 @@ impl TestClient {
             };
             match packet {
                 Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
+                Clientbound::AwardStats(a) => {
+                    let stats = a.stats.iter();
+                    let stats = stats.map(|s| (s.stat.stat_type.0, s.stat.value.0, s.value.0));
+                    return Ok(Some(Seen::Statistics(stats.collect())));
+                }
                 Clientbound::SetTitlesAnimation(a) => times = (a.fade_in, a.stay, a.fade_out),
                 Clientbound::SetSubtitleText(s) => subtitle = markup(&s.text),
                 Clientbound::SetTitleText(t) => {

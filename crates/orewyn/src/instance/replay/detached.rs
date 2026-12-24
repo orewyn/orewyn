@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::Point;
@@ -95,6 +96,10 @@ struct DetachedPlayers(Arc<dyn PlayerStore>);
 impl PlayerStore for DetachedPlayers {
     fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
         self.0.load(uuid)
+    }
+
+    fn statistics(&self, uuid: Uuid) -> Statistics {
+        self.0.statistics(uuid)
     }
 
     fn save(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<(), String> {

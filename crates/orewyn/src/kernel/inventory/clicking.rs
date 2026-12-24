@@ -60,6 +60,7 @@ impl State {
             thrown: Vec::new(),
             made: None,
             taken: None,
+            crafted: 0,
             dragged: Vec::new(),
         };
         board.click(click, &mut inventory.drag);
@@ -76,6 +77,7 @@ impl State {
                 }
             }
         }
+        self.count_crafted(player, board.taken.as_ref(), board.crafted);
         let Board {
             slots,
             cursor,
@@ -111,6 +113,7 @@ impl State {
             self.store_or_drop(player, stack);
         }
         for stack in thrown {
+            self.count_drop(player, &stack);
             self.throw_item(player, stack);
         }
     }

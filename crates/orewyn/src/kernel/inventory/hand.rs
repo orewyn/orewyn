@@ -13,20 +13,18 @@ impl Inventory {
     }
 
     /// Costs the tool in a hotbar slot durability; it breaks when none is left.
-    pub(crate) fn wear(&mut self, hotbar: u8, cost: u32) {
-        let Some(slot) = self.own.get_mut(HOTBAR + usize::from(hotbar)) else {
-            return;
-        };
-        let Some(held) = slot else {
-            return;
-        };
+    /// Returns the name of a tool that broke.
+    pub(crate) fn wear(&mut self, hotbar: u8, cost: u32) -> Option<String> {
+        let slot = self.own.get_mut(HOTBAR + usize::from(hotbar))?;
+        let held = slot.as_mut()?;
         if cost == 0 || held.kind.max_damage == 0 {
-            return;
+            return None;
         }
         held.damage = held.damage.saturating_add(cost);
         if held.damage >= held.kind.max_damage {
-            *slot = None;
+            return slot.take().map(|s| s.kind.name.clone());
         }
+        None
     }
 
     /// Takes one item from a hotbar slot.

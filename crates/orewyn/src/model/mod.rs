@@ -34,6 +34,7 @@ mod reply;
 pub mod rules;
 mod screen;
 mod spawns;
+pub mod statistics;
 mod status;
 mod text;
 pub mod time;

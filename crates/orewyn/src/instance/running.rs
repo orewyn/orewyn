@@ -141,16 +141,18 @@ impl Instance {
             tracing::info!(%plugin, "plugin is off: {why}");
         }
         let console = link.clone();
+        let mut edge = settings::edge_settings(
+            config,
+            greeting,
+            worlds,
+            Some(chunked.blocks),
+            access,
+            spawns,
+            vanilla::player_type(&config.data_dir)?,
+        );
+        edge.statistics = Arc::new(vanilla::statistic_ids(&config.data_dir)?);
         let ctx = Arc::new(EdgeContext::new(
-            settings::edge_settings(
-                config,
-                greeting,
-                worlds,
-                Some(chunked.blocks),
-                access,
-                spawns,
-                vanilla::player_type(&config.data_dir)?,
-            ),
+            edge,
             auth,
             link,
             random_uuid()?,

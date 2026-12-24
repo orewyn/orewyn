@@ -166,6 +166,7 @@ impl State {
             thrown: Vec::new(),
             made: None,
             taken: None,
+            crafted: 0,
             dragged: Vec::new(),
         };
         board.refresh();

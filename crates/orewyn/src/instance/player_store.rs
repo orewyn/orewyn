@@ -7,6 +7,7 @@ use std::sync::Arc;
 use crate::config::Config;
 use crate::kernel::PlayerSettings;
 use crate::model::item::ItemData;
+use crate::model::statistics::Statistics;
 use crate::model::{GameMode, PlayerStore, SavedPlayer};
 use crate::storage::anvil::{PlayerData, WorldFolder};
 use orewyn_shared::world::physics::Physics;
@@ -39,8 +40,13 @@ impl PlayerStore for AnvilPlayers {
                 flying: d.flying,
                 items: d.items,
                 experience: d.experience,
+                statistics: self.folder.read_statistics(uuid),
             })
         }))
+    }
+
+    fn statistics(&self, uuid: Uuid) -> Statistics {
+        self.folder.read_statistics(uuid)
     }
 
     fn save(&self, uuid: Uuid, p: &SavedPlayer) -> Result<(), String> {
@@ -56,6 +62,10 @@ impl PlayerStore for AnvilPlayers {
         };
         self.folder
             .write_player(uuid, &data, self.data_version)
+            .and_then(|()| {
+                self.folder
+                    .write_statistics(uuid, &p.statistics, self.data_version)
+            })
             .map_err(|e| e.to_string())
     }
 }

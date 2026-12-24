@@ -60,6 +60,8 @@ pub struct EdgeSettings {
     pub spawns: crate::model::Spawns,
     /// The ID of `minecraft:player` in the entity type registry.
     pub player_type: i32,
+    /// The registry IDs of the statistics.
+    pub statistics: Arc<crate::model::statistics::StatIds>,
 }
 
 /// How players are checked.

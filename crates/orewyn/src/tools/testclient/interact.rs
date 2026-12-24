@@ -1,10 +1,12 @@
 //! What a player does in play: swing, dig, use, change the held slot, send a
 //! custom payload, fly, and answer the instance's teleports and pings.
 
+use crate::protocol::generated::play::serverbound::ClientCommand;
 use crate::protocol::generated::play::serverbound::{
     AcceptTeleportation, ChangeGameMode, Chat, ChatCommand, CommandSuggestion, CustomPayload,
     PlayerAbilities, PlayerAction, Pong, Punch, SetCarriedItem, UseItem, UseItemOn,
 };
+use crate::protocol::generated::types::ClientCommandAction;
 use crate::protocol::generated::types::{
     BlockFace, BlockHit, GameType, InteractionHand, LastSeenUpdate, PlayerActionKind,
 };
@@ -114,6 +116,16 @@ impl TestClient {
     pub async fn set_flying(&mut self, flying: bool) -> Result<(), ClientError> {
         let flags = if flying { 2 } else { 0 };
         self.send_packet(&PlayerAbilities { flags }).await
+    }
+
+    /// Asks for the statistics, as opening the statistics screen does.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn request_statistics(&mut self) -> Result<(), ClientError> {
+        let action = ClientCommandAction::RequestStats;
+        self.send_packet(&ClientCommand { action }).await
     }
 
     /// Swings the arm at nothing.

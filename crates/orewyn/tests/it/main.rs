@@ -137,6 +137,7 @@ mod save_failures;
 mod shutdown;
 mod sounds;
 mod sounds_items;
+mod statistics;
 mod status;
 mod storage;
 #[path = "upgrade_world/support.rs"]

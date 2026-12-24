@@ -25,6 +25,7 @@ mod read_only;
 mod region;
 mod saved;
 mod sidecar;
+mod statistics;
 mod storage;
 mod structures;
 mod tag;

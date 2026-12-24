@@ -84,6 +84,8 @@ pub(crate) fn edge_settings(
         access,
         spawns,
         player_type,
+        // The caller sets them: they come from the registry report.
+        statistics: Arc::default(),
     }
 }
 

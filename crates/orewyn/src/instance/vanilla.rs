@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::edge::{RegistrySync, VERSION_NAME};
+use crate::model::statistics::{StatIds, StatType};
 use anyhow::{Context as _, bail};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
@@ -75,6 +76,32 @@ fn builtin(data_dir: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
 /// Fails if the file is missing or not in the expected shape.
 pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")
+}
+
+/// The registry IDs that statistics are sent with.
+pub(crate) fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
+    let report = report(data_dir)?;
+    let types = entries(&report, "minecraft:stat_type")?;
+    let mut ids = StatIds::default();
+    let mut read: BTreeMap<&str, Arc<BTreeMap<String, i32>>> = BTreeMap::new();
+    for kind in StatType::ALL {
+        let name = format!("minecraft:{}", kind.name());
+        let id = types.get(&name);
+        ids.types.insert(
+            kind,
+            *id.with_context(|| format!("the registry report has no {name} statistic type"))?,
+        );
+        let registry = kind.key_registry();
+        let keys = if let Some(keys) = read.get(registry) {
+            Arc::clone(keys)
+        } else {
+            let keys = Arc::new(entries(&report, registry)?);
+            read.insert(registry, Arc::clone(&keys));
+            keys
+        };
+        ids.keys.insert(kind, keys);
+    }
+    Ok(ids)
 }
 
 /// The entity type ID of a player.

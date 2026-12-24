@@ -1,5 +1,6 @@
 //! Placing blocks with the held item.
 
+use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockView, Effect, Placed, Placement, Pos, Side};
 
@@ -88,6 +89,7 @@ impl State {
         self.may_use_game_master(player, &placed, None)?;
         self.inside_border(player, states.iter().map(|(p, _)| *p))?;
         self.put(player, &states)?;
+        self.count(player, StatType::Used, &held.kind.name, 1);
         if let Some(&(pos, state)) = states.first() {
             self.fill_placed(player, pos, state, &held);
         }

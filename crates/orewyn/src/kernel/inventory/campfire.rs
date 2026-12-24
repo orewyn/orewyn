@@ -76,6 +76,7 @@ impl State {
             self.inventory(player).use_one(hotbar);
             self.show_window(player);
         }
+        self.custom(player, "minecraft:interact_with_campfire", 1);
         self.wake_campfire(world, pos, data);
         self.show_block_entity(world, pos);
         true

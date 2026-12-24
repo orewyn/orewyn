@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::model::client::GameMode;
 use crate::model::experience::Experience;
 use crate::model::item::ItemStack;
+use crate::model::statistics::Statistics;
 
 /// A player as it was when it left.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -27,6 +28,9 @@ pub struct SavedPlayer {
     /// The experience of the player.
     #[serde(default)]
     pub experience: Experience,
+    /// What the player has done, counted.
+    #[serde(default)]
+    pub statistics: Statistics,
 }
 
 /// The items of a player.
@@ -53,6 +57,10 @@ pub trait PlayerStore: Send + Sync {
     ///
     /// The data exists but cannot be read.
     fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String>;
+
+    /// The counters of a player that [`PlayerStore::load`] does not give, so that
+    /// a player without player data keeps them. Empty when there are none.
+    fn statistics(&self, uuid: Uuid) -> Statistics;
 
     /// Keeps a player.
     ///

@@ -99,6 +99,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Experience { .. }) => screen(s, items),
         Seen::Message(t) => ("message", t),
         Seen::LowDiskSpace => ("low-disk-space", String::new()),
+        Seen::Statistics(s) => ("statistics", format!("{s:?}")),
         Seen::ActionBar(t) => ("action-bar", t),
         Seen::BossBar {
             name,
