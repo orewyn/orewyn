@@ -118,6 +118,8 @@ pub struct Worlds {
     targets: rays::Targets,
     /// What plugins run later.
     timers: Mutex<timers::TimerBooks>,
+    /// The chunks that plugins keep loaded.
+    tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
 }
@@ -138,19 +140,6 @@ impl Worlds {
     #[must_use]
     pub fn loot_book(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>> {
         self.loot.read().ok().and_then(|l| l.clone())
-    }
-
-    /// Gives the facts of blocks and items that `host:registry` answers with.
-    pub fn set_facts(&self, facts: std::sync::Arc<dyn orewyn_shared::world::facts::Facts>) {
-        if let Ok(mut held) = self.facts.write() {
-            *held = Some(facts);
-        }
-    }
-
-    /// The facts of blocks and items, when this instance has them.
-    #[must_use]
-    pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
-        self.facts.read().ok().and_then(|f| f.clone())
     }
 
     /// An empty directory.
@@ -179,6 +168,7 @@ impl Worlds {
             senses: Mutex::default(),
             targets: rays::Targets::default(),
             timers: Mutex::default(),
+            tickets: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
             storage: Mutex::default(),
@@ -200,6 +190,7 @@ impl Worlds {
 
 mod advancements;
 mod blocks;
+mod chunk_tickets;
 mod clients;
 mod collide;
 mod copies;

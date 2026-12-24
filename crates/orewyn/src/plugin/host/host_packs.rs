@@ -3,8 +3,10 @@
 
 use crate::config::{check_pack_sha1, check_pack_url};
 use crate::kernel::{PackChange, Sender, Worlds};
-use crate::model::{PACKS_PER_PLUGIN, PackOffer, Text};
+use crate::model::item::ItemTable;
+use crate::model::{PACKS_PER_PLUGIN, PackOffer};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_items;
 
 fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
@@ -24,6 +26,7 @@ fn number(n: u8) -> Result<u8, ContractError> {
 }
 
 fn offer(
+    items: &ItemTable,
     n: u8,
     url: &str,
     sha1: &str,
@@ -41,7 +44,7 @@ fn offer(
         sha1: sha1.to_ascii_lowercase(),
         required,
         prompt: (!prompt.is_empty())
-            .then(|| Text::from_wire(prompt).map_err(failed))
+            .then(|| host_items::text(items, prompt))
             .transpose()?,
     })
 }
@@ -64,7 +67,11 @@ pub(crate) fn call(
                 Value::Bool(required),
                 Value::Bytes(prompt),
             ],
-        ) => PackChange::Push(Box::new(offer(*n, url, sha1, *required, prompt)?)),
+        ) => {
+            let items = worlds.item_data().unwrap_or_default();
+            let offered = offer(&items.table, *n, url, sha1, *required, prompt)?;
+            PackChange::Push(Box::new(offered))
+        }
         ("remove", [Value::U8(n)]) => PackChange::Pop(number(*n)?),
         (f, _) => {
             return Err(ContractError::BadCall(format!(
@@ -81,17 +88,29 @@ pub(crate) fn call(
 #[cfg(test)]
 mod tests {
     use super::offer;
+    use crate::model::item::ItemTable;
 
     const SHA1: &str = "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709";
 
     #[test]
     fn a_pack_needs_https_its_hash_and_a_number_below_the_limit() {
         let url = "https://example.com/p.zip";
-        let ok = offer(15, url, SHA1, true, b"").unwrap();
+        let items = ItemTable::default();
+        let ok = offer(&items, 15, url, SHA1, true, b"").unwrap();
         assert_eq!(ok.sha1, SHA1.to_ascii_lowercase());
         assert_eq!(ok.prompt, None);
-        assert!(offer(16, url, SHA1, false, b"").is_err());
-        assert!(offer(0, "http://example.com/p.zip", SHA1, false, b"").is_err());
-        assert!(offer(0, url, "abc", false, b"").is_err());
+        assert!(offer(&items, 16, url, SHA1, false, b"").is_err());
+        assert!(offer(&items, 0, "http://example.com/p.zip", SHA1, false, b"").is_err());
+        assert!(offer(&items, 0, url, "abc", false, b"").is_err());
+    }
+
+    #[test]
+    fn a_prompt_is_read_as_a_text() {
+        let items = ItemTable::default();
+        let url = "https://example.com/p.zip";
+        // No style, no colour, two bytes of text.
+        let ok = offer(&items, 0, url, SHA1, false, b"\0\0\x02\0\0\0hi").unwrap();
+        assert!(ok.prompt.is_some());
+        assert!(offer(&items, 0, url, SHA1, false, b"\0").is_err());
     }
 }

@@ -296,6 +296,8 @@ A named world wins over the shared folder, and its portals lead back to the over
 
 [`/forceload`](commands.md#force-loading) keeps chunks loaded and ticking without a player, for farms and chunk loaders. Each dimension of a save keeps them in its `chunk_tickets.dat`, which vanilla reads too. A world without storage keeps them until the instance stops.
 
+A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chunk(world, [x, z])`, in chunk coordinates, and lets it go with `ctx.release_chunk`. A plugin holds at most 256 chunks. They are not saved, and go when the plugin is disabled or removed or the world unloads ([events of worlds and chunks](sdk/events.md#worlds-and-chunks)).
+
 ## World border
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
