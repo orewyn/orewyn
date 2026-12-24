@@ -74,7 +74,11 @@ pub(crate) struct ItemEvents {
 
 impl ItemEvents {
     fn take(&mut self, call: &ItemCall) -> Option<(EntityId, String, Intent)> {
-        let asked = self.held.remove(&call.ticket)?;
+        self.forget(call.ticket)
+    }
+
+    fn forget(&mut self, ticket: u64) -> Option<(EntityId, String, Intent)> {
+        let asked = self.held.remove(&ticket)?;
         if let Intent::Pickup(entity) = asked.intent {
             self.picking.remove(&entity);
         }

@@ -64,7 +64,10 @@ impl State {
             if let Content::Item(stack) = &content
                 && watched
             {
-                let taker = takers.into_iter().find(|&(_, p)| self.fits(p, stack));
+                // Who was just refused leaves it to the next one.
+                let taker = takers
+                    .into_iter()
+                    .find(|&(_, p)| !self.refused_pickup(p, id) && self.fits(p, stack));
                 if let Some((_, player)) = taker {
                     self.hold_pickup(player, id, stack);
                 }
@@ -132,7 +135,9 @@ impl State {
         let taker = self.takers(e).into_iter().find(|&(_, p)| p == player);
         let (collector, _) = taker.ok_or(gone)?;
         let (amount, all) = self.take_item(id, player, stack);
-        self.collected(&world, id, collector, amount, all);
+        if !self.collected(&world, id, collector, amount, all) {
+            return Err("the inventory has no room");
+        }
         Ok(())
     }
 

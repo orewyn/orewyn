@@ -111,25 +111,31 @@ impl State {
         }
     }
 
-    /// Takes the durability that the plugins allowed, from the same stack, wherever in the
-    /// inventory it is by now.
+    /// Takes the durability that the plugins allowed from the same tool: the one in its slot,
+    /// which another wear may have changed by now, or one that was moved elsewhere. It does
+    /// not break a tool whose event did not say so.
+    ///
+    /// ponytail: a tool that left the inventory in the same tick is not worn. Upgrade path:
+    /// follow the stack to the ground or the container.
     pub(crate) fn apply_wear(
         &mut self,
         player: EntityId,
         slot: usize,
         stack: &ItemStack,
         cost: u32,
+        breaks: bool,
     ) -> Result<(), &'static str> {
         let own = &self.inventory(player).own;
-        let is_it = |at: &usize| own.get(*at).is_some_and(|s| s.as_ref() == Some(stack));
+        let is_it = |at: &usize| {
+            let there = own.get(*at).and_then(Option::as_ref);
+            there.is_some_and(|s| s.kind.id == stack.kind.id && s.components == stack.components)
+        };
         let at = [slot].into_iter().chain(0..own.len()).find(is_it);
-        // Two wears held in one tick: the first has changed the stack.
-        let at = at.or_else(|| {
-            let kind = own.get(slot)?.as_ref()?;
-            (kind.kind.id == stack.kind.id).then_some(slot)
-        });
         let at = at.ok_or("the item is gone")?;
         let held = own.get(at).cloned().flatten().ok_or("the item is gone")?;
+        if !breaks && held.damage.saturating_add(cost) >= held.kind.max_damage {
+            return Err("it would break, which the event did not say");
+        }
         self.spend_durability(player, at, &held, cost);
         self.show_window(player);
         Ok(())

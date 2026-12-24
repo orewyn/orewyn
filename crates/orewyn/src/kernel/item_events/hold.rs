@@ -24,16 +24,17 @@ impl State {
         );
     }
 
-    /// Holds back the pickup of an item entity, unless one waits already or the player was
-    /// refused a moment ago.
-    pub(crate) fn hold_pickup(&mut self, player: EntityId, entity: EntityId, stack: &ItemStack) {
-        let tick = self.tick;
-        let events = &mut self.inventories.asked;
-        let early = events
-            .refused
+    /// Whether a player was refused this item entity a moment ago.
+    pub(crate) fn refused_pickup(&self, player: EntityId, entity: EntityId) -> bool {
+        let refused = &self.inventories.asked.refused;
+        refused
             .get(&(entity, player))
-            .is_some_and(|&at| tick < at);
-        if early || !events.picking.insert(entity) {
+            .is_some_and(|&at| self.tick < at)
+    }
+
+    /// Holds back the pickup of an item entity, unless one waits already.
+    pub(crate) fn hold_pickup(&mut self, player: EntityId, entity: EntityId, stack: &ItemStack) {
+        if !self.inventories.asked.picking.insert(entity) {
             return;
         }
         let intent = Intent::Pickup(entity);
@@ -112,6 +113,11 @@ impl State {
             .into_iter()
             .filter_map(|ticket| {
                 let asked = self.inventories.asked.held.get(&ticket)?;
+                // Who left since gets no event, and no handle again.
+                if !self.members.contains_key(&asked.player) {
+                    self.inventories.asked.forget(ticket);
+                    return None;
+                }
                 let (player, item, count, act) =
                     (asked.player, asked.item.clone(), asked.count, asked.act);
                 let event = match act {
