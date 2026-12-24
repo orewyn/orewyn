@@ -79,7 +79,9 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 
 Plugins play and stop sounds of their own through `host:display` ([ADR i0439](../adr/i0439-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does.
 
-Not built: note blocks, pistons and dispensers, steps and hits, and the smoke of water that boils away.
+A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
+
+Not built: note blocks and dispensers, steps and hits, and the smoke of water that boils away.
 
 ## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 

@@ -146,7 +146,7 @@ MangroveLeavesBlock LeavesBlock
 MangrovePropaguleBlock plain
 MangroveRootsBlock plain
 MossyCarpetBlock plain 0.5.2 its own shapes and uses
-MovingPistonBlock plain 0.4.1 moving and powered parts
+MovingPistonBlock plain
 MudBlock plain
 MultifaceBlock MultifaceBlock
 MushroomBlock plain
@@ -163,7 +163,7 @@ ObserverBlock ObserverBlock 0.4.1 moving and powered parts
 PathBlock plain
 PiglinWallSkullBlock AbstractSkullBlock
 PistonBaseBlock PistonBaseBlock
-PistonHeadBlock plain 0.4.1 moving and powered parts
+PistonHeadBlock plain
 PitcherCropBlock DoublePlantBlock
 PlayerHeadBlock AbstractSkullBlock
 PlayerWallHeadBlock AbstractSkullBlock
