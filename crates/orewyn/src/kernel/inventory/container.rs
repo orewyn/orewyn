@@ -117,6 +117,23 @@ pub(crate) fn resolve(
     Some((kind, at))
 }
 
+impl Editor<'_> {
+    /// Tells the comparators that read the container at `pos` that its contents changed.
+    pub(crate) fn tell_comparators(&mut self, pos: Pos) {
+        // The comparators of both halves of a large chest hear of a change in either.
+        let chunks = &*self.chunks;
+        let halves = chunks
+            .registry()
+            .and_then(|r| resolve(r, |at| chunks.state(at), pos))
+            .map_or_else(|| vec![pos], |(_, at)| at);
+        for pos in halves {
+            if let Some(state) = self.chunks.state(pos) {
+                self.live_any(state, |live, level| live.output_changed(level, pos));
+            }
+        }
+    }
+}
+
 impl State {
     /// The kind of the block at `pos`, with the positions that its screen shows.
     pub(crate) fn container_at(&self, world: &str, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
@@ -172,18 +189,8 @@ impl State {
             return;
         };
         chunks.live.items = Some(Arc::clone(&self.inventories.data));
-        // The comparators of both halves of a large chest hear of a change in either.
-        let halves = chunks
-            .registry()
-            .and_then(|r| resolve(r, |at| chunks.state(at), pos))
-            .map_or_else(|| vec![pos], |(_, at)| at);
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        let mut editor = Editor::new(chunks, changed);
-        for pos in halves {
-            if let Some(state) = editor.chunks.state(pos) {
-                editor.live_any(state, |live, level| live.output_changed(level, pos));
-            }
-        }
+        Editor::new(chunks, changed).tell_comparators(pos);
     }
 
     /// The slots of one block of a container.

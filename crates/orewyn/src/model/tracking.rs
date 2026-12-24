@@ -103,6 +103,14 @@ pub enum Tracked {
     Unlist(Uuid),
     /// A change of the locator bar.
     Waypoint(Box<WaypointChange>),
+    /// An event of an entity in view, by vanilla's number, such as a snowball that bursts.
+    /// It goes before the entity's removal.
+    Status {
+        /// The entity.
+        id: u64,
+        /// Vanilla's entity event.
+        event: i8,
+    },
     /// An entity came into view.
     Spawn(Box<EntitySpawn>),
     /// An entity in view changed. Every client that sees it gets the same value.

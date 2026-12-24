@@ -35,6 +35,7 @@ fn sent(seen: Seen) -> (&'static str, String) {
         Seen::Payload(channel, data) => ("payload", payload(&channel, &data)),
         Seen::Cookie(key, data) => ("cookie", payload(&key, &data)),
         Seen::Transfer(host, port) => ("transfer", format!("{host}:{port}")),
+        Seen::Book(b) => ("recipe-book", format!("{b:?}")),
         other => ("screen", format!("{other:?}")),
     }
 }
@@ -209,7 +210,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
-        s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..)) => sent(s),
+        s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..) | Seen::Book(_)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
         // Without the entity ID, which differs between scopes.

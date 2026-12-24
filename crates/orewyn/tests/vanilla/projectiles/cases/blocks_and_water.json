@@ -1,0 +1,22 @@
+{
+"ticks": 60,
+"area": [[0, 98, 32], [40, 115, 52]],
+"blocks": [
+ {"from": [0, 99, 32], "to": [40, 99, 52], "state": "minecraft:stone"},
+ {"from": [10, 100, 34], "to": [10, 106, 34], "state": "minecraft:stone"},
+ {"from": [8, 100, 37], "to": [8, 100, 37], "state": "minecraft:oak_fence"},
+ {"from": [8, 100, 40], "to": [8, 100, 40], "state": "minecraft:stone_slab"},
+ {"from": [6, 100, 43], "to": [20, 103, 45], "state": "minecraft:glass"},
+ {"from": [7, 100, 44], "to": [19, 103, 44], "state": "minecraft:water"},
+ {"from": [8, 101, 49], "to": [8, 101, 49], "state": "minecraft:cobweb"}
+],
+"targets": [],
+"throws": [
+ {"kind": "snowball", "position": [2.5, 102.0, 34.5], "velocity": [1.5, 0.1, 0.0]},
+ {"kind": "egg", "position": [2.5, 101.9, 37.5], "velocity": [1.1, 0.0, 0.0]},
+ {"kind": "ender_pearl", "position": [2.5, 101.9, 40.5], "velocity": [0.9, -0.1, 0.0]},
+ {"kind": "snowball", "position": [8.5, 102.5, 44.5], "velocity": [0.6, 0.2, 0.0]},
+ {"kind": "snowball", "position": [2.5, 101.5, 49.5], "velocity": [1.0, 0.1, 0.0]},
+ {"kind": "egg", "position": [30.3, 106.0, 36.7], "velocity": [0.0, -1.5, 0.0]}
+]
+}

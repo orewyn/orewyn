@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use super::fits::{block_end, fits, spans, vector};
 use super::{ArgKind, CommandSpec, Part, Syntax, words};
 
 /// A line that matched: which syntax and the text of each argument.
@@ -28,74 +29,24 @@ pub struct Mismatch {
     pub at: usize,
 }
 
-fn coordinate(word: &str) -> bool {
-    let rest = word.strip_prefix('~').unwrap_or(word);
-    (word.starts_with('~') && rest.is_empty()) || rest.parse::<f64>().is_ok_and(f64::is_finite)
-}
-
-/// A coordinate of a block: a whole number, or `~` with any offset.
-fn block_coordinate(word: &str) -> bool {
-    if word.starts_with('~') {
-        coordinate(word)
-    } else {
-        word.parse::<i32>().is_ok()
-    }
-}
-
-fn selector(word: &str, many: bool) -> bool {
-    match word.strip_prefix('@') {
-        Some("s" | "p") => true,
-        Some("a") => many,
-        Some(_) => false,
-        None => word.len() <= 16,
-    }
-}
-
-/// Whether a word fits a one-word argument.
-pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
-    match kind {
-        ArgKind::Word
-        | ArgKind::Text
-        | ArgKind::Block
-        | ArgKind::BlockPredicate
-        | ArgKind::Structure
-        | ArgKind::Biome
-        | ArgKind::Poi => true,
-        ArgKind::BlockPos => block_coordinate(word),
-        ArgKind::Int { min, max } => word.parse::<i32>().is_ok_and(|v| v >= *min && v <= *max),
-        ArgKind::Bool => word == "true" || word == "false",
-        ArgKind::Player => selector(word, false),
-        ArgKind::Players => selector(word, true),
-        ArgKind::Position => coordinate(word),
-        ArgKind::Choice(c) => c.iter().any(|c| c == word),
-    }
-}
-
-/// Where the block argument that starts `rest` ends: at the first space outside its
-/// brackets and quotes. So `chest{CustomName:"My chest"}` is one argument.
-fn block_end(rest: &str) -> usize {
-    let (mut depth, mut quote, mut escaped) = (0usize, None, false);
-    for (at, c) in rest.char_indices() {
-        if let Some(open) = quote {
-            if !escaped && c == open {
-                quote = None;
-            }
-            escaped = !escaped && c == '\\';
-            continue;
-        }
-        match c {
-            '{' | '[' => depth += 1,
-            '}' | ']' => depth = depth.saturating_sub(1),
-            '"' | '\'' if depth > 0 => quote = Some(c),
-            ' ' if depth == 0 => return at,
-            _ => {}
-        }
-    }
-    rest.len()
+/// Matches one syntax against the start of a line; returns the arguments and the bytes used.
+pub(super) fn prefix(syntax: &Syntax, line: &str) -> Option<(BTreeMap<String, String>, usize)> {
+    let (args, count) = start(syntax, line).ok()?;
+    let used = words(line).get(count).map_or(line.len(), |(at, _)| *at);
+    Some((args, used))
 }
 
 /// Matches one syntax; on failure, how many words fitted.
 fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
+    let (args, count) = start(syntax, line)?;
+    if count < words(line).len() {
+        return Err(count);
+    }
+    Ok(args)
+}
+
+/// The arguments at the start of a line and the words that they took.
+fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize), usize> {
     let words = words(line);
     let mut args = BTreeMap::new();
     let mut at = 0;
@@ -107,13 +58,13 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
                 }
                 at += 1;
             }
-            Part::Arg {
-                name,
-                kind: ArgKind::Block | ArgKind::BlockPredicate,
-            } => {
+            Part::Arg { name, kind } if spans(kind, words.get(at)) => {
                 let start = words.get(at).ok_or(at)?.0;
                 let rest = line.get(start..).unwrap_or_default();
                 let value = rest.get(..block_end(rest)).unwrap_or(rest).trim_end();
+                if !fits(kind, value) {
+                    return Err(at);
+                }
                 args.insert(name.clone(), value.to_owned());
                 let end = start + value.len();
                 at += words.iter().skip(at).take_while(|(w, _)| *w < end).count();
@@ -121,11 +72,16 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
             Part::Arg { name, kind } => {
                 let take = match kind {
                     ArgKind::Position | ArgKind::BlockPos => 3,
+                    ArgKind::Rotation => 2,
                     ArgKind::Text => words.len().saturating_sub(at).max(1),
                     _ => 1,
                 };
                 let found = words.get(at..at + take).ok_or(at)?;
-                if let Some(bad) = found.iter().position(|(_, w)| !fits(kind, w)) {
+                let bad = match kind {
+                    ArgKind::Position | ArgKind::BlockPos => vector(kind, found),
+                    _ => found.iter().position(|(_, w)| !fits(kind, w)),
+                };
+                if let Some(bad) = bad {
                     return Err(at + bad);
                 }
                 let value = match (kind, found.first()) {
@@ -140,10 +96,7 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, usize> {
             }
         }
     }
-    if at < words.len() {
-        return Err(at);
-    }
-    Ok(args)
+    Ok((args, at))
 }
 
 /// Finds the first syntax that fits the arguments, the line after the name.
@@ -200,7 +153,9 @@ mod tests {
         let s = spec(&["<target:player>", "<from:players> <to:position>"]);
         let m = matches(&s, "@a ~ 64 ~-2.5").map(|m| (m.syntax, m.arg("to").to_owned()));
         assert_eq!(m, Ok((1, "~ 64 ~-2.5".to_owned())));
-        assert!(matches(&s, "@a").is_err());
+        // Which selectors an argument takes is said when the command runs.
+        assert_eq!(matches(&s, "@a").map(|m| m.syntax), Ok(0));
+        assert!(matches(&s, "@q").is_err());
     }
 
     #[test]

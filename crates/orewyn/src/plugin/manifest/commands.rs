@@ -98,8 +98,8 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
         Part::Arg { kind, .. } => match kind {
             K::Choice(_) => 1,
             K::Int { .. } | K::Bool => 2,
-            K::Position | K::BlockPos => 3,
-            K::Player | K::Players => 4,
+            K::Position | K::BlockPos | K::Rotation => 3,
+            K::Player | K::Players | K::Entity | K::Entities => 4,
             K::Word | K::Block | K::BlockPredicate | K::Structure | K::Biome | K::Poi => 5,
             K::Text => 6,
         },
@@ -162,6 +162,23 @@ pub(crate) fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<
     }
     let syntax = parse_syntax(rest)
         .map_err(|e| invalid(&manifest.id, format!("command `{pattern}`: {e}")))?;
+    let entities = |p: &Part| {
+        use crate::model::command::ArgKind as K;
+        matches!(
+            p,
+            Part::Arg {
+                kind: K::Entity | K::Entities | K::Rotation,
+                ..
+            }
+        )
+    };
+    if syntax.iter().any(entities) {
+        // Issue 526 gives plugins these, with the values they arrive as.
+        return Err(invalid(
+            &manifest.id,
+            format!("command `{pattern}`: a plugin takes no entity or rotation yet"),
+        ));
+    }
     let args: Vec<&String> = syntax
         .iter()
         .filter_map(|p| match p {

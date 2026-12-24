@@ -56,6 +56,12 @@ pub enum MetadataValue {
     Vector([f32; 3]),
     /// A rotation as a quaternion `[x, y, z, w]`.
     Quaternion([f32; 4]),
+    /// Three angles in degrees, such as the pose of a limb.
+    Rotations([f32; 3]),
+    /// A side of a block, 0 (down) to 5 (east).
+    Direction(u8),
+    /// A painting variant by name.
+    Painting(Arc<str>),
 }
 
 /// The index of a value in the data of its entity type, and the value.

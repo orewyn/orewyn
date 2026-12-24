@@ -45,7 +45,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "max-players",
-        doc: "Player count shown as the maximum. The management method `serversettings/max_players/set` changes it until the instance stops.",
+        doc: "Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it. The management method `serversettings/max_players/set` changes it until the instance stops.",
     },
     Key {
         name: "online-mode",

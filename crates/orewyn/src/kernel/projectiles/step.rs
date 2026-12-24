@@ -1,0 +1,147 @@
+//! The flights of one tick.
+
+use std::sync::Arc;
+
+use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::physics::{Aabb, BlockReader};
+
+use super::{Hit, Shot};
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::Entity;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::GameMode;
+
+/// The width and height of a player, standing and sneaking.
+const PLAYER: f64 = 0.6;
+const STANDING: f64 = 1.8;
+const SNEAKING: f64 = 1.5;
+/// How far below the world a thing is gone.
+const VOID: f64 = 64.0;
+
+struct Blocks<'a>(&'a WorldChunks);
+
+impl BlockReader for Blocks<'_> {
+    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
+        self.0.state([x, y, z])
+    }
+}
+
+/// The yaw and pitch of a thing that flies with `velocity`.
+#[expect(clippy::cast_possible_truncation, reason = "an angle in degrees")]
+pub(super) fn facing([x, y, z]: [f64; 3]) -> [f32; 2] {
+    let flat = x.hypot(z);
+    [
+        libm::atan2(x, z).to_degrees() as f32,
+        libm::atan2(y, flat).to_degrees() as f32,
+    ]
+}
+
+impl State {
+    /// Moves every thrown thing that a player keeps active, and does what its hit does.
+    pub(crate) fn tick_projectiles(&mut self) {
+        let flying: Vec<EntityId> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(_, e)| e.shot.is_some() && self.simulates(e))
+            .map(|(&id, _)| id)
+            .collect();
+        for id in flying {
+            self.step_shot(id);
+        }
+    }
+
+    fn step_shot(&mut self, id: EntityId) {
+        let Some(entity) = self.entities.all.get(&id) else {
+            return;
+        };
+        let Some(mut shot) = entity.shot.clone() else {
+            return;
+        };
+        let world = entity.world.clone();
+        let Some(chunks) = self.chunks.get(&world) else {
+            return;
+        };
+        let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
+            return;
+        };
+        let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) =
+            self.in_the_way(&world, &shot).into_iter().unzip();
+        let Some(chunks) = self.chunks.get(&world) else {
+            return;
+        };
+        let before = shot.flight.position;
+        let hit = shot.flight.advance(&Blocks(chunks), &*physics, &boxes);
+        let [_, y, _] = shot.flight.position;
+        #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
+        let gone = !chunks.inside_height(y.floor() as i32) && y < -VOID;
+        shot.left_owner |= !self.near_owner(&world, &shot);
+        if let Some(hit) = hit {
+            let target = match hit {
+                Hit::Entity(index) => targets.get(index).copied(),
+                Hit::Block => None,
+            };
+            self.hit(id, &shot, before, target);
+            return;
+        }
+        if gone {
+            self.remove_entity(id);
+            return;
+        }
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.position = shot.flight.position;
+            e.velocity = shot.flight.velocity;
+            e.rotation = facing(shot.flight.velocity);
+            e.shot = Some(shot);
+        }
+    }
+
+    /// The box of a player that a thing can hit.
+    fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
+        let there = self.members.get(&player).is_some_and(|w| w == world);
+        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
+        let at = self.parts.positions.get(&player)?.block();
+        let height = if sneaking { SNEAKING } else { STANDING };
+        (there && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(player))
+            .then(|| Aabb::of_entity(at, PLAYER, height))
+    }
+
+    /// Whether the thrower is still in the way that the thing is about to fly.
+    fn near_owner(&self, world: &str, shot: &Shot) -> bool {
+        let owner = shot.owner.and_then(|o| self.player_box(world, o));
+        let way = shot
+            .flight
+            .body()
+            .expanded(shot.flight.velocity)
+            .shrunk(-1.0);
+        owner.is_some_and(|owner| way.intersects(&owner))
+    }
+
+    /// The players and mobs that a thing can hit, with their boxes.
+    fn in_the_way(&self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
+        let players = self.players.values().filter_map(|&p| {
+            let own = shot.owner == Some(p) && !shot.left_owner;
+            if own {
+                return None;
+            }
+            Some((p, self.player_box(world, p)?))
+        });
+        let mobs = self.entities.all.iter().filter_map(|(&id, e)| {
+            let body = mob_box(e)?;
+            (e.world == world).then_some((id, body))
+        });
+        players.chain(mobs).collect()
+    }
+}
+
+fn mob_box(e: &Entity) -> Option<Aabb> {
+    let build = e.living.as_ref()?.build;
+    let [height, ..] = build.heights;
+    Some(Aabb::of_entity(
+        e.position,
+        f64::from(build.width),
+        f64::from(height),
+    ))
+}

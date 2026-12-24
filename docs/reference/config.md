@@ -11,7 +11,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `port` | `25565` | TCP port. |
 | `motd` | `"An orewyn server"` | Message of the day in the server list. The management method `serversettings/motd/set` changes it until the instance stops. |
 | `favicon` | `""` | Path to a 64x64 PNG for the server list. Empty for none. |
-| `max-players` | `20` | Player count shown as the maximum. The management method `serversettings/max_players/set` changes it until the instance stops. |
+| `max-players` | `20` | Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it. The management method `serversettings/max_players/set` changes it until the instance stops. |
 | `online-mode` | `true` | Check players with the Mojang session server. `false` is for development only. |
 | `compression-threshold` | `256` | Compress packets of at least this many bytes. `-1` turns compression off. |
 | `allow-transfers` | `false` | Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops. |

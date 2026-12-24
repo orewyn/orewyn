@@ -10,8 +10,24 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
+    /// The name that a command speaks under: what runs it, or else who sent it.
+    pub(super) fn source_name(&self, by: &Source) -> String {
+        match by.executor {
+            Some(e) => self.entity_name(e),
+            None if by.rcon => "Rcon".to_owned(),
+            None => "Server".to_owned(),
+        }
+    }
+
     /// Tells the sender why a command did not run. No rule hides this.
-    pub(crate) fn reply(&mut self, to: Source, message: &str) {
+    pub(crate) fn reply(&mut self, to: &Source, message: &str) {
+        // A chain that forked fails quietly, as vanilla's does.
+        if !to.forked {
+            self.say_to(to, message);
+        }
+    }
+
+    pub(super) fn say_to(&mut self, to: &Source, message: &str) {
         if let Some(p) = to.player {
             self.send_command(p, PlayerCommand::Message(Text::plain(message)));
         } else {
@@ -26,39 +42,38 @@ impl State {
     }
 
     /// Whether the sender's world has `send_command_feedback` on.
-    pub(crate) fn feedback_on(&mut self, by: Source) -> bool {
-        let world = self.world_of_source(by);
-        self.rules_of(&world).bool(SEND_COMMAND_FEEDBACK)
+    pub(crate) fn feedback_on(&mut self, by: &Source) -> bool {
+        self.rules_of(&by.world).bool(SEND_COMMAND_FEEDBACK)
     }
 
     /// Answers a command that only asked something. A player with the rule off hears
     /// nothing; the console and RCON always do.
-    pub(crate) fn answer(&mut self, to: Source, message: &str) {
+    pub(crate) fn answer(&mut self, to: &Source, message: &str) {
         if to.player.is_none() || self.feedback_on(to) {
-            self.reply(to, message);
+            self.say_to(to, message);
         }
     }
 
     /// Answers a command that changed something, and tells the other operators and the
     /// console.
-    pub(crate) fn success(&mut self, by: Source, message: &str) {
+    pub(crate) fn success(&mut self, by: &Source, message: &str) {
         self.answer(by, message);
         self.tell_operators(by, message);
     }
 
-    fn tell_operators(&mut self, by: Source, message: &str) {
-        let (name, wanted) = match by.player {
-            Some(p) => (self.player_name(p), true),
-            None if by.rcon => ("Rcon".to_owned(), self.commands.broadcast_rcon),
-            None => ("Server".to_owned(), self.commands.broadcast_console),
+    fn tell_operators(&mut self, by: &Source, message: &str) {
+        let wanted = match by.player {
+            Some(_) => true,
+            None if by.rcon => self.commands.broadcast_rcon,
+            None => self.commands.broadcast_console,
         };
         if !wanted {
             return;
         }
         // The console has its own answer already.
         let logged = by.player.is_some() || by.rcon;
-        let world = self.world_of_source(by);
-        if logged && self.rules_of(&world).bool(LOG_ADMIN_COMMANDS) {
+        let name = self.source_name(by);
+        if logged && self.rules_of(&by.world).bool(LOG_ADMIN_COMMANDS) {
             tracing::info!(target: "orewyn::console", "[{name}: {message}]");
         }
         if !self.feedback_on(by) {

@@ -18,7 +18,9 @@ impl State {
         match &core.body {
             Body::Login(l) => {
                 let max = usize::try_from(self.max_players()).unwrap_or(usize::MAX);
-                if self.taken_places() >= max {
+                if self.taken_places() >= max
+                    && !self.commands.access.bypasses_player_limit(l.profile.uuid)
+                {
                     return Applied::Refused("the server is full".to_owned());
                 }
                 self.places.hold(l.profile.uuid);

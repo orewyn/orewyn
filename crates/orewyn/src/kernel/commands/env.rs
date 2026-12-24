@@ -36,6 +36,12 @@ pub struct CommandEnv {
     pub block_entities: Arc<BTreeMap<String, String>>,
     /// The names of the dialog registry in the order the client numbers them.
     pub dialogs: Arc<[String]>,
+    /// The entity types of each entity type tag (`minecraft:raiders`), for `type=#`.
+    pub entity_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    /// The names of the biome registry in the order of their IDs, for `execute if biome`.
+    pub biomes: Arc<[String]>,
+    /// The biomes of each biome tag.
+    pub biome_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// Whether operators hear what the console's commands did.
     pub broadcast_console: bool,
     /// Whether operators hear what RCON's commands did.

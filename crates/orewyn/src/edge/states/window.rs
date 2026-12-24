@@ -158,9 +158,23 @@ async fn data(io: &mut Io<marker::Play>, id: i32, t: FurnaceTimes) -> Result<(),
     Ok(())
 }
 
+/// A stack of `count` of an item without changed components.
+pub(super) fn template(item: i32, count: u8) -> ItemStackTemplate {
+    ItemStackTemplate {
+        item: VarInt(item),
+        count: VarInt(count.into()),
+        components: ComponentPatch {
+            changes: Patch {
+                added: Vec::new(),
+                removed: Vec::new(),
+            },
+        },
+    }
+}
+
 /// The stonecutter's recipes. `ponytail:` no item sets, which a client only uses to predict
-/// shift clicks on screens; the instance moves the items itself. Upgrade path: send them with
-/// the recipe book of 0.5.1.
+/// shift clicks on screens; the instance moves the items itself. Upgrade path: send the sets
+/// of the cooking and smithing inputs when a client joins.
 async fn recipes(io: &mut Io<marker::Play>, cuts: &[Cut]) -> Result<(), EdgeError> {
     let too_many = || EdgeError::Setup("too many recipes".into());
     let stonecutter = cuts
@@ -168,16 +182,7 @@ async fn recipes(io: &mut Io<marker::Play>, cuts: &[Cut]) -> Result<(), EdgeErro
         .map(|cut| StonecutterRecipe {
             input: IdSet::Ids(cut.input.iter().copied().collect()),
             display: SlotDisplay::ItemStack {
-                stack: ItemStackTemplate {
-                    item: VarInt(cut.result.0),
-                    count: VarInt(cut.result.1.into()),
-                    components: ComponentPatch {
-                        changes: Patch {
-                            added: Vec::new(),
-                            removed: Vec::new(),
-                        },
-                    },
-                },
+                stack: template(cut.result.0, cut.result.1),
             },
         })
         .collect();

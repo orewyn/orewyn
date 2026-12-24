@@ -7,13 +7,15 @@
     reason = "tests fail loudly"
 )]
 
-use std::net::SocketAddr;
+use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use serde_json::Value;
-use tokio::net::TcpStream;
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::{TcpSocket, TcpStream};
 
 use crate::common;
 use crate::management::{start, table};
@@ -145,4 +147,53 @@ async fn a_missing_secret_stops_the_start_and_says_what_to_set() {
     let error = Instance::start(&config).await.err().expect("no secret");
     let error = format!("{error:#}");
     assert!(error.contains("management.secret-file"), "{error}");
+}
+
+/// A connection from another loopback address than the clients of `connect`.
+async fn from_another_address(addr: SocketAddr) -> TcpStream {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket
+        .bind((Ipv4Addr::new(127, 0, 0, 2), 0).into())
+        .unwrap();
+    socket.connect(addr).await.unwrap()
+}
+
+/// Whether the instance closes the connection within `wait`.
+async fn closes(stream: &mut TcpStream, wait: Duration) -> bool {
+    let read = tokio::time::timeout(wait, stream.read(&mut [0; 1])).await;
+    matches!(read, Ok(Ok(0) | Err(_)))
+}
+
+#[tokio::test]
+async fn one_address_has_only_a_share_of_the_pending_places() {
+    const SHARE: usize = 8;
+    let soon = Duration::from_secs(5);
+    let (instance, addr) = start(&table("")).await;
+    // A handshake that succeeds gives its place back: more than a share of
+    // clients of one address connect.
+    let mut clients = Vec::new();
+    for _ in 0..=SHARE {
+        clients.push(connect(addr).await);
+    }
+    // So does a refused one.
+    for _ in 0..=SHARE {
+        let mut stream = from_another_address(addr).await;
+        stream.write_all(b"not HTTP\r\n\r\n").await.unwrap();
+        assert!(closes(&mut stream, soon).await);
+    }
+    let mut silent = Vec::new();
+    for _ in 0..SHARE {
+        silent.push(from_another_address(addr).await);
+    }
+    let mut over = from_another_address(addr).await;
+    assert!(closes(&mut over, soon).await, "over the share");
+    let mut other = connect(addr).await;
+    assert_eq!(other.call("server/status").await["result"]["started"], true);
+    // And so does one that runs out of time.
+    for stream in &mut silent {
+        assert!(closes(stream, Duration::from_secs(20)).await);
+    }
+    let mut again = from_another_address(addr).await;
+    assert!(!closes(&mut again, Duration::from_secs(1)).await);
+    instance.shutdown().await;
 }

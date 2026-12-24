@@ -9,6 +9,7 @@ mod builtin;
 mod call;
 mod dialog;
 mod env;
+mod execute;
 mod feedback;
 mod fill;
 mod forceload;
@@ -20,6 +21,9 @@ mod locate;
 mod lookup;
 mod moderation;
 mod players;
+mod recipes;
+mod selector;
+mod source;
 mod talk;
 mod transfer;
 mod tree;
@@ -37,23 +41,13 @@ pub(crate) use lists::OP_LEVEL;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
+pub(crate) use source::Source;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The level of standard input.
 const CONSOLE_LEVEL: u8 = 4;
-
-/// Who runs a command.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Source {
-    /// The player; `None` for standard input and RCON.
-    pub player: Option<EntityId>,
-    /// The operator level.
-    pub level: u8,
-    /// Whether the line came over RCON.
-    pub rcon: bool,
-}
 
 /// The command that a line means.
 struct Parsed {
@@ -62,7 +56,7 @@ struct Parsed {
 }
 
 /// A built-in command that matched.
-pub(crate) type Run = fn(&mut State, Source, &Invocation);
+pub(crate) type Run = fn(&mut State, &Source, &Invocation);
 
 impl State {
     fn manifests(&self) -> impl Iterator<Item = &Manifest> {
@@ -142,14 +136,6 @@ impl State {
         self.worlds.client(handle).map_or(0, |r| r.operator)
     }
 
-    pub(super) fn source(&self, player: Option<EntityId>) -> Source {
-        Source {
-            player,
-            level: player.map_or(CONSOLE_LEVEL, |p| self.level_of(p)),
-            rcon: false,
-        }
-    }
-
     /// The names of the players online, sorted.
     pub(crate) fn online_names(&self) -> Vec<String> {
         let mut names: Vec<String> = self
@@ -169,12 +155,12 @@ impl State {
             ..self.source(None)
         };
         // Why it did not run is part of what it said.
-        let _ = self.run_from(source, line);
+        let _ = self.run_from(&source, line);
         self.console_answer.take().unwrap_or_default()
     }
 
     /// Finds the command and the syntax that a line means.
-    fn parse_command(&self, source: Source, line: &str) -> Result<Parsed, String> {
+    fn parse_command(&self, source: &Source, line: &str) -> Result<Parsed, String> {
         let line = line.strip_prefix('/').unwrap_or(line);
         let (name, args) = line.split_once(' ').unwrap_or((line, ""));
         let spec = self
@@ -197,25 +183,46 @@ impl State {
         line: &str,
     ) -> Result<(), String> {
         let source = self.source(player);
-        self.run_from(source, line)
+        // A line that runs again after a lookup is logged once.
+        if let Some(p) = player.filter(|_| !self.lookups.is_rerun()) {
+            let line = line.strip_prefix('/').unwrap_or(line);
+            if self.parse_command(&source, line).is_ok() {
+                tracing::info!(target: "orewyn::command", "{} issued: /{line}", self.player_name(p));
+            }
+        }
+        self.run_from(&source, line)
     }
 
-    fn run_from(&mut self, source: Source, line: &str) -> Result<(), String> {
-        let ran = self.try_command(source, line);
-        if let Err(why) = &ran {
-            self.reply(source, why);
-        }
+    /// Runs a line that was sent. If it waits for a name, all of it runs again later.
+    fn run_from(&mut self, source: &Source, line: &str) -> Result<(), String> {
+        let ran = self.run_part(source, line);
         self.wait_for_name(source, line);
         ran
     }
 
-    fn try_command(&mut self, source: Source, line: &str) -> Result<(), String> {
-        let Parsed { spec, invocation } = self.parse_command(source, line)?;
-        // A line that runs again after a lookup is logged once.
-        if let Some(p) = source.player.filter(|_| !self.lookups.is_rerun()) {
-            let line = line.strip_prefix('/').unwrap_or(line);
-            tracing::info!(target: "orewyn::command", "{} issued: /{line}", self.player_name(p));
+    /// Runs a command that is a line or the end of one.
+    fn run_part(&mut self, source: &Source, line: &str) -> Result<(), String> {
+        let ran = self.try_command(source, line);
+        if let Err(why) = &ran {
+            self.reply(source, why);
         }
+        ran
+    }
+
+    /// The command of a line that `execute` is to run.
+    fn parse_inner(&self, source: &Source, line: &str) -> Result<(), String> {
+        let Parsed { spec, .. } = self.parse_command(source, line)?;
+        if builtin::ALL.iter().any(|b| b.name == spec.name) {
+            Ok(())
+        } else {
+            // `ponytail:` a plugin's command is an event of the line that was typed. Upgrade
+            // path: an event that `execute` raises with its own source.
+            Err("A plugin command cannot run from execute".to_owned())
+        }
+    }
+
+    fn try_command(&mut self, source: &Source, line: &str) -> Result<(), String> {
+        let Parsed { spec, invocation } = self.parse_command(source, line)?;
         if let Some(b) = builtin::ALL.iter().find(|b| b.name == spec.name) {
             (b.run)(self, source, &invocation);
         } else if source.player.is_none() {

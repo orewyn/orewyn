@@ -7,7 +7,7 @@
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
-use crate::model::ChunkChange;
+use crate::model::{ChunkChange, PlayerCommand};
 use crate::protocol::generated::play::clientbound::{
     ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter, SetChunkCacheRadius,
 };
@@ -70,6 +70,29 @@ fn pos(x: i32, z: i32) -> i64 {
 }
 
 impl ChunkOut {
+    /// Runs a command of the kernel about the chunks; any other does nothing.
+    pub(crate) async fn run(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        command: PlayerCommand,
+    ) -> Result<(), EdgeError> {
+        match command {
+            PlayerCommand::ViewCenter { x, z } => self.center(io, x, z).await,
+            PlayerCommand::Chunks(c) => {
+                self.queue(c);
+                Ok(())
+            }
+            PlayerCommand::Forget(gone) => self.forget(io, &gone).await,
+            PlayerCommand::ViewDistance(chunks) => self.radius(io, chunks).await,
+            PlayerCommand::ChunkChanged(c) => {
+                let reg = ctx.settings.blocks.as_deref();
+                self.changed(io, &c, reg).await
+            }
+            _ => Ok(()),
+        }
+    }
+
     /// Queues chunks. A chunk that is queued already is replaced by the new one.
     pub(crate) fn queue(&mut self, chunks: Vec<Arc<Chunk>>) {
         for c in chunks {
@@ -100,22 +123,13 @@ impl ChunkOut {
     }
 
     /// Tells the client how many chunks around it to show.
-    pub(crate) async fn radius(
-        &self,
-        io: &mut Io<marker::Play>,
-        chunks: u32,
-    ) -> Result<(), EdgeError> {
+    async fn radius(&self, io: &mut Io<marker::Play>, chunks: u32) -> Result<(), EdgeError> {
         let radius = VarInt(i32::try_from(chunks).unwrap_or(2));
         io.send(&SetChunkCacheRadius { radius }).await
     }
 
     /// Sets the centre of the view.
-    pub(crate) async fn center(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        x: i32,
-        z: i32,
-    ) -> Result<(), EdgeError> {
+    async fn center(&mut self, io: &mut Io<marker::Play>, x: i32, z: i32) -> Result<(), EdgeError> {
         io.send(&SetChunkCacheCenter {
             x: VarInt(x),
             z: VarInt(z),
@@ -125,7 +139,7 @@ impl ChunkOut {
 
     /// Forgets chunks: the ones still queued are dropped, the ones that the client holds are
     /// sent as forgotten.
-    pub(crate) async fn forget(
+    async fn forget(
         &mut self,
         io: &mut Io<marker::Play>,
         gone: &[(i32, i32)],
@@ -141,7 +155,7 @@ impl ChunkOut {
 
     /// Blocks of a chunk changed: a chunk that still waits is replaced, else the client is
     /// told the blocks and the light.
-    pub(crate) async fn changed(
+    async fn changed(
         &mut self,
         io: &mut Io<marker::Play>,
         change: &ChunkChange,
