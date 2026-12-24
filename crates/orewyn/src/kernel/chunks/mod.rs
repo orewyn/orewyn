@@ -13,6 +13,7 @@ mod daylight;
 mod edit;
 mod export;
 mod factory;
+mod heights;
 mod held;
 mod jobs;
 mod load;

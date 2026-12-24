@@ -79,10 +79,16 @@ impl Sidecars {
             write(&mut self.entities, pos, &entry, now)?;
         }
         let carried = chunk.remove(POI_KEY);
+        let disk = self.poi.read_nbt(pos.x, pos.z)?;
+        // An entry of another version is left alone: `join` did not give it to the chunk.
+        let other = |nbt: &NbtCompound| nbt.get("DataVersion") != Some(&Nbt::Int(data_version));
+        if disk.as_ref().is_some_and(other) {
+            return Ok(());
+        }
         let stored = match &carried {
             Some(value) => Some(entry(data_version, "Sections", value.clone())),
             // A point that this run made and removed is only on disk.
-            None => self.poi.read_nbt(pos.x, pos.z)?,
+            None => disk,
         };
         let mut held = match &stored {
             Some(nbt) => match PoiChunk::decode(nbt, "poi") {
