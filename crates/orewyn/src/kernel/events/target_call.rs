@@ -1,0 +1,28 @@
+//! What a player hits or uses, for `orewyn:player/attack` and `interact-entity`.
+
+use crate::plugin::contracts::Handle;
+
+/// An entity that is not a player.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TargetEntity {
+    /// Its type, without `minecraft:`.
+    pub kind: String,
+    /// The plugin that spawned it, or empty.
+    pub plugin: String,
+    /// That plugin's number for it, or 0.
+    pub number: u32,
+    /// Where it is.
+    pub position: [f64; 3],
+}
+
+/// Who or what is hit or used.
+#[derive(Debug, Clone, PartialEq)]
+pub enum HitTarget {
+    /// A player.
+    Player(Handle),
+    /// Any other entity.
+    Entity(TargetEntity),
+}
+
+// A position is finite, so equality is total.
+impl Eq for HitTarget {}

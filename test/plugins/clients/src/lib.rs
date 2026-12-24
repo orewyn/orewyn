@@ -17,6 +17,7 @@ mod environment;
 mod events;
 mod fakes;
 mod hide;
+mod hits;
 mod interaction;
 mod items;
 mod lightning;
@@ -44,6 +45,7 @@ use environment::Environment;
 use events::{Moves, Payloads, Pings};
 use fakes::Fakes;
 use hide::Hiding;
+use hits::Hits;
 use interaction::Hands;
 use items::{KeepItems, SeeItems, UnwornItems};
 use lightning::LightningStop;
@@ -341,7 +343,8 @@ orewyn::export!(
     SeeBlocks,
     ChangeDrops,
     NoDrops,
-    Packs
+    Packs,
+    Hits
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

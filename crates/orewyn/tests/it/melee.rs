@@ -13,6 +13,7 @@ use common::clients::{SCOPES, only};
 use common::worlds::join;
 
 mod gear;
+mod hits;
 
 pub(crate) const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 4\n\
