@@ -25,6 +25,7 @@ pub(crate) enum Kind {
     Crafting,
     Stonecutter,
     Cartography,
+    Enchanting,
     /// A campfire or soul campfire, which has places but no screen.
     Campfire,
 }
@@ -47,6 +48,7 @@ impl Kind {
             "crafting_table" => Self::Crafting,
             "stonecutter" => Self::Stonecutter,
             "cartography_table" => Self::Cartography,
+            "enchanting_table" => Self::Enchanting,
             "campfire" | "soul_campfire" => Self::Campfire,
             _ if name.ends_with("shulker_box") => Self::Shulker,
             _ if name == "chest" || name.ends_with("_chest") => Self::Rows("minecraft:chest"),
@@ -75,7 +77,11 @@ impl Kind {
                 #[allow(clippy::cast_possible_truncation, reason = "four slots")]
                 Some(("minecraft:campfire", CAMPFIRE_SLOTS as u8))
             }
-            Self::Ender | Self::Crafting | Self::Stonecutter | Self::Cartography => None,
+            Self::Ender
+            | Self::Crafting
+            | Self::Stonecutter
+            | Self::Cartography
+            | Self::Enchanting => None,
         }
     }
 }

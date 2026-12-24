@@ -33,7 +33,7 @@ impl Front {
         anyhow::bail!("no Java protocol in this build")
     }
 
-    pub(super) fn game(self: &Arc<Self>, _: EdgeLink, _: bool) -> GameEdge {
+    pub(super) fn game(self: &Arc<Self>, _: &str, _: EdgeLink) -> GameEdge {
         GameEdge
     }
 }

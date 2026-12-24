@@ -32,6 +32,7 @@ pub trait Rig {
     fn set(&mut self, at: BlockPos, state: u32);
     fn use_block(&mut self, at: BlockPos);
     fn entities(&mut self, at: BlockPos, count: u32);
+    fn cart(&mut self, at: BlockPos);
     fn step(&mut self);
     /// Puts stacks, each as slot, item and count, into the container at `at`.
     fn fill(&mut self, _at: BlockPos, _items: &Value) {
@@ -78,6 +79,10 @@ impl Rig for World {
         World::entities(self, at, count);
     }
 
+    fn cart(&mut self, at: BlockPos) {
+        World::cart(self, at);
+    }
+
     fn step(&mut self) {
         World::step(self);
     }
@@ -111,6 +116,7 @@ fn act(w: &mut impl Rig, action: &Value) {
             w.entities(at, u32::try_from(count).unwrap());
         }
         "leave" => w.entities(at, 0),
+        "cart" => w.cart(at),
         other => panic!("unknown action {other}"),
     }
 }

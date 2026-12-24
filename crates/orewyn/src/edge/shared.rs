@@ -1,0 +1,92 @@
+//! What the edges of one proxy have in common, so that a player stays one
+//! player while their connection moves between game instances
+//! ([ADR i0268](../../../docs/adr/i0268-switching-instances.md)). A standalone
+//! instance has one edge, which has this to itself.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use crate::edge::context::EdgeContext;
+use crate::edge::sessions::Sessions;
+use crate::edge::throttle::LoginThrottle;
+
+/// The players of an instance and, on a proxy, where they can go.
+#[derive(Debug)]
+pub(crate) struct Shared {
+    /// The connection of each player in play.
+    pub(crate) sessions: Sessions,
+    /// The login budget of each address.
+    pub(crate) logins: LoginThrottle,
+    /// Players in the play state.
+    online: AtomicU32,
+    /// The next entity ID to give a player.
+    next_entity_id: AtomicI32,
+    /// The edge of each linked game instance, by its name.
+    games: Mutex<BTreeMap<String, Arc<EdgeContext>>>,
+}
+
+impl Shared {
+    pub(crate) fn new(logins_per_minute: u32) -> Self {
+        Self {
+            sessions: Sessions::default(),
+            logins: LoginThrottle::new(logins_per_minute),
+            online: AtomicU32::new(0),
+            next_entity_id: AtomicI32::new(1),
+            games: Mutex::default(),
+        }
+    }
+
+    fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {
+        self.games.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Adds the edge of a game instance, or with `None` takes it away.
+    pub(crate) fn set_game(&self, name: &str, edge: Option<Arc<EdgeContext>>) {
+        let mut games = self.games();
+        match edge {
+            Some(edge) => games.insert(name.to_owned(), edge),
+            None => games.remove(name),
+        };
+    }
+
+    /// The edge of a linked game instance.
+    pub(crate) fn game(&self, name: &str) -> Option<Arc<EdgeContext>> {
+        self.games().get(name).cloned()
+    }
+
+    /// Whether `edge` is still that of a linked game instance.
+    pub(crate) fn is_linked(&self, edge: &Arc<EdgeContext>) -> bool {
+        self.games().values().any(|game| Arc::ptr_eq(game, edge))
+    }
+
+    /// Where a new player goes: the first linked game instance by name.
+    pub(crate) fn first_game(&self) -> Option<Arc<EdgeContext>> {
+        self.games().values().next().cloned()
+    }
+
+    /// Players in the play state now.
+    pub(crate) fn online(&self) -> u32 {
+        self.online.load(Ordering::Relaxed)
+    }
+
+    /// Counts a player in play until the guard is dropped.
+    pub(crate) fn join(&self) -> OnlineGuard<'_> {
+        self.online.fetch_add(1, Ordering::Relaxed);
+        OnlineGuard(&self.online)
+    }
+
+    /// A fresh entity ID.
+    pub(crate) fn entity_id(&self) -> i32 {
+        self.next_entity_id.fetch_add(1, Ordering::Relaxed)
+    }
+}
+
+/// Holds one place in the online count.
+pub(crate) struct OnlineGuard<'a>(&'a AtomicU32);
+
+impl Drop for OnlineGuard<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}

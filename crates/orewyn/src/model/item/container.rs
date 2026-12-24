@@ -124,6 +124,15 @@ pub trait ContainerFormat: core::fmt::Debug + Send + Sync {
     /// with `data` everything else it holds. Empty if there is nothing.
     fn picked(&self, table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data: bool) -> Vec<u8>;
 
+    /// `stack` with the enchantments of `levels`, each by its ID; a book becomes an
+    /// enchanted book, which stores them. `None` if the table has no such book.
+    fn enchant(
+        &self,
+        table: &ItemTable,
+        stack: &ItemStack,
+        levels: &[(String, i32)],
+    ) -> Option<ItemStack>;
+
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;
 

@@ -18,7 +18,7 @@ pub(crate) mod click;
 mod clicking;
 pub(crate) mod container;
 mod crafter;
-mod creative;
+mod enchanting;
 mod equip;
 mod experience;
 mod furnace;

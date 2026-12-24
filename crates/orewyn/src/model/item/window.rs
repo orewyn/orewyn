@@ -63,6 +63,8 @@ pub struct Window {
     pub stonecutter: Option<Stonecutter>,
     /// The switches of a crafter.
     pub crafter: Option<CrafterScreen>,
+    /// The buttons of an enchanting table.
+    pub enchanting: Option<EnchantingScreen>,
 }
 
 /// What a crafter screen shows beside its slots.
@@ -74,6 +76,16 @@ pub struct CrafterScreen {
     pub powered: bool,
     /// What the nine slots make, which the screen shows beside them.
     pub result: Option<ItemStack>,
+}
+
+/// What an enchanting table screen shows beside its slots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct EnchantingScreen {
+    /// The seed of the offers, from which the client draws its runes.
+    pub seed: i32,
+    /// Each button: the level it needs, 0 for none, and the enchantment it names, as
+    /// its registry number with its level.
+    pub offers: [(i32, Option<(i32, i32)>); 3],
 }
 
 /// What a stonecutter screen shows beside its slots.

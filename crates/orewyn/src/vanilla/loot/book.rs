@@ -12,6 +12,7 @@ use crate::vanilla::loot::random::RandomSequences;
 use crate::vanilla::loot::tables::LootTables;
 
 mod rolls;
+mod table;
 
 /// The longest JSON of one edit, in bytes.
 const MAX_JSON: usize = 64 * 1024;

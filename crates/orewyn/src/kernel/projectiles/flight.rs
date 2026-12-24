@@ -16,6 +16,8 @@ struct Numbers {
     water: f32,
     /// Moves before it slows and falls, and sticks in blocks.
     arrow: bool,
+    /// Drops back from an entity that it hits, and flies on.
+    rebounds: bool,
 }
 
 const THROWN: Numbers = Numbers {
@@ -23,14 +25,24 @@ const THROWN: Numbers = Numbers {
     gravity: 0.03,
     water: 0.8,
     arrow: false,
+    rebounds: false,
 };
 const ARROW: Numbers = Numbers {
     size: 0.5,
     gravity: 0.05,
     water: 0.6,
     arrow: true,
+    rebounds: false,
+};
+/// A trident is an arrow that water hardly slows.
+const TRIDENT: Numbers = Numbers {
+    water: 0.99,
+    rebounds: true,
+    ..ARROW
 };
 const AIR: f32 = 0.99;
+/// What is left of the velocity of a trident after an entity: it goes back a little.
+const REBOUND: [f64; 3] = [-0.01, -0.1, -0.01];
 /// How far back from the block that it hit an arrow stays.
 const SUNK: f64 = 0.050_000_000_745_058_06;
 /// The most that an entity's box grows for a hit, reached in this many ticks after the
@@ -73,6 +85,12 @@ impl Flight {
     #[must_use]
     pub const fn arrow(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, ARROW)
+    }
+
+    /// A thrown trident.
+    #[must_use]
+    pub const fn trident(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, TRIDENT)
     }
 
     const fn of(position: [f64; 3], velocity: [f64; 3], numbers: Numbers) -> Self {
@@ -149,8 +167,11 @@ impl Flight {
                 self.stuck = true;
             }
             // The hit settles what becomes of it.
-            Some(Hit::Entity(_)) => {}
-            None => {
+            Some(Hit::Entity(_)) if !self.numbers.rebounds => {}
+            _ => {
+                if hit.is_some() {
+                    self.velocity = [0, 1, 2].map(|a| self.velocity[a] * REBOUND[a]);
+                }
                 if !self.wet {
                     self.velocity = self.velocity.map(|v| v * f64::from(AIR));
                 }
@@ -169,23 +190,20 @@ impl Flight {
         targets: &[Aabb],
     ) -> Option<(f64, usize)> {
         let margin = f64::from(self.margin());
+        // A trident looks for an entity as a thrown thing does.
+        let as_arrow = self.numbers.arrow && !self.numbers.rebounds;
         let mut nearest = None;
         for (index, target) in targets.iter().enumerate() {
             let limit = nearest.map_or(1.0, |(t, _)| t);
             // An arrow that only grazes the grown box needs a clear way to the middle.
-            let own = self
-                .numbers
-                .arrow
-                .then(|| target.entered(from, to, limit))
-                .flatten();
+            let own = as_arrow.then(|| target.entered(from, to, limit)).flatten();
             let found = own.or_else(|| {
                 let t = target.shrunk(-margin).entered(from, to, limit)?;
                 let middle = [0, 1, 2].map(|a| {
                     let ends = target.min.get(a).zip(target.max.get(a));
                     ends.map_or(0.0, |(min, max)| f64::midpoint(*min, *max))
                 });
-                let hidden = self.numbers.arrow
-                    && physics.clip(blocks, along(from, to, t), middle).is_some();
+                let hidden = as_arrow && physics.clip(blocks, along(from, to, t), middle).is_some();
                 (!hidden).then_some(t)
             });
             if let Some(t) = found {

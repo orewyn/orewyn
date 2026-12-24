@@ -1,10 +1,10 @@
 //! What moves a player to another instance: the cookie it takes along and
-//! the transfer itself.
+//! the transfer itself, or behind a proxy the switch that keeps the connection.
 
 /// The longest cookie a client keeps.
 pub const MAX_COOKIE: usize = 5_120;
 
-/// One of the two things the instance sends a client for a transfer.
+/// One thing the instance asks the edge to do to move a player.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Travel {
     /// The client keeps `data` under `key` until it leaves the game.
@@ -20,5 +20,12 @@ pub enum Travel {
         host: String,
         /// The port.
         port: u16,
+    },
+    /// The proxy moves the player to this game instance of its cluster, on the
+    /// connection that the client has
+    /// ([ADR i0268](../../docs/adr/i0268-switching-instances.md)).
+    Switch {
+        /// The name in the proxy's `cluster.games`.
+        instance: String,
     },
 }

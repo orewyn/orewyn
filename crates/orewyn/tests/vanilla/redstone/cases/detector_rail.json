@@ -1,0 +1,28 @@
+{
+"ticks": 55,
+"blocks": [
+ {"at": [0, 100, 0], "state": "minecraft:stone", "count": 7},
+ {"at": [0, 100, 1], "state": "minecraft:stone", "count": 7},
+ {"at": [0, 100, 2], "state": "minecraft:stone", "count": 7},
+ {"at": [0, 100, 3], "state": "minecraft:stone", "count": 7},
+ {"at": [1, 101, 1], "state": "minecraft:powered_rail"},
+ {"at": [2, 101, 1], "state": "minecraft:detector_rail"},
+ {"at": [3, 101, 1], "state": "minecraft:powered_rail"},
+ {"at": [2, 101, 2], "state": "minecraft:redstone_wire"},
+ {"at": [2, 101, 0], "state": "minecraft:comparator[facing=south]"},
+ {"at": [2, 101, 3], "state": "minecraft:redstone_lamp"}
+],
+"actions": [
+ {"tick": 1, "do": "cart", "at": [2, 101, 1]},
+ {"tick": 30, "do": "leave", "at": [2, 101, 1]}
+],
+"watch": [
+ {"state": [1, 101, 1]},
+ {"state": [2, 101, 1]},
+ {"state": [3, 101, 1]},
+ {"state": [2, 101, 2]},
+ {"state": [2, 101, 3]},
+ {"output": [2, 101, 0]},
+ {"signal": [2, 100, 1]}
+]
+}

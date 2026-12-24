@@ -87,7 +87,16 @@ impl Rig for Kernel<'_> {
     }
 
     fn entities(&mut self, at: BlockPos, count: u32) {
+        if count == 0 {
+            self.sim.remove_carts(array(at));
+        }
         self.sim.stand(array(at), count);
+    }
+
+    fn cart(&mut self, at: BlockPos) {
+        let [x, y, z] = array(at).map(f64::from);
+        self.sim
+            .summon_cart([x + 0.5, y + 0.0625, z + 0.5], [0.0; 3]);
     }
 
     fn step(&mut self) {
