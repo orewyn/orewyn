@@ -99,6 +99,7 @@ pub mod menus;
 pub mod messages;
 pub mod mobs;
 mod npcs;
+pub use npcs::{NpcAnimation, NpcSlot};
 pub mod paths;
 #[cfg(orewyn_worlds)]
 pub mod players;
@@ -187,7 +188,7 @@ pub mod prelude {
         PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft,
         PlayerContainerDrag, PlayerContainerOpen, PlayerDamage, PlayerDamageItem,
         PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerGameMode, PlayerHeldSlot, PlayerJoin,
-        PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload,
+        PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerNpcClick, PlayerPayload,
         PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerRespawnPoint,
         PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport,
         PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
@@ -199,6 +200,7 @@ pub mod prelude {
     pub use crate::inventory::Container;
     pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem};
+    pub use crate::npcs::{NpcAnimation, NpcSlot};
     pub use crate::messages::Message;
     #[cfg(orewyn_worlds)]
     pub use crate::players::{StatusEffect, Vitals};

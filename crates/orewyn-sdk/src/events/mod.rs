@@ -33,6 +33,7 @@ mod custom;
 mod damage;
 mod decisions;
 mod dialog;
+mod npc;
 mod interaction;
 mod item;
 mod lightning;
@@ -73,6 +74,7 @@ pub use convert::{RawReaction, Reaction};
 pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
+pub use npc::PlayerNpcClick;
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,

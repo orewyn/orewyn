@@ -11,6 +11,7 @@ use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 use super::dialog::{DialogValue, PlayerDialogAnswer};
+use super::npc::PlayerNpcClick;
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -103,6 +104,14 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
+        pe::ClientAction::NpcClick(n) => Raised::PlayerNpcClick(PlayerNpcClick {
+            player,
+            seq: c.seq,
+            plugin: n.plugin,
+            npc: n.npc,
+            hand: n.hand,
+            attack: n.attack,
+        }),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {
             player,

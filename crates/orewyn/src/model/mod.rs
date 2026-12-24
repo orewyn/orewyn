@@ -75,7 +75,7 @@ mod world;
 mod world_info;
 mod world_set;
 
-pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem};
+pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, NpcClick};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,

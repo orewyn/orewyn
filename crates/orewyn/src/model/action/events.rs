@@ -20,6 +20,7 @@ impl ClientAction {
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
             Self::CommandSuggest(_) => Some("orewyn:player/command-suggest"),
+            Self::NpcClick(_) => Some("orewyn:player/npc-click"),
             Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
             Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
             Self::ContainerOpen(_) => Some("orewyn:player/container-open"),

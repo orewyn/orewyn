@@ -104,13 +104,21 @@ impl State {
             if self.item_action(player, &a.action) || self.test_action(player, &a.action) {
                 continue;
             }
-            if self.spectator_action(player, &mut last, &a.action) {
+            if matches!(
+                a.action,
+                ClientAction::Attack { .. } | ClientAction::UseEntity { .. }
+            ) {
+                // The reach to an NPC needs the position of the moves before the click.
+                self.catch_up(&mut last, player);
+            }
+            let action = self.npc_click(player, &a.action).unwrap_or(a.action);
+            if self.spectator_action(player, &mut last, &action) {
                 continue;
             }
-            if self.after_moves(player, &mut last, &a.action) {
+            if self.after_moves(player, &mut last, &action) {
                 continue;
             }
-            let mut action = a.action;
+            let mut action = action;
             self.locate_window(player, &mut action);
             let Some(event) = action.event() else {
                 continue;

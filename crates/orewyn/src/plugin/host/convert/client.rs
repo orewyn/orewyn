@@ -94,6 +94,12 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             shift: m.shift,
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
+        ClientAction::NpcClick(click) => pe::ClientAction::NpcClick(pe::NpcClick {
+            plugin: click.plugin.clone(),
+            npc: click.number,
+            hand: hand(click.hand),
+            attack: click.attack,
+        }),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
             block: c.block.map(block),

@@ -164,6 +164,7 @@ mod plugins_limits;
 mod plugins_links;
 mod plugins_loot;
 mod plugins_menus;
+mod plugins_npc_acts;
 mod plugins_npcs;
 mod plugins_portals;
 mod plugins_recipes;

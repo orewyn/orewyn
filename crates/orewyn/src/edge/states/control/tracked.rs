@@ -4,6 +4,7 @@ use crate::model::PlayerCommand;
 use crate::protocol::{Uuid, marker};
 
 use super::Control;
+use crate::edge::states::others::Viewer;
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 impl Control {
@@ -17,7 +18,12 @@ impl Control {
     ) -> Result<(), EdgeError> {
         match command {
             PlayerCommand::Others(changes) => {
-                self.others.apply(io, ctx, changes, self.entity_id).await
+                let viewer = Viewer {
+                    uuid: player,
+                    entity_id: self.entity_id,
+                    board: &mut self.board,
+                };
+                self.others.apply(io, ctx, changes, viewer).await
             }
             PlayerCommand::Outline(id, outline) => {
                 let board = &mut self.board;

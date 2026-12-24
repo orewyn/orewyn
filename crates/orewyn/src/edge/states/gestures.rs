@@ -1,13 +1,13 @@
 //! The packets of what another player holds, wears, swings and mines
 //! ([ADR i0188](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
 
-use crate::model::{EquipmentSlot, Equipped, Hand};
+use crate::model::{EquipmentSlot, Equipped, Hand, pack_degrees};
 use crate::protocol::generated::play::clientbound::TakeItemEntity;
 use crate::protocol::generated::play::clientbound::{
-    BlockDestruction, EntityEvent, SetEquipment, SwingAnimation,
+    BlockDestruction, EntityEvent, MoveEntityRot, RotateHead, SetEquipment, SwingAnimation,
 };
 use crate::protocol::generated::types::{InteractionHand, SwingAnimationType, SwingStyle};
-use crate::protocol::{Chained, Position, VarInt, marker};
+use crate::protocol::{Angle, Chained, Position, VarInt, marker};
 
 use super::items::wire;
 use crate::edge::context::EdgeContext;
@@ -52,6 +52,29 @@ pub(super) async fn equip(
     io.send(&SetEquipment {
         entity: VarInt(entity),
         slots,
+    })
+    .await
+}
+
+/// Turns an entity's head and body.
+pub(super) async fn turn(
+    io: &mut Io<marker::Play>,
+    entity: i32,
+    yaw: f32,
+    pitch: f32,
+) -> Result<(), EdgeError> {
+    let entity_id = VarInt(entity);
+    let y_rot = Angle(pack_degrees(yaw));
+    io.send(&MoveEntityRot {
+        entity_id,
+        on_ground: true,
+        y_rot,
+        x_rot: Angle(pack_degrees(pitch)),
+    })
+    .await?;
+    io.send(&RotateHead {
+        entity_id,
+        y_head_rot: y_rot,
     })
     .await
 }

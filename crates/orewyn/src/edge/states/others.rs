@@ -10,11 +10,22 @@ use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
 use super::entity::{Added, add, add_player, data, object_id, update_frames};
+use super::board::Board;
 use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 mod list;
 mod outline;
+
+/// The client that is told about the others.
+pub(crate) struct Viewer<'a> {
+    /// Its own player.
+    pub uuid: Uuid,
+    /// The ID of its own entity.
+    pub entity_id: i32,
+    /// Its teams.
+    pub board: &'a mut Board,
+}
 
 /// What this client knows about the others.
 #[derive(Debug, Default)]
@@ -24,8 +35,8 @@ pub(crate) struct Others {
     pub(super) shown: BTreeMap<u64, (i32, Uuid)>,
     /// The entities that mine, by kernel ID: the client's ID, to end their cracks with.
     mining: BTreeMap<u64, i32>,
-    /// The NPCs that have a profile on the client.
-    pub(super) npcs: BTreeSet<Uuid>,
+    /// The NPCs that have a profile on the client, each with the name that it hides.
+    pub(super) npcs: BTreeMap<Uuid, Option<String>>,
     glows: outline::Glows,
 }
 
@@ -56,8 +67,9 @@ impl Others {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         changes: Vec<Tracked>,
-        own: i32,
+        viewer: Viewer<'_>,
     ) -> Result<(), EdgeError> {
+        let mut viewer = viewer;
         for change in changes {
             match change {
                 Tracked::List(entry) => self.list(io, ctx, *entry).await?,
@@ -68,7 +80,7 @@ impl Others {
                         io.send(&PlayerInfoRemove { profile_ids }).await?;
                     }
                 }
-                Tracked::Spawn(spawn) => self.spawn(io, ctx, *spawn).await?,
+                Tracked::Spawn(spawn) => self.spawn(io, ctx, *spawn, &mut viewer).await?,
                 Tracked::Update(update) => self.update(io, ctx, &update).await?,
                 Tracked::Waypoint(change) => waypoint::send(io, *change).await?,
                 Tracked::Passengers { vehicle, riders } => {
@@ -107,7 +119,14 @@ impl Others {
                         gestures::status(io, id, event).await?;
                     }
                 }
-                Tracked::Hurt { id, hurt } => self.hurt(io, ctx, id, &hurt, own).await?,
+                Tracked::Hurt { id, hurt } => {
+                    self.hurt(io, ctx, id, &hurt, viewer.entity_id).await?;
+                }
+                Tracked::Turn { id, yaw, pitch } => {
+                    if let Some(&(id, _)) = self.shown.get(&id) {
+                        gestures::turn(io, id, yaw, pitch).await?;
+                    }
+                }
                 Tracked::Cracks { id, block, stage } => {
                     let client = match stage {
                         Some(_) => self.shown.get(&id).map(|&(client, _)| client),
@@ -125,7 +144,7 @@ impl Others {
                         gestures::died(io, id).await?;
                     }
                 }
-                Tracked::Despawn(id) => self.despawn(io, id).await?,
+                Tracked::Despawn(id) => self.despawn(io, id, viewer.board).await?,
                 Tracked::Camera { player, target } => {
                     self.camera(io, ctx, player, target).await?;
                 }
@@ -139,6 +158,7 @@ impl Others {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         spawn: EntitySpawn,
+        viewer: &mut Viewer<'_>,
     ) -> Result<(), EdgeError> {
         let mut added = Added {
             id: object_id(spawn.id),
@@ -162,7 +182,7 @@ impl Others {
                 member.entity_id
             }
             EntityLook::Npc(look, stance) => {
-                self.list_npc(io, spawn.uuid, &look).await?;
+                self.list_npc(io, ctx, spawn.uuid, &look, viewer).await?;
                 let id = added.id;
                 add_player(io, ctx, added, look.skin_parts, stance.metadata()).await?;
                 values = stance.metadata();
@@ -207,7 +227,12 @@ impl Others {
             .await
     }
 
-    async fn despawn(&mut self, io: &mut Io<marker::Play>, removed: u64) -> Result<(), EdgeError> {
+    async fn despawn(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        removed: u64,
+        board: &mut Board,
+    ) -> Result<(), EdgeError> {
         let Some((id, uuid)) = self.shown.remove(&removed) else {
             return Ok(());
         };
@@ -215,6 +240,6 @@ impl Others {
         let entity_ids = PrefixedVec::new(vec![VarInt(id)])
             .map_err(|_| EdgeError::Setup("entity removal".into()))?;
         io.send(&RemoveEntities { entity_ids }).await?;
-        self.forget_npc(io, uuid).await
+        self.forget_npc(io, uuid, board).await
     }
 }

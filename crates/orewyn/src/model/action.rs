@@ -184,6 +184,8 @@ pub enum ClientAction {
     MenuClick(MenuClick),
     /// `orewyn:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
+    /// `orewyn:player/npc-click`: a hit or a use of a plugin's NPC.
+    NpcClick(NpcClick),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
     /// `orewyn:player/chat`: a chat message, as typed. It is never read as markup.
@@ -204,6 +206,19 @@ pub enum ClientAction {
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
+}
+
+/// A click on an NPC.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NpcClick {
+    /// The plugin that spawned the NPC.
+    pub plugin: String,
+    /// The plugin's number for it.
+    pub number: u32,
+    /// The hand; a hit is always with the main hand.
+    pub hand: Hand,
+    /// Whether it was a hit, not a use.
+    pub attack: bool,
 }
 
 /// An action of one player.
