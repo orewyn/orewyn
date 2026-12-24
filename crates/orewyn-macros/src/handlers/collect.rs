@@ -6,6 +6,7 @@ use syn::{Attribute, Error, FnArg, ImplItem, ImplItemFn, ItemImpl, LitStr, Resul
 use super::PLAIN;
 use super::command::{self, CommandMethod};
 use super::dispatch::{Marked, Role};
+use super::suggests::{self, Suggests};
 use crate::manifest::{self, Manifest};
 
 /// What the block holds.
@@ -94,9 +95,10 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
         commands: Vec::new(),
         errors: None,
     };
+    let mut suggests = Vec::new();
     for it in &mut imp.items {
         let ImplItem::Fn(f) = it else { continue };
-        commands_of(f, &mut found);
+        commands_of(f, &mut found, &mut suggests);
         let Some(role) = role_of(f)? else { continue };
         let event = match &role {
             Role::Decide(e) | Role::React(e) | Role::World(e) => {
@@ -119,18 +121,29 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
             event,
         });
     }
+    if let Err(e) = suggests::attach(&mut found.commands, suggests) {
+        found.fail(e);
+    }
     if let Err(e) = command::no_duplicates(&found.commands) {
         found.fail(e);
     }
     Ok(found)
 }
 
-/// Reads the `#[orewyn::command]` attributes of a method.
-fn commands_of(f: &mut ImplItemFn, found: &mut Found) {
+/// Reads the `#[orewyn::command]` and `#[orewyn::suggests]` attributes of a method.
+fn commands_of(f: &mut ImplItemFn, found: &mut Found, suggests: &mut Vec<Suggests>) {
     let (mine, attrs): (Vec<_>, Vec<_>) = std::mem::take(&mut f.attrs)
         .into_iter()
         .partition(|a| is_orewyn(a, "command"));
+    let (asking, attrs): (Vec<_>, Vec<_>) =
+        attrs.into_iter().partition(|a| is_orewyn(a, "suggests"));
     f.attrs = attrs;
+    for a in &asking {
+        match suggests::read(a, f) {
+            Ok(s) => suggests.push(s),
+            Err(e) => found.fail(e),
+        }
+    }
     for a in &mine {
         match command::read(a, f) {
             Ok(c) => found.commands.push(c),

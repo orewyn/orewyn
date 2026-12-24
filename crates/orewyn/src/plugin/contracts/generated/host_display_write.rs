@@ -25,6 +25,7 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         ("message", true),
         ("answer-console", false),
+        ("suggest", false),
         ("action-bar", true),
         ("title", true),
         ("clear-title", true),
@@ -88,6 +89,12 @@ pub trait DisplayWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError>;
+    /// `suggest`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn suggest(&self, ticket: u32, words: String) -> Result<(), ContractError>;
     /// `action-bar`.
     ///
     /// # Errors
@@ -450,6 +457,9 @@ impl DisplayWrite for Guard {
     }
     fn answer_console(&self, console: u32, text: Vec<u8>) -> Result<(), ContractError> {
         self.inner.answer_console(console, text)
+    }
+    fn suggest(&self, ticket: u32, words: String) -> Result<(), ContractError> {
+        self.inner.suggest(ticket, words)
     }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -833,6 +843,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.answer_console(console, text).map(Value::from)
             }
+            "suggest" => {
+                let mut a = Args::new("suggest", args);
+                let ticket = a.u32()?;
+                let words = a.string()?;
+                a.done()?;
+                self.0.suggest(ticket, words).map(Value::from)
+            }
             "action-bar" => {
                 let mut a = Args::new("action-bar", args);
                 let player = a.handle()?;
@@ -1195,6 +1212,12 @@ impl DisplayWrite for Proxy {
             "answer-console",
             vec![Value::from(console), Value::from(text)],
         )?)
+    }
+    fn suggest(&self, ticket: u32, words: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("suggest", vec![Value::from(ticket), Value::from(words)])?,
+        )
     }
     fn action_bar(&self, player: Handle, text: Vec<u8>) -> Result<(), ContractError> {
         from_value(

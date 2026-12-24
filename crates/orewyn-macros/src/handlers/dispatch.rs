@@ -5,6 +5,7 @@ use quote::quote;
 use syn::{LitStr, Type};
 
 use super::command::{self, CommandMethod};
+use super::suggests;
 
 /// What one marked method is for.
 pub(super) enum Role {
@@ -86,6 +87,7 @@ pub(super) fn impls(
     }
     if !commands.is_empty() {
         react.push(command::dispatch(commands));
+        react.extend(suggests::dispatch(commands));
     }
     if !decide.is_empty() {
         handlers.push(quote! {

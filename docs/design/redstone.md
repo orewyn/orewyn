@@ -47,6 +47,9 @@ behaviour is not built:
 | Spawn egg | Its mob appears in front | Stays |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
+| Splash and lingering potions | Flies out and bursts as a thrown one; a bottle o' enchanting is still thrown out | Always flies |
+| Wind charge | Flies straight out and bursts as a thrown one | Always flies |
+| Firework rocket | Flies straight the way the dispenser faces and bursts when its time is over | Always flies |
 
 The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
 the item report of the vanilla data. Blocks are changed by the block providers
@@ -69,9 +72,10 @@ signal and the result. Cases: `tests/vanilla/transfer`.
 
 ## Entities
 
-Players, item entities, experience orbs and falling blocks press plates and tripwires
-([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)). Spectators and
-entities that do not tick press nothing, and entities that plugins spawn press nothing yet.
+Players, mobs, item entities, experience orbs and falling blocks press plates and tripwires
+([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)), whether a plugin,
+a spawn egg or the spawn cycle made the mob. A mob has the size of an adult of its type.
+Spectators, bats and entities that do not tick press nothing.
 
 ## Rails
 
@@ -196,7 +200,7 @@ sound of a custom head on a note block, and the game events that sculk sensors h
 
 ## Big dripleaves
 
-A leaf that an entity stands on turns unstable, then partial after 10 ticks and full after 10 more, when it has no collision. It comes back up 100 ticks later. A projectile tilts it all the way at once, and a redstone signal levels it and holds it level. A tick that already waits stays as it is, so a hit on an unstable leaf brings it back up with that tick. The entities that count are on the ground: players, items, experience orbs and minecarts, not yet mobs. `"vanilla:redstone" = false` leaves every leaf level. The cases are in `crates/orewyn/tests/vanilla/dripleaf/`.
+A leaf that an entity stands on turns unstable, then partial after 10 ticks and full after 10 more, when it has no collision. It comes back up 100 ticks later. A projectile tilts it all the way at once, and a redstone signal levels it and holds it level. A tick that already waits stays as it is, so a hit on an unstable leaf brings it back up with that tick. The entities that count are on the ground: players, mobs, items, experience orbs and minecarts. `"vanilla:redstone" = false` leaves every leaf level. The cases are in `crates/orewyn/tests/vanilla/dripleaf/`.
 
 ## Pistons
 

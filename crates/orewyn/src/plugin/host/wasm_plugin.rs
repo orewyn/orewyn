@@ -43,6 +43,14 @@ impl PluginInstance for WasmPlugin {
         self.traps.swap(0, Ordering::Relaxed)
     }
 
+    fn memory_bytes(&mut self) -> u64 {
+        let Ok(cell) = self.cell.lock() else {
+            return 0;
+        };
+        let held = cell.copy.as_ref().map(|c| c.store.data().limits.held);
+        held.map_or(0, |bytes| u64::try_from(bytes).unwrap_or(u64::MAX))
+    }
+
     fn save_state(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
         match self.cell.lock() {
             Ok(mut c) => c.save(),

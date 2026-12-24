@@ -35,6 +35,17 @@ fn kind(text: &str) -> Result<ArgKind, &'static str> {
         "structure" => ArgKind::Structure,
         "poi" => ArgKind::Poi,
         "biome" => ArgKind::Biome,
+        "decimal" => ArgKind::Decimal {
+            min: f64::MIN,
+            max: f64::MAX,
+        },
+        t if t.starts_with("decimal(") => {
+            decimal_range(t).ok_or("the range is `decimal(min..max)`")?
+        }
+        "duration" => ArgKind::Duration,
+        "item" => ArgKind::Item,
+        "world" => ArgKind::World,
+        "offline_player" => ArgKind::OfflinePlayer,
         "int" => ArgKind::Int {
             min: i32::MIN,
             max: i32::MAX,
@@ -56,6 +67,15 @@ fn range(t: &str) -> Option<ArgKind> {
     (min <= max).then_some(ArgKind::Int { min, max })
 }
 
+fn decimal_range(t: &str) -> Option<ArgKind> {
+    let (min, max) = t
+        .strip_prefix("decimal(")?
+        .strip_suffix(')')?
+        .split_once("..")?;
+    let (min, max): (f64, f64) = (min.parse().ok()?, max.parse().ok()?);
+    (min.is_finite() && max.is_finite() && min <= max).then_some(ArgKind::Decimal { min, max })
+}
+
 fn part(text: &str) -> Result<Part, &'static str> {
     if let Some(arg) = text.strip_prefix('<').and_then(|t| t.strip_suffix('>')) {
         let (name, k) = arg.split_once(':').ok_or("an argument has a kind")?;
@@ -65,6 +85,7 @@ fn part(text: &str) -> Result<Part, &'static str> {
         return Ok(Part::Arg {
             name: name.to_owned(),
             kind: kind(k)?,
+            asks: false,
         });
     }
     if is_word(text) {
@@ -98,6 +119,33 @@ pub fn parse_syntax(text: &str) -> Result<Syntax, SyntaxError> {
         out.push(part(word).map_err(fail)?);
     }
     Ok(out)
+}
+
+/// Reads a syntax whose last arguments may be written `[name:kind]`, to say that a sender
+/// may leave them out. Gives the whole syntax and how many of its parts must be typed.
+///
+/// # Errors
+///
+/// As [`parse_syntax`], or a part that must be typed after one that may be left out.
+pub fn parse_optional(text: &str) -> Result<(Syntax, usize), SyntaxError> {
+    let mut required = None;
+    let mut plain = Vec::new();
+    for (at, word) in text.split_whitespace().enumerate() {
+        if let Some(arg) = word.strip_prefix('[').and_then(|w| w.strip_suffix(']')) {
+            required.get_or_insert(at);
+            plain.push(format!("<{arg}>"));
+        } else if required.is_some() {
+            return Err(SyntaxError {
+                part: word.to_owned(),
+                reason: "only optional arguments come after an optional one",
+            });
+        } else {
+            plain.push(word.to_owned());
+        }
+    }
+    let syntax = parse_syntax(&plain.join(" "))?;
+    let required = required.unwrap_or(syntax.len());
+    Ok((syntax, required))
 }
 
 /// A syntax as `help` shows it.
