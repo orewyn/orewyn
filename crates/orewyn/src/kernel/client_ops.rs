@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{ClientOp, SoundSource};
+use crate::kernel::worlds::{ClientOp, NpcKey, SoundSource};
 
 impl State {
     /// Applies one change: updates what plugins read, then tells the client.
@@ -59,11 +59,17 @@ impl State {
         match source {
             SoundSource::Player(source) => {
                 let found = self.players.iter().find(|(_, e)| *e == source);
-                found.map(|(uuid, _)| *uuid)
+                found
+                    .filter(|(_, e)| self.sees_entity(listener, **e))
+                    .map(|(uuid, _)| *uuid)
             }
             SoundSource::Npc { plugin, number } => {
-                let world = self.members.get(&listener)?;
-                self.npcs.uuid(world, plugin, *number)
+                let key = NpcKey {
+                    plugin: plugin.clone(),
+                    world: self.members.get(&listener)?.clone(),
+                    number: *number,
+                };
+                self.seen_npc(listener, &key)
             }
         }
     }

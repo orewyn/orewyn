@@ -56,6 +56,16 @@ impl WorldChunks {
         let Some(format) = &data.format else {
             return Some(0);
         };
+        if kind == Kind::Bookshelf {
+            let nbt = self.block_entity(pos);
+            return Some(nbt.map_or(0, |nbt| format.last_slot(nbt)));
+        }
+        if kind == Kind::Shelf {
+            return Some(self.block_entity(pos).map_or(0, |nbt| {
+                let items = format.read(&data.table, nbt).items;
+                items.iter().fold(0, |bits, (slot, _)| bits | 1 << slot)
+            }));
+        }
         if kind == Kind::Crafter {
             return Some(self.crafter_signal(pos));
         }

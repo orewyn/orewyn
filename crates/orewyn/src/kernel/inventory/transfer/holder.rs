@@ -7,6 +7,7 @@ use orewyn_shared::world::behaviour::{Pos, Side};
 
 use super::{Place, Store};
 use crate::kernel::inventory::container::Kind;
+use crate::kernel::inventory::display::is_book;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 /// The slots of a brewing stand.
@@ -88,7 +89,7 @@ impl Holder {
         self.reached(face).all(|slot| {
             self.slots[slot]
                 .as_ref()
-                .is_some_and(|s| s.count >= s.kind.max_stack)
+                .is_some_and(|s| s.count >= s.kind.max_stack || self.kind == Kind::Bookshelf)
         })
     }
 
@@ -125,6 +126,7 @@ impl Holder {
         match self.kind {
             Kind::Crafter => self.spreads_to(slot, stack),
             Kind::Shulker => !stack.kind.name.ends_with("shulker_box"),
+            Kind::Bookshelf => is_book(stack) && self.slots[slot].is_none(),
             Kind::Brewing if BOTTLES.contains(&slot) => {
                 self.slots[slot].is_none() && self.items.recipes.brewing.takes_input(stack.kind.id)
             }
@@ -171,6 +173,12 @@ impl Holder {
                 None => stack.kind.max_stack,
                 Some(h) if h.same_as(&stack) => h.kind.max_stack.saturating_sub(h.count),
                 Some(_) => 0,
+            };
+            // A bookshelf holds one book in each slot, however high the book stacks.
+            let room = if self.kind == Kind::Bookshelf {
+                room.min(1)
+            } else {
+                room
             };
             let moved = room.min(stack.count);
             if moved == 0 {

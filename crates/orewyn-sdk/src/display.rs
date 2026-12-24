@@ -15,6 +15,7 @@
 //! ```
 
 pub mod board;
+mod hidden;
 mod links;
 mod particles;
 mod sound;

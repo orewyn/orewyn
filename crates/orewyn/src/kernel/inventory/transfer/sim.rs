@@ -64,6 +64,9 @@ impl Store for Simulated<'_> {
         let old = self.chunks.block_entity(pos).unwrap_or_default().to_vec();
         self.chunks
             .set_block_entity(pos, format.write(&old, entity, data));
+        if kind == Kind::Bookshelf {
+            Editor::new(self.chunks, self.changed).show_books(pos, data);
+        }
         Editor::new(self.chunks, self.changed).tell_comparators(pos);
     }
 }

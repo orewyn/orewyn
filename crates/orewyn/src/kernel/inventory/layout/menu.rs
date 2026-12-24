@@ -34,7 +34,12 @@ pub(crate) fn menu(open: &Open) -> (i32, Text) {
         Kind::Brewing => (12, "Brewing Stand"),
         Kind::Beacon => (9, "Beacon"),
         // No screen opens for a campfire.
-        Kind::Campfire | Kind::Furnace(CookingKind::Campfire) => (2, "Campfire"),
+        // Blocks without a screen never ask for one.
+        Kind::Campfire
+        | Kind::Furnace(CookingKind::Campfire)
+        | Kind::Pot
+        | Kind::Bookshelf
+        | Kind::Shelf => (2, "Campfire"),
     };
     (id, Text::plain(title))
 }

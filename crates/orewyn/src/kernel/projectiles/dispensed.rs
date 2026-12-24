@@ -89,6 +89,7 @@ impl State {
             owner: None,
             left_owner: true,
             arrow,
+            rocket: None,
             potion: None,
         }));
         let id = self.store.spawn();
