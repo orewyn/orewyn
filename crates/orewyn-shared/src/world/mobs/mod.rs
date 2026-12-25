@@ -3,14 +3,16 @@
 use crate::world::physics::Drive;
 
 mod life;
+mod monster;
 mod native;
 mod tame;
 mod wire;
 
 pub use life::Life;
+pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
 pub use native::{
-    Curl, DOOR_BREAKS_IN, DoorStrike, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer,
-    MobPlayer, MobSenses, MobSurroundings, MobWorld, Monster, NativeMobs,
+    Curl, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses,
+    MobSurroundings, MobWorld, NativeMobs,
 };
 pub use tame::Tame;
 
