@@ -68,19 +68,25 @@ impl State {
         Ok(Some(Planned {
             entity,
             cells: cells.to_vec(),
-            sound,
+            sound: Some(sound),
             from: at,
         }))
     }
 }
 
-/// Whether a stand, or a frame on the floor or the ceiling, is in the way.
+/// Whether a stand, a crystal, or a frame on the floor or the ceiling, is in the way.
 fn occupied(chunks: &WorldChunks, [x, y, z]: [f64; 3], cells: [Pos; 2]) -> bool {
     chunks.placed_near(cells[0]).iter().any(|p| {
         if let Some((block, face)) = p.hangs() {
             return face < 2 && cells.contains(&block);
         }
         let [px, py, pz] = p.position;
-        (px - x).abs() < 0.5 && (pz - z).abs() < 0.5 && (py - y).abs() < HEIGHT
+        // How near the middles of a stand and of the other may be.
+        let near = if matches!(p.body, PlacedBody::Crystal { .. }) {
+            f64::midpoint(crate::kernel::crystal::SIZE, 0.5)
+        } else {
+            0.5
+        };
+        (px - x).abs() < near && (pz - z).abs() < near && (py - y).abs() < HEIGHT
     })
 }

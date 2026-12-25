@@ -43,6 +43,8 @@ pub enum Op {
     Loaded,
     /// `if biome <pos> <biome>`.
     Biome,
+    /// `if function <name>`, which may not end a chain.
+    Function,
 }
 
 impl Op {
@@ -57,7 +59,14 @@ impl Op {
                 | Self::Dimension
                 | Self::Loaded
                 | Self::Biome
+                | Self::Function
         )
+    }
+
+    /// Whether a chain may end in the step.
+    #[must_use]
+    pub fn ends(self) -> bool {
+        self.is_condition() && self != Self::Function
     }
 }
 
@@ -80,7 +89,7 @@ const MODIFIERS: [(Op, &str); 11] = [
 ];
 
 /// The conditions, after `if` or `unless`.
-const CONDITIONS: [(Op, &str); 6] = [
+const CONDITIONS: [(Op, &str); 7] = [
     (Op::Entity, "entity <targets:entities>"),
     (Op::Block, "block <pos:block_pos> <block:block_predicate>"),
     (
@@ -90,6 +99,7 @@ const CONDITIONS: [(Op, &str); 6] = [
     (Op::Dimension, "dimension <dimension:word>"),
     (Op::Loaded, "loaded <pos:block_pos>"),
     (Op::Biome, "biome <pos:block_pos> <biome:biome>"),
+    (Op::Function, "function <name:word>"),
 ];
 
 /// Every step with its syntax, the conditions once with `if` and once with `unless`.
@@ -160,7 +170,7 @@ pub fn parse_chain(line: &str) -> Result<Chain<'_>, String> {
                 run: Some(command.trim_start()),
             });
         }
-        if rest.is_empty() && done.last().is_some_and(|s: &Step| s.op.is_condition()) {
+        if rest.is_empty() && done.last().is_some_and(|s: &Step| s.op.ends()) {
             return Ok(Chain {
                 steps: done,
                 run: None,
@@ -183,7 +193,7 @@ pub fn parse_chain(line: &str) -> Result<Chain<'_>, String> {
 pub(super) fn tree(name: &str) -> Node {
     let mut root = Node::new(NodeKind::Literal(name.to_owned()));
     for (op, _, syntax) in steps() {
-        root.add(&syntax, Some(Redirect::Execute), op.is_condition());
+        root.add(&syntax, Some(Redirect::Execute), op.ends());
     }
     let mut run = Node::new(NodeKind::Literal("run".to_owned()));
     run.redirect = Some(Redirect::Root);

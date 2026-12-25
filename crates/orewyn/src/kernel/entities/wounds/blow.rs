@@ -6,7 +6,7 @@
 //! damage event for every living entity, then the statistics (#931).
 
 use super::effects::show;
-use super::{CREDIT, PANIC, Wounds, undead};
+use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
@@ -103,9 +103,10 @@ impl State {
             head_yaw: 0.0,
             raised_shield: None,
         };
+        let amount = self.past_shell(blow.target, blow.amount);
         let Some(hit) = mob
             .living
-            .prepare(data, blow.source, blow.amount, &stance, difficulty)
+            .prepare(data, blow.source, amount, &stance, difficulty)
         else {
             return false;
         };
@@ -135,6 +136,11 @@ impl State {
                 PANIC
             } else {
                 e.wounds.panic
+            },
+            attacked: if blow.attacker.is_some() {
+                ATTACKED
+            } else {
+                e.wounds.attacked
             },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             by: blow.attacker.filter(|_| by_player).or(e.wounds.by),
@@ -168,14 +174,20 @@ impl State {
         if let Some(attacker) = blow.attacker.filter(|_| smash) {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
-        if by_player {
-            self.squirt(blow.target, before);
+        self.answer_blow(blow, dies, by_player.then_some(before));
+        true
+    }
+
+    /// What a mob that was hit does: a squid that a player hit while it swam at
+    /// `swam` squirts ink, and one left alive turns on who struck, if it is one that does.
+    fn answer_blow(&mut self, blow: &Blow, dies: bool, swam: Option<[f64; 3]>) {
+        if let Some(velocity) = swam {
+            self.squirt(blow.target, velocity);
         }
         if dies {
             self.kill_mob(blow.target, blow.attacker);
         } else if let Some(attacker) = blow.attacker {
             self.provoke(blow.target, attacker);
         }
-        true
     }
 }
