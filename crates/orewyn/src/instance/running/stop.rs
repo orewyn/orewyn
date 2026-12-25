@@ -27,5 +27,6 @@ impl Instance {
         self.service_end.close().await;
         // After the last save, which its clients are told of.
         self.admin.shutdown_management().await;
+        self.metrics.shutdown().await;
     }
 }

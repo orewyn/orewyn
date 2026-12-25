@@ -23,6 +23,7 @@ pub const KEYS: &[&[Key]] = &[
     crate::config::join::KEYS,
     crate::config::join::PACK_KEYS,
     crate::config::admin::KEYS,
+    crate::config::otlp::KEYS,
     crate::config::management::KEYS,
     crate::config::http::KEYS,
     crate::config::query::KEYS,

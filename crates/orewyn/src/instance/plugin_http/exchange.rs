@@ -1,7 +1,7 @@
 //! One request and its response.
 
 use std::net::IpAddr;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::model::EdgeLink;
 use http_body_util::{BodyExt as _, Full, Limited};
@@ -23,10 +23,17 @@ pub(super) struct Exchange {
 
 impl Exchange {
     pub(super) async fn answer(&self, request: Request<Incoming>) -> Response<Full<Bytes>> {
-        match self.ask(request).await {
+        let (started, method) = (Instant::now(), request.method().clone());
+        let response = match self.ask(request).await {
             Ok(response) => written(response),
             Err(status) => written(http::Response::new(status.as_u16())),
-        }
+        };
+        self.link.instruments.http_server(
+            started.elapsed(),
+            method.as_str(),
+            response.status().as_u16(),
+        );
+        response
     }
 
     async fn ask(&self, request: Request<Incoming>) -> Result<http::Response, StatusCode> {

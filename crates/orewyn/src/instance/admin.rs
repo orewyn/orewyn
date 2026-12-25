@@ -3,10 +3,8 @@
 //! unless the config turns them on.
 
 use std::net::SocketAddr;
-use std::sync::Arc;
 
 use crate::config::Config;
-use crate::kernel::KernelStats;
 use crate::model::{EdgeLink, Notice};
 use anyhow::Context as _;
 use tokio::net::{TcpListener, UdpSocket};
@@ -16,7 +14,7 @@ use tokio_util::task::TaskTracker;
 use crate::instance::management::Management;
 mod server;
 
-use crate::instance::metrics::{alloc_stats, http};
+use crate::instance::metrics::{self, Metrics};
 use crate::instance::running::QueryServer;
 use crate::instance::{plugin_http, rcon};
 pub(crate) use server::ManagementServer;
@@ -32,7 +30,6 @@ pub(crate) struct Listeners {
 
 /// The running tools.
 pub(crate) struct Admin {
-    metrics: Option<SocketAddr>,
     rcon: Option<SocketAddr>,
     management: ManagementServer,
     http: Option<SocketAddr>,
@@ -49,10 +46,7 @@ async fn bind(addr: SocketAddr, what: &str) -> anyhow::Result<TcpListener> {
 
 /// Binds what the config turns on, so that a taken port stops the start.
 pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
-    let metrics = match config.metrics {
-        Some(addr) => Some(bind(addr, "the metrics endpoint").await?),
-        None => None,
-    };
+    let metrics = metrics::bind(config).await?;
     let rcon = match &config.rcon {
         Some(r) => Some((bind(r.bind, "RCON").await?, r.password.clone())),
         None => None,
@@ -91,29 +85,13 @@ impl Listeners {
         self,
         console: EdgeLink,
         management: ManagementServer,
-        stats: Arc<KernelStats>,
+        metrics: &mut Metrics,
         answer_query: Option<QueryServer>,
     ) -> Admin {
         let stop = CancellationToken::new();
         let tasks = TaskTracker::new();
-        let metrics = self.metrics.as_ref().and_then(|l| l.local_addr().ok());
+        metrics.serve(self.metrics, &stop, &tasks);
         let rcon = self.rcon.as_ref().and_then(|(l, _)| l.local_addr().ok());
-        if let Some(listener) = self.metrics {
-            if let Some(addr) = metrics {
-                tracing::info!(
-                    server.address = %addr.ip(),
-                    server.port = addr.port(),
-                    "serving metrics"
-                );
-            }
-            tasks.spawn(http::serve(
-                listener,
-                stats,
-                alloc_stats(),
-                stop.clone(),
-                tasks.clone(),
-            ));
-        }
         let http = self.http.as_ref().and_then(|l| l.local_addr().ok());
         if let (Some(listener), Some(addr)) = (self.http, http) {
             tracing::info!(
@@ -156,7 +134,6 @@ impl Listeners {
             tasks.spawn(answer(socket, stop.clone()));
         }
         Admin {
-            metrics,
             rcon,
             management,
             http,
@@ -168,10 +145,6 @@ impl Listeners {
 }
 
 impl Admin {
-    pub(crate) const fn metrics_addr(&self) -> Option<SocketAddr> {
-        self.metrics
-    }
-
     pub(crate) const fn rcon_addr(&self) -> Option<SocketAddr> {
         self.rcon
     }

@@ -42,16 +42,9 @@ log-level = "warn" # this plugin only, and the IDs under it
 
 ## Metrics
 
-```toml
-[metrics]
-enabled = true
-# bind = "127.0.0.1"
-# port = 9225
-```
+`metrics.enabled` serves the [metrics](../reference/metrics.md) to Prometheus, and `otlp.metrics` pushes them to an OpenTelemetry collector. Both are off by default. The [telemetry guide](telemetry.md) says how to set them up and what to watch.
 
-`curl http://127.0.0.1:9225/metrics` gives the [metrics](../reference/metrics.md) in the Prometheus text format. A Prometheus job needs only the target `127.0.0.1:9225`. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks. The endpoint answers at most 16 connections at once, at most 4 from one address (an IPv6 `/64` is one address), and closes the others.
-
-`--metrics-out <file>` writes the same source as one JSON line each second; the benchmark tool uses it. A build with `--features metrics` also counts packets, bytes and allocations.
+`--metrics-out <file>` is for the benchmark tool: one JSON line each second, with the time of each tick. A build with `--features metrics` also counts allocations.
 
 ## Plugin profiler
 
@@ -76,7 +69,7 @@ A call to another plugin's contract counts as time of the caller. Saves, region 
 
 A save that fails is logged and tried again; the chunks stay in memory until they are saved. Operators of level 3 or higher get vanilla's low disk space warning when a save of chunks, player data, the time or the world border fails, and when a disk with a saved world has less than 64 MiB left. It comes at most once a minute. The log says which save failed and why.
 
-Watch `orewyn_save_failures_total` and `orewyn_disk_usable_bytes` in the [metrics](../reference/metrics.md), and alert well before 64 MiB.
+Watch `minecraft_save_failures_total` and `minecraft_storage_available_bytes` in the [metrics](../reference/metrics.md), and alert well before 64 MiB.
 
 If something is still not saved after the last try of a stop, the log ends with a `not saved:` line that lists it, and the process exits with status 1. Free space or repair the permissions before you start the instance again: what was listed is lost.
 

@@ -13,6 +13,7 @@ mod identity;
 mod lists;
 mod logins;
 mod messages;
+mod metrics;
 mod modes;
 mod outbox;
 mod ownership;

@@ -6,6 +6,7 @@ mod front;
 #[cfg(not(feature = "java"))]
 #[path = "no_front.rs"]
 mod front;
+mod keep;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -19,18 +20,13 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use self::front::Front;
-use super::protocol::Voucher;
-use super::{dial, identity, versions_of};
+use self::keep::{Game, keep};
+use super::{identity, versions_of};
 use crate::config::{Cluster, Config};
-use crate::model::{EdgeLink, edge_channel};
-use crate::net::link::{Identity, InstanceName, Role, Versions};
+use crate::instance::metrics::{self, Metrics};
+use crate::model::EdgeLink;
+use crate::net::link::{InstanceName, Role};
 use crate::plugin::host::{Host, LoadReport};
-
-/// The first and the longest wait before a game instance is dialled again.
-const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_secs(10));
-
-/// How long a status request waits for the game instance.
-const STATUS_WAIT: Duration = Duration::from_secs(2);
 
 /// The channels of the linked game instances.
 type Channels = Arc<Mutex<BTreeMap<String, EdgeLink>>>;
@@ -49,6 +45,7 @@ pub struct Proxy {
     tasks: TaskTracker,
     /// The plugins of the role `proxy`.
     host: Host,
+    metrics: Metrics,
 }
 
 impl Proxy {
@@ -91,27 +88,35 @@ impl Proxy {
                 "external instances trust whoever reaches them: let only this proxy connect"
             );
         }
-        let front = Arc::new(Front::prepare(config)?);
+        let mut metrics = Metrics::prepare(config)?;
+        let endpoint = metrics::bind(config).await?;
+        let front = Arc::new(Front::prepare(config, &metrics)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
         front.successor(transfer_to.as_ref());
         let (host, plugins) =
-            crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
+            crate::instance::running::off_the_runtime(|| super::plugins::start(config, &metrics))?;
         front.plugins(plugins);
         let (addr, accept) = front.listen().await?;
         let (set, linked) = watch::channel(BTreeSet::new());
         let shutdown = CancellationToken::new();
         let tasks = TaskTracker::new();
         let channels = Channels::default();
+        let (links, players) = (linked.clone(), Arc::clone(&front));
+        metrics.of_links(move || links.borrow().len());
+        metrics.of_players(move || players.online());
+        metrics.serve(endpoint, &shutdown, &tasks);
         for (name, address) in games {
             let front = Arc::clone(&front);
             let (identity, set, stop) = (identity.clone(), set.clone(), shutdown.clone());
             let channels = Arc::clone(&channels);
+            let instruments = metrics.instruments();
             tasks.spawn(async move {
                 let game = Game {
                     name,
                     address,
                     front,
+                    instruments,
                 };
                 stop.run_until_cancelled(keep((identity, versions), game, set, channels))
                     .await;
@@ -126,6 +131,7 @@ impl Proxy {
             shutdown,
             tasks,
             host,
+            metrics,
         })
     }
 
@@ -139,6 +145,12 @@ impl Proxy {
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
         self.addr
+    }
+
+    /// The address of the metrics endpoint, when the config turns it on.
+    #[must_use]
+    pub const fn metrics_addr(&self) -> Option<SocketAddr> {
+        self.metrics.address()
     }
 
     /// The names of the game instances that are linked and can take players
@@ -174,72 +186,6 @@ impl Proxy {
         self.tasks.close();
         self.tasks.wait().await;
         self.host.shutdown();
-    }
-}
-
-/// A game instance of the config.
-struct Game {
-    name: InstanceName,
-    address: String,
-    front: Arc<Front>,
-}
-
-/// Keeps one game instance linked, for as long as the proxy runs.
-async fn keep(
-    (identity, versions): (Identity, Versions),
-    game: Game,
-    linked: watch::Sender<BTreeSet<String>>,
-    channels: Channels,
-) {
-    let Game {
-        name,
-        address,
-        front,
-    } = game;
-    let mut wait = RETRY.0;
-    // The receivers are gone only when the proxy is.
-    while !linked.is_closed() {
-        match dial(&identity, &name, Role::Game, &address, versions).await {
-            Ok(link) => {
-                wait = RETRY.0;
-                tracing::info!(service.peer.name = %name, "game instance linked");
-                let (sender, receiver) = link.split();
-                let (edge, events) = edge_channel(4096, 256, STATUS_WAIT);
-                let set = |edge: Option<EdgeLink>| {
-                    let mut channels = channels.lock().unwrap_or_else(PoisonError::into_inner);
-                    match edge {
-                        Some(edge) => channels.insert(name.to_string(), edge),
-                        None => channels.remove(name.as_str()),
-                    };
-                };
-                let players = front.game(name.as_str(), edge.clone(), linked.clone());
-                set(Some(edge));
-                let voucher = Voucher::new(identity.signer().clone(), name.clone());
-                // The block owns the edge, which leaves with the link.
-                let ended = async move {
-                    forward::forward(sender, receiver, events, voucher, &players).await
-                }
-                .await;
-                set(None);
-                linked.send_modify(|linked| {
-                    linked.remove(name.as_str());
-                });
-                tracing::warn!(
-                    service.peer.name = %name,
-                    exception.message = %ended,
-                    "game instance unlinked"
-                );
-            }
-            Err(e) => {
-                tracing::warn!(
-                    service.peer.name = %name,
-                    server.address = %address,
-                    exception.message = %e,
-                    "cannot link"
-                );
-            }
-        }
-        tokio::time::sleep(wait).await;
-        wait = (wait * 2).min(RETRY.1);
+        self.metrics.shutdown().await;
     }
 }

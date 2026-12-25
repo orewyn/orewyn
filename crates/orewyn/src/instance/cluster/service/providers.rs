@@ -10,6 +10,7 @@ use tokio_util::task::TaskTracker;
 use super::messages::FromService;
 use crate::config::Config;
 use crate::instance::cluster::plugins;
+use crate::instance::metrics::Metrics;
 use crate::kernel::Registry;
 use crate::model::EdgeLink;
 use crate::plugin::host::{Host, serve_cluster_call};
@@ -54,8 +55,13 @@ fn answer(request: Request, result: &ClusterAnswer) {
 }
 
 /// Loads the plugins of the role `service` and runs their calls, one at a time.
-pub(super) fn start(config: &Config, tasks: &TaskTracker) -> anyhow::Result<(Host, Calls)> {
-    let (host, kernel) = crate::instance::running::off_the_runtime(|| plugins::start(config))?;
+pub(super) fn start(
+    config: &Config,
+    metrics: &Metrics,
+    tasks: &TaskTracker,
+) -> anyhow::Result<(Host, Calls)> {
+    let (host, kernel) =
+        crate::instance::running::off_the_runtime(|| plugins::start(config, metrics))?;
     let (calls, waiting) = mpsc::channel(QUEUE);
     tasks.spawn(run(waiting, host.registry(), kernel));
     Ok((host, Calls(calls)))

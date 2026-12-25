@@ -2,25 +2,14 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use crate::kernel::events::inspector::Inspector;
+use crate::telemetry::Instruments;
 
 /// Most tick durations kept between two reads.
 const MAX_TICK_SAMPLES: usize = 20_000;
-
-/// Upper bounds of the tick duration buckets, in nanoseconds. A tick has 50 ms.
-pub const TICK_BUCKETS_NS: [u64; 8] = [
-    1_000_000,
-    5_000_000,
-    10_000_000,
-    25_000_000,
-    50_000_000,
-    100_000_000,
-    250_000_000,
-    1_000_000_000,
-];
 
 /// The sizes of the instance after a tick.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -49,10 +38,8 @@ pub struct KernelStats {
     players: AtomicU64,
     busy_ns: AtomicU64,
     tick_ns: Mutex<Vec<u64>>,
-    /// Ticks timed so far.
-    timed: AtomicU64,
-    /// Ticks in each bucket of [`TICK_BUCKETS_NS`], never emptied.
-    buckets: [AtomicU64; TICK_BUCKETS_NS.len()],
+    /// Where the duration of each tick is recorded; empty without metrics.
+    instruments: OnceLock<Instruments>,
     chunks: AtomicU64,
     entities: AtomicU64,
     plugin_time: Mutex<BTreeMap<String, PluginTime>>,
@@ -69,11 +56,8 @@ impl KernelStats {
     pub(crate) fn add_busy(&self, took: Duration) {
         let ns = u64::try_from(took.as_nanos()).unwrap_or(u64::MAX);
         self.busy_ns.fetch_add(ns, Ordering::Relaxed);
-        self.timed.fetch_add(1, Ordering::Relaxed);
-        if let Some(i) = TICK_BUCKETS_NS.iter().position(|&le| ns <= le)
-            && let Some(bucket) = self.buckets.get(i)
-        {
-            bucket.fetch_add(1, Ordering::Relaxed);
+        if let Some(instruments) = self.instruments.get() {
+            instruments.tick(took);
         }
         if let Ok(mut t) = self.tick_ns.lock() {
             // One clock read for each tick; the list is bounded, and whoever
@@ -99,17 +83,9 @@ impl KernelStats {
         Duration::from_nanos(self.busy_ns.load(Ordering::Relaxed))
     }
 
-    /// Ticks in each bucket of [`TICK_BUCKETS_NS`] (not cumulative). Ticks
-    /// over the last bound are in no bucket. Reading does not reset anything.
-    #[must_use]
-    pub fn tick_buckets(&self) -> [u64; TICK_BUCKETS_NS.len()] {
-        std::array::from_fn(|i| self.buckets.get(i).map_or(0, |b| b.load(Ordering::Relaxed)))
-    }
-
-    /// Ticks whose duration was measured.
-    #[must_use]
-    pub fn timed_ticks(&self) -> u64 {
-        self.timed.load(Ordering::Relaxed)
+    /// Records each tick from now on. The first call counts.
+    pub(crate) fn measure(&self, instruments: Instruments) {
+        let _ = self.instruments.set(instruments);
     }
 
     pub(crate) fn set_gauges(&self, g: Gauges) {

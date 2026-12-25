@@ -52,7 +52,7 @@ game-1 = "10.0.0.11:25566"
 game-2 = "10.0.0.12:25566"
 ```
 
-The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `metrics`, `rcon`, `management`, `http` and `query` on a proxy or a service instance.
+The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `rcon`, `management`, `http` and `query` on a proxy or a service instance. [Metrics](telemetry.md) work in every mode.
 
 ## External instances
 

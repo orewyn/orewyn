@@ -9,10 +9,11 @@ mod lookup;
 mod profile;
 mod textures;
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::Mutex;
 
+use crate::telemetry::{HttpResult, Instruments};
 pub use profile::{Profile, ProfileProperty};
 
 const VERIFY: &str = "/discovery/session/endpoints/verify/uri";
@@ -34,6 +35,7 @@ fn unavailable(e: impl std::fmt::Display) -> SessionError {
 #[derive(Debug)]
 pub struct SessionService {
     http: reqwest::Client,
+    instruments: Instruments,
     discovery_url: String,
     /// The discovery document, once it is read.
     discovery: Mutex<Option<serde_json::Value>>,
@@ -54,9 +56,42 @@ impl SessionService {
             .map_err(unavailable)?;
         Ok(Self {
             http,
+            instruments: Instruments::default(),
             discovery_url: discovery_url.to_owned(),
             discovery: Mutex::new(None),
         })
+    }
+
+    /// The same client, which records its requests with `instruments`.
+    #[must_use]
+    pub fn measured(self, instruments: Instruments) -> Self {
+        Self {
+            instruments,
+            ..self
+        }
+    }
+
+    async fn send(&self, request: reqwest::RequestBuilder) -> reqwest::Result<reqwest::Response> {
+        let (client, request) = request.build_split();
+        let request = request?;
+        let url = request.url();
+        let server = (
+            url.host_str().unwrap_or_default().to_owned(),
+            url.port_or_known_default().unwrap_or_default(),
+        );
+        let method = request.method().clone();
+        let started = Instant::now();
+        let answer = client.execute(request).await;
+        let result = match &answer {
+            Ok(response) => HttpResult::Status(response.status().as_u16()),
+            Err(e) if e.is_timeout() => HttpResult::Failed("timeout"),
+            Err(e) if e.is_connect() => HttpResult::Failed("connect"),
+            Err(_) => HttpResult::Failed("_OTHER"),
+        };
+        let server = (server.0.as_str(), server.1);
+        self.instruments
+            .http_client(started.elapsed(), method.as_str(), server, result);
+        answer
     }
 
     /// Asks whether `name` joined with `server_id`. `Ok(None)` means no:
@@ -71,13 +106,11 @@ impl SessionService {
         server_id: &str,
     ) -> Result<Option<Profile>, SessionError> {
         let url = self.endpoint(VERIFY).await?;
-        let response = self
+        let asked = self
             .http
             .get(&url)
-            .query(&[("username", name), ("serverId", server_id)])
-            .send()
-            .await
-            .map_err(unavailable)?;
+            .query(&[("username", name), ("serverId", server_id)]);
+        let response = self.send(asked).await.map_err(unavailable)?;
         let status = response.status();
         if status.is_server_error() {
             self.forget_endpoints().await;
@@ -123,9 +156,7 @@ impl SessionService {
 
     async fn read_discovery(&self) -> Result<serde_json::Value, SessionError> {
         let response = self
-            .http
-            .get(&self.discovery_url)
-            .send()
+            .send(self.http.get(&self.discovery_url))
             .await
             .and_then(reqwest::Response::error_for_status)
             .map_err(unavailable)?;

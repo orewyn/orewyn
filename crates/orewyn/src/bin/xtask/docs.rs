@@ -46,7 +46,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n- [metrics.md](metrics.md): every metric of the metrics endpoint\n- [telemetry.md](telemetry.md): every attribute of the log\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n- [metrics.md](metrics.md): every metric\n- [telemetry.md](telemetry.md): every attribute of the log and the metrics\n"
     )
 }
 
@@ -121,21 +121,19 @@ fn config() -> String {
 /// The names that the metrics endpoint serves.
 fn metrics() -> String {
     let mut out = format!(
-        "{HEADER}# Metrics\n\nServed at `/metrics` in the Prometheus text format when `metrics.enabled` is true. `--metrics-out` writes the same source as JSON lines.\n\n| Name | Type | Label | What it is |\n|---|---|---|---|\n"
+        "{HEADER}# Metrics\n\nThe metrics of an instance, from the registry in `orewyn::telemetry`: served at `/metrics` when `metrics.enabled` is true, pushed over OTLP when `otlp.metrics` is true ([guide](../guides/telemetry.md#metrics)). A histogram has `_bucket`, `_sum` and `_count` on the endpoint.\n\n| Name | On the endpoint | Instrument | Unit | Attributes | What it is |\n|---|---|---|---|---|---|\n"
     );
-    for m in orewyn::model::metrics::ALL {
-        let label = m.label.map_or_else(String::new, |l| format!("`{l}`"));
-        let note = if m.needs_feature {
-            " Only in a build with the `metrics` feature."
-        } else {
-            ""
-        };
+    for m in orewyn::telemetry::metrics::ALL {
+        let attributes: Vec<String> = m.attributes.iter().map(|a| format!("`{a}`")).collect();
         let _ = writeln!(
             out,
-            "| `{}` | {} | {label} | {}{note} |",
+            "| `{}` | `{}` | {} | `{}` | {} | {} |",
             m.name,
-            m.kind.name(),
-            m.help
+            m.prometheus_name(),
+            m.instrument.name(),
+            m.unit,
+            attributes.join(", "),
+            m.about
         );
     }
     out
@@ -144,7 +142,7 @@ fn metrics() -> String {
 /// The attribute registry.
 fn telemetry() -> String {
     let mut out = format!(
-        "{HEADER}# Telemetry\n\nThe attributes of the log, from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).\n"
+        "{HEADER}# Telemetry\n\nThe attributes of the log and of the [metrics](metrics.md), from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).\n"
     );
     for (title, about, extension) in [
         (
