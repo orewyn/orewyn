@@ -37,22 +37,6 @@ impl State {
         self.update_regions();
     }
 
-    /// Lets plugins read what each player's body does and how it is.
-    fn publish_stances(&self) {
-        for (&entity, body) in &self.bodies {
-            let Some(row) = self.worlds.client_of(entity) else {
-                continue;
-            };
-            let vitals = self.vitals_of(entity);
-            if row.stance != body.stance || row.vitals != vitals {
-                self.worlds.set_client(entity, |row| {
-                    row.stance = body.stance;
-                    row.vitals = vitals;
-                });
-            }
-        }
-    }
-
     /// The region that the player of a handle is in, if it is in one.
     /// The region that holds a position of a world, if one does.
     pub(crate) fn region_at_point(&self, world: &str, at: [f64; 3]) -> Option<RegionKey> {

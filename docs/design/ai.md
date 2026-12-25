@@ -160,17 +160,25 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
+| Breed | An animal in love walks to the nearest one of its kind in love within 8 blocks; after 60 ticks together they have a baby | `BreedGoal` |
 | Tempt | Follows the nearest player within 10 blocks who holds its food in a hand, and stops at 2.5 blocks | `TemptGoal` |
+| Follow a parent | A baby walks to a grown one of its kind within 8 blocks, and 4 up or down, that is 3 blocks away or more | `FollowParentGoal` |
 | Stroll | Now and then walks to a block within 10 to each side that it can stand on and that holds no water | `WaterAvoidingRandomStrollGoal` |
 | Look at a player | Turns its head to a player within 6 blocks | `LookAtPlayerGoal` |
 | Look around | Turns its head somewhere | `RandomLookAroundGoal` |
+
+### Breeding and growth
+
+A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
 
 The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
 
 Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
-- No panic, breeding or following a parent, which need health and ages; sheep do not eat grass.
+- No panic, which needs health; sheep do not eat grass.
+- A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes.
+- Age and love are not saved, as no entity is yet. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
 - Line of sight, sneaking and invisibility do not change what a mob notices.
 - Minds are not saved, and the movement is in no replay.

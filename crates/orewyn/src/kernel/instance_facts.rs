@@ -1,10 +1,9 @@
 //! Measures the ticks and tells plugins about the running instance. The time a
 //! tick takes differs on every run, so the record keeps what plugins could read.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 use std::time::Duration;
 
-use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
 
 /// Vanilla averages the tick time over this many ticks.
@@ -49,13 +48,13 @@ impl State {
 
     /// Lists the plugins that are on, for `host:instance`.
     pub(crate) fn publish_running(&self) {
-        let slots = self.slots.iter().filter(|s| s.on).map(PluginSlot::id);
+        let slots = self.slots.iter().filter(|s| s.on).map(|s| &s.manifest);
         let worlds = self.world_plugins.iter().filter(|w| w.on);
-        let ids: BTreeSet<String> = slots
-            .chain(worlds.map(|w| &w.manifest.id))
-            .map(ToString::to_string)
+        let running: BTreeMap<String, String> = slots
+            .chain(worlds.map(|w| &w.manifest))
+            .map(|m| (m.id.to_string(), m.version.to_string()))
             .collect();
-        self.facts.set_plugins(Vec::from_iter(ids).join("\n"));
+        self.facts.set_plugins(&running);
     }
 }
 

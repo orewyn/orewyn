@@ -2,6 +2,7 @@
 //! players and for standard input
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
+mod backup;
 mod block_arg;
 mod block_data;
 mod blocks;

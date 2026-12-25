@@ -67,7 +67,8 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit`, `used_ender_eye`, `avoid_vibration` | Projectiles and vibrations |
-| `bred_animals`, `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
+| `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |

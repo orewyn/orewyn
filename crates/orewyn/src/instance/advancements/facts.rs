@@ -125,6 +125,15 @@ fn block_use(
     event(trigger).with("location", location)
 }
 
+/// Two animals of a type had a baby of it.
+fn bred(event: TriggerEvent, kind: &str) -> TriggerEvent {
+    let animal = || Fact::record([("type", id(kind))]);
+    event
+        .with("parent", animal())
+        .with("partner", animal())
+        .with("child", animal())
+}
+
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
     let me = player(biomes, doer);
@@ -133,6 +142,7 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::BredAnimals(kind) => vec![bred(event(Trigger::BredAnimals), kind)],
         Deed::Enchanted {
             item: enchanted,
             levels,

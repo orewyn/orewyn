@@ -4,6 +4,8 @@
 #![deny(missing_docs)]
 
 pub mod anvil;
+#[cfg(feature = "instance")]
+pub mod backup;
 mod convert;
 mod file;
 mod json;

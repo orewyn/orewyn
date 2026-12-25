@@ -28,6 +28,7 @@ mod graph;
 mod harness;
 mod hide;
 mod http;
+mod instance;
 mod interaction;
 mod inventory;
 mod islands;
