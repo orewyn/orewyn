@@ -42,14 +42,8 @@ const HARD_DEADLINE: Duration = Duration::from_millis(250);
 /// What went wrong with the instance or a player, as text.
 pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
     let data = data::folder(std::env::var_os("OREWYN_DATA_DIR"))?;
-    let text = config::text(
-        plan,
-        &data,
-        &staged.dir,
-        &staged.ids,
-        &staged.test_ids,
-        scope,
-    );
+    let text = config::text(plan, &data, staged, scope);
+    forget_players(&staged.save)?;
     write_operators(plan, &staged.dir)?;
     config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
@@ -110,6 +104,17 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         config: text,
         disabled,
     })
+}
+
+/// Removes what an earlier run of the scenario saved: each run starts with players who were
+/// never there.
+fn forget_players(save: &std::path::Path) -> Result<(), String> {
+    match std::fs::remove_dir_all(save) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(format!("{}: {e}", save.display()))
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The `ops.json` of the run: the players that the scenario made operators.
