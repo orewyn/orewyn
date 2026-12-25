@@ -45,8 +45,19 @@ impl HostServices {
         let Some(tell) = self.setting_read else {
             return;
         };
-        for (key, value) in folders.flat_map(|f| &f.values) {
-            tell(key, value);
+        for folder in folders {
+            for (key, value) in &folder.values {
+                tell(key, value);
+            }
+            // Secrets in nested tables too.
+            let tree = folder
+                .files
+                .get(crate::plugin::host::folders::CONFIG)
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .and_then(|t| crate::config::plugin_tree(t).ok());
+            if let Some(tree) = tree {
+                tree.strings("", &mut |key, value| tell(key, value));
+            }
         }
     }
 }

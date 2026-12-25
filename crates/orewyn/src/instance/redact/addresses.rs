@@ -3,6 +3,7 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use super::ADDRESS;
+use crate::model::{IpBanEdit, ListCall};
 
 /// Replaces parts of each run of `member` characters that `find` names.
 pub(super) fn scrub(
@@ -75,4 +76,18 @@ fn ends_in_word(before: &str) -> bool {
             .chars()
             .next_back()
             .is_some_and(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// An address of a ban that a client sent, in place of which a replay reads
+/// the unspecified one.
+pub(super) fn anonymise_bans(call: &mut ListCall<IpBanEdit, String>) {
+    let unknown = Ipv4Addr::UNSPECIFIED.to_string();
+    match call {
+        ListCall::Set(bans) | ListCall::Add(bans) => bans
+            .iter_mut()
+            .filter_map(|b| b.ip.as_mut())
+            .for_each(|ip| ip.clone_from(&unknown)),
+        ListCall::Remove(ips) => ips.iter_mut().for_each(|ip| ip.clone_from(&unknown)),
+        ListCall::Get | ListCall::Clear => {}
+    }
 }
