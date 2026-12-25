@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView, Built, Pos};
 use orewyn_shared::world::{ChunkPos, Compound, Dimension};
 
-use super::{ChunkData, Library, Region, State, StateRegistry, flag};
+use super::{ChunkData, Library, Region, State, StateRegistry, StructureEntity, flag};
 use crate::vanilla::worldgen::biome::ChunkBiomes;
 use crate::vanilla::worldgen::state::Anchors;
 
@@ -78,10 +78,14 @@ impl Plot {
 
     /// The block entities that the writes into the copy made or filled, which starts with none.
     pub(crate) fn block_entities(&self) -> impl Iterator<Item = (Pos, &Compound)> {
+        self.chunks().flat_map(ChunkData::block_entities)
+    }
+
+    /// The chunks of the copy, as the writes left them.
+    fn chunks(&self) -> impl Iterator<Item = &ChunkData> {
         self.chunks
             .iter()
             .filter_map(|(at, _)| self.region.chunk((at.x, at.z)))
-            .flat_map(ChunkData::block_entities)
     }
 
     /// Whether a block was written into a chunk that is not loaded. A write above or below
@@ -120,7 +124,7 @@ impl Plot {
 
 impl Plot {
     /// What placing into the copy made: the changed blocks, full ones first, and the block
-    /// entities of loaded positions.
+    /// entities and entities of loaded positions.
     pub(crate) fn built(&self, world: &dyn BlockView) -> Built {
         let (mut blocks, _) = self.changes(world);
         let unloaded = self.wrote_unloaded(world);
@@ -130,9 +134,16 @@ impl Plot {
             .filter(|(pos, _)| world.state(*pos).is_some())
             .map(|(pos, data)| (pos, data.clone()))
             .collect();
+        let entities = self
+            .chunks()
+            .flat_map(ChunkData::entities)
+            .map(StructureEntity::saved)
+            .filter(|(pos, _)| world.state(*pos).is_some())
+            .collect();
         Built {
             blocks,
             block_entities,
+            entities,
             unloaded,
         }
     }

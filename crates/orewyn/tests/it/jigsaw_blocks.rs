@@ -18,6 +18,8 @@ use orewyn::tools::testclient::protocol::generated::play::serverbound::{
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 use orewyn::tools::testclient::protocol::{BoundedString, Identifier, Nbt, Position, VarInt};
 
+mod mobs;
+
 /// The jigsaw block, above the block of `[1, 62, 2]`; it faces up.
 const AT: [i32; 3] = [1, 63, 2];
 

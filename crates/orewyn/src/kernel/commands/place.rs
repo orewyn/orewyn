@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{
-    BlockView as _, Built, DataPacks, Flags, JigsawStart, Pos, StructureMirror, StructureRotation,
+    BlockView as _, Built, DataPacks, JigsawStart, Pos, StructureMirror, StructureRotation,
 };
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -57,14 +57,7 @@ impl State {
         if built.unloaded {
             return Err(UNLOADED.to_owned());
         }
-        let format = self.container_format(world).ok_or(UNLOADED)?;
-        let entities = built
-            .block_entities
-            .iter()
-            .map(|(at, data)| (*at, format.generated_block_entity(data)))
-            .collect();
-        // As worldgen places them: the blocks keep their shapes and hear of nothing.
-        self.place_built(world, &built.blocks, entities, Flags::QUIET);
+        self.place_generated(world, &built);
         Ok(true)
     }
 
@@ -122,11 +115,11 @@ impl State {
             packs: packs.as_ref(),
         };
         let providers = &chunks.providers.blocks;
-        // An unknown pool and a pool without the target give no block.
+        // An unknown pool and a pool without the target give nothing.
         let built = providers
             .iter()
             .find_map(|p| p.jigsaw(chunks, &start))
-            .filter(|b| b.unloaded || !b.blocks.is_empty());
+            .filter(|b| b.unloaded || !b.blocks.is_empty() || !b.entities.is_empty());
         if !self.put_built(&by.world, built)? {
             return Err(failed());
         }

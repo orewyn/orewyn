@@ -1,8 +1,6 @@
 //! `/place structure`: one start, placed into a copy of the running world's chunks.
 //!
-//! `ponytail:` the copy holds plains as its biome and only the blocks and block entities of
-//! the pieces come back, not their mobs and item frames. Upgrade paths: the biomes of the
-//! chunks, and the entity codec of the generator.
+//! `ponytail:` the copy holds plains as its biome. Upgrade path: the biomes of the chunks.
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Built};
