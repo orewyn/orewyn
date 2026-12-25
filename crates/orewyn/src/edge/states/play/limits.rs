@@ -9,7 +9,7 @@ use crate::edge::io::Io;
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::idle::Idle;
 use crate::edge::states::travel;
-use crate::model::Travel;
+use crate::model::{Meter, Travel};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{Disconnect, KeepAlive};
 use crate::protocol::{TextComponent, marker};
@@ -19,7 +19,7 @@ pub(super) async fn keep_alive(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     (start, heard): (Instant, Instant),
-    pending: &mut Option<(i64, Instant)>,
+    (pending, meter): (&mut Option<(i64, Instant)>, &Meter),
 ) -> Result<(), EdgeError> {
     let after = ctx.settings.keep_alive_timeout;
     let silent = if heard.elapsed() >= after {
@@ -34,6 +34,7 @@ pub(super) async fn keep_alive(
         let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
         io.send(&KeepAlive { id }).await?;
         *pending = Some((id, Instant::now()));
+        meter.asked();
         return Ok(());
     };
     disconnect(io, "disconnect.timeout").await;

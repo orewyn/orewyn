@@ -10,7 +10,7 @@ use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::generated::{login, play};
 use orewyn::protocol::{Packet, State};
-use orewyn::tools::testclient::{Captured, TestClient};
+use orewyn::tools::testclient::{Captured, Seen, TestClient};
 
 use super::messages::{WAIT, cluster};
 use crate::common;
@@ -150,6 +150,27 @@ async fn the_whitelist_of_a_game_instance_holds_behind_a_proxy() {
         tokio::time::sleep(Duration::from_millis(500)).await;
     };
     assert!(refused.contains("white-listed"), "{refused}");
+    proxy.shutdown().await;
+    game.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plugin_of_a_game_instance_reads_the_figures_of_a_proxys_client() {
+    let dir = tempfile::tempdir().unwrap();
+    let package = common::plugins::package_of("orewyn_test_health");
+    let plugins = format!(
+        "online-mode = false\nplugins = {{ dir = {:?}, cache-dir = \"\", approve-all-permissions = true }}\n",
+        package.path.display().to_string()
+    );
+    let (game, proxy, _edge) = cluster(dir.path(), &plugins).await;
+    let mut ann = join(proxy.local_addr(), "Ann").await;
+    pump(&mut ann).await;
+    ann.send_packet(&play::serverbound::KeepAlive { id: -5 })
+        .await
+        .unwrap();
+    let seen = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let refused = |s: &Seen| matches!(s, Seen::Message(t) if t.contains("unasked 1 "));
+    assert!(seen.iter().any(refused), "{seen:?}");
     proxy.shutdown().await;
     game.shutdown().await;
 }

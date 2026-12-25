@@ -1,0 +1,15 @@
+# The test plugin of `orewyn:player/connection`: it says the figures of each tick.
+[[plugin]]
+id = "test:health"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:player/connection"]
+react = true

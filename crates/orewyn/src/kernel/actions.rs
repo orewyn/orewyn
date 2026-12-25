@@ -6,16 +6,17 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{ClientAction, Hand, Movement};
+use crate::model::{ClientAction, Movement};
 
-use crate::kernel::blocks::uses_item;
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod figures;
 mod gate;
 mod outcome;
 mod queue;
+mod unwatched;
 
 /// An action that waits for its event.
 #[derive(Debug)]
@@ -38,6 +39,8 @@ pub(crate) struct Actions {
     pub(crate) arrival: Option<u32>,
     /// When the actions were last taken: arrivals count from here.
     drained: Option<Instant>,
+    /// Whether the connection figures were taken in the last tick.
+    metering: bool,
     /// The sequence number of the last action.
     seq: u64,
     /// Teleports ordered for each player.
@@ -101,6 +104,7 @@ impl State {
     pub(crate) fn apply_actions(&mut self) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
+        let mut figures = figures::Figures::new();
         for a in self.arrivals() {
             let Some(player) = self.players.get(&a.uuid).copied() else {
                 continue;
@@ -112,6 +116,10 @@ impl State {
             }
             if let ClientAction::Suggest { id, line } = &a.action {
                 self.suggest(player, *id, line);
+                continue;
+            }
+            if let ClientAction::Connection(sample) = a.action {
+                figures.entry(player).or_default().add(&sample);
                 continue;
             }
             if self.gated(player, &a.action) {
@@ -142,45 +150,11 @@ impl State {
             };
             if seen && named {
                 self.queue_watched(player, action, &mut last);
-            } else if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
-                // The reach check needs the position of the moves before the action.
-                self.catch_up(&mut last, player);
-                if let ClientAction::UseItem(u) = action {
-                    self.raise_shield(player, u.hand);
-                }
-                let _ = self.block_action(player, None, &action);
-            } else if matches!(
-                action,
-                ClientAction::ContainerClick(_) | ClientAction::PlaceRecipe(_)
-            ) {
-                self.catch_up(&mut last, player);
-                self.screen_action(player, &action);
-            } else if let ClientAction::Move(m) = action {
-                let checked = self.physics_of(player).is_some()
-                    || m.position.is_some_and(|to| self.leaves_border(player, to));
-                if checked {
-                    // Each packet is checked on its own, in order. A refusal
-                    // holds the player, so the moves behind it are dropped.
-                    self.catch_up(&mut last, player);
-                    if let Err(why) = self.checked_move(player, &m) {
-                        tracing::debug!("a move was refused: {why}");
-                    }
-                    continue;
-                }
-                let m = last.get(&player).map_or(m, |p| merged(*p, m));
-                last.insert(player, m);
-            } else if let ClientAction::Attack { target } = action {
-                self.catch_up(&mut last, player);
-                self.melee_attack(player, target, None);
-            } else if action == ClientAction::Swing {
-                self.swing(player, Hand::Main);
-            } else if let ClientAction::Chat(message) = action {
-                self.chat_now(player, &message);
-            } else if let ClientAction::Command(line) = action {
-                // The sender has been told why a command did not run.
-                let _ = self.run_command(Some(player), &line);
+            } else {
+                self.apply_unwatched(player, action, &mut last);
             }
         }
+        self.queue_figures(figures, &mut last);
         self.all_taken(last);
     }
 

@@ -62,6 +62,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             seq: c.seq,
             id,
         }),
+        pe::ClientAction::Connection(c2) => super::connection::raised(player, c.seq, &c2),
         pe::ClientAction::Swing => Raised::PlayerSwing(PlayerSwing { player, seq: c.seq }),
         pe::ClientAction::SwapHands => {
             Raised::PlayerSwapHands(PlayerSwapHands { player, seq: c.seq })
