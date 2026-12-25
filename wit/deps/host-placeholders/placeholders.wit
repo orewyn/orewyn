@@ -1,0 +1,34 @@
+package host:placeholders@0.1.0;
+
+/// Reads the placeholders that plugins set: named texts for a player, such as
+/// `acme:economy/balance`. Needs the permission `host:placeholders/read`. A read sees the
+/// values as the last tick left them, never calls the plugin that set them, and may be called
+/// in decide.
+///
+/// orewyn:contract host
+interface read {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// The values of the keys, one key on each line, `<plugin ID>/<name>`. The answer has one
+  /// line for each key in the same order: `=` and the value, or an empty line when no plugin
+  /// has set it. At most 64 keys.
+  get: func(player: player-handle, keys: string) -> result<string, string>;
+}
+
+/// Sets this plugin's own placeholders. Needs the permission `host:placeholders/write`. A
+/// change applies after the plugin calls of this tick, in the order asked. A value stays
+/// until the plugin changes or clears it, the player leaves, or the plugin is disabled,
+/// removed or replaced by a reload.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Sets the value of `<this plugin's ID>/<name>` for a player. A name is 1 to 64 of
+  /// `a-z`, `0-9`, `_`, `-`, `.` and `/`. A value is one line of at most 256 bytes. A plugin
+  /// has at most 64 names for one player; a further one is dropped.
+  set: func(player: player-handle, name: string, value: string) -> result<_, string>;
+
+  /// Removes the value of `<this plugin's ID>/<name>` for a player.
+  clear: func(player: player-handle, name: string) -> result<_, string>;
+}

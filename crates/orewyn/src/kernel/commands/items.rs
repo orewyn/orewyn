@@ -57,9 +57,20 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
     };
     let most = i.arg("count").parse::<u32>().unwrap_or(u32::MAX);
     for player in who(st, by, i) {
-        let taken = st.take_items(player, item, most);
-        st.show_window(player);
         let name = st.player_name(player);
-        st.success(by, &format!("Removed {taken} item(s) from player {name}"));
+        // As in vanilla, a count of 0 only asks how many there are.
+        if most == 0 {
+            match st.count_items(player, item) {
+                0 => st.reply(by, &format!("No items were found on player {name}")),
+                found => st.success(
+                    by,
+                    &format!("Found {found} matching item(s) on player {name}"),
+                ),
+            }
+        } else {
+            let taken = st.take_items(player, item, most);
+            st.show_window(player);
+            st.success(by, &format!("Removed {taken} item(s) from player {name}"));
+        }
     }
 }

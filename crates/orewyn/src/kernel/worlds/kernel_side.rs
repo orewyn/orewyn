@@ -92,6 +92,7 @@ impl Worlds {
     }
 
     pub(crate) fn forget(&self, entity: EntityId) {
+        self.forget_placeholders(entity);
         let Ok(mut d) = self.dir.write() else { return };
         d.player_client.remove(&entity);
         if let Some(old) = d.player_world.remove(&entity)
