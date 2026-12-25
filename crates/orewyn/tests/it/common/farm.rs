@@ -44,10 +44,11 @@ fn sounds(seen: &[Seen]) -> Vec<String> {
 /// A mob of `kind` in a pen two blocks from Ann, who holds `tool` in a world of `mode`.
 pub async fn farm(kind: &str, tool: &str, mode: &str) -> Farm {
     // One goat in fifty screams on its own, which a test must not leave to chance.
-    let data = if kind == "goat" {
-        "{IsScreamingGoat:0b}"
-    } else {
-        ""
+    // A sheep summoned without data has a random colour.
+    let data = match kind {
+        "goat" => "{IsScreamingGoat:0b}",
+        "sheep" => "{}",
+        _ => "",
     };
     farm_with(kind, data, tool, mode).await
 }

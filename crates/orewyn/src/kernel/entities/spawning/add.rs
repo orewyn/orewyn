@@ -3,20 +3,20 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::spawning::{Category, NewMob, SpawnRule};
+use orewyn_shared::world::spawning::{Category, Group, Looks, NewMob, SpawnRule};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::{NATURAL_NUMBERS, SALT};
 
-/// The metadata index of a rabbit's coat.
-const COAT: u8 = 18;
 use crate::kernel::drops::block_of;
 use crate::kernel::entities::{Entity, Natural, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{Metadata, MetadataValue};
+use crate::model::Metadata;
+use crate::model::appearance::Packed;
+use orewyn_shared::world::mobs::Life;
 
 impl State {
     /// The spawn rules of the plugins that see a world, each with its plugin.
@@ -78,27 +78,49 @@ impl State {
             age: 0,
             idle: 0,
         });
-        if let Some(coat) = self.coat_at(world, &mob.kind, mob.position, random.next_u64()) {
-            entity.describe(vec![coat]);
+        // A plugin's mob looks as the plugin says, not as vanilla draws it.
+        if entity.owner.is_none() {
+            let looks = mob.looks.clone().unwrap_or_else(|| {
+                self.looks_at(world, &mob.kind, mob.position, random.next_u64())
+            });
+            entity.describe(shown(&mob.kind, &looks));
+            if looks.baby {
+                entity.grown_to(Life::newborn());
+            }
         }
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         Some(id)
     }
 
-    /// The coat that a mob of the type gets at `position`, for the types whose coat is by
-    /// the biome.
+    /// The looks of a mob of the type that is new at `position` and in no group.
+    fn looks_at(&self, world: &str, kind: &str, position: [f64; 3], roll: u64) -> Looks {
+        let Some(view) = self.chunks.get(world) else {
+            return Looks::default();
+        };
+        let spawning = view.providers.spawning.as_ref();
+        spawning.map_or_else(Looks::default, |s| {
+            s.looks(view, kind, block_of(position), roll, &mut Group::default())
+        })
+    }
+
+    /// The variant or colour that a mob of the type gets at `position`, by its place.
     pub(crate) fn coat_at(
         &self,
         world: &str,
         kind: &str,
         position: [f64; 3],
         roll: u64,
-    ) -> Option<Metadata> {
-        let view = self.chunks.get(world)?;
-        let spawning = view.providers.spawning.as_ref()?;
-        let roll = u32::try_from(roll >> 32).unwrap_or_default();
-        let coat = spawning.coat(view, kind, block_of(position), roll)?;
-        Some((COAT, MetadataValue::Int(coat)))
+    ) -> Vec<Metadata> {
+        shown(kind, &self.looks_at(world, kind, position, roll))
     }
+}
+
+/// What clients see of the looks of a mob of the type.
+fn shown(kind: &str, looks: &Looks) -> Vec<Metadata> {
+    let mut packed = Packed::default();
+    for (key, value) in &looks.keys {
+        packed.key(kind, key, value);
+    }
+    packed.finish()
 }
