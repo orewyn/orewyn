@@ -28,6 +28,7 @@ mod entities;
 mod experience;
 mod flush;
 mod game_master;
+mod golem;
 mod hang;
 mod held;
 pub(crate) mod held_back;

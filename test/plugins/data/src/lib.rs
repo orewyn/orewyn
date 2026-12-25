@@ -1,5 +1,5 @@
-//! `test:data` and `test:other`: values that plugins store on worlds, chunks, blocks, players
-//! and items.
+//! `test:data` and `test:other`: values that plugins store on worlds, chunks, blocks, players,
+//! entities and items.
 #![no_std]
 extern crate alloc;
 
@@ -74,10 +74,50 @@ fn about_player(ctx: &mut Ctx, word: &str, uuid: &str) -> Result<Option<String>,
     })
 }
 
+/// The words about the entity that this plugin spawns as its number 1.
+fn about_entity(ctx: &mut Ctx, world: WorldHandle, word: &str) -> Result<Option<String>, Error> {
+    Ok(match word {
+        "espawn" => {
+            ctx.spawn_entity(world, 1, "armor_stand", [0.5, 63.0, 0.5], [0.0, 0.0])?;
+            for (key, value) in KEYS.iter().zip(values()) {
+                ctx.set_entity_data(world, 1, &format!("test:data/{key}"), value)?;
+            }
+            ctx.share_entity_data(world, 1, "test:data/open", 1)?;
+            None
+        }
+        "eread" => {
+            let data = ctx.entity_data(world, 1)?;
+            let open = data.get("test:data/open").and_then(|v| v.as_int());
+            Some(format!("entity [{}] open {open:?}", kept(|k| data.get(k))))
+        }
+        // Another chunk.
+        "emove" => {
+            ctx.teleport_entity(world, 1, [24.5, 63.0, 0.5], [0.0, 0.0])?;
+            None
+        }
+        "egone" => {
+            ctx.remove_entity(world, 1)?;
+            None
+        }
+        "enew" => {
+            ctx.spawn_entity(world, 1, "armor_stand", [0.5, 63.0, 0.5], [0.0, 0.0])?;
+            None
+        }
+        "ebig" => {
+            let big = "x".repeat(40_000);
+            Some(said(ctx.set_entity_data(world, 1, "test:data/big", big)))
+        }
+        _ => None,
+    })
+}
+
 fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>, Error> {
     let world = ctx.world("orewyn:world")?;
     if let Some((word, uuid)) = word.split_once(' ') {
         return about_player(ctx, word, uuid);
+    }
+    if word.starts_with('e') {
+        return about_entity(ctx, world, word);
     }
     match word {
         "set" => {
@@ -188,6 +228,28 @@ impl Keeper {
     }
 }
 
+/// What another plugin may do with the values of an entity of `test:data`.
+fn meddle_entity(ctx: &mut Ctx, player: PlayerHandle) {
+    let told = match ctx.world("orewyn:world") {
+        Ok(world) => {
+            let it = ("test:data", 1);
+            let own = said(ctx.set_entity_data(world, it, "test:data/int", 0));
+            let drop = said(ctx.remove_entity_data(world, it, "test:data/open"));
+            let open = said(ctx.set_entity_data(world, it, "test:data/open", 2));
+            let seen = ctx
+                .entity_data(world, it)
+                .ok()
+                .and_then(|d| d.get("test:data/text"));
+            // Its own number 1 is another entity, and an entity of no plugin is none.
+            let mine = said(ctx.entity_data(world, 1).map(|_| ()));
+            let none = said(ctx.entity_data(world, ("", 1)).map(|_| ()));
+            format!("{own} | {drop} | {open} | {seen:?} | {mine} | {none}")
+        }
+        Err(e) => String::from(e.message()),
+    };
+    let _ = ctx.tell(player, &told);
+}
+
 /// What another plugin may do with the values of the world.
 fn meddle(ctx: &mut Ctx, player: PlayerHandle) {
     let told = match ctx.world("orewyn:world") {
@@ -217,6 +279,9 @@ impl Other {
             let open = said(ctx.set_player_data(uuid, "test:data/open", 2));
             let _ = ctx.tell(player, &format!("{own} | {drop} | {open}"));
             return;
+        }
+        if r.event.message == "etry" {
+            meddle_entity(ctx, player);
         }
         if r.event.message == "meddle" {
             meddle(ctx, r.event.player);

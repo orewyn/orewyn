@@ -9,7 +9,7 @@ A proxy's player list showed the players of one game instance, because each kern
 ## Decision
 
 - **The game instance publishes the list as everyone sees it.** It holds each player that no plugin unlisted from everyone, with the name and order that plugins set for everyone. What a plugin sets for one viewer stays on that instance.
-- **Changes cross the link** as `Listed` and `Unlisted` (version 10), in order. An entry carries the name and profile properties, so a proxy needs no earlier card. A proxy of the previous version gets neither.
+- **Changes cross the link** as `Listed` and `Unlisted` (version 11), in order. An entry carries the name and profile properties, so a proxy needs no earlier card. A proxy of the previous version gets neither.
 - **The proxy merges, not the game instances.** Its edge keeps the lists of its game instances and adds those of the others to each client's list. The entries of the client's own game instance win, so its plugins still decide what its players see of each other.
 - **No cluster service is needed.** A proxy already links every game instance that its players can be on.
 

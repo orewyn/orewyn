@@ -35,6 +35,8 @@ struct Fluids {
     gold: u32,
 }
 
+impl orewyn_shared::world::behaviour::Builds for Fluids {}
+
 impl orewyn_shared::world::behaviour::Grows for Fluids {}
 
 impl Stamps for Fluids {}

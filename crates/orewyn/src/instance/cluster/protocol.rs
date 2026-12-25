@@ -31,10 +31,13 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(10);
+pub const VERSION: Version = Version(11);
 
 /// The first version with [`ToProxy::Listed`] and [`ToProxy::Unlisted`].
-pub(crate) const PLAYER_LIST: Version = Version(10);
+pub(crate) const PLAYER_LIST: Version = Version(11);
+
+/// The first version of a service link that shares the operators and bans.
+pub(crate) const SHARING: Version = Version(10);
 
 /// The first version of a service link with claims and releases.
 pub(crate) const CLAIMS: Version = Version(9);

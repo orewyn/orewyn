@@ -83,6 +83,8 @@ pub struct EntityView {
     pub rotation: [f32; 2],
     /// Its components.
     pub components: BTreeMap<String, Vec<u8>>,
+    /// What plugins store on it.
+    pub values: Vec<u8>,
 }
 
 impl Worlds {
@@ -131,6 +133,8 @@ impl Worlds {
                     ));
                 }
                 q.entities.insert(key.clone(), kind.clone());
+                // Not what an entity that had the number before held.
+                q.data.entities.insert(key.clone(), Vec::new());
             }
             EntityChange::Remove => {
                 q.entities.remove(&key);

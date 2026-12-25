@@ -91,6 +91,7 @@ impl State {
                         (name.to_owned(), version, row.to_vec())
                     })
                     .collect(),
+                values: e.values.clone(),
             }),
         }
     }

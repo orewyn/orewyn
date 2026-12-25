@@ -46,6 +46,18 @@ impl WorldChunks {
         self.touch(pos);
     }
 
+    /// Takes away those of them that `keep` does not.
+    pub(crate) fn retain_dormant(&mut self, pos: ChunkPos, keep: impl Fn(&SavedEntity) -> bool) {
+        let Some(dormant) = self.populated.get_mut(&pos) else {
+            return;
+        };
+        let before = dormant.len();
+        dormant.retain(keep);
+        if dormant.len() < before {
+            self.touch(pos);
+        }
+    }
+
     /// Writes the entities that a chunk has now into it, and marks it changed if they differ.
     /// A chunk that has not reached `full` keeps what storage gave it.
     pub(crate) fn stow_entities(&mut self, pos: ChunkPos, live: Vec<SavedEntity>) {

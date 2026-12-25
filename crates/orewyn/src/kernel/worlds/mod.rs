@@ -105,6 +105,8 @@ pub struct Worlds {
     items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
     /// What each player carries, as of the start of this tick.
     carried: RwLock<inventory::Snapshot>,
+    /// What lies in the open slots of the plugin menus that players have open.
+    menus: RwLock<inventory::Menus>,
     /// The paths that plugins wait for.
     paths: Mutex<paths::PathBooks>,
     /// The mobs that plugins ask about.
@@ -187,7 +189,7 @@ mod placeholders;
 mod plugin_data;
 mod plugin_entities;
 mod world_data;
-pub use plugin_data::{DataOwner, DataWrite, PlayerWrite};
+pub use plugin_data::{DataOwner, DataWrite, EntityWrite, PlayerWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 pub use world_data::WorldWrite;
 mod reads;

@@ -15,7 +15,8 @@ use std::rc::Rc;
 
 use super::geom::{BBox, Pos, Rotation};
 use super::heights::Surface;
-use super::pool::{Element, Library};
+use super::library::Library;
+use super::pool::Element;
 
 /// What assembly reads of the world that it grows in.
 pub(crate) trait Ground {
