@@ -60,6 +60,7 @@ impl State {
         }
         if self.egg_on_spawner(player, used, hotbar, &held, creative)?
             || self.light_on_block(player, used, hotbar, &held, creative)
+            || self.bind_compass(player, used.block, hotbar, &held, creative)
         {
             return Ok(());
         }

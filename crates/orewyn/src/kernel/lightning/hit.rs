@@ -5,10 +5,11 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::Bolt;
 use super::bolt::block_at;
+use crate::kernel::boat;
 use crate::kernel::entities::{Entity, target_size};
-use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 use crate::model::item::ItemStack;
 use crate::model::{Deed, Difficulty, MetadataValue, SoundCategory};
 
@@ -64,7 +65,7 @@ impl State {
         {
             self.deed(by, || Deed::ChanneledLightning { victims });
         }
-        self.strike_carts(world, &reach);
+        self.strike_vehicles(world, &reach);
     }
 
     fn entity_type(&self, id: EntityId) -> Option<String> {
@@ -167,7 +168,7 @@ impl State {
         Some(new)
     }
 
-    fn strike_carts(&mut self, world: &str, reach: &Aabb) {
+    fn strike_vehicles(&mut self, world: &str, reach: &Aabb) {
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
@@ -179,6 +180,20 @@ impl State {
             .collect();
         for number in struck {
             self.damage_cart(world, number, Harm::hit(DAMAGE, None));
+        }
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let struck: Vec<u64> = chunks
+            .boats
+            .iter()
+            .filter(|(_, b)| {
+                reach.intersects(&Aabb::of_entity(b.position, boat::WIDTH, boat::HEIGHT))
+            })
+            .map(|(number, _)| number)
+            .collect();
+        for number in struck {
+            self.damage_boat(world, number, Harm::hit(DAMAGE, None));
         }
     }
 }

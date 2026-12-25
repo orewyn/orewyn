@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use crate::model::{ConnectionInfo, PlayerCommand, Travel};
+use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand, Travel};
 
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
@@ -60,6 +60,7 @@ pub(crate) async fn run(
     let _online = ctx.shared.join();
     let mut moves = Moves::new();
     let mut control = Control::new(entity_id);
+    control.last_death = first_command(ctx, &mut commands).await?;
     enter(io, ctx, profile, &mut control).await?;
     let s = &ctx.settings;
     let (mut ticker, mut chunk_tick) = timers(s.keep_alive_interval);
@@ -126,6 +127,21 @@ fn timers(period: std::time::Duration) -> (tokio::time::Interval, tokio::time::I
     (ticker, chunk_tick)
 }
 
+/// Waits for the kernel's first command of a player, which says where it last died: the
+/// join packet says so too.
+async fn first_command(
+    ctx: &EdgeContext,
+    commands: &mut mpsc::Receiver<PlayerCommand>,
+) -> Result<Option<BlockPlace>, EdgeError> {
+    match ctx.shutdown.run_until_cancelled(commands.recv()).await {
+        Some(Some(PlayerCommand::Combat(CombatCommand::LastDeath(at)))) => Ok(at),
+        None => Err(EdgeError::Shutdown),
+        _ => Err(EdgeError::Setup(
+            "the kernel did not take the player".into(),
+        )),
+    }
+}
+
 /// Shows the client its world and itself.
 async fn enter(
     io: &mut Io<marker::Play>,
@@ -139,7 +155,8 @@ async fn enter(
         ));
     };
     let world = &ctx.settings.spawns.apply(first);
-    world::join(io, ctx, control.entity_id, world).await?;
+    let died = control.last_death.as_ref();
+    world::join(io, ctx, control.entity_id, world, died).await?;
     show_in_tab_list(io, profile).await?;
     control.others.listed_self(profile.id);
     world::arrive(io, world, &mut control.teleports).await

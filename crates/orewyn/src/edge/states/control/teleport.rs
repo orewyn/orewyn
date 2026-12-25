@@ -8,6 +8,11 @@ use crate::protocol::generated::types::{PositionMoveRotation, Vec3d};
 use crate::protocol::{VarInt, marker};
 
 impl Control {
+    /// Whether a move packet from the client counts.
+    pub(crate) const fn takes_moves(&self) -> bool {
+        self.awaiting.is_none()
+    }
+
     pub(super) async fn teleport(
         &mut self,
         io: &mut Io<marker::Play>,

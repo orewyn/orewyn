@@ -78,13 +78,15 @@ pub struct SavedBoat {
     /// Every other field of the entity as network NBT, written back as it was; empty for a
     /// boat that the running world made. A chest boat keeps its items here.
     pub nbt: Vec<u8>,
+    /// The fence block whose knot holds its leash, as vanilla's `leash`.
+    pub leash: Option<[i32; 3]>,
 }
 
 /// By the bits of the numbers, so that a chunk stays `Eq`.
 impl PartialEq for SavedBoat {
     fn eq(&self, other: &Self) -> bool {
         let bits = |v: [f64; 3]| v.map(f64::to_bits);
-        (self.kind, &self.nbt) == (other.kind, &other.nbt)
+        (self.kind, &self.nbt, self.leash) == (other.kind, &other.nbt, other.leash)
             && self.rotation.map(f32::to_bits) == other.rotation.map(f32::to_bits)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)
