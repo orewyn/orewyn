@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::model::full_health;
-use crate::model::{EquipmentSlot, Hand};
+use crate::model::{EffectChange, EquipmentSlot, Hand};
 
 use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
 use crate::kernel::effects::Shown;
@@ -91,6 +91,8 @@ pub(crate) struct Melee {
     numbered: u64,
     /// The cooldown at the packet of each attack that a plugin watches, by action number.
     swings: BTreeMap<u64, Option<u64>>,
+    /// Changes of effects that a plugin watches, raised in the next tick.
+    pub(crate) effect_changes: Vec<(EntityId, EffectChange)>,
 }
 
 impl Melee {
@@ -100,11 +102,13 @@ impl Melee {
 }
 
 impl State {
-    /// What is saved of a player's health. One who is dead comes back healthy.
+    /// The health to save: none for one who is dead.
     pub(crate) fn saved_health(&self, player: EntityId) -> f32 {
+        if self.deaths.is_dead(player) {
+            return 0.0;
+        }
         let living = self.living_of(player);
-        let alive = living.filter(|_| !self.deaths.is_dead(player));
-        alive.map_or_else(full_health, |l| l.health)
+        living.map_or_else(full_health, |l| l.health)
     }
 
     /// Gives a player who joins the health that it left with.

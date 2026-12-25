@@ -40,6 +40,7 @@ impl State {
             Body::Rest(call) => self.apply_rest(&core.world, call),
             Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Damage(call) => self.apply_damage(call, res),
+            Body::Effect(call) => self.apply_effect_change(&core.world, call, res),
             Body::Item(call) => self.apply_item(&core.world, call),
             Body::Build(call) => self.apply_build(&core.world, call, res),
             Body::Custom(payload) if def.id == DONE => self.apply_completed(payload),

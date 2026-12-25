@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 mod active;
 mod kinds;
 
-pub use active::{EffectInstance, Effects, INFINITE};
+pub use active::{EffectChange, EffectInstance, Effects, INFINITE};
 pub use kinds::Effect;
 
 /// How a modifier changes the value.

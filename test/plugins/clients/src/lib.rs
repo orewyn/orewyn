@@ -13,6 +13,7 @@ mod chat;
 mod combat;
 mod commands;
 mod dialog;
+mod effects;
 mod environment;
 mod events;
 mod fakes;
@@ -48,6 +49,7 @@ use fakes::Fakes;
 use hide::Hiding;
 use hits::Hits;
 use interaction::Hands;
+use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use items::{KeepItems, SeeItems, UnwornItems};
 use lightning::LightningStop;
 use links::Links;
@@ -337,6 +339,9 @@ orewyn::export!(
     KeepItems,
     SeeItems,
     UnwornItems,
+    KeepEffects,
+    ChangeEffects,
+    SeeEffects,
     Fakes,
     SeeChanges,
     StopChanges,

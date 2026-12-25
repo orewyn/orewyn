@@ -252,6 +252,16 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/effect-change`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `amplifier` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `duration` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:player/game-mode`
 
 Raised with a world: yes.

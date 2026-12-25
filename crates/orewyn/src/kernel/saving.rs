@@ -39,20 +39,16 @@ impl State {
         ) else {
             return;
         };
-        // Who leaves while dead comes back respawned, as the client's button would have it.
-        let (mut dimension, mut position) = (world.clone(), p.block());
+        // A dead player is saved where it died, with no health, and respawns at its next join;
+        // in a hardcore world it joins as the spectator it then becomes.
         let mut mode = client.mode;
-        if self.deaths.is_dead(entity) {
-            (dimension, position) = self.saved_respawn(entity, world, position);
-            if self.is_hardcore(world) {
-                mode = GameMode::Spectator;
-            }
-        } else if let Some(beside) = self.bedside(entity) {
-            position = beside;
+        if self.deaths.is_dead(entity) && self.is_hardcore(world) {
+            mode = GameMode::Spectator;
         }
+        let position = self.bedside(entity).unwrap_or_else(|| p.block());
         let (effects, absorption) = self.saved_effects(entity);
         let saved = SavedPlayer {
-            dimension,
+            dimension: world.clone(),
             position,
             rotation: [p.yaw, p.pitch],
             mode,
@@ -81,21 +77,6 @@ impl State {
         } else {
             self.health.players.remove(&uuid);
         }
-    }
-
-    /// Where a player who leaves while dead is saved: on its bed or anchor, or at the
-    /// world's spawn point.
-    ///
-    /// `ponytail:` the block is not looked at and an anchor keeps its charge. Upgrade path:
-    /// respawn such a player when it joins.
-    fn saved_respawn(&self, player: EntityId, world: &str, at: [f64; 3]) -> (String, [f64; 3]) {
-        if let Some(point) = self.rest.respawn_point(player) {
-            let [x, y, z] = point.pos.map(f64::from);
-            return (point.dimension.clone(), [x + 0.5, y + 1.0, z + 0.5]);
-        }
-        let to = self.respawn_world(world);
-        let spawn = self.worlds.row(&to).map_or(at, |row| row.spawn.into());
-        (to, spawn)
     }
 
     /// Saves one player, if online.

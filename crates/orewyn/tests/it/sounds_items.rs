@@ -71,6 +71,31 @@ async fn others_hear_a_bucket_empty_and_fill() {
 }
 
 #[tokio::test]
+async fn others_hear_powder_snow_poured_from_a_bucket() {
+    let (instance, [mut ann, mut bob, _carl]) = start_three().await;
+    place(&mut ann, "powder_snow_bucket", [2, 62, 0], 1).await;
+    // Vanilla's `BlockItem` plays the bucket's sound lower than it was recorded.
+    let poured = sound("item.bucket.empty_powder_snow", (2.5, 63.5, 0.5), 1.0, 0.8);
+    assert_eq!(heard(&mut bob).await, [poured]);
+    assert_eq!(heard(&mut ann).await, []);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn others_hear_powder_snow_poured_from_a_dispenser() {
+    let (instance, [_ann, mut bob, _carl]) = start_three().await;
+    instance.command(
+        "setblock 2 63 1 dispenser[facing=north]{Items:[{Slot:0b,id:\"minecraft:powder_snow_bucket\",count:1}]}",
+    );
+    let _ = heard(&mut bob).await;
+    instance.command("setblock 2 63 2 redstone_block");
+    let poured = sound("item.bucket.empty_powder_snow", (2.5, 63.5, 0.5), 1.0, 1.0);
+    let got = heard(&mut bob).await;
+    assert!(got.contains(&poured), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn others_see_what_lava_washes_away() {
     let (instance, [mut ann, mut bob, _carl]) = start_three().await;
     instance.command("setblock 0 63 2 candle");

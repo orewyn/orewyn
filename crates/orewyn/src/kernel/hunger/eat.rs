@@ -106,8 +106,15 @@ impl State {
             .then(|| self.held_potion(player, eating.slot))
             .flatten();
         let fighter = self.fighter(player);
-        let (food, living) = (&mut fighter.hunger.food, &mut fighter.living);
-        eating.food.consume(food, living, roll);
+        let food = &mut fighter.hunger.food;
+        food.eat(eating.food.nutrition, eating.food.saturation_modifier);
+        if eating.food.clears_effects() {
+            self.take_effects(player, None);
+        } else {
+            for change in eating.food.effect_changes(&fighter.living, roll) {
+                self.change_effect(player, change);
+            }
+        }
         let item = eating.item();
         self.count(player, StatType::Used, &item, 1);
         if self.game_mode(player) != GameMode::Creative {
@@ -136,7 +143,7 @@ impl State {
             if effect.effect.is_instant() {
                 self.instant(player, Some(player), at, &effect, 1.0);
             } else {
-                self.living(player).add_effect(effect);
+                self.give_effect_to(player, effect);
             }
         }
     }

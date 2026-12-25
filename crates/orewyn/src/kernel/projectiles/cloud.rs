@@ -153,7 +153,7 @@ impl State {
                 if effect.effect.is_instant() {
                     self.instant(player, cloud.owner, at, effect, INSTANT_SCALE);
                 } else {
-                    self.living(player).add_effect(effect.clone());
+                    self.give_effect_to(player, effect.clone());
                 }
             }
             cloud.radius += RADIUS_ON_USE;

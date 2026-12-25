@@ -10,7 +10,7 @@ Status: accepted
 
 - A hit wears gear when it lands, after `orewyn:player/damage` decided it. The shield loses vanilla's cost of what it blocked. Each armour piece loses a quarter of the damage that reaches it, at least 1. Netherite takes none from fire. A piece that returns thorns loses 2.
 - All of it goes through the durability path of every other tool, so Unbreaking applies and a plugin can cancel it with `orewyn:player/damage-item`.
-- Health is kept in the player file under vanilla's key `Health`. A player who leaves while dead is saved healthy, because it comes back respawned.
+- Health is kept in the player file under vanilla's key `Health`. A player who leaves while dead is saved with no health and respawns when it joins ([ADR i0904](i0904-a-player-who-leaves-dead-respawns-at-the-join.md)).
 
 ## Consequences
 
