@@ -1,9 +1,9 @@
 //! Whether a component may import an interface with these functions.
 
 use crate::plugin::Manifest;
+use crate::plugin::contracts::declares;
 use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
-use crate::plugin::host::host_contracts::declares;
 
 pub(super) fn allow(
     manifest: &Manifest,

@@ -160,12 +160,6 @@ impl ScopeSettings {
         }
     }
 
-    /// Whether the config gives the plugin a `worlds` list.
-    #[must_use]
-    pub fn has_worlds(&self, id: &PluginId) -> bool {
-        nearest(&self.worlds, id).is_some()
-    }
-
     /// The `worlds` list of the plugin, if any.
     #[must_use]
     pub fn worlds_of(&self, id: &PluginId) -> Option<&[String]> {

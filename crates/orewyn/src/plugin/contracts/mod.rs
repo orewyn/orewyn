@@ -22,3 +22,12 @@ pub use value::{Handle, HandleCheck, Value};
 
 /// The contract IDs and versions that `wit/` defines, from the generator.
 pub use generated::CONTRACTS;
+
+/// Whether a contract has a function of this name. A component declares the functions of
+/// each import itself, so the name alone says nothing about the contract it came under.
+pub(crate) fn declares(contract: &str, function: &str) -> bool {
+    CONTRACTS
+        .iter()
+        .find(|c| c.id == contract)
+        .is_some_and(|c| c.functions.iter().any(|(name, _)| *name == function))
+}

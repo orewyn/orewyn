@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use crate::kernel::{Job, Sender, Worlds};
-use crate::model::HostReply;
+use crate::kernel::{Job, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;
+use crate::plugin::host::later;
 use crate::plugin::host::locate::Search;
 use crate::plugin::host::services::HostServices;
 
@@ -27,7 +27,7 @@ pub(crate) fn link(
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
-    crate::plugin::host::later::link(def, function, "search for structures", move |data, args| {
+    later::link(def, function, "search for structures", move |data, args| {
         nearest(&services, &worlds, data, args)
     })
 }
@@ -60,28 +60,14 @@ fn nearest(
         .filter(|_| *radius <= MAX_RADIUS)
         .ok_or_else(|| ContractError::Failed(format!("the radius is at most {MAX_RADIUS}")))?;
     let searched = worlds.searchable(*world).map_err(ContractError::Failed)?;
-    let ticket = worlds
-        .open_job(
-            &Sender {
-                plugin: &caller.plugin,
-                world: caller.world.as_deref(),
-                region: caller.region,
-            },
-            Job::Search,
-        )
-        .map_err(ContractError::Failed)?;
+    let reply = later::open(worlds, caller, Job::Search)?;
+    let ticket = reply.ticket;
     let search = Search {
         world: searched,
         structure: structure.clone(),
         from,
         radius,
-        reply: HostReply {
-            plugin: caller.plugin.clone(),
-            world: caller.world.clone().unwrap_or_default(),
-            region: caller.region,
-            ticket,
-            bytes: Vec::new(),
-        },
+        reply,
     };
     services
         .structures

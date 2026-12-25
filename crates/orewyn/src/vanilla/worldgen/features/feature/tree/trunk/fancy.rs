@@ -79,6 +79,7 @@ fn trim_branches(height: i32, local_y: i32) -> bool {
     f64::from(local_y) >= f64::from(height) * 0.2
 }
 
+// complexity: 25, from before the limit (#1446)
 pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) -> Vec<Attachment> {
     let height = tree_height + 2;
     let trunk_height = floor(f64::from(height) * 0.618);

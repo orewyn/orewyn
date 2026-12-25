@@ -134,12 +134,6 @@ impl Schedule {
         }
         h.finish()
     }
-
-    /// Total actions of every player.
-    #[must_use]
-    pub fn action_count(&self) -> usize {
-        self.plans.iter().map(|p| p.actions.len()).sum()
-    }
 }
 
 fn hash_action(h: &mut StableHasher, a: Action) {

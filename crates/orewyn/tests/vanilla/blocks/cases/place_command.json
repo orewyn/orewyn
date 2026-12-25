@@ -1,0 +1,11 @@
+{
+  "blocks": [],
+  "steps": [
+    {"do": "command", "run": "place template minecraft:igloo/top ~2 ~ ~2", "at": [2, 0, 2], "against": [9, 5, 10]},
+    {"do": "command", "run": "place template minecraft:igloo/top ~-12 ~ ~2 clockwise_90 left_right", "at": [-12, 0, 2], "against": [-5, 5, 9]},
+    {"do": "command", "run": "place template minecraft:igloo/middle ~-6 ~ ~18 180 front_back 0.5 42", "at": [-6, 0, 12], "against": [0, 4, 18]},
+    {"do": "command", "run": "place jigsaw minecraft:trial_chambers/reward/all minecraft:reward_connector 1 ~13 ~ ~3", "at": [9, 0, 0], "against": [17, 4, 7]},
+    {"do": "command", "run": "place feature minecraft:end_platform ~14 ~1 ~12", "at": [11, 0, 9], "against": [17, 5, 15]},
+    {"do": "command", "run": "place template minecraft:nothing ~ ~ ~5", "at": [0, 0, 5], "against": [0, 0, 5]}
+  ]
+}

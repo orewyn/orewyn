@@ -30,6 +30,7 @@ mod lookup;
 mod message;
 mod moderation;
 mod operations;
+mod place;
 mod players;
 mod pregenerate;
 mod profiler;

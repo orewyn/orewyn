@@ -50,6 +50,7 @@ fn watchers(count: u32, items: &[Tracked]) -> Vec<Watcher> {
         .collect()
 }
 
+// complexity: 21, from before the limit (#1446)
 fn main() {
     for (spread, label) in [(true, "spread"), (false, "clustered")] {
         for players in [1u32, 20] {

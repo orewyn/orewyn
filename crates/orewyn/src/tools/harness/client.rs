@@ -107,6 +107,7 @@ async fn heard(
 
 /// A player: logs in, waits for `go`, joins, then reads what the instance shows and does what
 /// the script says, until the mark of the last tick of the run.
+// complexity: 21, from before the limit (#1446)
 pub async fn player(
     name: String,
     addr: std::net::SocketAddr,

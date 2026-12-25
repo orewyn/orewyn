@@ -35,6 +35,7 @@ impl Drop for Open {
 ///
 /// Like vanilla, a chunk section that holds only air resets the block above to air: a shape
 /// that closes the gap at the bottom of the section above it is forgotten.
+// complexity: 28, from before the limit (#1446)
 pub fn open_cells(grid: &mut Grid<'_>) -> Open {
     let mut open = Open {
         cells: scratch::take(grid.rows()),

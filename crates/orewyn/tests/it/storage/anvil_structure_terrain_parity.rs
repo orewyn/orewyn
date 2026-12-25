@@ -47,6 +47,7 @@ fn of_a_feature(block: &str) -> bool {
 }
 
 #[test]
+// complexity: 44, from before the limit (#1446)
 fn adapted_terrain_matches_the_reference_chunks() {
     let Some(dir) = vanilla_dir() else {
         eprintln!("skipped: no data/vanilla (run `cargo xtask extract-data`)");

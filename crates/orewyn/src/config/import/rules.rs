@@ -100,6 +100,7 @@ const WITHOUT: &[(&str, &str)] = &[
 ];
 
 /// Carries the plain properties, and names every property that is left.
+// complexity: 21, from before the limit (#1446)
 pub(super) fn apply(draft: &mut Draft) {
     for (name, path) in FLAGS {
         if let Some(flag) = draft.flag(name) {

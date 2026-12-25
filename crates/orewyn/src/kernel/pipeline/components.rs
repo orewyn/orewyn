@@ -16,6 +16,7 @@ fn find(parent: &BTreeMap<PluginId, PluginId>, id: &PluginId) -> PluginId {
 
 /// The groups of the
 /// graph of `requires`, `optional` and `provides`. One number for each plugin.
+// complexity: 21, from before the limit (#1446)
 pub(crate) fn components(manifests: &[&crate::plugin::Manifest]) -> BTreeMap<PluginId, usize> {
     let mut parent: BTreeMap<PluginId, PluginId> = BTreeMap::new();
     for m in manifests {

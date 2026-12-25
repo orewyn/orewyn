@@ -101,6 +101,7 @@ impl State {
     /// Takes the queued actions. Moves that nobody watches apply at once, the
     /// last position of a player in a tick wins, and what a packet leaves out
     /// stays. Watched actions raise events in this tick.
+    // complexity: 22, from before the limit (#1446)
     pub(crate) fn apply_actions(&mut self) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();

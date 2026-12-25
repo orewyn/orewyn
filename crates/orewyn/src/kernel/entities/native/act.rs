@@ -51,6 +51,9 @@ impl State {
         if action.lays {
             self.lay_egg(id);
         }
+        if let Some(strike) = action.door {
+            self.strike_door(id, strike);
+        }
         if action.bites {
             self.mob_bite(id);
         }

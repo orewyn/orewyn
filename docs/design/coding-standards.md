@@ -39,6 +39,9 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR i0313](../adr/i0313-four-crates.md)) |
 | Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR i0550](../adr/i0550-game-build.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
+| Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR i1440](../adr/i1440-limit-the-complexity-of-a-function.md)) |
+| Copies | `cargo xtask check`, step "coding standards" | No block of 12 or more equal lines of code in two places of a crate ([Simplicity](#simplicity), [ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)) |
+| Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names ([Simplicity](#simplicity), [ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)) |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
@@ -65,6 +68,14 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: accept the most general borrowed type (`&str`, `&[T]`, `impl AsRef<Path>`), return owned types. Take ownership only when the function keeps the value.
 - **lint** (`trivial_casts`, `trivial_numeric_casts`, pedantic's `cast_*`): no `as` cast that can lose data or does nothing. Use `From`, `TryFrom` or a typed binding.
 - **lint** (`pub_without_shorthand`, `unused_qualifications`, `redundant_imports`, `unused_lifetimes`, `redundant_lifetimes`): no noise in paths, imports and lifetimes.
+
+## Simplicity
+
+- **`cargo xtask check`**: a function has a complexity of at most 20. Each `if`, `else`, `match`, loop and run of `&&` or `||` costs one, and an `if`, a `match` or a loop costs one more for each level it is nested in. A flat `match` costs one, however many arms it has. Return early, or move the nested part into a function with a name that says what it does; do not split a function into parts that only make sense together.
+- A function that has to score more, such as one that copies the order of Java's checks, says so on the line above it: `// complexity: 24, <reason>`. The number is its score, so it can only go down.
+- **`cargo xtask check`**: code is written once. Twelve or more equal lines in two places of a crate move to a function that both call. Tests may repeat their setup. A copy that has to stay says why on the line above it: `// copy: <reason>`.
+- **`cargo xtask check`**: nothing stands in the code that nothing uses. The compiler warns of unused private items; the check finds a `pub` item whose name stands nowhere else, and a dependency that the crate never names. Remove it: git keeps it. A crate for plugin authors has `public-api = true` in `[package.metadata.standards]`, and `unnamed-dependencies` in the same table gives the reason for a dependency that no code names.
+- **review**: the simplest design that meets the need ([principles](principles.md#principles)): no option, trait, layer or parameter for a use that does not exist yet.
 
 ## Errors and panics
 

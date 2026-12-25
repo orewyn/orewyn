@@ -3,8 +3,7 @@
 //! each call knows which copy made it.
 
 use crate::kernel::{Sender, Worlds};
-use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::host_contracts::declares;
+use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::{
     host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
     host_world_settings, host_worlds,
@@ -13,10 +12,10 @@ use crate::plugin::host::{
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
-pub(crate) use crate::plugin::host::host_contracts::{
+pub(crate) use crate::plugin::host_contracts::{
     CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, PROFILES, REGISTRY, STRUCTURES,
 };
-pub use crate::plugin::host::host_contracts::{HOST_CONTRACTS, read_only};
+pub use crate::plugin::host_contracts::{HOST_CONTRACTS, read_only};
 
 pub(crate) fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
@@ -70,7 +69,7 @@ pub fn call(
 ) -> Result<Value, ContractError> {
     // The handlers of a read and a write contract are one: without this, a write function
     // runs under the read contract's permission.
-    if !declares(contract, function) {
+    if !contracts::declares(contract, function) {
         return Err(bad(function));
     }
     let by = sender(caller);

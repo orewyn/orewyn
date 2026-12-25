@@ -142,6 +142,7 @@ impl Mind {
             enter: None,
             gathered: false,
             graze: None,
+            door: None,
             bites: false,
             jet: None,
             curl,

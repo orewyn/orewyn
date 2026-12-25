@@ -42,6 +42,7 @@ pub fn promote(region: &mut Region, pos: (i32, i32)) {
 /// What the block `state` at `pos` becomes when its neighbour `towards` changes. Blocks whose
 /// update only schedules a tick (leaves, sugar cane, cactus, falling blocks) stay as they are.
 #[must_use]
+// complexity: 23, from before the limit (#1446)
 pub fn update_shape(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> State {
     let reg = &region.shared.registry;
     if reg.has(state, flag::AIR) || reg.is_class(state, "LiquidBlock") {

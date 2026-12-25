@@ -4,17 +4,19 @@ use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::is_full_tick;
 use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
-use orewyn_shared::world::ticks::TickRandom;
 
 use super::anger::Jaws;
+use super::breach::Breach;
 use super::curl::Curling;
-use super::goal_set::{self, Goals};
+use super::goal_set::Goals;
 use super::head::Head;
 use super::hop::Hop;
 use super::lay::Lay;
 use super::leash;
 use super::way::Path;
-use super::{Animal, Body, SEEN};
+use super::{Body, SEEN};
+
+mod spawn;
 
 /// The mind of one animal.
 pub struct Mind {
@@ -32,6 +34,11 @@ pub struct Mind {
     hop: Option<Hop>,
     head: Head,
     jaws: Jaws,
+    breach: Breach,
+    /// How far its paths reach: the `follow_range` attribute.
+    pub(super) follow_range: f32,
+    /// How much faster a baby of it is.
+    baby_speed: f32,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
     spread: u32,
@@ -46,28 +53,6 @@ impl std::fmt::Debug for Mind {
 }
 
 impl Mind {
-    /// The mind of a new `animal`.
-    #[must_use]
-    pub fn new(animal: Animal, seed: u64) -> Self {
-        let mut random = TickRandom::new(&[seed]);
-        let lay = animal.lays.then(|| Lay::new(&mut random));
-        Self {
-            grazes: animal.grazes,
-            speed: animal.speed,
-            flight: animal.flight,
-            goals: goal_set::of(&animal),
-            body: Body::new(random),
-            path: None,
-            lay,
-            curling: animal.curls.then(Curling::default),
-            hop: animal.hare.map(|_| Hop::default()),
-            head: Head::default(),
-            jaws: Jaws::default(),
-            age: 0,
-            spread: u32::from(seed.is_multiple_of(2)),
-        }
-    }
-
     fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) {
         self.body.feet = senses.feet;
         self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet));
@@ -80,6 +65,7 @@ impl Mind {
         self.body.hurt = senses.hurt && !(self.curling.is_some() && senses.attacked);
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.target = senses.target;
+        self.body.breaks_doors = senses.breaks_doors;
         self.body.mate = None;
         self.body.peers.clear();
         let feet = senses.feet;
@@ -152,7 +138,12 @@ impl MobMind for Mind {
         let mate = self.body.mate.take();
         let lays = self.shed(&senses);
         let bites = self.jaws.tick(&self.body, senses.size);
+        if senses.baby {
+            drive.speed *= self.baby_speed;
+        }
+        let door = self.breach.tick(&senses, world, yaw, walks);
         MobAction {
+            door,
             bites,
             yaw,
             head,

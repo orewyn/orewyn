@@ -99,6 +99,7 @@ impl Step<'_> {
     }
 
     /// The blocks that the box touches on the way from one place to another.
+    // complexity: 38, from before the limit (#1446)
     fn pass(&mut self, from: [f64; 3], to: [f64; 3], seen: &mut Vec<Cell>) {
         let target = self.bounds_at(to, self.body.pose).shrunk(1.0e-5);
         let far = (0..3).map(|a| (to[a] - from[a]).powi(2)).sum::<f64>() > 0.999_99_f64.powi(2);

@@ -50,6 +50,7 @@ pub fn summon(sim: &mut Sim, vanilla: &Vanilla, action: &Value, number: usize) {
 }
 
 /// The first tick and watch where a ride differs from the recording.
+// complexity: 34, from before the limit (#1446)
 fn ride(vanilla: &Vanilla, case: &Value, recording: &Value) -> Option<String> {
     let mut sim = vanilla.sim(case);
     for block in case["blocks"].as_array().unwrap() {
