@@ -22,6 +22,7 @@ mod rate;
 mod registries;
 mod roster;
 pub(crate) use roster::Member;
+mod directory;
 mod sessions;
 mod shared;
 mod states;
