@@ -15,7 +15,7 @@ Map makers save and load structures with structure blocks. Test instance blocks 
 - A redstone signal presses the button of the mode, once for each time that it arrives. As in vanilla, a save then keeps the structure in memory only and a load ignores the size that the block shows.
 - A strict load writes with vanilla's flags for it, so no block hears of being placed.
 - Structures hold every entity that is saved with a chunk, with its riders, if its hit box meets the box. Each goes to and from the file through the reader and writer of the chunk list of its kind, so both keep the same data ([ADR i1036](i1036-entities-are-saved-with-their-chunk.md)). A load gives each copy a new UUID.
-- A copy of a plugin's entity keeps the plugin's number if it is free in that world. Otherwise it gets the highest free one, far from those that a plugin counts up from; the plugin hears of it as of any spawned entity.
+- A copy of a plugin's entity gets a random number from the upper half of the range, far from those that a plugin counts up from: the one that was saved may be in a chunk that is not loaded, where its number counts as free. The plugin hears of the copy as of any spawned entity.
 
 ## Consequences
 

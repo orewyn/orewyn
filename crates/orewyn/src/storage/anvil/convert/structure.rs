@@ -16,11 +16,14 @@ pub(in crate::storage::anvil) fn structure_entity(
     if let Some(entity) = entities::one(&nbt) {
         return Some(StructureThing::Entity(Box::new(entity)));
     }
-    if let Some(fall) = falling::fall(blocks, &nbt, WHAT) {
-        return Some(StructureThing::Fall(fall));
-    }
     if let Some(placed) = placed::one(&nbt) {
         return Some(StructureThing::Placed(placed));
+    }
+    // A cart or a block in the air keeps what it was read from, so a copy would keep its
+    // UUID. Without one, whatever reads the saved world next draws a new one.
+    nbt.remove("UUID");
+    if let Some(fall) = falling::fall(blocks, &nbt, WHAT) {
+        return Some(StructureThing::Fall(fall));
     }
     // `ponytail:` no entity rides a cart in the running world, so the riders of a cart of a
     // file are left out. Upgrade path: with mobs in carts.

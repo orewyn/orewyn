@@ -7,7 +7,7 @@ use orewyn_shared::world::{
 };
 use uuid::Uuid;
 
-use super::shape::{block_of, each, moved, turned_face, turned_point, turned_yaw};
+use super::shape::{block_of, each, moved, position, turned_face, turned_point, turned_yaw};
 use crate::kernel::chunks::{WorldChunks, chunk_of};
 use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
@@ -20,6 +20,16 @@ const COPY: u64 = 0x57E;
 /// A new random UUID.
 fn new_uuid(random: &mut TickRandom) -> [u8; 16] {
     Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes()
+}
+
+/// Whether a cart or a block in the air is somewhere, and goes somewhere.
+fn finite(thing: &StructureThing) -> bool {
+    let motion = match thing {
+        StructureThing::Cart(e) => e.motion,
+        StructureThing::Fall(e) => e.motion,
+        _ => [0.0; 3],
+    };
+    position(thing).iter().chain(&motion).all(|v| v.is_finite())
 }
 
 impl State {
@@ -49,6 +59,10 @@ impl State {
                 let at = turned_point(p, how);
                 [0, 1, 2].map(|i| at[i] + f64::from(origin[i]))
             });
+            // A file can hold anything, and only mobs are checked when they are added.
+            if !finite(&thing) {
+                continue;
+            }
             let loaded = |c: &WorldChunks| {
                 let [x, _, z] = block_of(&thing);
                 c.full(ChunkPos::of_block(x, z)).is_some()
@@ -86,23 +100,17 @@ impl State {
                         e.uuid = new_uuid(&mut random);
                         e.rotation[0] = turned_yaw(e.rotation[0], how);
                     });
-                    self.stamp_saved(world, *entity);
+                    self.stamp_saved(world, *entity, &mut random);
                 }
             }
         }
     }
 
     /// Adds a mob, a loose entity or one of a plugin, with its riders.
-    fn stamp_saved(&mut self, world: &str, mut entity: SavedEntity) {
+    fn stamp_saved(&mut self, world: &str, mut entity: SavedEntity, random: &mut TickRandom) {
         each(&mut entity, &mut |e| {
-            let owner = e.state.as_mut().and_then(|s| s.owner.as_mut());
-            if let Some(owner) = owner {
-                // The one that was saved may still have its number.
-                owner.number = self.worlds.number_for_copy(&EntityKey {
-                    plugin: owner.plugin.clone(),
-                    world: world.to_owned(),
-                    number: owner.number,
-                });
+            if let Some(owner) = e.state.as_mut().and_then(|s| s.owner.as_mut()) {
+                owner.number = self.copy_number(world, &owner.plugin, random);
             }
         });
         let at = chunk_of(entity.position[0], entity.position[2]);
@@ -110,6 +118,25 @@ impl State {
             && let Some(chunks) = self.chunks.get_mut(world)
         {
             chunks.add_dormant(at, *kept);
+        }
+    }
+
+    /// A number for a copy of a plugin's entity. The one that was saved, or another copy,
+    /// can be in a chunk that is not loaded, where nothing counts its number, so a copy
+    /// draws one from the upper half, far from those that a plugin counts up from.
+    fn copy_number(&self, world: &str, plugin: &str, random: &mut TickRandom) -> u32 {
+        let mut key = EntityKey {
+            plugin: plugin.to_owned(),
+            world: world.to_owned(),
+            number: 0,
+        };
+        loop {
+            #[allow(clippy::cast_possible_truncation, reason = "any of the low bits")]
+            let drawn = random.next_u64() as u32;
+            key.number = drawn | 1 << 31;
+            if !self.worlds.number_taken(&key) {
+                return key.number;
+            }
         }
     }
 
