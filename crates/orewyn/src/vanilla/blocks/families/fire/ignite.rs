@@ -1,7 +1,9 @@
 //! Lighting and putting out by hand: flint and steel and fire charges light fire, campfires and
 //! candles, and an empty hand pinches a candle out.
 
-use orewyn_shared::world::behaviour::{BlockUse, BlockView, Effect, Held, ItemUse, Pos, Used};
+use orewyn_shared::world::behaviour::{
+    BlockUse, BlockView, Effect, Held, ItemUse, Pos, Side, Used,
+};
 use orewyn_shared::world::game_rules::TNT_EXPLODES;
 use orewyn_shared::world::ticks::Reaction;
 
@@ -55,6 +57,24 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     }
     let beside = face.from(pos);
     can_light_air(w, beside).map_or(Used::Refused, |fire| done(beside, fire, held, sound))
+}
+
+/// A small fireball on the face `face` of the block at `pos`: it primes TNT or lights a
+/// campfire or a candle, and lights the air at that face too, all without a sound of its own.
+pub(crate) fn burn(w: &World<'_>, pos: Pos, face: Side) -> Used {
+    let there = w.view.state(pos);
+    let tnt = there.is_some_and(|s| w.is(s, "TntBlock")) && w.view.game_rules().bool(TNT_EXPLODES);
+    let beside = face.from(pos);
+    let lit = there.and_then(|s| lit(w, s)).map(|s| (pos, s));
+    let fire = can_light_air(w, beside).map(|s| (beside, s));
+    Used::Done {
+        reaction: Reaction {
+            blocks: lit.into_iter().chain(fire).collect(),
+            primes: tnt.then_some(pos).into_iter().collect(),
+            ..Reaction::default()
+        },
+        held: Held::Keep,
+    }
 }
 
 /// A gust of wind blows out a lit candle, on a cake too.

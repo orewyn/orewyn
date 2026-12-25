@@ -10,7 +10,7 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Joined, LoginOutcome, Other, Seen, TestClient};
+use orewyn::tools::testclient::{ClientError, Joined, LoginOutcome, Other, Seen, TestClient};
 
 use super::logs;
 use super::movement::PATIENCE;
@@ -56,15 +56,25 @@ pub async fn next_seen(client: &mut TestClient) -> Seen {
     seen.expect("the client sees something")
 }
 
-/// What the client sees of others until `done` holds for all of it, or
+/// What `read` gathers of the client until `done` holds for all of it, or
 /// [`PATIENCE`] runs out: a busy machine answers later than any fixed window.
-pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+pub async fn until<T>(
+    client: &mut TestClient,
+    mut read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
+    done: impl Fn(&[T]) -> bool,
+) -> Vec<T> {
     let deadline = tokio::time::Instant::now() + PATIENCE;
     let mut got = Vec::new();
     while !done(&got) && tokio::time::Instant::now() < deadline {
-        got.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+        got.extend(read(client, Duration::from_millis(100)).await.unwrap());
     }
     got
+}
+
+/// What the client sees of others until `done` holds for all of it.
+pub async fn others_until(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+    let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    until(client, read, done).await
 }
 
 /// What the client sees in the next `ms` milliseconds.

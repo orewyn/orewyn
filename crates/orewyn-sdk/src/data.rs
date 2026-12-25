@@ -1,9 +1,10 @@
-//! Typed values that a plugin stores on items, chunks, blocks and players, where they are saved with
-//! their owner.
+//! Typed values that a plugin stores on items, worlds, chunks, blocks and players, where they are
+//! saved with their owner.
 //!
 //! A key is `<plugin ID>/<name>`, such as `acme:kit/owner`. A value is a [`DataValue`].
-//! Items take them with [`Item::with_data`](crate::items::Item::with_data); chunks and blocks
-//! and players, named by UUID and online or not, need the permissions `host:data/read` and `host:data/write` and a world-aware plugin world.
+//! Items take them with [`Item::with_data`](crate::items::Item::with_data); worlds, chunks,
+//! blocks and players, named by UUID and online or not, need the permissions `host:data/read` and
+//! `host:data/write` and a world-aware plugin world.
 //!
 //! ```
 //! use orewyn::prelude::*;

@@ -46,6 +46,11 @@ pub(crate) fn call(
             .map_err(failed)
     };
     match (function, rest) {
+        ("world", []) => worlds.world_data(world).map(Value::Bytes).map_err(failed),
+        ("set-world", [Value::Str(key), Value::Bytes(entry)]) => worlds
+            .set_world_data(by, world, key, entry)
+            .map(|()| Value::Unit)
+            .map_err(failed),
         ("chunk", [Value::S32(x), Value::S32(z)]) => read(DataOwner::chunk(*x, *z)),
         ("block", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
             read(DataOwner::block([*x, *y, *z]))

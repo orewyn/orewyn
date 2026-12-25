@@ -56,21 +56,30 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
         None => None,
     };
     let most = i.arg("count").parse::<u32>().unwrap_or(u32::MAX);
-    for player in who(st, by, i) {
-        let name = st.player_name(player);
-        // As in vanilla, a count of 0 only asks how many there are.
-        if most == 0 {
-            match st.count_items(player, item) {
-                0 => st.reply(by, &format!("No items were found on player {name}")),
-                found => st.success(
-                    by,
-                    &format!("Found {found} matching item(s) on player {name}"),
-                ),
-            }
+    let players = who(st, by, i);
+    let Some(&first) = players.first() else {
+        return;
+    };
+    let whom = match players.len() {
+        1 => format!("player {}", st.player_name(first)),
+        n => format!("{n} players"),
+    };
+    // As in vanilla, a count of 0 only asks how many there are.
+    let mut total: u64 = 0;
+    for player in players {
+        total += u64::from(if most == 0 {
+            st.count_items(player, item)
         } else {
             let taken = st.take_items(player, item, most);
             st.show_window(player);
-            st.success(by, &format!("Removed {taken} item(s) from player {name}"));
-        }
+            taken
+        });
+    }
+    if total == 0 {
+        st.reply(by, &format!("No items were found on {whom}"));
+    } else if most == 0 {
+        st.success(by, &format!("Found {total} matching item(s) on {whom}"));
+    } else {
+        st.success(by, &format!("Removed {total} item(s) from {whom}"));
     }
 }

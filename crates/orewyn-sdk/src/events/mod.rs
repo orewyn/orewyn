@@ -104,7 +104,7 @@ pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeRea
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
 pub use use_item::{PlayerIgnite, PlayerUseBucket};
-pub use world_events::{EventEntity, WorldEvent, WorldEventKind};
+pub use world_events::{EventEntity, WorldEvent, WorldEventKind, WorldSetting};
 
 /// A decision on one field of one event.
 #[derive(Debug, Clone, PartialEq)]

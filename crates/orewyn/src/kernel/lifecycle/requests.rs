@@ -26,6 +26,7 @@ impl State {
                     self.create_temporary(&WorldInfo { id, spawn }, &from);
                 }
                 Op::Reset { world } => self.reset_world(&world),
+                Op::Setting { world, setting } => self.apply_setting(&world, setting),
                 Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
                 Op::SaveWorld { world } => self.save_world(&world),
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
@@ -37,6 +38,7 @@ impl State {
                     self.blocks_asked(op);
                 }
                 Op::Data(write) => self.write_data(write),
+                Op::WorldData(write) => self.write_world_data(&write),
                 Op::PlayerData(write) => players.entry(write.player).or_default().push(write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {

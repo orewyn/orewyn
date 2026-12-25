@@ -74,6 +74,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
+- `world(target: Handle) -> Vec<u8>`
 - `chunk(target: Handle, x: i32, z: i32) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
 - `player(uuid: String) -> Vec<u8>`
@@ -82,6 +83,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
+- `set-world(target: Handle, key: String, entry: Vec<u8>) -> ()`
 - `set-chunk(target: Handle, x: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
 - `set-block(target: Handle, x: i32, y: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
 - `set-player(uuid: String, key: String, entry: Vec<u8>) -> ()`
@@ -431,11 +433,19 @@ Version 0.1.0; implemented by the host.
 
 ## `host:worlds/manage`
 
-Version 0.4.0; implemented by the host.
+Version 0.5.0; implemented by the host.
 
 - `create(world_name: String, spawn: String, template: String, generator: String, seed: String) -> Handle`
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
+- `set-time(target: Handle, day_time: u64) -> ()`
+- `set-weather(target: Handle, weather: String, ticks: u32) -> ()`
+- `set-difficulty(target: Handle, difficulty: String) -> ()`
+- `set-rule(target: Handle, name: String, value: String) -> ()`
+- `set-border-center(target: Handle, center: String) -> ()`
+- `set-border-size(target: Handle, size: String, ticks: u64) -> ()`
+- `set-border-harm(target: Handle, harm: String, warning_blocks: u32, warning_ticks: u32) -> ()`
+- `set-spawn(target: Handle, position: String) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, position: String) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
@@ -443,7 +453,7 @@ Version 0.4.0; implemented by the host.
 
 ## `host:worlds/read`
 
-Version 0.4.0; implemented by the host.
+Version 0.5.0; implemented by the host.
 
 - `all() -> String`
 - `lookup(world_name: String) -> Handle`
@@ -451,6 +461,10 @@ Version 0.4.0; implemented by the host.
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> String`
 - `time(target: Handle) -> u64`
+- `weather(target: Handle) -> String`
+- `difficulty(target: Handle) -> String`
+- `rule(target: Handle, name: String) -> String`
+- `border(target: Handle) -> String`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 

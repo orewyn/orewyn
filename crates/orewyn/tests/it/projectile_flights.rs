@@ -62,6 +62,7 @@ fn flights_match_vanilla_tick_for_tick() {
         "wind",
         "rockets",
         "burst",
+        "fireballs",
     ] {
         let case = read("cases", name);
         let recording = read("recordings", name);
@@ -97,6 +98,7 @@ fn flights_match_vanilla_tick_for_tick() {
             let starred = throw["stars"].as_u64().is_some_and(|n| n > 0);
             let mut ours = match throw["kind"].as_str() {
                 Some("wind_charge") => Flight::wind(position, velocity),
+                Some("small_fireball") => Flight::fireball(position, velocity),
                 Some("firework_rocket") => {
                     let angled = throw["angled"].as_bool().unwrap_or(false);
                     Flight::rocket(position, velocity, angled)

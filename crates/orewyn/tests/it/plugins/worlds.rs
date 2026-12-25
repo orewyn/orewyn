@@ -5,7 +5,9 @@
 use crate::common;
 
 use common::plugins::{self, stage, world};
-use common::worlds::{BOTH_WORLDS, TWO_WORLDS, WORLD_SCOPE, join, message, respawn, seen};
+use common::worlds::{
+    BOTH_WORLDS, TWO_WORLDS, WORLD_SCOPE, join, message, next_seen, respawn, seen,
+};
 use orewyn::tools::testclient::{KeptAlive, Seen};
 
 const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
@@ -38,11 +40,8 @@ async fn a_plugin_moves_a_player_and_the_client_sees_the_respawn() {
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut client, joined) = join(&instance, "Ann").await;
     assert_eq!(joined.dimension, "orewyn:lobby");
-    let first = client
-        .next_seen(std::time::Duration::from_secs(2))
-        .await
-        .unwrap();
-    assert_eq!(first, Some(respawn("orewyn:arena", ARENA)));
+    let first = next_seen(&mut client).await;
+    assert_eq!(first, respawn("orewyn:arena", ARENA));
     let kept = client
         .keep_alive_for(std::time::Duration::from_millis(600), true)
         .await

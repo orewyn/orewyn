@@ -23,6 +23,7 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
+        ("set-world", true),
         ("set-chunk", true),
         ("set-block", true),
         ("set-player", false),
@@ -31,6 +32,12 @@ pub const INFO: ContractInfo = ContractInfo {
 
 /// The contract `host:data/write`.
 pub trait DataWrite: Send + Sync {
+    /// `set-world`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_world(&self, target: Handle, key: String, entry: Vec<u8>) -> Result<(), ContractError>;
     /// `set-chunk`.
     ///
     /// # Errors
@@ -73,6 +80,12 @@ struct Guard {
 }
 
 impl DataWrite for Guard {
+    fn set_world(&self, target: Handle, key: String, entry: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.set_world(target, key, entry)
+    }
     fn set_chunk(
         &self,
         target: Handle,
@@ -111,6 +124,14 @@ pub struct Adapter(pub Arc<dyn DataWrite>);
 impl DynContract for Adapter {
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
         match function {
+            "set-world" => {
+                let mut a = Args::new("set-world", args);
+                let target = a.handle()?;
+                let key = a.string()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0.set_world(target, key, entry).map(Value::from)
+            }
             "set-chunk" => {
                 let mut a = Args::new("set-chunk", args);
                 let target = a.handle()?;
@@ -151,6 +172,12 @@ impl DynContract for Adapter {
 pub struct Proxy(pub Arc<dyn DynContract>);
 
 impl DataWrite for Proxy {
+    fn set_world(&self, target: Handle, key: String, entry: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-world",
+            vec![Value::from(target), Value::from(key), Value::from(entry)],
+        )?)
+    }
     fn set_chunk(
         &self,
         target: Handle,

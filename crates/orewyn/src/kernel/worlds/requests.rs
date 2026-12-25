@@ -65,22 +65,7 @@ impl Worlds {
             .handles
             .resolve(player)
             .ok_or("not a live player handle")?;
-        let id = self
-            .handles
-            .resolve_world(world)
-            .ok_or("not a live world handle")?;
-        // A world created in this tick counts: the changes apply in the order asked, so the
-        // move comes after the create.
-        let known = self.row(&id).is_some()
-            || self
-                .queue
-                .lock()
-                .map_err(|_| lock_err())?
-                .pending
-                .contains_key(&id);
-        if !known {
-            return Err("unavailable in this world: it is not loaded".to_owned());
-        }
+        let id = self.known_world(world)?;
         let at = at.map(|(x, y, z)| [x, y, z]);
         self.push(
             by,

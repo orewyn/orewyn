@@ -96,12 +96,12 @@ impl Worlds {
             return Err("no player with this UUID has been here".to_owned());
         }
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let used = q.data.room(by.plugin, entry)?;
+        let used = q.data.spend(by.plugin, entry.len())?;
         let now = q.data.players.get(&player).unwrap_or(&saved);
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         let next = plugin_data::with(now, key, value)?;
         q.data.players.insert(player, next);
-        q.data.used.insert(by.plugin.to_owned(), used);
+        q.data.record(by.plugin, used);
         let write = PlayerWrite {
             player,
             plugin: by.plugin.to_owned(),
