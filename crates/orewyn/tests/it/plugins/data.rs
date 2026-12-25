@@ -1,9 +1,12 @@
-//! `host:data`: what plugins store on chunks, blocks, players and items is saved with its
-//! owner, and only its plugin changes it unless it is shared (ADR i0800, ADR i1010).
+//! `host:data`: what plugins store on chunks, blocks, players, entities and items is saved
+//! with its owner, and only its plugin changes it unless it is shared (ADR i0800, ADR i1010,
+//! ADR i1034).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use crate::common;
+
+mod entities;
 
 use std::path::Path;
 
@@ -97,7 +100,7 @@ async fn a_block_that_changes_loses_its_values_and_limits_hold() {
     say(&mut ann, "set").await;
     assert_eq!(
         say(&mut ann, "big").await,
-        "a world, chunk, block or player holds at most 32768 bytes"
+        "a world, chunk, block, player or entity holds at most 32768 bytes"
     );
     assert_eq!(say(&mut ann, "far").await, "the chunk is not loaded");
     assert_eq!(say(&mut ann, "break").await, "");
@@ -155,7 +158,7 @@ async fn a_world_keeps_its_values_from_other_plugins_and_has_a_limit() {
     assert_eq!(say(&mut ann, "globe").await, stored_on_world(2));
     assert_eq!(
         say(&mut ann, "huge").await,
-        "a world, chunk, block or player holds at most 32768 bytes"
+        "a world, chunk, block, player or entity holds at most 32768 bytes"
     );
     instance.shutdown().await;
 }
@@ -183,7 +186,7 @@ async fn values_on_a_player_are_read_and_written_while_it_is_away() {
     assert_eq!(say(&mut bob, &format!("pread {ann_id}")).await, held(2));
     assert_eq!(
         say(&mut bob, &format!("pbig {ann_id}")).await,
-        "a world, chunk, block or player holds at most 32768 bytes"
+        "a world, chunk, block, player or entity holds at most 32768 bytes"
     );
     let nobody = offline_uuid("Nobody");
     assert_eq!(

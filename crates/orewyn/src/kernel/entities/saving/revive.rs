@@ -66,6 +66,9 @@ impl State {
         );
         restore(&mut entity, &saved, loose);
         self.show_stored(&mut entity, &saved);
+        if let Some(owner) = owner {
+            entity.values.clone_from(&owner.values);
+        }
         if let Some(key) = key {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key, id);

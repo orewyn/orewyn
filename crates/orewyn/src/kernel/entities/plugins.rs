@@ -157,6 +157,7 @@ impl State {
                         .rows_of(*id)
                         .map(|(name, row)| (name.to_owned(), row.to_vec()))
                         .collect(),
+                    values: e.values.clone(),
                 };
                 Some((key.clone(), view))
             })

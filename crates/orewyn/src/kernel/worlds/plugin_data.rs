@@ -1,4 +1,4 @@
-//! `host:data`: what plugins store on chunks and blocks
+//! `host:data`: what plugins store on chunks, blocks and entities
 //! ([ADR i0800](../../../../docs/adr/i0800-data-that-plugins-store.md)).
 
 use std::collections::BTreeMap;
@@ -9,11 +9,13 @@ use orewyn_shared::world::plugin_data::{self, MAX_CHUNK};
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos};
 use uuid::Uuid;
 
+mod entities;
 mod players;
+pub use entities::EntityWrite;
 pub use players::PlayerWrite;
 pub(super) use players::Players;
 
-use super::{Op, Sender, Worlds, lock_err};
+use super::{EntityKey, Op, Sender, Worlds, lock_err};
 
 /// The most values that one plugin writes in one tick, and the most bytes of them.
 const MAX_WRITES: usize = 4096;
@@ -42,6 +44,8 @@ pub(super) struct Waiting {
     pub(super) worlds: BTreeMap<String, Vec<u8>>,
     chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
     players: BTreeMap<Uuid, Vec<u8>>,
+    /// The values of each written entity; empty also for one spawned in this tick.
+    pub(super) entities: BTreeMap<EntityKey, Vec<u8>>,
     used: BTreeMap<String, (usize, usize)>,
 }
 
