@@ -79,6 +79,14 @@ impl State {
             (Kind::Loom, Some(_)) if after(1).is_none() || after(2).is_none() => {
                 open.choice = None;
             }
+            // A banner that takes no more layers loses the choice too.
+            (Kind::Loom, Some(loom))
+                if loom
+                    .weave(&[after(1), after(2), after(3)], Some(0))
+                    .is_none() =>
+            {
+                open.choice = None;
+            }
             (Kind::Loom, Some(loom)) => {
                 let old = loom.patterns(before(3));
                 let chosen = open.choice.and_then(|c| old.get(usize::from(c)));

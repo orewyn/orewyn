@@ -97,6 +97,10 @@ impl Board<'_> {
             let Some(stack) = slot.stack.take() else {
                 continue;
             };
+            // A grindstone uses up both inputs and leaves nothing behind.
+            if make == Make::Grind {
+                continue;
+            }
             if keep.contains(&i) {
                 slot.stack = Some(stack);
                 continue;
