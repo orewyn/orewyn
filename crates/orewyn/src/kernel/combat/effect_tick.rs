@@ -1,7 +1,7 @@
 //! What effects do: per tick, at once, and on attributes.
 
 use super::living::Living;
-use crate::model::{Effect, EffectInstance, Effects, INFINITE};
+use crate::model::{Effect, EffectChange, EffectInstance, Effects, INFINITE};
 
 /// An attribute that an effect changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,6 +159,14 @@ impl Living {
             self.set_absorption(self.absorption.max(amount));
         }
         changed
+    }
+
+    /// Gives or takes an effect. Says whether the effects changed.
+    pub fn change_effects(&mut self, change: EffectChange) -> bool {
+        match change {
+            EffectChange::Give(new) => self.add_effect(new),
+            EffectChange::Take(effect) => self.remove_effect(effect),
+        }
     }
 
     /// Removes an effect and clamps what depended on it.

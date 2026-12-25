@@ -54,7 +54,7 @@ impl State {
         let changed: Vec<EntityId> = who
             .iter()
             .copied()
-            .filter(|&p| !self.deaths.is_dead(p) && self.living(p).add_effect(new.clone()))
+            .filter(|&p| self.give_effect_to(p, new.clone()))
             .collect();
         if changed.is_empty() {
             let why = "Unable to apply this effect (target is either immune to effects, or has \
@@ -65,23 +65,11 @@ impl State {
         self.success(by, &format!("Applied effect {} to {to}", new.effect.name()));
     }
 
-    fn take_effects(&mut self, by: &Source, who: &[EntityId], only: Option<Effect>) {
+    fn take_away(&mut self, by: &Source, who: &[EntityId], only: Option<Effect>) {
         let changed: Vec<EntityId> = who
             .iter()
             .copied()
-            .filter(|&p| {
-                let living = self.living(p);
-                let active: Vec<Effect> = living
-                    .effects
-                    .iter()
-                    .map(|e| e.effect)
-                    .filter(|&e| only.is_none_or(|o| o == e))
-                    .collect();
-                for &effect in &active {
-                    living.remove_effect(effect);
-                }
-                !active.is_empty()
-            })
+            .filter(|&p| self.take_effects(p, only))
             .collect();
         let message = match (only, changed.is_empty()) {
             (None, true) => "Target has no effects to remove".to_owned(),
@@ -120,7 +108,7 @@ pub(super) fn effect(st: &mut State, by: &Source, i: &Invocation) {
         }
     } else {
         match i.args.get("effect").map(|w| named(w)).transpose() {
-            Ok(only) => st.take_effects(by, &who, only),
+            Ok(only) => st.take_away(by, &who, only),
             Err(why) => st.reply(by, &why),
         }
     }
