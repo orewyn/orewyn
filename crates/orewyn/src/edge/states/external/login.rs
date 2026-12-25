@@ -3,7 +3,7 @@
 use serde_json::Value;
 use tokio::net::TcpStream;
 
-use super::Target;
+use super::{Target, bungee};
 use crate::edge::forwarding::{self, Forwarded, ForwardingSecret};
 use crate::edge::io::{frame_limit, payload_into};
 use crate::edge::states::client_info;
@@ -109,13 +109,17 @@ pub(super) struct Pending {
 }
 
 impl Pending {
-    /// Ends the login: both sides are in configuration from now on.
+    /// Ends the login: both sides are in configuration from now on. The
+    /// instance learns that the proxy takes the moves of its plugins.
     pub(super) async fn acknowledge(mut self) -> Result<Connection, NetError> {
         send(&mut self.conn, &LoginAcknowledged).await?;
         if let Some(threshold) = self.compression {
             self.conn.enable_compression(threshold);
         }
         self.conn.set_frame_limit(frame_limit::PLAY);
+        if let Some(register) = bungee::register() {
+            send(&mut self.conn, &register).await?;
+        }
         Ok(self.conn)
     }
 }

@@ -13,9 +13,9 @@ mod write;
 
 use std::sync::Arc;
 
+use crate::model::world_upgrade::WorldUpgrader;
 use crate::storage::anvil::ChunkCodec;
 use crate::storage::upgrade::OLDEST;
-use orewyn_shared::world::provider::WorldUpgrader;
 use orewyn_shared::world::{Chunk, DimensionType};
 
 use crate::storage::whole::{WorldFile, WorldImage};

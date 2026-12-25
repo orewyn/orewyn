@@ -91,7 +91,7 @@ impl Instance {
         Self::start_full(config, natives, recording, &WorldProviders::default()).await
     }
 
-    /// Like [`Instance::start_recorded`], with the providers of the world engine contracts that
+    /// Like [`Instance::start_recorded`], with the world providers that
     /// worlds can name in `generator`, `storage` and `lighting`.
     ///
     /// # Errors

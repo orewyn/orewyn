@@ -35,6 +35,8 @@ impl Front {
 
     pub(super) fn plugins(&self, _: EdgeLink) {}
 
+    pub(super) fn fallback(&self, _: &[String]) {}
+
     pub(super) fn external(
         &self,
         _: &BTreeMap<String, ExternalFile>,
@@ -55,6 +57,8 @@ impl Front {
 pub(super) struct GameEdge;
 
 impl GameEdge {
+    pub(super) fn unlink(&self) {}
+
     pub(super) fn view(&self, _: GameView) -> anyhow::Result<()> {
         Ok(())
     }
