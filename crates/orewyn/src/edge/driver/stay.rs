@@ -1,10 +1,10 @@
-//! A connection in play, from one game instance to the next.
+//! A connection in play, from one instance to the next.
 
 use std::sync::Arc;
 
 use crate::model::{ConnectionInfo, PlayerCommand, PlayerProfile};
 use crate::net::auth::session::Profile;
-use crate::protocol::marker;
+use crate::protocol::{Uuid, marker};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
 
@@ -13,13 +13,23 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::roster::Member;
 use crate::edge::sessions::Session;
-use crate::edge::states::play;
+use crate::edge::states::external::{self, Carried, Relayed};
 use crate::edge::states::switch::{self, Next};
+use crate::edge::states::{configuration, play};
 
-/// Plays until the connection ends. Each switch leaves one game instance and
-/// joins the next on the same connection.
+/// Where a connection enters play.
+pub(super) enum Start {
+    /// On a game instance, or on this instance.
+    Game(Box<Io<marker::Play>>),
+    /// On an external instance of a proxy.
+    External(Box<Relayed>),
+}
+
+/// Plays until the connection ends. Each switch leaves one instance and joins
+/// the next on the same connection. `ctx` is the edge of the game instance
+/// that the player starts on, or any edge of the proxy for an external one.
 pub(super) async fn run(
-    io: Io<marker::Play>,
+    start: Start,
     ctx: Arc<EdgeContext>,
     profile: &Profile,
     connection: ConnectionInfo,
@@ -29,50 +39,115 @@ pub(super) async fn run(
         uuid: profile.id,
         name: profile.name.clone(),
     };
-    let entity_id = list(&ctx, profile, &connection);
     // An earlier connection of the same player ends here.
-    let joined = || ctx.link.joined(player.clone(), connection.clone());
-    let (session, mut commands) = shared.sessions.begin(profile.id, ctx.session_id, joined);
+    let (session, mut at) = match start {
+        Start::Game(io) => {
+            let io = *io;
+            let entity_id = list(&ctx, profile, &connection);
+            let joined = || ctx.link.joined(player.clone(), connection.clone());
+            let (session, commands) = shared.sessions.begin(profile.id, ctx.session_id, joined);
+            let there = Game {
+                io,
+                entity_id,
+                commands,
+            };
+            (session, At::Game(Box::new(there)))
+        }
+        Start::External(relayed) => {
+            let (session, ()) = shared.sessions.begin(profile.id, Uuid::nil(), || ());
+            (session, At::External(relayed))
+        }
+    };
     let mut stay = Stay {
         ctx,
         session,
-        entity_id,
         connection,
     };
-    let mut io = io;
     let result = loop {
-        let end = play::End {
-            commands,
-            replaced: stay.session.replaced(),
+        let moving = match at {
+            At::Game(there) => on_game(*there, &mut stay, profile).await.map(Some),
+            At::External(relayed) => on_external(*relayed, &mut stay, profile).await,
         };
-        let (ctx, id) = (&stay.ctx, stay.entity_id);
-        let next = play::run(&mut io, ctx, profile, end, &mut stay.connection, id).await;
-        let next = match next {
-            Ok(next) => next,
+        let (io, next) = match moving {
+            Ok(Some(moving)) => moving,
+            Ok(None) => break Ok(()),
             Err(e) => break Err(e),
         };
-        stay.session.leave(|| stay.ctx.link.left(profile.id));
-        stay.ctx.roster.remove(profile.id, stay.entity_id);
-        (io, commands) = match go(io, next, &mut stay, profile, &player).await {
+        at = match go(io, next, &mut stay, profile, &player).await {
             Ok(there) => there,
-            Err(e) => {
-                stay.session.end(|| {});
-                return Err(e);
-            }
+            Err(e) => break Err(e),
         };
     };
-    stay.session.end(|| stay.ctx.link.left(profile.id));
-    stay.ctx.roster.remove(profile.id, stay.entity_id);
+    stay.session.end(|| {});
     tracing::info!(name = %profile.name, "left the game");
     result
 }
 
 /// Where a connection is.
 struct Stay<'a> {
+    /// The edge of the game instance that the player is on, or was on last.
     ctx: Arc<EdgeContext>,
     session: Session<'a>,
-    entity_id: i32,
     connection: ConnectionInfo,
+}
+
+enum At {
+    Game(Box<Game>),
+    External(Box<Relayed>),
+}
+
+/// A player in play on a game instance.
+struct Game {
+    io: Io<marker::Play>,
+    entity_id: i32,
+    commands: mpsc::Receiver<PlayerCommand>,
+}
+
+/// Plays on a game instance, which hears that the player left however it ends.
+async fn on_game(
+    there: Game,
+    stay: &mut Stay<'_>,
+    profile: &Profile,
+) -> Result<(Io<marker::Play>, Next), EdgeError> {
+    let Game {
+        mut io,
+        entity_id,
+        commands,
+    } = there;
+    let end = play::End {
+        commands,
+        replaced: stay.session.replaced(),
+    };
+    let next = play::run(
+        &mut io,
+        &stay.ctx,
+        profile,
+        end,
+        &mut stay.connection,
+        entity_id,
+    )
+    .await;
+    stay.session.leave(|| stay.ctx.link.left(profile.id));
+    stay.ctx.roster.remove(profile.id, entity_id);
+    Ok((io, next?))
+}
+
+/// Carries the player on an external instance.
+async fn on_external(
+    relayed: Relayed,
+    stay: &mut Stay<'_>,
+    profile: &Profile,
+) -> Result<Option<(Io<marker::Play>, Next)>, EdgeError> {
+    let carried = Carried {
+        profile,
+        connection: &mut stay.connection,
+        replaced: stay.session.replaced(),
+    };
+    let moving = external::relay(relayed, &stay.ctx, carried).await?;
+    if moving.is_some() {
+        stay.session.leave(|| {});
+    }
+    Ok(moving)
 }
 
 /// Puts the player in the roster, before the kernel can name them to others,
@@ -89,36 +164,67 @@ fn list(ctx: &EdgeContext, profile: &Profile, connection: &ConnectionInfo) -> i3
     entity_id
 }
 
-/// Takes a player who left one game instance to the next.
+/// Takes a player who left one instance to the next.
 async fn go(
     io: Io<marker::Play>,
     next: Next,
     stay: &mut Stay<'_>,
     profile: &Profile,
     player: &PlayerProfile,
-) -> Result<(Io<marker::Play>, mpsc::Receiver<PlayerCommand>), EdgeError> {
-    let Next { ctx, slot } = next;
+) -> Result<At, EdgeError> {
+    let ctx = match &next {
+        Next::Game { ctx, .. } => Arc::clone(ctx),
+        Next::External(_) => Arc::clone(&stay.ctx),
+    };
     let replaced = stay.session.replaced();
     let after = ctx.settings.pre_play_timeout;
+    let info = &mut stay.connection.client;
+    let arrive = async {
+        let mut io = switch::leave_play(io, &ctx, info).await?;
+        Ok::<_, EdgeError>(match next {
+            Next::Game { slot, .. } => {
+                io = configuration::begin(io, &ctx, info).await?;
+                Arrived::Game(Box::new(configuration::finish(io, &ctx, info).await?), slot)
+            }
+            Next::External(there) => Arrived::External(Box::new(there.arrive(io, info).await?)),
+        })
+    };
     // As before play, a duplicate login or a shutdown here only closes the connection.
-    let io = tokio::select! {
-        done = timeout(after, switch::reconfigure(io, &ctx, &mut stay.connection.client)) => {
+    let arrived = tokio::select! {
+        done = timeout(after, arrive) => {
             done.map_err(|_| EdgeError::Timeout { waiting_for: "the client to reach play", after })??
         }
         () = replaced.cancelled() => return Err(taken()),
         () = ctx.shutdown.cancelled() => return Err(EdgeError::Shutdown),
     };
-    stay.entity_id = list(&ctx, profile, &stay.connection);
+    tracing::info!(name = %profile.name, "moved to another instance");
+    let (io, slot) = match arrived {
+        Arrived::External(relayed) => {
+            let arrived = stay.session.arrive(Uuid::nil(), || ());
+            return arrived.map(|()| At::External(relayed)).ok_or_else(taken);
+        }
+        Arrived::Game(io, slot) => (*io, slot),
+    };
+    let entity_id = list(&ctx, profile, &stay.connection);
     stay.connection.operator = ctx.settings.access.level(profile.id);
     let joined = || ctx.link.joined(player.clone(), stay.connection.clone());
     let Some(commands) = stay.session.arrive(ctx.session_id, joined) else {
-        ctx.roster.remove(profile.id, stay.entity_id);
+        ctx.roster.remove(profile.id, entity_id);
         return Err(taken());
     };
     slot.reached_play();
-    tracing::info!(name = %profile.name, "moved to another instance");
     stay.ctx = ctx;
-    Ok((io, commands))
+    Ok(At::Game(Box::new(Game {
+        io,
+        entity_id,
+        commands,
+    })))
+}
+
+/// A client that reached the next instance.
+enum Arrived {
+    Game(Box<Io<marker::Play>>, crate::edge::states::login::LoginSlot),
+    External(Box<Relayed>),
 }
 
 fn taken() -> EdgeError {

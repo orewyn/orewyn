@@ -48,10 +48,6 @@ pub(crate) fn call(func: Func, store: &mut Store<Ctx>, args: &[Value]) -> Option
         [Value::Handle(w), Value::Bytes(a), Value::Bytes(b)] => {
             bytes_or_unit(func, store, (handle(*w), a.as_slice(), b.as_slice()))
         }
-        // orewyn:world-storage/api.load and .save
-        [Value::Handle(w), Value::Bytes(a)] => {
-            bytes_or_unit(func, store, (handle(*w), a.as_slice()))
-        }
         // The merge and split hooks.
         [Value::U64(key), Value::Bytes(a)] => bytes_or_unit(func, store, (*key, a.as_slice())),
         // orewyn:world-upgrade/api.upgrade

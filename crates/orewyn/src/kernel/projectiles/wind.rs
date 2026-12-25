@@ -76,7 +76,7 @@ impl State {
             return;
         };
         let mut at = shot.flight.position;
-        if let Some(target) = target.filter(|t| self.members.contains_key(t)) {
+        if let Some(target) = target {
             let blow = Projectile {
                 attacker: shot.owner,
                 velocity: shot.flight.velocity,

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::provider::{
-    Found, NeighbourRef, Sought, WorldCtx, WorldGenerator, WorldStorage,
+    Found, NeighbourRef, OldChunks, Sought, WorldCtx, WorldGenerator,
 };
 use orewyn_shared::world::{Chunk, Preset, Status, StatusPlan};
 
@@ -16,7 +16,7 @@ impl WorldGenerator for VanillaGenerator {
         Ok(vec![self.stem.dimension_type.to_owned()])
     }
 
-    fn use_storage(&self, world: &WorldCtx, storage: Arc<dyn WorldStorage>) {
+    fn use_storage(&self, world: &WorldCtx, storage: Arc<dyn OldChunks>) {
         self.blend(world, storage);
     }
 

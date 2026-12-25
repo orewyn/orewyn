@@ -37,7 +37,7 @@ impl State {
         let at = shot.flight.position;
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
         let bumps = shot.potion.is_none();
-        if let Some(target) = target.filter(|t| bumps && self.members.contains_key(t)) {
+        if let Some(target) = target.filter(|_| bumps) {
             let thrown = Projectile {
                 attacker: shot.owner,
                 velocity: shot.flight.velocity,

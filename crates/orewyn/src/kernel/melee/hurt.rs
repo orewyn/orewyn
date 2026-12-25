@@ -26,7 +26,9 @@ impl State {
     /// What `attacker` threw or shot hits `target`, from the way `velocity`. Returns whether
     /// it can hurt the target now.
     pub(crate) fn projectile_hit(&mut self, target: EntityId, hit: &Projectile) -> bool {
-        let Some(at) = self.parts.positions.get(&target).map(Position::block) else {
+        let mob = self.mob_at(target);
+        let player = self.parts.positions.get(&target).map(Position::block);
+        let Some(at) = player.or_else(|| mob.as_ref().map(|m| m.position)) else {
             return false;
         };
         let [vx, _, vz] = hit.velocity;
@@ -48,6 +50,10 @@ impl State {
         let mut blow = Blow::new(target, source, hit.amount);
         blow.attacker = hit.attacker;
         blow.shove = hit.shove;
+        if let Some(mob) = mob {
+            let data = self.player_settings.combat.clone();
+            return data.is_some_and(|data| self.wound(&data, mob, &blow));
+        }
         let hurts = self.prepare_blow(&blow).is_some();
         self.strike(blow);
         hurts
@@ -62,7 +68,12 @@ impl State {
 
     /// Deals a blow: now, or after the plugins decided when one watches.
     pub(crate) fn strike(&mut self, blow: Blow) {
-        if self.watched(DAMAGE) {
+        // No plugin hears of the damage of a mob yet.
+        if let Some(mob) = self.mob_at(blow.target) {
+            if let Some(data) = self.player_settings.combat.clone() {
+                self.wound(&data, mob, &blow);
+            }
+        } else if self.watched(DAMAGE) {
             self.melee.asked.push(blow);
         } else {
             self.land(&blow, None);

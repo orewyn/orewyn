@@ -1,5 +1,6 @@
 //! The stores of a replay: they read what is there and write nothing.
 
+use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -7,9 +8,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
 use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
-use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::Point;
-use orewyn_shared::world::provider::{OldChunk, WorldStorage};
+use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 use uuid::Uuid;
 
@@ -18,6 +18,23 @@ struct DetachedWorlds {
     inner: Arc<dyn WorldStorage>,
     /// The worlds that do not exist yet: every chunk of them is new.
     absent: Mutex<BTreeSet<String>>,
+}
+
+impl OldChunks for DetachedWorlds {
+    fn may_hold_old_chunks(&self, world: &str) -> bool {
+        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
+        let new = absent.contains(world);
+        drop(absent);
+        !new && self.inner.may_hold_old_chunks(world)
+    }
+
+    fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
+        if self.may_hold_old_chunks(world) {
+            self.inner.old_chunk(world, pos)
+        } else {
+            Ok(None)
+        }
+    }
 }
 
 impl WorldStorage for DetachedWorlds {
@@ -51,21 +68,6 @@ impl WorldStorage for DetachedWorlds {
         }
         drop(absent);
         self.inner.load(world, chunks)
-    }
-
-    fn may_hold_old_chunks(&self, world: &str) -> bool {
-        let absent = self.absent.lock().unwrap_or_else(PoisonError::into_inner);
-        let new = absent.contains(world);
-        drop(absent);
-        !new && self.inner.may_hold_old_chunks(world)
-    }
-
-    fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
-        if self.may_hold_old_chunks(world) {
-            self.inner.old_chunk(world, pos)
-        } else {
-            Ok(None)
-        }
     }
 
     fn preset(&self, world: &str) -> Result<Option<Preset>, String> {

@@ -89,7 +89,8 @@ impl State {
     /// Sets a player alight for `seconds`, shortened by fire protection. A longer fire
     /// stays.
     pub(crate) fn ignite(&mut self, player: EntityId, seconds: f32) {
-        if seconds <= 0.0 {
+        // Only players burn: a mob has no fire yet.
+        if seconds <= 0.0 || !self.members.contains_key(&player) {
             return;
         }
         let protected: f32 = self
