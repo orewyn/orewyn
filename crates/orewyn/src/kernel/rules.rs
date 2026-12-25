@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::rules::RulesSlot;
 use crate::model::{Notice, PlayerCommand, RuleState};
 use orewyn_shared::world::game_rules::{
-    BoolRule, GameRule, GameRules, LIMITED_CRAFTING, RANDOM_TICK_SPEED, REDUCED_DEBUG_INFO,
+    BoolRule, GameRule, GameRules, LIMITED_CRAFTING, PVP, RANDOM_TICK_SPEED, REDUCED_DEBUG_INFO,
     RuleError, RuleValue,
 };
 
@@ -89,6 +89,12 @@ impl State {
     /// The game rules of a world.
     pub(crate) fn rules_of(&mut self, world: &str) -> GameRules {
         self.rules.of(&self.commands.rules, &self.cfg, world)
+    }
+
+    /// Whether `pvp` being off in `world` keeps `attacker` from hurting a player there:
+    /// only when a player is behind it, themselves included, as in vanilla.
+    pub(crate) fn pvp_forbids(&mut self, attacker: Option<EntityId>, world: &str) -> bool {
+        attacker.is_some_and(|a| self.members.contains_key(&a)) && !self.rules_of(world).bool(PVP)
     }
 
     /// Sets a rule of a world, saves it, and tells what follows it.
