@@ -5,6 +5,7 @@
 //! `ponytail:` on the tick thread, as the movement of living entities is, with the mind of a
 //! mob kept in memory only. Upgrade path: a system for each region on the pool.
 
+use crate::kernel::entities::Role;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::BlockPos;
@@ -89,14 +90,14 @@ impl State {
         else {
             return Vec::new();
         };
-        let active: Vec<(EntityId, &str, u64)> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.world == world && e.living.is_some() && e.owner.is_none())
+        let walkers = self.entities.all.with(Role::Living);
+        let active: Vec<(EntityId, &str, u64)> = walkers
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
+            .filter(|(_, e)| e.world == world && e.owner.is_none())
             .filter(|(_, e)| !e.steered && !e.wounds.is_dying())
             .filter(|(_, e)| e.vehicle.is_none() && self.simulates(e))
-            .filter_map(|(&id, e)| Some((id, e.kind.info()?.name, e.uuid.as_u64_pair().1)))
+            .filter_map(|(id, e)| Some((id, e.kind.info()?.name, e.uuid.as_u64_pair().1)))
             .collect();
         // Only the tick thread reads them; the lock makes the state shareable.
         let Ok(minds) = self.entities.minds.get_mut() else {

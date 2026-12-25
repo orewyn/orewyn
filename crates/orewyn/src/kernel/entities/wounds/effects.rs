@@ -8,6 +8,7 @@
 use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::effects::look;
 use crate::kernel::entities::Entity;
+use crate::kernel::entities::Role;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance, MetadataValue};
@@ -127,13 +128,11 @@ impl State {
 
     /// One tick of the effects of each mob that a player keeps active.
     pub(crate) fn tick_mob_effects(&mut self) {
-        let ids: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.wounds.effects.iter().next().is_some() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut ids = self.entities.all.with(Role::Affected);
+        ids.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| self.simulates(e))
+        });
         // An effect that never ends is timed by the age of its entity.
         let age = i32::try_from(self.tick % u64::from(u32::MAX >> 1)).unwrap_or(0);
         for id in ids {

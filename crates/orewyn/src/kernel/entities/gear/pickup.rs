@@ -4,6 +4,7 @@
 //! `ponytail:` the item goes without flying to the mob, and plugins do not hear of it.
 //! Upgrade path: a pickup that names an entity, not a player, and an event for it.
 
+use crate::kernel::entities::Role;
 use orewyn_shared::world::game_rules::MOB_GRIEFING;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -29,13 +30,12 @@ const WORN: [EquipmentSlot; 4] = [
 
 impl State {
     pub(crate) fn tick_mob_pickup(&mut self) {
-        let may: Vec<(EntityId, String)> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.gear.as_ref().is_some_and(|g| g.picks_up))
+        let may = self.entities.all.with(Role::PicksUp);
+        let may: Vec<(EntityId, String)> = may
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| !e.wounds.is_dying() && self.simulates(e))
-            .map(|(&id, e)| (id, e.world.clone()))
+            .map(|(id, e)| (id, e.world.clone()))
             .collect();
         let takers: Vec<EntityId> = may
             .into_iter()
@@ -50,7 +50,8 @@ impl State {
     }
 
     /// The items that lie where the mob can take them, in the order of their IDs.
-    fn items_in_reach(&self, id: EntityId) -> Vec<EntityId> {
+    fn items_in_reach(&mut self, id: EntityId) -> Vec<EntityId> {
+        let lying = self.entities.all.with(Role::Loose);
         let Some(mob) = self.entities.all.get(&id) else {
             return Vec::new();
         };
@@ -59,16 +60,16 @@ impl State {
         };
         let side = width / 2.0 + REACH + ITEM.0;
         let [x, y, z] = mob.position;
-        self.entities
-            .all
-            .iter()
+        lying
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| e.world == mob.world)
             .filter(|(_, e)| e.loose.as_ref().is_some_and(|l| l.delay == 0))
             .filter(|(_, e)| {
                 let [ix, iy, iz] = e.position;
                 (ix - x).abs() < side && (iz - z).abs() < side && iy < y + height && iy + ITEM.1 > y
             })
-            .map(|(&id, _)| id)
+            .map(|(id, _)| id)
             .collect()
     }
 
