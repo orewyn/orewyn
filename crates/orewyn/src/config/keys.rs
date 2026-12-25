@@ -76,10 +76,6 @@ const REST: &[Key] = &[
         doc: "Ticks between saves of changed chunks (vanilla: 6000). Chunks also save at shutdown.",
     },
     Key {
-        name: "worlds.job-share",
-        doc: "The share of each tick, in percent, that generation and lighting jobs may use on each worker.",
-    },
-    Key {
         name: "worlds.unload-delay",
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
     },
@@ -158,6 +154,10 @@ const REST: &[Key] = &[
     Key {
         name: "tick.workers",
         doc: "Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number.",
+    },
+    Key {
+        name: "tick.generation-threads",
+        doc: "Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux they run at a lower priority than the ticks. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number.",
     },
     Key {
         name: "tick.max-call-rounds",

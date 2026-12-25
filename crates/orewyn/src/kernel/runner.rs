@@ -153,7 +153,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
     let (catalog, components) = declared::declared(&mut parts);
     let mut st = State {
         inspector: inspector(&parts, stats),
-        pool: declared::pool(parts.config.workers),
+        pool: declared::pool(&parts.config),
         facts: parts.facts,
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
         pace: pool::Pace::default(),

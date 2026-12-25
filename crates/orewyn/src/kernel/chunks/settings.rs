@@ -1,7 +1,6 @@
 //! How a world loads its chunks.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use orewyn_shared::world::{Dimension, Formats};
 
@@ -28,6 +27,7 @@ pub struct Settings {
     pub save_interval: u64,
     /// Never saves: changed chunks stay in memory until the world is dropped.
     pub read_only: bool,
-    /// How long the jobs of one tick may run; `None` runs every job that is ready.
-    pub job_budget: Option<Duration>,
+    /// Whether chunks are generated and lit beside the ticks. If not, each tick runs one step for
+    /// every chunk that is ready and waits for it, so what a tick does depends on no clock.
+    pub beside_ticks: bool,
 }

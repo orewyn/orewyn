@@ -131,6 +131,6 @@ pub(crate) fn settings(sh: &Shared<'_>, dimension: &DimensionType) -> anyhow::Re
         unload_delay: u64::from(worlds.unload_delay),
         save_interval: u64::from(worlds.save_interval),
         read_only: false,
-        job_budget: Some(sh.tick * u32::min(worlds.job_share, 100) / 100),
+        beside_ticks: true,
     })
 }

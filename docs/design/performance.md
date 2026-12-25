@@ -218,7 +218,7 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 | Memory for each player who joins | about 290 KiB | `world:join-burst`, `peak-rss-kib` |
 | Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
 
-Curves: every counter is linear in the players in both `test:flat` scenarios. The median tick of `world:explore` is a step at the gate sizes, because a tick with chunks to make lasts a wave of jobs and the share of such ticks grows with the players, so `bench/curves.toml` expects `quadratic` for that one metric.
+Curves: every metric is expected to be linear in the players in both `test:flat` scenarios.
 
 Each pool worker has its own copy of the generator since [ADR 0400](../adr/0400-a-generator-copy-for-each-worker.md). On the same 4-core machine, `world:explore` at 1 to 64 players, one repeat, before and after:
 
@@ -228,7 +228,25 @@ Each pool worker has its own copy of the generator since [ADR 0400](../adr/0400-
 | 99th percentile tick | 0.51 ms | 0.17 ms |
 | CPU for each tick | 0.45 ms | 0.33 ms |
 
-On `vanilla:overworld` (`world:explore-vanilla`, 1 to 8 players, one repeat, same machine) one flying player costs about 24 ms of CPU for each tick and adds 33 ms to the median tick, so a few players are past what the tick's job budget makes. Terrain speed is the gap ([`vanilla:overworld`](#vanillaoverworld-010)).
+On `vanilla:overworld`, chunks are generated and lit beside the ticks since [ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md), and no tick waits for one. `world:explore-vanilla` on a 4-core machine, `gate` profile, one repeat, with the tick of an empty world (0.26 ms, 0.34 ms at the 99th percentile) included:
+
+| Players | Median tick before | Median tick after | 99th percentile before | 99th percentile after |
+|---|---|---|---|---|
+| 1 | 1.02 ms | 0.93 ms | 435 ms | 1.74 ms |
+| 8 | 214 ms | 2.28 ms | 1,087 ms | 10.9 ms |
+| 16 | 33 ms | 2.31 ms | 562 ms | 10.5 ms |
+| 32 | 1,269 ms | 3.35 ms | 1,269 ms | 8.9 ms |
+
+One flying player adds 0.7 ms to the median tick and 1.4 ms to the 99th percentile. The time to join falls from 87 to 55 ms with 1 player and from 949 to 79 ms with 8.
+
+Generation speed shows when the players ask for more than the machine makes. The same flight at view distance 8, until every chunk that was asked for is there; both sides send the same bytes to within 3%. The figure is the time for the 5th to the 90th percent of the CPU work, the median of three runs:
+
+| Players | Before | After | Faster |
+|---|---|---|---|
+| 4 | 13.2 s | 7.4 s | 1.8 times |
+| 8 | 19.3 s | 11.6 s | 1.7 times |
+
+The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the simulated players on the same cores, so generation has what the machine gives. More steps in the queue of each thread (4 in place of 2) did not make it faster. Terrain speed is what is left ([`vanilla:overworld`](#vanillaoverworld-010)).
 
 ### Saving (0.1.0)
 
@@ -441,7 +459,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Bytes to the client for each player | about 135 KB over the run |
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
-The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). At the gate sizes (1 to 4 players, short runs) the median tick is a step since light costs 0.1 ms for a chunk ([ADR 0261](../adr/0261-light-spreads-only-where-it-can-matter.md)): 0.04 ms with one player, 16 ms with two, 30 ms with four, with 25 ms of CPU for each player and tick where it was 61 ms. A tick with chunks to make lasts one wave of generation, and from two players on more than half of the ticks have one; before, the median was that long at every size and read as constant. `bench/curves.toml` therefore expects `quadratic` for the median tick, as for `world:explore`, and `linear` for the rest. Open: a tick that does not wait for a wave.
+The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk, and `bench/curves.toml` expects `linear` for every metric. The scenario has not been measured again.
 
 ## Against the vanilla server
 

@@ -1,15 +1,16 @@
-//! The replay file: the magic `OREWRPL1`, then records, each a little-endian
+//! The replay file: the magic `OREWRPL2`, then records, each a little-endian
 //! `u32` length and that many bytes of JSON. The first record is the
 //! [`Header`], every other one a [`TickRecord`].
 
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 
+use super::hex_bytes;
 use crate::model::Input;
 use serde::{Deserialize, Serialize};
 
 /// The first eight bytes of a replay file.
-pub const MAGIC: &[u8; 8] = b"OREWRPL1";
+pub const MAGIC: &[u8; 8] = b"OREWRPL2";
 
 /// The largest record the reader accepts.
 const MAX_RECORD: usize = 256 * 1024 * 1024;
@@ -36,6 +37,26 @@ pub struct Header {
     pub seeds: BTreeMap<String, i64>,
 }
 
+/// The generation and lighting steps of one world and tick, by the position of their chunks.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct ChunkJobs {
+    /// The steps that the tick handed out, in order. They read the chunks as they were then.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub handed_out: Vec<(i32, i32)>,
+    /// The finished steps whose results the tick applied.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub taken_in: Vec<(i32, i32)>,
+}
+
+impl ChunkJobs {
+    /// Whether the tick did neither.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.handed_out.is_empty() && self.taken_in.is_empty()
+    }
+}
+
 /// One tick: what it drained and what it answered.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TickRecord {
@@ -46,11 +67,11 @@ pub struct TickRecord {
     /// The reload sets that the tick applied before it ran, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reload: Vec<ReloadRecord>,
-    /// The chunk generation and lighting jobs that the tick ran in each world. How many fit
-    /// in a tick depends on the clock, so a replay takes the number from here
-    /// ([ADR 0402](../../../../docs/adr/0402-replays-run-the-chunk-jobs-that-the-recording-counted.md)).
+    /// The chunk steps that the tick handed out and took in, in each world. When a step is
+    /// done depends on the clock, so a replay takes that from here
+    /// ([ADR i1505](../../../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub jobs: BTreeMap<String, u32>,
+    pub jobs: BTreeMap<String, ChunkJobs>,
     /// The average tick time that plugins could read in this tick, in microseconds.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub tick_micros: u32,
@@ -88,39 +109,6 @@ pub struct ReloadRecord {
     /// The text of the config file, when it is part of the set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<String>,
-}
-
-mod hex_bytes {
-    use std::fmt::Write;
-
-    use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-    #[allow(clippy::ref_option, reason = "serde's `with` passes a reference")]
-    pub fn serialize<S: Serializer>(v: &Option<Vec<u8>>, s: S) -> Result<S::Ok, S::Error> {
-        v.as_ref()
-            .map(|b| {
-                b.iter().fold(String::new(), |mut out, x| {
-                    let _ = write!(out, "{x:02x}");
-                    out
-                })
-            })
-            .serialize(s)
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Vec<u8>>, D::Error> {
-        let Some(text) = Option::<String>::deserialize(d)? else {
-            return Ok(None);
-        };
-        (0..text.len())
-            .step_by(2)
-            .map(|i| {
-                text.get(i..i + 2)
-                    .and_then(|h| u8::from_str_radix(h, 16).ok())
-                    .ok_or_else(|| serde::de::Error::custom("not hex"))
-            })
-            .collect::<Result<Vec<u8>, _>>()
-            .map(Some)
-    }
 }
 
 /// A whole file.

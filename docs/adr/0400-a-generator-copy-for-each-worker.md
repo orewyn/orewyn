@@ -1,6 +1,6 @@
 # 0400. A generator copy for each worker
 
-Status: accepted. Replaces the one-copy shortcut of [0131](0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md).
+Status: accepted. Replaces the one-copy shortcut of [0131](0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md). Since [i1505](i1505-chunks-are-made-beside-the-ticks.md) a spare answers every call to `generate`, not only those that find the own copy busy.
 
 ## Context
 

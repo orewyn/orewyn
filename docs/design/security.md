@@ -159,12 +159,22 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 - **review**: off by default: nothing is copied until a command or `backup.interval` asks.
 - **review**: a service instance takes its backups on the schedule only ([ADR i1127](../adr/i1127-the-service-instance-backs-up-its-storage.md)): no peer of a link can start, list or restore one.
 
+### Chunks made beside the ticks
+
+The threads that generate and light chunks, and the queue in front of them ([ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`kernel/chunks/tests/beside.rs`): the queue has a bound. A world has at most 32 steps for each thread out, one for each chunk, and starts from 2 for each thread. What it can be asked for is bounded by the tickets: the view of each player.
+- **test** (the same file): a tick waits for no step, so a player who flies as fast as the move check lets them costs the instance the cores that generation may use (`tick.generation-threads`) and not its tick rate. The threads stand back for the ticks on Linux.
+- **review**: chunks are handed out by the distance to the nearest player, so one who flies takes chunks from the others only where they are as near; every player's own surroundings go first.
+- **review**: a step reads no input of a client but the position of the chunk. A generator plugin runs in its sandbox with the deadline of a job, and a provider that panics fails one chunk, which is logged with its world and position.
+- **review**: nothing weaker is on by default, and no secret is involved.
+
 ### Pre-generation
 
 `pregenerate` and its file ([ADR i0431](../adr/i0431-pregeneration.md)). The [six questions](#before-you-merge-a-change):
 
 - **test** (`crates/orewyn/tests/it/pregenerate.rs`): a run holds 64 chunks and their neighbours, whatever the area; the radius is at most 1,000,000 blocks.
-- **review**: it works in the job budget of a tick, behind the chunks of players, and only an operator of level 4 starts one. It fills the disk as far as the area reaches, which is the operator's choice; a failing save and low disk space are reported as for any chunk.
+- **review**: it works on the threads that make chunks, behind the chunks of players, and only an operator of level 4 starts one. It fills the disk as far as the area reaches, which is the operator's choice; a failing save and low disk space are reported as for any chunk.
 - **review**: the file is the instance's own, read once; one that does not parse is logged and ignored.
 
 ### Names of players who are away

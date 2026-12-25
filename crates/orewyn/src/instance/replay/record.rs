@@ -15,9 +15,10 @@ use anyhow::Context as _;
 pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
     let mut plugins = config.plugins.clone();
     plugins.dir = std::path::PathBuf::new();
-    // The worker count does not change any output, so it is not part of the digest.
+    // The counts of threads do not change any output, so they are not part of the digest.
     let regions = crate::config::RegionSettings {
         workers: 0,
+        generation_threads: 0,
         ..config.regions
     };
     // The deadlines are wall-clock time, so they decide no output that a replay can repeat.

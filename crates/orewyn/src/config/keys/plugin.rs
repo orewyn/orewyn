@@ -41,7 +41,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "plugin-limits.job-deadline-ms",
-        doc: "A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. 1 to 60000.",
+        doc: "A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000.",
     },
     Key {
         name: "plugin-limits.traps-before-disable",

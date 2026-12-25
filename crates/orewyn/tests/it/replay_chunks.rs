@@ -1,5 +1,5 @@
 //! A replay of a session that loads chunks answers as the session did
-//! ([ADR 0402](../../../docs/adr/0402-replays-run-the-chunk-jobs-that-the-recording-counted.md)).
+//! ([ADR i1505](../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -13,12 +13,13 @@ fn temp(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("orewyn-replay-{}-{name}", std::process::id()))
 }
 
-/// A flat world by a WebAssembly generator. The job share is 1 percent, so that the chunks of
-/// one view take many ticks and which tick a chunk is ready in depends on the clock.
+/// A flat world by a WebAssembly generator. One thread makes the chunks, so that those of one
+/// view take many ticks and which tick a chunk is ready in depends on the clock.
 fn extra(recording: &Path, storage: &str) -> String {
     format!(
         "[replay]\nrecord = true\npath = {:?}\nfull-outputs = true\n\
-         [worlds]\nview-distance = 4\njob-share = 1\n\
+         [tick]\ngeneration-threads = 1\n\
+         [worlds]\nview-distance = 4\n\
          [worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\ngenerator = \"test:flat\"\n\
          lighting = \"vanilla:lighting\"\n{storage}",
         recording.display().to_string()

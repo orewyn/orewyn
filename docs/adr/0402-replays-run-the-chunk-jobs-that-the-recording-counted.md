@@ -1,6 +1,6 @@
 # 0402. Replays run the chunk jobs that the recording counted
 
-Status: accepted. Changes [0059](0059-the-replay-boundary-at-the-kernels-input.md) for worlds that load chunks.
+Status: accepted; the count of jobs is replaced by the positions of the steps in [i1505](i1505-chunks-are-made-beside-the-ticks.md). Changes [0059](0059-the-replay-boundary-at-the-kernels-input.md) for worlds that load chunks.
 
 ## Context
 

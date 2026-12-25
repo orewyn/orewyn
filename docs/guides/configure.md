@@ -4,7 +4,7 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 
 ## The version of the file
 
-`config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. Add `config-version = 1` to end the warning. A file of a newer version than the build reads is refused.
+`config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. To end the warning, set `config-version = 2` and take out `worlds.job-share`, which version 2 does not have (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads). A file of a newer version than the build reads is refused.
 
 ## Start from a vanilla server
 

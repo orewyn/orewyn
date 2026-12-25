@@ -22,15 +22,20 @@ pub(super) fn declared(parts: &mut KernelParts) -> (Catalog, BTreeMap<PluginId, 
     )
 }
 
-/// The workers that run plugin calls; one if the pool does not start.
-pub(super) fn pool(workers: usize) -> crate::kernel::tick::pool::Pool {
-    crate::kernel::tick::pool::Pool::new(workers).unwrap_or_else(|e| {
-        tracing::error!(
-            exception.message = %e,
-            "the worker pool did not start; running on one worker"
-        );
-        crate::kernel::tick::pool::Pool::single()
-    })
+/// The workers that run plugin calls, one if the pool does not start, and the threads that make
+/// chunks beside the ticks.
+pub(super) fn pool(
+    config: &crate::kernel::config::KernelConfig,
+) -> crate::kernel::tick::pool::Pool {
+    crate::kernel::tick::pool::Pool::new(config.workers)
+        .unwrap_or_else(|e| {
+            tracing::error!(
+                exception.message = %e,
+                "the worker pool did not start; running on one worker"
+            );
+            crate::kernel::tick::pool::Pool::single()
+        })
+        .with_beside(config.generation_threads)
 }
 
 /// The rank of each plugin, by its place in the list of the config.

@@ -1,6 +1,6 @@
 # 0115. Chunk loading: tickets, statuses and pool jobs
 
-Status: accepted (how the kernel finds the work of a tick is changed by [0160](0160-ticks-cost-what-changed.md))
+Status: accepted (how the kernel finds the work of a tick is changed by [0160](0160-ticks-cost-what-changed.md); generation and lighting left the tick, and the job budget is gone, with [i1505](i1505-chunks-are-made-beside-the-ticks.md))
 
 ## Context
 

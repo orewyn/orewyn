@@ -91,7 +91,7 @@ opentelemetry-prometheus = { workspace = true, optional = true }
 opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"], optional = true }
 prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
-rustix = { workspace = true, features = ["fs", "param"] }
+rustix = { workspace = true, features = ["fs", "param", "process"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive", "rc"] }

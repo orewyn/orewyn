@@ -122,7 +122,6 @@ fn start(
         config,
         &registries,
         &crate::instance::WorldProviders::default(),
-        crate::instance::running::TICK,
         Some(&file.header.seeds),
     )
     .map_err(ReplayRunError::Data)?;
