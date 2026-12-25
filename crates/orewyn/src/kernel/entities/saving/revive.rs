@@ -32,13 +32,23 @@ impl State {
             [x, y, z].iter().all(|v| v.is_finite()) && at.is_none_or(|p| chunk_of(x, z) == p);
         let kind = EntityKind::by_name(&saved.kind).filter(|_| here);
         // One that another program wrote is run when the kernel knows how.
-        let known = saved.state.is_some() || saved.loose.is_some() || is_mob(&saved.kind);
+        let known = saved.state.is_some()
+            || saved.loose.is_some()
+            || saved.shot.is_some()
+            || is_mob(&saved.kind);
         let Some(kind) = kind.filter(|_| known) else {
             return Err(Some(Box::new(saved)));
         };
         let loose = match &saved.loose {
             Some(loose) => match self.revive_loose(loose) {
                 Some(loose) => Some(loose),
+                None => return Err(Some(Box::new(saved))),
+            },
+            None => None,
+        };
+        let shot = match &saved.shot {
+            Some(_) => match self.revive_shot(&saved) {
+                Some(shot) => Some(shot),
                 None => return Err(Some(Box::new(saved))),
             },
             None => None,
@@ -66,6 +76,11 @@ impl State {
         );
         restore(&mut entity, &saved, loose);
         self.show_stored(&mut entity, &saved);
+        if let Some((shot, told)) = shot {
+            entity.metadata.extend(told);
+            entity.velocity = shot.velocity();
+            entity.shot = Some(shot);
+        }
         if let Some(owner) = owner {
             entity.values.clone_from(&owner.values);
         }
@@ -164,7 +179,7 @@ impl State {
 
     /// The stored UUID, or a new one when a live entity has it, as in a second copy of a
     /// template.
-    fn free_uuid(&self, stored: [u8; 16], id: EntityId) -> Uuid {
+    pub(crate) fn free_uuid(&self, stored: [u8; 16], id: EntityId) -> Uuid {
         let mut uuid = Uuid::from_bytes(stored);
         while self.entities.find(uuid).is_some() {
             let hash = crate::model::hash_bytes(uuid.as_bytes());

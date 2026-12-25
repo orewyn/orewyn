@@ -87,10 +87,12 @@ impl State {
             return;
         };
         let world = entity.world.clone();
+        self.find_owner(id, &mut shot);
         if shot.rocket.is_some() {
             return self.step_rocket(id, &world, shot);
         }
-        if shot.returns() {
+        // Who is not here is returned to once back, as in vanilla.
+        if shot.returns() && shot.owner.is_some() {
             return self.step_return(id, &world, shot);
         }
         let driven = matches!(shot.kind, Thrown::WindCharge | Thrown::SmallFireball);
