@@ -20,4 +20,5 @@ pub(super) const WOLF: Animal = Animal {
     tamed_by: Some("minecraft:bone"),
     grazes: false,
     lays: false,
+    hare: None,
 };

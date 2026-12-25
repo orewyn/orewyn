@@ -17,7 +17,7 @@ const REPATH: u32 = 10;
 /// The path that a mob walks.
 pub(super) struct Path {
     pub(super) walk: Walk,
-    speed: f32,
+    pub(super) speed: f32,
     target: [i32; 3],
     /// Whether it leads to someone, and not to a place of a stroll.
     follows: bool,

@@ -7,11 +7,16 @@ use orewyn_shared::world::spawning::{Category, NewMob, SpawnRule};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::{NATURAL_NUMBERS, SALT};
+
+/// The metadata index of a rabbit's coat.
+const COAT: u8 = 18;
+use crate::kernel::drops::block_of;
 use crate::kernel::entities::{Entity, Natural, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
+use crate::model::{Metadata, MetadataValue};
 
 impl State {
     /// The spawn rules of the plugins that see a world, each with its plugin.
@@ -72,8 +77,27 @@ impl State {
             age: 0,
             idle: 0,
         });
+        if let Some(coat) = self.coat_at(world, &mob.kind, mob.position, random.next_u64()) {
+            entity.describe(vec![coat]);
+        }
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         Some(id)
+    }
+
+    /// The coat that a mob of the type gets at `position`, for the types whose coat is by
+    /// the biome.
+    pub(crate) fn coat_at(
+        &self,
+        world: &str,
+        kind: &str,
+        position: [f64; 3],
+        roll: u64,
+    ) -> Option<Metadata> {
+        let view = self.chunks.get(world)?;
+        let spawning = view.providers.spawning.as_ref()?;
+        let roll = u32::try_from(roll >> 32).unwrap_or_default();
+        let coat = spawning.coat(view, kind, block_of(position), roll)?;
+        Some((COAT, MetadataValue::Int(coat)))
     }
 }
