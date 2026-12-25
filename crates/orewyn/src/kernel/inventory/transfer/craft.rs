@@ -74,6 +74,7 @@ pub(super) fn craft<S: Store>(store: &mut S, pos: Pos) {
     }
     let left = leftovers(&own, &made, &items);
     for stack in std::iter::once(made.stack).chain(left) {
+        store.made(&stack);
         give(store, pos, facing, stack);
     }
     for slot in 0..own.slots.len() {

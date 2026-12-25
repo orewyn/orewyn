@@ -38,6 +38,7 @@ impl State {
         for name in gives {
             let kind = self.inventories.data.table.get(&name);
             if let Some(stack) = kind.and_then(|kind| ItemStack::new(kind, 1)) {
+                self.made_flow(&stack, crate::kernel::item_flow::Cause::Crafted);
                 self.store_or_drop(player, stack);
             }
         }
@@ -66,6 +67,7 @@ impl State {
         for ([x, y, z], name) in spills {
             let stack = self.inventories.data.table.get(&name);
             if let Some(stack) = stack.and_then(|kind| ItemStack::new(kind, 1)) {
+                self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
                 self.drop_from_block(&world, [x, y + 1, z], stack);
             }
         }

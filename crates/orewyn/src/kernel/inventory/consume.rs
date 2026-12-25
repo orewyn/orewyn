@@ -37,6 +37,9 @@ impl State {
             let kind = self.inventories.data.table.get(name)?;
             crate::model::item::ItemStack::new(kind, 1)
         });
+        if let Some(stack) = &left {
+            self.made_flow(stack, crate::kernel::item_flow::Cause::Crafted);
+        }
         let Some(held) = self.inventory(player).own.get_mut(slot) else {
             return;
         };
