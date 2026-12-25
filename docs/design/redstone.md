@@ -48,7 +48,9 @@ behaviour is not built:
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
 | Carved pumpkin | Where the air in front completes a snow, iron or copper golem, the blocks go and the golem appears ([golems](#golems-and-the-wither)). Else it is put on as armour | Stays |
 | Wither skeleton skull | Is set on the soul sand or soil of a wither's body in front, and as the third skull makes the wither. Else it is put on as armour. A peaceful world builds none | Stays |
-| Saddle, carpets and what else only mobs wear | Thrown out: mobs take nothing yet | Thrown out |
+| Saddle, horse, wolf and nautilus armour, carpet, harness | Is put on the mob in front that takes it, as in vanilla: see below. It drops whole when that mob dies, and the mob no longer despawns | Thrown out |
+| Chest | Goes onto the tamed donkey, mule or llama in front that has none | Thrown out |
+| Boat or raft, with or without chest | Appears on the water in front, or in the air over water, turned as the dispenser faces | Thrown out |
 | Spawn egg | Its mob appears in front, with the name, type and looks that the item gives. A named mob never despawns | Stays |
 | Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
 | Command block minecart | Thrown out: not built | Thrown out |
@@ -67,6 +69,12 @@ Blocks are changed by the block providers
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
 item. Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
+A saddle goes on a pig or strider that is grown, a camel, a tamed horse, donkey or mule, and a
+tamed nautilus. Horse armour goes on a tamed horse or zombie horse, a carpet on a tamed llama, a
+harness on a grown happy ghast and nautilus armour on a tamed nautilus. As in vanilla, a wolf, and
+any mob that wears a helmet or armour, takes from a dispenser only when its `CanPickUpLoot` is
+set. A chest on a mule holds nothing yet, and donkeys, mules and llamas cannot be hurt yet, so
+none drops it ([issue 1298](https://github.com/orewyn/orewyn/issues/1298)).
 A shorn sheep grows its wool back when it [eats grass](ai.md#grazing). A shorn bogged stays
 shorn, and the flower of a copper golem and the block of a sulfur cube are not cut.
 A mob that the spawn cycle knows despawns like any other; the rest stay. A peaceful world keeps
@@ -77,8 +85,7 @@ tipped arrow hurts gets the effects of its potion for an eighth of their time, a
 spectral arrow hurts glows for 10 seconds. A tipped arrow that sticks in a block for 30 seconds
 becomes a plain one. Infinity keeps only plain arrows. Mobs take no effects from arrows yet.
 
-The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680), and a
-test lists them. Cases: `tests/vanilla/transfer`.
+Every behaviour of the vanilla data is built, and a test lists them. Cases: `tests/vanilla/transfer`.
 
 ## Golems and the wither
 

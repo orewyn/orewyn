@@ -13,7 +13,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
 
-A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla. Types that fly or swim stay where they are put, but for the bee, which falls unless its vanilla mind flies it.
+A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the bee, which also flies, and the fish (cod, salmon, tropical fish and pufferfish), which swim. Other types that fly or swim stay where they are put.
 
 ## Choose
 
@@ -49,7 +49,29 @@ goals.add(1, Chase);
 
 ## Move
 
-`Walk::new(&path)` follows one path as vanilla's move control does. In every tick, `steer(position, width, speed)` gives the yaw and the `Drive` towards the next node, with a jump below a step; it answers `None` once the path is walked. Send the drives of all mobs with one `ctx.drive_mobs`. A drive holds until the next one, so stop a mob with `Drive::default()`. `side`, `ahead` and `speed` are at most `MAX_DRIVE`; `speed` is vanilla's movement speed attribute, 0.25 for a silverfish. `block_of(position)` is the block to ask a path to.
+`Walk::new(&path)` follows one path as vanilla's move control does. In every tick, `steer(position, width, speed)` gives the yaw and the `Drive` towards the next node, with a jump below a step; it answers `None` once the path is walked. Send the drives of all mobs with one `ctx.drive_mobs`. A drive holds until the next one, so stop a mob with `Drive::default()`. `side`, `ahead`, `speed` and `flight` are at most `MAX_DRIVE`; `speed` is vanilla's movement speed attribute, 0.25 for a silverfish. `block_of(position)` is the block to ask a path to.
+
+## Fly and swim
+
+A bee flies when its drive has a `flight`: the vertical input, with no gravity. `Drive::HOVER` keeps it where it is; a drive with `flight: None`, such as `Drive::default()`, lets it fall. Ask for a path with `PathMode::Fly` and follow it with `walk.fly(position, width, speed)`, which moves it as the vanilla bee moves: up or down to the next node, and never jumping. The speed of a bee is 0.6 in the air and 0.3 on the ground. A type that neither flies nor swims ignores `flight` and walks.
+
+A fish swims the same way. Its `flight` is what it adds to its speed upwards while it is in water: ask for a path with `PathMode::Swim` (set `in_water` on the query), follow it with `walk.swim(position, width, speed)`, and stay with `Drive::AFLOAT`, which holds it up against its own sinking. Vanilla's fish swim at 0.7 and ease to it by an eighth each tick. Out of water a fish falls, and suffocates.
+
+```rust
+use orewyn::mobs::{Drive, MobDrive, Walk};
+use orewyn::prelude::*;
+
+fn fly(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
+    if let Some(bee) = ctx.entity(world, 1)? {
+        let (yaw, drive) = walk
+            .fly(bee.position, 0.7, 0.6)
+            .unwrap_or((bee.rotation[0], Drive::HOVER));
+        ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
+    }
+    Ok(())
+}
+# let _ = fly;
+```
 
 ```rust
 use orewyn::mobs::{Drive, MobDrive, Walk};

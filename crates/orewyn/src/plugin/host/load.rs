@@ -89,9 +89,10 @@ pub fn load(
         };
         let started = match src.origins.get(id) {
             Some(Origin::Wasm(n)) => {
-                let c = compiled
-                    .entry(*n)
-                    .or_insert_with(|| compile(engine, &src.packages[*n]));
+                let c = compiled.entry(*n).or_insert_with(|| {
+                    let package = src.packages.get(*n).ok_or("its package is gone")?;
+                    compile(engine, package)
+                });
                 let placement = src.placements.get(id);
                 match c {
                     Ok(c) => crate::plugin::host::start::wasm(&env, c, m, placement).map(|w| {

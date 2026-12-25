@@ -1,7 +1,9 @@
 //! Who sits on what ([ADR i1263](../../../docs/adr/i1263-boats-and-riding.md)). Nothing here
 //! names a kind of vehicle: a vehicle says where it is each tick, and takes its riders along.
+//! Players and mobs ride.
 
 mod leave;
+mod mobs;
 #[cfg(test)]
 mod tests;
 
@@ -63,6 +65,14 @@ impl Riding {
         self.riders.entry(vehicle).or_default().push(rider);
         self.changed.insert(vehicle);
         true
+    }
+
+    /// Moves `rider` to the first seat of its vehicle, which steers.
+    pub(crate) fn lead(&mut self, rider: EntityId) {
+        let riders = self.seats.get(&rider).and_then(|v| self.riders.get_mut(v));
+        if let Some(riders) = riders {
+            riders.sort_by_key(|&r| r != rider);
+        }
     }
 
     /// Takes `rider` off what it sits on and returns that.

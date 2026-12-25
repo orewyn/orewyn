@@ -1999,6 +1999,7 @@ dependencies = [
  "uuid",
  "wasmparser",
  "wasmtime",
+ "wat",
  "wit-bindgen-core",
  "wit-bindgen-rust",
  "wit-parser",

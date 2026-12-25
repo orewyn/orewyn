@@ -1,0 +1,74 @@
+//! The tags of players and entities, which `tag` writes and `tag=` reads. They are saved as
+//! vanilla's `Tags`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::kernel::store::EntityId;
+
+/// The most tags of one entity, as vanilla's.
+const MOST: usize = 1024;
+
+/// The tags of every player and entity that has one.
+#[derive(Debug, Default)]
+pub(crate) struct Tags(BTreeMap<EntityId, BTreeSet<String>>);
+
+impl Tags {
+    /// The tags of one, sorted.
+    pub(crate) fn of(&self, id: EntityId) -> impl Iterator<Item = &String> {
+        self.0.get(&id).into_iter().flatten()
+    }
+
+    pub(crate) fn has(&self, id: EntityId, tag: &str) -> bool {
+        self.0.get(&id).is_some_and(|t| t.contains(tag))
+    }
+
+    /// The tags of one as they are saved.
+    pub(crate) fn saved(&self, id: EntityId) -> Vec<String> {
+        self.of(id).cloned().collect()
+    }
+
+    /// Whether the tag is new on it and it had room.
+    pub(crate) fn add(&mut self, id: EntityId, tag: &str) -> bool {
+        let tags = self.0.entry(id).or_default();
+        tags.len() < MOST && tags.insert(tag.to_owned())
+    }
+
+    /// Whether it had the tag.
+    pub(crate) fn remove(&mut self, id: EntityId, tag: &str) -> bool {
+        let Some(tags) = self.0.get_mut(&id) else {
+            return false;
+        };
+        let had = tags.remove(tag);
+        if tags.is_empty() {
+            self.0.remove(&id);
+        }
+        had
+    }
+
+    /// Gives one the tags that were saved.
+    pub(crate) fn load(&mut self, id: EntityId, saved: &[String]) {
+        for tag in saved {
+            self.add(id, tag);
+        }
+    }
+
+    pub(crate) fn forget(&mut self, id: EntityId) {
+        self.0.remove(&id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_entity_takes_1024_tags_at_most() {
+        let mut tags = Tags::default();
+        let id = EntityId(1);
+        for n in 0..MOST {
+            assert!(tags.add(id, &n.to_string()), "{n}");
+        }
+        assert!(!tags.add(id, "more"));
+        assert!(tags.remove(id, "0") && tags.add(id, "more"));
+    }
+}

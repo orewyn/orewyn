@@ -50,7 +50,7 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `tick`, `location` | Once a second for each player. A location's biome and dimension are known; structures and `stepping_on` are not yet |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
-| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Whether a campfire's smoke reaches the block, up to five blocks above a lit one, is told with it. Lodestones, which a vanilla advancement uses, are not built |
+| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Whether a campfire's smoke reaches the block, up to five blocks above a lit one, is told with it. Binding a compass to a lodestone is one of these uses |
 | `enter_block` | The block at the feet or the head, when it is new there |
 | `changed_dimension`, `nether_travel` | The player's dimension type changing. Where it left the overworld is not kept over a restart |
 | `filled_bucket` | A use that turns the held item into a bucket, and catching a fish, axolotl or tadpole with one |

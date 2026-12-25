@@ -201,10 +201,11 @@ impl Copy {
             return result;
         }
         let params: Vec<Val> = args.iter().map(to_val).collect();
-        let mut results = vec![Val::Bool(false)];
+        let mut results = [Val::Bool(false)];
         func.call(&mut self.store, &params, &mut results)
             .map_err(|e| ContractError::Trapped(format!("{e:#}")))?;
-        from_result_val(&results[0])
+        let [result] = &results;
+        from_result_val(result)
     }
 
     fn func(

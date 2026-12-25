@@ -10,7 +10,10 @@
 //! | How it moves | [`crate::Ctx::drive_mobs`], on `vanilla:physics` |
 //!
 //! A world moves its mobs only when its config names `physics = "vanilla:physics"`, and
-//! only the types that walk in vanilla.
+//! only the types that walk in vanilla, the bee and the fish. A bee also flies: follow a
+//! path of [`crate::paths::PathMode::Fly`] with [`Walk::fly`], and hover with
+//! [`Drive::HOVER`]. A fish swims: follow a path of [`crate::paths::PathMode::Swim`] with
+//! [`Walk::swim`], and stay with [`Drive::AFLOAT`].
 //!
 //! ```
 //! use orewyn::mobs::{MobDrive, Walk};
@@ -48,7 +51,7 @@ mod calls {
     impl Ctx {
         /// Steers many of the plugin's mobs in one call. Each drive holds until the next
         /// one for its mob. A number with no entity and a type that does not walk are
-        /// passed over. Needs `host:entities/write`.
+        /// passed over, and a type that neither flies nor swims ignores [`Drive::flight`]. Needs `host:entities/write`.
         ///
         /// # Errors
         ///

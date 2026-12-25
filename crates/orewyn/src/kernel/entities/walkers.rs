@@ -8,10 +8,15 @@
 //! the parrot with its slow fall, slimes with their sizes, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
+/// The walkers that fly when their drive says so. These and the fish heed, and the others
+/// ignore,
+/// [`Drive::flight`](orewyn_shared::world::physics::Drive::flight).
+pub(super) const FLYERS: &[&str] = &["bee"];
+
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
     ("armadillo", 0.6),
-    // Flies, by the vertical input of its mind.
+    // Flies, by the vertical input of its drive.
     ("bee", 0.6),
     ("bogged", 0.6),
     ("camel", 1.5),

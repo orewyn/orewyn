@@ -102,6 +102,8 @@ impl State {
                 .unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
+            tags: self.entities.tags.saved(entity),
+            last_death: self.deaths.last(entity).cloned().map(Box::new),
             effects,
             absorption,
             food: self.saved_food(entity),
@@ -204,6 +206,7 @@ impl State {
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
+        self.entities.tags.load(entity, &saved.tags);
         self.restore_effects(entity, &saved.effects, saved.absorption);
         // After the effects, which may raise the maximum.
         self.restore_health(entity, saved.health);

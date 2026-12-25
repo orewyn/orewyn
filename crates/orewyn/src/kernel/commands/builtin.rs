@@ -5,7 +5,7 @@ use super::entry::builtins;
 use super::{
     backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
     gamerule, info, items, lists, locate, message, moderation, operations, place, players,
-    pregenerate, profiler, recipes, sound, summon, switch, talk, transfer, waypoint, weather,
+    pregenerate, profiler, recipes, sound, summon, switch, tag, talk, transfer, waypoint, weather,
     world, worldborder,
 };
 
@@ -31,6 +31,11 @@ builtins! {
     ];
     "return" [] 2 function::return_, "Ends a function with a value", [
         "fail", "run <command:text>", "<value:int>"
+    ];
+    "tag" [] 2 tag::tag, "Adds, removes and lists tags", [
+        "<targets:entities> add <name:word>",
+        "<targets:entities> remove <name:word>",
+        "<targets:entities> list"
     ];
     "gamemode" [] 2 players::gamemode, "Sets the game mode", [
         "<mode:survival|creative|adventure|spectator>",

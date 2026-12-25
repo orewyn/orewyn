@@ -97,6 +97,7 @@ impl State {
                 tracing::warn!(component = name, "a saved component is not restored: {e}");
             }
         }
+        self.entities.tags.load(id, &saved.tags);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         if let Some(fence) = saved.leash {

@@ -87,7 +87,8 @@ fn filter(key: &str, value: &str) -> Result<Filter, String> {
         "level" => Filter::Level(range()?),
         "x_rotation" => Filter::Pitch(range()?),
         "y_rotation" => Filter::Yaw(range()?),
-        "tag" | "team" => Filter::Untagged(value.to_owned()),
+        "tag" => Filter::Tag(value.to_owned()),
+        "team" => Filter::Untagged(value.to_owned()),
         "scores" | "advancements" | "nbt" | "predicate" => {
             return Err(format!("orewyn does not support the option '{key}' yet"));
         }

@@ -66,6 +66,8 @@ impl Inventory {
             EquipmentSlot::Chest => WORN.start + 1,
             EquipmentSlot::Legs => WORN.start + 2,
             EquipmentSlot::Feet => WORN.start + 3,
+            // A player has neither: no slot of the window.
+            EquipmentSlot::Body | EquipmentSlot::Saddle => usize::MAX,
         }
     }
 

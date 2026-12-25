@@ -12,7 +12,7 @@ use crate::storage::anvil::error::AnvilError;
 const PERSISTENT: &str = "PersistenceRequired";
 const AGE: &str = "Age";
 const LOVE: &str = "InLove";
-const LEASH: &str = "leash";
+pub(in crate::storage::anvil) const LEASH: &str = "leash";
 const HURT: &str = "Health";
 /// What vanilla gives a new item or orb.
 const HEALTH: i16 = 5;
@@ -82,6 +82,7 @@ pub(in crate::storage::anvil) fn read(nbt: &NbtCompound) -> Option<SavedEntity> 
             .get(MARK)
             .and_then(Nbt::as_compound)
             .map(|c| Box::new(state::read(c))),
+        tags: entity.base.tags.unwrap_or_default(),
         passengers,
         nbt: encode_to_vec(nbt),
     })
@@ -115,6 +116,7 @@ pub(in crate::storage::anvil) fn write(
     keep(&mut entity.base.motion, saved.motion, new);
     keep(&mut entity.base.rotation, saved.rotation, new);
     keep(&mut entity.base.on_ground, saved.on_ground, new);
+    entity.base.tags = (!saved.tags.is_empty()).then(|| saved.tags.clone());
     if let Some(loose) = &saved.loose {
         hold(&mut entity, loose, new, what)?;
     }
@@ -162,7 +164,7 @@ pub(in crate::storage::anvil) fn write(
     Ok(out)
 }
 
-fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
+pub(in crate::storage::anvil) fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
     match nbt.get(LEASH) {
         Some(Nbt::IntArray(pos)) => pos.as_slice().try_into().ok(),
         _ => None,
