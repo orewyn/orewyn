@@ -15,7 +15,7 @@ A player keeps their inventory and position when they switch instance, a killed 
 - The outbox file notes each player that may be held. After a crash, or a claim without an answer, the instance claims the player again and releases it.
 - A stop releases every player and waits up to 5 seconds for the service, and ends the link last.
 - A player unknown to the service starts with the local player file of the default world, so joining a cluster loses nothing.
-- Advancements and statistics stay local until [#1095](https://github.com/orewyn/orewyn/issues/1095).
+- Advancements and statistics travel in the same value ([ADR i1095](i1095-advancements-and-statistics-in-the-player-file.md)).
 
 ## Security
 

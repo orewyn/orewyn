@@ -96,8 +96,8 @@ fn shot_sound(kind: Thrown, random: &mut TickRandom) -> (&'static str, (f32, f32
 impl State {
     /// Shoots what `stack` is out of the front of the dispenser at `pos`.
     ///
-    /// `ponytail:` an ice ball hurts like a snowball and a blue or brown egg hatches a plain
-    /// chicken. Upgrade path: the variants of projectiles (issue 680).
+    /// `ponytail:` an ice ball hurts like a snowball. Upgrade path: the variants of
+    /// projectiles (issue 680).
     pub(crate) fn dispense_shot(
         &mut self,
         world: &str,

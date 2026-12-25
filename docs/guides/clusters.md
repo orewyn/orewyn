@@ -216,13 +216,13 @@ The console of a game instance takes the second form too. A plugin on a game ins
 
 ## Players across instances
 
-A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md)). Advancements and statistics still stay on each instance. The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
+A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects, advancements, statistics and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md), [ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)). The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
 
 A player is saved when they leave, every five minutes and when the instance stops. An instance that is killed loses what happened since the last save, and nothing else. Its players can join another instance once the service has not heard from it for 25 seconds; they wait that long in the loading screen.
 
 While the service is away, players who are online go on playing, and their saves wait in the outbox and arrive later. A join or a switch is refused with a reason, so nobody starts with an empty inventory.
 
-A player whom the service does not know yet brings the player file of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
+A player whom the service does not know yet brings the player file, advancements and statistics of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
 
 ## Two proxies
 

@@ -27,6 +27,7 @@ use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
 pub(super) use extras::write_opaque;
 pub use placed::placed_entity;
+pub(in crate::storage::anvil) use placed::stand_with;
 pub use registries::Registries;
 pub(super) use registries::block_state;
 pub(super) use structure::{structure_compound, structure_entity};
