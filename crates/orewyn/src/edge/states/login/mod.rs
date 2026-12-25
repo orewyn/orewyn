@@ -20,12 +20,13 @@ use crate::protocol::generated::login::clientbound::{
     LoginDisconnect, LoginFinished, SetupCompression,
 };
 use crate::protocol::generated::types::{GameProfile, ProfileProperty};
-use crate::protocol::{BoundedString, JsonText, PrefixedVec, VarInt, marker};
+use crate::protocol::{BoundedString, JsonText, PrefixedVec, Uuid, VarInt, marker};
 use serde_json::Value;
 
 use crate::edge::context::{Auth, EdgeContext};
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
+use crate::edge::states::external::{self, Relayed};
 use crate::edge::text::{plain, translate};
 
 /// Flag of `login_finished`: turn on compression.
@@ -33,6 +34,14 @@ const OPTION_COMPRESSION: i8 = 2;
 
 use refusal::{access_reason, refusal, refused};
 pub(crate) use slot::LoginSlot;
+
+/// Where a login ends up.
+pub(crate) enum Outcome {
+    /// On a game instance, or on this instance.
+    Game(Box<LoggedIn>),
+    /// On an external instance of a proxy, which the proxy only carries.
+    External(Box<Relayed>),
+}
 
 /// A player who finished login.
 pub(crate) struct LoggedIn {
@@ -57,7 +66,7 @@ pub(crate) async fn run(
     mut connection: ConnectionInfo,
     admission: Admission,
     ctx: &Arc<EdgeContext>,
-) -> Result<LoggedIn, EdgeError> {
+) -> Result<Outcome, EdgeError> {
     if let Some(reason) = refusal(hello, admission, ctx) {
         return Err(disconnect(&mut io, reason).await);
     }
@@ -117,7 +126,14 @@ pub(crate) async fn run(
         connection,
         cookies: Vec::new(),
     };
-    let route::Routed { ctx, place } = route::pick(&mut io, ctx, &mut request).await?;
+    let route::Routed { to, place } = route::pick(&mut io, ctx, &mut request).await?;
+    let ctx = match to {
+        route::To::Game(ctx) => ctx,
+        route::To::External(to) => {
+            let relayed = external::join(io, ctx, hello, &profile, to, place).await?;
+            return Ok(Outcome::External(Box::new(relayed)));
+        }
+    };
     let wanted = ctx.link.wanted_cookies();
     cookies::ask(&mut io, &ctx, &wanted, &mut request.cookies).await?;
     // A game instance gets the cookies of its own plugins, not those of the proxy's.
@@ -126,15 +142,15 @@ pub(crate) async fn run(
         return Err(refused(&mut io, &profile.name, &reason).await);
     }
     let slot = LoginSlot::new(&ctx.link, profile.id);
-    let (io, profile) = finish(io, profile, &ctx).await?;
-    Ok(LoggedIn {
+    let io = finish(io, wire_profile(&profile), ctx.session_id, &ctx).await?;
+    Ok(Outcome::Game(Box::new(LoggedIn {
         io,
         profile,
         forwarded_ip,
         slot,
         ctx,
         place,
-    })
+    })))
 }
 
 /// Vanilla's rule: at most 16 characters, none of them space or control.
@@ -152,19 +168,21 @@ pub(super) async fn disconnect(io: &mut Io<marker::Login>, reason: Value) -> Edg
     EdgeError::Refused(text)
 }
 
-async fn finish(
+/// Sends `setup_compression` and `login_finished` and waits for the answer.
+pub(super) async fn finish(
     mut io: Io<marker::Login>,
-    profile: Profile,
+    profile: GameProfile,
+    session_id: Uuid,
     ctx: &EdgeContext,
-) -> Result<(Io<marker::Configuration>, Profile), EdgeError> {
+) -> Result<Io<marker::Configuration>, EdgeError> {
     let threshold = ctx.settings.compression;
     if let Some(t) = threshold {
         let threshold = VarInt(i32::try_from(t).unwrap_or(i32::MAX));
         io.send(&SetupCompression { threshold }).await?;
     }
     io.send(&LoginFinished {
-        profile: wire_profile(&profile),
-        session_id: ctx.session_id,
+        profile,
+        session_id,
         options: if threshold.is_some() {
             OPTION_COMPRESSION
         } else {
@@ -192,7 +210,7 @@ async fn finish(
     if let Some(t) = threshold {
         io.enable_compression(usize::try_from(t).unwrap_or(usize::MAX));
     }
-    Ok((io.into_state(frame_limit::CONFIGURATION), profile))
+    Ok(io.into_state(frame_limit::CONFIGURATION))
 }
 
 /// The signed `textures` property as plugins read it; empty without one.

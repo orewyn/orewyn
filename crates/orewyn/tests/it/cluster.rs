@@ -2,6 +2,7 @@
 
 mod certs;
 mod crashes;
+mod external;
 mod identity;
 mod lists;
 mod messages;
