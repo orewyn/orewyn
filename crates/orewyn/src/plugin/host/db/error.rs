@@ -10,6 +10,9 @@ pub enum Error {
     /// A prefix, suffix, schema or table name that is not allowed.
     #[error("{0}")]
     Name(String),
+    /// `SQLite` text that could reach a file other than the database.
+    #[error("{0} is refused: it could reach a file outside the database")]
+    Refused(String),
     /// The database refused.
     #[error("database: {0}")]
     Sql(#[from] sqlx::Error),
