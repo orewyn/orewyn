@@ -126,8 +126,9 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 | Memory of one more copy of a plugin (64 worlds) | 24 to 28 KiB resident | the same |
 | Tick with one native world-scope plugin, each copy called, 1 / 10 / 64 worlds | 3 to 6 / 10 to 14 / 45 to 50 µs, linear, about 0.7 µs a copy | `cargo bench -p orewyn --bench worlds` |
 | Instance tick (median) with a WebAssembly copy in 1 / 10 / 64 worlds that gets no input, 8 players | 0.36 / 0.34 / 0.38 ms (0.32 with no plugin) | `orewyn-bench run core:worlds --sizes 1,10,64` |
-| One contract call to a WebAssembly provider, instance scope | median 0.87 µs (0.58 to 1.25, 11 runs) | `cargo bench -p orewyn --bench calls` |
-| The same call to a world-scope provider, routed by handle | median 1.14 µs (0.75 to 1.55, 11 runs) | the same |
+| One contract call to a WebAssembly provider, instance scope | 204 to 246 ns (5 runs); 520 ns before [static types](../adr/i0337-calls-have-static-types.md) (1 run, same machine) | `cargo bench -p orewyn --bench calls` |
+| The same call to a world-scope provider, routed by handle | 320 to 347 ns (5 runs); 834 ns before (1 run) | the same |
+| One `host:worlds/read.player-count` of a plugin | 66 to 89 ns, no allocation in the host | the same |
 | Bus: 1,024 messages (the limit of one copy) of 64 B in one tick | all delivered, 0.4 to 1.0 ms a tick, 0.4 to 0.9 µs a message | `cargo bench -p orewyn --bench worlds` |
 | Bus: 1,024 messages of 64 KiB (the largest payload) in one tick | all delivered, 13 to 25 ms a tick | the same |
 | World move, from the plugin's `move-player` to the respawn command in the player's queue, 50 ms tick | median 80 to 160 µs, p95 about 300 µs (one run 800 µs) | the same |
@@ -135,7 +136,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 - The kernel calls a copy only when it has a query, an event or a message, so idle copies add nothing to a tick.
 - One copy that sends at both bus limits takes up to half of a tick. The limits are for each copy, so more copies can take more.
 - A move is applied at the end of the tick of the call, so the latency is the rest of that tick. The edge's encoding and the socket are not measured.
-- A routed call costs about 0.3 µs more than a call at instance scope. The spread of the runs is larger than that difference.
+- A routed call costs about 0.1 µs more than a call at instance scope. The three call rows are from a 4-core cloud machine, not the Xeon of the other rows.
 
 ## Measurements in 0.0.7
 
