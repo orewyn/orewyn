@@ -190,13 +190,16 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# The `orewyn` crate is most of the code, so what a release build costs is that crate:
+# with one codegen unit it was compiled on one core. 16 units and the incremental cache
+# cost no measurable speed (docs/adr/i1503-release-builds-are-parallel-and-incremental.md).
 [profile.release]
-codegen-units = 1
+codegen-units = 16
+incremental = true
 lto = "thin"
 
 # What `cargo xtask bench --gate` measures: optimised, without the
 # slow link of a release (ADR 0285).
 [profile.gate]
 inherits = "release"
-codegen-units = 16
 lto = "off"
