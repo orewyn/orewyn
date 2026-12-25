@@ -3,6 +3,7 @@
 use crate::config::Key;
 
 mod access;
+mod backup;
 mod database;
 mod play;
 mod plugin;
@@ -12,6 +13,7 @@ mod saved;
 pub const KEYS: &[&[Key]] = &[
     GENERAL,
     access::KEYS,
+    backup::KEYS,
     play::KEYS,
     REST,
     saved::KEYS,

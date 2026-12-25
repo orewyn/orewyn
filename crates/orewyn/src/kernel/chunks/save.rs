@@ -64,7 +64,7 @@ impl WorldChunks {
         let Some(storage) = self.providers.storage.clone() else {
             return;
         };
-        if self.settings.read_only {
+        if self.settings.read_only || self.backing_up {
             return;
         }
         let snapshot = self.dirty(only);

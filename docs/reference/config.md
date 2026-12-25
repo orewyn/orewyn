@@ -72,6 +72,9 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `events.inspector.enabled` | `false` | Write each state change and decision of each event to the inspector file. |
 | `events.inspector.path` | `"logs/events.jsonl"` | The inspector file, as JSON lines with a `v` field (version 1). See `docs/reference/events.md`. |
 | `events.inspector.max-mib` | `64` | The inspector file stops growing at this size, in MiB. |
+| `backup.folder` | `"backups"` | The folder that `/backup` and the schedule write backups into. It may not be inside the `path` of a world, or hold one. |
+| `backup.interval` | `0` | Ticks between two scheduled backups of the saved worlds (72000 is an hour). 0 makes none. |
+| `backup.keep` | `10` | The most backups that are kept, at least 1. The oldest are removed after a new one is made. |
 | `replay.record` | `false` | Record the inputs and the output digest of every tick for a deterministic replay. Off by default. Replay a file with `cargo xtask replay <file>`. |
 | `replay.path` | `"replays/orewyn.orewynrpl"` | The recording. `--record <file>` on the command line sets it and turns recording on. |
 | `replay.full-outputs` | `false` | Keep what each tick answered as text, not only its digest, so that a replay can show how a differing tick differs. Files get larger. |

@@ -12,6 +12,7 @@ mod advancements_deeds;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
+mod backups;
 mod beacons;
 mod beds;
 mod bench;

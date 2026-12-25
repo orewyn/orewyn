@@ -123,7 +123,8 @@ impl State {
         self.tick_pregeneration();
         let changed = self.tick_chunks();
         // Right after the chunks: what this tick saved is still clean.
-        if saves {
+        // A held world saved nothing.
+        if saves && !self.health.backups.copying() {
             self.checkpoint_pregeneration();
         }
         changed
