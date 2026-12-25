@@ -1,0 +1,176 @@
+//! What the surroundings do to a mob that can be hurt: fire, water, the blocks around it and
+//! long falls, by the rules for players
+//! ([ADR i1234](../../../../../../docs/adr/i1234-mobs-share-the-exposure-of-players.md)).
+//!
+//! The world border hurts only players, as `LivingEntity.baseTick` of 26.4.1 does.
+//!
+//! `ponytail:` fire, air and falls are not saved with the mob, a burning mob neither looks
+//! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
+//! path: the `Fire`, `Air` and `fall_distance` tags, the panic goal of 26.4.1, and the
+//! player code of [`crate::kernel::environment`] for any body.
+
+use super::mob_size;
+use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
+use crate::kernel::entities::Entity;
+use crate::kernel::entities::sizes::living_size;
+use crate::kernel::environment::surroundings::Cells;
+use crate::kernel::melee::Blow;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::MetadataValue;
+
+/// Vanilla's `getFireImmuneTicks` of an entity that is no player.
+const FIRE_IMMUNE: i32 = -1;
+/// The metadata index of the shared flags, the bit of the flames in it, and the index of the
+/// ticks frozen.
+const FLAGS: u8 = 0;
+const ON_FIRE: i8 = 0x01;
+const FROZEN: u8 = 7;
+
+/// Shows the flames and the frost of a mob where its clients see something else, as after a
+/// load, which keeps what was shown but not the fire and the cold.
+fn show_exposure(e: &mut Entity) {
+    let shown = |wanted: u8| {
+        e.metadata
+            .iter()
+            .find(|(i, _)| *i == wanted)
+            .map(|(_, v)| v)
+    };
+    let flags = match shown(FLAGS) {
+        Some(MetadataValue::Byte(flags)) => *flags,
+        _ => 0,
+    };
+    let frozen = match shown(FROZEN) {
+        Some(MetadataValue::Int(ticks)) => *ticks,
+        _ => 0,
+    };
+    let flames = if e.wounds.exposure.burning() {
+        ON_FIRE
+    } else {
+        0
+    };
+    let wanted = (flags & !ON_FIRE) | flames;
+    if wanted != flags {
+        e.describe(vec![(FLAGS, MetadataValue::Byte(wanted))]);
+    }
+    let cold = e.wounds.exposure.frozen;
+    if cold != frozen {
+        e.describe(vec![(FROZEN, MetadataValue::Int(cold))]);
+    }
+}
+
+impl State {
+    /// One tick of what the surroundings do to each mob that a player keeps active.
+    pub(crate) fn expose_mobs(&mut self) {
+        let Some(data) = self.player_settings.combat.clone() else {
+            return;
+        };
+        let ids: Vec<EntityId> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(_, e)| e.living.is_some() && self.simulates(e))
+            .map(|(&id, _)| id)
+            .collect();
+        for id in ids {
+            self.expose_mob(&data, id);
+        }
+    }
+
+    /// The blocks of the world of a mob that can be hurt, its feet and its size.
+    fn mob_body(&self, id: EntityId) -> Option<(Cells<'_>, [f64; 3], [f64; 3])> {
+        self.mob_at(id)?;
+        let e = self.entities.all.get(&id)?;
+        let (width, height) = mob_size(e)?;
+        let eyes = f64::from(living_size(e.kind.info()?.name)?.2);
+        let eyes = if e.life.is_baby() { eyes / 2.0 } else { eyes };
+        let chunks = self.chunks.get(&e.world)?;
+        let registry = chunks.registry()?;
+        let cells = Cells { chunks, registry };
+        Some((cells, e.position, [width, height, e.position[1] + eyes]))
+    }
+
+    fn around_mob(&self, id: EntityId) -> Option<Surroundings> {
+        let (cells, feet, size) = self.mob_body(id)?;
+        let [width, height, _] = size;
+        let mut at = cells.around(feet, width, height);
+        cells.above(&mut at, feet, size);
+        let e = self.entities.all.get(&id)?;
+        at.magma = e.on_ground && e.vehicle.is_none() && cells.magma_under(feet);
+        Some(at)
+    }
+
+    fn expose_mob(&mut self, data: &CombatData, id: EntityId) {
+        let Some(at) = self.around_mob(id) else {
+            return;
+        };
+        let age = self.tick;
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        // Vanilla forgets the fall of a rider.
+        if e.vehicle.is_some() {
+            e.wounds.exposure.fallen = 0.0;
+        }
+        let harms = e.wounds.exposure.tick_as(&at, age, FIRE_IMMUNE);
+        show_exposure(e);
+        for (kind, amount) in harms {
+            self.hurt_mob(data, id, kind, amount);
+        }
+    }
+
+    /// Follows one tick of movement of a mob, and hurts it when it lands after a long fall.
+    pub(crate) fn mob_fell(&mut self, id: EntityId, drop: f64) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        // What flies takes no harm from a fall, as the bee of `#fall_damage_immune`.
+        let flies = e.living.as_ref().is_some_and(|body| body.flight.is_some());
+        if flies || (e.wounds.exposure.fallen <= 0.0 && drop <= 0.0) {
+            return;
+        }
+        let Some((cells, feet, [width, height, _])) = self.mob_body(id) else {
+            return;
+        };
+        let at = cells.around(feet, width, height);
+        let held = at.water || at.powder_snow || cells.holds_a_fall(feet);
+        let landing = cells.landing(feet);
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let exposure = &mut e.wounds.exposure;
+        if held || (!e.on_ground && drop < 0.0) {
+            exposure.fallen = 0.0;
+            return;
+        }
+        exposure.fallen += drop.max(0.0);
+        if at.lava {
+            exposure.fallen /= 2.0;
+        }
+        if !e.on_ground {
+            return;
+        }
+        let fallen = std::mem::take(&mut exposure.fallen);
+        if fallen <= 0.0 {
+            return;
+        }
+        let Some(data) = self.player_settings.combat.clone() else {
+            return;
+        };
+        let Some(mob) = self.mob_at(id) else {
+            return;
+        };
+        let counted = fallen * landing.shorter + landing.extra;
+        let damage = fall_damage(&mob.living, counted, landing.softer);
+        if damage > 0.0 {
+            self.hurt_mob(&data, id, landing.kind, damage);
+        }
+    }
+
+    fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {
+        if let Some((mob, kind)) = self.mob_at(id).zip(data.kind(kind)) {
+            let blow = Blow::new(id, Source::environment(kind), amount);
+            self.wound(data, mob, &blow);
+        }
+    }
+}

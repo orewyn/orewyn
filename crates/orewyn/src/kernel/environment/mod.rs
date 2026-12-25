@@ -29,6 +29,7 @@ impl State {
             self.tick_footing(player);
             self.breathe_gas(player);
         }
+        self.expose_mobs();
         self.drop_on_players();
     }
 
