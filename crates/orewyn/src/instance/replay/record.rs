@@ -84,11 +84,9 @@ pub fn request(config: &Config) -> anyhow::Result<Option<RecordingRequest>> {
 
 /// Puts the seeds of the chunk worlds into the header of a recording.
 pub(crate) fn with_seeds(
-    recording: Option<RecordingRequest>,
+    mut recording: RecordingRequest,
     seeds: &BTreeMap<String, i64>,
-) -> Option<RecordingRequest> {
-    recording.map(|mut r| {
-        r.header.seeds.clone_from(seeds);
-        r
-    })
+) -> RecordingRequest {
+    recording.header.seeds.clone_from(seeds);
+    recording
 }

@@ -1,13 +1,18 @@
-//! The one source of the instance's metrics: the kernel's counters, the
-//! network counters and the allocator. `--metrics-out` writes it as JSON lines
-//! and the endpoint serves it in the Prometheus text format
-//! ([ADR 0250](../../../../docs/adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)).
+//! The metrics of an instance: OpenTelemetry instruments, which the endpoint
+//! serves in the Prometheus text format and the `otlp` module pushes
+//! ([ADR i1459](../../../../docs/adr/i1459-metrics-are-opentelemetry-instruments.md)).
+//! `--metrics-out` writes the same counters as JSON lines, for the benchmarks.
 
 mod file;
-pub(crate) mod http;
+mod http;
+mod observe;
+mod process;
 mod prometheus;
+mod provider;
 
 pub use file::spawn;
+pub(crate) use http::bind;
+pub(crate) use provider::Metrics;
 
 /// Allocations and allocated bytes so far; zero without the `metrics`
 /// feature. The binary supplies it, because it owns the global allocator.

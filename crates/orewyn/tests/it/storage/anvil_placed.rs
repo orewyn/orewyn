@@ -5,7 +5,7 @@
 use orewyn::model::world_storage::WorldStorage;
 use orewyn::protocol::Encode;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
-use orewyn_shared::world::{ChunkPos, Frame, PlacedBody, SavedPlaced, Stand};
+use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
 
 use crate::storage::anvil_entities::{HERE, entry, load_and_save, open, stored, world};
 use crate::storage::anvil_storage::VERSION;
@@ -63,13 +63,7 @@ fn placed_entities_load_with_their_chunk_and_are_saved_as_they_were() {
     all.push(pig);
     let dir = world(&entry(VERSION, NbtCompound::new()).with("Entities", list(all.clone())));
     let chunk = open(dir.path())
-        .load(
-            "orewyn:world",
-            &[ChunkPos {
-                x: HERE.x,
-                z: HERE.z,
-            }],
-        )
+        .load("orewyn:world", &[HERE])
         .map(|mut c| c.remove(0).unwrap());
     let found = chunk.unwrap().placed.unwrap();
     let [stand, frame, painting] = &*found else {

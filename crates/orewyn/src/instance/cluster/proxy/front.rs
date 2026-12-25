@@ -16,6 +16,7 @@ use tokio_util::task::TaskTracker;
 use crate::config::{Config, ExternalFile};
 use crate::edge::Shared;
 use crate::instance::java::{self, Java};
+use crate::instance::metrics::Metrics;
 use crate::model::access::Access;
 use crate::model::{EdgeLink, RegistrySync};
 
@@ -39,12 +40,12 @@ pub(super) struct Front {
 }
 
 impl Front {
-    pub(super) fn prepare(config: &Config) -> anyhow::Result<Self> {
+    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
         let registries = crate::instance::vanilla::load(&config.data_dir)?;
         let (blocks, _) = crate::instance::vanilla::registries(&config.data_dir, &registries)?;
         Ok(Self {
             config: config.clone(),
-            java: Java::prepare(config)?,
+            java: Java::prepare(config, metrics)?,
             registries,
             blocks,
             access: Arc::new(crate::instance::commands::access(config)?),
@@ -80,6 +81,11 @@ impl Front {
     /// Sends each login to the kernel of the proxy's own plugins first.
     pub(super) fn plugins(&self, link: EdgeLink) {
         self.shared.set_proxy(link);
+    }
+
+    /// The players in play, on every game instance.
+    pub(super) fn online(&self) -> usize {
+        usize::try_from(self.shared.online()).unwrap_or(usize::MAX)
     }
 
     /// Opens the game port.

@@ -22,6 +22,7 @@ java = ["net"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
+    "dep:async-trait",
     "dep:aws-lc-rs",
     "dep:base64",
     "dep:futures-util",
@@ -30,7 +31,12 @@ instance = [
     "dep:hyper",
     "dep:hyper-util",
     "dep:libm",
+    "dep:opentelemetry-http",
+    "dep:opentelemetry-otlp",
+    "dep:opentelemetry-prometheus",
+    "dep:opentelemetry_sdk",
     "dep:png",
+    "dep:prometheus",
     "dep:rayon",
     "dep:rcgen",
     "dep:rustls",
@@ -62,7 +68,7 @@ harness = ["instance", "testclient"]
 witgen = ["dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
 xtask = ["witgen", "dep:proc-macro2", "dep:sha1", "dep:syn", "dep:ureq"]
-# Packet and byte counters and the counting allocator (ADR 0062).
+# The counting allocator (ADR 0062).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
 proptest = ["java", "dep:proptest"]
@@ -77,8 +83,14 @@ zip = { workspace = true }
 getrandom = { workspace = true }
 lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
 md-5 = { workspace = true }
+opentelemetry = { workspace = true, features = ["metrics"] }
+opentelemetry-http = { workspace = true, features = ["reqwest"], optional = true }
+opentelemetry-otlp = { workspace = true, features = ["grpc-tonic", "http-proto", "internal-logs", "metrics", "tls-aws-lc", "tls-roots"], optional = true }
+opentelemetry-prometheus = { workspace = true, optional = true }
+opentelemetry_sdk = { workspace = true, features = ["internal-logs", "metrics"], optional = true }
+prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
-rustix = { workspace = true, features = ["fs"] }
+rustix = { workspace = true, features = ["fs", "param"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive", "rc"] }
@@ -95,6 +107,7 @@ xxhash-rust = { workspace = true, features = ["xxh32", "xxh64"] }
 zstd = { workspace = true }
 
 aes = { workspace = true, optional = true }
+async-trait = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 base64 = { workspace = true, optional = true }
 cfb8 = { workspace = true, optional = true }
@@ -147,6 +160,10 @@ rustix = { workspace = true, features = ["pty", "stdio", "termios"] }
 orewyn = { path = ".", features = ["java", "instance", "testclient", "bench", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
 orewyn-shared = { path = "../orewyn-shared", features = ["logging-extension"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
+# An OpenTelemetry collector, to receive what an instance pushes.
+opentelemetry-proto = { workspace = true, features = ["gen-tonic", "metrics"] }
+prost = { workspace = true }
+tonic = { workspace = true, features = ["codegen", "router", "server", "transport"] }
 proptest = { workspace = true }
 # Recorded positions are read back to the last bit.
 serde_json = { workspace = true, features = ["float_roundtrip"] }

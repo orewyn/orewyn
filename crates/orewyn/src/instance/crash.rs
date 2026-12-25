@@ -129,6 +129,7 @@ impl CrashReporter {
     /// Makes every panic of the process print its redacted message and write a
     /// report. Replaces the panic hook, so that the unredacted default message
     /// is not printed.
+    #[allow(clippy::print_stderr, reason = "the log may be what panicked")]
     pub fn install(self: &Arc<Self>) {
         let reporter = Arc::clone(self);
         std::panic::set_hook(Box::new(move |info| {

@@ -91,7 +91,7 @@ impl State {
     /// reads collision shapes. Upgrade path: `bedStandUpOffsets` and the shapes of physics.
     pub(super) fn beside(&self, world: &str, pos: Pos, facing: Option<Side>) -> [f64; 3] {
         let foot = facing.map(|f| f.opposite().from(pos));
-        let around = [pos].into_iter().chain(foot).flat_map(|at| {
+        let around = std::iter::once(pos).chain(foot).flat_map(|at| {
             [Side::East, Side::West, Side::South, Side::North].map(|side| side.from(at))
         });
         let around: Vec<Pos> = around.filter(|p| Some(*p) != foot && *p != pos).collect();

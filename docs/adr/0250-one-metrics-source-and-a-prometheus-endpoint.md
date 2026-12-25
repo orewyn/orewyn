@@ -1,6 +1,6 @@
 # 0250. One metrics source and a Prometheus endpoint
 
-Status: accepted
+Status: accepted; the list, its names and the renderer are replaced by OpenTelemetry instruments ([ADR i1459](i1459-metrics-are-opentelemetry-instruments.md))
 
 ## Context
 

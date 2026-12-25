@@ -191,15 +191,14 @@ fn mega_pine(f: &Foliage, p: &mut Placer, a: &Args, h: i32) {
 fn dark_oak(f: &Foliage, p: &mut Placer, a: &Args, dt: bool) {
     let pos = above(a.att.pos, a.offset);
     let lr = a.leaf_radius;
+    row(f, p, pos, lr + 2, -1, dt);
     if dt {
-        row(f, p, pos, lr + 2, -1, dt);
         row(f, p, pos, lr + 3, 0, dt);
         row(f, p, pos, lr + 2, 1, dt);
         if p.random.next_boolean() {
             row(f, p, pos, lr, 2, dt);
         }
     } else {
-        row(f, p, pos, lr + 2, -1, dt);
         row(f, p, pos, lr + 1, 0, dt);
     }
 }

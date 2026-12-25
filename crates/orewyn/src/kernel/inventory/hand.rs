@@ -45,8 +45,7 @@ impl Inventory {
     /// The slot of the arrow that a bow takes: the off hand, the hotbar from the left, then
     /// the rest.
     pub(crate) fn arrow_slot(&self) -> Option<usize> {
-        let order = [OFF_HAND]
-            .into_iter()
+        let order = std::iter::once(OFF_HAND)
             .chain(HOTBAR..HOTBAR + HOTBAR_SLOTS)
             .chain(MAIN..HOTBAR);
         order.into_iter().find(|&at| {
@@ -139,7 +138,7 @@ impl State {
             let there = own.get(*at).and_then(Option::as_ref);
             there.is_some_and(|s| s.kind.id == stack.kind.id && s.components == stack.components)
         };
-        let at = [slot].into_iter().chain(0..own.len()).find(is_it);
+        let at = std::iter::once(slot).chain(0..own.len()).find(is_it);
         let at = at.ok_or("the item is gone")?;
         let held = own.get(at).cloned().flatten().ok_or("the item is gone")?;
         if !breaks && held.damage.saturating_add(cost) >= held.kind.max_damage {

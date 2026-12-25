@@ -15,6 +15,7 @@ use crate::config::{Cluster, Config};
 use crate::instance::cluster;
 #[cfg(feature = "java")]
 use crate::instance::java::Java;
+use crate::instance::metrics::Metrics;
 
 /// Answers Query on a bound socket until the token is cancelled.
 pub(crate) type QueryServer = Box<
@@ -54,12 +55,16 @@ pub(super) enum Front {
 }
 
 impl Front {
-    pub(super) fn prepare(config: &Config) -> anyhow::Result<Self> {
+    #[cfg_attr(
+        not(feature = "java"),
+        allow(unused_variables, reason = "only players are measured")
+    )]
+    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
         if matches!(config.cluster, Cluster::Game { .. }) {
             return Ok(Self::Proxies);
         }
         #[cfg(feature = "java")]
-        return Ok(Self::Players(Box::new(Java::prepare(config)?)));
+        return Ok(Self::Players(Box::new(Java::prepare(config, metrics)?)));
         #[cfg(not(feature = "java"))]
         cluster::refuse_without_java().map(|()| Self::Proxies)
     }
@@ -117,8 +122,7 @@ pub(crate) fn longest_call(config: &Config) -> Duration {
     }
 }
 
-/// A random version 4 UUID for the instance's session ID.
-#[cfg(feature = "java")]
+/// A random version 4 UUID.
 pub(crate) fn random_uuid() -> anyhow::Result<uuid::Uuid> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("no randomness: {e}"))?;

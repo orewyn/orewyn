@@ -50,6 +50,23 @@ pub enum EdgeError {
 }
 
 impl EdgeError {
+    /// The class of the failure, for `error.type`.
+    pub(crate) const fn class(&self) -> &'static str {
+        match self {
+            Self::Net(NetError::Closed) => "closed",
+            Self::Net(_) => "connection",
+            Self::Decode(_) => "bad_packet",
+            Self::Timeout { .. } => "timeout",
+            Self::Flood { .. } => "flood",
+            Self::Unexpected(_) => "unexpected_packet",
+            Self::Refused(_) => "refused",
+            Self::Exchange(_) => "key_exchange",
+            Self::Setup(_) => "setup",
+            Self::Dropped => "dropped",
+            Self::Shutdown => "shutdown",
+        }
+    }
+
     /// Whether this is an ordinary end of a connection, not worth a warning.
     #[must_use]
     pub const fn is_quiet(&self) -> bool {

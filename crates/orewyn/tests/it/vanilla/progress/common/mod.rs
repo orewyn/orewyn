@@ -2,7 +2,6 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::print_stderr,
     dead_code,
     reason = "test helpers, not all used by each test"
 )]

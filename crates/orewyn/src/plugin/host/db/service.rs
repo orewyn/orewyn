@@ -8,11 +8,13 @@ use orewyn_shared::world::db::{Output, Reply, Request};
 use tokio::runtime::Handle;
 use tokio::sync::{OnceCell, mpsc};
 
+use crate::kernel::replay::clock;
 use crate::plugin::host::db::backend::Pool;
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::migrate::migrate;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::url::Kind;
+use crate::telemetry::Instruments;
 
 /// What bounds the database use of an instance.
 #[derive(Debug, Clone, Copy)]
@@ -47,6 +49,7 @@ pub struct Database {
     kind: Kind,
     limits: Limits,
     runtime: Handle,
+    instruments: Instruments,
     pools: Mutex<BTreeMap<Option<String>, Arc<OnceCell<Pool>>>>,
     /// The schemas of the plugins that have a queue, connected or not.
     schemas: Mutex<BTreeSet<String>>,
@@ -93,12 +96,27 @@ impl Database {
     ///
     /// A URL of no supported database.
     pub fn new(url: String, limits: Limits, runtime: Handle) -> Result<Arc<Self>, Error> {
+        Self::measured(url, limits, runtime, Instruments::default())
+    }
+
+    /// Like [`Database::new`], and records each request with `instruments`.
+    ///
+    /// # Errors
+    ///
+    /// As `new`.
+    pub fn measured(
+        url: String,
+        limits: Limits,
+        runtime: Handle,
+        instruments: Instruments,
+    ) -> Result<Arc<Self>, Error> {
         let kind = Kind::of(&url)?;
         Ok(Arc::new(Self {
             url,
             kind,
             limits,
             runtime,
+            instruments,
             pools: Mutex::default(),
             schemas: Mutex::default(),
         }))
@@ -149,12 +167,20 @@ impl Database {
     }
 
     async fn answer(&self, plugin: &str, ns: &Namespace, request: Request) -> Reply {
-        let time = match &request {
-            Request::Batch(_) => self.limits.timeout,
-            Request::Migrate(_) => self.limits.timeout * 10,
+        let (operation, time) = match &request {
+            Request::Batch(_) => ("batch", self.limits.timeout),
+            Request::Migrate(_) => ("migrate", self.limits.timeout * 10),
         };
-        tokio::time::timeout(time, self.run(plugin, ns, request))
-            .await
+        let started = clock::now();
+        let answer = tokio::time::timeout(time, self.run(plugin, ns, request)).await;
+        let error = match &answer {
+            Ok(Ok(_)) => None,
+            Ok(Err(e)) => Some(e.class()),
+            Err(_) => Some("timeout"),
+        };
+        self.instruments
+            .db(started.elapsed(), self.kind.system(), operation, error);
+        answer
             .map_err(|_| format!("the database did not answer in {time:?}"))?
             .map_err(|e| e.to_string())
     }

@@ -2,6 +2,7 @@
 //! the link a game instance holds to it
 //! ([ADR i0274](../../../../docs/adr/i0274-service-instance-and-its-storage.md)).
 
+mod accept;
 mod backup;
 mod client;
 mod link;
@@ -22,6 +23,7 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use accept::accept;
 use backup::back_up_service;
 pub(in crate::instance) use client::{ServiceEnd, ServiceLink};
 pub(super) use sqlite::open_database;
@@ -29,13 +31,11 @@ pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 
 use super::{identity, versions_of};
 use crate::config::{Cluster, Config};
-use crate::net::link::{Incoming, Limits, Listener, Role};
+use crate::instance::metrics::{self, Metrics};
+use crate::net::link::{Limits, Listener, Role};
 use crate::plugin::host::{Host, LoadReport};
 use peers::Peers;
 use providers::Calls;
-
-/// The wait after a failed accept, such as when no file handle is free.
-const ACCEPT_RETRY: Duration = Duration::from_millis(100);
 
 /// How long a game instance that is not linked keeps its keys, from the end of
 /// its last link or the start of the service: it may hold writes that have not
@@ -61,6 +61,7 @@ pub struct Service {
     linked: watch::Receiver<Vec<String>>,
     shutdown: CancellationToken,
     tasks: TaskTracker,
+    metrics: Metrics,
 }
 
 impl Service {
@@ -81,7 +82,9 @@ impl Service {
         let storage = open_service_storage(&config.service).await?;
         let shutdown = CancellationToken::new();
         let tasks = TaskTracker::new();
-        let (host, calls) = providers::start(config, &tasks)?;
+        let mut metrics = Metrics::prepare(config)?;
+        let endpoint = metrics::bind(config).await?;
+        let (host, calls) = providers::start(config, &metrics, &tasks)?;
         let listener = Listener::bind(
             *listen,
             &identity,
@@ -98,6 +101,9 @@ impl Service {
             "listening for game instances"
         );
         let (set, linked) = watch::channel(Vec::new());
+        let links = linked.clone();
+        metrics.of_links(move || links.borrow().len());
+        metrics.serve(endpoint, &shutdown, &tasks);
         let held = Held {
             linked: set,
             storage: Arc::clone(&storage),
@@ -123,6 +129,7 @@ impl Service {
             linked,
             shutdown,
             tasks,
+            metrics,
         })
     }
 
@@ -130,6 +137,12 @@ impl Service {
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
         self.addr
+    }
+
+    /// The address of the metrics endpoint, when the config turns it on.
+    #[must_use]
+    pub const fn metrics_addr(&self) -> Option<SocketAddr> {
+        self.metrics.address()
     }
 
     /// The names of the game instances that are linked now, and every change.
@@ -157,6 +170,7 @@ impl Service {
                 "closing the storage failed"
             );
         }
+        self.metrics.shutdown().await;
     }
 }
 
@@ -184,63 +198,4 @@ impl Held {
         let since = lost.get(game).unwrap_or(&self.started);
         since.elapsed() >= RELINK && !self.linked.borrow().iter().any(|name| name == game)
     }
-}
-
-async fn accept(listener: Listener, held: Held, stop: CancellationToken, tasks: TaskTracker) {
-    loop {
-        let incoming = tokio::select! {
-            () = stop.cancelled() => break,
-            incoming = listener.accept() => incoming,
-        };
-        match incoming {
-            Ok(incoming) => {
-                let (held, stop) = (held.clone(), stop.clone());
-                tasks.spawn(async move {
-                    stop.run_until_cancelled(hold(incoming, held)).await;
-                });
-            }
-            Err(e) => {
-                tracing::warn!(exception.message = %e, "accepting a link failed");
-                tokio::time::sleep(ACCEPT_RETRY).await;
-            }
-        }
-    }
-}
-
-/// Holds one link until the game instance ends it.
-async fn hold(incoming: Incoming, held: Held) {
-    let address = incoming.address();
-    let link = match incoming.handshake().await {
-        Ok(link) => link,
-        // Debug: anyone who reaches the port can cause this as often as they like.
-        Err(e) => {
-            return tracing::debug!(network.peer.address = %address.ip(), network.peer.port = address.port(), exception.message = %e, "link refused");
-        }
-    };
-    let game = link.peer().name.to_string();
-    tracing::info!(service.peer.name = %game, "game instance linked");
-    held.linked.send_modify(|linked| linked.push(game.clone()));
-    match link::serve(link, &game, &held).await {
-        Ok(()) => tracing::info!(service.peer.name = %game, "game instance unlinked"),
-        Err(e) => {
-            tracing::warn!(
-                service.peer.name = %game,
-                exception.message = %format_args!("{e:#}"),
-                "link lost"
-            );
-        }
-    }
-    // Noted before the name goes, so that no claim sees it gone without a time.
-    held.lost
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(game.clone(), Instant::now());
-    held.linked.send_modify(|linked| {
-        if let Some(at) = linked.iter().position(|name| *name == game) {
-            linked.remove(at);
-        }
-        if !linked.contains(&game) {
-            held.peers.gone(&game);
-        }
-    });
 }

@@ -22,6 +22,7 @@ mod limits;
 mod log;
 mod management;
 mod network;
+mod otlp;
 pub(crate) mod play;
 mod plugin_values;
 mod plugins;
@@ -62,6 +63,7 @@ pub use log::{LogColor, LogFile, LogLevel, LogSettings};
 pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };
+pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
 pub use plugin_values::{add_key, plugin_tree, plugin_values};
 pub use plugins::{
     ApprovedFile, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset,

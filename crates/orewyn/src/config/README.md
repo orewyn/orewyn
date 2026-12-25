@@ -23,7 +23,7 @@ Since 0.0.6: the `[regions]` table (`merge-buffer-sections`, `split-delay-ticks`
 
 `max-tick-time-ms` is the watchdog's limit ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
-Since 0.7.0 (in part): the `[metrics]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
+Since 0.7.0 (in part): the `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
 
 Also: the `[log]` table (`LogSettings`, `LogLevel`) and `log-level` in a plugin's table, see [the operations guide](../../../../docs/guides/operations.md#logs).
 

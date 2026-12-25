@@ -41,3 +41,17 @@ pub enum Error {
     #[error("migration: {0}")]
     Migration(String),
 }
+
+impl Error {
+    /// The class of the failure, for `error.type`.
+    pub(super) const fn class(&self) -> &'static str {
+        match self {
+            Self::Url | Self::Name(_) | Self::Refused(_) => "refused",
+            Self::Sql(_) => "database",
+            Self::Expected { .. } => "unexpected_rows",
+            Self::Column { .. } => "column",
+            Self::TooLarge(_) => "too_large",
+            Self::Migration(_) => "migration",
+        }
+    }
+}

@@ -55,7 +55,7 @@ pub(crate) fn entity(c: &mut NbtCompound, f: &mut dyn FnMut(&mut Nbt)) {
     } else {
         None
     };
-    for key in ["CustomName"].into_iter().chain(own) {
+    for key in std::iter::once("CustomName").chain(own) {
         if let Some(tag) = c.get_mut(key) {
             f(tag);
         }

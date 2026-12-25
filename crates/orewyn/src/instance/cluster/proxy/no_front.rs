@@ -21,6 +21,7 @@ use uuid::Uuid;
 
 use crate::config::{Config, ExternalFile};
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
+use crate::instance::metrics::Metrics;
 use crate::model::{EdgeLink, ListedPlayer};
 use crate::net::auth::session::ProfileProperty;
 
@@ -30,11 +31,15 @@ pub(super) struct Front {
 }
 
 impl Front {
-    pub(super) fn prepare(_: &Config) -> anyhow::Result<Self> {
+    pub(super) fn prepare(_: &Config, _: &Metrics) -> anyhow::Result<Self> {
         anyhow::bail!("this build runs no players: set `mode = \"game\"`")
     }
 
     pub(super) fn plugins(&self, _: EdgeLink) {}
+
+    pub(super) fn online(&self) -> usize {
+        0
+    }
 
     pub(super) fn fallback(&self, _: &[String]) {}
 
