@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them.
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee and the fish, which a plugin steers by the flight of its drive ([ADR i1366](../adr/i1366-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR i0682](../adr/i0682-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
