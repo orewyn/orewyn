@@ -159,6 +159,7 @@ impl State {
         entity.metadata.append(&mut metadata);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
             item: Some(one),
+            tipped: None,
             critical: false,
             stuck_for: 0,
             shakes: 0,

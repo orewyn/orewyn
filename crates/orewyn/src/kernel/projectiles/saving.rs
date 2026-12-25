@@ -4,6 +4,7 @@
 use orewyn_shared::world::{SavedArrow, SavedEntity, SavedShot};
 use uuid::Uuid;
 
+use super::ammo::Ammo;
 use super::bow::{CRITICAL, FLAGS};
 use super::launch::narrow;
 use super::{Arrow, Enchanted, Shot, Thrown};
@@ -45,7 +46,7 @@ impl Shot {
             _ => None,
         });
         let held = match &self.arrow {
-            Some(arrow) => arrow.item.as_ref(),
+            Some(arrow) => arrow.item.as_ref().or(arrow.tipped.as_ref()),
             None => shown,
         };
         SavedShot {
@@ -112,42 +113,13 @@ impl State {
             return None;
         }
         let mut told = Vec::new();
+        // What a tipped arrow gives is read off its stack.
+        let ammo = (kind == Thrown::Arrow).then(|| self.ammo(item.as_ref()));
         let arrow = shot.arrow.as_ref().map(|a| {
-            let weapon = self.stack(&a.weapon).map(|w| self.shooting(&w));
-            // Vanilla keeps the base and adds Power off the weapon when it hits.
-            let power = weapon.as_ref().map_or(0.0, |w| w.damage);
-            let enchanted = Enchanted {
-                damage: narrow(a.damage - BASE_DAMAGE) + power,
-                knockback: weapon.as_ref().map_or(a.knockback, |w| w.knockback),
-                burning: a.burning,
-                piercing: a.pierce,
-                passed: Vec::new(),
-                loyalty: match (&item, kind) {
-                    (Some(stack), Thrown::Trident) if saved.state.is_none() => {
-                        self.shooting(stack).loyalty
-                    }
-                    _ => a.loyalty,
-                },
-                returning: false,
-                channeling: weapon.as_ref().map_or(a.channeling, |w| w.channeling),
-            };
-            told = enchanted.metadata();
-            let flags = if a.critical { CRITICAL } else { 0 };
-            told.push((FLAGS, MetadataValue::Byte(flags)));
-            told.push((IN_GROUND, MetadataValue::Bool(a.in_ground)));
-            if kind == Thrown::Trident {
-                let loyalty = i8::try_from(enchanted.loyalty).unwrap_or(i8::MAX);
-                told.push((LOYALTY, MetadataValue::Byte(loyalty)));
-            }
-            Arrow {
-                item: item.clone().filter(|_| a.pickup),
-                critical: a.critical,
-                stuck_for: a.life.into(),
-                shakes: a.shake,
-                spent: a.spent,
-                crossbow: a.crossbow,
-                enchanted,
-            }
+            let ours = saved.state.is_some();
+            let (arrow, about) = self.revive_arrow(kind, a, item.as_ref(), ammo.as_ref(), ours);
+            told = about;
+            arrow
         });
         if shot.arrow.is_none()
             && let Some(item) = &item
@@ -155,9 +127,12 @@ impl State {
         {
             told = vec![(ITEM, MetadataValue::Item(item.clone()))];
         }
-        let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
-            .then(|| item.as_ref().map(|i| Box::new(self.potion_of(i))))
-            .flatten();
+        let potion = match kind {
+            Thrown::SplashPotion | Thrown::LingeringPotion => {
+                item.as_ref().map(|i| Box::new(self.potion_of(i)))
+            }
+            _ => ammo.and_then(|ammo| ammo.potion),
+        };
         let mut flight = kind.flight(saved.position, Shot::sane(saved.motion));
         flight.stuck = shot.arrow.as_ref().is_some_and(|a| a.in_ground);
         let thrower = shot.owner.map(Uuid::from_bytes);
@@ -177,5 +152,55 @@ impl State {
             told
         };
         Some((Box::new(shot), told))
+    }
+
+    /// The arrow part of a saved shot, with what clients are told of it. `ours` says that
+    /// orewyn wrote it.
+    fn revive_arrow(
+        &self,
+        kind: Thrown,
+        a: &SavedArrow,
+        item: Option<&ItemStack>,
+        ammo: Option<&Ammo>,
+        ours: bool,
+    ) -> (Arrow, Vec<Metadata>) {
+        let weapon = self.stack(&a.weapon).map(|w| self.shooting(&w));
+        // Vanilla keeps the base and adds Power off the weapon when it hits.
+        let power = weapon.as_ref().map_or(0.0, |w| w.damage);
+        let enchanted = Enchanted {
+            damage: narrow(a.damage - BASE_DAMAGE) + power,
+            knockback: weapon.as_ref().map_or(a.knockback, |w| w.knockback),
+            burning: a.burning,
+            piercing: a.pierce,
+            passed: Vec::new(),
+            loyalty: match (item, kind) {
+                (Some(stack), Thrown::Trident) if !ours => self.shooting(stack).loyalty,
+                _ => a.loyalty,
+            },
+            returning: false,
+            channeling: weapon.as_ref().map_or(a.channeling, |w| w.channeling),
+        };
+        let mut told = enchanted.metadata();
+        let flags = if a.critical { CRITICAL } else { 0 };
+        told.push((FLAGS, MetadataValue::Byte(flags)));
+        told.push((IN_GROUND, MetadataValue::Bool(a.in_ground)));
+        told.extend(ammo.and_then(Ammo::metadata));
+        if kind == Thrown::Trident {
+            let loyalty = i8::try_from(enchanted.loyalty).unwrap_or(i8::MAX);
+            told.push((LOYALTY, MetadataValue::Byte(loyalty)));
+        }
+        let arrow = Arrow {
+            item: item.cloned().filter(|_| a.pickup),
+            tipped: ammo
+                .and_then(|ammo| ammo.tipped.clone())
+                .filter(|_| !a.pickup),
+            critical: a.critical,
+            stuck_for: a.life.into(),
+            shakes: a.shake,
+            spent: a.spent,
+            crossbow: a.crossbow,
+            enchanted,
+        };
+        (arrow, told)
     }
 }

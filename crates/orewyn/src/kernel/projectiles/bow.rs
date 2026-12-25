@@ -155,6 +155,7 @@ impl State {
                 rocket: None,
                 arrow: Some(Arrow {
                     item: item.clone().filter(|_| turn == 0.0),
+                    tipped: ammo.tipped.clone(),
                     critical,
                     stuck_for: 0,
                     shakes: 0,

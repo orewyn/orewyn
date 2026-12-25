@@ -158,6 +158,28 @@ async fn a_saved_trident_is_still_its_owner_s() {
     instance.shutdown().await;
 }
 
+#[tokio::test]
+async fn a_tipped_arrow_in_the_ground_is_picked_up_as_one_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = config(&dir.path().join("world"));
+    let instance = start(&config, "stone").await;
+    let mut shooter = ann(&instance, &["bow", "tipped_arrow"]).await;
+    shoot(&mut shooter, DOWN, 600).await;
+    shooter
+        .others_for(Duration::from_millis(100))
+        .await
+        .unwrap();
+    instance.command("tp Ann 1000 63 0");
+    shooter.others_for(Duration::from_secs(1)).await.unwrap();
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let mut bob = Player::new(joined(&instance, "Bob").await);
+    instance.command("tp Bob 0.5 63 8.5");
+    bob.until(|b| held(b, "tipped_arrow") == 1).await;
+    instance.shutdown().await;
+}
+
 /// An arrow in the floor as vanilla writes it.
 fn vanilla_arrow(uuid: Uuid) -> Entity {
     let ints = uuid.as_bytes().as_chunks::<4>().0;

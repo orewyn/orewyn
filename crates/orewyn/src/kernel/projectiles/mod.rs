@@ -76,6 +76,8 @@ pub(crate) struct Shot {
 pub(crate) struct Arrow {
     /// What picking it up gives; `None` for one that only a creative player picks up.
     item: Option<ItemStack>,
+    /// The tipped arrow that it was shot as, which is saved where `item` is none.
+    tipped: Option<ItemStack>,
     /// Shot with a bow that was drawn to the end.
     critical: bool,
     /// Ticks that it has stuck in a block.
