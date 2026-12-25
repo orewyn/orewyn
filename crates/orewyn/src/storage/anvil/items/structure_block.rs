@@ -6,7 +6,7 @@ use super::{VanillaContainers, decode, int};
 use orewyn_shared::world::SavedPlaced;
 
 use crate::model::{StructureBlockFormat, StructureMode, StructureSettings};
-use crate::storage::anvil::convert::{placed_entity, saved_entity};
+use crate::storage::anvil::convert::{saved_entity, structure_entity};
 use crate::wire::{Encode as _, Nbt, NbtCompound};
 
 /// The names of `Mirror.LEGACY_CODEC`, in the order of the values.
@@ -30,7 +30,7 @@ fn index(c: &NbtCompound, key: &str, names: &[&str]) -> Option<usize> {
 
 impl StructureBlockFormat for VanillaContainers {
     fn read_entity(&self, nbt: &[u8]) -> Option<SavedPlaced> {
-        placed_entity(nbt)
+        structure_entity(nbt)
     }
 
     fn write_entity(&self, placed: &SavedPlaced) -> Option<Vec<u8>> {

@@ -52,6 +52,15 @@ pub fn placed_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
     one(&NbtCompound::decode_stored(&mut nbt).ok()?)
 }
 
+/// The armour stand, item frame or painting of a structure. It needs no UUID, as vanilla
+/// gives each placed copy a new one.
+#[must_use]
+pub(in crate::storage::anvil) fn structure_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
+    let mut entity = Entity::decode(&NbtCompound::decode_stored(&mut nbt).ok()?);
+    entity.base.uuid.get_or_insert_default();
+    one(&entity.encode())
+}
+
 /// The network NBT of one entity: what it was loaded with, or what it is, under the
 /// position, rotation, UUID and, where it hangs, the block and face that `placed` has now.
 #[must_use]

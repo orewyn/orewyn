@@ -12,7 +12,6 @@ use orewyn_shared::world::{
 use uuid::Uuid;
 
 use super::Stamp;
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
 use crate::model::{Structure, StructureEntity};
 
@@ -82,9 +81,10 @@ impl State {
             return Vec::new();
         };
         let end = [0, 1, 2].map(|i| origin[i] + size[i] - 1);
+        // A wide painting is kept in the chunk of its middle, which can be the next one.
         let (low, high) = (
-            ChunkPos::of_block(origin[0], origin[2]),
-            ChunkPos::of_block(end[0], end[2]),
+            ChunkPos::of_block(origin[0] - 1, origin[2] - 1),
+            ChunkPos::of_block(end[0] + 1, end[2] + 1),
         );
         let columns = (low.x..=high.x).flat_map(|x| (low.z..=high.z).map(move |z| (x, z)));
         columns
@@ -111,9 +111,11 @@ impl State {
         structure: &Structure,
         how: &Stamp,
     ) {
-        let (Some(format), Some(seed)) = (
+        let (Some(format), Some((seed, now))) = (
             self.container_format(world),
-            self.chunks.get(world).map(WorldChunks::seed),
+            self.chunks
+                .get(world)
+                .map(|c| (c.seed(), c.now().cast_unsigned())),
         ) else {
             return;
         };
@@ -121,7 +123,10 @@ impl State {
             let Some(mut placed) = format.read_entity(&entity.nbt) else {
                 continue;
             };
-            let mut random = TickRandom::new(&[seed.cast_unsigned(), COPY, self.tick, index]);
+            // Two loads in one tick, or after a restart, must not give one UUID twice.
+            self.copied_entities += 1;
+            let copy = self.copied_entities;
+            let mut random = TickRandom::new(&[seed.cast_unsigned(), COPY, now, copy, index]);
             placed.uuid = Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes();
             let turned = how.rotation.apply(how.mirror.apply(entity.block));
             let block = [0, 1, 2].map(|i| origin[i] + turned[i]);
