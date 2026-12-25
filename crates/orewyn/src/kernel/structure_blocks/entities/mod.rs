@@ -8,3 +8,5 @@ mod discard;
 mod place;
 mod remove;
 mod shape;
+
+pub(crate) use shape::placed_box;

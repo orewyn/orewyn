@@ -16,6 +16,7 @@ mod export;
 mod facts;
 mod first_party;
 mod folder_watch;
+mod functions;
 mod game_tests;
 mod guard;
 mod hardcore;

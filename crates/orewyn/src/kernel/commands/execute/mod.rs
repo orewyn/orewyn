@@ -1,11 +1,15 @@
 //! `execute`: runs a command as others, at other places and only if something holds.
 
+mod chain;
 mod conditions;
+
+pub(in crate::kernel::commands) use chain::command_of;
+use chain::{axes, flatten};
 
 use crate::kernel::commands::Heard;
 use orewyn_shared::world::game_rules::MAX_COMMAND_FORKS;
 
-use crate::model::command::{ArgKind, Invocation, Op, Step, parse_chain};
+use crate::model::command::{ArgKind, Invocation, Op, Step};
 
 use super::Source;
 use super::source::wrap;
@@ -180,47 +184,45 @@ impl State {
             let end = run.is_none() && at + 1 == steps.len();
             sources = self.advance(sources, step, end, &mut budget)?;
         }
+        // Inside a function, each source that a line forks into is a command of its own, and
+        // `if blocks` counts as the many that it costs.
+        let forked = (budget.most - budget.left).saturating_sub(steps.len());
+        if !self.charge_function(forked) {
+            return Ok(());
+        }
         if let Some(command) = run {
-            for source in sources {
+            // A `return run execute` that runs nothing has failed, as in vanilla.
+            if sources.is_empty() {
+                self.functions.outcome.get_or_insert(0);
+            }
+            for (at, source) in sources.into_iter().enumerate() {
                 budget.take(1)?;
+                if at > 0 && !self.charge_function(1) {
+                    break;
+                }
                 // The sender is told why it did not run, unless the chain forked.
                 let _ = self.run_part(&source, command);
+                // A `return` ends the function, and with it the sources that are left.
+                if self.returned() {
+                    break;
+                }
             }
         }
         Ok(())
     }
 }
 
-/// The steps of a line and the command at its end. `run execute` only goes on with more
-/// steps, so it is read as such, however often it is written.
-fn flatten(line: &str) -> Result<(Vec<Step>, Option<&str>), String> {
-    let mut chain = parse_chain(line)?;
-    let mut steps = std::mem::take(&mut chain.steps);
-    while let Some(rest) = chain
-        .run
-        .and_then(|c| c.strip_prefix('/').unwrap_or(c).strip_prefix("execute "))
-    {
-        chain = parse_chain(rest)?;
-        steps.append(&mut chain.steps);
-    }
-    Ok((steps, chain.run))
-}
-
-/// Which of x, y and z `align` rounds down.
-fn axes(text: &str) -> Result<[bool; 3], String> {
-    let mut out = [false; 3];
-    for c in text.chars() {
-        let at = "xyz".find(c);
-        match at.and_then(|i| out.get_mut(i)) {
-            Some(axis) if !*axis => *axis = true,
-            _ => return Err("Invalid swizzle, expected combination of 'x', 'y' and 'z'".to_owned()),
-        }
-    }
-    Ok(out)
-}
-
 pub(super) fn execute(st: &mut State, by: &Source, i: &Invocation) {
-    if let Err(why) = st.chain(by, i.arg("chain")) {
-        st.reply(by, &why);
+    let chain = i.arg("chain");
+    let run = |st: &mut State| {
+        if let Err(why) = st.chain(by, chain) {
+            st.reply(by, &why);
+        }
+    };
+    // All that one chain calls shares one budget.
+    if chain.contains("function") {
+        st.function_scope(by, run);
+    } else {
+        run(st);
     }
 }

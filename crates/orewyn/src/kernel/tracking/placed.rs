@@ -28,6 +28,9 @@ const FRAME_TURN: u8 = 10;
 const VARIANT: u8 = 9;
 const CUSTOM_NAME: u8 = 2;
 const NAME_VISIBLE: u8 = 3;
+/// The entity data indices of an end crystal.
+const BEAM: u8 = 8;
+const SHOW_BOTTOM: u8 = 9;
 
 const fn kind(body: &PlacedBody) -> &'static str {
     match body {
@@ -35,6 +38,7 @@ const fn kind(body: &PlacedBody) -> &'static str {
         PlacedBody::Frame(f) if f.glowing => "glow_item_frame",
         PlacedBody::Frame(_) => "item_frame",
         PlacedBody::Painting { .. } => "painting",
+        PlacedBody::Crystal { .. } => "end_crystal",
     }
 }
 
@@ -92,8 +96,7 @@ impl State {
 
     /// The placed entity of `world` that clients know as `id`, for plugins.
     pub(crate) fn placed_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
-        let mut placed = self.tracking.placed.iter();
-        let (&(_, uuid), _) = placed.find(|((w, _), known)| w == world && **known == id)?;
+        let uuid = self.placed_uuid(world, id)?;
         let chunks = self.chunks.get(world)?.placed_chunks();
         chunks
             .flat_map(|c| c.placed.clone().into_iter().flatten())
@@ -135,7 +138,20 @@ impl State {
                 (DIRECTION, MetadataValue::Direction(*facing)),
                 (VARIANT, MetadataValue::Painting(variant.as_str().into())),
             ],
+            PlacedBody::Crystal { show_bottom, beam } => crystal_data(*show_bottom, *beam),
         }
+    }
+
+    /// The UUID of the placed entity of `world` that clients know as `id`.
+    pub(crate) fn placed_uuid(&self, world: &str, id: EntityId) -> Option<[u8; 16]> {
+        let mut placed = self.tracking.placed.iter();
+        let (&(_, uuid), _) = placed.find(|((w, _), known)| w == world && **known == id)?;
+        Some(uuid)
+    }
+
+    /// The number that clients know the placed entity `uuid` of `world` by.
+    pub(crate) fn placed_number(&self, world: &str, uuid: [u8; 16]) -> Option<EntityId> {
+        self.tracking.placed.get(&(world.to_owned(), uuid)).copied()
     }
 
     /// The custom name in the entity NBT of a stand, and whether it always shows.
@@ -174,6 +190,17 @@ fn stack(items: &crate::model::item::ItemData, nbt: &[u8]) -> Option<ItemStack> 
 fn equipment(items: &crate::model::item::ItemData, stand: &Stand) -> Worn {
     // A stand has no body or saddle slot.
     std::array::from_fn(|i| stand.equipment.get(i).and_then(|nbt| stack(items, nbt)))
+}
+
+fn crystal_data(show_bottom: bool, beam: Option<[i32; 3]>) -> Vec<Metadata> {
+    let mut data = Vec::new();
+    if beam.is_some() {
+        data.push((BEAM, MetadataValue::OptionalPos(beam)));
+    }
+    if !show_bottom {
+        data.push((SHOW_BOTTOM, MetadataValue::Bool(false)));
+    }
+    data
 }
 
 fn stand_data(stand: &Stand) -> Vec<Metadata> {

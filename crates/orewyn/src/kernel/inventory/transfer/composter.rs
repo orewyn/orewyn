@@ -84,9 +84,11 @@ pub(super) fn extract<S: Store>(store: &mut S, own: &mut Holder, above: Pos) -> 
     let Some(bone_meal) = kind.and_then(|kind| ItemStack::new(kind, 1)) else {
         return Some(false);
     };
+    let made = bone_meal.clone();
     if own.add(bone_meal, Side::Up).is_some() {
         return Some(false);
     }
+    store.made(&made);
     let chunks = store.chunks()?;
     let state = chunks
         .registry()?

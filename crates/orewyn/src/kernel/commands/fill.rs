@@ -113,6 +113,7 @@ impl State {
             editor.notify(pos);
         }
         for pos in change.written {
+            self.command_filled(&world, pos);
             self.block_entity_written(&world, pos);
         }
         if count == 0 {

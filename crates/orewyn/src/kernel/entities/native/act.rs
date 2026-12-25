@@ -1,9 +1,12 @@
 //! What a mob does with what its mind chose.
 
-use orewyn_shared::world::mobs::MobAction;
+use orewyn_shared::world::mobs::{Jet, MobAction};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+
+/// The entity event that starts a stroke of a squid's tentacles anew.
+const STROKE: i8 = 19;
 
 impl State {
     /// Does what the mind of `id` chose in this tick.
@@ -16,6 +19,12 @@ impl State {
         }
         e.rotation = [action.yaw, action.head[1]];
         e.head = Some(action.head[0]);
+        match action.jet {
+            Some(Jet::Starts) => self.tracking.status(e.world.clone(), id, STROKE),
+            Some(Jet::Push(velocity)) => e.velocity = velocity,
+            Some(Jet::Glide) => e.velocity = e.velocity.map(|v| v * 0.9),
+            None => {}
+        }
         if let Some(body) = &mut e.living {
             body.drive = Some(action.drive);
             body.flight = action.flight;
@@ -33,6 +42,9 @@ impl State {
         }
         if let Some(step) = action.graze {
             self.graze(id, step);
+        }
+        if let Some(step) = action.curl {
+            self.curl(id, step);
         }
         if let Some(power) = action.hop {
             self.hop(id, power);

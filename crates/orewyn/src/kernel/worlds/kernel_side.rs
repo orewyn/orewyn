@@ -40,6 +40,11 @@ impl Worlds {
         )
     }
 
+    /// Where the players of a world appear.
+    pub(crate) fn spawn(&self, id: &str) -> Option<(f64, f64, f64)> {
+        self.dir.read().ok()?.worlds.get(id).map(|w| w.spawn)
+    }
+
     pub(crate) fn add_world(&self, id: &str, spawn: (f64, f64, f64), persistent: bool) {
         let handle = self.handles.ensure_world(id);
         if let (Ok(mut d), Ok(mut q)) = (self.dir.write(), self.queue.lock()) {

@@ -291,6 +291,7 @@ The figures that the gate holds (`cargo test --release -p orewyn --test memory_c
 | The generator of one more worker, with the work space of its lighting, caches empty | 5.9 MB | 1.6 MB: 0.85 MB of structures and features (0.4 MB before them; 5.4 MB with features until their library was shared) and 0.8 MB that the lighting keeps for each worker | 1.75 MB |
 | A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
 | A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
+| Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.5 MB, the files as text | 2.7 MB |
 
 What the measurements say:
 

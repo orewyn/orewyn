@@ -31,6 +31,7 @@ impl State {
                 feet: at.block(),
                 eye_y: at.y + 1.62,
                 held: [held(Hand::Main), held(Hand::Off)],
+                frightening: self.frightens(entity),
                 harmless: peaceful || mode == Some(GameMode::Creative),
             });
         }
@@ -49,6 +50,16 @@ impl State {
                 let owner = u128::from_be_bytes(self.entities.all.get(&id)?.tame?.owner);
                 let player = players.iter().find(|p| p.id == owner)?;
                 Some((id, player.feet))
+            })
+            .collect()
+    }
+
+    /// The feet of the player who hurt each mob, while it remembers them.
+    pub(super) fn threats(&self, ids: &[EntityId]) -> BTreeMap<EntityId, [f64; 3]> {
+        ids.iter()
+            .filter_map(|&id| {
+                let by = self.entities.all.get(&id)?.wounds.hurt_by()?;
+                Some((id, self.parts.positions.get(&by)?.block()))
             })
             .collect()
     }

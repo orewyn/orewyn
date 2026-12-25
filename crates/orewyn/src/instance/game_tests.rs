@@ -19,7 +19,7 @@ use environment::MAX_NESTING;
 use pack::Pack;
 
 mod environment;
-mod pack;
+pub(crate) mod pack;
 mod packs;
 
 /// The longest JSON file of a test instance that is read.
@@ -84,22 +84,13 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
 }
 
 impl Folder {
-    /// The packs, in the order of their names.
-    fn packs(&self) -> Vec<Pack> {
-        let entries = std::fs::read_dir(self.world.join("datapacks"));
-        let mut paths: Vec<PathBuf> = entries
-            .into_iter()
-            .flatten()
-            .filter_map(|e| Some(e.ok()?.path()))
-            .collect();
-        paths.sort();
-        paths.into_iter().filter_map(Pack::at).collect()
-    }
-
     /// The file of `id` in the last pack that has it.
     fn packed(&self, id: &str, kind: &str, extension: &str, max: u64) -> Option<pack::Found> {
         let entry = file(Path::new("data"), id, kind, extension)?;
-        self.packs().iter().rev().find_map(|p| p.read(&entry, max))
+        Pack::of_world(&self.world)
+            .iter()
+            .rev()
+            .find_map(|p| p.read(&entry, max))
     }
 
     /// The text of a pack's JSON file.

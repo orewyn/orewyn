@@ -14,6 +14,7 @@ mod apply;
 mod breeding;
 mod bucket;
 mod clicks;
+mod curling;
 mod dispensed;
 mod eggs;
 mod gear;
