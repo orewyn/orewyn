@@ -1,9 +1,23 @@
 //! The carts between the chunk data and the running world.
 
+use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{Chunk, ChunkPos, SavedCart};
 
 use super::{Cart, Carts, chunk_at};
 use crate::kernel::chunks::WorldChunks;
+
+impl Cart {
+    fn saved(&self) -> SavedCart {
+        SavedCart {
+            kind: self.kind,
+            position: self.position,
+            motion: self.velocity,
+            rotation: [self.yaw, self.pitch],
+            flipped: self.flipped,
+            nbt: self.nbt.clone(),
+        }
+    }
+}
 
 impl Carts {
     /// Takes up the carts of a chunk that reached `full`. Once a chunk is tracked, the carts
@@ -19,17 +33,38 @@ impl Carts {
                 tracing::warn!("a minecart of chunk {pos:?} lies outside it and is dropped");
                 continue;
             }
-            let [yaw, pitch] = saved.rotation;
-            self.add(Cart {
-                kind: saved.kind,
-                velocity: saved.motion,
-                yaw,
-                pitch,
-                flipped: saved.flipped,
-                nbt: saved.nbt.clone(),
-                ..Cart::at(saved.position)
-            });
+            self.add_saved(saved);
         }
+    }
+
+    /// Adds a cart as chunk data holds it.
+    pub(crate) fn add_saved(&mut self, saved: &SavedCart) {
+        let [yaw, pitch] = saved.rotation;
+        self.add(Cart {
+            kind: saved.kind,
+            velocity: saved.motion,
+            yaw,
+            pitch,
+            flipped: saved.flipped,
+            nbt: saved.nbt.clone(),
+            ..Cart::at(saved.position)
+        });
+    }
+
+    /// Every cart as chunk data holds it.
+    pub(crate) fn all_saved(&self) -> impl Iterator<Item = SavedCart> {
+        self.all.values().map(Cart::saved)
+    }
+
+    /// Takes away the carts whose hit box meets `area`, with what they hold. Returns their
+    /// chunks, which have a change to save.
+    pub(crate) fn discard(&mut self, area: &Aabb) -> Vec<ChunkPos> {
+        let body = |c: &Cart| Aabb::of_entity(c.position, 0.98, 0.7);
+        let met = self.all.iter().filter(|(_, c)| body(c).intersects(area));
+        let gone: Vec<u64> = met.map(|(&id, _)| id).collect();
+        gone.iter()
+            .filter_map(|&id| Some(chunk_at(self.take(id)?.position)))
+            .collect()
     }
 
     /// Forgets every cart, for a world that goes back to its template. The numbers go on, so
@@ -64,18 +99,7 @@ impl Carts {
             return;
         };
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        chunk.minecarts = Some(
-            saved
-                .map(|c| SavedCart {
-                    kind: c.kind,
-                    position: c.position,
-                    motion: c.velocity,
-                    rotation: [c.yaw, c.pitch],
-                    flipped: c.flipped,
-                    nbt: c.nbt.clone(),
-                })
-                .collect(),
-        );
+        chunk.minecarts = Some(saved.map(Cart::saved).collect());
     }
 
     /// Drops the carts of a chunk that left memory.

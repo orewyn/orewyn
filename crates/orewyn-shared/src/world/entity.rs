@@ -24,6 +24,8 @@ pub struct SavedEntity {
     pub on_ground: bool,
     /// Whether it never despawns, as vanilla's `PersistenceRequired`.
     pub persistent: bool,
+    /// The fence block whose knot holds its leash, as vanilla's `leash`.
+    pub leash: Option<[i32; 3]>,
     /// The age and love of an animal, as vanilla's `Age` and `InLove`.
     pub life: Life,
     /// What a dropped item or an experience orb holds.
@@ -103,8 +105,14 @@ impl SavedEntity {
 impl PartialEq for SavedEntity {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
-            && (&self.kind, self.uuid, &self.loose, self.life)
-                == (&other.kind, other.uuid, &other.loose, other.life)
+            && (&self.kind, self.uuid, &self.loose, self.life, self.leash)
+                == (
+                    &other.kind,
+                    other.uuid,
+                    &other.loose,
+                    other.life,
+                    other.leash,
+                )
             && (&self.state, &self.passengers, &self.nbt)
                 == (&other.state, &other.passengers, &other.nbt)
     }

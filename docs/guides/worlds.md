@@ -118,7 +118,7 @@ keep     = 10        # the oldest are removed
 - A backup holds the whole `path` of each world of the config that is saved by `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage` and is not `read-only`. That includes entities, points of interest, what plugins stored on the world, and the player data in the default world's folder. 
 - It holds the [saved worlds](#saved-worlds) that plugins created: all of `worlds.saved-folder`.
 - It holds the plugin database if `[database] url` is a `sqlite:` file, with the `<schema>.db` files beside it. Each file is one consistent state, which can be a little newer than the chunks. Back up a MySQL or PostgreSQL database with its own tools. The schema of a disabled plugin is held only if the config names it in `[plugins."<id>".database]`.
-- It does not include plugin state in memory or the cluster storage.
+- It does not include plugin state in memory. A [service instance](clusters.md#back-up-the-service-instance) backs up its own storage.
 - Players play on while the files are copied. No chunk of the copied worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. The other small files, such as a player who leaves, are still written, so they can be a moment newer than the chunks.
 - A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
 - Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
@@ -173,7 +173,7 @@ An operator in creative mode saves, loads and measures structures with structure
 
 A redstone signal that arrives presses the button of the block's mode once: a save block keeps the structure in memory until the instance stops and writes no file, a load block places it at once whatever size it shows, and a corner block drops what a save kept in memory.
 
-A side is at most 48 blocks. With **Include entities** on, a save takes the armour stands, item frames and paintings of the box and a load places new copies of them, mirrored and turned with the blocks. Other entities are neither saved nor loaded ([ADR i1029](../adr/i1029-structure-blocks.md)).
+A side is at most 48 blocks. With **Include entities** on, a save takes every entity whose hit box meets the box, with its riders, and a load places new copies of them, mirrored and turned with the blocks. Players and what is in flight (arrows, thrown items) are not saved. A copy of a plugin's entity keeps its components under a new number from 2147483648 up; if its plugin does not run, it is kept in the chunk until it does. A minecart of a file loses its riders ([ADR i1029](../adr/i1029-structure-blocks.md)).
 
 ### Jigsaw blocks
 

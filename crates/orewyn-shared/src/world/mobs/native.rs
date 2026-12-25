@@ -55,6 +55,8 @@ pub struct MobSenses<'a> {
     pub in_love: bool,
     /// The mobs of its kind in its world, itself among them.
     pub peers: &'a [MobPeer],
+    /// The feet of whoever holds its leash: a player or a knot on a fence.
+    pub leash: Option<[f64; 3]>,
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -93,4 +95,6 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
     /// Whether the item is food that a mob of the type breeds and grows by.
     fn eats(&self, kind: &str, item: &str) -> bool;
+    /// Whether a player can lead a mob of the type on a leash.
+    fn leashes(&self, kind: &str) -> bool;
 }

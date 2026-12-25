@@ -53,4 +53,8 @@ impl NativeMobs for VanillaMobs {
         let on = self.on.iter().find(|(name, _)| *name == kind);
         on.is_some_and(|(_, animal)| animal.feeds.contains(&item))
     }
+
+    fn leashes(&self, kind: &str) -> bool {
+        self.on.iter().any(|(name, _)| *name == kind)
+    }
 }

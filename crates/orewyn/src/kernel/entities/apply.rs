@@ -95,6 +95,7 @@ impl Entities {
             self.get_off(rider);
         }
         self.get_off(id);
+        self.knots.remove(&id);
         if let Ok(minds) = self.minds.get_mut() {
             minds.remove(&id);
         }
@@ -178,6 +179,7 @@ impl State {
     }
 
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.release(id);
         self.raise_entity(REMOVED, id);
         if let Some(key) = self.entities.all.get(&id).and_then(|e| e.owner.clone()) {
             self.worlds.forget_entities(|k| *k == key);
@@ -192,6 +194,8 @@ impl State {
         let of_world = |(&id, e): (&EntityId, &Entity)| (e.world == world).then_some(id);
         let gone: Vec<EntityId> = self.entities.all.iter().filter_map(of_world).collect();
         for id in gone {
+            // The world goes, so nothing is left to drop a lead into.
+            self.forget_leash(id);
             self.remove_entity(id);
         }
     }

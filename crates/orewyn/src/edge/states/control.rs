@@ -236,6 +236,7 @@ impl Control {
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
             | PlayerCommand::TestStatus { .. }
+            | PlayerCommand::OpenSignEditor { .. }
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
             c @ (PlayerCommand::ShowDialog(_)
             | PlayerCommand::ShowRegistryDialog(_)

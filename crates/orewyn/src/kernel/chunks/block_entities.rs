@@ -19,6 +19,19 @@ impl WorldChunks {
         Some(&entity.nbt)
     }
 
+    /// The NBT of the block entity of the block that broke at a position: the one that went
+    /// with it in this tick, or else the one that is still there.
+    pub(crate) fn broken_entity(&self, pos: Pos) -> Option<&[u8]> {
+        let [x, y, z] = pos;
+        let taken = self.taken.get(&BlockPos { x, y, z });
+        taken.map(Vec::as_slice).or_else(|| self.block_entity(pos))
+    }
+
+    /// Forgets what broken blocks left behind, at the end of their tick.
+    pub(crate) fn forget_broken_entities(&mut self) {
+        self.taken.clear();
+    }
+
     /// The block entities of the loaded chunks between the columns of `low` and `high`.
     pub(crate) fn block_entities_between(
         &self,
@@ -50,7 +63,9 @@ impl WorldChunks {
         };
         let pos = BlockPos { x, y, z };
         if chunk.block_entities.contains_key(&pos) {
-            Arc::make_mut(chunk).block_entities.remove(&pos);
+            if let Some(gone) = Arc::make_mut(chunk).block_entities.remove(&pos) {
+                self.taken.insert(pos, gone.nbt);
+            }
             entry.version += 1;
             entry.written = true;
         }

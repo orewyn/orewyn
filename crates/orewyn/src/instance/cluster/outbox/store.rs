@@ -64,6 +64,14 @@ impl Store {
         Ok(usize::try_from(bytes)?)
     }
 
+    /// The number of the last waiting write, or 0 if none waits.
+    pub(super) async fn last(&self) -> anyhow::Result<u64> {
+        let last: i64 = sqlx::query_scalar("SELECT COALESCE(MAX(seq), 0) FROM outbox")
+            .fetch_one(&self.0)
+            .await?;
+        Ok(u64::try_from(last)?)
+    }
+
     /// Adds a write, which is on disk when this returns, and gives its number.
     pub(super) async fn push(&self, key: &str, epoch: u64, value: &[u8]) -> anyhow::Result<u64> {
         let epoch = i64::try_from(epoch).context("the epoch is too large")?;

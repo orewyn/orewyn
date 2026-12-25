@@ -5,11 +5,11 @@
 use std::path::Path;
 
 use anyhow::{Context as _, ensure};
-use sqlx::SqlitePool;
 use sqlx::sqlite::SqliteSynchronous;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+use sqlx::{SqliteConnection, SqlitePool};
 
-use super::storage::{Answer, ServiceStorage, WriteId};
+use super::storage::{Answer, Claim, ServiceStorage, WriteId};
 
 pub(super) struct Sqlite(SqlitePool);
 
@@ -47,6 +47,10 @@ const SCHEMA: &[&str] = &[
     // The last write of each outbox, and the refused ones that may be repeated.
     "CREATE TABLE IF NOT EXISTS writers \
      (writer TEXT PRIMARY KEY, seq INTEGER NOT NULL) STRICT",
+    // Who holds a claimed key. A claimed key that was never written has an
+    // empty value in `storage`, which keeps its epoch.
+    "CREATE TABLE IF NOT EXISTS holders \
+     (key TEXT PRIMARY KEY, holder TEXT NOT NULL) STRICT",
     "CREATE TABLE IF NOT EXISTS refused \
      (writer TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (writer, seq)) STRICT",
 ];
@@ -56,15 +60,52 @@ impl Sqlite {
         Ok(Self(open_database(path, SCHEMA).await?))
     }
 
-    /// The write and the note that it was made are one transaction.
+    async fn take(
+        &self,
+        key: &str,
+        holder: &str,
+        gone: &(dyn Fn(&str) -> bool + Send + Sync),
+    ) -> anyhow::Result<Claim> {
+        let mut transaction = self.0.begin().await?;
+        let held: Option<String> = sqlx::query_scalar("SELECT holder FROM holders WHERE key = ?")
+            .bind(key)
+            .fetch_optional(&mut *transaction)
+            .await?;
+        if let Some(by) = held.filter(|by| by != holder && !gone(by)) {
+            return Ok(Claim::Held { by });
+        }
+        let (epoch, value): (i64, Vec<u8>) = sqlx::query_as(
+            "INSERT INTO storage (key, epoch, value) VALUES (?, 1, x'') \
+             ON CONFLICT (key) DO UPDATE SET epoch = storage.epoch + 1 \
+             RETURNING epoch, value",
+        )
+        .bind(key)
+        .fetch_one(&mut *transaction)
+        .await?;
+        sqlx::query(
+            "INSERT INTO holders (key, holder) VALUES (?, ?) \
+             ON CONFLICT (key) DO UPDATE SET holder = excluded.holder",
+        )
+        .bind(key)
+        .bind(holder)
+        .execute(&mut *transaction)
+        .await?;
+        transaction.commit().await?;
+        Ok(Claim::Taken {
+            epoch: u64::try_from(epoch)?,
+            value: Some(value).filter(|value| !value.is_empty()),
+        })
+    }
+
+    /// The write, or the release if there is no value, and the note that it
+    /// was made are one transaction.
     async fn write(
         &self,
         write: WriteId<'_>,
         key: &str,
         epoch: u64,
-        value: &[u8],
+        value: Option<&[u8]>,
     ) -> anyhow::Result<bool> {
-        ensure!(!value.is_empty(), "a value is not empty");
         let epoch = i64::try_from(epoch).context("the epoch is too large")?;
         let seq = i64::try_from(write.seq).context("the write number is too large")?;
         let oldest = i64::try_from(write.oldest).context("the write number is too large")?;
@@ -82,17 +123,10 @@ impl Sqlite {
                     .await?;
             return Ok(refused.is_none());
         }
-        let done = sqlx::query(
-            "INSERT INTO storage (key, epoch, value) VALUES (?, ?, ?) \
-             ON CONFLICT (key) DO UPDATE SET epoch = excluded.epoch, value = excluded.value \
-             WHERE excluded.epoch >= storage.epoch",
-        )
-        .bind(key)
-        .bind(epoch)
-        .bind(value)
-        .execute(&mut *transaction)
-        .await?;
-        let written = done.rows_affected() > 0;
+        let written = match value {
+            Some(value) => store(&mut transaction, key, epoch, value).await?,
+            None => unhold(&mut transaction, key, epoch).await?,
+        };
         sqlx::query("DELETE FROM refused WHERE writer = ? AND seq < ?")
             .bind(write.writer)
             .bind(oldest)
@@ -118,11 +152,48 @@ impl Sqlite {
     }
 }
 
+/// Writes a value, unless a newer epoch is stored.
+async fn store(
+    transaction: &mut SqliteConnection,
+    key: &str,
+    epoch: i64,
+    value: &[u8],
+) -> anyhow::Result<bool> {
+    let done = sqlx::query(
+        "INSERT INTO storage (key, epoch, value) VALUES (?, ?, ?) \
+         ON CONFLICT (key) DO UPDATE SET epoch = excluded.epoch, value = excluded.value \
+         WHERE excluded.epoch >= storage.epoch",
+    )
+    .bind(key)
+    .bind(epoch)
+    .bind(value)
+    .execute(transaction)
+    .await?;
+    Ok(done.rows_affected() > 0)
+}
+
+/// Ends the hold on a key, unless a newer epoch is stored.
+async fn unhold(transaction: &mut SqliteConnection, key: &str, epoch: i64) -> anyhow::Result<bool> {
+    let newer: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM storage WHERE key = ? AND epoch > ?)")
+            .bind(key)
+            .bind(epoch)
+            .fetch_one(&mut *transaction)
+            .await?;
+    if !newer {
+        sqlx::query("DELETE FROM holders WHERE key = ?")
+            .bind(key)
+            .execute(transaction)
+            .await?;
+    }
+    Ok(!newer)
+}
+
 impl ServiceStorage for Sqlite {
     fn get<'a>(&'a self, key: &'a str) -> Answer<'a, Option<Vec<u8>>> {
         Box::pin(async move {
             Ok(
-                sqlx::query_scalar("SELECT value FROM storage WHERE key = ?")
+                sqlx::query_scalar("SELECT value FROM storage WHERE key = ? AND value != x''")
                     .bind(key)
                     .fetch_optional(&self.0)
                     .await?,
@@ -137,7 +208,23 @@ impl ServiceStorage for Sqlite {
         epoch: u64,
         value: &'a [u8],
     ) -> Answer<'a, bool> {
-        Box::pin(self.write(write, key, epoch, value))
+        Box::pin(async move {
+            ensure!(!value.is_empty(), "a value is not empty");
+            self.write(write, key, epoch, Some(value)).await
+        })
+    }
+
+    fn claim<'a>(
+        &'a self,
+        key: &'a str,
+        holder: &'a str,
+        gone: &'a (dyn Fn(&str) -> bool + Send + Sync),
+    ) -> Answer<'a, Claim> {
+        Box::pin(self.take(key, holder, gone))
+    }
+
+    fn release<'a>(&'a self, write: WriteId<'a>, key: &'a str, epoch: u64) -> Answer<'a, bool> {
+        Box::pin(self.write(write, key, epoch, None))
     }
 
     fn close(&self) -> Answer<'_, ()> {

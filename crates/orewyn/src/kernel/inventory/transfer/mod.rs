@@ -120,6 +120,12 @@ pub(crate) trait Store {
         false
     }
 
+    /// Lets the head of `stack` build a golem or the wither in the block at `pos`, or sets it
+    /// on a wither's body. Returns whether it did.
+    fn build(&mut self, _pos: Pos, _facing: Side, _stack: &ItemStack) -> bool {
+        false
+    }
+
     /// Whether a player, a mob or an armour stand is in the block at `pos`.
     fn occupied(&mut self, _pos: Pos) -> bool {
         false

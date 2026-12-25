@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn::config::ServiceSettings;
-use orewyn::instance::{ServiceStorage, WriteId, open_service_storage};
+use orewyn::instance::{Claim, ServiceStorage, WriteId, open_service_storage};
 
 async fn open(path: &Path) -> Arc<dyn ServiceStorage> {
     let settings = ServiceSettings {
@@ -144,4 +144,29 @@ async fn a_killed_writer_loses_no_written_value() {
         }
         storage.close().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn a_hold_and_its_epoch_survive_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("service.db");
+    let storage = open(&path).await;
+    let nobody = |_: &str| false;
+    let claim = storage.claim("a", "game-1", &nobody).await.unwrap();
+    let Claim::Taken { epoch, value: None } = claim else {
+        panic!("{claim:?}");
+    };
+    assert_eq!(storage.get("a").await.unwrap(), None);
+    storage.close().await.unwrap();
+
+    let storage = open(&path).await;
+    let held = storage.claim("a", "game-2", &nobody).await.unwrap();
+    assert!(matches!(held, Claim::Held { .. }), "{held:?}");
+    assert!(storage.release(nth(1), "a", epoch).await.unwrap());
+    // A repeated release does not end a later hold.
+    let claim = storage.claim("a", "game-2", &nobody).await.unwrap();
+    assert!(matches!(claim, Claim::Taken { epoch: next, .. } if next > epoch));
+    assert!(storage.release(nth(1), "a", epoch).await.unwrap());
+    let held = storage.claim("a", "game-1", &nobody).await.unwrap();
+    assert!(matches!(held, Claim::Held { .. }), "{held:?}");
 }

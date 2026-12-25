@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::breed::Breed;
 use super::follow_parent::FollowParent;
+use super::leash;
 use super::{Animal, Body, Wanted, look, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
@@ -200,6 +201,9 @@ fn standing(world: &dyn MobWorld, [x, y, z]: [i32; 3]) -> Option<[i32; 3]> {
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
         self.choose(&senses);
+        if let Some(holder) = senses.leash {
+            self.body.wanted = Some(leash::wanted(senses.feet, holder));
+        }
         self.plan(&senses, world);
         let step = self.walk(&senses);
         let walks = step.is_some();

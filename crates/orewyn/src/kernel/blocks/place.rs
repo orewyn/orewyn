@@ -50,7 +50,8 @@ impl State {
             self.swing(player, used.hand);
             return Ok(());
         }
-        let Some(held) = held else {
+        let tied = self.tie_to_fence(player, used.block, used.hand);
+        let Some(held) = held.filter(|_| !tied) else {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
@@ -129,7 +130,11 @@ impl State {
         self.count(player, StatType::Used, &held.kind.name, 1);
         if let Some(&(pos, state)) = states.first() {
             self.fill_placed(player, pos, state, held);
+            self.open_placed_sign(player, pos);
             self.block_deed(player, BlockDeed::Placed, pos, Some(held));
+            if let Some(world) = self.members.get(&player).cloned() {
+                self.build_with_head(&world, pos, state, Some(player));
+            }
         }
         self.swing(player, Hand::Main);
         if !creative {
@@ -138,7 +143,7 @@ impl State {
         Ok(())
     }
 
-    /// A click that the block answers: a campfire, a jukebox, a lectern, a screen or its own behaviour.
+    /// A click that the block answers: a campfire, a jukebox, a lectern, a sign, a screen or its own behaviour.
     fn use_block(
         &mut self,
         player: EntityId,
@@ -163,6 +168,8 @@ impl State {
         } else if let Some(deed) = self.use_jukebox(player, used.block, hotbar) {
             self.block_deed(player, deed, used.block, held);
         } else if let Some(deed) = self.use_lectern(player, used.block, (used.hand, hotbar)) {
+            self.block_deed(player, deed, used.block, held);
+        } else if let Some(deed) = self.use_sign(player, used, hotbar) {
             self.block_deed(player, deed, used.block, held);
         } else if self.open_container(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);

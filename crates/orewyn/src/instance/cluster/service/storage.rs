@@ -3,6 +3,8 @@
 use std::pin::Pin;
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
+
 use super::sqlite::Sqlite;
 use crate::config::ServiceSettings;
 
@@ -19,6 +21,24 @@ pub struct WriteId<'a> {
     /// The first write of the outbox that may still be repeated: the storage
     /// forgets what it answered to the ones before.
     pub oldest: u64,
+}
+
+/// The answer to a claim of a key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Claim {
+    /// The key is the claimant's until it releases it.
+    Taken {
+        /// What the claimant writes with: every earlier holder's writes are
+        /// now refused.
+        epoch: u64,
+        /// The value, or `None` if none was written.
+        value: Option<Vec<u8>>,
+    },
+    /// Another instance holds the key and has not released it.
+    Held {
+        /// Its name.
+        by: String,
+    },
 }
 
 /// Keeps the data that the instances of a cluster share: values by key, each
@@ -40,6 +60,21 @@ pub trait ServiceStorage: Send + Sync {
         epoch: u64,
         value: &'a [u8],
     ) -> Answer<'a, bool>;
+
+    /// Makes `holder` the one holder of a key, with an epoch higher than any
+    /// stored one. A key that another holder has is taken over only if `gone`
+    /// says so of that holder.
+    fn claim<'a>(
+        &'a self,
+        key: &'a str,
+        holder: &'a str,
+        gone: &'a (dyn Fn(&str) -> bool + Send + Sync),
+    ) -> Answer<'a, Claim>;
+
+    /// Ends the hold on a key, after the last write of its holder. An older
+    /// epoch than the stored one is refused, as for [`Self::put`], and a
+    /// repeated release answers as the first time did.
+    fn release<'a>(&'a self, write: WriteId<'a>, key: &'a str, epoch: u64) -> Answer<'a, bool>;
 
     /// Releases the storage. Calls after it fail.
     fn close(&self) -> Answer<'_, ()>;

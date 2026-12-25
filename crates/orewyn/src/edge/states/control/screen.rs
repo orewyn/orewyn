@@ -52,6 +52,9 @@ impl Control {
             PlayerCommand::TestStatus { test, size } => {
                 crate::edge::states::testing::status(io, test.as_ref(), size).await
             }
+            PlayerCommand::OpenSignEditor { pos, front } => {
+                crate::edge::states::sign::open(io, pos, front).await
+            }
             _ => Ok(()),
         }
     }

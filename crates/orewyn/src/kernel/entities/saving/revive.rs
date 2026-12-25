@@ -21,7 +21,7 @@ impl State {
     ///
     /// The kernel does not run it: `Some` of it if the chunk is to keep it, `None` if a
     /// live entity has taken its place.
-    pub(super) fn revive_entity(
+    pub(crate) fn revive_entity(
         &mut self,
         world: &str,
         at: Option<ChunkPos>,
@@ -81,6 +81,9 @@ impl State {
         }
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
+        if let Some(fence) = saved.leash {
+            self.tie_again(world, id, fence);
+        }
         self.revive_riders(world, id, saved.passengers);
         Ok(id)
     }

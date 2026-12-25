@@ -7,23 +7,28 @@ use std::path::{Path, PathBuf};
 
 use crate::common;
 
+mod buttons;
+mod others;
 mod signals;
+
+use buttons::said;
+pub(crate) use buttons::{press, screen};
 
 use common::building::{joined, place, start, state_of, world};
 use common::lists::Lists;
-use common::worlds::{message, seen};
+use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::model::{Structure, StructureBlock};
 use orewyn::storage::anvil::{read_structure, write_structure};
+use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStructureBlock;
 use orewyn::tools::testclient::protocol::generated::types::{
-    Mirror, Rotation, StructureBlockFlags, StructureMode, StructureUpdateType,
+    Mirror, Rotation, StructureMode, StructureUpdateType,
 };
-use orewyn::tools::testclient::protocol::{BoundedString, Nbt, Position, VarLong};
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::protocol::{Nbt, Position};
 
 /// The structure block that loads and saves, above the block of `[1, 62, 2]`.
-const AT: [i32; 3] = [1, 63, 2];
+pub(crate) const AT: [i32; 3] = [1, 63, 2];
 
 fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlock {
     let owned = |p: &(&str, &str)| (p.0.to_owned(), p.1.to_owned());
@@ -47,7 +52,7 @@ fn pair() -> Structure {
     }
 }
 
-fn file(folder: &Path, name: &str) -> PathBuf {
+pub(crate) fn file(folder: &Path, name: &str) -> PathBuf {
     folder.join(format!("generated/acme/structure/{name}.nbt"))
 }
 
@@ -64,51 +69,6 @@ async fn placed(name: &str) -> (Instance, TestClient, PathBuf) {
     place(&mut ann, "structure_block", [1, 62, 2], 1).await;
     seen(&mut ann, 600).await;
     (instance, ann, folder)
-}
-
-/// A screen that loads `name` one block above the structure block, unchanged.
-fn screen(mode: StructureMode, name: &str, size: [i8; 3]) -> SetStructureBlock {
-    let [x, y, z] = AT;
-    SetStructureBlock {
-        pos: Position::new(x, y, z).unwrap(),
-        update_type: StructureUpdateType::UpdateData,
-        mode,
-        name: BoundedString::new(name.to_owned()).unwrap(),
-        offset_x: 0,
-        offset_y: 2,
-        offset_z: 0,
-        size_x: size[0],
-        size_y: size[1],
-        size_z: size[2],
-        mirror: Mirror::None,
-        rotation: Rotation::None,
-        data: BoundedString::new(String::new()).unwrap(),
-        integrity: 1.0,
-        seed: VarLong(0),
-        flags: StructureBlockFlags {
-            ignore_entities: true,
-            show_air: false,
-            show_bounding_box: true,
-            strict: false,
-        },
-    }
-}
-
-async fn press(
-    client: &mut TestClient,
-    update_type: StructureUpdateType,
-    screen: &SetStructureBlock,
-) -> Vec<Seen> {
-    let screen = SetStructureBlock {
-        update_type,
-        ..screen.clone()
-    };
-    client.set_structure_block(&screen).await.unwrap();
-    seen(client, 800).await
-}
-
-fn said(key: &str, name: &str) -> Vec<Seen> {
-    vec![message(&format!("structure_block.{key}({name})"))]
 }
 
 /// The blocks at `AT + [0, 2, 0]` and at `from` there.

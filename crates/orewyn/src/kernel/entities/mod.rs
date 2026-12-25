@@ -13,6 +13,7 @@ mod apply;
 mod breeding;
 mod eggs;
 mod grids;
+mod leash;
 mod living;
 mod native;
 mod op;
@@ -22,7 +23,7 @@ pub(crate) mod sizes;
 mod spawning;
 mod walkers;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use crate::model::Metadata;
@@ -84,6 +85,11 @@ pub(crate) struct Entity {
     pub life: Life,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,
+    /// Who holds its leash: a player, or a knot of [`Entities::knots`].
+    ///
+    /// `ponytail:` only the fence of a knot is saved: a leash that a player holds is gone
+    /// after a crash. Upgrade path: the holder's UUID, as vanilla keeps it.
+    pub leash: Option<EntityId>,
 }
 
 /// The part of a loaded entity that the kernel only keeps.
@@ -148,6 +154,7 @@ impl Entity {
             steered: false,
             life: Life::default(),
             lover: None,
+            leash: None,
         }
     }
 }
@@ -165,6 +172,10 @@ pub(crate) struct Entities {
     pub published: bool,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
+    /// The leash knots that players tied; each goes when nothing is tied to it.
+    pub knots: BTreeSet<EntityId>,
+    /// The mobs whose leash changed since the last tracking.
+    pub leashes_changed: BTreeSet<EntityId>,
     /// What is kept about the loose items and orbs among them.
     pub drops: crate::kernel::drops::Drops,
 }

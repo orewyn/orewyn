@@ -16,7 +16,7 @@ use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{ClientAction, Dig, DigStage, Face, Hand};
+use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -71,16 +71,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::Swing => pe::ClientAction::Swing,
         ClientAction::SwapHands => pe::ClientAction::SwapHands,
         ClientAction::Dig(d) => dig(d),
-        ClientAction::UseOnBlock(on) => pe::ClientAction::UseOnBlock(pe::UseOnBlock {
-            hand: hand(on.hand),
-            block: block(on.block),
-            face: face(on.face),
-            cursor: {
-                let [x, y, z] = on.cursor.map(f64::from);
-                pe::Position { x, y, z }
-            },
-            inside: on.inside,
-        }),
+        ClientAction::UseOnBlock(on) => use_on_block(on),
         ClientAction::UseItem(used) => pe::ClientAction::UseItem(pe::UseItem {
             hand: hand(used.hand),
             rotation: rotation(used.rotation),
@@ -100,14 +91,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
         ClientAction::MessageClick(c) => message_click(c),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
-        ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
-            window: c.window,
-            block: c.block.map(block),
-            slot: c.slot,
-            button: c.button,
-            mode: click_mode(c.mode),
-        }),
-        ClientAction::ContainerOpen(_)
+        ClientAction::ContainerClick(_)
+        | ClientAction::ContainerOpen(_)
         | ClientAction::PlaceRecipe(_)
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
@@ -130,6 +115,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
+        | ClientAction::SignText(_)
         | ClientAction::Jigsaw(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
@@ -142,6 +128,17 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ReleaseItem
         | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
+}
+
+fn use_on_block(on: &UseOnBlock) -> pe::ClientAction {
+    let [x, y, z] = on.cursor.map(f64::from);
+    pe::ClientAction::UseOnBlock(pe::UseOnBlock {
+        hand: hand(on.hand),
+        block: block(on.block),
+        face: face(on.face),
+        cursor: pe::Position { x, y, z },
+        inside: on.inside,
+    })
 }
 
 fn dig(dig: &Dig) -> pe::ClientAction {

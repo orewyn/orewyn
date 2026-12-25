@@ -28,6 +28,9 @@ impl State {
             let points = self.block_experience(&world, pos, state, None);
             self.drop_experience(&world, pos, points);
         }
+        for chunks in self.chunks.values_mut() {
+            chunks.forget_broken_entities();
+        }
         for (world, (kind, at, yaw)) in spawns {
             self.spawn_from_egg(&world, kind, at, yaw);
         }
@@ -45,16 +48,17 @@ impl State {
         breaker: Option<EntityId>,
         explosion_radius: Option<f32>,
     ) {
-        for stack in self.block_loot(world, state, breaker, explosion_radius) {
+        for stack in self.block_loot(world, pos, state, breaker, explosion_radius) {
             self.drop_from_block(world, pos, stack);
         }
     }
 
-    /// The stacks that a block of `state` gives to `breaker`; none while the game rule turns
+    /// The stacks that a block of `state` at `pos` gives to `breaker`; none while the game rule turns
     /// block drops off.
     pub(super) fn block_loot(
         &mut self,
         world: &str,
+        pos: Pos,
         state: u32,
         breaker: Option<EntityId>,
         explosion_radius: Option<f32>,
@@ -92,8 +96,9 @@ impl State {
                 count: h.count.into(),
                 components: format.components_json(h),
             });
-        // ponytail: the block entity is not in the context, so a named chest drops a plain
-        // one. Upgrade path: pass its components to the roll.
+        let kept = chunks
+            .broken_entity(pos)
+            .map(|nbt| format.entity_components(&data.table, nbt));
         let loot = BlockLoot {
             world,
             world_seed: chunks.seed(),
@@ -102,6 +107,7 @@ impl State {
             tool: held.as_ref(),
             by_player: breaker.is_some(),
             explosion_radius,
+            block_entity: kept.as_ref().map(|(_, json)| json.as_str()),
         };
         let stacks = match book.block_drops(loot) {
             Ok(stacks) => stacks,
@@ -113,6 +119,12 @@ impl State {
         stacks
             .iter()
             .filter_map(|s| format.loot_stack(&data.table, &s.item, s.count, &s.components))
+            .map(|mut stack| {
+                if let Some((exact, _)) = &kept {
+                    stack.components = format.keep_exact(&stack.components, exact).into();
+                }
+                stack
+            })
             .collect()
     }
 }

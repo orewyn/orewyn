@@ -33,6 +33,7 @@ mod http;
 mod instance_facts;
 mod interaction;
 pub mod item;
+mod leash;
 mod link;
 mod live;
 mod live_world;
@@ -62,6 +63,7 @@ pub mod rules;
 mod screen;
 pub mod selector;
 mod setting;
+mod sign;
 mod sound;
 mod spawns;
 pub mod statistics;
@@ -119,6 +121,7 @@ pub use identifier::is_identifier;
 pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use jigsaw_block::{JigsawBlockFormat, JigsawScreen, JigsawSettings};
+pub use leash::LeashHolder;
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
 pub use login::{LoginDecision, LoginRequest};
@@ -147,6 +150,7 @@ pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use setting::{Setting, SettingName};
+pub use sign::{SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
@@ -156,7 +160,7 @@ pub use status_effect::{
 };
 pub use structure_block::{
     StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
-    plain_id_part, structure_id,
+    StructureThing, plain_id_part, structure_id,
 };
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};

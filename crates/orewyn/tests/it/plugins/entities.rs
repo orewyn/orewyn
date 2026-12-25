@@ -4,14 +4,18 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use crate::common;
+use crate::structure_blocks::{press, screen};
 
 use std::time::Duration;
 
-use common::building::{joined, providers, world};
+use common::building::{joined, place, providers, world};
 use common::clients::SCOPES;
+use common::lists::Lists;
 use common::plugins::{self, Dir};
-use common::worlds::{TWO_WORLDS, join};
+use common::worlds::{TWO_WORLDS, entity_kind, join, seen};
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStructureBlock;
+use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 fn package(scope: &str) -> Dir {
@@ -123,6 +127,49 @@ async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
     let instance = start().await.unwrap();
     let mut ann = joined(&instance, "Ann").await;
     assert_eq!(kept(&mut ann).await, before);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
+    let dir = tempfile::tempdir().unwrap();
+    let lists = Lists::new("structure-plugin-entity");
+    let extra = lists.toml() + &world("creative", 0.5, Some(&dir.path().join("world")));
+    let plugins_dir = package("");
+    let config = plugins::config(&plugins_dir, &extra);
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
+    let instance = instance.await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    ann.command("stand keep").await.unwrap();
+    until(&mut ann, "kept").await;
+    place(&mut ann, "structure_block", [1, 62, 2], 1).await;
+    seen(&mut ann, 600).await;
+    let old: Vec<_> = ann.entities().map(|e| e.uuid).collect();
+
+    // From [0, 63, 0] to [4, 66, 4], which holds the text at [2.5, 64, 0.5].
+    let mut save = SetStructureBlock {
+        offset_x: -1,
+        offset_y: 0,
+        offset_z: -2,
+        ..screen(StructureMode::Save, "acme:text", [4, 3, 4])
+    };
+    save.flags.ignore_entities = false;
+    press(&mut ann, StructureUpdateType::SaveArea, &save).await;
+    let load = SetStructureBlock {
+        mode: StructureMode::Load,
+        offset_x: 10,
+        ..save
+    };
+    press(&mut ann, StructureUpdateType::LoadArea, &load).await;
+    let new: Vec<_> = ann
+        .entities()
+        .filter(|e| !old.contains(&e.uuid))
+        .map(|e| (e.kind, e.position))
+        .collect();
+    assert_eq!(new, [(entity_kind("text_display"), (13.5, 64.0, 0.5))]);
+    // The first keeps its number and what the plugin set on it.
+    assert!(kept(&mut ann).await.contains("[2.5, 64.0, 0.5]"));
     instance.shutdown().await;
 }
 

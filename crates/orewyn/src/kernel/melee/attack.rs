@@ -1,6 +1,5 @@
 //! A swing at another player: whether it may happen, and the blows it deals.
 
-use orewyn_shared::world::game_rules::PVP;
 use orewyn_shared::world::physics::Aabb;
 
 use crate::model::{EquipmentSlot, GameMode};
@@ -26,10 +25,7 @@ impl State {
             && !self.deaths.is_dead(attacker)
             && mode != GameMode::Spectator
             && self.members.get(&target) == Some(&world)
-            && self
-                .rules
-                .of(&self.commands.rules, &self.cfg, &world)
-                .bool(PVP)
+            && !self.pvp_forbids(Some(attacker), &world)
     }
 
     /// Whether a swing of `attacker` may hit `target`.
@@ -45,6 +41,9 @@ impl State {
         if self.is_cart(attacker, target) {
             let since = queued.unwrap_or_else(|| self.since_reset(attacker));
             self.attack_cart(attacker, target, since);
+            return;
+        }
+        if self.attack_knot(attacker, EntityId(target)) {
             return;
         }
         let target = self.players.values().copied().find(|p| p.0 == target);

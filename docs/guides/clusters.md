@@ -77,11 +77,32 @@ Each game instance names it, with the name of its certificate:
 store-1 = "10.0.0.10:25566"
 ```
 
-`service.path` is one SQLite file, created when missing, with `-wal` and `-shm` files beside it. A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it while the instance runs. On one machine, give the service and a game instance different `listen` ports.
+`service.path` is one SQLite file, created when missing, with `-wal` and `-shm` files beside it. A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it with other tools while the instance runs. On one machine, give the service and a game instance different `listen` ports.
+
+### Back up the service instance
+
+The service instance copies its storage on the schedule of its own config. It has no console, so there is no `backup` command for it:
+
+```toml
+[backup]
+folder   = "backups"
+interval = 72000     # an hour, at 50 ms a tick; 0, the default, makes none
+keep     = 10        # the oldest are removed
+```
+
+It keeps answering while it copies, and each backup is one consistent state of the storage. To restore, stop the service and the game instances, and run on the machine of the service:
+
+```sh
+orewyn restore <name> --config orewyn.toml
+```
+
+The name is that of a folder in `backup.folder`, such as `2026-12-25_03-00-00`. The database that was there is renamed to `<path>.before-restore-<name>`, with its `-wal` and `-shm` files. Nothing can tell whether the service still runs: stop it first, or what it writes goes into the renamed file. A game instance keeps the writes that have not arrived in its outbox, and they are applied to the restored storage when it links again.
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
 What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Nothing in orewyn writes to the service yet; a program that embeds the instance does with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
+
+A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. An instance that is not linked keeps what it holds for 25 seconds ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
