@@ -63,6 +63,11 @@ impl Store for Running<'_> {
         }
     }
 
+    fn made(&mut self, stack: &ItemStack) {
+        self.state
+            .made_flow(stack, crate::kernel::item_flow::Cause::Crafted);
+    }
+
     fn throw(&mut self, pos: Pos, facing: Side, stack: ItemStack) {
         self.state.throw_from_block(self.world, pos, facing, stack);
     }

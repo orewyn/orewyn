@@ -112,9 +112,11 @@ impl State {
             arrow.tipped = None;
         }
         let plain = self.inventories.data.table.get("minecraft:arrow");
+        let plain = plain.and_then(|kind| ItemStack::new(kind, 1));
         if let Some(item) = shot.arrow.as_mut().and_then(|a| a.item.as_mut())
-            && let Some(plain) = plain.and_then(|kind| ItemStack::new(kind, 1))
+            && let Some(plain) = plain
         {
+            self.made_flow(&plain, crate::kernel::item_flow::Cause::Crafted);
             *item = plain;
         }
         if let Some(e) = self.entities.all.get_mut(&id) {

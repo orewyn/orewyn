@@ -26,6 +26,7 @@ impl State {
         let Some(stack) = format.and_then(|f| f.loot_stack(&data.table, egg, 1, "")) else {
             return;
         };
+        self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
         self.drop_from_entity(&world, at, stack);
         let neutral = SoundCategory::Neutral;
         self.sound_near(&world, at, "entity.chicken.egg", neutral, (1.0, 1.0));

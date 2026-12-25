@@ -1,6 +1,6 @@
 # i1197. Item flow is a count of the owners
 
-Status: accepted
+Status: accepted, with [i1400](i1400-every-source-of-an-item-is-named.md)
 
 ## Context
 

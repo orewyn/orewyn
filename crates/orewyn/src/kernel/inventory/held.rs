@@ -18,6 +18,7 @@ impl State {
         };
         if kind == Kind::Shulker {
             if let Some(item) = self.boxed(world, pos, creative) {
+                self.made_flow(&item, crate::kernel::item_flow::Cause::Mined);
                 self.drop_from_block(world, pos, item);
             }
         } else if kind == Kind::Pot {

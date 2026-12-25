@@ -82,6 +82,7 @@ impl State {
         };
         self.play_named(&world, position, &sound);
         self.remove_entity(target);
+        self.made_flow(&filled, crate::kernel::item_flow::Cause::Crafted);
         // In creative mode the water stays in the hand and the mob's bucket is added.
         if mode == GameMode::Creative {
             self.store_or_drop(player, filled);
