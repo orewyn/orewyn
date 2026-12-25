@@ -1,5 +1,6 @@
 //! What a broken block drops: its loot table, with the tool of who broke it.
 
+use crate::kernel::item_flow::Cause;
 use crate::model::item::ItemStack;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::BLOCK_DROPS;
@@ -51,7 +52,7 @@ impl State {
         let stacks = self.block_loot(world, pos, state, breaker, explosion_radius);
         self.free_bees(world, pos, state, &stacks);
         for stack in stacks {
-            self.drop_from_block(world, pos, stack);
+            self.making(Cause::Mined, |st| st.drop_from_block(world, pos, stack));
         }
     }
 
@@ -65,15 +66,6 @@ impl State {
         };
         let hive = name.and_then(crate::kernel::hives::entity_of).is_some();
         let kept = |s: &ItemStack| format.keeps_bees(&s.components);
-        if hive {
-            for s in drops {
-                eprintln!(
-                    "DBG drop {} {:?}",
-                    s.kind.name,
-                    String::from_utf8_lossy(&s.components)
-                );
-            }
-        }
         if hive && !drops.iter().any(kept) {
             self.empty_hive(world, pos);
         }
@@ -122,11 +114,6 @@ impl State {
                 count: h.count.into(),
                 components: format.components_json(h),
             });
-        eprintln!(
-            "DBG tool {:?}",
-            held.as_ref()
-                .map(|h| (h.item.clone(), h.components.clone()))
-        );
         let kept = chunks
             .broken_entity(pos)
             .map(|nbt| format.entity_components(&data.table, nbt));

@@ -1,6 +1,7 @@
 //! What hits left of a vanilla mob that acts: its health, its panic, its death and what it
 //! drops, as `LivingEntity.die` of 26.4.1. The hits are [`blow`].
 
+use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -88,7 +89,7 @@ impl State {
             return;
         }
         for stack in self.mob_loot(&world, id, killer) {
-            self.drop_from_mob(&world, position, stack);
+            self.making(Cause::Loot, |st| st.drop_from_mob(&world, position, stack));
         }
         if credited {
             let mut random = TickRandom::new(&[self.tick, SALT, id.0]);

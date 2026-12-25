@@ -113,6 +113,7 @@ impl State {
         board: Board<'_>,
     ) {
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
+        self.crafted_flow(player, board.taken.as_ref(), layout.grid.as_ref(), before);
         let paid = board.anvil.as_ref().and_then(Anvil::payment);
         let Board {
             slots,

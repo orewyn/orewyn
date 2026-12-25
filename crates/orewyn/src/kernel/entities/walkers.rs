@@ -3,7 +3,7 @@
 //!
 //! `ponytail:` copied by hand, so a version change means reading the jar
 //! again; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: those that fly but the bee, those that swim or walk on lava their own way,
+//! where they are: those that fly but the bee, those that swim but the fish, those that walk on lava,
 //! the parrot with its slow fall, slimes with their sizes, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
@@ -18,6 +18,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("cat", 0.6),
     ("cave_spider", 0.6),
     ("chicken", 0.6),
+    ("cod", 0.6),
     ("copper_golem", 1.0),
     ("cow", 0.6),
     ("creaking", 1.062_5),
@@ -44,8 +45,10 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("piglin_brute", 0.6),
     ("pillager", 0.6),
     ("polar_bear", 0.6),
+    ("pufferfish", 0.6),
     ("rabbit", 0.6),
     ("ravager", 1.0),
+    ("salmon", 0.6),
     ("sheep", 0.6),
     ("silverfish", 0.6),
     ("skeleton", 0.6),
@@ -56,6 +59,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("stray", 0.6),
     ("sulfur_cube", 0.6),
     ("trader_llama", 1.0),
+    ("tropical_fish", 0.6),
     ("villager", 0.6),
     ("vindicator", 0.6),
     ("wandering_trader", 0.6),

@@ -8,6 +8,7 @@ use super::behaviour::Animal;
 
 pub(super) const ARMADILLO: Animal = Animal {
     health: Some(12.0),
+    fights: None,
     flight: None,
     panic: 2.0,
     speed: 0.14,

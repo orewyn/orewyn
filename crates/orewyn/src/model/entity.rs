@@ -66,6 +66,8 @@ pub enum MetadataValue {
     Byte(i8),
     /// A whole number.
     Int(i32),
+    /// A long whole number, such as a time of the game.
+    Long(i64),
     /// A number.
     Float(f32),
     /// A yes or no.

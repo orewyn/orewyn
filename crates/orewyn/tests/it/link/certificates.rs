@@ -6,7 +6,7 @@ use crate::link::common;
 
 use std::sync::Arc;
 
-use common::{Cluster, listener, open};
+use common::{Cluster, listener, open, speaking};
 use orewyn::net::link::{InstanceName, Limits, LinkError, Listener, Role, certs};
 use rustls::pki_types::pem::PemObject as _;
 use rustls::pki_types::{CertificateDer, ServerName};
@@ -26,8 +26,9 @@ async fn a_certificate_of_another_cluster_is_refused() {
     let (ours, theirs) = (Cluster::new(), Cluster::new());
     let game = ours.identity("game-1", Role::Game);
     let stranger = theirs.identity("proxy-1", Role::Proxy);
-    let listener = listener(&game, 1, Limits::default()).await;
-    let (dialed, accepted) = open(&listener, &stranger, &game, 1, Limits::default()).await;
+    let listener = listener(&game, speaking(1), Limits::default()).await;
+    let (dialed, accepted) =
+        open(&listener, &stranger, &game, speaking(1), Limits::default()).await;
     assert!(matches!(dialed, Err(LinkError::Io(_))));
     assert!(matches!(accepted, Err(LinkError::Io(_))));
 }
@@ -36,7 +37,7 @@ async fn a_certificate_of_another_cluster_is_refused() {
 async fn a_client_without_a_certificate_and_plain_tcp_are_refused() {
     let cluster = Cluster::new();
     let game = cluster.identity("game-1", Role::Game);
-    let listener = listener(&game, 1, Limits::default()).await;
+    let listener = listener(&game, speaking(1), Limits::default()).await;
     let addr = listener.local_addr().unwrap();
 
     let ca = CertificateDer::from_pem_file(cluster.0.path().join("ca.pem")).unwrap();
@@ -77,18 +78,18 @@ async fn only_accepted_roles_and_the_expected_instance_link() {
     let game = cluster.identity("game-1", Role::Game);
     let other = cluster.identity("game-2", Role::Game);
     let proxy = cluster.identity("proxy-1", Role::Proxy);
-    let listener = listener(&game, 1, Limits::default()).await;
+    let listener = listener(&game, speaking(1), Limits::default()).await;
 
-    let (dialed, accepted) = open(&listener, &other, &game, 1, Limits::default()).await;
+    let (dialed, accepted) = open(&listener, &other, &game, speaking(1), Limits::default()).await;
     assert!(matches!(accepted, Err(LinkError::PeerRefused(_))));
     assert!(dialed.is_err());
 
     // The dialer asked for game-2 and reached game-1.
-    let (dialed, accepted) = open(&listener, &proxy, &other, 1, Limits::default()).await;
+    let (dialed, accepted) = open(&listener, &proxy, &other, speaking(1), Limits::default()).await;
     assert!(matches!(dialed, Err(LinkError::Io(_))));
     assert!(accepted.is_err());
 
-    let (dialed, accepted) = open(&listener, &proxy, &game, 1, Limits::default()).await;
+    let (dialed, accepted) = open(&listener, &proxy, &game, speaking(1), Limits::default()).await;
     let (dialed, accepted) = (dialed.unwrap(), accepted.unwrap());
     assert_eq!(dialed.peer().name, *game.name());
     assert_eq!(dialed.peer().role, Role::Game);

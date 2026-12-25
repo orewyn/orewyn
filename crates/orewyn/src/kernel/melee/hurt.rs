@@ -138,7 +138,11 @@ impl State {
                 let s = hit.stages;
                 let call = DamageCall {
                     player: self.handles.ensure(blow.target),
-                    attacker: blow.attacker.map(|a| self.handles.ensure(a)),
+                    // The event names players only.
+                    attacker: blow
+                        .attacker
+                        .filter(|a| self.members.contains_key(a))
+                        .map(|a| self.handles.ensure(a)),
                     kind: format!("minecraft:{}", data.damage_type(blow.source.kind)?.name),
                     seq,
                     damage: milli(s.damage),

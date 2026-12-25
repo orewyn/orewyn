@@ -2,10 +2,10 @@
 
 use crate::model::{Hooked, MetadataValue, Pose as ModelPose, VariantRegistry};
 use crate::protocol::IdOr;
-use crate::protocol::VarInt;
 use crate::protocol::generated::types::{
     BlockFace, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
 };
+use crate::protocol::{VarInt, VarLong};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -68,6 +68,9 @@ pub(super) fn value(
         MetadataValue::Byte(value) => EntityDataValue::Byte { value },
         MetadataValue::Int(value) => EntityDataValue::Int {
             value: VarInt(value),
+        },
+        MetadataValue::Long(value) => EntityDataValue::Long {
+            value: VarLong(value),
         },
         MetadataValue::Float(value) => EntityDataValue::Float { value },
         MetadataValue::Bool(value) => EntityDataValue::Boolean { value },

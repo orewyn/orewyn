@@ -7,6 +7,7 @@
 //! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+#![deny(clippy::print_stderr)]
 
 mod actions;
 mod advancements;
@@ -50,6 +51,7 @@ mod hunger;
 mod instance_facts;
 mod inventory;
 mod item_events;
+mod item_flow;
 mod kept;
 mod lifecycle;
 mod lightning;

@@ -2,7 +2,9 @@
 //! ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
-//! `ponytail:` they are what a mob of 26.4.1 does without the goals that need anger.
+//! Fish have a mind of their own, [`behaviour::FishMind`].
+//!
+//! `ponytail:` of the goals that fight, they have only the turn on whoever hurts them.
 //! Upgrade path: issue 212.
 
 mod armadillo;
@@ -10,6 +12,7 @@ mod bee;
 pub mod behaviour;
 mod chicken;
 mod cow;
+mod fish;
 mod goat;
 mod mooshroom;
 mod pig;
@@ -18,7 +21,7 @@ mod wolf;
 
 use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 
-use behaviour::{Animal, Mind};
+use behaviour::{Animal, FishMind, Mind};
 
 /// Every mob that acts: its type name and what it is.
 const MOBS: [(&str, Animal); 9] = [
@@ -35,21 +38,23 @@ const MOBS: [(&str, Animal); 9] = [
 
 /// The type names of the mobs that act, for the toggles.
 pub fn names() -> impl Iterator<Item = &'static str> {
-    MOBS.iter().map(|(name, _)| *name)
+    MOBS.iter().map(|(name, _)| *name).chain(fish::FISH)
 }
 
 /// The mobs that are on.
 #[derive(Debug)]
 pub struct VanillaMobs {
     on: Vec<(&'static str, Animal)>,
+    fish: Vec<&'static str>,
 }
 
 impl VanillaMobs {
     /// The mobs whose type name `on` accepts.
     #[must_use]
     pub fn new(on: impl Fn(&str) -> bool) -> Self {
+        let fish = fish::FISH.into_iter().filter(|name| on(name)).collect();
         let on = MOBS.into_iter().filter(|(name, _)| on(name)).collect();
-        Self { on }
+        Self { on, fish }
     }
 
     fn animal(&self, kind: &str) -> Option<&Animal> {
@@ -60,6 +65,9 @@ impl VanillaMobs {
 
 impl NativeMobs for VanillaMobs {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>> {
+        if self.fish.contains(&kind) {
+            return Some(Box::new(FishMind::new(seed)));
+        }
         let animal = self.animal(kind)?;
         Some(Box::new(Mind::new(*animal, seed)))
     }
@@ -68,8 +76,17 @@ impl NativeMobs for VanillaMobs {
         self.animal(kind).is_some_and(|a| a.feeds.contains(&item))
     }
 
-    fn health(&self, kind: &str) -> Option<f32> {
-        self.animal(kind)?.health
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
+        if self.fish.contains(&kind) {
+            return Some(fish::HEALTH);
+        }
+        let animal = self.animal(kind)?;
+        let tamed = animal.fights.filter(|_| tamed);
+        tamed.map_or(animal.health, |f| Some(f.tamed_health))
+    }
+
+    fn bite(&self, kind: &str) -> Option<f32> {
+        Some(self.animal(kind)?.fights?.damage)
     }
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {

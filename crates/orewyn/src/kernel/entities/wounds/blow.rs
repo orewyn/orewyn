@@ -71,7 +71,7 @@ impl State {
             return None;
         }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
-        let max = mobs.health(e.kind.info()?.name)?;
+        let max = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
         let mut living = Living::new(max, Traits::default());
         living.health = e.wounds.health.map_or(max, |h| h.min(max));
         living.invulnerable_ticks = e.wounds.invulnerable;
@@ -92,13 +92,7 @@ impl State {
             head_yaw: 0.0,
             raised_shield: None,
         };
-        // A rolled up armadillo takes less, as `Armadillo.hurtServer`.
-        let curled = (self.entities.all.get(&blow.target)).is_some_and(Entity::is_curled);
-        let amount = if curled {
-            ((blow.amount - 1.0) / 2.0).max(0.0)
-        } else {
-            blow.amount
-        };
+        let amount = self.past_shell(blow.target, blow.amount);
         let Some(hit) = mob
             .living
             .prepare(data, blow.source, amount, &stance, difficulty)
@@ -118,6 +112,7 @@ impl State {
         let dies = mob.living.is_dead();
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
+        let fights_back = self.fights_back(blow.target);
         let Some(e) = self.entities.all.get_mut(&blow.target) else {
             return false;
         };
@@ -125,7 +120,12 @@ impl State {
             health: Some(mob.living.health),
             invulnerable: mob.living.invulnerable_ticks,
             last_hurt: mob.living.last_hurt,
-            panic: if panics { PANIC } else { e.wounds.panic },
+            // A mob that fights back does not run from its attacker.
+            panic: if panics && !(blow.attacker.is_some() && fights_back) {
+                PANIC
+            } else {
+                e.wounds.panic
+            },
             attacked: if blow.attacker.is_some() {
                 ATTACKED
             } else {
@@ -159,6 +159,8 @@ impl State {
         }
         if dies {
             self.kill_mob(blow.target, blow.attacker);
+        } else if let Some(attacker) = blow.attacker {
+            self.provoke(blow.target, attacker);
         }
         true
     }

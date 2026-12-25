@@ -1,5 +1,6 @@
 //! What completing an advancement gives.
 
+use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::game_rules::SHOW_ADVANCEMENT_MESSAGES;
 use serde_json::json;
@@ -53,6 +54,7 @@ impl State {
         let items = std::sync::Arc::clone(&self.inventories.data);
         for s in rolled {
             if let Some(stack) = format.loot_stack(&items.table, &s.item, s.count, &s.components) {
+                self.player_flow(player, Some(&stack.kind.name), Cause::Loot);
                 self.store_or_drop(player, stack);
             }
         }

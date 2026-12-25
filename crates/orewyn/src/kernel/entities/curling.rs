@@ -26,6 +26,16 @@ impl Entity {
 }
 
 impl State {
+    /// What is left of a hit of `amount` on `id`: a rolled up armadillo takes less, as
+    /// `Armadillo.hurtServer`.
+    pub(super) fn past_shell(&self, id: EntityId, amount: f32) -> f32 {
+        if self.entities.all.get(&id).is_some_and(Entity::is_curled) {
+            ((amount - 1.0) / 2.0).max(0.0)
+        } else {
+            amount
+        }
+    }
+
     /// Shows a step that an armadillo takes with its shell.
     pub(super) fn curl(&mut self, id: EntityId, step: Curl) {
         let Some(e) = self.entities.all.get_mut(&id) else {

@@ -1,5 +1,6 @@
 //! Furnaces, blast furnaces and smokers, as vanilla's `AbstractFurnaceBlockEntity` ticks them.
 
+use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;
 
 use crate::model::item::{ContainerData, CookingKind, FurnaceTimes, ItemStack};
@@ -60,6 +61,24 @@ impl Furnaces {
 }
 
 impl State {
+    /// Names what a burn made and used, for the flow of items.
+    fn smelted(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        had: &[Option<ItemStack>],
+        has: &[Option<ItemStack>],
+    ) {
+        for (was, is) in had.iter().zip(has) {
+            let count = |s: &Option<ItemStack>| s.as_ref().map_or(0, |s| s.count);
+            if count(was) != count(is)
+                && let Some(stack) = is.as_ref().or(was.as_ref())
+            {
+                self.block_flow(world, pos, Some(&stack.kind.name), Cause::Smelted);
+            }
+        }
+    }
+
     /// Takes up a furnace whose slots a player changed, or whose chunk was loaded.
     pub(crate) fn wake_furnace(&mut self, world: &str, pos: Pos, data: &ContainerData) {
         let Some((Kind::Furnace(kind), _)) = self.container_at(world, pos) else {
@@ -123,7 +142,11 @@ impl State {
                 continue;
             }
             let burned = furnace.times.lit > 0;
+            let had = self.flowing().then(|| furnace.slots.clone());
             let changed = self.burn(&mut furnace);
+            if let Some(had) = had {
+                self.smelted(&world, pos, &had, &furnace.slots);
+            }
             let lit = furnace.times.lit > 0;
             let done = !lit && furnace.times.cooked == 0;
             let kind = Kind::Furnace(furnace.kind);

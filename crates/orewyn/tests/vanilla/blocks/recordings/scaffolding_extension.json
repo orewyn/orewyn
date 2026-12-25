@@ -11,7 +11,7 @@
  [],
  [[0,0,0,"minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"]],
  [],
- [],
- []
+ [[1,0,0,"minecraft:test_block[mode=start]"]],
+ [[2,0,0,"minecraft:test_instance_block"]]
 ]
 }

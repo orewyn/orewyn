@@ -8,6 +8,7 @@
 //! a sulfur cube stay. Upgrade path: the equipment of mobs (issue 680). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
 //! particle effect of the kernel.
 
+use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
@@ -228,7 +229,9 @@ impl State {
     pub(super) fn drop_off(&mut self, world: &str, [x, y, z]: [f64; 3], up: f64, item: &str) {
         let kind = self.inventories.data.table.get(item);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
-            self.drop_from_entity(world, [x, y + up, z], stack);
+            self.making(Cause::Loot, |st| {
+                st.drop_from_entity(world, [x, y + up, z], stack);
+            });
         }
     }
 }
