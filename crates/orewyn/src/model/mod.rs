@@ -33,6 +33,7 @@ mod http;
 mod instance_facts;
 mod interaction;
 pub mod item;
+mod leash;
 mod link;
 mod live;
 mod live_world;
@@ -117,6 +118,7 @@ pub use http::{HttpAnswer, HttpCall};
 pub use identifier::is_identifier;
 pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
+pub use leash::LeashHolder;
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
 pub use login::{LoginDecision, LoginRequest};
@@ -165,7 +167,7 @@ pub use testing::{
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
 };
-pub use tracking::{EffectLook, EquipmentSlot, Equipped, LeashHolder, Stance, Tracked};
+pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,

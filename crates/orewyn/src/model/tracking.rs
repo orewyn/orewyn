@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use super::LeashHolder;
 use super::combat::Hurt;
 use super::waypoint::WaypointChange;
 
@@ -137,15 +138,6 @@ pub enum EquipmentSlot {
 
 /// What a slot holds now.
 pub type Equipped = (EquipmentSlot, Option<ItemStack>);
-
-/// Who holds a leash.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum LeashHolder {
-    /// A player, by UUID.
-    Player(Uuid),
-    /// A knot on a fence.
-    Knot(u64),
-}
 
 /// One change of what a client knows. The tab list names players by UUID; entities are named
 /// by their stable kernel ID, which the edge maps to the client's.
