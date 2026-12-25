@@ -1,8 +1,6 @@
 //! The test plugin that says what a player hits and uses.
 
 use orewyn::prelude::*;
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 /// Says each hit and use to the player, and spawns the plugin's own targets.
 #[orewyn::plugin(id = "test:hits")]

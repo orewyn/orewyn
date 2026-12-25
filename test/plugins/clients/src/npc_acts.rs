@@ -3,8 +3,6 @@
 use orewyn::entities::EntityData;
 use orewyn::npcs::{NpcForm, NpcPose};
 use orewyn::prelude::*;
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 use crate::joined;
 

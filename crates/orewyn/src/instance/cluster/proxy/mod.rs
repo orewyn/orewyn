@@ -63,7 +63,12 @@ impl Proxy {
     /// the certificate or the vanilla data cannot be used, or the port is taken.
     pub async fn start(config: &Config) -> anyhow::Result<Self> {
         crate::instance::cluster::refuse_without_java()?;
-        let Cluster::Proxy { member, games } = &config.cluster else {
+        let Cluster::Proxy {
+            member,
+            games,
+            external,
+        } = &config.cluster
+        else {
             anyhow::bail!("`mode` is not \"proxy\"");
         };
         let identity = identity(member, Role::Proxy)?;
@@ -74,7 +79,16 @@ impl Proxy {
                 Ok((name, address.clone()))
             })
             .collect::<anyhow::Result<Vec<_>>>()?;
+        for name in external.keys() {
+            name.parse::<InstanceName>().context("cluster.external")?;
+        }
+        if !external.is_empty() {
+            tracing::warn!(
+                "external instances trust whoever reaches them: let only this proxy connect"
+            );
+        }
         let front = Arc::new(Front::prepare(config)?);
+        front.external(external.clone());
         let (host, plugins) =
             crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
         front.plugins(plugins);

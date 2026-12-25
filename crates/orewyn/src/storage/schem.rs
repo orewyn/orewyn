@@ -1,12 +1,13 @@
-//! A box of a world as a Sponge schematic. The format is `satchel::schematic`; this
+//! A box of a world as a Sponge schematic. The format is
+//! `orewyn_shared::schematic`; this
 //! reads the blocks and block entities out of stored chunks.
 
 use std::collections::BTreeMap;
 
 use crate::wire::{Nbt, NbtCompound};
+use orewyn_shared::schematic::{BlockEntity, Error, MAX_VOLUME, Schematic};
 use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos};
-use satchel::schematic::{BlockEntity, Schematic};
 
 /// Why a schematic was not made.
 #[derive(Debug, thiserror::Error)]
@@ -16,7 +17,7 @@ pub enum SchemError {
     Source(String),
     /// The box or its data does not fit a schematic.
     #[error("writing the schematic: {0}")]
-    Schematic(#[from] satchel::schematic::Error),
+    Schematic(#[from] Error),
     /// A side of the box is longer than a schematic can say.
     #[error("a side of a schematic is at most 65535 blocks")]
     TooWide,
@@ -43,8 +44,8 @@ pub fn schematic(
         return Err(SchemError::TooWide);
     };
     let volume = u64::from(width) * u64::from(height) * u64::from(length);
-    if volume > satchel::shapes::MAX_VOLUME {
-        return Err(satchel::schematic::Error::TooLarge.into());
+    if volume > MAX_VOLUME {
+        return Err(Error::TooLarge.into());
     }
     let chunks = load(source, world, min, max)?;
     let at = |x: u16, y: u16, z: u16| {

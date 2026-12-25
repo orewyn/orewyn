@@ -11,7 +11,7 @@
 //!
 //! | Module | What it wraps |
 //! |---|---|
-//! | [`baked`] | A world baked into the plugin: a [`satchel`] blueprint stamped into chunks |
+//! | [`baked`] | A world painted by the plugin, for a world generator |
 //! | [`plugin`] | The plugin type, start, scope context |
 //! | [`events`] | Typed events and decision builders |
 //! | [`contracts`] | Typed calls to contracts |
@@ -42,8 +42,9 @@
 //! | [`menus`] | Menus with named items, and stations with no block |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
-//! | [`text`] | Text components, the `text!` macro, `mini`, `legacy`, `gradient` |
-//! | [`satchel`] | Pure helpers: shapes, particle patterns, text to blocks, cooldowns ([`satchel`](satchel)) |
+//! | [`text`] | Text components and the `text!` macro |
+//! | [`particles`] | Particles with options, in frames |
+//! | [`schematic`], [`structure_file`] | Sponge schematics and vanilla structure files |
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -104,6 +105,7 @@ pub mod menus;
 pub mod messages;
 pub mod mobs;
 pub mod npcs;
+pub mod particles;
 pub mod paths;
 pub mod placeholders;
 #[cfg(orewyn_worlds)]
@@ -132,6 +134,7 @@ pub mod test {
     pub use instance::tools::harness::*;
 }
 pub mod text;
+mod vec3;
 #[doc(hidden)]
 // The allow list of `orewyn-guest`'s bindings: a plugin with its own WIT gets them here.
 #[allow(
@@ -154,9 +157,10 @@ pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests}
 /// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
-/// Pure helpers that never call the host: shapes and more. See the [kit guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/satchel.md).
-pub use satchel;
+pub use orewyn_shared::world::BlockPos;
+pub use orewyn_shared::{schematic, structure_file};
 pub use scope::Scope;
+pub use vec3::Vec3;
 
 /// What the macros expand to. Not for plugin code.
 #[doc(hidden)]
@@ -216,6 +220,7 @@ pub mod prelude {
     pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem, Screen, Station};
     pub use crate::messages::Message;
+    pub use crate::npcs::{Npc, NpcAnimation, NpcSlot};
     #[cfg(orewyn_worlds)]
     pub use crate::players::{StatusEffect, Vitals};
     pub use crate::plugin::{Handlers, Plugin};
@@ -228,7 +233,7 @@ pub mod prelude {
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
     pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
-    pub use crate::{Ctx, Error, Query, Scope, npcs::NpcAnimation, npcs::NpcSlot, text};
+    pub use crate::{BlockPos, Ctx, Error, Query, Scope, Vec3, text};
 }
 
 #[cfg(doctest)]

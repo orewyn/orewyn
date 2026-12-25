@@ -33,6 +33,8 @@ impl Front {
 
     pub(super) fn plugins(&self, _: EdgeLink) {}
 
+    pub(super) fn external(&self, _: std::collections::BTreeMap<String, String>) {}
+
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
         anyhow::bail!("no Java protocol in this build")
     }

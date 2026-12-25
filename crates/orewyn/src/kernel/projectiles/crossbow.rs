@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use super::bow::{Draw, FLAGS};
 use super::enchanted::turns;
+use super::is_arrow;
 use super::launch::{Launch, narrow, unit};
 use super::rocket::ROCKET;
 use super::{Arrow, Enchanted, Thrown};
@@ -47,15 +48,20 @@ impl State {
         };
         let mode = self.game_mode(player);
         let rocket = loaded.name == ROCKET;
-        if mode == GameMode::Spectator || (loaded.name != ARROW && !rocket) {
+        if mode == GameMode::Spectator || (!is_arrow(&loaded.name) && !rocket) {
             return true;
         }
-        let arrow = self.inventories.data.table.get(ARROW);
-        let item = arrow.and_then(|kind| ItemStack::new(kind, 1));
+        let arrow = self.inventories.data.table.get(&loaded.name);
+        let mut item = arrow.and_then(|kind| ItemStack::new(kind, 1));
+        if let Some(item) = &mut item {
+            item.components = Arc::clone(&loaded.components);
+        }
+        let ammo = self.ammo(item.as_ref());
         let shooting = self.shooting(&held);
         let enchanted = Enchanted::of(&shooting);
         let mut metadata = enchanted.metadata();
         metadata.push((FLAGS, MetadataValue::Byte(CRITICAL)));
+        metadata.extend(ammo.metadata());
         let mut shot = 0;
         let loaded_arrows = loaded.extra.saturating_add(1);
         for turn in turns(loaded_arrows, shooting.spread) {
@@ -67,6 +73,7 @@ impl State {
             }
             let launch = Launch {
                 kind: Thrown::Arrow,
+                entity: ammo.entity,
                 look,
                 turn,
                 inherits: false,
@@ -82,7 +89,7 @@ impl State {
                     crossbow: true,
                     enchanted: enchanted.clone(),
                 }),
-                potion: None,
+                potion: ammo.potion.clone(),
                 lift: 0.0,
                 sound: (1.0, |_| 1.0, SoundCategory::Player),
             };
@@ -121,24 +128,24 @@ impl State {
         };
         let endless = self.game_mode(player) == GameMode::Creative;
         let rocket = self.held_rocket(player, draw.hotbar);
+        let slot = self.inventory(player).arrow_slot();
+        let arrow = slot.and_then(|at| self.inventory(player).own.get(at).cloned().flatten());
         let taken = match &rocket {
             _ if endless => true,
             Some((hand, _)) => {
                 self.inventory(player).use_one_of(*hand, draw.hotbar);
                 true
             }
-            None => {
-                let slot = self.inventory(player).arrow_slot();
-                slot.is_some_and(|at| self.inventory(player).take_one(at).is_some())
-            }
+            None => slot.is_some_and(|at| self.inventory(player).take_one(at).is_some()),
         };
         let held = self.held_in(player, draw.hand, draw.hotbar);
         let Some(mut held) = held.filter(|_| taken) else {
             return;
         };
+        let stack = rocket.map(|(_, stack)| stack).or(arrow);
         let projectile = LoadedProjectile {
-            name: rocket.as_ref().map_or(ARROW, |_| ROCKET).to_owned(),
-            components: rocket.map_or_else(Default::default, |(_, stack)| stack.components),
+            name: stack.as_ref().map_or(ARROW, |s| &s.kind.name).to_owned(),
+            components: stack.map_or_else(Default::default, |s| s.components),
             intangible: endless,
             extra: shooting.projectiles.saturating_sub(1),
         };
@@ -184,6 +191,7 @@ impl State {
         let (rocket, metadata) = self.angled_rocket(&stack);
         let launch = Launch {
             kind: Thrown::Rocket,
+            entity: Thrown::Rocket.entity(),
             look,
             turn,
             inherits: false,

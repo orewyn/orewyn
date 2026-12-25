@@ -90,6 +90,7 @@ async fn exchange(
                     FromService::Shared { key, value } => lists.entry(key, value),
                     FromService::AllShared => lists.all_sent(),
                     FromService::Answered { id, answer } => calls.answered(id, answer).await,
+                    FromService::Wanted { key } => lists.wanted(&key),
                 }
             }
             Some(request) = requests.recv() => {

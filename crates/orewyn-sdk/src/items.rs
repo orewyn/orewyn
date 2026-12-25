@@ -28,7 +28,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::tag::{Compound, Tag};
 
-use crate::satchel::npc::Skin;
+use crate::npcs::Skin;
 use crate::text::Text;
 
 #[cfg(orewyn_worlds)]

@@ -50,7 +50,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0590](../adr/0590-world-time-in-vanillas-files.md)).
 - 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
 - `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
-- `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
+- `host:display/write.particles` shows a batch of particles with options and velocities, for effects built from `orewyn::particles` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
 - `host:jobs/run` runs a long calculation beside the tick, in a fresh copy of the plugin that sees no world; the result arrives like a bus message ([ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 - `host:http/send` lets a plugin send HTTP requests to the hosts that the admin lists for it ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)).

@@ -29,7 +29,7 @@ pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 pub use versions::VERSION;
 pub(crate) use versions::{
-    CALLS, CLAIMS, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING, WRITES, has_command,
+    CALLS, CLAIMS, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING, TAKEOVER, WRITES, has_command,
 };
 pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};

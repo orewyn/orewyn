@@ -15,6 +15,5 @@ guide!(Scopes, "scopes.md");
 guide!(Reload, "reload.md");
 guide!(Testing, "testing.md");
 guide!(Limits, "limits.md");
-guide!(Satchel, "satchel.md");
 guide!(Generators, "generators.md");
 guide!(Mobs, "mobs.md");

@@ -5,19 +5,23 @@ use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
 use orewyn_shared::world::loot::{
-    BlockExperience, BlockLoot, ContainerLoot, FishingLoot, LootBook, LootStack, Refused,
+    BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot, LootBook, LootStack,
+    Refused,
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::RandomSequences;
 use crate::vanilla::loot::tables::LootTables;
 
+mod entity;
 mod parse;
+mod rebuild;
 mod rolls;
 mod table;
 
 use parse::parse;
+use rebuild::rebuild;
 
 /// The longest JSON of one edit, in bytes.
 const MAX_JSON: usize = 64 * 1024;
@@ -140,35 +144,6 @@ impl Book {
     }
 }
 
-/// Puts the table that vanilla's JSON and the edits give into `tables`.
-fn rebuild(
-    tables: &mut LootTables,
-    table: &Id,
-    vanilla: Option<&Value>,
-    edits: &BTreeMap<String, Edit>,
-) -> Result<(), Refused> {
-    let whole = edits.values().rev().find_map(|e| e.whole.as_ref());
-    let Some(mut json) = whole.or(vanilla).cloned() else {
-        if edits.values().any(|e| !e.pools.is_empty()) {
-            return Err(format!("there is no loot table `{table}`"));
-        }
-        tables.remove(table);
-        return Ok(());
-    };
-    let added: Vec<&Value> = edits.values().flat_map(|e| e.pools.values()).collect();
-    if !added.is_empty() {
-        let Some(map) = json.as_object_mut() else {
-            return Err(format!("{table}: a table is a JSON object"));
-        };
-        let pools = map.entry("pools").or_insert_with(|| json!([]));
-        let Some(pools) = pools.as_array_mut() else {
-            return Err(format!("{table}: `pools` is not a list"));
-        };
-        pools.extend(added.into_iter().cloned());
-    }
-    tables.put(table, &json).map_err(|e| e.to_string())
-}
-
 impl LootBook for Book {
     fn load(&self) -> Result<(), Refused> {
         self.with(|_| Ok(()))
@@ -214,6 +189,10 @@ impl LootBook for Book {
 
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<Vec<LootStack>, Refused> {
         self.with(|state| Ok(state.block_drops(loot)))
+    }
+
+    fn entity_drops(&self, loot: EntityLoot<'_>) -> Result<Vec<LootStack>, Refused> {
+        self.with(|state| Ok(state.entity_drops(loot)))
     }
 
     fn fishing(&self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {

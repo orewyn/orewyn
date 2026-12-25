@@ -9,6 +9,7 @@
 //! issue 191. Water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
 
+mod ammo;
 mod arrow;
 mod bottle;
 mod bow;
@@ -40,6 +41,7 @@ mod thrown;
 mod trident;
 mod wind;
 
+pub(crate) use ammo::is_arrow;
 pub use flight::Flight;
 pub(crate) use step::Blocks;
 pub use struck::{Hit, Struck};
@@ -61,7 +63,7 @@ pub(crate) struct Shot {
     left_owner: bool,
     arrow: Option<Arrow>,
     rocket: Option<rocket::Rocket>,
-    /// What a thrown potion does, read off the item when it was thrown.
+    /// What a thrown potion or a tipped arrow does, read off the item when it was thrown.
     potion: Option<Box<Potion>>,
 }
 

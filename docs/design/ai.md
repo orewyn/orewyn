@@ -160,12 +160,19 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
+| Panic | A hurt animal runs to a random block within 5 to each side for 2 seconds, faster than it walks | `PanicGoal` |
 | Breed | An animal in love walks to the nearest one of its kind in love within 8 blocks; after 60 ticks together they have a baby | `BreedGoal` |
 | Tempt | Follows the nearest player within 10 blocks who holds its food in a hand, and stops at 2.5 blocks | `TemptGoal` |
 | Follow a parent | A baby walks to a grown one of its kind within 8 blocks, and 4 up or down, that is 3 blocks away or more | `FollowParentGoal` |
 | Stroll | Now and then walks to a block within 10 to each side that it can stand on and that holds no water | `WaterAvoidingRandomStrollGoal` |
 | Look at a player | Turns its head to a player within 6 blocks | `LookAtPlayerGoal` |
 | Look around | Turns its head somewhere | `RandomLookAroundGoal` |
+
+### Hits
+
+The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
+
+Not yet as in vanilla: only a player's swing hurts, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
 
 ### Leads
 
@@ -182,7 +189,7 @@ The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from th
 Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
-- No panic, which needs health; sheep do not eat grass.
+- Sheep do not eat grass.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
 - A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these four can be led. Spawn eggs and `/summon` give grown animals only.

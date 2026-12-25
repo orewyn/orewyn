@@ -7,9 +7,9 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore, broadcast, mpsc};
 
 use super::messages::{FromService, ToService};
 use super::providers::Request;
-use super::{Held, ServiceStorage, WriteId};
+use super::{Claim, Held, ServiceStorage, WriteId};
 use crate::instance::cluster::protocol::{
-    CALLS, CLAIMS, OPEN_CALLS, SHARING, WRITES, decode, encode,
+    CALLS, CLAIMS, OPEN_CALLS, SHARING, TAKEOVER, WRITES, decode, encode,
 };
 use crate::model::access::SHARED;
 use crate::net::link::{Link, LinkReceiver, LinkSender, Version};
@@ -37,9 +37,12 @@ pub(super) async fn serve(link: Link, game: &str, held: &Held) -> anyhow::Result
     let (sender, receiver) = link.split();
     let (answers, queued) = mpsc::channel(ANSWERS);
     let (called, answered) = mpsc::channel(OPEN_CALLS);
+    // Heard from the start, so that a claim of another link is not missed.
+    let wanted = held.wanted.subscribe();
+    let to = (game, version);
     tokio::select! {
         ended = answer(receiver, version, game, held, answers, called) => ended,
-        ended = deliver(sender, held, queued, answered) => ended,
+        ended = deliver(sender, held, queued, answered, to, wanted) => ended,
     }
 }
 
@@ -85,10 +88,14 @@ async fn answer(
                 }
                 Queued::Answer(FromService::Written { seq, written })
             }
-            ToService::Claim { id, key } => {
+            ToService::Claim { id, key, join } => {
                 anyhow::ensure!(version >= CLAIMS, "unknown message");
                 let gone = |holder: &str| held.gone(holder);
                 let claim = held.storage.claim(&key, game, &gone).await?;
+                if join && let Claim::Held { by } = &claim {
+                    // A holder that is not linked is taken over in time instead.
+                    let _ = held.wanted.send((by.clone(), key));
+                }
                 Queued::Answer(FromService::Claimed { id, claim })
             }
             ToService::SendShared => {
@@ -143,11 +150,24 @@ async fn deliver(
     held: &Held,
     mut queued: mpsc::Receiver<Queued>,
     mut answered: mpsc::Receiver<(FromService, OwnedSemaphorePermit)>,
+    (game, version): (&str, Version),
+    mut wanted: broadcast::Receiver<(String, String)>,
 ) -> anyhow::Result<()> {
     let storage = held.storage.as_ref();
     let mut changes: Option<broadcast::Receiver<String>> = None;
     loop {
         tokio::select! {
+            // Before the answers, so that a holder reads it before the answer
+            // to any claim that it makes after it has given the player up.
+            biased;
+            asked = wanted.recv() => match asked {
+                Ok((by, key)) if by == game && version >= TAKEOVER => {
+                    sender.send(encode(&FromService::Wanted { key })?).await?;
+                }
+                // Another's, or too many at once: the claimant asks again.
+                Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                Err(broadcast::error::RecvError::Closed) => return Ok(()),
+            },
             next = queued.recv() => match next {
                 None => return Ok(()),
                 Some(Queued::Answer(answer)) => sender.send(encode(&answer)?).await?,

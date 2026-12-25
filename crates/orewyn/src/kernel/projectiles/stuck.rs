@@ -40,6 +40,10 @@ impl State {
         arrow.shakes = arrow.shakes.saturating_sub(1);
         arrow.stuck_for += 1;
         arrow.spent |= arrow.stuck_for > SPENT_AFTER;
+        self.wear_off(id, &mut shot);
+        let Some(arrow) = &mut shot.arrow else {
+            return;
+        };
         if loose {
             arrow.stuck_for = 0;
             shot.flight.stuck = false;

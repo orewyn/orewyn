@@ -4,10 +4,13 @@ use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(12);
+pub const VERSION: Version = Version(13);
 
 /// The first version with [`ToProxy::Listed`] and [`ToProxy::Unlisted`].
 pub(crate) const PLAYER_LIST: Version = Version(11);
+
+/// The first version of a service link that asks a holder to give a player up.
+pub(crate) const TAKEOVER: Version = Version(12);
 
 /// The first version of a service link that shares the operators and bans.
 pub(crate) const SHARING: Version = Version(10);
@@ -19,7 +22,7 @@ pub(crate) const CLAIMS: Version = Version(9);
 pub(crate) const WRITES: Version = Version(8);
 
 /// The first version of a service link that takes calls of cluster-scope contracts.
-pub(crate) const CALLS: Version = Version(12);
+pub(crate) const CALLS: Version = Version(13);
 
 /// The most cluster calls of one link that wait for their answer. A game
 /// instance keeps to it, and the service instance ends a link that does not.

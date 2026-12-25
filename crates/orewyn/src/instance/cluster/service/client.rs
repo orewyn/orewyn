@@ -84,7 +84,8 @@ impl ServiceLink {
         };
         if let Some(target) = self.0 {
             let stop = end.stop.clone();
-            end.tasks.spawn(keep(target, up, stop, calls));
+            end.tasks
+                .spawn(keep(target, end.players.clone(), up, stop, calls));
         } else {
             let stop = end.stop.clone();
             end.tasks.spawn(async move {
@@ -116,7 +117,13 @@ impl ServiceEnd {
 }
 
 /// Runs until its task is cancelled.
-async fn keep(target: Target, up: watch::Sender<bool>, stop: CancellationToken, calls: Calls) {
+async fn keep(
+    target: Target,
+    players: Option<PlayerHolds>,
+    up: watch::Sender<bool>,
+    stop: CancellationToken,
+    calls: Calls,
+) {
     let Target {
         identity,
         name,
@@ -126,7 +133,8 @@ async fn keep(target: Target, up: watch::Sender<bool>, stop: CancellationToken, 
         mut changes,
     } = target;
     let running = async {
-        let links = links(identity, name, address, &outbox, access, up, calls);
+        let takes = (&access, players.as_ref());
+        let links = links(identity, name, address, &outbox, takes, up, calls);
         tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
     };
     Box::pin(stop.run_until_cancelled(running)).await;
@@ -142,7 +150,7 @@ async fn links(
     name: InstanceName,
     address: String,
     outbox: &Outbox,
-    access: Arc<Access>,
+    (access, players): (&Arc<Access>, Option<&PlayerHolds>),
     up: watch::Sender<bool>,
     mut calls: Calls,
 ) {
@@ -159,7 +167,7 @@ async fn links(
                 outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
                 let mut progressed = false;
-                let lists = Incoming::new(&access);
+                let lists = Incoming::new(access, players);
                 let ended = serve(link, outbox, &mut progressed, lists, &mut calls).await;
                 calls.lost().await;
                 outbox.set_linked(false);

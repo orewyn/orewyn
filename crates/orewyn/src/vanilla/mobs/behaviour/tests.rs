@@ -8,6 +8,8 @@ use super::{Animal, Mind};
 mod family;
 
 const ANIMAL: Animal = Animal {
+    health: 10.0,
+    panic: 2.0,
     speed: 0.25,
     stroll: 1.0,
     tempt: 1.2,
@@ -58,6 +60,7 @@ fn alone() -> MobSenses<'static> {
         in_love: false,
         peers: &[],
         leash: None,
+        hurt: false,
     }
 }
 

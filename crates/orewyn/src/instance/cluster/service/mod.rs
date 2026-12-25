@@ -44,6 +44,10 @@ const RELINK: Duration = Duration::from_secs(25);
 /// The changed keys that a link can fall behind by before it starts again.
 const CHANGES: usize = 1024;
 
+/// The players wanted elsewhere that a link can fall behind by. One that is
+/// left out is asked for again with the next claim.
+const WANTED: usize = 256;
+
 /// The names of the linked game instances, one entry for each link.
 type Linked = watch::Sender<Vec<String>>;
 
@@ -96,6 +100,7 @@ impl Service {
             lost: Arc::default(),
             changed: broadcast::channel(CHANGES).0,
             calls,
+            wanted: broadcast::channel(WANTED).0,
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
@@ -157,6 +162,8 @@ struct Held {
     /// The shared keys that were written, for every link.
     changed: broadcast::Sender<String>,
     calls: Calls,
+    /// The holder and key of each claim of a joining player that is held.
+    wanted: broadcast::Sender<(String, String)>,
 }
 
 impl Held {
