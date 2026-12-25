@@ -1,5 +1,7 @@
 //! Checks that need more than one field of a manifest.
 
+mod cluster;
+
 use crate::plugin::error::ManifestError;
 use crate::plugin::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
@@ -34,13 +36,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
             reason: "permissions.network is not available: plugins open no sockets".to_owned(),
         });
     }
-    if !m.permissions.cluster_services.is_empty() {
-        return Err(ManifestError::Unsupported {
-            plugin,
-            reason: "permissions.cluster-services needs cluster scope, which is not built yet"
-                .to_owned(),
-        });
-    }
+    cluster::services(m, &invalid)?;
     for contract in m.requires.keys() {
         if m.optional.contains_key(contract) {
             return Err(invalid(format!("{contract} is both required and optional")));
@@ -221,7 +217,8 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
             }
             continue;
         };
-        if !m.roles.iter().any(|r| def.roles.contains(r)) {
+        // The role of a plugin's own event is its plugin's.
+        if !m.defines.contains_key(id) && !m.roles.iter().any(|r| def.roles.contains(r)) {
             return Err(invalid(format!(
                 "event {id} is handled by other roles than this plugin's"
             )));

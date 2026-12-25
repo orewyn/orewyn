@@ -15,6 +15,7 @@ pub mod behaviour;
 mod bits;
 pub mod border;
 mod chunk;
+pub mod cluster;
 pub mod codec;
 pub mod config;
 pub mod db;

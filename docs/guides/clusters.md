@@ -98,7 +98,7 @@ A player stays on an external instance until they disconnect; switching is [#273
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world, only the [plugins of the role `service`](#shared-plugin-state), needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -148,11 +148,11 @@ A program that embeds the instance can also take a value for this instance alone
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
+### Shared plugin state
+
+A plugin that lists the role `service` runs once for the cluster, here, and the plugins of the game instances call it ([cluster scope](sdk/contracts.md#cluster-scope)). Put its package into the plugin folder of the service instance and approve its permissions there, and `plugins.approved` of the caller on each game instance must list the contract that it calls, such as `"acme:bank/api"`. A provider that uses the database needs `[database]` in the config of the service instance. While the service is down, calls fail and play goes on; what the provider keeps in memory is lost when the service process ends.
+
 ## Operators and bans
-
-`op`, `deop`, `ban`, `ban-ip`, `pardon` and `pardon-ip` on a game instance with `[cluster.service]` hold on every such instance, also when a management client makes the change. A player who is banned is disconnected wherever they are. While the service is down, a change holds where it was made and reaches the others when it is back; of two changes to one entry, the one that reaches the service last wins ([ADR i1128](../adr/i1128-the-cluster-shares-bans-and-operators.md)).
-
-Each instance keeps its own `ops.json`, `banned-players.json` and `banned-ips.json`, which it rewrites as changes arrive. When an instance links, entries that the service does not know are shared, such as the files of a server that joins the cluster. Entries that the service knows win over the files, so change them with commands, not by editing a file of a stopped instance. The whitelist is not shared, and a proxy has lists of its own.
 
 ## What players see
 
@@ -166,7 +166,7 @@ The proxy needs the vanilla data in `data-dir`, of the same release as the game 
 
 ## Plugins
 
-The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, or both. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
+The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, `service` on the service instance, or more than one. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
 
 A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` or `cluster.external` where the player goes:
 

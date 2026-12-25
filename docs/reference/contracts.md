@@ -70,6 +70,12 @@ Version 0.1.0; implemented by the host.
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
+## `host:cluster/services`
+
+Version 0.1.0; implemented by the host.
+
+- `call(contract: String, function: String, args: Vec<u8>) -> u64`
+
 ## `host:data/read`
 
 Version 0.1.0; implemented by the host.

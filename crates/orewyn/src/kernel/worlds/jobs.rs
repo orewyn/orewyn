@@ -16,6 +16,8 @@ pub enum Job {
     Compute,
     /// A request of `host:http/send`.
     Fetch,
+    /// A call of `host:cluster`.
+    Cluster,
 }
 
 impl Job {
@@ -26,6 +28,7 @@ impl Job {
             Self::Search | Self::Compute => 4,
             Self::Render => 2,
             Self::Profile | Self::Fetch => 8,
+            Self::Cluster => 16,
         }
     }
 
@@ -36,6 +39,7 @@ impl Job {
             Self::Profile => "profile lookups",
             Self::Compute => "jobs",
             Self::Fetch => "HTTP requests",
+            Self::Cluster => "cluster calls",
         }
     }
 }
