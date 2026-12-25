@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::state::Single;
+use orewyn_shared::guest::world_api_provider::host::worlds::read;
 use orewyn_shared::guest::world_api_provider::exports::orewyn::plugin::entry::{
     Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
 };
@@ -47,6 +48,10 @@ impl Api for Provider {
 
     fn answer_for(_target: WorldHandle) -> Result<String, String> {
         Ok(WORLD.with(String::new, |w| w.clone()))
+    }
+
+    fn players(target: WorldHandle, times: u32) -> Result<u32, String> {
+        (0..times).try_fold(0, |_, _| read::player_count(target))
     }
 }
 

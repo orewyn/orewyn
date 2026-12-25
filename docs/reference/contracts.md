@@ -555,3 +555,4 @@ Version 1.0.0; exclusive: one provider.
 
 - `where-is(who: Handle) -> String`
 - `answer-for(target: Handle) -> String`
+- `players(target: Handle, times: u32) -> u32`

@@ -32059,6 +32059,68 @@ pub mod exports {
                         }
                     }
                 }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_players_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i32,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result0 = {
+                            T_::players(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u32,
+                            )
+                        };
+                        let ptr1 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result0 {
+                            Ok(e) => {
+                                *ptr1.add(0).cast::<u8>() = (0i32) as u8;
+                                *ptr1.add(::core::mem::size_of::<*const u8>()).cast::<i32>() =
+                                    _rt::as_i32(e);
+                            }
+                            Err(e) => {
+                                *ptr1.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec2 = (e.into_bytes()).into_boxed_slice();
+                                let ptr2 = vec2.as_ptr().cast::<u8>();
+                                let len2 = vec2.len();
+                                ::core::mem::forget(vec2);
+                                *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len2;
+                                *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr2.cast_mut();
+                            }
+                        };
+                        ptr1
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_players<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
                 pub trait Guest {
                     /// The ID of the world of the copy that answers, for a player.
                     #[allow(async_fn_in_trait)]
@@ -32070,34 +32132,51 @@ pub mod exports {
                     fn answer_for(
                         target: WorldHandle,
                     ) -> ::core::result::Result<_rt::String, _rt::String>;
+                    /// The players of a world, as the host answered the last of `times` calls of
+                    /// `host:worlds/read.player-count`: what a benchmark measures a host call by.
+                    #[allow(async_fn_in_trait)]
+                    fn players(
+                        target: WorldHandle,
+                        times: u32,
+                    ) -> ::core::result::Result<u32, _rt::String>;
                 }
                 #[doc(hidden)]
                 #[macro_export]
                 macro_rules! __export_test_world_api_api_1_0_0_cabi{
-                  ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
+                ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
 
-                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#where-is"))]
-                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
-                    unsafe extern "C" fn export_where_is(arg0: i32,arg1: i32,) -> *mut u8 {
-                      unsafe { $($path_to_types)*::_export_where_is_cabi::<$ty>(arg0, arg1) }
-                    }
-                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#where-is"))]
-                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
-                    unsafe extern "C" fn _post_return_where_is(arg0: *mut u8,) {
-                      unsafe { $($path_to_types)*::__post_return_where_is::<$ty>(arg0) }
-                    }
-                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#answer-for"))]
-                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
-                    unsafe extern "C" fn export_answer_for(arg0: i32,arg1: i32,) -> *mut u8 {
-                      unsafe { $($path_to_types)*::_export_answer_for_cabi::<$ty>(arg0, arg1) }
-                    }
-                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#answer-for"))]
-                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
-                    unsafe extern "C" fn _post_return_answer_for(arg0: *mut u8,) {
-                      unsafe { $($path_to_types)*::__post_return_answer_for::<$ty>(arg0) }
-                    }
-                  };);
-                }
+                  #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#where-is"))]
+                  #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
+                  unsafe extern "C" fn export_where_is(arg0: i32,arg1: i32,) -> *mut u8 {
+                    unsafe { $($path_to_types)*::_export_where_is_cabi::<$ty>(arg0, arg1) }
+                  }
+                  #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#where-is"))]
+                  #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
+                  unsafe extern "C" fn _post_return_where_is(arg0: *mut u8,) {
+                    unsafe { $($path_to_types)*::__post_return_where_is::<$ty>(arg0) }
+                  }
+                  #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#answer-for"))]
+                  #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
+                  unsafe extern "C" fn export_answer_for(arg0: i32,arg1: i32,) -> *mut u8 {
+                    unsafe { $($path_to_types)*::_export_answer_for_cabi::<$ty>(arg0, arg1) }
+                  }
+                  #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#answer-for"))]
+                  #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
+                  unsafe extern "C" fn _post_return_answer_for(arg0: *mut u8,) {
+                    unsafe { $($path_to_types)*::__post_return_answer_for::<$ty>(arg0) }
+                  }
+                  #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#players"))]
+                  #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23players"))]
+                  unsafe extern "C" fn export_players(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
+                    unsafe { $($path_to_types)*::_export_players_cabi::<$ty>(arg0, arg1, arg2) }
+                  }
+                  #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#players"))]
+                  #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23players"))]
+                  unsafe extern "C" fn _post_return_players(arg0: *mut u8,) {
+                    unsafe { $($path_to_types)*::__post_return_players::<$ty>(arg0) }
+                  }
+                };);
+              }
                 #[doc(hidden)]
                 pub use __export_test_world_api_api_1_0_0_cabi;
 
@@ -32299,17 +32378,17 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_world_api_provider_impl {
-          ($ty:ident) => (orewyn_shared::guest::world_api_provider::export!($ty with_types_in orewyn_shared::guest::world_api_provider););
-          ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
-          $($path_to_types_root)*::exports::test::world_api::api::__export_test_world_api_api_1_0_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::test::world_api::api);
-          $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
-          const _: () = {
+        ($ty:ident) => (orewyn_shared::guest::world_api_provider::export!($ty with_types_in orewyn_shared::guest::world_api_provider););
+        ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
+        $($path_to_types_root)*::exports::test::world_api::api::__export_test_world_api_api_1_0_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::test::world_api::api);
+        $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
+        const _: () = {
 
-            #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
-            #[doc(hidden)]
-            #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19778] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb8\x99\x01\x01A\x02\
+          #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
+          #[doc(hidden)]
+          #[allow(clippy::octal_escapes)]
+          pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19816] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xde\x99\x01\x01A\x02\
 \x01A\x8b\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -32744,36 +32823,37 @@ ct\xf3\0\x05apply\xf4\0\x06events\xf5\0\x08messages\xf6\0\x04\0\x0atick-input\x0
 \0w\x01p9\x01p?\x01p\xed\0\x01k\xf0\0\x01r\x04\x06writes\xf9\0\x08commands\xfa\0\
 \x07decided\xfb\0\x07verdict\xfc\0\x04\0\x0btick-output\x03\0}\x01ps\x01r\x02\x05\
 reads\xff\0\x09contracts\xff\0\x04\0\x0crequirements\x03\0\x80\x01\x03\0\x19orew\
-yn:plugin/types@0.4.0\x05M\x01B\x09\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+yn:plugin/types@0.4.0\x05M\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
 \0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\x01s\x01s\x01@\x01\
 \x03who\x01\0\x04\x04\0\x08where-is\x01\x05\x01@\x01\x06target\x03\0\x04\x04\0\x0a\
-answer-for\x01\x06\x04\0\x18test:world-api/api@1.0.0\x05N\x02\x03\04\x0crequirem\
-ents\x02\x03\04\x0dscope-context\x02\x03\04\x0atick-input\x02\x03\04\x0btick-out\
-put\x01B\x11\x02\x03\x02\x01O\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01P\x04\
-\0\x0dscope-context\x03\0\x02\x02\x03\x02\x01Q\x04\0\x0atick-input\x03\0\x04\x02\
-\x03\x02\x01R\x04\0\x0btick-output\x03\0\x06\x01j\x01\x01\x01s\x01@\x01\x02ids\0\
-\x08\x04\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07context\x03\0\x0a\x04\0\x05st\
-art\x01\x0b\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\x0c\x04\0\x04tick\x01\x0d\x04\
-\0\x19orewyn:plugin/entry@0.4.0\x05S\x04\0&orewyn:plugin/world-api-provider@0.4.\
-0\x04\0\x0b\x18\x01\0\x12world-api-provider\x03\0\0\0G\x09producers\x01\x0cproce\
-ssed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+answer-for\x01\x06\x01j\x01y\x01s\x01@\x02\x06target\x03\x05timesy\0\x07\x04\0\x07\
+players\x01\x08\x04\0\x18test:world-api/api@1.0.0\x05N\x02\x03\04\x0crequirement\
+s\x02\x03\04\x0dscope-context\x02\x03\04\x0atick-input\x02\x03\04\x0btick-output\
+\x01B\x11\x02\x03\x02\x01O\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01P\x04\0\x0d\
+scope-context\x03\0\x02\x02\x03\x02\x01Q\x04\0\x0atick-input\x03\0\x04\x02\x03\x02\
+\x01R\x04\0\x0btick-output\x03\0\x06\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x08\x04\
+\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07context\x03\0\x0a\x04\0\x05start\x01\x0b\
+\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\x0c\x04\0\x04tick\x01\x0d\x04\0\x19or\
+ewyn:plugin/entry@0.4.0\x05S\x04\0&orewyn:plugin/world-api-provider@0.4.0\x04\0\x0b\
+\x18\x01\0\x12world-api-provider\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\
+\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
-            #[cfg(not(target_family = "wasm"))]
-            const _: () = {
-              #[unsafe(export_name = "__wit_bindgen_world_orewynX3ApluginX400X2E4X2E0X2Fworld_api_provider")]
-              unsafe extern "C" fn __wit_bindgen_world(len: *mut usize) -> *const u8 {
-                if !len.is_null() {
-                  unsafe {
-                    *len = __WIT_BINDGEN_COMPONENT_TYPE.len();
-                  }
+          #[cfg(not(target_family = "wasm"))]
+          const _: () = {
+            #[unsafe(export_name = "__wit_bindgen_world_orewynX3ApluginX400X2E4X2E0X2Fworld_api_provider")]
+            unsafe extern "C" fn __wit_bindgen_world(len: *mut usize) -> *const u8 {
+              if !len.is_null() {
+                unsafe {
+                  *len = __WIT_BINDGEN_COMPONENT_TYPE.len();
                 }
-                __WIT_BINDGEN_COMPONENT_TYPE.as_ptr()
               }
-            };
-
+              __WIT_BINDGEN_COMPONENT_TYPE.as_ptr()
+            }
           };
-          )
-        }
+
+        };
+        )
+      }
 #[doc(inline)]
 pub use __export_world_api_provider_impl as export;
 

@@ -1,6 +1,6 @@
 # 0161. Contract calls that carry bytes use static types
 
-Status: accepted
+Status: superseded by i0337
 
 ## Context
 
