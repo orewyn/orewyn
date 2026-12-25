@@ -192,6 +192,7 @@ impl State {
             tracing::warn!(item, "no such item");
             return;
         };
+        self.made_flow(&stack, crate::kernel::item_flow::Cause::Crafted);
         let inventory = self.inventory(player);
         let slot = inventory.own.get_mut(HOTBAR + usize::from(hotbar));
         match slot {

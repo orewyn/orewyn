@@ -53,4 +53,14 @@ impl State {
             })
             .collect()
     }
+
+    /// The feet of the player who hurt each mob, while it remembers them.
+    pub(super) fn threats(&self, ids: &[EntityId]) -> BTreeMap<EntityId, [f64; 3]> {
+        ids.iter()
+            .filter_map(|&id| {
+                let by = self.entities.all.get(&id)?.wounds.hurt_by()?;
+                Some((id, self.parts.positions.get(&by)?.block()))
+            })
+            .collect()
+    }
 }

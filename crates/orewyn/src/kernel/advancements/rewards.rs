@@ -55,6 +55,7 @@ impl State {
         for s in rolled {
             if let Some(stack) = format.loot_stack(&items.table, &s.item, s.count, &s.components) {
                 self.player_flow(player, Some(&stack.kind.name), Cause::Loot);
+                self.made_flow(&stack, Cause::Loot);
                 self.store_or_drop(player, stack);
             }
         }

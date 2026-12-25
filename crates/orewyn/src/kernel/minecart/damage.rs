@@ -168,6 +168,7 @@ impl State {
     fn drop_cart(&mut self, world: &str, at: Pos, item: &str) {
         let kind = self.inventories.data.table.get(item);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+            self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
             self.drop_from_block(world, at, stack);
         }
     }

@@ -222,6 +222,9 @@ impl Step<'_> {
     }
 
     pub(super) fn travel(&mut self, input: [f32; 2]) {
+        if self.body.drifts {
+            return self.drift();
+        }
         self.hover();
         if self.body.swimming && !self.body.flying {
             self.dive();
