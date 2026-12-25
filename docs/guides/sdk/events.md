@@ -48,12 +48,17 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those. A region copy hears the chunks of its region while it has one, and no `loaded` or `unloaded`.
 
 ```rust
+# use orewyn::prelude::*;
+# struct Chunks;
+# #[orewyn::handlers]
+# impl Chunks {
 #[orewyn::on_world("orewyn:world/chunk-generated")]
 fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
     if let Some([x, z]) = event.chunk {
         ctx.info(format!("new chunk {x} {z} in {}", event.world));
     }
 }
+# }
 ```
 
 `ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR i0521](../../adr/i0521-world-and-chunk-events.md)).
