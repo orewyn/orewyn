@@ -1,14 +1,16 @@
 //! Showing an NPC: a profile that is not in the tab list, then a player entity
 //! ([ADR 0485](../../../../docs/adr/0485-player-npcs.md)).
 
-use crate::model::NpcLook;
+use crate::model::{Metadata, NpcLook};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, PlayerInfoUpdate};
 use crate::protocol::generated::types::{PlayerInfoAdd, PlayerInfoEntry, ProfileProperty};
 use crate::protocol::{BoundedString, Masked, MaskedVec, PrefixedVec, Uuid, marker};
 
 use super::board::Board;
+use super::entity::{Added, add, add_player, data};
 use super::others::{Others, Viewer};
+use super::status_effects::send_scale;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
@@ -39,6 +41,34 @@ fn profile(look: &NpcLook, viewer: Option<&Profile>) -> Result<PlayerInfoAdd, Ed
 }
 
 impl Others {
+    /// Spawns an NPC: a player with its profile, or the entity of its form.
+    pub(super) async fn add_npc(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        mut added: Added,
+        look: &NpcLook,
+        values: &[Metadata],
+        viewer: &mut Viewer<'_>,
+    ) -> Result<(), EdgeError> {
+        let (id, form) = (added.id, &look.form);
+        match form.kind {
+            None => {
+                self.list_npc(io, ctx, added.uuid, look, viewer).await?;
+                add_player(io, ctx, added, look.skin_parts, values.to_vec()).await?;
+            }
+            Some(kind) => {
+                (added.kind, added.data) = (i32::from(kind), form.data);
+                add(io, added).await?;
+                io.send(&data(ctx, id, values)?).await?;
+            }
+        }
+        if (form.scale - 1.0).abs() > f32::EPSILON {
+            send_scale(io, ctx, id, form.scale).await?;
+        }
+        Ok(())
+    }
+
     /// Gives the client the profile of an NPC, which its entity needs.
     pub(super) async fn list_npc(
         &mut self,
@@ -113,7 +143,7 @@ impl Others {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::NpcSkin;
+    use crate::model::{NpcForm, NpcSkin};
     use crate::net::auth::session::ProfileProperty as Signed;
 
     #[test]
@@ -127,6 +157,7 @@ mod tests {
             skin_parts: 0,
             name_shown: true,
             viewer_skin: true,
+            form: NpcForm::default(),
         };
         let viewer = |signature: Option<&str>| Profile {
             id: Uuid::nil(),

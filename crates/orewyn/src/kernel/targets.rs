@@ -1,5 +1,6 @@
 //! What the client's entity ID stands for, as plugins learn it.
 
+use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::{HitTarget, TargetEntity};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -43,10 +44,11 @@ impl State {
             .keyed(world)
             .find(|(_, _, uuid, _)| self.tracking.npcs.id(*uuid) == Some(id))
             .map(|(plugin, number, _, npc)| (plugin, number, npc))?;
+        let kind = npc.look.form.kind.and_then(|k| EntityKind(k).info());
         Some(TargetEntity {
             plugin: plugin.to_owned(),
             number,
-            ..vanilla("player", npc.position)
+            ..vanilla(kind.map_or("player", |k| k.name), npc.position)
         })
     }
 }

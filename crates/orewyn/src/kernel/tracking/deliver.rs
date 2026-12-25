@@ -183,6 +183,9 @@ impl State {
 
     /// The values that changed, for an update that sends metadata.
     fn changes_of(&self, id: EntityId, source: Option<&Source>) -> Vec<Metadata> {
+        if let Some(Source::Npc(_, npc)) = source {
+            return npc.look.metadata(npc.sneaking);
+        }
         if let Some(stance) = source.and_then(Source::stance) {
             return stance.metadata();
         }

@@ -29,7 +29,7 @@ mod death;
 mod difficulty;
 mod drops;
 mod effects;
-mod entities;
+pub(crate) mod entities;
 pub mod entity_tracking;
 mod environment;
 mod event_settings;

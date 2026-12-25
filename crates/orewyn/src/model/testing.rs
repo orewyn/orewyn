@@ -165,6 +165,8 @@ pub struct TestDefinition {
     pub structure_id: String,
     /// The structure, if it was found.
     pub structure: Option<Structure>,
+    /// How the structure is turned where it stands.
+    pub rotation: StructureRotation,
     /// The ticks before the test starts.
     pub setup_ticks: i32,
     /// The ticks that it may take.
@@ -173,6 +175,14 @@ pub struct TestDefinition {
     pub required: bool,
     /// Whether the test sees the sky, without barriers around it.
     pub sky_access: bool,
+}
+
+impl TestDefinition {
+    /// The size of its structure where it stands.
+    #[must_use]
+    pub fn world_size(&self) -> Option<[i32; 3]> {
+        self.structure.as_ref().map(|s| self.rotation.size(s.size))
+    }
 }
 
 /// The test instances of the data packs, and where structures are saved.
