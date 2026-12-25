@@ -37,14 +37,16 @@ impl State {
     /// The attack packet of a player. `since` is its cooldown at the packet, when the
     /// action waited for the plugins.
     pub(crate) fn melee_attack(&mut self, attacker: EntityId, target: u64, seq: Option<u64>) {
-        let queued = seq.and_then(|s| self.melee.swings.remove(&s));
+        let queued: Option<Option<u64>> = seq.and_then(|s| self.melee.swings.remove(&s));
         self.note_click(attacker, target, true);
         if self.is_cart(attacker, target) {
             let since = queued.unwrap_or_else(|| self.since_reset(attacker));
             self.attack_cart(attacker, target, since);
             return;
         }
-        if self.attack_knot(attacker, EntityId(target)) {
+        if self.attack_knot(attacker, EntityId(target))
+            || self.attack_mob(attacker, EntityId(target), queued)
+        {
             return;
         }
         let target = self.players.values().copied().find(|p| p.0 == target);
@@ -56,7 +58,8 @@ impl State {
         }
         self.sync_held(attacker);
         let since = queued.unwrap_or_else(|| self.since_reset(attacker));
-        if let Some(blow) = self.swing_at(&data, attacker, target, since) {
+        let victim = self.fighter(target).living.clone();
+        if let Some(blow) = self.swing_at(&data, attacker, (target, &victim), since) {
             self.strike(blow);
         }
         let tick = self.tick;
@@ -64,11 +67,11 @@ impl State {
     }
 
     /// The blow of a swing, with the sweep that follows it.
-    fn swing_at(
+    pub(in crate::kernel) fn swing_at(
         &mut self,
         data: &CombatData,
         attacker: EntityId,
-        target: EntityId,
+        (target, victim): (EntityId, &Living),
         since: Option<u64>,
     ) -> Option<Blow> {
         let at = *self.parts.positions.get(&attacker)?;
@@ -103,7 +106,7 @@ impl State {
             horizontal_speed_sq: speed_sq,
             movement_speed: walking_speed(&living),
         };
-        let mut swing = combat::swing(data, &state, &self.fighter(target).living.clone())?;
+        let mut swing = combat::swing(data, &state, victim)?;
         let wielded = self.wielded(attacker, held.as_deref());
         let mace = held.as_deref() == Some("minecraft:mace");
         let gliding = self.bodies.get(&attacker).is_some_and(|b| b.stance.gliding);

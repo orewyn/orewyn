@@ -6,6 +6,7 @@ mod follow_parent;
 mod leash;
 mod look;
 mod mind;
+mod panic;
 mod stroll;
 mod tempt;
 #[cfg(test)]
@@ -19,6 +20,10 @@ use orewyn_shared::world::ticks::TickRandom;
 /// What differs between the animals.
 #[derive(Debug, Clone, Copy)]
 pub struct Animal {
+    /// The `max_health` attribute.
+    pub health: f32,
+    /// The speed modifier of running away when hurt.
+    pub panic: f32,
     /// The `movement_speed` attribute.
     pub speed: f32,
     /// The speed modifier of a stroll.
@@ -46,6 +51,10 @@ enum Wanted {
 
 /// What the goals of one mob see and ask for.
 #[derive(Debug)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 struct Body {
     feet: [f64; 3],
     eye_y: f64,
@@ -59,6 +68,8 @@ struct Body {
     look: Option<[f64; 3]>,
     baby: bool,
     in_love: bool,
+    /// It was hurt a moment ago.
+    hurt: bool,
     /// The others of its kind near it, when it is in love or a baby.
     peers: Vec<MobPeer>,
     /// The peer that it has a baby with in this tick.

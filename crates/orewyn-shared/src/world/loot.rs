@@ -81,6 +81,23 @@ pub struct FishingLoot<'a> {
     pub biome: Option<&'a str>,
 }
 
+/// A mob that a player killed, for what it drops.
+#[derive(Debug, Clone, Copy)]
+pub struct EntityLoot<'a> {
+    /// The world where it died.
+    pub world: &'a str,
+    /// The seed of that world, which seeds the table's random sequence.
+    pub world_seed: i64,
+    /// Its type, such as `minecraft:cow`.
+    pub entity: &'a str,
+    /// The colour of a sheep.
+    pub color: Option<&'a str>,
+    /// Whether a sheep is sheared.
+    pub sheared: bool,
+    /// What the player who killed it holds.
+    pub tool: Option<&'a LootStack>,
+}
+
 /// Loot tables that plugins read, edit and roll.
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
@@ -132,6 +149,12 @@ pub trait LootBook: super::enchanting::EnchantingTable + core::fmt::Debug + Send
     /// # Errors
     /// When the vanilla data cannot be read.
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
+
+    /// What a mob that a player killed drops; nothing for a type without a table.
+    ///
+    /// # Errors
+    /// When the vanilla data cannot be read.
+    fn entity_drops(&self, loot: EntityLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
     /// The experience that a player gets from breaking a block, if it gives any.
     fn block_experience(&self, block: &str, properties: &[(&str, &str)])
