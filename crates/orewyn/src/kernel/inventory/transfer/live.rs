@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Area, Store, ask, craft, dispense, jukebox};
+use super::{Area, Store, ask, dispense, jukebox};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
@@ -21,6 +21,7 @@ use crate::model::item::{ContainerData, ItemData, ItemStack};
 const ITEM: f64 = 0.125;
 
 mod carts;
+mod state;
 mod ticks;
 
 struct Running<'a> {
@@ -75,6 +76,10 @@ impl Store for Running<'_> {
 
     fn prime(&mut self, pos: Pos) -> bool {
         self.state.dispense_tnt(self.world, pos)
+    }
+
+    fn build(&mut self, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
+        self.state.dispense_head(self.world, pos, facing, stack)
     }
 
     fn occupied(&mut self, pos: Pos) -> bool {
@@ -182,69 +187,5 @@ impl Store for Running<'_> {
             }
         }
         false
-    }
-}
-
-impl State {
-    /// Takes up a hopper, or a crafter that was saved while it showed a craft.
-    pub(crate) fn wake_transfer(&mut self, world: &str, pos: Pos) {
-        let kind = self.container_at(world, pos).map(|c| c.0);
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        match kind {
-            Some(Kind::Hopper) => chunks.live.hoppers.add(pos),
-            Some(Kind::Crafter) if craft::crafting(chunks, pos) => {
-                chunks.live.crafting.insert(pos, 1);
-            }
-            Some(Kind::Jukebox) => self.wake_jukebox(world, pos),
-            _ => {}
-        }
-    }
-
-    /// Does to the blocks what a dispenser would with `used`, where they take it.
-    pub(crate) fn use_on_blocks(&mut self, world: &str, used: &Dispensed<'_>) {
-        let items = Arc::clone(&self.inventories.data);
-        let mut store = Running {
-            state: self,
-            world,
-            items,
-        };
-        store.use_item(used);
-    }
-
-    /// Gives out the items of the dispensers, droppers and crafters whose tick ran.
-    pub(crate) fn tick_dispensers(&mut self) {
-        let waiting: Vec<(String, Vec<Pos>)> = self
-            .chunks
-            .iter_mut()
-            .map(|(name, c)| (name.clone(), std::mem::take(&mut c.live.dispensing)))
-            .filter(|(_, dispensing)| !dispensing.is_empty())
-            .collect();
-        for (world, dispensing) in waiting {
-            for pos in dispensing {
-                let items = Arc::clone(&self.inventories.data);
-                let mut store = Running {
-                    state: self,
-                    world: &world,
-                    items,
-                };
-                dispense::dispense(&mut store, pos);
-            }
-        }
-        let crafting: Vec<String> = self
-            .chunks
-            .iter()
-            .filter(|(_, c)| !c.live.crafting.is_empty())
-            .map(|(name, _)| name.clone())
-            .collect();
-        for world in crafting {
-            let items = Arc::clone(&self.inventories.data);
-            craft::cool_down(&mut Running {
-                state: self,
-                world: &world,
-                items,
-            });
-        }
     }
 }
