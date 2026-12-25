@@ -123,6 +123,7 @@ fn components(
     Ok(())
 }
 
+// complexity: 25, from before the limit (#1446)
 fn queries(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
     for (name, q) in &m.queries {
         if q.read.is_empty() && q.write.is_empty() && q.with.is_empty() {

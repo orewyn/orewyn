@@ -88,6 +88,7 @@ fn cell_of(at: Vector) -> [i32; 3] {
     clippy::indexing_slicing,
     reason = "every index is an axis, 0 to 2, of an array of 3"
 )]
+// complexity: 25, from before the limit (#1446)
 fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: Vector) -> [u8; 3] {
     let mut cell = cell_of(from);
     let step = towards.map(|d| if d < 0.0 { -1 } else { 1 });

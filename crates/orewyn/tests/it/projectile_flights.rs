@@ -48,6 +48,7 @@ fn read(kind: &str, name: &str) -> Value {
 }
 
 #[test]
+// complexity: 24, from before the limit (#1446)
 fn flights_match_vanilla_tick_for_tick() {
     let registry = flat::registry();
     let report = vanilla::dir().join("reports/collision.json");

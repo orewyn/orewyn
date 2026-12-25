@@ -33,6 +33,7 @@ fn side<'a>(region: &'a Region, state: State, property: &str) -> &'a str {
 }
 
 /// `getUpdatedState`: the sides of the carpet `state` at `pos`.
+// complexity: 22, from before the limit (#1446)
 pub fn updated(region: &Region, mut state: State, pos: [i32; 3], create_sides: bool) -> State {
     let create_sides = create_sides || base(region, state);
     let [x, y, z] = pos;

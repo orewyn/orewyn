@@ -127,6 +127,7 @@ fn of_a_villager(kind: &str, c: &NbtCompound, out: &mut Packed) {
 }
 
 /// The keys that only a mob of a world has.
+// complexity: 21, from before the limit (#1446)
 fn own_flags(kind: &str, c: &NbtCompound, out: &mut Packed) {
     match kind {
         "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse"

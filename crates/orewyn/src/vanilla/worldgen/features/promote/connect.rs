@@ -7,6 +7,7 @@ use crate::vanilla::worldgen::math::java;
 
 /// The new state of a fence, a pane, a torch, a ladder or a wall banner; `None` for other
 /// blocks.
+// complexity: 24, from before the limit (#1446)
 pub(super) fn update(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> Option<State> {
     let reg = &region.shared.registry;
     let fence = reg.is_class(state, "FenceBlock");

@@ -12,6 +12,7 @@ use crate::vanilla::worldgen::volume::Volume;
 const REFERENCE: &str = include_str!("../../../../../reference/vanilla/aquifer.txt");
 
 #[test]
+// complexity: 21, from before the limit (#1446)
 fn aquifer_matches_vanilla() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     assert!(

@@ -89,6 +89,7 @@ async fn write(
 }
 
 /// Reads what the game instance sends.
+// complexity: 22, from before the limit (#1446)
 async fn read(
     mut receiver: LinkReceiver,
     state: &Mutex<State>,

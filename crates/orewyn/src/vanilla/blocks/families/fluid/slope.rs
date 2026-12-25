@@ -82,6 +82,7 @@ impl Flow<'_> {
     /// Vanilla's `getSlopeDistance`: how many blocks from `start` to the nearest hole, the
     /// first of them not going `back`. Vanilla walks every path; the shortest one is the same
     /// when the cells are searched ring by ring.
+    // complexity: 21, from before the limit (#1446)
     fn slope(&self, holes: &mut Holes, start: Pos, back: Side) -> u32 {
         let flowing = Fluid::flowing(self.kind, 1, false);
         let mut seen = 1u128 << holes.cell(start);

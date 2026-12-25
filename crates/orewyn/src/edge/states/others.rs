@@ -65,6 +65,7 @@ impl Others {
         self.glows.respawned();
     }
 
+    // complexity: 22, from before the limit (#1446)
     pub(crate) async fn apply(
         &mut self,
         io: &mut Io<marker::Play>,

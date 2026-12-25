@@ -104,31 +104,31 @@ fn templates(root: &Path) -> Result<Vec<String>> {
                 doc.get(table).and_then(toml::Value::as_table)
             };
             for (key, dep) in deps.into_iter().flatten() {
-                // Its package is named, and checked, in the workspace's table.
-                if dep.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
-                    if harness_outside_tests(table, dep) {
-                        errors.push(format!("{}: the harness is for tests", manifest.display()));
-                    }
-                    continue;
-                }
-                // A dependency can be renamed: `orewyn = { package = "orewyn-sdk" }`.
-                let name = dep
-                    .get("package")
-                    .and_then(toml::Value::as_str)
-                    .unwrap_or(key);
-                if name.starts_with("orewyn") && !SDK_CRATES.contains(&name)
-                    || name == "wasmtime"
-                    || harness_outside_tests(table, dep)
-                {
-                    errors.push(format!(
-                        "{} depends on {name}; a template or SDK plugin may depend on the SDK crates only",
-                        manifest.display()
-                    ));
+                if let Some(what) = dependency_error(table, key, dep) {
+                    errors.push(format!("{} {what}", manifest.display()));
                 }
             }
         }
     }
     Ok(errors)
+}
+
+/// What is wrong with the dependency `key` in `table` of a template, if anything.
+fn dependency_error(table: &str, key: &str, dep: &toml::Value) -> Option<String> {
+    let outside_tests = harness_outside_tests(table, dep);
+    // Its package is named, and checked, in the workspace's table.
+    if dep.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
+        return outside_tests.then(|| "uses the harness, which is for tests".to_owned());
+    }
+    // A dependency can be renamed: `orewyn = { package = "orewyn-sdk" }`.
+    let name = dep
+        .get("package")
+        .and_then(toml::Value::as_str)
+        .unwrap_or(key);
+    let internal = name.starts_with("orewyn") && !SDK_CRATES.contains(&name);
+    (internal || name == "wasmtime" || outside_tests).then(|| {
+        format!("depends on {name}; a template or SDK plugin may depend on the SDK crates only")
+    })
 }
 
 #[cfg(test)]

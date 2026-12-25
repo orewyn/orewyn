@@ -168,6 +168,7 @@ pub(crate) fn bad(key: &'static str, reason: &str) -> ConfigError {
     }
 }
 
+// complexity: 25, from before the limit (#1446)
 pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
     let preset = match f.preset.as_str() {
         "" => Preset::None,
