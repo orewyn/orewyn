@@ -8,8 +8,9 @@ use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use crate::plugin::contracts::generated::{CONTRACTS, provide_dynamic};
 
-use crate::plugin::host::cell::{Cell, Routes, WasmProvider};
+use crate::plugin::host::cell::{Cell, Routes};
 use crate::plugin::host::copy::Shared;
+use crate::plugin::host::provider::WasmProvider;
 use crate::plugin::host::routed::RoutedProvider;
 
 /// A world asks its generator while it loads, before the world has a copy of any plugin.

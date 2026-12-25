@@ -77,6 +77,7 @@ mod placement;
 mod plan;
 mod preload;
 mod prepare;
+mod provider;
 mod region_guard;
 mod reload;
 mod render;

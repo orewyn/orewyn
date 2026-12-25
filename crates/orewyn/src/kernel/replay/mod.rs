@@ -8,6 +8,7 @@
 
 pub mod clock;
 pub mod file;
+mod hex_bytes;
 mod recorder;
 mod rewrite;
 mod stepper;

@@ -10,8 +10,9 @@ use orewyn_shared::world::codec::{encode_chunk, encode_neighbours};
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
 use wasmtime::component::Component;
 
-use crate::plugin::host::cell::{Cell, WasmProvider};
+use crate::plugin::host::cell::Cell;
 use crate::plugin::host::engine::HostEngine;
+use crate::plugin::host::provider::WasmProvider;
 use crate::plugin::host::start::{Env, code};
 
 const CONTRACT: &str = "orewyn:world-gen/api";
