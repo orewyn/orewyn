@@ -11,11 +11,11 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::config::Config;
-mod environment;
-
 use crate::model::{GameTests, Structure, TestDefinition};
 use crate::storage::anvil::{read_structure, write_structure};
 use environment::MAX_NESTING;
+
+mod environment;
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
