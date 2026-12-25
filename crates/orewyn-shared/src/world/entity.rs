@@ -43,6 +43,8 @@ pub struct SavedEntity {
     pub shot: Option<Box<SavedShot>>,
     /// What only orewyn keeps; `None` for an entity that another program wrote.
     pub state: Option<Box<SavedState>>,
+    /// Its tags, as vanilla's `Tags`.
+    pub tags: Vec<String>,
     /// The entities that ride it, in seat order.
     pub passengers: Vec<SavedEntity>,
     /// The whole entity as network NBT, so that what orewyn does not type is written back;
@@ -217,6 +219,7 @@ impl PartialEq for SavedEntity {
                     other.leash,
                 )
             && self.tame == other.tame
+            && self.tags == other.tags
             && self.shot == other.shot
             && (&self.state, &self.passengers, &self.nbt)
                 == (&other.state, &other.passengers, &other.nbt)

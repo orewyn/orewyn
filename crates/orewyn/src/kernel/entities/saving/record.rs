@@ -54,6 +54,7 @@ impl State {
             loose: e.loose.as_ref().map(record_loose),
             shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),
             state: Some(Box::new(self.record_state(id, e))),
+            tags: self.entities.tags.saved(id),
             passengers,
             nbt: kept.nbt,
         })

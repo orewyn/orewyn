@@ -46,6 +46,8 @@ pub struct PlayerData {
     pub recipes: RecipeBook,
     /// How the player's waypoint is drawn.
     pub waypoint: WaypointIcon,
+    /// The player's tags, as vanilla's `Tags`.
+    pub tags: Vec<String>,
     /// Where the player respawns, if not at the world's spawn point.
     pub respawn: Option<RespawnPoint>,
     /// Where the player last died.
@@ -66,6 +68,7 @@ mod inventory;
 mod last_death;
 mod plugin_data;
 mod respawn;
+mod tags;
 
 #[cfg(feature = "instance")]
 pub(crate) use bytes::{
@@ -73,6 +76,7 @@ pub(crate) use bytes::{
     with_progress_text,
 };
 use inventory::{read_items, write_items};
+use tags::{read_tags, write_tags};
 
 fn floats<const N: usize>(
     nbt: Option<&Nbt>,
@@ -125,6 +129,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         recipes: read_book(root),
         waypoint: read_icon(root),
         respawn: respawn::read(root),
+        tags: read_tags(root),
         last_death: last_death::read(root),
         effects,
         absorption,
@@ -222,6 +227,7 @@ fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     write_effects(root, &data.effects, data.absorption);
     write_food(root, data.food);
     write_exposure(root, data.exposure);
+    write_tags(root, &data.tags);
 }
 
 #[cfg(test)]
