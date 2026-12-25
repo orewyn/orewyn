@@ -184,6 +184,7 @@ impl State {
                 Some((id, self.holder_feet(e.leash?, world)?))
             })
             .collect();
+        let targets = self.targets_in_sight(ids, &players);
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
         let grazeable = |block| chunks.is_some_and(|c| grazing::food(c, tags, block).is_some());
@@ -223,6 +224,7 @@ impl State {
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
                     threat: threats.get(&id).copied(),
+                    target: targets.get(&id).copied(),
                     forage: forage.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));

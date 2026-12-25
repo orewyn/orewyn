@@ -46,7 +46,8 @@ impl SquidMind {
 
     /// Chooses the velocity of its strokes.
     fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld, swims: bool) {
-        if !swims || self.way == [0.0; 3] || self.random.next_below(TURNS) == 0 {
+        let rests = self.way.iter().map(|v| v * v).sum::<f64>() <= 1.0e-5;
+        if !swims || rests || self.random.next_below(TURNS) == 0 {
             let turn = unit(&mut self.random) * TAU;
             let rise = unit(&mut self.random) * 0.2 - 0.1;
             let way = [turn.cos() * 0.2, rise, turn.sin() * 0.2];
@@ -73,22 +74,22 @@ impl SquidMind {
         self.way = way;
     }
 
-    /// Beats the tentacles on. Returns the jet of this tick and whether a stroke starts.
-    fn beat(&mut self) -> (Option<Jet>, bool) {
+    /// Beats the tentacles on by a tick. Out of water they only beat.
+    fn beat(&mut self, swims: bool) -> Option<Jet> {
         self.beat += self.pace;
-        let starts = self.beat > TAU;
-        if starts {
+        if self.beat > TAU {
             self.beat -= TAU;
             if self.random.next_below(10) == 0 {
                 self.pace = pace(&mut self.random);
             }
+            return Some(Jet::Starts);
         }
         let jet = if self.beat >= PI {
             Some(Jet::Glide)
         } else {
             (self.beat > PI * 0.75).then_some(Jet::Push(self.way))
         };
-        (jet, starts)
+        jet.filter(|_| swims)
     }
 }
 
@@ -117,7 +118,7 @@ impl MobMind for SquidMind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
         let swims = world.water(block_of(senses.feet));
         self.choose(&senses, world, swims);
-        let (jet, stroke) = self.beat();
+        let jet = self.beat(swims);
         let yaw = if swims {
             face(senses.yaw, self.way)
         } else {
@@ -134,8 +135,8 @@ impl MobMind for SquidMind {
             enter: None,
             gathered: false,
             graze: None,
-            jet: jet.filter(|_| swims),
-            stroke,
+            jet,
+            bites: false,
         }
     }
 }

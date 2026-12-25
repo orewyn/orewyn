@@ -193,6 +193,7 @@ impl MobMind for FishMind {
             head,
             drive,
             flight: Some(lift + buoyancy),
+            bites: false,
             mate: None,
             lays: false,
             teleport: None,
@@ -200,7 +201,6 @@ impl MobMind for FishMind {
             gathered: false,
             graze: None,
             jet: None,
-            stroke: false,
         }
     }
 }

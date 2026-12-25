@@ -20,12 +20,10 @@ impl State {
         e.rotation = [action.yaw, action.head[1]];
         e.head = Some(action.head[0]);
         match action.jet {
+            Some(Jet::Starts) => self.tracking.status(e.world.clone(), id, STROKE),
             Some(Jet::Push(velocity)) => e.velocity = velocity,
             Some(Jet::Glide) => e.velocity = e.velocity.map(|v| v * 0.9),
             None => {}
-        }
-        if action.stroke {
-            self.tracking.status(e.world.clone(), id, STROKE);
         }
         if let Some(body) = &mut e.living {
             body.drive = Some(action.drive);
@@ -47,6 +45,9 @@ impl State {
         }
         if action.lays {
             self.lay_egg(id);
+        }
+        if action.bites {
+            self.mob_bite(id);
         }
     }
 }

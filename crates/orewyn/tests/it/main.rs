@@ -141,6 +141,7 @@ mod minecarts_damage;
 mod minecarts_tnt;
 mod mineshaft_carts;
 mod mobs;
+mod mobs_anger;
 mod mobs_breeding;
 mod mobs_fish;
 mod mobs_graze;

@@ -45,7 +45,9 @@ async fn squids_swim_in_pulses_and_stay_in_their_pool() {
 
         let seen = ann.others_for(Duration::from_secs(10)).await.unwrap();
 
-        let strokes = seen.iter().filter(|o| **o == Other::Signalled(squid, STROKE));
+        let strokes = seen
+            .iter()
+            .filter(|o| **o == Other::Signalled(squid, STROKE));
         // A stroke takes 31 to 63 ticks.
         assert!(strokes.count() >= 3, "{kind}: {seen:#?}");
         let way = way(&seen, squid);
@@ -108,7 +110,10 @@ async fn squids_on_land_suffocate_and_drop_their_ink() {
         // 15 seconds of air, then 2 damage a second against a health of 10.
         let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&squid));
         let seen = next(&mut ann, |s| s.iter().any(gone) && count(s, "item") > 0).await;
-        assert!(dropped(&seen).contains(&registry_id("item", ink)), "{seen:#?}");
+        assert!(
+            dropped(&seen).contains(&registry_id("item", ink)),
+            "{seen:#?}"
+        );
         instance.shutdown().await;
     }
 }
@@ -123,6 +128,9 @@ async fn a_squid_that_is_turned_off_does_not_swim() {
     for (x, _, z) in way(&seen, squid) {
         assert!((x - 14.5).abs() < 0.01 && (z - 0.5).abs() < 0.01, "{x} {z}");
     }
-    assert!(!seen.contains(&Other::Signalled(squid, STROKE)), "{seen:#?}");
+    assert!(
+        !seen.contains(&Other::Signalled(squid, STROKE)),
+        "{seen:#?}"
+    );
     instance.shutdown().await;
 }

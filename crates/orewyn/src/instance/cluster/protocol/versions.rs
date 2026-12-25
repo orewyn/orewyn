@@ -6,6 +6,13 @@ use crate::net::link::Version;
 /// The version of the messages of this release.
 pub const VERSION: Version = Version(16);
 
+/// The oldest version of the link messages that this release still speaks. It is
+/// never above the [`VERSION`] of the last release, which `cargo xtask check`
+/// compares with its tag. Raising it is optional; the encodings and gates below
+/// it then go in the same change
+/// ([ADR i1254](../../../../../../docs/adr/i1254-the-link-speaks-back-to-the-last-release.md)).
+pub const OLDEST: Version = Version(15);
+
 /// The first version with [`ToProxy::Draining`](super::ToProxy::Draining).
 pub(crate) const DRAINING: Version = Version(16);
 

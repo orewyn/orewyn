@@ -15,7 +15,6 @@ use crate::model::{MetadataValue, SoundCategory};
 const BITING: u8 = 9;
 /// Ticks out of water after which there is no open water to lose.
 const MOST_OUT: u32 = 10;
-/// How far a particle of the water is seen.
 
 impl State {
     /// One tick of a bobber in the water.

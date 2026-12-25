@@ -5,7 +5,7 @@
 //! Fish and squids have minds of their own, [`behaviour::FishMind`] and
 //! [`behaviour::SquidMind`].
 //!
-//! `ponytail:` they are what a mob of 26.4.1 does without the goals that need anger.
+//! `ponytail:` of the goals that fight, they have only the turn on whoever hurts them.
 //! Upgrade path: issue 212.
 
 mod bee;
@@ -38,7 +38,10 @@ const MOBS: [(&str, Animal); 8] = [
 
 /// The type names of the mobs that act, for the toggles.
 pub fn names() -> impl Iterator<Item = &'static str> {
-    MOBS.iter().map(|(name, _)| *name).chain(fish::FISH).chain(squid::SQUIDS)
+    MOBS.iter()
+        .map(|(name, _)| *name)
+        .chain(fish::FISH)
+        .chain(squid::SQUIDS)
 }
 
 /// The mobs that are on.
@@ -81,14 +84,20 @@ impl NativeMobs for VanillaMobs {
         self.animal(kind).is_some_and(|a| a.feeds.contains(&item))
     }
 
-    fn health(&self, kind: &str) -> Option<f32> {
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
         if self.fish.contains(&kind) {
             return Some(fish::HEALTH);
         }
         if self.squids.contains(&kind) {
             return Some(squid::HEALTH);
         }
-        self.animal(kind)?.health
+        let animal = self.animal(kind)?;
+        let tamed = animal.fights.filter(|_| tamed);
+        tamed.map_or(animal.health, |f| Some(f.tamed_health))
+    }
+
+    fn bite(&self, kind: &str) -> Option<f32> {
+        Some(self.animal(kind)?.fights?.damage)
     }
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {

@@ -4,23 +4,14 @@
 
 use orewyn::tools::testclient::TestClient;
 
-use crate::common::building::{joined, start, state_of, world};
-use crate::common::worlds::seen;
+use crate::common::building::{joined, passes, start, world};
 
 /// On the ground, a step from where players join.
 const LEAF: [i32; 3] = [3, 63, 0];
 
-/// Waits until the leaf shows `tilt`; the last one stays for 5 seconds.
+/// Waits until the leaf shows `tilt`, however briefly it does.
 async fn tilts(client: &mut TestClient, tilt: &str) {
-    let [x, y, z] = LEAF;
-    let want = state_of(&format!("big_dripleaf[tilt={tilt}]"));
-    for _ in 0..80 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_eq!(client.block_at(x, y, z), want, "{tilt}");
+    passes(client, LEAF, &format!("big_dripleaf[tilt={tilt}]")).await;
 }
 
 #[tokio::test]

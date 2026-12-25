@@ -98,6 +98,8 @@ pub struct MobSenses<'a> {
     pub owner: Option<[f64; 3]>,
     /// The feet of the player who hurt it a moment ago.
     pub threat: Option<[f64; 3]>,
+    /// The feet of whom it is angry at.
+    pub target: Option<[f64; 3]>,
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
 }
@@ -124,9 +126,11 @@ pub enum Graze {
     Bites,
 }
 
-/// What a squid does with its speed in water, as `Squid.aiStep` of 26.4.1.
+/// A step of a squid's stroke, as `Squid.aiStep` of 26.4.1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Jet {
+    /// Its tentacles start a new stroke, which its clients must hear of.
+    Starts,
     /// It pushes off with this velocity.
     Push([f64; 3]),
     /// It glides and slows down.
@@ -151,16 +155,16 @@ pub struct MobAction {
     pub lays: bool,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
+    /// It bites whom it is angry at now.
+    pub bites: bool,
     /// The hive that it goes into now.
     pub enter: Option<[i32; 3]>,
     /// It gathered nectar now.
     pub gathered: bool,
     /// The step of eating grass that it takes in this tick.
     pub graze: Option<Graze>,
-    /// What it does with its speed, for a mob that moves by jets.
+    /// The step of its stroke, for a mob that moves by jets.
     pub jet: Option<Jet>,
-    /// Its tentacles start a new stroke, which its clients must hear of.
-    pub stroke: bool,
 }
 
 /// What one mob keeps from tick to tick.
@@ -176,8 +180,12 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
     /// Whether the item is food that a mob of the type breeds and grows by.
     fn eats(&self, kind: &str, item: &str) -> bool;
-    /// The `max_health` of a mob of the type; `None` for one that cannot be hurt.
-    fn health(&self, kind: &str) -> Option<f32>;
+    /// The `max_health` of a mob of the type, which some have more of when tamed; `None`
+    /// for one that cannot be hurt.
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32>;
+    /// The `attack_damage` of a mob that turns on whoever hurts it; `None` for one that
+    /// does not.
+    fn bite(&self, kind: &str) -> Option<f32>;
     /// The item that tames a mob of the type; `None` for one that cannot be tamed.
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.
