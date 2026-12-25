@@ -124,8 +124,8 @@ impl State {
                 continue;
             };
             // Two loads in one tick, or after a restart, must not give one UUID twice.
-            self.copied_entities += 1;
-            let copy = self.copied_entities;
+            self.blocks.copied_entities += 1;
+            let copy = self.blocks.copied_entities;
             let mut random = TickRandom::new(&[seed.cast_unsigned(), COPY, now, copy, index]);
             placed.uuid = Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes();
             let turned = how.rotation.apply(how.mirror.apply(entity.block));

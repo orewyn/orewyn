@@ -220,7 +220,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         inboxes: BTreeMap::new(),
         diagnostics: crate::kernel::profiler::Diagnostics::default(),
         tick: 0,
-        copied_entities: 0,
         cfg: parts.config,
         stats: Arc::clone(stats),
         tap: parts.recording.map(tap),

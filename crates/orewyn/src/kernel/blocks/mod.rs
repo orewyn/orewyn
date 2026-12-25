@@ -56,6 +56,8 @@ pub(crate) use held::uses_item;
 /// What the kernel keeps about digging and placing.
 #[derive(Debug, Default)]
 pub(crate) struct Blocks {
+    /// How many entities of structures were placed, which keeps their UUIDs apart.
+    pub(crate) copied_entities: u64,
     /// The block that a player in survival digs, and the tick it started.
     digging: BTreeMap<EntityId, (Pos, u64)>,
     /// The hotbar slot selected when each use-on-block action was queued, by action number.

@@ -116,8 +116,6 @@ pub(crate) struct State {
     pub paths: crate::kernel::paths::Paths,
     pub diagnostics: crate::kernel::profiler::Diagnostics,
     pub tick: u64,
-    /// How many entities of structures were placed, which keeps their UUIDs apart.
-    pub copied_entities: u64,
     /// What the settings of the worlds keep between ticks.
     pub play: crate::kernel::pause::PlayState,
     pub cfg: KernelConfig,
