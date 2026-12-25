@@ -177,3 +177,36 @@ async fn a_loaded_crossbow_keeps_its_arrow_and_shoots_it_later() {
     assert_eq!(charged(&empty), Some(0), "{empty:?}");
     instance.shutdown().await;
 }
+
+/// Shoots Bob with what Ann holds while `pvp` is off: it flies on past them, as in
+/// vanilla, and they lose no health.
+async fn flies_past(instance: Instance, mut ann: TestClient, mut bob: TestClient, ms: u64) {
+    instance.command("gamerule pvp false");
+    // A wall behind Bob, so that what passes them stops where Ann still sees it.
+    instance.command("fill 10 63 -2 10 68 3 stone");
+    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    shoot(&mut ann, (EAST, -2.0), ms).await;
+    let flown = ann.others_for(Duration::from_millis(1500)).await.unwrap();
+    let farthest = flown.iter().filter_map(|o| match o {
+        Other::Moved { position, .. } => Some(position.0),
+        _ => None,
+    });
+    let farthest = farthest.fold(0.0, f64::max);
+    assert!(farthest > 8.0, "{farthest}: {flown:?}");
+    let got = bob.fought_for(Duration::from_millis(300)).await.unwrap();
+    let hurt = got.iter().any(|f| matches!(f, Fought::Health(_)));
+    assert!(!hurt, "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn pvp_off_lets_an_arrow_fly_past_a_player() {
+    let (instance, ann, bob) = pair(1).await;
+    flies_past(instance, ann, bob, 1300).await;
+}
+
+#[tokio::test]
+async fn pvp_off_lets_a_trident_fly_past_a_player() {
+    let (instance, ann, bob) = trident().await;
+    flies_past(instance, ann, bob, 700).await;
+}
