@@ -1,9 +1,9 @@
-//! The typed form of the three engine contracts, for native providers.
+//! The typed form of the engine contracts, for native providers.
 //!
 //! The WIT contracts carry bytes (see [`crate::world::codec`]); a native provider implements these
 //! traits and the kernel calls them without encoding. A WebAssembly provider goes through the
-//! contract and the codec. Generation, storage and light code depend on these traits and on this
-//! crate, not on each other.
+//! contract and the codec. Generation and light code depend on these traits and on this crate,
+//! not on each other.
 //!
 //! `ponytail:` owned chunks. Upgrade path: borrowed sections when benchmarks ask for them.
 
@@ -16,9 +16,9 @@ use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan};
 use alloc::sync::Arc;
 
-mod storage;
+mod old;
 mod upgrade;
-pub use storage::{OldChunk, WorldStorage};
+pub use old::{OldChunk, OldChunks};
 pub use upgrade::WorldUpgrader;
 
 /// A neighbour chunk, with its offset from the chunk that is made.
@@ -70,9 +70,9 @@ pub trait WorldGenerator: Send + Sync {
     fn plan(&self, world: &WorldCtx) -> StatusPlan;
 
     /// Tells the generator that `world` keeps its chunks in `storage`, so that it can blend
-    /// new terrain with the chunks of an older version ([`WorldStorage::old_chunk`]).
+    /// new terrain with the chunks of an older version ([`OldChunks::old_chunk`]).
     /// The default generator does not blend.
-    fn use_storage(&self, _world: &WorldCtx, _storage: Arc<dyn WorldStorage>) {}
+    fn use_storage(&self, _world: &WorldCtx, _storage: Arc<dyn OldChunks>) {}
 
     /// Whether a new chunk of `world` comes with the animals of its biome, which the
     /// spawning of the world places.

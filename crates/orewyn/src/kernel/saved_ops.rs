@@ -2,10 +2,10 @@
 // ponytail: files are opened, copied and deleted on the tick thread, which waits. Upgrade path:
 // a job that spans ticks, as for the save of a template.
 
+use crate::model::world_storage::WorldStorage;
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
-use orewyn_shared::world::provider::WorldStorage;
 
 use crate::model::WorldInfo;
 

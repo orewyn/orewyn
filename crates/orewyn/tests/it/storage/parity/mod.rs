@@ -3,14 +3,14 @@
 #![allow(dead_code, reason = "each parity test uses a part of this module")]
 
 use crate::storage::common::recordings;
+use orewyn::model::world_storage::WorldStorage;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orewyn::storage::anvil::{ChunkCodec, Registries};
-use orewyn::vanilla::worldgen::provider::VanillaGenerator;
-use orewyn::vanilla::worldgen::stem::Stem;
-use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, WorldStorage};
+use orewyn::vanilla::worldgen::{provider::VanillaGenerator, stem::Stem};
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
 mod washed;
 
 use orewyn_shared::world::{
