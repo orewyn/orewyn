@@ -6,6 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{Pos, Side};
 
 use super::{Place, Store};
+use crate::kernel::inventory::Holding;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::inventory::display::is_book;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
@@ -69,13 +70,17 @@ impl Holder {
     /// The container of a cart that holds items.
     pub(super) fn of_cart<S: Store + ?Sized>(store: &mut S, cart: u64) -> Option<Self> {
         let kind = store.chunks()?.carts.get(cart)?.holds()?;
-        Some(Self::new(store, kind, &[Place::Cart(cart)]))
+        Some(Self::new(
+            store,
+            kind,
+            &[Place::Vehicle(Holding::Cart(cart))],
+        ))
     }
 
     /// The number of the minecart that it is, if it is one.
     pub(super) fn cart(&self) -> Option<u64> {
         match self.halves.first() {
-            Some((Place::Cart(cart), ..)) => Some(*cart),
+            Some((Place::Vehicle(Holding::Cart(cart)), ..)) => Some(*cart),
             _ => None,
         }
     }

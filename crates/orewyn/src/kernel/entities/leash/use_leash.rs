@@ -24,7 +24,7 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) -> bool {
-        let Some(world) = self.entities.all.get(&target).map(|e| e.world.clone()) else {
+        let Some(world) = self.tether(target).map(|t| t.world.into_owned()) else {
             return false;
         };
         if self.mode_of(player) == GameMode::Spectator || self.members.get(&player) != Some(&world)
@@ -38,10 +38,10 @@ impl State {
         let Some((width, height)) = self.leashable(target) else {
             return false;
         };
-        let Some(e) = self.entities.all.get(&target) else {
+        let Some(t) = self.tether(target) else {
             return false;
         };
-        let (position, holder) = (e.position, e.leash);
+        let (position, holder) = (t.position, t.holder);
         if !self.reaches_box(player, position, width, height) {
             return false;
         }
@@ -137,7 +137,7 @@ impl State {
     }
 
     /// Ties a mob that was saved tied to the fence at `pos` to a knot there again.
-    pub(in crate::kernel::entities) fn tie_again(&mut self, world: &str, mob: EntityId, pos: Pos) {
+    pub(crate) fn tie_again(&mut self, world: &str, mob: EntityId, pos: Pos) {
         let old = self.knot_at(world, pos);
         if let Some(knot) = old.or_else(|| self.tie_knot(world, pos)) {
             self.set_leash(mob, Some(knot));

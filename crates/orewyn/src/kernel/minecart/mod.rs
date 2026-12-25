@@ -17,8 +17,6 @@ mod step;
 mod tnt;
 mod use_cart;
 
-pub(crate) use damage::Harm;
-
 use orewyn_shared::world::CartKind;
 
 use crate::kernel::store::EntityId;
