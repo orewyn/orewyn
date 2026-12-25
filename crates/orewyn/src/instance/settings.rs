@@ -3,7 +3,7 @@
 use crate::model::EdgeLink;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
 use crate::plugin::host::{ClusterCalls, HostServices, JobPool, Locator, Renderer};
-use crate::plugin::host::{PluginFetch, PluginProfiles, PluginTelemetry};
+use crate::plugin::host::{PluginFetch, PluginProfiles, PluginTelemetry, VanillaFiles};
 use std::sync::Arc;
 
 use crate::config::Config;
@@ -122,6 +122,7 @@ pub(crate) fn services(
         setting_read: Some(crate::instance::redact::protect_setting),
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,
+        vanilla: VanillaFiles::new(&config.data_dir),
         images: Renderer::new(link.clone())?,
         jobs: JobPool::new(link)?,
         cluster,

@@ -341,6 +341,7 @@ world world-plugin {
   import host:progress/read@0.1.0;
   import host:progress/write@0.1.0;
   import host:registry/read@0.1.0;
+  import host:vanilla-data/files@0.1.0;
   import host:templates/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;

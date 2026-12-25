@@ -56,6 +56,19 @@ With the permission `host:registry/read` (a `world-plugin` or `scoped-plugin` cr
 
 All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
 
+## Vanilla data
+
+With the permission `host:vanilla-data/read` (a `world-plugin` or `scoped-plugin` crate), a plugin reads the files that `cargo xtask extract-data` wrote for the instance: tags, noise settings, structure templates, loot tables and reports ([ADR i1528](../../adr/i1528-plugins-read-the-vanilla-data.md)). A path is relative to `data/vanilla/<version>`, with `/` between names.
+
+| Call | Answer |
+|---|---|
+| `vanilla_data::list(folder)` | the names in a folder, sorted; a folder ends with `/`; `""` is the top |
+| `vanilla_data::size(path)` | the bytes in a file |
+| `vanilla_data::read(path)` | the whole file, read in parts |
+| `vanilla_data::read_at(path, offset)` | at most 1 MiB from an offset |
+
+The functions need no `ctx`, so a world generator and a job call them too, and decide may. A path that would leave the folder is an error, as is data of another extraction. Each copy of a generator has its own memory, so keep what you need of a file rather than the whole of it.
+
 ## Settings
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.

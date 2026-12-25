@@ -489,6 +489,14 @@ Version 0.1.0; implemented by the host.
 
 - `save-template(target: Handle, template_name: String, path: String) -> ()`
 
+## `host:vanilla-data/files`
+
+Version 0.1.0; implemented by the host.
+
+- `list(folder: String) -> String`
+- `size(path: String) -> u64`
+- `read(path: String, offset: u64) -> Vec<u8>`
+
 ## `host:worlds/manage`
 
 Version 0.5.0; implemented by the host.

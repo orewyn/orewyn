@@ -15,6 +15,7 @@ use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::host_telemetry;
+use crate::plugin::host::host_vanilla::{self, VanillaFiles};
 use crate::plugin::host::services::HostServices;
 use crate::plugin::host::val::answer;
 
@@ -71,6 +72,8 @@ pub fn build(
                 crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)
             } else if contract == host_api::IMAGES {
                 crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
+            } else if contract == host_api::VANILLA_DATA {
+                host_vanilla::link(&mut def, &f, &services.vanilla)
             } else if contract == host_api::JOBS {
                 crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
             } else if contract == host_api::CLUSTER {
@@ -113,7 +116,7 @@ fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
     }
 }
 
-/// The imports of a job: the log and the telemetry, and a trap for everything else, so that a job sees no
+/// The imports of a job: the log, the telemetry and the vanilla data, and a trap for everything else, so that a job sees no
 /// world and changes nothing
 /// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 ///
@@ -124,6 +127,7 @@ pub(crate) fn build_job(
     engine: &Engine,
     component: &Component,
     plugin: &str,
+    files: &Arc<VanillaFiles>,
 ) -> wasmtime::Result<Linker<Ctx>> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
     for (name, item) in component.component_type().imports(engine) {
@@ -135,6 +139,15 @@ pub(crate) fn build_job(
             let mut def = linker.instance(name)?;
             for (function, ty) in functions(engine, inst) {
                 host_telemetry::link(&mut def, function, &ty)?;
+            }
+        }
+        if contract == Some(host_api::VANILLA_DATA) {
+            let ComponentItem::ComponentInstance(inst) = &item.ty else {
+                continue;
+            };
+            let mut def = linker.instance(name)?;
+            for (function, _) in functions(engine, inst) {
+                host_vanilla::link(&mut def, function, files)?;
             }
         }
         if contract != Some(LOG) {
