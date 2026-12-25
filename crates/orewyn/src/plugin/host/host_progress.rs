@@ -1,0 +1,167 @@
+//! The host contracts `host:progress`: statistics, advancements and toasts
+//! ([ADR i0535](../../../docs/adr/i0535-plugins-change-progress.md)).
+
+use std::fmt::Write as _;
+
+use crate::kernel::{ClientOp, Sender, Worlds};
+use crate::model::statistics::StatType;
+use crate::model::{
+    AdvancementCommand, AdvancementCriteria, AdvancementDisplay, AdvancementFrame, AdvancementNode,
+    AdvancementScreen, AdvancementState, PlayerCommand,
+};
+use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
+
+/// The advancement that a toast is shown as, and taken away again.
+const TOAST: &str = "orewyn:toast";
+/// The longest title of a toast, in bytes.
+const MAX_TITLE: usize = 256;
+
+/// Answers one call; the player handle is the first argument of every function.
+pub(crate) fn call(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    player: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    let row = worlds.client(player).map_err(failed)?;
+    let state = |id: &str| -> Result<AdvancementState, ContractError> {
+        let advancements = row.advancements.as_ref();
+        let advancements = advancements.ok_or_else(|| failed("there are no advancements"))?;
+        let state = advancements.lock().state(id);
+        state.ok_or_else(|| failed(format!("no advancement `{id}`")))
+    };
+    let send = |op| {
+        worlds
+            .client_op(by, player, op)
+            .map(|()| Value::Unit)
+            .map_err(failed)
+    };
+    match (contract, function, rest) {
+        ("host:progress/read", "advancement", [Value::Str(id)]) => {
+            Ok(Value::Str(lines(&state(id)?)))
+        }
+        ("host:progress/read", "statistic", [Value::Str(kind), Value::Str(key)]) => {
+            let (kind, key) = statistic(worlds, kind, key)?;
+            Ok(Value::S32(row.statistics.lock().get(kind, &key)))
+        }
+        ("host:progress/write", "grant" | "revoke", [Value::Str(id), Value::Str(criterion)]) => {
+            let known = state(id)?;
+            let criterion = Some(criterion.clone()).filter(|c| !c.is_empty());
+            if let Some(name) = &criterion
+                && !known.criteria.iter().any(|(n, _)| n == name)
+            {
+                return Err(failed(format!("`{id}` has no criterion `{name}`")));
+            }
+            send(ClientOp::Advancement {
+                id: id.clone(),
+                criterion,
+                grant: function == "grant",
+            })
+        }
+        (
+            "host:progress/write",
+            "set-statistic" | "add-statistic",
+            [Value::Str(kind), Value::Str(key), Value::S32(value)],
+        ) => {
+            let (kind, key) = statistic(worlds, kind, key)?;
+            send(ClientOp::Statistic {
+                kind,
+                key,
+                value: *value,
+                add: function == "add-statistic",
+            })
+        }
+        (
+            "host:progress/write",
+            "toast",
+            [Value::Str(icon), Value::Str(title), Value::Str(frame)],
+        ) => {
+            let [shown, gone] = toast(worlds, icon, title, frame)?;
+            send(ClientOp::Show(shown))?;
+            send(ClientOp::Show(gone))
+        }
+        _ => Err(bad(function)),
+    }
+}
+
+fn lines(state: &AdvancementState) -> String {
+    let mut text = format!("done={}", state.done);
+    for (name, at) in &state.criteria {
+        let at = at.map_or_else(|| "-".to_owned(), |at| at.to_string());
+        // Writing to a String does not fail.
+        let _ = write!(text, "\n{name}={at}");
+    }
+    text
+}
+
+/// The counter that `kind` and `key` name, which must be one that clients know: a player's
+/// file does not grow with what a plugin makes up.
+fn statistic(worlds: &Worlds, kind: &str, key: &str) -> Result<(StatType, String), ContractError> {
+    let kind = StatType::ALL.into_iter().find(|t| t.name() == kind);
+    let kind = kind.ok_or_else(|| failed("no such kind of statistic"))?;
+    let key = if key.contains(':') {
+        key.to_owned()
+    } else {
+        format!("minecraft:{key}")
+    };
+    let ids = worlds.statistic_ids();
+    let ids = ids.ok_or_else(|| failed("this instance has no statistics"))?;
+    if ids.of(kind, &key).is_none() {
+        return Err(failed(format!("no statistic `{}` of `{key}`", kind.name())));
+    }
+    Ok((kind, key))
+}
+
+/// The screen changes of a toast: an advancement that appears done, and goes again.
+fn toast(
+    worlds: &Worlds,
+    icon: &str,
+    title: &str,
+    frame: &str,
+) -> Result<[PlayerCommand; 2], ContractError> {
+    let frame = match frame {
+        "task" => AdvancementFrame::Task,
+        "goal" => AdvancementFrame::Goal,
+        "challenge" => AdvancementFrame::Challenge,
+        _ => return Err(failed("a frame is `task`, `goal` or `challenge`")),
+    };
+    if title.len() > MAX_TITLE {
+        return Err(failed(format!("a title is at most {MAX_TITLE} bytes")));
+    }
+    let items = worlds.item_data().map_err(failed)?;
+    let item = crate::plugin::host::host_items::kind(&items, icon)?;
+    let text = |t: &str| serde_json::json!({ "text": t });
+    let node = AdvancementNode {
+        id: TOAST.to_owned(),
+        parent: None,
+        display: Some(AdvancementDisplay {
+            title: text(title),
+            description: text(""),
+            icon: (item.id, 1),
+            frame,
+            background: None,
+            show_toast: true,
+            hidden: true,
+        }),
+        requirements: vec![vec![TOAST.to_owned()]],
+        position: (0.0, 0.0),
+    };
+    let screen = |screen| PlayerCommand::Advancements(Box::new(AdvancementCommand::Screen(screen)));
+    Ok([
+        screen(AdvancementScreen {
+            added: vec![node],
+            progress: vec![AdvancementCriteria {
+                id: TOAST.to_owned(),
+                criteria: vec![(TOAST.to_owned(), Some(0))],
+            }],
+            ..AdvancementScreen::default()
+        }),
+        screen(AdvancementScreen {
+            removed: vec![TOAST.to_owned()],
+            ..AdvancementScreen::default()
+        }),
+    ])
+}

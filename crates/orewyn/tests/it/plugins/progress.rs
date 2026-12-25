@@ -1,0 +1,103 @@
+//! `host:progress`: a plugin grants, revokes and reads advancements and statistics, hears of
+//! their changes, stops an announcement and shows a toast.
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use crate::common;
+
+use common::plugins;
+use common::reload;
+use common::worlds::join;
+use orewyn::tools::testclient::{Seen, TestClient};
+use std::time::Duration;
+
+/// Advancements look at where a player is, so the world needs chunks.
+const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+    game-mode = \"survival\"\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
+
+#[derive(Debug, Default)]
+struct Told {
+    toasts: Vec<String>,
+    obtained: Vec<String>,
+    messages: Vec<String>,
+}
+
+impl Told {
+    fn says(&self, part: &str) -> bool {
+        self.messages.iter().any(|m| m.contains(part))
+    }
+}
+
+/// Picks the slot that the plugin acts on, and gives what the client hears then.
+async fn pick(client: &mut TestClient, slot: i16) -> Told {
+    client.select_slot(slot).await.unwrap();
+    let seen = client.seen_for(Duration::from_millis(1000)).await;
+    let mut told = Told::default();
+    for event in seen.unwrap() {
+        match event {
+            Seen::Advancements { toasts, obtained } => {
+                told.toasts.extend(toasts);
+                told.obtained.extend(obtained.into_iter().map(|(a, _)| a));
+            }
+            Seen::Message(message) => told.messages.push(message),
+            _ => {}
+        }
+    }
+    told
+}
+
+#[tokio::test]
+async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
+    let dir = plugins::package_of("orewyn_test_progress");
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let running = reload::start_on(dir, &extra, "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    ann.seen_for(Duration::from_millis(1000)).await.unwrap();
+
+    let told = pick(&mut ann, 1).await;
+    let heard = "minecraft:story/mine_stone";
+    let quiet = "minecraft:story/upgrade_tools";
+    assert!(told.obtained.iter().any(|a| a == heard), "{told:?}");
+    assert!(told.obtained.iter().any(|a| a == quiet), "{told:?}");
+    assert!(told.says(&format!("done: {heard}")), "{told:?}");
+    assert!(!told.says(&format!("done: {quiet}")), "{told:?}");
+    let announced = |told: &Told| {
+        let messages = told.messages.iter();
+        messages
+            .filter(|m| m.contains("chat.type.advancement"))
+            .count()
+    };
+    assert_eq!(announced(&told), 1, "{told:?}");
+
+    let told = pick(&mut ann, 2).await;
+    assert!(told.says("done before: true"), "{told:?}");
+    assert!(told.says(&format!("revoked: {heard}")), "{told:?}");
+
+    let told = pick(&mut ann, 3).await;
+    assert!(told.says("bells: 0"), "{told:?}");
+    assert!(told.says("changed: 3 by 3"), "{told:?}");
+    let told = pick(&mut ann, 0).await;
+    assert!(!told.says("bells:"), "{told:?}");
+    let told = pick(&mut ann, 3).await;
+    assert!(told.says("bells: 3"), "{told:?}");
+    assert!(told.says("changed: 10 by 7"), "{told:?}");
+
+    let told = pick(&mut ann, 4).await;
+    assert_eq!(told.toasts, ["orewyn:toast"], "{told:?}");
+    assert!(
+        told.obtained.iter().any(|a| a == "orewyn:toast"),
+        "{told:?}"
+    );
+
+    let told = pick(&mut ann, 5).await;
+    for why in [
+        "no advancement `test:nowhere`",
+        "has no criterion `nothing`",
+        "no statistic `custom` of `test:made_up`",
+        "no item `minecraft:no_such_item`",
+        "done after: false",
+    ] {
+        assert!(told.says(why), "{why}: {told:?}");
+    }
+    running.shutdown().await;
+}
