@@ -84,7 +84,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `tick.max-call-rounds` | `8` | Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins. |
 | `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096. |
 | `backup.folder` | `"backups"` | The folder that `/backup` and the schedule write backups into. It may not be inside the `path` of a world or `worlds.saved-folder`, or hold one. |
-| `backup.interval` | `0` | Ticks between two scheduled backups of the worlds, the saved worlds of plugins and a SQLite database (72000 is an hour). 0 makes none. |
+| `backup.interval` | `0` | Ticks between two scheduled backups of the worlds, the saved worlds of plugins and a SQLite database (72000 is an hour). On a service instance, of its storage, with a tick counted as 50 ms. 0 makes none. |
 | `backup.keep` | `10` | The most backups that are kept, at least 1. The oldest are removed after a new one is made. |
 | `cluster.name` | `""` | Name of this instance, as given to `orewyn certs`; plugins read it through `host:instance/read`. Needed by every mode but `standalone`. |
 | `cluster.certificates` | `"cluster-certs"` | Folder with `ca.pem`, `<name>.pem` and `<name>.key`. |

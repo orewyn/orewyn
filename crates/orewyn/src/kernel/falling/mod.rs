@@ -137,6 +137,26 @@ impl Fallers {
         }
     }
 
+    /// Takes away the blocks in the air that meet `area`. Returns their chunks, which have a
+    /// change to save.
+    pub(crate) fn discard(&mut self, area: &Aabb) -> Vec<ChunkPos> {
+        let body = |f: &Faller| Aabb::of_entity(f.position, 0.98, 0.98);
+        let mut touched = Vec::new();
+        let chunks = &mut self.chunks;
+        self.all.retain(|id, f| {
+            let gone = body(f).intersects(area);
+            if gone {
+                let chunk = chunk_at(f.position);
+                if let Some(ids) = chunks.get_mut(&chunk) {
+                    ids.remove(id);
+                }
+                touched.push(chunk);
+            }
+            !gone
+        });
+        touched
+    }
+
     /// Every falling block with its number.
     pub(crate) fn iter(&self) -> impl Iterator<Item = (u64, &Faller)> {
         self.all.iter().map(|(&id, f)| (id, f))

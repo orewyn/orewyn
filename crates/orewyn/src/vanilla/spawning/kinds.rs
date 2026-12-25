@@ -185,7 +185,7 @@ fn cluster(name: &str) -> u32 {
 fn removed_from(name: &str, category: Category) -> Option<u32> {
     match name {
         "villager" | "wandering_trader" | "warden" | "iron_golem" | "snow_golem" | "shulker"
-        | "allay" => None,
+        | "copper_golem" | "wither" | "allay" => None,
         // Untamed cats and ocelots stay for two minutes.
         "cat" | "ocelot" => Some(2400),
         "camel_husk" | "zombie_horse" => Some(0),

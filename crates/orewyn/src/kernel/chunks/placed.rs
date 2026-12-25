@@ -71,4 +71,14 @@ impl WorldChunks {
         self.touch(pos);
         true
     }
+
+    /// Takes away the placed entity `uuid` of the chunk at `pos`.
+    pub(crate) fn remove_placed(&mut self, pos: ChunkPos, uuid: [u8; 16]) {
+        let chunk = self.entries.get_mut(&pos).and_then(|e| e.chunk.as_mut());
+        let Some(placed) = chunk.and_then(|c| Arc::make_mut(c).placed.as_mut()) else {
+            return;
+        };
+        placed.retain(|p| p.uuid != uuid);
+        self.touch(pos);
+    }
 }

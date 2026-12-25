@@ -6,6 +6,7 @@
 pub(super) enum Behaviour {
     ArmorStand,
     BoneMeal,
+    CarvedPumpkin,
     DefaultProjectile,
     EmptyBucket,
     Equipment,
@@ -24,6 +25,7 @@ pub(super) enum Behaviour {
     ThrownPotion,
     Tnt,
     WindCharge,
+    WitherSkeletonSkull,
 }
 
 impl Behaviour {
@@ -68,6 +70,8 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "fire_charge" => Behaviour::FireCharge,
         "firework_rocket" => Behaviour::FireworkRocket,
         "bucket" => Behaviour::EmptyBucket,
+        "carved_pumpkin" => Behaviour::CarvedPumpkin,
+        "wither_skeleton_skull" => Behaviour::WitherSkeletonSkull,
         "water_bucket"
         | "lava_bucket"
         | "powder_snow_bucket"

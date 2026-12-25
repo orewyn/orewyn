@@ -32,6 +32,10 @@ pub(super) fn act<S: Store>(
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
         Behaviour::Tnt => store.prime(front),
         Behaviour::Equipment => store.equip(front, stack),
+        // Else it is put on, as armour is.
+        Behaviour::CarvedPumpkin | Behaviour::WitherSkeletonSkull => {
+            store.build(front, facing, stack) || store.equip(front, stack)
+        }
         Behaviour::Minecart => cart(store, pos, facing, stack),
         // Only a bottle of water makes mud.
         Behaviour::Potion if !water(store, stack) => false,

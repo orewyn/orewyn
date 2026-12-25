@@ -1,7 +1,7 @@
 //! The block entity of a sign, under vanilla's keys.
 
 use super::{VanillaContainers, decode};
-use crate::model::{SignEdit, SignFace, SignFormat, SignState};
+use crate::model::{SignClicks, SignEdit, SignFace, SignFormat, SignState};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
 const FACES: [&str; 2] = ["front_text", "back_text"];
@@ -63,6 +63,20 @@ fn list(mut lines: Vec<Nbt>) -> NbtList {
     NbtList::new(lines).unwrap_or_default()
 }
 
+/// The command of the `run_command` click event of a line. As vanilla, only the style of
+/// the whole line counts, not that of a part of it; a list's first part is the line.
+/// `ponytail:` `show_dialog` and `custom` click events do nothing on a sign. Upgrade path:
+/// read them here and do them in the kernel.
+fn command(line: &Nbt) -> Option<&str> {
+    let line = match line {
+        Nbt::List(parts) => parts.items().first()?,
+        line => line,
+    };
+    let event = line.as_compound()?.get("click_event")?.as_compound()?;
+    let runs = event.get("action").and_then(Nbt::as_str) == Some("run_command");
+    event.get("command").and_then(Nbt::as_str).filter(|_| runs)
+}
+
 /// The line `old` with the text `new`, in the same style.
 fn rewritten(old: &Nbt, new: &str) -> Nbt {
     let text = Nbt::String(new.to_owned());
@@ -88,6 +102,19 @@ impl SignFormat for VanillaContainers {
                     editable: lines.iter().all(|l| plain(l).is_some()),
                 }
             }),
+        }
+    }
+
+    fn sign_clicks(&self, nbt: &[u8], front: bool) -> SignClicks {
+        let c = decode(nbt);
+        let lines = messages(&face_of(&c, front));
+        SignClicks {
+            commands: lines
+                .iter()
+                .filter_map(command)
+                .map(str::to_owned)
+                .collect(),
+            allowed: matches!(c.get("allow_op_features"), Some(Nbt::Byte(v)) if *v != 0),
         }
     }
 

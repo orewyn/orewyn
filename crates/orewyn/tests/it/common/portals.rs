@@ -31,6 +31,8 @@ struct Sticks {
     end_portal: u32,
 }
 
+impl orewyn_shared::world::behaviour::Builds for Sticks {}
+
 impl orewyn_shared::world::behaviour::Grows for Sticks {}
 
 impl Stamps for Sticks {}

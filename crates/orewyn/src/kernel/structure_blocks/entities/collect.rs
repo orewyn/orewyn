@@ -2,20 +2,18 @@
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::{ChunkPos, PlacedBody, SavedPlaced};
+use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
+use super::discard::{area_of, chunks_of};
 use super::shape::{block_of, dormant_box, moved, placed_box};
 use crate::kernel::entities::target_size;
 use crate::kernel::tick::State;
 use crate::model::{StructureEntity, StructureThing};
 
-/// The chunks around the box whose entities may reach into it: no hit box is wider.
-const REACH: i32 = 1;
-
 impl State {
     /// The entities whose hit box meets the box of `size` at `origin`, with `Pos` from
     /// the corner and their riders in them.
-    pub(in crate::kernel::structure_blocks) fn entities_of(
+    pub(in crate::kernel) fn entities_of(
         &self,
         world: &str,
         origin: Pos,
@@ -28,11 +26,8 @@ impl State {
         let Some(blocks) = chunks.registry() else {
             return Vec::new();
         };
-        let min = origin.map(f64::from);
-        let area = Aabb {
-            min,
-            max: [0, 1, 2].map(|i| min[i] + f64::from(size[i])),
-        };
+        let area = area_of(origin, size);
+        let min = area.min;
         let found = self
             .stored_in(world, origin, size)
             .into_iter()
@@ -54,21 +49,16 @@ impl State {
         let Some(chunks) = self.chunks.get(world) else {
             return Vec::new();
         };
-        let low = ChunkPos::of_block(origin[0], origin[2]);
-        let high = ChunkPos::of_block(origin[0] + size[0] - 1, origin[2] + size[2] - 1);
         let mut found = Vec::new();
-        for x in low.x - REACH..=high.x + REACH {
-            for z in low.z - REACH..=high.z + REACH {
-                let pos = ChunkPos { x, z };
-                let placed = chunks.full(pos).and_then(|c| c.placed.clone());
-                for one in placed.iter().flatten() {
-                    let body = placed_box(one, self.hanging_size(one));
-                    found.push((body, StructureThing::Placed(one.clone())));
-                }
-                for one in chunks.dormant(pos) {
-                    let entity = StructureThing::Entity(Box::new(one.clone()));
-                    found.push((dormant_box(one), entity));
-                }
+        for pos in chunks_of(origin, size) {
+            let placed = chunks.full(pos).and_then(|c| c.placed.clone());
+            for one in placed.iter().flatten() {
+                let body = placed_box(one, self.hanging_size(one));
+                found.push((body, StructureThing::Placed(one.clone())));
+            }
+            for one in chunks.dormant(pos) {
+                let entity = StructureThing::Entity(Box::new(one.clone()));
+                found.push((dormant_box(one), entity));
             }
         }
         found
