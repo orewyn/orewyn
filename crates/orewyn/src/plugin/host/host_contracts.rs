@@ -15,6 +15,8 @@ pub(crate) const JOBS: &str = "host:jobs/run";
 
 /// The contract that the linker answers with the profile service.
 pub(crate) const PROFILES: &str = "host:profiles/lookup";
+/// The contract that sends HTTP requests.
+pub(crate) const HTTP_SEND: &str = "host:http/send";
 
 /// The contract that the linker answers with the facts of the instance.
 pub(crate) const INSTANCE: &str = "host:instance/read";
@@ -32,6 +34,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
+    ("host:settings/write", "host:settings/write"),
     ("host:display/write", "host:display/write"),
     ("host:dialogs/write", "host:dialogs/write"),
     ("host:resource-packs/write", "host:resource-packs/write"),
@@ -46,6 +49,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:loot/tables", "host:loot/write"),
     ("host:recipes/edit", "host:recipes/write"),
     ("host:advancements/tree", "host:advancements/write"),
+    ("host:progress/read", "host:progress/read"),
+    ("host:progress/write", "host:progress/write"),
     (REGISTRY, "host:registry/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:storage/write", "host:storage/write"),
@@ -58,6 +63,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:sensors/query", "host:sensors/read"),
     ("host:rays/query", "host:rays/read"),
     ("host:http/serve", "host:http/serve"),
+    (HTTP_SEND, "host:http/send"),
     (INSTANCE, "host:instance/read"),
     ("host:data/read", "host:data/read"),
     ("host:data/write", "host:data/write"),
@@ -80,6 +86,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:worlds/read"
             | "host:clients/read"
             | "host:players/state"
+            | "host:progress/read"
             | "host:settings/read"
             | "host:inventory/read"
             | "host:blocks/read"

@@ -1,5 +1,5 @@
 //! The answer of a host service that does not answer in the call: the database, the
-//! structure search, the renderer, the job pool and the profile service.
+//! structure search, the renderer, the job pool, the profile service and HTTP requests.
 
 use std::sync::mpsc::TrySendError;
 
@@ -70,6 +70,15 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Profiled(reply))
     }
 
+    /// Gives the kernel what came of a plugin's HTTP request.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn fetched(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Fetched(reply))
+    }
+
     fn send_reply(&self, event: EdgeEvent) -> Result<(), Box<HostReply>> {
         match self.presence.try_send(event) {
             Err(TrySendError::Full(
@@ -77,7 +86,8 @@ impl EdgeLink {
                 | EdgeEvent::Located(reply)
                 | EdgeEvent::Rendered(reply)
                 | EdgeEvent::Computed(reply)
-                | EdgeEvent::Profiled(reply),
+                | EdgeEvent::Profiled(reply)
+                | EdgeEvent::Fetched(reply),
             )) => Err(reply),
             _ => Ok(()),
         }

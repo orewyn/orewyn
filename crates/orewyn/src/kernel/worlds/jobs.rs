@@ -14,6 +14,8 @@ pub enum Job {
     Profile,
     /// A job of `host:jobs`.
     Compute,
+    /// A request of `host:http/send`.
+    Fetch,
 }
 
 impl Job {
@@ -23,7 +25,7 @@ impl Job {
         match self {
             Self::Search | Self::Compute => 4,
             Self::Render => 2,
-            Self::Profile => 8,
+            Self::Profile | Self::Fetch => 8,
         }
     }
 
@@ -33,6 +35,7 @@ impl Job {
             Self::Render => "renders",
             Self::Profile => "profile lookups",
             Self::Compute => "jobs",
+            Self::Fetch => "HTTP requests",
         }
     }
 }

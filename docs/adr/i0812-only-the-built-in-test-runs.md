@@ -1,6 +1,6 @@
 # i0812. Only the built-in game test runs
 
-Status: accepted
+Status: superseded by i0895
 
 ## Context
 

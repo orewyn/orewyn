@@ -3,7 +3,9 @@
 use orewyn::prelude::*;
 
 /// Hides messages that say `secret`, shouts those that start with `shout `,
-/// and shows every message in a format of its own to everyone but Cat.
+/// and shows every message in a format of its own to everyone but Cat. A
+/// message that starts with `only ` decides the message alone, and `mumble`
+/// takes its sender out of the recipients.
 #[orewyn::plugin(id = "test:chat")]
 #[derive(Default)]
 pub(crate) struct Chat {
@@ -23,6 +25,12 @@ impl Chat {
     fn chat(&mut self, _: &mut Ctx, ev: &PlayerChat) -> Decisions<PlayerChat> {
         if ev.message == "secret" {
             return Decisions::new().cancel();
+        }
+        if let Some(rest) = ev.message.strip_prefix("only ") {
+            return Decisions::new().set_message(rest);
+        }
+        if ev.message == "mumble" {
+            return Decisions::new().remove_recipient(ev.player);
         }
         let format = text!("[{{name}}] ")
             .color("gold")

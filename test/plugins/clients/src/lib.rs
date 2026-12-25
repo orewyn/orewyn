@@ -13,6 +13,7 @@ mod chat;
 mod combat;
 mod commands;
 mod dialog;
+mod effects;
 mod environment;
 mod events;
 mod fakes;
@@ -23,6 +24,7 @@ mod items;
 mod lightning;
 mod links;
 mod menu;
+mod message_click;
 mod npc;
 mod packs;
 mod portals;
@@ -48,10 +50,12 @@ use fakes::Fakes;
 use hide::Hiding;
 use hits::Hits;
 use interaction::Hands;
+use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use items::{KeepItems, SeeItems, UnwornItems};
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
+use message_click::Buttons;
 use npc::Guide;
 use packs::Packs;
 use portals::{Send, Stop};
@@ -62,6 +66,8 @@ use screens::Screens;
 use sounds::Sounds;
 use tab::TabList;
 use travel::Traveller;
+
+use orewyn::settings::SettingsChanged;
 
 fn joined(event: &WorldEvent) -> bool {
     event.other_world.is_empty()
@@ -204,6 +210,55 @@ impl Info {
     }
 }
 
+/// Adds a key to its settings, says them to each player who joins and says
+/// them again when a file changes.
+#[orewyn::plugin(id = "test:config")]
+#[derive(Default)]
+struct Config {
+    joined: Vec<PlayerHandle>,
+}
+
+impl Config {
+    fn say(&self, ctx: &mut Ctx, player: PlayerHandle, what: &str) {
+        let Ok(tree) = ctx.config_tree("config.toml") else {
+            return;
+        };
+        let at = |path: &str| {
+            tree.get(path).map(|node| {
+                let value = node.as_integer().map(|n| n.to_string());
+                let value = value.or_else(|| node.as_str().map(ToString::to_string));
+                format!("{}@{}", value.unwrap_or_default(), node.line)
+            })
+        };
+        let text = format!(
+            "{what} {:?} {:?} {:?}",
+            at("arena.names.1"),
+            at("arena.size"),
+            ctx.setting("speed")
+        );
+        let _ = ctx.tell(player, &text);
+    }
+}
+
+#[orewyn::handlers(id = "test:config")]
+impl Config {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            self.joined.push(event.player);
+            let added = ctx.add_setting("config.toml", "arena.size", "8", "Players in an arena.");
+            self.say(ctx, event.player, &format!("{added:?}"));
+        }
+    }
+
+    #[orewyn::settings_changed]
+    fn changed(&mut self, ctx: &mut Ctx, changed: &SettingsChanged) {
+        for player in self.joined.clone() {
+            self.say(ctx, player, &changed.files.join(","));
+        }
+    }
+}
+
 /// Says its settings to each player who joins.
 #[orewyn::plugin(id = "test:settings")]
 struct Settings;
@@ -289,6 +344,7 @@ orewyn::export!(
     Creative,
     Info,
     Settings,
+    Config,
     Display,
     RichText,
     RichEvents,
@@ -337,6 +393,9 @@ orewyn::export!(
     KeepItems,
     SeeItems,
     UnwornItems,
+    KeepEffects,
+    ChangeEffects,
+    SeeEffects,
     Fakes,
     SeeChanges,
     StopChanges,
@@ -347,7 +406,8 @@ orewyn::export!(
     NoDrops,
     Screens,
     Packs,
-    Hits
+    Hits,
+    Buttons
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

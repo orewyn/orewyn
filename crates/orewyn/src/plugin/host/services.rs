@@ -5,6 +5,7 @@
 use crate::kernel::PluginFolder;
 
 use crate::plugin::host::db::PluginDb;
+use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
 use crate::plugin::host::jobs::JobPool;
 use crate::plugin::host::locate::Locator;
@@ -27,6 +28,8 @@ pub struct HostServices {
     pub jobs: JobPool,
     /// `host:profiles`.
     pub profiles: PluginProfiles,
+    /// `host:http/send`.
+    pub fetch: PluginFetch,
     /// Told each setting of each plugin folder as it is read, so that the
     /// instance can keep a secret out of its logs.
     pub setting_read: Option<fn(key: &str, value: &str)>,
@@ -45,8 +48,19 @@ impl HostServices {
         let Some(tell) = self.setting_read else {
             return;
         };
-        for (key, value) in folders.flat_map(|f| &f.values) {
-            tell(key, value);
+        for folder in folders {
+            for (key, value) in &folder.values {
+                tell(key, value);
+            }
+            // Secrets in nested tables too.
+            let tree = folder
+                .files
+                .get(crate::plugin::host::folders::CONFIG)
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .and_then(|t| crate::config::plugin_tree(t).ok());
+            if let Some(tree) = tree {
+                tree.strings("", &mut |key, value| tell(key, value));
+            }
         }
     }
 }

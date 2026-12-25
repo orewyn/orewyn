@@ -1,28 +1,21 @@
-//! The answers of the host services that do not answer in the call.
+//! The answers of the host services, on their way to the copy that asked.
 
+use crate::kernel::plugin::BusMessage;
 use crate::kernel::tick::State;
-use crate::kernel::{
-    BusMessage, DATABASE_SENDER, IMAGES_SENDER, JOBS_SENDER, Job, PROFILES_SENDER,
-    STRUCTURES_SENDER,
-};
-use crate::model::{EdgeEvent, HostReply, Input};
+use crate::kernel::worlds::Job;
+use crate::model::{HostReply, Input};
 
 impl State {
-    /// Records the answer of a host service, frees the place of its job and gives it to the
-    /// copy that asked. Any other event is ignored.
-    pub(crate) fn service_reply(&mut self, event: EdgeEvent) {
-        let (reply, input, job, sender): (_, fn(Box<HostReply>) -> Input, _, _) = match event {
-            EdgeEvent::Database(r) => (r, Input::Database, None, DATABASE_SENDER),
-            EdgeEvent::Located(r) => (r, Input::Located, Some(Job::Search), STRUCTURES_SENDER),
-            EdgeEvent::Rendered(r) => (r, Input::Rendered, Some(Job::Render), IMAGES_SENDER),
-            EdgeEvent::Computed(r) => (r, Input::Computed, Some(Job::Compute), JOBS_SENDER),
-            EdgeEvent::Profiled(r) => (r, Input::Profiled, Some(Job::Profile), PROFILES_SENDER),
-            _ => return,
-        };
+    /// Records the answer of a job, frees its place and delivers it.
+    pub(crate) fn job_reply(
+        &mut self,
+        input: fn(Box<HostReply>) -> Input,
+        job: Job,
+        sender: &str,
+        reply: Box<HostReply>,
+    ) {
         self.note(|| input(reply.clone()));
-        if let Some(job) = job {
-            self.worlds.end_job(&reply.plugin, job);
-        }
+        self.worlds.end_job(&reply.plugin, job);
         self.host_reply(sender, *reply);
     }
 

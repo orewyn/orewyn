@@ -9,14 +9,22 @@ use common::beds::{
     HEAD, bed, die_and_respawn, killer, said, stand, target, teleported, walk_to_ann,
 };
 use common::building::{start, world};
-use common::worlds::seen;
+use common::worlds::{join, seen};
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
-use orewyn::tools::testclient::{Fought, Seen};
+use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 fn heard(got: &[Seen], what: &str) -> bool {
     let name = format!("minecraft:block.respawn_anchor.{what}");
     got.iter()
         .any(|s| matches!(s, Seen::PlayedSound { name: n, .. } if *n == name))
+}
+
+fn respawned(got: &[Seen]) -> Option<(f64, f64, f64)> {
+    got.iter().find_map(|s| match s {
+        Seen::Respawn { position, .. } => Some(*position),
+        _ => None,
+    })
 }
 
 #[tokio::test]
@@ -103,6 +111,65 @@ async fn a_bed_in_the_nether_explodes_sets_fire_and_kills_by_design() {
     let fire = common::building::state_of("fire");
     let burns = (-3..8).any(|x| (-5..6).any(|z| bob.block_at(x, 63, z) == fire));
     assert!(burns, "no fire around the bed");
+    instance.shutdown().await;
+}
+
+/// Kills Bob, whose point `block` sets, and lets him leave from the death screen.
+async fn dies_and_leaves(instance: &Instance, block: &str) -> TestClient {
+    let mut ann = killer(instance).await;
+    let mut bob = stand(instance, "Bob", 0.5).await;
+    let id = target(&mut ann).await.unwrap();
+    if block.ends_with("_bed") {
+        bed(instance, block);
+    } else {
+        instance.command(&format!("setblock 2 63 0 {block}"));
+    }
+    seen(&mut bob, 300).await;
+    bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
+    seen(&mut bob, 500).await;
+    walk_to_ann(&mut bob).await;
+    for _ in 0..4 {
+        ann.attack(id).await.unwrap();
+        bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    }
+    drop(bob);
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann
+}
+
+#[tokio::test]
+async fn a_player_who_left_dead_is_told_at_its_join_that_its_bed_is_gone() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("survival", 8.5, Some(&dir.path().join("world")));
+    let instance = start(&config, "stone").await;
+    let _ann = dies_and_leaves(&instance, "red_bed").await;
+    instance.command("setblock 2 63 0 air");
+
+    let (mut bob, _) = join(&instance, "Bob").await;
+    let got = seen(&mut bob, 3_000).await;
+    assert!(said(&got, "block.minecraft.spawn.not_valid"), "{got:?}");
+    assert_eq!(respawned(&got), Some((8.5, 63.0, 0.5)), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_player_who_left_dead_spends_a_charge_of_its_anchor_at_its_join() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = format!(
+        "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
+         [worlds.\"orewyn:world\"]\ntype = \"minecraft:the_nether\"\ngame-mode = \"survival\"\n\
+         generator = \"test:flat\"\nspawn = [8.5, 63.0, 0.5]\n\
+         storage = \"vanilla:anvil\"\npath = {:?}\n",
+        dir.path().join("world").display()
+    );
+    let instance = start(&config, "stone").await;
+    let _ann = dies_and_leaves(&instance, "respawn_anchor[charges=2]").await;
+
+    let (mut bob, _) = join(&instance, "Bob").await;
+    let got = seen(&mut bob, 3_000).await;
+    assert!(heard(&got, "deplete"), "{got:?}");
+    let charges = common::building::state_of("respawn_anchor[charges=1]");
+    assert_eq!(bob.block_at(2, 63, 0), charges);
     instance.shutdown().await;
 }
 

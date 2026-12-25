@@ -1,4 +1,4 @@
-//! Serving HTTP. The instance listens and hands your plugin the requests for
+//! Serving and sending HTTP. To serve, the instance listens and hands your plugin the requests for
 //! `/<namespace>/<name>/...`; the plugin opens no socket. Needs the permission
 //! `host:http/serve`, a world-aware plugin world, instance scope and
 //! `http.enabled` in the instance config.
@@ -20,8 +20,53 @@
 //! }
 //! # let _ = answer;
 //! ```
+//!
+//! To send, the plugin needs the permission `host:http/send`, and the admin lists
+//! the host in the config. `ctx.send_http` does not wait: the answer arrives in a later
+//! tick at `#[orewyn::http_reply]`.
+//!
+//! ```
+//! use orewyn::http::{Outgoing, Reply};
+//! use orewyn::prelude::*;
+//!
+//! fn vote(ctx: &mut Ctx) {
+//!     let _ = ctx.send_http(&Outgoing::post("https://example.com/vote", "text/plain", "Ann"));
+//! }
+//! fn answered(ctx: &mut Ctx, reply: &Reply) {
+//!     match &reply.result {
+//!         Ok(response) => ctx.info(&format!("{}", response.status)),
+//!         Err(why) => ctx.info(why),
+//!     }
+//! }
+//! # let _ = (vote, answered);
+//! ```
 
+pub use orewyn_shared::world::fetch::{MAX_ANSWER_BODY, MAX_SENT_BODY, Outgoing};
 pub use orewyn_shared::world::http::{MAX_REQUEST_BODY, MAX_RESPONSE_BODY, Request, Response};
+
+/// The name of the sender of an answer to a sent request among the bus messages.
+pub(crate) const REPLY_SENDER: &str = "host:http/send";
+
+/// The number of a sent request, to match it with its answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Ticket(pub u64);
+
+/// The answer of a request that this copy sent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reply {
+    /// The ticket that the send returned.
+    pub ticket: Ticket,
+    /// The response of the server, or why there is none.
+    pub result: Result<Response, alloc::string::String>,
+}
+
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Reply {
+    Reply {
+        ticket: Ticket(ticket),
+        result: orewyn_shared::world::fetch::decode(bytes)
+            .unwrap_or_else(|| Err("the answer of the request is not valid".into())),
+    }
+}
 
 /// The name of the sender of an HTTP request among the bus messages.
 pub(crate) const SENDER: &str = "host:http";
@@ -50,12 +95,24 @@ pub(crate) fn incoming(number: u64, bytes: &[u8]) -> Option<Incoming> {
 mod calls {
     use orewyn_shared::world::db::encode;
 
-    use super::{RequestId, Response};
+    use super::{Outgoing, RequestId, Response, Ticket};
     use crate::ctx::Ctx;
     use crate::error::Error;
-    use crate::world::host::http::serve;
+    use crate::world::host::http::{send, serve};
 
     impl Ctx {
+        /// Sends a request to a host that the config lists for this plugin. It
+        /// does not wait: the answer, or why the request was not sent, arrives
+        /// at `#[orewyn::http_reply]`.
+        ///
+        /// # Errors
+        ///
+        /// A body over 1 MiB, 8 requests open, a decide handler or a missing
+        /// permission.
+        pub fn send_http(&mut self, request: &Outgoing) -> Result<Ticket, Error> {
+            Ok(Ticket(send::send(&encode(request))?))
+        }
+
         /// Answers an HTTP request. A request that was answered, or whose
         /// client gave up, is ignored.
         ///

@@ -155,6 +155,16 @@ A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([AD
 - **test**: the address comes from the discovery document, under the TLS rule of the session check. In offline mode the instance connects to it only when a plugin with the permission asks.
 - **review**: names and UUIDs that a plugin asks about go to Mojang. The log holds a failure, not who was asked about.
 
+### Requests of plugins
+
+A plugin with `host:http/send` sends HTTP requests ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`plugins/fetch.rs`, `instance/plugin_fetch`): a request goes only to a host that the config lists for the plugin, at an address that is public unless the host is in `private-hosts`; each redirect is checked again. The connection uses the addresses that were checked.
+- **test**: a request body and an answer body are at most 1 MiB, and a plugin has at most 8 requests open. A request and its redirects have 10 seconds together, and none holds the tick.
+- **review**: the lists are empty by default, so nothing is sent until the admin names a host. No listener is added.
+- **test**: a replay holds each answer and sends nothing.
+- **review**: a URL can carry a secret, so no log line or error holds it. A recording holds the answers, without `set-cookie`.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):
@@ -198,6 +208,17 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 - **test**: the answer is a generated packet, so it is covered by the decoder tests and fuzz targets.
 - **review**: a cookie is the player's claim, never a proof. A plugin that believes one checks a signature; the [guide](../guides/sdk/events.md#cookies-and-transfers) says so.
 - **review**: no cookie reaches a log. A replay recording holds the cookies of each login, as it holds the rest of what players send.
+
+### Test instances of data packs
+
+A test instance block reads the data packs of the default world and saves structures ([ADR i0895](../adr/i0895-block-based-tests-are-read-from-the-world-folder.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a test instance is at most 64 KiB of JSON, a structure decompresses to at most the limit of world files and has at most 48 blocks a side.
+- **review**: only a creative player of operator level 2 or more asks, and the files are the admin's own. A press costs that tick the read of the packs and one box of blocks.
+- **review**: nothing waits on the peer.
+- **test**: an ID that is not a plain `namespace:path` names no file, so a screen or a pack cannot reach outside the pack or `generated/`. A file that does not parse is refused.
+- **review**: there is no config key; a read-only world is never written to.
+- **review**: the log gets the path or ID of a file that failed and the messages of test blocks, which the admin or an operator wrote.
 
 ### Files and paths
 
@@ -277,6 +298,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-25 | Data pack test instances and structure saving, a new file reader and writer | See [Test instances of data packs](#test-instances-of-data-packs). |
 | 2026-12-24 | The `set_test_block` and `test_instance_block_action` play packets, new packet handlers | The message of a test block is at most 32767 characters and each identifier is bounded by the generated codec; the kernel acts only for a creative player of operator level 2 or more on a block of the named kind; a press writes at most 27 blocks and a world has at most one test that waits; nothing waits on the peer; no panic on any value; no config key; nothing is logged. |
 | 2026-12-24 | The `interact` play packet, a new packet handler | The packet has a fixed size and is decoded by generated code; only an entity that the client shows can be named, and the kernel checks the player's mode, world and reach before it acts; it costs one packet of the sender's budget; nothing waits on the peer; an unknown entity is ignored; no config key; nothing is logged. |
 | 2026-12-24 | `host:paths/query`, a new host import with a queue | The call is at most 1 MiB and 1,024 waiting queries a plugin, checked before a query is queued; each number of a query is bounded, so one search visits at most 1,024 nodes; a world visits 5,000 nodes a tick, so a plugin delays others by its own queue and no more; nothing waits on a peer; the decoder returns `None` on bad bytes; nothing about a player is logged. |

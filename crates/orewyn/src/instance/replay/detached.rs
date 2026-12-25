@@ -163,12 +163,13 @@ pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
     Arc::new(DetachedMaps(inner))
 }
 
-/// The advancements of a replay.
-pub(crate) fn advancements(
+/// The advancements and statistics of a replay.
+pub(crate) fn progress(
     config: &crate::config::Config,
-    items: &Arc<crate::model::item::ItemData>,
+    players: &mut crate::kernel::PlayerSettings,
     registries: &crate::model::RegistrySync,
-) -> Option<Arc<dyn crate::model::Advancements>> {
+) {
     let biomes = crate::instance::world_providers::biome_registry(registries);
-    crate::instance::advancements::replayed(config, items, biomes)
+    players.advancements = crate::instance::advancements::replayed(config, &players.items, biomes);
+    players.statistic_keys = crate::instance::vanilla::statistic_keys(&config.data_dir);
 }

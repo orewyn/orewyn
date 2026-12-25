@@ -92,6 +92,11 @@ impl State {
             return true;
         }
         self.count(player, StatType::Used, "minecraft:crossbow", 1);
+        let crossbow = crate::model::DeedItem {
+            name: held.kind.name.clone(),
+            count: held.count,
+        };
+        self.deed(player, || crate::model::Deed::ShotCrossbow(crossbow));
         held.components = format.load(&held.components, None).into();
         self.inventory(player).set_held(hand, hotbar, Some(held));
         if mode != GameMode::Creative {

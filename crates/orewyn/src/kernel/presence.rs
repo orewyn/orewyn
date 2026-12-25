@@ -80,6 +80,7 @@ impl State {
                     // The client that asked may have gone.
                     let _ = answer.send(self.manage(call));
                 }
+                // The console that asked may have gone.
                 EdgeEvent::Complete { line, answer } => {
                     // The console that asked may have gone.
                     let _ = answer.send(self.complete_console(&line));
@@ -93,24 +94,47 @@ impl State {
                         self.apply_change(entity, change);
                     }
                 }
-                answer @ (EdgeEvent::Database(_)
-                | EdgeEvent::Located(_)
-                | EdgeEvent::Rendered(_)
-                | EdgeEvent::Computed(_)
-                | EdgeEvent::Profiled(_)) => self.service_reply(answer),
+                EdgeEvent::Database(reply) => {
+                    self.note(|| Input::Database(reply.clone()));
+                    self.host_reply(crate::kernel::DATABASE_SENDER, *reply);
+                }
+                EdgeEvent::Located(reply) => {
+                    let sender = crate::kernel::STRUCTURES_SENDER;
+                    self.job_reply(Input::Located, Job::Search, sender, reply);
+                }
+                EdgeEvent::Rendered(reply) => {
+                    let sender = crate::kernel::IMAGES_SENDER;
+                    self.job_reply(Input::Rendered, Job::Render, sender, reply);
+                }
+                EdgeEvent::Computed(reply) => {
+                    let sender = crate::kernel::JOBS_SENDER;
+                    self.job_reply(Input::Computed, Job::Compute, sender, reply);
+                }
+                EdgeEvent::Profiled(reply) => {
+                    let sender = crate::kernel::PROFILES_SENDER;
+                    self.job_reply(Input::Profiled, Job::Profile, sender, reply);
+                }
+                EdgeEvent::Fetched(reply) => {
+                    let sender = crate::kernel::FETCH_SENDER;
+                    self.job_reply(Input::Fetched, Job::Fetch, sender, reply);
+                }
+                EdgeEvent::Folder(change) => self.folder_changed(*change),
                 EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
-                EdgeEvent::Left { uuid } => {
-                    self.note(|| Input::Left { uuid });
-                    self.stow(uuid);
-                    self.count_leave(uuid);
-                    self.save_uuid(uuid);
-                    if let Some(entity) = self.players.remove(&uuid) {
-                        self.notify_presence(entity, Notice::Left);
-                        self.remove_player(entity);
-                    }
-                }
+                EdgeEvent::Left { uuid } => self.quit(uuid),
             }
+        }
+    }
+
+    /// A player left: they are stowed, saved and removed.
+    fn quit(&mut self, uuid: Uuid) {
+        self.note(|| Input::Left { uuid });
+        self.stow(uuid);
+        self.count_leave(uuid);
+        self.save_uuid(uuid);
+        if let Some(entity) = self.players.remove(&uuid) {
+            self.notify_presence(entity, Notice::Left);
+            self.remove_player(entity);
         }
     }
 
@@ -176,6 +200,9 @@ impl State {
         self.send_tree(entity);
         self.join_links(entity);
         self.notify_presence(entity, Notice::Joined);
+        if saved.is_some_and(|s| s.health <= 0.0) {
+            self.respawn_joined(entity);
+        }
         let player = self.handles.ensure(entity);
         self.pending_joins
             .push(crate::kernel::events::wire::JoinInfo { player, profile });

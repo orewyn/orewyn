@@ -17,6 +17,10 @@ A plugin with `host:advancements/write` adds advancements in a reaction to `orew
 | `loot` | A roll of each table, plugin tables too, into the inventory; what does not fit drops |
 | `function` | The event `orewyn:advancement/reward`, which plugins react to |
 
+## Plugins and progress
+
+A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, and hears of completions, revokes and counted changes ([ADR i0535](../adr/i0535-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
+
 ## Statistics
 
 `orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)).
@@ -30,7 +34,7 @@ Counted:
 - Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 
-Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed. Plugins cannot read the counters.
+Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 
@@ -56,11 +60,14 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item`, `using_item` | Eating and using an item over time |
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
-| `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `effects_changed`, `levitation` | Telling advancements of a kill or death, effects and mobs |
-| `shot_crossbow`, `target_hit`, `used_ender_eye`, `channeled_lightning`, `lightning_strike`, `fall_after_explosion`, `avoid_vibration` | Projectiles, lightning, explosions and vibrations |
+| `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `levitation` | Telling advancements of a kill or death, effects and mobs |
+| `shot_crossbow` | Shooting a loaded crossbow |
+| `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
+| `target_hit`, `used_ender_eye`, `channeled_lightning`, `lightning_strike`, `fall_after_explosion`, `avoid_vibration` | Projectiles, lightning, explosions and vibrations |
 | `bred_animals`, `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `fishing_rod_hooked`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
-| `brewed_potion`, `enchanted_item` | Brewing and enchanting |
+| `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
+| `enchanted_item` | A press of an enchanting table's button |
 | `started_riding`, `ride_entity_in_lava` | Riding |
 | `slept_in_bed`, `slide_down_block`, `fall_from_height` | Sleeping, sliding and fall distance |
 | `impossible` | Never fires, as in vanilla |

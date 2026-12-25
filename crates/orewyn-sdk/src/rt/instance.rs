@@ -43,8 +43,12 @@ pub trait Instance: Any {
     fn job(&mut self, ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error>;
     /// See [`Handlers::job_done`].
     fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done);
+    /// See [`Handlers::settings_changed`].
+    fn settings_changed(&mut self, ctx: &mut Ctx, changed: &crate::settings::SettingsChanged);
     /// See [`Handlers::profiled`].
     fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::profiles::Profiled);
+    /// See [`Handlers::http_reply`].
+    fn http_reply(&mut self, ctx: &mut Ctx, reply: &crate::http::Reply);
     /// See [`Handlers::http`].
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming);
     /// See [`Handlers::fetched`].
@@ -115,8 +119,14 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done) {
         Handlers::job_done(self, ctx, done);
     }
+    fn settings_changed(&mut self, ctx: &mut Ctx, changed: &crate::settings::SettingsChanged) {
+        Handlers::settings_changed(self, ctx, changed);
+    }
     fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::profiles::Profiled) {
         Handlers::profiled(self, ctx, reply);
+    }
+    fn http_reply(&mut self, ctx: &mut Ctx, reply: &crate::http::Reply) {
+        Handlers::http_reply(self, ctx, reply);
     }
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming) {
         Handlers::http(self, ctx, request);

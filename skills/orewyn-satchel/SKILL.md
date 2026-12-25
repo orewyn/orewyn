@@ -109,7 +109,7 @@ assert_eq!(guide.name, "Guide");
 
 ## Formatted text
 
-`orewyn::text::mini` parses MiniMessage-style tags, `orewyn::text::legacy` parses `&` codes, and `orewyn::text::gradient` colours each character along `orewyn::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `orewyn-extension`); `ctx.tell` drops the styles. A `Text` also takes clicks (`run_command`, `suggest_command`, `open_url`, `copy_to_clipboard`), `hover(text)`, `hover_item(id, count)`, `insertion`, `font` and `shadow`, and `Text::translate(key, args)` and `Text::keybind(binding)` make parts that the client fills in. Event texts (MOTD, chat format, refusal reason) carry these parts too, and a reaction reads them.
+`orewyn::text::mini` parses MiniMessage-style tags, `orewyn::text::legacy` parses `&` codes, and `orewyn::text::gradient` colours each character along `orewyn::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `orewyn-extension`); `ctx.tell` drops the styles. A `Text` also takes clicks (`run_command`, `suggest_command`, `open_url`, `copy_to_clipboard`, and `on_click(id, data, uses, lasts)` for a `PlayerMessageClick` of your plugin, only in `tell_styled`), `hover(text)`, `hover_item(id, count)`, `insertion`, `font` and `shadow`, and `Text::translate(key, args)` and `Text::keybind(binding)` make parts that the client fills in. Event texts (MOTD, chat format, refusal reason) carry these parts too, and a reaction reads them.
 
 ```rust,fn
 let motd = orewyn::text::mini("<gold>Welcome</gold> <gradient:red:blue>home</gradient>");

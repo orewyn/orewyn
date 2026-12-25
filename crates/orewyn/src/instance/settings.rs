@@ -1,9 +1,9 @@
 //! The config as the edge and the kernel read it.
 
 use crate::model::EdgeLink;
-use crate::plugin::host::PluginProfiles;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
 use crate::plugin::host::{HostServices, JobPool, Locator, Renderer};
+use crate::plugin::host::{PluginFetch, PluginProfiles};
 use std::sync::Arc;
 
 use crate::config::Config;
@@ -116,6 +116,10 @@ pub(crate) fn services(
         images: Renderer::new(link.clone())?,
         jobs: JobPool::new(link)?,
         profiles: PluginProfiles::new(names, link.clone()),
+        fetch: PluginFetch::new(
+            crate::instance::plugin_fetch::of(config.plugins.hosts.clone()),
+            link.clone(),
+        ),
     }))
 }
 

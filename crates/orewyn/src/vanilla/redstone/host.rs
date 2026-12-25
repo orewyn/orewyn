@@ -162,6 +162,13 @@ pub trait Host {
     fn daylight(&self, pos: BlockPos) -> (i32, f32);
     /// Whether the jukebox at `pos` plays a song.
     fn playing(&self, pos: BlockPos) -> bool;
+    /// Whether the test block at `pos` gives its own signal, as a start block that
+    /// triggered.
+    fn test_powered(&self, _pos: BlockPos) -> bool {
+        false
+    }
+    /// The signal into the test block at `pos` is `powered` now.
+    fn test_input(&mut self, _pos: BlockPos, _powered: bool) {}
     /// Primes the TNT at `pos` (`TntBlock.prime`). False if TNT may not explode here.
     fn prime_tnt(&mut self, pos: BlockPos) -> bool;
 }

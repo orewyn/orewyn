@@ -4,6 +4,7 @@
 use orewyn_shared::world::behaviour::BlockView as _;
 use uuid::Uuid;
 
+use crate::kernel::Shared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -14,7 +15,7 @@ mod watch;
 
 /// The advancements of one player who is online, and what was last seen of them.
 pub(crate) struct Watched {
-    progress: Box<dyn PlayerAdvancements>,
+    pub(super) progress: Shared<Box<dyn PlayerAdvancements>>,
     /// The player's own slots at the last tick, empty before the first.
     slots: Vec<Option<ItemStack>>,
     /// The blocks that the player stood in at the last tick.
@@ -38,6 +39,9 @@ impl State {
     pub(crate) fn join_advancements(&mut self, player: EntityId, uuid: Uuid) {
         let store = self.player_settings.advancements.as_ref();
         if let Some(progress) = store.and_then(|s| s.join(uuid)) {
+            let progress = Shared::new(progress);
+            self.worlds
+                .set_client(player, |row| row.advancements = Some(progress.clone()));
             let watched = Watched {
                 progress,
                 slots: Vec::new(),
@@ -52,7 +56,7 @@ impl State {
 
     pub(crate) fn save_advancements(&self, player: EntityId) -> Result<(), String> {
         let watched = self.advancements.get(&player);
-        watched.map_or(Ok(()), |w| w.progress.save())
+        watched.map_or(Ok(()), |w| w.progress.lock().save())
     }
 
     /// Where `pos` of the player's world is.
@@ -93,7 +97,8 @@ impl State {
         let Some(watched) = self.advancements.get_mut(&player) else {
             return;
         };
-        for earned in watched.progress.happen(&doer, &deed()) {
+        let completed = watched.progress.lock().happen(&doer, &deed());
+        for earned in completed {
             self.pay(player, earned);
         }
     }

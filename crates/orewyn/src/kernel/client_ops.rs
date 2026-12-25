@@ -41,6 +41,17 @@ impl State {
             }
             ClientOp::Show(command) => command,
             ClientOp::Body(change) => return self.change_body(entity, change),
+            ClientOp::Statistic {
+                kind,
+                key,
+                value,
+                add,
+            } => return self.change_statistic(entity, kind, &key, value, add),
+            ClientOp::Advancement {
+                id,
+                criterion,
+                grant,
+            } => return self.change_advancement(entity, &id, criterion.as_deref(), grant),
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.

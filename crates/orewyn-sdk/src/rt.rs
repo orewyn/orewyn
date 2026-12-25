@@ -172,12 +172,16 @@ fn run_systems(
             if let Some(reply) = crate::sensors::reply(m.seq, &m.payload) {
                 inst.sensed(ctx, &reply);
             }
+        } else if m.from_world == crate::settings::SENDER {
+            inst.settings_changed(ctx, &crate::settings::changed(&m.payload));
         } else if m.from_world == crate::profiles::SENDER {
             inst.profiled(ctx, &crate::profiles::reply(m.seq, &m.payload));
         } else if m.from_world == crate::jobs::SENDER {
             inst.job_done(ctx, &crate::jobs::done(m.seq, &m.payload));
         } else if m.from_world == crate::images::SENDER {
             inst.rendered(ctx, &crate::images::reply(m.seq, &m.payload));
+        } else if m.from_world == crate::http::REPLY_SENDER {
+            inst.http_reply(ctx, &crate::http::reply(m.seq, &m.payload));
         } else if m.from_world == crate::http::SENDER {
             if let Some(request) = crate::http::incoming(m.seq, &m.payload) {
                 inst.http(ctx, &request);

@@ -1,0 +1,149 @@
+//! Structure templates, the gzip-compressed NBT that data packs ship and structure blocks
+//! save. `ponytail:` entities are neither read nor written, and an old `DataVersion` is not
+//! upgraded. Upgrade path: the entity codec and the upgrader.
+
+use std::path::Path;
+
+use super::AnvilError;
+use super::level::write_gzip_nbt;
+use super::world::read_gzip_nbt;
+use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
+use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
+
+fn triple(tag: Option<&Nbt>) -> Option<[i32; 3]> {
+    let Some(Nbt::List(list)) = tag else {
+        return None;
+    };
+    match list.items() {
+        [Nbt::Int(x), Nbt::Int(y), Nbt::Int(z)] => Some([*x, *y, *z]),
+        _ => None,
+    }
+}
+
+fn compounds(tag: Option<&Nbt>) -> impl Iterator<Item = &NbtCompound> {
+    let items = match tag {
+        Some(Nbt::List(list)) => list.items(),
+        _ => &[],
+    };
+    items.iter().filter_map(|item| match item {
+        Nbt::Compound(c) => Some(c),
+        _ => None,
+    })
+}
+
+/// A block state of the palette, under the keys of this or an older version.
+fn state(entry: &NbtCompound) -> Option<(String, Vec<(String, String)>)> {
+    let name = entry.get("id").or_else(|| entry.get("Name"))?.as_str()?;
+    let properties = match entry.get("properties").or_else(|| entry.get("Properties")) {
+        Some(Nbt::Compound(c)) => c
+            .iter()
+            .filter_map(|(k, v)| Some((k.to_owned(), v.as_str()?.to_owned())))
+            .collect(),
+        _ => Vec::new(),
+    };
+    Some((name.to_owned(), properties))
+}
+
+fn parse(root: &NbtCompound) -> Option<Structure> {
+    let size = triple(root.get("size"))?;
+    if size.iter().any(|s| !(0..=MAX_STRUCTURE_SIDE).contains(s)) {
+        return None;
+    }
+    // A structure with several palettes, as a shipwreck has, takes its first.
+    let palette = match (root.get("palette"), root.get("palettes")) {
+        (Some(palette), _) => Some(palette),
+        (None, Some(Nbt::List(all))) => all.items().first(),
+        (None, _) => None,
+    };
+    let palette: Vec<_> = compounds(palette).map(state).collect::<Option<_>>()?;
+    let blocks = compounds(root.get("blocks")).map(|block| {
+        let pos = triple(block.get("pos"))?;
+        if (0..3).any(|i| !(0..size[i]).contains(&pos[i])) {
+            return None;
+        }
+        let Some(Nbt::Int(index)) = block.get("state") else {
+            return None;
+        };
+        let (name, properties) = palette.get(usize::try_from(*index).ok()?)?.clone();
+        let nbt = match block.get("nbt") {
+            Some(Nbt::Compound(c)) => {
+                let mut bytes = Vec::new();
+                c.encode(&mut bytes);
+                Some(bytes)
+            }
+            _ => None,
+        };
+        Some(StructureBlock {
+            pos,
+            name,
+            properties,
+            nbt,
+        })
+    });
+    let blocks = blocks.collect::<Option<_>>()?;
+    Some(Structure { size, blocks })
+}
+
+/// The structure of the file at `path`.
+///
+/// # Errors
+///
+/// The file cannot be read, or it is no structure of at most 48 blocks a side.
+pub fn read_structure(path: &Path) -> Result<Structure, AnvilError> {
+    let root = read_gzip_nbt(path)?;
+    parse(&root).ok_or_else(|| AnvilError::corrupt(path.display().to_string(), "no structure"))
+}
+
+fn list(items: Vec<Nbt>) -> Nbt {
+    // Each list holds one type of tag.
+    Nbt::List(NbtList::new(items).unwrap_or_default())
+}
+
+fn ints(values: [i32; 3]) -> Nbt {
+    list(values.into_iter().map(Nbt::Int).collect())
+}
+
+/// Writes the structure to `path` under the keys of vanilla.
+///
+/// # Errors
+///
+/// The file cannot be written.
+pub fn write_structure(
+    path: &Path,
+    structure: &Structure,
+    data_version: i32,
+) -> Result<(), AnvilError> {
+    let mut palette: Vec<(&str, &[(String, String)])> = Vec::new();
+    let mut blocks = Vec::new();
+    for block in &structure.blocks {
+        let entry = (block.name.as_str(), block.properties.as_slice());
+        let index = palette.iter().position(|p| *p == entry).unwrap_or_else(|| {
+            palette.push(entry);
+            palette.len() - 1
+        });
+        let mut c = NbtCompound::default()
+            .with("pos", ints(block.pos))
+            .with("state", Nbt::Int(i32::try_from(index).unwrap_or(0)));
+        if let Some(bytes) = &block.nbt {
+            c.insert("nbt", Nbt::Compound(super::items::decode(bytes)));
+        }
+        blocks.push(Nbt::Compound(c));
+    }
+    let palette = palette.into_iter().map(|(name, properties)| {
+        let mut c = NbtCompound::default().with("id", Nbt::String(name.to_owned()));
+        if !properties.is_empty() {
+            let values = properties.iter().fold(NbtCompound::default(), |all, p| {
+                all.with(p.0.clone(), Nbt::String(p.1.clone()))
+            });
+            c.insert("properties", Nbt::Compound(values));
+        }
+        Nbt::Compound(c)
+    });
+    let root = NbtCompound::default()
+        .with("size", ints(structure.size))
+        .with("palette", list(palette.collect()))
+        .with("blocks", list(blocks))
+        .with("entities", list(Vec::new()))
+        .with("DataVersion", Nbt::Int(data_version));
+    write_gzip_nbt(path, &root)
+}
