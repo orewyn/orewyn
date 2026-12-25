@@ -9,10 +9,11 @@ Status: accepted
 ## Decision
 
 - A `.zip` in `datapacks/` is read with the `zip` crate, deflate only, one entry at a time and no further than a size limit. A zip that cannot be opened is logged and hides nothing of the other packs.
-- The instance turns the structure, positions and block states, with the state turning of world generation, and the kernel places the result.
-- **Save** turns the box back before it writes the file. Vanilla writes the box as it stands, so that its next run turns a turned test a second time.
+- A test's structure is turned where it is placed, by the same code as a structure block's load.
+- **Save** writes the box as it stands, turned, as vanilla does.
 
 ## Consequences
 
-- A pack is opened again for each file that is asked for, which is only when an operator asks for a test.
-- The first turned structure of a run of the instance reads the block report on the tick.
+- A pack is opened again for each file that is asked for, which is only when an operator asks for a test or a structure.
+- Structure blocks load the structures of zipped packs too.
+- Saving a turned test and running it again turns it a second time, as in vanilla.

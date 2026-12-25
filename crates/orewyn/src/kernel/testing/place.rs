@@ -1,8 +1,8 @@
 //! The structure of a test in the world, with the barriers around it.
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Pos, StructureRotation};
 
-use crate::kernel::blocks::write::Editor;
+use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
 use crate::model::Structure;
 
@@ -40,46 +40,27 @@ impl State {
     }
 
     /// Takes the barriers away and places the structure anew.
-    pub(super) fn place_test(&mut self, world: &str, pos: Pos, structure: &Structure) {
-        self.remove_barriers(world, pos, structure.size);
-        let space: Vec<Pos> = around(pos, structure.size, false).collect();
+    pub(super) fn place_test(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        structure: &Structure,
+        rotation: StructureRotation,
+    ) {
+        let size = rotation.size(structure.size);
+        self.remove_barriers(world, pos, size);
+        let space: Vec<Pos> = around(pos, size, false).collect();
         // Quietly, so that nothing of the last run drops.
         self.set_blocks_to(world, &space, "minecraft:air", false);
-        let Some(registry) = self.chunks.get(world).and_then(|c| c.registry()) else {
-            return;
+        // The structure turns about its corner, which moves so that the box stays put.
+        let [x, _, z] = structure.size;
+        let far = rotation.apply([x - 1, 0, z - 1]);
+        let origin = [0, 1, 2].map(|i| pos[i] + OFFSET[i] - far[i].min(0));
+        let how = Stamp {
+            rotation,
+            ..Stamp::default()
         };
-        let mut blocks = Vec::new();
-        let mut entities = Vec::new();
-        for block in &structure.blocks {
-            let at = [0, 1, 2].map(|i| pos[i] + OFFSET[i] + block.pos[i]);
-            let pairs: Vec<(&str, &str)> = block
-                .properties
-                .iter()
-                .map(|(k, v)| (k.as_str(), v.as_str()))
-                .collect();
-            // A block or property that this version lacks leaves air.
-            let Some(state) = registry.state_id_or_default(&block.name, &pairs) else {
-                continue;
-            };
-            blocks.push((at, state));
-            entities.extend(block.nbt.clone().map(|nbt| (at, nbt)));
-        }
-        // As vanilla: whole blocks first and block entities last, so that what needs
-        // support finds it, and the blocks hear of each other once all stand.
-        blocks.sort_by_key(|&(at, state)| {
-            let carries = entities.iter().any(|(p, _)| *p == at);
-            let chunks = self.chunks.get(world);
-            (carries, !chunks.is_some_and(|c| c.conducts(state)))
-        });
-        self.write_blocks(world, &blocks, false);
-        self.write_block_entities(world, entities);
-        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            let mut editor = Editor::new(chunks, changed);
-            for (at, state) in blocks {
-                editor.tell_neighbours(at, state);
-            }
-        }
+        self.stamp_structure(world, origin, structure, &how);
     }
 
     /// Barriers close the structure in: the test has no view of the sky. No test instance

@@ -33,6 +33,7 @@ mod potion;
 mod slots;
 mod stack;
 mod stored;
+mod structure_block;
 mod testing;
 mod washing;
 

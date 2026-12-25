@@ -46,12 +46,8 @@ fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
     } else {
         format!("minecraft:{id}")
     };
-    let mut data = TestInstance {
-        test: Some(id.clone()),
-        ..TestInstance::default()
-    };
     let test = st
-        .turned_test(&data)
+        .test_definition(Some(&id))
         .ok_or_else(|| format!("Test {id} could not be found"))?;
     let size = test
         .structure
@@ -65,17 +61,17 @@ fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
         .registry()
         .and_then(|r| r.state_id_or_default("minecraft:test_instance_block", &[]))
         .ok_or("This world has no test instance block")?;
-    if !st.test_fits(&by.world, pos, size) {
+    if !st.test_fits(&by.world, pos, test.rotation.size(size)) {
         return Err(NOT_LOADED.to_owned());
     }
     let format = st
-        .test_format(&by.world)
+        .container_format(&by.world)
         .ok_or("This world keeps no block entities")?;
-    // The block holds the size of the structure as its file has it.
-    data.size = st
-        .test_definition(Some(&id))
-        .and_then(|t| t.structure)
-        .map_or(size, |s| s.size);
+    let data = TestInstance {
+        test: Some(id),
+        size,
+        ..TestInstance::default()
+    };
     st.write_blocks(&by.world, &[(pos, state)], true);
     st.write_block_entities(&by.world, vec![(pos, format.test_instance(&data))]);
     st.start_run(&by.world, pos, &data, test);

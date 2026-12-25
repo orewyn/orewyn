@@ -5,11 +5,9 @@
 use std::io::Write as _;
 use std::path::Path;
 
-use crate::block_based_tests::{block, pack, placed, press, run, starting, wired};
+use crate::block_based_tests::{block, pack, placed, run, starting, wired};
 use crate::common::building::{state, state_of};
 use crate::common::worlds::message;
-use orewyn::storage::anvil::read_structure;
-use orewyn::tools::testclient::protocol::generated::types::TestInstanceAction;
 
 /// Zips the pack that [`pack`] wrote, and takes the folder away.
 fn zip_pack(folder: &Path) {
@@ -35,8 +33,8 @@ fn zip_pack(folder: &Path) {
 }
 
 #[tokio::test]
-async fn a_test_of_a_zipped_pack_runs_turned_and_saves_unturned() {
-    let (instance, mut ann, folder) = placed("block-turned", |f| {
+async fn a_test_of_a_zipped_pack_runs_turned() {
+    let (instance, mut ann, _) = placed("block-turned", |f| {
         let mut structure = wired("accept", "");
         structure.blocks[3] = block([0, 0, 0], "oak_log", &[("axis", "x")]);
         pack(f, "turned", Some(&structure));
@@ -59,13 +57,5 @@ async fn a_test_of_a_zipped_pack_runs_turned_and_saves_unturned() {
     assert_eq!(ann.block_at(1, 64, 5), state("stone"));
     assert_eq!(ann.block_at(1, 64, 3), state_of("oak_log[axis=z]"));
 
-    let got = press(&mut ann, TestInstanceAction::Save, "acme:turned", [3, 2, 1]).await;
-    assert_eq!(got, []);
-    let saved = read_structure(&folder.join("generated/acme/structure/turned.nbt")).unwrap();
-    assert_eq!(saved.size, [3, 2, 1]);
-    let end = saved.blocks.iter().find(|b| b.pos == [2, 1, 0]).unwrap();
-    assert_eq!(end.name, "minecraft:test_block");
-    let log = saved.blocks.iter().find(|b| b.pos == [0, 0, 0]).unwrap();
-    assert_eq!(log.properties, [("axis".to_owned(), "x".to_owned())]);
     instance.shutdown().await;
 }

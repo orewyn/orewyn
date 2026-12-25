@@ -1,9 +1,6 @@
 //! Test blocks and test instance blocks, as their screens and block entities hold them.
 
-mod rotation;
-
-pub use rotation::TestRotation;
-
+use orewyn_shared::world::behaviour::StructureRotation;
 use orewyn_shared::world::game_rules::{GameRule, RuleValue};
 
 use super::Difficulty;
@@ -67,7 +64,7 @@ pub struct TestInstance {
     /// The size of the structure.
     pub size: [i32; 3],
     /// How it is turned.
-    pub rotation: TestRotation,
+    pub rotation: StructureRotation,
     /// Whether the structure's entities are left out.
     pub ignore_entities: bool,
     /// The last outcome.
@@ -168,8 +165,8 @@ pub struct TestDefinition {
     pub structure_id: String,
     /// The structure, if it was found.
     pub structure: Option<Structure>,
-    /// How the structure is turned.
-    pub rotation: TestRotation,
+    /// How the structure is turned where it stands.
+    pub rotation: StructureRotation,
     /// The ticks before the test starts.
     pub setup_ticks: i32,
     /// The ticks that it may take.
@@ -180,17 +177,24 @@ pub struct TestDefinition {
     pub sky_access: bool,
 }
 
+impl TestDefinition {
+    /// The size of its structure where it stands.
+    #[must_use]
+    pub fn world_size(&self) -> Option<[i32; 3]> {
+        self.structure.as_ref().map(|s| self.rotation.size(s.size))
+    }
+}
+
 /// The test instances of the data packs, and where structures are saved.
 pub trait GameTests: Send + Sync {
     /// The test instance `id`.
     fn find(&self, id: &str) -> Option<TestDefinition>;
 
+    /// The structure `id`, saved or of a data pack.
+    fn structure(&self, id: &str) -> Option<Structure>;
+
     /// Saves the structure `id`. False where it cannot be saved.
     fn save(&self, id: &str, structure: &Structure) -> bool;
-
-    /// `structure` turned about the Y axis, its blocks' states with it. The result
-    /// starts at the same corner.
-    fn turn(&self, structure: &Structure, by: TestRotation) -> Structure;
 }
 
 /// Writes and reads the block entities of test blocks and test instance blocks.

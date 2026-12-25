@@ -6,20 +6,19 @@
 //! data packs as a whole.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
+use orewyn_shared::world::behaviour::StructureRotation;
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::model::{GameTests, Structure, TestDefinition, TestRotation};
+use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
 use crate::storage::anvil::{parse_structure, write_structure};
-use crate::vanilla::worldgen::features::StateRegistry;
 use environment::MAX_NESTING;
 use pack::Pack;
 
 mod environment;
 mod pack;
-mod turn;
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
@@ -30,24 +29,13 @@ struct Folder {
     world: PathBuf,
     read_only: bool,
     data_version: i32,
-    /// `data/vanilla/<version>`, for the states of a turned structure.
-    vanilla: PathBuf,
-    /// Read when the first structure is turned.
-    states: OnceLock<Option<StateRegistry>>,
 }
 
 /// The file of `id` under `root`, in the folder `kind` of its namespace. `None` for an ID
 /// that could leave that folder.
 fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    let plain = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with('.')
-            && part.bytes().all(|b| {
-                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'.')
-            })
-    };
-    if !plain(namespace) || !path.split('/').all(plain) {
+    if !plain_id_part(namespace) || !path.split('/').all(plain_id_part) {
         return None;
     }
     Some(
@@ -64,11 +52,10 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
         _ => return None,
     };
     let rotation = match json["rotation"].as_str() {
-        None | Some("none") => TestRotation::None,
-        Some("clockwise_90") => TestRotation::Clockwise90,
-        Some("180") => TestRotation::Half,
-        Some("counterclockwise_90") => TestRotation::Counterclockwise90,
-        Some(_) => return None,
+        None => StructureRotation::None,
+        Some(name) => StructureRotation::ALL
+            .into_iter()
+            .find(|r| r.name() == name)?,
     };
     let ticks = |key: &str| json[key].as_i64().and_then(|n| i32::try_from(n).ok());
     Some(TestDefinition {
@@ -117,17 +104,18 @@ impl Folder {
     }
 
     /// A saved structure wins over a pack's, as in vanilla.
-    fn structure(&self, id: &str) -> Option<Structure> {
-        if id == "minecraft:empty" {
-            return Some(Structure {
-                size: [1, 1, 1],
-                blocks: Vec::new(),
-            });
-        }
+    fn resolve(&self, id: &str) -> Option<Structure> {
         let saved = file(Path::new("generated"), id, "structure", "nbt")?;
         let found = Pack::Folder(self.world.clone())
             .read(&saved, MAX_STRUCTURE_FILE)
-            .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE))?;
+            .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE));
+        let Some(found) = found else {
+            // Built in, unless a file has its name.
+            return (id == "minecraft:empty").then(|| Structure {
+                size: [1, 1, 1],
+                blocks: Vec::new(),
+            });
+        };
         found
             .map_err(anyhow::Error::from)
             .and_then(|bytes| Ok(parse_structure(&bytes, &saved)?))
@@ -152,8 +140,12 @@ impl GameTests for Folder {
             return None;
         };
         test.conditions = conditions;
-        test.structure = self.structure(&test.structure_id);
+        test.structure = self.resolve(&test.structure_id);
         Some(test)
+    }
+
+    fn structure(&self, id: &str) -> Option<Structure> {
+        self.resolve(id)
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {
@@ -164,19 +156,6 @@ impl GameTests for Folder {
             && write_structure(&path, structure, self.data_version)
                 .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
                 .is_ok()
-    }
-
-    fn turn(&self, structure: &Structure, by: TestRotation) -> Structure {
-        if by == TestRotation::None {
-            return structure.clone();
-        }
-        // `ponytail:` the first turn reads the block report on the tick.
-        let states = self.states.get_or_init(|| {
-            StateRegistry::load(&self.vanilla)
-                .inspect_err(|e| tracing::warn!("the blocks of a structure are not turned: {e}"))
-                .ok()
-        });
-        turn::turned(structure, by, states.as_ref())
     }
 }
 
@@ -189,8 +168,6 @@ pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn GameTests>>> 
         world: PathBuf::from(&world.path),
         read_only: world.read_only,
         data_version: crate::instance::first_party::data_version(&config.data_dir)?,
-        vanilla: config.data_dir.join(crate::version::VERSION_NAME),
-        states: OnceLock::new(),
     })))
 }
 

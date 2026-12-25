@@ -9,6 +9,7 @@ use super::{Blast, ToBlocks};
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::combat::Burst;
 use crate::kernel::path::JavaRandom;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -22,7 +23,8 @@ const IMMUNE: f32 = 3_600_000.0;
 impl State {
     /// A wind burst at `center`: it pushes as an explosion of `radius` does, times
     /// `multiplier`, hurts nobody, and sets off the blocks that a gust can: doors, gates,
-    /// trapdoors, buttons, levers, bells and candles. Minecarts fly too. `owner` is who caused it.
+    /// trapdoors, buttons, levers, bells and candles. Minecarts fly too. `owner` is who caused it
+    /// and `cause` the type of the entity that burst.
     pub(crate) fn wind_burst(
         &mut self,
         world: &str,
@@ -30,6 +32,7 @@ impl State {
         radius: f32,
         multiplier: f64,
         owner: Option<EntityId>,
+        cause: &'static str,
     ) {
         let blast = Blast {
             center,
@@ -63,8 +66,8 @@ impl State {
         for (player, push) in pushed {
             // A fall counts only below the burst that threw the player.
             if let Some(at) = self.parts.positions.get(&player) {
-                let (y, until) = (at.block()[1], self.tick + GRACE);
-                self.exposure(player).blown_from = Some((y, until));
+                let (from, until) = (at.block(), self.tick + GRACE);
+                self.exposure(player).blown_from = Some(Burst { from, until, cause });
             }
             let push = CombatCommand::Impulse(push);
             self.send_command(player, PlayerCommand::Combat(push));
