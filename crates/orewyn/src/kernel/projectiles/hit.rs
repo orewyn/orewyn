@@ -128,4 +128,22 @@ impl State {
         };
         self.ask_teleport(owner, to);
     }
+
+    /// Takes away the pearls that a player has in the air, so that none of them brings it
+    /// back after its death.
+    pub(crate) fn vanish_pearls(&mut self, owner: EntityId) {
+        let pearls: Vec<EntityId> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(_, e)| {
+                let shot = e.shot.as_ref();
+                shot.is_some_and(|s| s.kind == Thrown::EnderPearl && s.owner == Some(owner))
+            })
+            .map(|(&id, _)| id)
+            .collect();
+        for id in pearls {
+            self.remove_entity(id);
+        }
+    }
 }
