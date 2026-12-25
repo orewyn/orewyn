@@ -58,7 +58,6 @@ pub mod host_worlds_read;
 pub mod orewyn_lighting_api;
 pub mod orewyn_service_storage_api;
 pub mod orewyn_world_gen_api;
-pub mod orewyn_world_storage_api;
 pub mod orewyn_world_upgrade_api;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
@@ -121,7 +120,6 @@ pub const CONTRACTS: &[ContractInfo] = &[
     orewyn_lighting_api::INFO,
     orewyn_service_storage_api::INFO,
     orewyn_world_gen_api::INFO,
-    orewyn_world_storage_api::INFO,
     orewyn_world_upgrade_api::INFO,
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
@@ -208,9 +206,6 @@ pub fn provide_dynamic(
             orewyn_service_storage_api::provide_dynamic(reg, plugin, provider)
         }
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
-        "orewyn:world-storage/api" => {
-            orewyn_world_storage_api::provide_dynamic(reg, plugin, provider)
-        }
         "orewyn:world-upgrade/api" => {
             orewyn_world_upgrade_api::provide_dynamic(reg, plugin, provider)
         }

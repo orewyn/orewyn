@@ -2,7 +2,7 @@
 
 Purpose: the world formats on disk. Anvil is the module `anvil`; Polar, Slime, the converter and what the formats share are at the root ([ADR 0190](../../../../docs/adr/0190-the-storage-crate-and-the-converter.md)); the upgrade of old world data is the module `upgrade` ([ADR 0218](../../docs/adr/0218-fewer-crates.md)).
 
-Public API: `Polar` (`polar:storage`, [ADR 0191](../../../../docs/adr/0191-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR 0192](../../../../docs/adr/0192-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (an `orewyn:world-storage/api` provider for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
+Public API: `Polar` (`polar:storage`, [ADR 0191](../../../../docs/adr/0191-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR 0192](../../../../docs/adr/0192-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (a [`WorldStorage`](../model/world_storage.rs) for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
 Depends on `orewyn_shared::world`, `orewyn::model` (item stacks and saved items), `orewyn::wire` (NBT), `orewyn::version` and `orewyn::vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The module `upgrade` uses nothing else of this crate, and `anvil` only the atomic write and zstd; `cargo xtask check` enforces it.
 
@@ -12,7 +12,7 @@ Tests: unit tests of the Polar and Slime readers and writers, the atomic write, 
 
 Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) the chunk NBT inside them, and the entity and point of interest files. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
 
-Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `orewyn_shared::world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` provider of `orewyn:world-storage/api`).
+Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `orewyn_shared::world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` storage).
 
 What it handles:
 

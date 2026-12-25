@@ -21,11 +21,12 @@ mod native;
 mod op;
 mod plugins;
 mod saving;
+mod shearing;
 pub(crate) mod sizes;
 mod spawning;
 mod values;
 mod walkers;
-mod wounds;
+pub(crate) mod wounds;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;

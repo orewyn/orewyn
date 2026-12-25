@@ -1,10 +1,10 @@
 //! A world round-trips from Anvil through Linear and back without a changed block, entity or
 //! point of interest.
 
+use orewyn::model::world_storage::WorldStorage;
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{AnvilStorage, Compression, RegionFormat, Regions, WorldFolder};
 use orewyn::storage::convert;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
 
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};

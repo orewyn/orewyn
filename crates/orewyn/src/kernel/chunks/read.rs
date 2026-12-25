@@ -1,8 +1,8 @@
 //! Reading chunks without loading them into the world.
 
+use crate::model::world_storage::WorldStorage;
 use std::sync::Arc;
 
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use super::world::WorldChunks;

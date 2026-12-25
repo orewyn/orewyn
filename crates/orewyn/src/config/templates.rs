@@ -33,7 +33,7 @@ impl Default for TemplatesFile {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct TemplateTable {
-    /// The plugin that provides `orewyn:world-storage/api` and reads the template.
+    /// The built-in storage that reads the template.
     pub storage: String,
     /// The storage settings, for example the folder of an Anvil world.
     pub path: String,

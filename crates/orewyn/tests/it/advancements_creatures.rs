@@ -34,10 +34,13 @@ async fn appeared(client: &mut TestClient) -> i32 {
     panic!("nothing appeared");
 }
 
-/// Swings at `target` after the cooldown of a sword, until it is surely dead.
-async fn slay(client: &mut TestClient, target: i32) {
+/// Swings at `target` after the cooldown of a sword, until it is surely dead. A hit
+/// animal runs, so Ann goes after it as `follow` says.
+async fn slay(instance: &Instance, client: &mut TestClient, target: i32, follow: &str) {
     for _ in 0..3 {
         client.others_for(Duration::from_millis(900)).await.unwrap();
+        instance.command(follow);
+        client.others_for(Duration::from_millis(200)).await.unwrap();
         client.attack(target).await.unwrap();
     }
     client.others_for(Duration::from_millis(500)).await.unwrap();
@@ -61,7 +64,7 @@ async fn killing_an_animal_opens_the_adventure_tab() {
     let (instance, mut ann) = arena(&folder).await;
     instance.command("summon cow 1.5 63 0.5");
     let cow = appeared(&mut ann).await;
-    slay(&mut ann, cow).await;
+    slay(&instance, &mut ann, cow, "tp Ann @e[type=cow,limit=1]").await;
     instance.shutdown().await;
     earned(&saved(&folder), "adventure/root", "killed_something");
 }
@@ -74,7 +77,7 @@ async fn a_player_kill_counts_for_the_killer_and_the_killed() {
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     let bob_seen = appeared(&mut ann).await;
-    slay(&mut ann, bob_seen).await;
+    slay(&instance, &mut ann, bob_seen, "tp Ann Bob").await;
     instance.shutdown().await;
 
     let files = std::fs::read_dir(folder.join("players/advancements")).unwrap();

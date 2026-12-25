@@ -538,16 +538,6 @@ Version 0.1.0; exclusive: one provider.
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
 - `dimension-types(target: Handle) -> String`
 
-## `orewyn:world-storage/api`
-
-Version 0.2.0; exclusive: one provider.
-
-- `open(target: Handle, settings: String, read_only: bool) -> Vec<u8>`
-- `stored(target: Handle) -> Vec<u8>`
-- `load(target: Handle, positions: Vec<u8>) -> Vec<u8>`
-- `save(target: Handle, chunks: Vec<u8>) -> ()`
-- `close(target: Handle) -> ()`
-
 ## `orewyn:world-upgrade/api`
 
 Version 0.1.0; shared: many providers.

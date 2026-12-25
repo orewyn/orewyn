@@ -1,9 +1,8 @@
 //! The chunk, its bytes, the registries and the seed.
 
 use orewyn_shared::world::codec::{
-    Neighbour, WorldMeta, decode_chunk, decode_chunk_list, decode_loaded, decode_neighbours,
-    decode_positions, decode_spawn, encode_chunk, encode_chunk_list, encode_loaded,
-    encode_neighbours, encode_positions, encode_spawn,
+    Neighbour, decode_chunk, decode_neighbours, decode_spawn, encode_chunk, encode_neighbours,
+    encode_spawn,
 };
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{
@@ -134,11 +133,7 @@ proptest! {
     fn any_bytes_are_refused_or_read(bytes in prop::collection::vec(any::<u8>(), 0..400)) {
         let _ = decode_chunk(&bytes);
         let _ = decode_neighbours(&bytes);
-        let _ = decode_positions(&bytes);
-        let _ = decode_chunk_list(&bytes);
-        let _ = decode_loaded(&bytes);
         let _ = decode_spawn(&bytes);
-        let _ = WorldMeta::decode(&bytes);
         let _ = StatusPlan::decode(&bytes);
     }
 }
@@ -154,26 +149,9 @@ fn the_small_tables_survive_their_bytes() {
         decode_neighbours(&encode_neighbours(&neighbours)).ok(),
         Some(neighbours)
     );
-    let positions = vec![ChunkPos { x: -9, z: 4 }, ChunkPos { x: 0, z: 0 }];
-    assert_eq!(
-        decode_positions(&encode_positions(&positions)).ok(),
-        Some(positions)
-    );
-    let list = vec![vec![1u8], vec![]];
-    assert_eq!(
-        decode_chunk_list(&encode_chunk_list(&list)).ok(),
-        Some(list)
-    );
-    let loaded = vec![None, Some(vec![5u8, 6])];
-    assert_eq!(decode_loaded(&encode_loaded(&loaded)).ok(), Some(loaded));
     assert_eq!(decode_spawn(&encode_spawn(None)).ok(), Some(None));
     assert_eq!(
         decode_spawn(&encode_spawn(Some((1, -2, 3)))).ok(),
         Some(Some((1, -2, 3)))
     );
-    let meta = WorldMeta {
-        seed: Some(-5),
-        spawn: None,
-    };
-    assert_eq!(WorldMeta::decode(&meta.encode()).ok(), Some(meta));
 }

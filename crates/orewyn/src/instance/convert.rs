@@ -1,5 +1,6 @@
 //! `orewyn convert`: copies one world from one storage format to another.
 
+use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -7,8 +8,6 @@ use crate::config::Config;
 use crate::storage::{ConvertReport, Progress};
 use anyhow::{Context as _, ensure};
 use orewyn_shared::world::DimensionType;
-use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::WorldStorage;
 
 use crate::instance::world_providers::biome_registry;
 
