@@ -58,8 +58,7 @@ impl State {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
         };
         let unlocked = self.unlocked_only(player);
-        let forge = self.anvil_forge(player, open.as_ref());
-        let level = self.inventory(player).experience.level;
+        let anvil = self.anvil_forge(player, open.as_ref());
         let inventory = self.inventory(player);
         resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
@@ -69,7 +68,7 @@ impl State {
             hotbar: layout.hotbar,
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
-            anvil: forge.as_deref().map(|f| Anvil::new(f, level)),
+            anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             targets: &targets,
             creative,
             recipes: &data.recipes,
@@ -100,8 +99,21 @@ impl State {
             self.inventory(player).cursor = cursor;
             return self.show_window(player);
         }
+        self.commit_click(player, open.as_ref(), &layout, &before, board);
+        self.menu_clicked(player, click);
+    }
+
+    /// What a click that counts gives the player and costs it.
+    fn commit_click(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+        layout: &Layout,
+        before: &[Slot],
+        board: Board<'_>,
+    ) {
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
-        let used = board.anvil.as_ref().filter(|a| a.used).map(|a| a.paid);
+        let paid = board.anvil.as_ref().and_then(Anvil::payment);
         let Board {
             slots,
             cursor,
@@ -111,19 +123,9 @@ impl State {
             ..
         } = board;
         self.inventory(player).cursor = cursor;
-        self.took(player, open.as_ref(), taken.as_ref(), &layout, &before);
-        self.apply_slots(
-            player,
-            open.as_ref(),
-            &layout,
-            &before,
-            &slots,
-            (spill, thrown),
-        );
-        self.menu_clicked(player, click);
-        if let (Some(levels), Some(open)) = (used, &open) {
-            self.anvil_used(player, open, levels);
-        }
+        self.took(player, open, taken.as_ref(), layout, before);
+        self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
+        self.anvil_used(player, open, paid);
     }
 
     /// Whether a click on the own window takes off armour with the curse of binding.

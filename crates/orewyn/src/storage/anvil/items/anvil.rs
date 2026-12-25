@@ -1,6 +1,6 @@
 //! What an anvil reads and writes of the components of a stack.
 
-use crate::model::item::{AnvilFacts, AnvilFormat, ItemStack, Reforge};
+use crate::model::item::{AnvilFacts, AnvilFormat, ItemStack, Reforge, Rename};
 use crate::wire::{Nbt, NbtCompound};
 
 use super::{VanillaContainers, held, int};
@@ -70,13 +70,13 @@ impl AnvilFormat for VanillaContainers {
             components.insert(component(stack), Nbt::Compound(levels));
         }
         match &change.name {
-            Some(Some(name)) => {
+            Rename::Set(name) => {
                 components.insert(held::CUSTOM_NAME, Nbt::String(name.clone()));
             }
-            Some(None) => {
+            Rename::Clear => {
                 components.remove(held::CUSTOM_NAME);
             }
-            None => {}
+            Rename::Keep => {}
         }
         stack_with(&stack.kind, stack.count, change.damage, &components)
     }

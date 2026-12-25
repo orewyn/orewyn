@@ -28,7 +28,7 @@ mod station;
 mod tool;
 mod window;
 
-pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge};
+pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
 pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,

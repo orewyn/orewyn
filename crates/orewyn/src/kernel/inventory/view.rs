@@ -174,15 +174,14 @@ impl State {
         let data = std::sync::Arc::clone(&self.inventories.data);
         let targets = |_: usize, _: &ItemStack| Vec::new();
         let unlocked = self.unlocked_only(player);
-        let forge = self.anvil_forge(player, open.as_ref());
-        let level = self.inventory(player).experience.level;
+        let anvil = self.anvil_forge(player, open.as_ref());
         let mut board = Board {
             slots: std::mem::take(&mut slots),
             cursor: None,
             hotbar: layout.hotbar,
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
-            anvil: forge.as_deref().map(|f| Anvil::new(f, level)),
+            anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             targets: &targets,
             creative: false,
             recipes: &data.recipes,

@@ -31,14 +31,19 @@ const USED: i32 = 1030;
 pub(super) type Forge = Box<dyn Fn(&ItemStack, Option<&ItemStack>) -> Forged>;
 
 impl State {
-    /// The rules of the anvil that `open` shows, if it is one.
-    pub(super) fn anvil_forge(&mut self, player: EntityId, open: Option<&Open>) -> Option<Forge> {
+    /// The rules of the anvil that `open` shows, if it is one, with the level of the player.
+    pub(super) fn anvil_forge(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+    ) -> Option<(Forge, u32)> {
         open.filter(|o| o.kind == Kind::Anvil)?;
+        let level = self.inventory(player).experience.level;
         let creative = self.game_mode(player) == GameMode::Creative;
         let name = self.inventory(player).anvil_name.clone();
         let data = std::sync::Arc::clone(&self.inventories.data);
         let book = self.worlds.loot_book();
-        Some(Box::new(move |input, addition| {
+        let forge: Forge = Box::new(move |input, addition| {
             let Some(format) = data.format.as_deref() else {
                 return Forged::default();
             };
@@ -49,7 +54,8 @@ impl State {
                 creative,
             };
             forge(format, book.as_deref().map(|b| -> &dyn AnvilBook { b }), on)
-        }))
+        });
+        Some((forge, level))
     }
 
     /// The player typed in the name field of an anvil.
@@ -67,7 +73,11 @@ impl State {
     }
 
     /// The player pays the levels of what was taken, and the anvil may wear.
-    pub(super) fn anvil_used(&mut self, player: EntityId, open: &Open, levels: u32) {
+    /// Nothing happens for a click that took nothing from an anvil.
+    pub(super) fn anvil_used(&mut self, player: EntityId, open: Option<&Open>, paid: Option<u32>) {
+        let (Some(open), Some(levels)) = (open, paid) else {
+            return;
+        };
         if levels > 0 {
             let experience = &mut self.inventory(player).experience;
             experience.pay_levels(levels);

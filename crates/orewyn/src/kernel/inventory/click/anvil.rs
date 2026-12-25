@@ -19,6 +19,11 @@ pub(crate) struct Anvil<'a> {
 }
 
 impl<'a> Anvil<'a> {
+    /// The levels paid, if the click took a result.
+    pub(crate) fn payment(&self) -> Option<u32> {
+        self.used.then_some(self.paid)
+    }
+
     pub(crate) fn new(
         forge: &'a dyn Fn(&ItemStack, Option<&ItemStack>) -> Forged,
         level: u32,

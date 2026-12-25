@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::anvil::AnvilBook;
 
-use crate::model::item::{AnvilFacts, AnvilFormat, Forged, ItemStack, Reforge};
+use crate::model::item::{AnvilFacts, AnvilFormat, Forged, ItemStack, Reforge, Rename};
 
 /// The most levels that an anvil asks of a survival player.
 const TOO_EXPENSIVE: u64 = 40;
@@ -49,7 +49,7 @@ pub(crate) fn forge(
         }
     }
     let name = rename(&facts, on.name);
-    let renaming = u64::from(name.is_some());
+    let renaming = u64::from(name != Rename::Keep);
     work.cost += renaming;
     if work.cost == 0 {
         return Forged::default();
@@ -81,11 +81,15 @@ pub(crate) fn forge(
 }
 
 /// The change of the custom name that the typed text asks for.
-fn rename(facts: &AnvilFacts, typed: &str) -> Option<Option<String>> {
+fn rename(facts: &AnvilFacts, typed: &str) -> Rename {
     if typed.trim().is_empty() {
-        return facts.name.is_some().then_some(None);
+        return facts.name.as_ref().map_or(Rename::Keep, |_| Rename::Clear);
     }
-    (facts.name.as_deref() != Some(typed)).then(|| Some(typed.to_owned()))
+    if facts.name.as_deref() == Some(typed) {
+        Rename::Keep
+    } else {
+        Rename::Set(typed.to_owned())
+    }
 }
 
 /// Puts the second input on the first; `None` if the two make nothing.

@@ -25,8 +25,20 @@ pub struct Reforge {
     pub repair_cost: u32,
     /// The enchantments, which replace the old ones.
     pub enchantments: Vec<(String, i32)>,
-    /// A new custom name, or `Some(None)` to take it away; `None` to keep it.
-    pub name: Option<Option<String>>,
+    /// What happens to the custom name.
+    pub name: Rename,
+}
+
+/// A change of the custom name.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Rename {
+    /// The name stays.
+    #[default]
+    Keep,
+    /// The custom name goes.
+    Clear,
+    /// A new custom name.
+    Set(String),
 }
 
 /// What the two inputs of an anvil make.

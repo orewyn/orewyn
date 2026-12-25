@@ -1,6 +1,6 @@
 //! The facts of each item, from the default components of the item reports.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::model::item::{Equip, Food, ItemKind, ItemTable, Tool, ToolRule};
@@ -134,7 +134,7 @@ fn repairable(components: &Value, items: &Tags) -> anyhow::Result<Vec<String>> {
         .get("minecraft:repairable")
         .and_then(|r| r.get("items"));
     Ok(named
-        .map_or_else(|| Ok(Default::default()), |n| items.expand(n))?
+        .map_or_else(|| Ok(BTreeSet::new()), |n| items.expand(n))?
         .into_iter()
         .collect())
 }
