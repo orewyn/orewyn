@@ -13,6 +13,9 @@ use crate::kernel::tick::pool::Pool;
 const LOOK_EVERY: u64 = 20;
 /// The most chunks of one world that load for their entities at a time, so that a plugin
 /// that scatters entities does not fill the queue of the generator.
+///
+/// `ponytail:` a chunk that a broken neighbour keeps from `full` holds its place in the
+/// count. Upgrade path: give up on a chunk that has no step left to take.
 const MAX_LOADING: usize = 16;
 
 impl WorldChunks {

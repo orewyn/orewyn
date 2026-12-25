@@ -95,6 +95,9 @@ impl State {
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.load_strays(&self.pool, by_chunk.into_keys());
         }
+        // A chunk that was generated for them is saved before the next tick, which would
+        // have brought its animals.
+        self.populate_new_chunks();
         self.stow_entities(world);
     }
 
