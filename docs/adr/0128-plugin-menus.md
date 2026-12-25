@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin needs menus: a lobby's game chooser, a shop, the anti-cheat's staff screen ([milestone 0.0.12](../milestones/0.0.12.md)). Instances have no item entities and no inventories yet (0.2.2). A client predicts what a click does to the items of an open screen.
+A plugin needs menus: a lobby's game chooser, a shop, a staff screen ([milestone 0.0.12](../milestones/0.0.12.md)). Instances have no item entities and no inventories yet (0.2.2). A client predicts what a click does to the items of an open screen.
 
 ## Decision
 

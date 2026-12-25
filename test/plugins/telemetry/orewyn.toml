@@ -1,0 +1,11 @@
+# Records telemetry of every kind, for the tests of `host:telemetry`.
+[[plugin]]
+id = "test:telemetry"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = ["host:telemetry/write", "host:jobs/run", "host:display/write"]
+
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]

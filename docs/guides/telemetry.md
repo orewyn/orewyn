@@ -158,6 +158,12 @@ The HTTP listener of the plugins goes on with the trace of a caller that sends a
 
 `otlp.logs = true` pushes each line of the log as a log record, with the same names and levels as the console, numbers as numbers, and the trace that it belongs to. The console and the files go on. If something on the machine already reads the files or the output, such as Promtail or Vector, use that instead: it also gets the lines of a crash.
 
+## What plugins record
+
+A plugin with the permission `host:telemetry/write` writes log lines with attributes, metrics and spans of its own. They go where those of the instance go, and only when you turned that signal on. The names start with the ID of the plugin: `acme:arena` has the metric `acme.arena.rounds`, on the Prometheus endpoint `acme_arena_rounds_total`, and `plugin.id` is on everything.
+
+A plugin can make at most 256 time series. If one has more, the log says so, and the rest is added up in a series with `otel.metric.overflow`. How to write such a plugin is in the [SDK guide](sdk/telemetry.md).
+
 ## Privacy
 
 Names and UUIDs of players are on logs and traces, never on metrics. Secrets are removed from all of them, and player addresses unless `log.player-addresses` is on. The first word of a command is on its span, the rest is not.

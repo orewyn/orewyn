@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The learned anti-cheat needs to see what a connection does that events do not show: packets by kind, bytes, bursts, refused packets, the share of the packet budget and keep-alive timing ([assay design](https://github.com/orewyn/assay/blob/main/docs/design/anticheat-learning.md#host-and-sdk-gaps)). Only the edge sees packets, and no figure may name a Java packet type ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)). The figures must be bounded however a client behaves, and a replay must give them again.
+A plugin that judges behaviour needs to see what a connection does that events do not show: packets by kind, bytes, bursts, refused packets, the share of the packet budget and keep-alive timing. Only the edge sees packets, and no figure may name a Java packet type ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)). The figures must be bounded however a client behaves, and a replay must give them again.
 
 ## Decision
 

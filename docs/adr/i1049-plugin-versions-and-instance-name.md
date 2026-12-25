@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-`host:instance/read` gives plugin IDs only ([ADR i0536](i0536-facts-about-the-running-instance.md)). The anti-cheat's regression alarm cannot name a plugin update, and instances that share a database have no name that a plugin can read.
+`host:instance/read` gives plugin IDs only ([ADR i0536](i0536-facts-about-the-running-instance.md)). A plugin that watches for regressions cannot name a plugin update, and instances that share a database have no name that a plugin can read.
 
 ## Decision
 

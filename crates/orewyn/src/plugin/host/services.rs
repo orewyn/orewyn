@@ -11,6 +11,7 @@ use crate::plugin::host::host_profiles::PluginProfiles;
 use crate::plugin::host::jobs::JobPool;
 use crate::plugin::host::locate::Locator;
 use crate::plugin::host::render::Renderer;
+use crate::plugin::host::telemetry::PluginTelemetry;
 
 /// The database, the structure search, the renderer and the facts of an instance.
 #[derive(Default)]
@@ -35,6 +36,8 @@ pub struct HostServices {
     pub profiles: PluginProfiles,
     /// `host:http/send`.
     pub fetch: PluginFetch,
+    /// `host:telemetry`.
+    pub telemetry: std::sync::Arc<PluginTelemetry>,
     /// Told each setting of each plugin folder as it is read, so that the
     /// instance can keep a secret out of its logs.
     pub setting_read: Option<fn(key: &str, value: &str)>,

@@ -8,22 +8,36 @@ use opentelemetry_proto::tonic::logs::v1::LogRecord;
 use opentelemetry_proto::tonic::trace::v1::Span;
 
 use super::collector::Collector;
-use crate::common::plugins::{config_text, stage};
+use crate::common::plugins::{Dir, config_text, stage};
 use crate::log_files::run;
 
 /// Runs the binary with these lines of `[otlp]`, and returns what it printed.
-async fn traced(collector: std::net::SocketAddr, otlp: &str, typed: &str) -> String {
+pub(super) async fn traced(
+    plugins: &Dir,
+    collector: std::net::SocketAddr,
+    otlp: &str,
+    typed: &str,
+) -> String {
     let dir = tempfile::tempdir().unwrap();
-    let plugins = stage(&[]);
     let toml = format!(
         "{}\n[otlp]\nendpoint = \"http://{collector}\"\n{otlp}",
-        config_text(&plugins, "")
+        config_text(plugins, "[plugin-limits]\nhard-deadline-ms = 24\n")
     );
     run(dir.path(), &toml, typed).await
 }
 
 fn names(spans: &[Span]) -> BTreeSet<&str> {
     spans.iter().map(|s| s.name.as_str()).collect()
+}
+
+/// An ID as the log prints it.
+pub(super) fn hex(id: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut text = String::new();
+    for b in id {
+        write!(text, "{b:02x}").unwrap();
+    }
+    text
 }
 
 fn text(log: &LogRecord) -> &str {
@@ -38,7 +52,7 @@ async fn a_run_is_traced_over_http_and_grpc() {
     for protocol in ["http", "grpc"] {
         let (collector, addr) = Collector::start(protocol).await;
         let otlp = format!("traces = true\nslow-tick-ms = 0\nprotocol = \"{protocol}\"\n");
-        let printed = traced(addr, &otlp, "save-all\n").await;
+        let printed = traced(&stage(&[]), addr, &otlp, "save-all\n").await;
         let got = collector.0.lock().unwrap();
         let names = names(&got.spans);
         for name in [
@@ -57,12 +71,7 @@ async fn a_run_is_traced_over_http_and_grpc() {
         }
         // The log says to which trace a line belongs.
         let stop = got.spans.iter().find(|s| s.name == "minecraft.server.stop");
-        let id: String = stop.unwrap().trace_id.iter().fold(String::new(), |id, b| {
-            use std::fmt::Write as _;
-            let mut id = id;
-            write!(id, "{b:02x}").unwrap();
-            id
-        });
+        let id = hex(&stop.unwrap().trace_id);
         let down = printed.lines().find(|l| l.contains("shutting down"));
         let down = down.unwrap();
         assert!(down.contains(&format!("trace_id={id} span_id=")), "{down}");
@@ -72,7 +81,13 @@ async fn a_run_is_traced_over_http_and_grpc() {
 #[tokio::test]
 async fn only_slow_ticks_are_traced() {
     let (collector, addr) = Collector::start("http").await;
-    traced(addr, "traces = true\nslow-tick-ms = 60000\n", "").await;
+    traced(
+        &stage(&[]),
+        addr,
+        "traces = true\nslow-tick-ms = 60000\n",
+        "",
+    )
+    .await;
     let got = collector.0.lock().unwrap();
     let names = names(&got.spans);
     assert!(names.contains("minecraft.server.stop"), "{names:?}");
@@ -82,7 +97,7 @@ async fn only_slow_ticks_are_traced() {
 #[tokio::test]
 async fn the_log_is_pushed_without_secrets_and_addresses() {
     let (collector, addr) = Collector::start("http").await;
-    let printed = traced(addr, "logs = true\n", "ban-ip 203.0.113.7\n").await;
+    let printed = traced(&stage(&[]), addr, "logs = true\n", "ban-ip 203.0.113.7\n").await;
     assert!(
         printed.contains("msg=\"shutting down\""),
         "the console goes on"

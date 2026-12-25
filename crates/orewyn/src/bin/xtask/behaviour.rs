@@ -3,7 +3,7 @@
 //! `cargo xtask path-record` asks vanilla's mobs for paths, `cargo xtask ai-record`
 //! plays goal and brain cases on vanilla's classes, and
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
-//! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
+//! that it is given, such as the `tests/movement` of a plugin's repository.
 //! `cargo xtask combat-record` records melee fights (ADR 0220),
 //! `cargo xtask food-record` hunger, eating and healing,
 //! `cargo xtask anvil-record` what an anvil makes, and
