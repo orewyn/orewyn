@@ -238,7 +238,7 @@ fn one_world(
     settings.read_only = w.read_only;
     Ok((
         ChunkWorld {
-            portals: crate::instance::portal_links::of(w, &config.worlds.worlds),
+            portals: crate::instance::portal_links::of(w, config),
             providers,
             seed,
             structures: w.structures,

@@ -13,6 +13,7 @@ mod growing;
 mod level;
 mod lightning;
 mod look;
+mod parts;
 mod sounds;
 mod stamps;
 mod ticking;
@@ -27,11 +28,9 @@ use orewyn_shared::world::behaviour::{
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
-use crate::vanilla::worldgen::features::flag;
-
 pub use data::{Data, LoadError};
-use families::{eyeblossom, growth::Dice};
 use family::family;
+pub use parts::LeftOut;
 pub use vanilla::VanillaBlocks;
 
 impl BlockBehaviour for VanillaBlocks {
@@ -92,11 +91,7 @@ impl BlockBehaviour for VanillaBlocks {
         state: u32,
         random: &mut TickRandom,
     ) -> Reaction {
-        if let Some((rules, cx)) = self.growth(view, pos, state) {
-            return rules.scheduled(cx, &mut Dice(random));
-        }
-        let w = self.world(view);
-        family(&w, state).scheduled_tick(&w, pos, state, random)
+        self.scheduled_ticked(view, pos, state, random)
     }
 
     fn ticks_randomly(&self, state: u32) -> bool {
@@ -110,16 +105,7 @@ impl BlockBehaviour for VanillaBlocks {
         state: u32,
         random: &mut TickRandom,
     ) -> Reaction {
-        if self.data.states.has(state, flag::LAVA) {
-            return families::fire::lava::tick(&self.world(view), pos, random);
-        }
-        if self.lit_ore(state) {
-            return self.put_out(view, pos, state);
-        }
-        if self.known(state) && eyeblossom::potted(&self.world(view), state) {
-            return eyeblossom::turn_potted(&self.world(view), pos, state, random);
-        }
-        self.grow_or_age(view, pos, state, random)
+        self.random_ticked(view, pos, state, random)
     }
 
     fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
@@ -127,7 +113,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
-        weather::tick(&self.world(view), top, random)
+        self.weathered(view, top, random)
     }
 
     fn lightning(

@@ -38,6 +38,9 @@ impl State {
         open: Option<&Open>,
     ) -> Option<(Forge, u32)> {
         open.filter(|o| o.kind == Kind::Anvil)?;
+        if !self.cfg.parts.on(crate::plugin::Part::Crafting) {
+            return None;
+        }
         let level = self.inventory(player).experience.level;
         let creative = self.game_mode(player) == GameMode::Creative;
         let name = self.inventory(player).anvil_name.clone();

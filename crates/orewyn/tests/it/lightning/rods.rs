@@ -47,6 +47,7 @@ fn sim(case: &Value) -> Sim {
         unload_delay: 1000,
         save_interval: 0,
         read_only: false,
+        lights_portals: true,
         job_budget: None,
     };
     let vanilla = VanillaBlocks::load(Path::new(DATA)).unwrap();

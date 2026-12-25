@@ -28,6 +28,8 @@ pub struct Settings {
     pub save_interval: u64,
     /// Never saves: changed chunks stay in memory until the world is dropped.
     pub read_only: bool,
+    /// A fire in an obsidian frame fills it with a portal.
+    pub lights_portals: bool,
     /// How long the jobs of one tick may run; `None` runs every job that is ready.
     pub job_budget: Option<Duration>,
 }

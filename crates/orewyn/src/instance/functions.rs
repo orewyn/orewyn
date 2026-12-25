@@ -10,6 +10,7 @@ use crate::config::Config;
 use crate::instance::game_tests::pack::Pack;
 use crate::model::function::{Functions, TagFile, parse_function};
 use crate::model::plain_id_part;
+use crate::plugin::{Part, Parts};
 
 /// The longest function or tag file that is read.
 const MAX_FILE: u64 = 1 << 20;
@@ -93,9 +94,11 @@ fn read(world: &Path) -> Functions {
     out
 }
 
-/// The functions of the default world, if a folder keeps it.
-pub(crate) fn of(config: &Config) -> Functions {
+/// The functions of the default world, if a folder keeps it; none with
+/// `vanilla:commands` off.
+pub(crate) fn of(config: &Config, parts: Parts) -> Functions {
     crate::instance::player_store::saved_world(config)
+        .filter(|_| parts.on(Part::Commands))
         .map(|world| read(&PathBuf::from(&world.path)))
         .unwrap_or_default()
 }

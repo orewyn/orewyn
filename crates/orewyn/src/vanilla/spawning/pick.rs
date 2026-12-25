@@ -41,7 +41,8 @@ impl<'a> Run<'a> {
     /// The list at `pos`: that of the structure there, or that of the biome with the entries
     /// of the plugins' rules.
     pub(super) fn list(&self, category: Category, pos: [i32; 3]) -> Option<Cow<'a, [Entry]>> {
-        if let Some(list) = self.structure_list(category, pos) {
+        let natural = self.spawning.natural;
+        if natural && let Some(list) = self.structure_list(category, pos) {
             return Some(Cow::Borrowed(list));
         }
         let id = self.view.biome(pos)?;
@@ -50,6 +51,7 @@ impl<'a> Run<'a> {
         let mut list = biome
             .lists
             .get(category.name())
+            .filter(|_| natural)
             .map_or(Cow::Borrowed(&[][..]), |l| Cow::Borrowed(l.as_slice()));
         for entry in plugin::entries(data, self.cycle.rules, category, id) {
             list.to_mut().push(entry);

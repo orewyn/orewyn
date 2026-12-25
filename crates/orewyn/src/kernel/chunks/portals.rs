@@ -20,6 +20,11 @@ impl WorldChunks {
         self.settings.dimension
     }
 
+    /// Whether a fire lights a portal frame.
+    pub(crate) const fn lights_portals(&self) -> bool {
+        self.settings.lights_portals
+    }
+
     /// Sets where the portals of this world lead.
     pub(crate) fn link(&mut self, links: Links) {
         self.links = links;

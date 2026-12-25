@@ -124,11 +124,13 @@ approve-all-permissions = false
 permissions = { approved = ["host:players/read"] }
 ```
 
+The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:hunger" = false`, for an instance that runs no survival game.
+
 A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a change reaches the plugin with no restart. See the [plugin guide](plugins.md).
 
 ## What applies without a restart
 
-With `plugin-reload.enabled`, the instance watches the plugin folder and the config file and applies changes to plugin files, toggles, permissions and scopes between two ticks. Every other key is read at start.
+With `plugin-reload.enabled`, the instance watches the plugin folder and the config file and applies changes to plugin files, toggles, permissions and scopes between two ticks. Every other key is read at start, and so are the switches of the [parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival).
 
 ## Keep passwords out of the file
 

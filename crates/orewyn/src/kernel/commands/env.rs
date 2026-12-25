@@ -69,3 +69,35 @@ pub struct CommandEnv {
     /// Who a name belongs to, in online mode.
     pub directory: Option<Arc<dyn Directory>>,
 }
+
+/// The built-in commands that operate an instance. The others change a game.
+const OPERATE: &[&str] = &[
+    "help",
+    "list",
+    "stop",
+    "op",
+    "deop",
+    "kick",
+    "ban",
+    "ban-ip",
+    "banlist",
+    "pardon",
+    "pardon-ip",
+    "whitelist",
+    "save-all",
+    "save-off",
+    "save-on",
+    "backup",
+    "pregenerate",
+    "profiler",
+    "instance",
+    "transfer",
+    "setidletimeout",
+];
+
+/// The built-in commands that change a game, which `vanilla:commands` turns off.
+pub(crate) fn game_commands() -> impl Iterator<Item = String> {
+    let all = super::builtin::ALL.iter().map(|b| b.name);
+    all.filter(|name| !OPERATE.contains(name))
+        .map(str::to_owned)
+}

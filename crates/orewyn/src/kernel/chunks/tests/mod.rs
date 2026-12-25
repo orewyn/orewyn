@@ -33,6 +33,7 @@ fn settings() -> Settings {
         unload_delay: 5,
         save_interval: 0,
         read_only: false,
+        lights_portals: true,
         job_budget: None,
     }
 }

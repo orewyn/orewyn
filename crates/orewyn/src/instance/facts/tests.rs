@@ -27,7 +27,7 @@ fn lines(text: &str) -> BTreeMap<&str, &str> {
 
 fn vanilla() -> Arc<dyn orewyn_shared::world::facts::Facts> {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
-    let items = crate::instance::item_data::load(&data_dir(), &ids).unwrap();
+    let items = crate::instance::item_data::load(&data_dir(), &ids, true).unwrap();
     facts(&data_dir(), &items)
 }
 

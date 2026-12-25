@@ -32,8 +32,10 @@ impl Built {
     }
 }
 
-/// Reads the recipes of the data with the `changes` of plugins.
+/// Reads the recipes of the data with the `changes` of plugins. Without `vanilla` there
+/// are the plugins' recipes only, and no grindstone or loom.
 pub(super) fn recipes(
+    vanilla: bool,
     version: &Path,
     items: &ItemTable,
     tags: &Tags,
@@ -67,7 +69,7 @@ pub(super) fn recipes(
         .map(|e| Ok(e?.path()))
         .collect::<anyhow::Result<Vec<_>>>()?;
     mixes.sort();
-    for file in files.into_iter().chain(mixes) {
+    for file in files.into_iter().chain(mixes).filter(|_| vanilla) {
         let name = file
             .strip_prefix(&dir)
             .unwrap_or(&file)
@@ -93,6 +95,8 @@ pub(super) fn recipes(
             .with_context(|| id.clone())?;
     }
     built.recipes.format = Some(Arc::clone(format));
-    super::stations::load(version, items, tags, &mut built.recipes)?;
+    if vanilla {
+        super::stations::load(version, items, tags, &mut built.recipes)?;
+    }
     Ok(built.finish())
 }

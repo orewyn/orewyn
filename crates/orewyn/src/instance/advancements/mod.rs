@@ -19,6 +19,7 @@ use uuid::Uuid;
 use crate::config::Config;
 use crate::model::item::ItemData;
 use crate::model::{AdvancementBook, Advancements, PlayerAdvancements};
+use crate::plugin::{Part, Parts};
 use crate::vanilla::progress::Progress;
 use crate::vanilla::progress::catalogue::Source;
 use crate::version::VERSION_NAME;
@@ -133,7 +134,15 @@ fn load(
     biomes: BiomeRegistry,
     files: Option<Box<dyn AdvancementFiles>>,
 ) -> Option<Vanilla> {
+    let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
     let source = Source::load(&config.data_dir.join(VERSION_NAME));
+    let source = source.map(|s| {
+        if parts.on(Part::Advancements) {
+            s
+        } else {
+            s.without_vanilla()
+        }
+    });
     let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
         Ok(book) => book,
         Err(e) => {

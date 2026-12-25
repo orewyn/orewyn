@@ -23,6 +23,7 @@ mod id;
 #[cfg(feature = "instance")]
 pub(crate) mod logs;
 mod manifest;
+mod parts;
 mod permissions;
 mod report;
 mod scope;
@@ -45,6 +46,7 @@ pub use manifest::{
     EventSub, Kind, Kinds, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, Permissions, Query,
     Role, Scaling, is_identifier, parse_version_loose,
 };
+pub use parts::{Part, Parts};
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
 pub use report::{Problem, Report, conflict_report};
 pub use scope::{

@@ -4,6 +4,8 @@ use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::loot::{ContainerLoot, LootBook};
 
+use crate::plugin::Part;
+
 use super::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ContainerFormat, ItemTable};
@@ -13,6 +15,10 @@ impl State {
     /// items and loses the table. On an error it keeps the table, so nothing is lost.
     pub(super) fn unpack_loot(&mut self, world: &str, pos: Pos, kind: Kind) -> Option<String> {
         let (_, size) = kind.entity()?;
+        // The table stays on the block, so that the loot is there when the part is on again.
+        if !self.cfg.parts.on(Part::Loot) {
+            return None;
+        }
         let (Some(format), Some(book), Some(chunks)) = (
             self.inventories.data.format.clone(),
             self.worlds.loot_book(),

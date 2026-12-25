@@ -65,6 +65,9 @@ impl State {
     /// enchanted already or that no table enchants.
     fn offers(&self, open: &Open, item: Option<&ItemStack>, seed: i32) -> [Offer; BUTTONS] {
         let none = [Offer::default(); BUTTONS];
+        if !self.cfg.parts.on(crate::plugin::Part::Crafting) {
+            return none;
+        }
         let (Some(item), Some(book)) = (item, self.worlds.loot_book()) else {
             return none;
         };
