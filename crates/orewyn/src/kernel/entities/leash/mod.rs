@@ -114,7 +114,12 @@ impl State {
         if !tied.is_empty() {
             let [x, y, z] = pos.map(f64::from);
             let at = [x + 0.5, y + 0.5, z + 0.5];
-            let category = SoundCategory::Neutral;
+            // The holder's own category.
+            let category = if self.members.contains_key(&id) {
+                SoundCategory::Player
+            } else {
+                SoundCategory::Neutral
+            };
             self.sound_near(world, at, "item.shears.snip", category, (1.0, 1.0));
         }
         !tied.is_empty()

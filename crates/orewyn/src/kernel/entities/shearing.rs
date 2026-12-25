@@ -194,7 +194,9 @@ impl State {
             return false;
         };
         self.drop_off(world, at, 0.0, "minecraft:armadillo_scute");
-        self.mob_sound(world, at, "entity.armadillo.brush");
+        // The armadillo's own sound, not one of blocks.
+        let neutral = SoundCategory::Neutral;
+        self.sound_near(world, at, "entity.armadillo.brush", neutral, (1.0, 1.0));
         true
     }
 

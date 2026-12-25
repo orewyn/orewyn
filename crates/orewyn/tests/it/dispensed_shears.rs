@@ -70,7 +70,7 @@ impl Farm {
             .await
             .unwrap();
         let names = heard.into_iter().filter_map(|s| match s {
-            Seen::PlayedSound { name, .. } => Some(name),
+            Seen::PlayedSound { name, category, .. } => Some(format!("{category} {name}")),
             _ => None,
         });
         (got, names.collect())
@@ -131,14 +131,14 @@ async fn shears_take_the_wool_of_a_sheep_once() {
     assert!(wool.iter().all(|&w| w == item("white_wool")), "{got:?}");
     assert_eq!(byte(&got, farm.mob, SHEEP), Some(0x10), "{got:?}");
     assert!(
-        heard.contains(&"minecraft:entity.sheep.shear".to_owned()),
+        heard.contains(&"Block minecraft:entity.sheep.shear".to_owned()),
         "{heard:?}"
     );
 
     let (got, heard) = farm.pulse().await;
     assert_eq!(dropped(&got), Vec::<i32>::new(), "{got:?}");
     assert!(
-        !heard.contains(&"minecraft:entity.sheep.shear".to_owned()),
+        !heard.contains(&"Block minecraft:entity.sheep.shear".to_owned()),
         "{heard:?}"
     );
     farm.instance.shutdown().await;
@@ -183,7 +183,7 @@ async fn a_brush_takes_a_scute_off_an_armadillo_and_wears_out_after_four() {
         let (got, heard) = farm.pulse().await;
         assert_eq!(dropped(&got), [item("armadillo_scute")], "{got:?}");
         assert!(
-            heard.contains(&"minecraft:entity.armadillo.brush".to_owned()),
+            heard.contains(&"Neutral minecraft:entity.armadillo.brush".to_owned()),
             "{heard:?}"
         );
     }
@@ -212,7 +212,7 @@ async fn shears_cut_the_leashes_that_the_player_in_front_holds() {
     assert!(got.iter().any(cut), "{got:?}");
     assert_eq!(dropped(&got), [item("lead")], "{got:?}");
     assert!(
-        heard.contains(&"minecraft:item.shears.snip".to_owned()),
+        heard.contains(&"Player minecraft:item.shears.snip".to_owned()),
         "{heard:?}"
     );
     farm.instance.shutdown().await;
