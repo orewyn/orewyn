@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::provider::WorldCtx;
-use orewyn_shared::world::{Chunk, ChunkPos, SavedEntity, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, SavedEntity, Status};
 
 use super::Providers;
 use super::entry::Entry;
@@ -44,6 +44,7 @@ pub struct WorldChunks {
     /// A backup copies the files: nothing is written until it is done.
     pub(crate) backing_up: bool,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
+    pub(super) taken: BTreeMap<BlockPos, Vec<u8>>, // gone with blocks that broke this tick
     /// The chunks that players stand in, sorted, each once.
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
@@ -150,6 +151,7 @@ impl WorldChunks {
             ticks: WorldTicks::default(),
             links: crate::kernel::portals::Links::default(),
             falls: Fallers::default(),
+            taken: BTreeMap::new(),
             carts: Carts::default(),
             placed: BTreeSet::new(),
             arrived: Vec::new(),

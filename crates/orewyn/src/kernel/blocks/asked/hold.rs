@@ -73,8 +73,8 @@ impl State {
         let world = world.clone();
         let mut loot = Vec::new();
         if mined.is_some_and(|m| m.harvests) {
-            for &(_, was, _) in &updates {
-                loot.extend(self.block_loot(&world, was, Some(player), None));
+            for &(at, was, _) in &updates {
+                loot.extend(self.block_loot(&world, at, was, Some(player), None));
             }
         }
         let mut drops: Vec<(String, u32)> = Vec::new();

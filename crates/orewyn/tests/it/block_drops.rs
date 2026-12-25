@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 mod experience;
+mod kept;
 
 use crate::common;
 
