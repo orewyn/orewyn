@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use orewyn::config::ServiceSettings;
 use orewyn::instance::{Claim, ServiceStorage, WriteId, open_service_storage};
+use orewyn::plugin::contracts::generated::orewyn_service_storage_api::INFO;
 
 async fn open(path: &Path) -> Arc<dyn ServiceStorage> {
     let settings = ServiceSettings {
@@ -169,4 +170,19 @@ async fn a_hold_and_its_epoch_survive_a_restart() {
     assert!(storage.release(nth(1), "a", epoch).await.unwrap());
     let held = storage.claim("a", "game-1", &nobody).await.unwrap();
     assert!(matches!(held, Claim::Held { .. }), "{held:?}");
+}
+
+/// A provider in another language sees only the WIT, so it must not lack a call.
+#[test]
+fn the_contract_has_every_call_of_the_native_trait() {
+    let native = include_str!("../../../src/instance/cluster/service/storage.rs");
+    let (_, of_trait) = native.split_once("pub trait ServiceStorage").unwrap();
+    let (of_trait, _) = of_trait.split_once("\n}").unwrap();
+    let contract: Vec<&str> = INFO.functions.iter().map(|(name, _)| *name).collect();
+    let calls = of_trait
+        .lines()
+        .filter_map(|line| line.strip_prefix("    fn "))
+        .filter_map(|line| line.split(['<', '(']).next());
+    let missing: Vec<&str> = calls.filter(|call| !contract.contains(call)).collect();
+    assert!(!contract.is_empty() && missing.is_empty(), "{missing:?}");
 }

@@ -511,11 +511,14 @@ Version 0.1.0; exclusive: one provider.
 
 ## `orewyn:service-storage/api`
 
-Version 0.2.0; exclusive: one provider.
+Version 0.3.0; exclusive: one provider.
 
 - `open(settings: String) -> ()`
 - `get(key: String) -> Vec<u8>`
 - `put(writer: String, seq: u64, oldest: u64, key: String, epoch: u64, value: Vec<u8>) -> bool`
+- `keys(prefix: String) -> Vec<u8>`
+- `claim(key: String, holder: String, gone: String) -> Vec<u8>`
+- `release(writer: String, seq: u64, oldest: u64, key: String, epoch: u64) -> bool`
 - `close() -> ()`
 
 ## `orewyn:world-gen/api`
