@@ -5,7 +5,15 @@ use std::collections::BTreeMap;
 use crate::model::item::{CAMPFIRE_SLOTS, ContainerData, CookingSlot};
 use crate::wire::{Nbt, NbtCompound};
 
-use super::{TIMERS, int};
+use super::int;
+
+/// The keys of a furnace's timers, in the order of its fields.
+pub(super) const TIMERS: [&str; 4] = [
+    "lit_time_remaining",
+    "lit_total_time",
+    "cooking_time_spent",
+    "cooking_total_time",
+];
 
 /// The keys of a campfire: how long each place has cooked, and how long it has to.
 const CAMPFIRE_TIMES: [&str; 2] = ["CookingTimes", "CookingTotalTimes"];

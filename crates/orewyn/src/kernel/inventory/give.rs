@@ -152,7 +152,7 @@ impl State {
                     self.hold_drop(player, &item, count, DropFrom::Creative(stack));
                 } else {
                     self.count_drop(player, &stack);
-                    self.throw_item(player, stack);
+                    self.making(Cause::Creative, |st| st.throw_item(player, stack));
                 }
             }
             return;
