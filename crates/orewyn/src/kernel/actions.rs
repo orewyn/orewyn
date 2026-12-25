@@ -106,7 +106,7 @@ impl State {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
         let mut figures = figures::Figures::new();
-        for a in self.arrivals() {
+        for mut a in self.arrivals() {
             let Some(player) = self.players.get(&a.uuid).copied() else {
                 continue;
             };
@@ -123,6 +123,7 @@ impl State {
                 figures.entry(player).or_default().add(&sample);
                 continue;
             }
+            a.action = self.sign_answer(player, a.action);
             if self.gated(player, &a.action) {
                 continue;
             }

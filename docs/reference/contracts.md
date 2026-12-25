@@ -110,6 +110,8 @@ Version 0.2.0; implemented by the host.
 
 - `show(player: Handle, dialog: u32, definition: Vec<u8>) -> ()`
 - `close(player: Handle, dialog: u32) -> ()`
+- `open-book(player: Handle, pages: Vec<u8>) -> ()`
+- `open-sign-editor(player: Handle, editor: u32, lines: Vec<u8>) -> ()`
 
 ## `host:display/write`
 
@@ -325,6 +327,7 @@ Version 0.1.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `set-vitals(player: Handle, vitals: String) -> ()`
+- `damage(player: Handle, kind: String, amount: String) -> ()`
 - `give-experience(player: Handle, points: u32) -> ()`
 - `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(player: Handle, effect: String) -> ()`
@@ -470,6 +473,15 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `nearest(target: Handle, structure: String, position: Vec<u8>, radius: u32) -> u64`
+
+## `host:telemetry/write`
+
+Version 0.1.0; implemented by the host.
+
+- `log(level: u8, message: String, attributes: Vec<u8>) -> ()`
+- `measure(measurement: Vec<u8>) -> ()`
+- `open-span(name: String, attributes: Vec<u8>) -> u32`
+- `close-span(span: u32, error: String, attributes: Vec<u8>) -> ()`
 
 ## `host:templates/write`
 

@@ -6,6 +6,7 @@
 //! lamb gets no mix of the dyes of both. Upgrade path: the baby dimensions with the report of the
 //! sizes.
 
+use crate::kernel::entities::Role;
 use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
@@ -120,13 +121,11 @@ impl State {
 
     /// One tick of the age and love of every animal that is simulated.
     pub(crate) fn tick_life(&mut self) {
-        let living: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.life != Life::default() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut living = self.entities.all.with(Role::Aging);
+        living.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| self.simulates(e))
+        });
         for id in living {
             if let Some(e) = self.entities.all.get_mut(&id) {
                 let mut life = e.life;

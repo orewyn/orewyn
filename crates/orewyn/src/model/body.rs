@@ -104,6 +104,8 @@ pub enum BodyChange {
         /// The part of the next level.
         progress: Option<f32>,
     },
+    /// Hurts by an amount of a damage type, named without `minecraft:`.
+    Damage(String, f32),
     /// Collects experience points.
     Experience(u32),
     /// Gives an effect.

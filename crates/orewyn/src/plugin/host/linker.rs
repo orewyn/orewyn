@@ -8,12 +8,13 @@ use crate::kernel::Worlds;
 use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use wasmtime::Engine;
-use wasmtime::component::types::{ComponentFunc, ComponentItem};
+use wasmtime::component::types::{ComponentFunc, ComponentInstance, ComponentItem};
 use wasmtime::component::{Component, Linker, Type, Val};
 
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
+use crate::plugin::host::host_telemetry;
 use crate::plugin::host::services::HostServices;
 use crate::plugin::host::val::answer;
 
@@ -27,7 +28,6 @@ const LOG: &str = "host:log/log";
 /// # Errors
 ///
 /// A reason that names the import that the plugin may not use.
-// complexity: 21, from before the limit (#1446)
 pub fn build(
     engine: &Engine,
     component: &Component,
@@ -41,13 +41,7 @@ pub fn build(
         let ComponentItem::ComponentInstance(inst) = item.ty else {
             return Err(format!("it imports `{name}`, which is not an interface"));
         };
-        let funcs: Vec<(&str, ComponentFunc)> = inst
-            .exports(engine)
-            .filter_map(|(n, i)| match i.ty {
-                ComponentItem::ComponentFunc(ty) => Some((n, ty)),
-                _ => None,
-            })
-            .collect();
+        let funcs: Vec<(&str, ComponentFunc)> = functions(engine, &inst).collect();
         if funcs.is_empty() {
             continue; // types only
         }
@@ -66,6 +60,8 @@ pub fn build(
                     log(&plugin, p, r);
                     Ok(())
                 })
+            } else if contract == host_api::TELEMETRY {
+                host_telemetry::link(&mut def, &f, &ty)
             } else if contract == host_api::DATABASE {
                 let queue = services.database.queue(manifest)?;
                 crate::plugin::host::host_database::link(&mut def, &f, queue, services, worlds)
@@ -94,6 +90,19 @@ pub fn build(
     Ok(linker)
 }
 
+/// The functions of an interface, without its types.
+fn functions<'a>(
+    engine: &'a Engine,
+    interface: &'a ComponentInstance,
+) -> impl Iterator<Item = (&'a str, ComponentFunc)> {
+    interface
+        .exports(engine)
+        .filter_map(|(name, item)| match item.ty {
+            ComponentItem::ComponentFunc(ty) => Some((name, ty)),
+            _ => None,
+        })
+}
+
 /// Refuses an import that does not answer with the one `result` of every contract
 /// function (CWE-248): the host function would have nowhere to put its answer.
 fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
@@ -104,7 +113,7 @@ fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
     }
 }
 
-/// The imports of a job: the log, and a trap for everything else, so that a job sees no
+/// The imports of a job: the log and the telemetry, and a trap for everything else, so that a job sees no
 /// world and changes nothing
 /// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 ///
@@ -117,8 +126,18 @@ pub(crate) fn build_job(
     plugin: &str,
 ) -> wasmtime::Result<Linker<Ctx>> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
-    for (name, _) in component.component_type().imports(engine) {
-        if name.split_once('@').map(|(c, _)| c) != Some(LOG) {
+    for (name, item) in component.component_type().imports(engine) {
+        let contract = name.split_once('@').map(|(c, _)| c);
+        if contract == Some(host_api::TELEMETRY) {
+            let ComponentItem::ComponentInstance(inst) = &item.ty else {
+                continue;
+            };
+            let mut def = linker.instance(name)?;
+            for (function, ty) in functions(engine, inst) {
+                host_telemetry::link(&mut def, function, &ty)?;
+            }
+        }
+        if contract != Some(LOG) {
             continue;
         }
         let plugin = plugin.to_owned();

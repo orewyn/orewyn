@@ -53,8 +53,15 @@ async fn pump(client: &mut TestClient) {
     assert!(!seen.closed, "{:?}", seen.reason);
 }
 
+/// Vanilla sends an entity's position every 3 s even if it has not moved, so how often this
+/// comes depends on how long a session takes.
+fn moves_nothing(payload: &[u8]) -> bool {
+    let id = u8::try_from(play::clientbound::MoveEntityPos::ID).ok();
+    payload.first() == id.as_ref() && payload.ends_with(&[0; 6])
+}
+
 /// The frames that say the same on every run: not those that carry a clock,
-/// a random session or the pace of the chunk batches.
+/// a random session or the pace of the chunk batches, or that only a clock sends.
 fn comparable(frames: Vec<Captured>) -> Vec<(u8, Vec<u8>)> {
     let skipped = [
         (State::Login, login::clientbound::LoginFinished::ID),
@@ -67,9 +74,11 @@ fn comparable(frames: Vec<Captured>) -> Vec<(u8, Vec<u8>)> {
     let mut frames: Vec<(u8, Vec<u8>)> = frames
         .into_iter()
         .filter(|f| {
-            !skipped.iter().any(|(state, id)| {
+            let timed = f.state == State::Play && moves_nothing(&f.payload);
+            let is_skipped = skipped.iter().any(|(state, id)| {
                 *state == f.state && f.payload.first() == u8::try_from(*id).ok().as_ref()
-            })
+            });
+            !(timed || is_skipped)
         })
         .map(|f| {
             let state =

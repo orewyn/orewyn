@@ -58,6 +58,7 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::Dialog(d) => ("dialog", dialog(&d)),
         Seen::RegistryDialog(id) => ("dialog", id.to_string()),
         Seen::DialogCleared => ("dialog-cleared", String::new()),
+        Seen::WrittenBook(pages) => ("book", pages.join("\n")),
         Seen::ScreenOpened { window, menu } => ("screen", format!("{window} {menu}")),
         Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
         Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
@@ -161,7 +162,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Statistics(_)
         | Seen::Advancements { .. }
         | Seen::Attributes(_)
-        | Seen::Experience { .. }) => screen(s, items),
+        | Seen::Experience { .. }
+        | Seen::WrittenBook(_)) => screen(s, items),
         Seen::Message(t) => ("message", t),
         Seen::LowDiskSpace => ("low-disk-space", String::new()),
         Seen::SignEditor(pos, front) => ("sign-editor", format!("{pos:?} front={front}")),

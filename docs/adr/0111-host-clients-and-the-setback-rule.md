@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The anti-cheat plugin, which the owner put on the critical path on 2026-12-21, must kick a player, move a player back (a setback), and read and change the game mode and abilities ([milestone 0.0.10](../milestones/0.0.10.md)). A setback that the client's moves can undo is useless: moves that the client sent before it saw the teleport arrive after it. Host contract values have no records and no floats.
+A plugin that polices players must kick a player, move a player back (a setback), and read and change the game mode and abilities ([milestone 0.0.10](../milestones/0.0.10.md)). A setback that the client's moves can undo is useless: moves that the client sent before it saw the teleport arrive after it. Host contract values have no records and no floats.
 
 ## Decision
 

@@ -81,8 +81,8 @@ A request body and an answer body are at most 1 MiB, a plugin has at most 8 requ
 
 ```
 plugins/
-  assay.wasm
-  orewyn.assay/
+  greeter.wasm
+  acme.greeter/
     config.toml
   acme.guard.fly/
     config.toml
@@ -141,7 +141,7 @@ A plugin that only fails to load (it imports something its manifest does not dec
 
 ## The plugins in this repository
 
-The crates in `test/plugins/` are fixtures of the tests, not plugins to install. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in its own repository.
+The crates in `test/plugins/` are fixtures of the tests, not plugins to install.
 
 ## Build the test plugins
 
@@ -154,7 +154,7 @@ The command builds the test plugins for `wasm32-wasip2` and writes packages to `
 
 ## Write a plugin
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it, and so is the anti-cheat [assay](https://github.com/orewyn/assay). Most test plugins in `test/plugins/*` use `orewyn_shared::guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn_shared::guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it. Most test plugins in `test/plugins/*` use `orewyn_shared::guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn_shared::guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 
@@ -219,7 +219,7 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/push` | none | The server gives a player's own client a velocity, such as knockback, an explosion or a launch, before the moves that it explains; react only |
 | `orewyn:player/toggle-glide`, `toggle-flight`, `swap-hands` | none | A player starts or stops gliding or flying, or trades the items of its hands. Cancel it and nothing changes; a landing cannot be cancelled |
 | `orewyn:player/teleport`, `game-mode` | none | A player is about to be teleported or to get another game mode. Cancel it and nothing changes |
-| `host:dialogs/write` | `host:dialogs/write` | `show` a dialog and `close` it. Every vanilla type: buttons of any number (`multi_action`), `notice`, `confirmation`, `dialog_list` and `server_links`; text and items in the body; inputs (text of one or several lines, checkbox, one of several options, slider); the settings external title, close with Escape, pause and after action. A button answers, which is the event `orewyn:player/dialog-answer` with the ID of the plugin and the value of each input, or does what the client does itself: open a web address (the client asks first), copy to the clipboard, suggest a command, run a command (as the player, with the player's permissions; the client shows a command that needs an operator level and asks before it runs), or show another dialog. The host takes an answer only to a dialog it showed, only values that fit, and once when the click closes the dialog |
+| `host:dialogs/write` | `host:dialogs/write` | `show` a dialog and `close` it. Every vanilla type: buttons of any number (`multi_action`), `notice`, `confirmation`, `dialog_list` and `server_links`; text and items in the body; inputs (text of one or several lines, checkbox, one of several options, slider); the settings external title, close with Escape, pause and after action. A button answers, which is the event `orewyn:player/dialog-answer` with the ID of the plugin and the value of each input, or does what the client does itself: open a web address (the client asks first), copy to the clipboard, suggest a command, run a command (as the player, with the player's permissions; the client shows a command that needs an operator level and asks before it runs), or show another dialog. The host takes an answer only to a dialog it showed, only values that fit, and once when the click closes the dialog. `open-book` opens a written book of 1 to 100 styled pages that the player does not get, and `open-sign-editor` opens a sign editor with four starting lines and no sign in the world; what the player leaves in it is the event `orewyn:player/sign-answer` |
 | `host:resource-packs/write` | `host:resource-packs/write` | `offer` a resource pack (an `https` URL, its SHA-1, a prompt, whether it is required) and `remove` it; a plugin numbers its packs from 0 to 15. The client's answer is the event `orewyn:player/resource-pack`, and a player who declines a required pack is disconnected. The packs go when the plugin stops or the player leaves the instance |
 | `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and items (any component: name, lore, head, model data) or change the open one, `open-screen` the same on another vanilla screen (hopper, anvil and others), and `close` it. A click moves no item of the menu. `open-with-slots` marks slots that the player may fill and empty, `slot-items` reads what lies in them, and it goes back to the player when the menu closes ([ADR i1014](../adr/i1014-open-menu-slots.md)). Clicks, the anvil's text field and closing are the events `orewyn:player/menu-click`, `orewyn:player/menu-text` and `orewyn:player/menu-closed`, with the ID of the plugin that opened the menu. `open-station` opens a working crafting table, stonecutter, cartography table, smithing table or ender chest with no block ([ADR i1013](../adr/i1013-menu-screens-and-stations.md), [guide](sdk/events.md#menus-and-stations)) |
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |
@@ -247,7 +247,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:players/state` | `host:players/state` | `vitals` (`health`, `max-health`, `absorption`, `food`, `saturation`, `level`, `progress`, `total`), `effects` and the base value of an `attribute` of a player, as the last tick left them; decide may call them |
 | `host:progress/read` | `host:progress/read` | a player's `advancement` and `statistic`; decide may call them ([guide](sdk/events.md#a-players-progress-and-toasts)) |
 | `host:progress/write` | `host:progress/write` | `grant`, `revoke`, `set-statistic`, `add-statistic` and `toast` |
-| `host:players/change` | `host:players/change` | `set-vitals` (health, food, saturation, level, progress; health 0 kills), `give-experience`, `add-effect`, `remove-effect`, `clear-effects`, `set-attribute` and `reset-attribute` (`max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity`, `step_height`; kept through a death, not through a rejoin) and `set-velocity` (at most 3.9 blocks per tick on each axis, which movement validation allows); the dead are left as they are |
+| `host:players/change` | `host:players/change` | `set-vitals` (health, food, saturation, level, progress; health 0 kills), `damage` (a damage type such as `starve`, above 0 and at most 1024), `give-experience`, `add-effect`, `remove-effect`, `clear-effects`, `set-attribute` and `reset-attribute` (`max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity`, `step_height`; kept through a death, not through a rejoin) and `set-velocity` (at most 3.9 blocks per tick on each axis, which movement validation allows); the dead are left as they are |
 
 Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).
 

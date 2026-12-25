@@ -34,6 +34,11 @@ interface change {
   /// below 1), as `key=value` lines. A key left out keeps its value.
   set-vitals: func(player: player-handle, vitals: string) -> result<_, string>;
 
+  /// Hurts a player by `amount` of a damage type such as `starve`, through armour,
+  /// effects and `orewyn:player/damage` as any hurt. An amount is above 0 and at most
+  /// 1024; a damage type that the instance does not know hurts nobody.
+  damage: func(player: player-handle, kind: string, amount: string) -> result<_, string>;
+
   /// Gives experience points.
   give-experience: func(player: player-handle, points: u32) -> result<_, string>;
 

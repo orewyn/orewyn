@@ -1,0 +1,16 @@
+# The plugin of the book and sign editor test (ADR i0532): `/screens book` opens a book with a
+# click on its page, `/screens sign` a sign editor, and it says what comes back.
+[[plugin]]
+id = "test:screens"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:dialogs/write", "host:display/write", "host:players/message"]
+
+[plugin.events."orewyn:player/sign-answer"]
+react = true
+
+[plugin.events."orewyn:player/message-click"]
+react = true

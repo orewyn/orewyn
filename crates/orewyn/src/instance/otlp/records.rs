@@ -11,7 +11,10 @@ use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::layer::Context;
 
+use orewyn_shared::world::telemetry::Value;
+
 use crate::instance::redact;
+use crate::plugin::logs::OwnAttributes;
 
 /// Hands each log line to the exporter. The SDK adds the trace that runs.
 pub(crate) struct Records {
@@ -84,6 +87,21 @@ impl Visit for Fields<'_> {
 
     fn record_str(&mut self, field: &Field, value: &str) {
         self.add(field, redact::line(value, self.addresses).into());
+    }
+
+    fn record_error(&mut self, field: &Field, error: &(dyn std::error::Error + 'static)) {
+        let Some(own) = error.downcast_ref::<OwnAttributes>() else {
+            return self.record_debug(field, &format_args!("{error}"));
+        };
+        for (name, value) in &own.0 {
+            let value: AnyValue = match value {
+                Value::Text(text) => redact::line(text, self.addresses).into(),
+                Value::Int(n) => (*n).into(),
+                Value::Real(n) => (*n).into(),
+                Value::Bool(b) => (*b).into(),
+            };
+            self.record.add_attribute(name.clone(), value);
+        }
     }
 
     fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {

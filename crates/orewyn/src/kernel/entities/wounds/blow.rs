@@ -10,6 +10,7 @@ use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::hunger::Exertion;
 use crate::kernel::melee::{Blow, Struck, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -168,7 +169,7 @@ impl State {
         };
         self.tracking.hurt(blow.target, hurt);
         if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts) {
-            self.exhaust(attacker, ATTACK_EXHAUSTION);
+            self.exhaust(attacker, Exertion::Attack, ATTACK_EXHAUSTION);
             if blow.stops_sprint {
                 self.body(attacker).stance.sprinting = false;
             }

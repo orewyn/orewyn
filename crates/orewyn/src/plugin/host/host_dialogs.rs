@@ -9,6 +9,7 @@ mod buttons;
 mod inputs;
 mod parse;
 mod reader;
+mod screens;
 
 use parse::Parser;
 use reader::{Reader, failed};
@@ -46,14 +47,25 @@ pub(crate) fn call(
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
-    let command = match (function, rest) {
+    let op = match (function, rest) {
         ("show", [Value::U32(number), Value::Bytes(definition)]) => {
-            PlayerCommand::ShowDialog(Box::new(dialog(worlds, by.plugin, *number, definition)?))
+            let shown = dialog(worlds, by.plugin, *number, definition)?;
+            ClientOp::Show(PlayerCommand::ShowDialog(Box::new(shown)))
         }
-        ("close", [Value::U32(number)]) => PlayerCommand::CloseDialog(Some(MenuId {
+        ("close", [Value::U32(number)]) => {
+            ClientOp::Show(PlayerCommand::CloseDialog(Some(MenuId {
+                plugin: by.plugin.to_owned(),
+                number: *number,
+            })))
+        }
+        ("open-book", [Value::Bytes(pages)]) => {
+            ClientOp::Book(screens::pages(worlds, by.plugin, pages)?)
+        }
+        ("open-sign-editor", [Value::U32(number), Value::Bytes(lines)]) => ClientOp::SignEditor {
             plugin: by.plugin.to_owned(),
             number: *number,
-        })),
+            lines: Box::new(screens::lines(lines)?),
+        },
         (f, _) => {
             return Err(ContractError::BadCall(format!(
                 "{f}: the arguments do not match the contract"
@@ -61,7 +73,7 @@ pub(crate) fn call(
         }
     };
     worlds
-        .client_op(by, player, ClientOp::Show(command))
+        .client_op(by, player, op)
         .map(|()| Value::Unit)
         .map_err(failed)
 }

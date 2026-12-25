@@ -104,7 +104,12 @@ fn about_kept(
         }
         "cbig" => {
             let big = "x".repeat(40_000);
-            Some(said(ctx.set_chunk_data(world, [0, 0], "test:data/big", big)))
+            Some(said(ctx.set_chunk_data(
+                world,
+                [0, 0],
+                "test:data/big",
+                big,
+            )))
         }
         "gmark" => {
             ctx.set_block_data(world, PUSHED, "test:data/int", 1)?;

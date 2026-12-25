@@ -1,5 +1,6 @@
 //! What the trackers are given this tick: the entities and watchers of each world.
 
+use crate::kernel::entities::Role;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::GameMode;
@@ -147,10 +148,10 @@ impl State {
     }
 
     fn add_others(&mut self, scenes: &mut BTreeMap<String, Scene>) {
-        let seats: Vec<(EntityId, [f64; 3])> = self
-            .entities
-            .all
-            .values()
+        let ridden = self.entities.all.with(Role::Ridden);
+        let seats: Vec<(EntityId, [f64; 3])> = ridden
+            .iter()
+            .filter_map(|id| self.entities.all.get(id))
             .flat_map(|v| v.riders.iter().map(move |&r| (r, v.position)))
             .collect();
         for (rider, position) in seats {
@@ -158,19 +159,17 @@ impl State {
                 e.position = position;
             }
         }
-        let ranges: Vec<u16> = self
-            .entities
-            .all
-            .keys()
-            .map(|&id| self.entities.rider_range(id))
+        let ranges: BTreeMap<EntityId, u16> = ridden
+            .iter()
+            .map(|&id| (id, self.entities.rider_range(id)))
             .collect();
-        for ((&id, e), passenger_range) in self.entities.all.iter_mut().zip(ranges) {
+        for (&id, e) in self.entities.all.iter_mut_in_place() {
             let [yaw, pitch] = e.rotation;
             let mut i = turned(input(id, "", e.position), yaw, pitch);
             i.kind = e.kind;
             i.head_yaw = e.head.unwrap_or(yaw);
             i.velocity = e.velocity;
-            i.passenger_range = passenger_range;
+            i.passenger_range = ranges.get(&id).copied().unwrap_or(0);
             i.flags = flags(e.on_ground);
             if e.vehicle.is_some() {
                 i.flags = i.flags | Flags::RIDING;

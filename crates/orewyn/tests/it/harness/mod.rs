@@ -10,6 +10,7 @@ mod paths;
 mod players;
 mod rays;
 mod scenarios;
+mod screens;
 mod sensors;
 mod structures;
 mod timers;

@@ -5,17 +5,16 @@ use std::sync::Arc;
 
 use crate::config::PluginLimits;
 use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
-use crate::plugin::contracts::{ContractError, Value};
-use wasmtime::component::{Component, Func, Instance, Linker, Val};
+use wasmtime::component::{Component, Instance, Linker};
 use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::plugin::host::bindings::Extension;
 use crate::plugin::host::clock::Clock;
 use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
+use crate::plugin::host::copy_calls::Export;
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::deadline::{arm, millis};
-use crate::plugin::host::typed;
-use crate::plugin::host::val::{from_result_val, to_val};
+use crate::plugin::host::telemetry::{OpenSpans, PluginTelemetry};
 
 /// What every copy of one plugin ID shares.
 pub struct Shared {
@@ -31,18 +30,12 @@ pub struct Shared {
     pub limits: PluginLimits,
     /// Most calls to another scope in one call.
     pub max_rounds: u32,
+    /// What the copies record.
+    pub telemetry: Arc<PluginTelemetry>,
     /// The clock of the engine.
     pub clock: Arc<Clock>,
     /// Most bytes that one save may return.
     pub state_max: usize,
-}
-
-/// A function that a copy exports, resolved once.
-#[derive(Clone, Copy)]
-struct Export {
-    func: Func,
-    /// The call with static types, if the signature has one.
-    typed: Option<typed::Invoke>,
 }
 
 /// A live copy.
@@ -51,7 +44,7 @@ pub struct Copy {
     pub(crate) instance: Instance,
     entry: Extension,
     /// The exports that were called, by contract and function.
-    exports: BTreeMap<String, BTreeMap<String, Export>>,
+    pub(super) exports: BTreeMap<String, BTreeMap<String, Export>>,
     pub(crate) shared: Arc<Shared>,
 }
 
@@ -86,6 +79,7 @@ impl Copy {
                 max_rounds: shared.max_rounds,
                 ticks: shared.clock.ticks(),
                 deadline_at: 0,
+                spans: OpenSpans::default(),
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
@@ -189,62 +183,5 @@ impl Copy {
         out.overran = self.store.data().overrun;
         self.store.data_mut().deciding = false;
         Ok(out)
-    }
-
-    /// Calls a function that the plugin exports as part of a contract.
-    ///
-    /// # Errors
-    ///
-    /// The provider's error, a trap, or a call that does not match the export.
-    pub fn contract(
-        &mut self,
-        contract: &str,
-        version: &str,
-        function: &str,
-        args: &[Value],
-    ) -> Result<Value, ContractError> {
-        let Export { func, typed } = self.export(contract, version, function)?;
-        let _running = arm(&mut self.store, &self.shared);
-        if let Some(result) = typed.and_then(|call| call(func, &mut self.store, args)) {
-            return result;
-        }
-        crate::plugin::host::val::fits(&func.ty(&self.store), args)?;
-        let params: Vec<Val> = args.iter().map(to_val).collect();
-        let mut results = [Val::Bool(false)];
-        func.call(&mut self.store, &params, &mut results)
-            .map_err(|e| ContractError::Trapped(format!("{e:#}")))?;
-        let [result] = &results;
-        from_result_val(result)
-    }
-
-    fn export(
-        &mut self,
-        contract: &str,
-        version: &str,
-        function: &str,
-    ) -> Result<Export, ContractError> {
-        if let Some(export) = self.exports.get(contract).and_then(|c| c.get(function)) {
-            return Ok(*export);
-        }
-        let bad = || ContractError::BadCall(format!("the plugin exports no {contract}.{function}"));
-        let inst = self
-            .instance
-            .get_export_index(&mut self.store, None, &format!("{contract}@{version}"))
-            .ok_or_else(bad)?;
-        let idx = self
-            .instance
-            .get_export_index(&mut self.store, Some(&inst), function)
-            .ok_or_else(bad)?;
-        let func = self
-            .instance
-            .get_func(&mut self.store, idx)
-            .ok_or_else(bad)?;
-        let typed = typed::invoker(&func.ty(&self.store));
-        let export = Export { func, typed };
-        self.exports
-            .entry(contract.to_owned())
-            .or_default()
-            .insert(function.to_owned(), export);
-        Ok(export)
     }
 }

@@ -43,6 +43,7 @@ impl State {
                 self.take_effects(player, None);
             }
             BodyChange::Attribute(name, value) => self.set_attribute_base(player, name, value),
+            BodyChange::Damage(kind, amount) => self.harm(player, &kind, amount),
             BodyChange::Velocity(velocity) => {
                 let command = CombatCommand::Velocity(velocity);
                 self.send_command(player, PlayerCommand::Combat(command));

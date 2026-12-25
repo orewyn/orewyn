@@ -5,6 +5,7 @@
 //! `ponytail:` kept in memory only, so a restart calms every mob. Upgrade path: vanilla's
 //! `anger_end_time` and `angry_at` of the entity.
 
+use crate::kernel::entities::Role;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::mobs::{MobPlayer, Monster};
@@ -153,12 +154,12 @@ impl State {
 
     /// Counts the anger down, and calms those whose target can no longer be attacked.
     pub(crate) fn tick_anger(&mut self) {
-        let angry: Vec<(EntityId, Anger)> = self
-            .entities
-            .all
-            .iter()
+        let angry = self.entities.all.with(Role::Angry);
+        let angry: Vec<(EntityId, Anger)> = angry
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| self.simulates(e))
-            .filter_map(|(&id, e)| Some((id, e.anger?)))
+            .filter_map(|(id, e)| Some((id, e.anger?)))
             .collect();
         for (id, anger) in angry {
             let lasts = anger.left > 1 && self.may_go_for(id, anger.at);

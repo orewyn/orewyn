@@ -6,6 +6,7 @@
 
 use super::blow::{Blow, Push};
 use crate::kernel::combat::{self, AttackState, Cause, Source, cos, sin};
+use crate::kernel::hunger::Exertion;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, EquipmentSlot, GameMode, PlayerCommand, SoundCategory};
@@ -151,7 +152,7 @@ impl State {
         if !fed || gliding || self.body_in_water(attacker) {
             return;
         }
-        self.exhaust(attacker, exhaustion);
+        self.exhaust(attacker, Exertion::Lunge, exhaustion);
         let push = CombatCommand::Impulse([x * speed, 0.0, z * speed]);
         self.send_command(attacker, PlayerCommand::Combat(push));
         let selected = self.inventory(attacker).selected;

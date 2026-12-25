@@ -46,6 +46,12 @@ impl State {
                 None => return,
             },
             ClientOp::Station(station) => return self.open_station(entity, station),
+            ClientOp::Book(pages) => return self.open_book(entity, pages),
+            ClientOp::SignEditor {
+                plugin,
+                number,
+                lines,
+            } => return self.open_virtual_editor(entity, plugin, number, *lines),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Statistic {
                 kind,

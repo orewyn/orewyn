@@ -73,6 +73,10 @@ fn signature<V: Visit>(function: &ComponentFunc, visit: V) -> Option<V::Out> {
         (Id, Byte, Bytes),
         (Id, Bytes, Flag),
         (Id, Int, Int, Int),
+        // host:telemetry/write
+        (Byte, Str, Bytes),
+        (Str, Bytes),
+        (Uint, Str, Bytes),
         // orewyn:world-gen/api.generate
         (Id, Long, Bytes, Byte, Bytes),
     );
