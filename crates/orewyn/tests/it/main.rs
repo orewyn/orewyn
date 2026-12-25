@@ -8,6 +8,7 @@
 )]
 
 mod advancements;
+mod advancements_creatures;
 mod advancements_deeds;
 mod advancements_falls;
 mod animals_world;

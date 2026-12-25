@@ -16,6 +16,7 @@ use crate::kernel::combat::{ATTACK_EXHAUSTION, Living, Stance, Traits};
 use crate::kernel::melee::{Blow, Struck, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::Deed;
 use crate::model::{GameMode, Hurt};
 
 /// The ticks for which a hurt animal runs, as long as vanilla remembers the damage.
@@ -189,7 +190,11 @@ impl State {
         }
         let (world, position, baby) = (e.world.clone(), e.position, e.life.is_baby());
         let riders = e.riders.clone();
+        let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
         self.tracking.status(world.clone(), id, DIES);
+        if let Some((killer, kind)) = killer.zip(kind) {
+            self.deed(killer, || Deed::Killed(kind));
+        }
         self.release(id);
         // A body is not saved, so nothing may stay on it.
         for rider in riders {
