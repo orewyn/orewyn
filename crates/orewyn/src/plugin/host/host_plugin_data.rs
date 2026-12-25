@@ -1,17 +1,34 @@
 //! The host contracts `host:data/read` and `write`
 //! ([ADR i0800](../../../docs/adr/i0800-data-that-plugins-store.md)).
 
+use uuid::Uuid;
+
 use crate::kernel::{DataOwner, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
 
-/// Answers one call of `host:data`; the world handle is the first argument of every function.
+fn uuid(id: &str) -> Result<Uuid, ContractError> {
+    Uuid::parse_str(id).map_err(|_| failed(format!("`{id}` is no UUID")))
+}
+
+/// Answers one call of `host:data`.
 pub(crate) fn call(
     worlds: &Worlds,
     by: &Sender<'_>,
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
+    match (function, args) {
+        ("player", [Value::Str(id)]) => {
+            let data = worlds.player_plugin_data(uuid(id)?);
+            return data.map(Value::Bytes).map_err(failed);
+        }
+        ("set-player", [Value::Str(id), Value::Str(key), Value::Bytes(entry)]) => {
+            let set = worlds.set_player_plugin_data(by, uuid(id)?, key, entry);
+            return set.map(|()| Value::Unit).map_err(failed);
+        }
+        _ => {}
+    }
     let [Value::Handle(world), rest @ ..] = args else {
         return Err(bad(function));
     };
