@@ -2,7 +2,8 @@
 //! place a little above the ground.
 //!
 //! `ponytail:` any way from where it is, where vanilla prefers where the bee looks and, far
-//! from its hive or its flower, the way back. Upgrade path: hives (issue 810).
+//! from its hive or its flower, the way back, and now and then heads for the floor itself.
+//! Upgrade path: hives (issue 810).
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
@@ -16,7 +17,7 @@ const INTERVAL: u32 = 10;
 const SIDE: i32 = 8;
 /// The blocks above and below in which ground is looked for.
 const DEPTH: i32 = 7;
-/// The most blocks above the ground that it heads for.
+/// The most blocks above the lowest air over the ground that it heads for.
 const HEIGHT: i32 = 3;
 const TRIES: usize = 10;
 
@@ -60,7 +61,10 @@ pub(super) fn spot(world: &dyn MobWorld, targets: &[([i32; 3], i32)]) -> Option<
         let ground = (y - DEPTH..y + DEPTH)
             .rev()
             .find(|&at| world.solid([x, at, z]) && air(x, at + 1, z))?;
-        air(x, ground + height, z).then_some([x, ground + height, z])
+        // As `RandomPos.moveUpToAboveSolid`: up from the first air, and short of a ceiling.
+        let free = ground + 1;
+        let above = (free + 1..=free + height).take_while(|&at| air(x, at, z));
+        Some([x, above.last().unwrap_or(free), z])
     });
     // High up with no ground in reach, it comes down a little.
     above_ground.or_else(|| {

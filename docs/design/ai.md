@@ -173,7 +173,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ### Bees
 
-A bee flies ([ADR i1206](../adr/i1206-a-mob-s-flight-is-kept-beside-its-drive.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
+A bee flies ([ADR i1206](../adr/i1206-a-mob-s-flight-is-kept-beside-its-drive.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the lowest free block over the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
 
 Not yet as in vanilla: no hive, pollination, crop growth or sting; a wither rose does not wither it; it heads any way, not mostly where it looks; and it does not tilt its body as it climbs.
 
