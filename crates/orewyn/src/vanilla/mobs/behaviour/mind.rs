@@ -1,50 +1,36 @@
 //! One animal from tick to tick: its goals, the path that it walks and where its head points.
 
+use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Goal, GoalSelector, is_full_tick};
-use orewyn_shared::ai::{Walk, block_of};
 use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
-use orewyn_shared::world::paths::{PathMode, PathQuery};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::breed::Breed;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
-use super::ground;
+use super::hover::Hover;
 use super::leash;
 use super::look::{self, wrap};
 use super::panic::Panic;
 use super::sit::Sit;
-use super::{Animal, Body, Wanted, stroll::Stroll, tempt::Tempt};
+use super::way::Path;
+use super::{Animal, Body, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
-/// How long a path may be: the `follow_range` attribute.
-const FOLLOW_RANGE: f32 = 16.0;
-/// A path that is not walked in this many ticks is given up.
-const STUCK: u32 = 200;
-/// The ticks between two paths to someone who moves.
-const REPATH: u32 = 10;
 /// The most that the head turns in a tick, and that it turns from the body, in degrees.
 const HEAD_SPEED: f32 = 10.0;
 const HEAD_TURN: f32 = 75.0;
 const HEAD_PITCH: f32 = 40.0;
 
-struct Path {
-    walk: Walk,
-    speed: f32,
-    target: [i32; 3],
-    /// Whether it leads to someone, and not to a place of a stroll.
-    follows: bool,
-    age: u32,
-}
-
 /// The mind of one animal.
 pub struct Mind {
-    speed: f32,
+    pub(super) speed: f32,
+    pub(super) flight: Option<f32>,
     goals: GoalSelector<Body, dyn Goal<Body> + Send>,
-    body: Body,
-    path: Option<Path>,
+    pub(super) body: Body,
+    pub(super) path: Option<Path>,
     head: Option<[f32; 2]>,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
@@ -64,17 +50,22 @@ impl Mind {
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
-        goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
-        goals.add_boxed(2, Box::new(Sit));
         goals.add_boxed(3, Box::new(Breed::default()));
         goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
-        goals.add_boxed(5, Box::new(FollowOwner::default()));
         goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
-        goals.add_boxed(7, Box::new(Stroll::new(animal.stroll)));
-        goals.add_boxed(8, Box::new(look::AtPlayer::default()));
-        goals.add_boxed(9, Box::new(look::Around::default()));
+        if animal.flight.is_some() {
+            goals.add_boxed(8, Box::new(Hover));
+        } else {
+            goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
+            goals.add_boxed(2, Box::new(Sit));
+            goals.add_boxed(5, Box::new(FollowOwner::default()));
+            goals.add_boxed(7, Box::new(Stroll::new(animal.stroll)));
+            goals.add_boxed(8, Box::new(look::AtPlayer::default()));
+            goals.add_boxed(9, Box::new(look::Around::default()));
+        }
         Self {
             speed: animal.speed,
+            flight: animal.flight,
             goals,
             body: Body {
                 feet: [0.0; 3],
@@ -128,69 +119,6 @@ impl Mind {
         }
     }
 
-    /// Finds the path that a goal asked for.
-    fn plan(&mut self, senses: &MobSenses<'_>, world: &mut dyn MobWorld) {
-        let in_water = world.water(block_of(senses.feet));
-        // A mob in the air waits for the ground.
-        if !senses.on_ground && !in_water {
-            return;
-        }
-        let (targets, speed, follows) = match self.body.wanted.take() {
-            None => return,
-            // A jump is taken before this.
-            Some(Wanted::Stay | Wanted::Teleport(_)) => return self.path = None,
-            Some(Wanted::Stroll(targets, speed)) => {
-                let stands = targets.into_iter().find_map(|t| ground::standing(world, t));
-                (stands, speed, false)
-            }
-            Some(Wanted::Follow(feet, speed)) => {
-                let target = block_of(feet);
-                let current = self.path.as_ref();
-                if current.is_some_and(|p| p.follows && (p.target == target || p.age < REPATH)) {
-                    return;
-                }
-                (Some(target), speed, true)
-            }
-        };
-        let [width, height, _] = senses.size;
-        self.path = targets.and_then(|target| {
-            let mut query = PathQuery::new(0, PathMode::Walk, senses.feet, width, height, target);
-            (query.follow_range, query.can_float) = (FOLLOW_RANGE, true);
-            (query.on_ground, query.in_water) = (senses.on_ground, in_water);
-            let found = world.find_path(&query)?;
-            Some(Path {
-                walk: Walk::new(&found),
-                speed,
-                target,
-                follows,
-                age: 0,
-            })
-        });
-    }
-
-    /// Where a goal asked to jump to, if there is a place to stand.
-    fn jump(&mut self, world: &dyn MobWorld) -> Option<[f64; 3]> {
-        let Some(Wanted::Teleport(places)) = &self.body.wanted else {
-            return None;
-        };
-        let to = ground::landing(world, places)?;
-        (self.body.wanted, self.path) = (None, None);
-        Some(to)
-    }
-
-    fn walk(&mut self, senses: &MobSenses<'_>) -> Option<(f32, Drive)> {
-        let path = self.path.as_mut()?;
-        path.age += 1;
-        let speed = self.speed * path.speed;
-        let step = (path.age < STUCK)
-            .then(|| path.walk.steer(senses.feet, senses.size[0], speed))
-            .flatten();
-        if step.is_none() {
-            self.path = None;
-        }
-        step
-    }
-
     /// Turns the head a step towards what it looks at, or back to the body.
     fn turn_head(&mut self, senses: &MobSenses<'_>, yaw: f32) -> [f32; 2] {
         let [was, _] = self.head.unwrap_or([yaw, 0.0]);
@@ -223,6 +151,15 @@ impl MobMind for Mind {
         let walks = step.is_some();
         let (mut yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
         drive.floats = true;
+        // A flier goes up by its vertical input and never jumps.
+        let flight = self.flight.map(|_| {
+            drive.jump = false;
+            let climb = self
+                .path
+                .as_ref()
+                .map_or(0.0, |p| p.walk.climb(senses.feet));
+            climb * drive.speed
+        });
         drive.jump |= world.water(block_of(senses.feet));
         let mut head = self.turn_head(&senses, yaw);
         // A head that turns further than the neck goes: the body of a mob that stands
@@ -241,6 +178,7 @@ impl MobMind for Mind {
             yaw,
             head,
             drive,
+            flight,
             mate,
             teleport,
         }
