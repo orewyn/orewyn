@@ -184,7 +184,7 @@ impl State {
     fn stamp_placed(&mut self, world: &str, block: Pos, mut placed: SavedPlaced, how: &Stamp) {
         let size = self.hanging_size(&placed);
         match &mut placed.body {
-            PlacedBody::Stand(_) => {
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => {
                 placed.rotation[0] = turned_yaw(placed.rotation[0], how);
             }
             PlacedBody::Frame(frame) => {

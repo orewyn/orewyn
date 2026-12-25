@@ -74,6 +74,9 @@ pub(super) fn value(
         },
         MetadataValue::Float(value) => EntityDataValue::Float { value },
         MetadataValue::Bool(value) => EntityDataValue::Boolean { value },
+        MetadataValue::ArmadilloState(state) => EntityDataValue::ArmadilloState {
+            value: VarInt(state.into()),
+        },
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },

@@ -80,6 +80,7 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
             taken
         });
     }
+    st.result(total);
     if total == 0 {
         st.reply(by, &format!("No items were found on {whom}"));
     } else if most == 0 {

@@ -49,7 +49,8 @@ impl State {
             self.attack_cart(attacker, target, since);
             return;
         }
-        if self.attack_knot(attacker, EntityId(target))
+        if self.attack_crystal(attacker, EntityId(target))
+            || self.attack_knot(attacker, EntityId(target))
             || self.attack_mob(attacker, EntityId(target), queued)
         {
             return;
