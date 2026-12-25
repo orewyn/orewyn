@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::breed::Breed;
 use super::follow_parent::FollowParent;
+use super::lay::Lay;
 use super::leash;
 use super::panic::Panic;
 use super::{Animal, Body, Wanted, look, stroll::Stroll, tempt::Tempt};
@@ -41,6 +42,8 @@ pub struct Mind {
     goals: GoalSelector<Body, dyn Goal<Body> + Send>,
     body: Body,
     path: Option<Path>,
+    /// The wait for the next egg of one that lays.
+    lay: Option<Lay>,
     head: Option<[f32; 2]>,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
@@ -67,6 +70,8 @@ impl Mind {
         goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
         goals.add_boxed(6, Box::new(look::AtPlayer::default()));
         goals.add_boxed(7, Box::new(look::Around::default()));
+        let mut random = TickRandom::new(&[seed]);
+        let lay = animal.lays.then(|| Lay::new(&mut random));
         Self {
             speed: animal.speed,
             goals,
@@ -74,7 +79,7 @@ impl Mind {
                 feet: [0.0; 3],
                 eye_y: 0.0,
                 players: Vec::new(),
-                random: TickRandom::new(&[seed]),
+                random,
                 walking: false,
                 wanted: None,
                 look: None,
@@ -85,6 +90,7 @@ impl Mind {
                 mate: None,
             },
             path: None,
+            lay,
             head: None,
             age: 0,
             spread: u32::from(seed.is_multiple_of(2)),
@@ -227,11 +233,14 @@ impl MobMind for Mind {
             }
         }
         let mate = self.body.mate.take();
+        let grown = self.lay.as_mut().filter(|_| !senses.baby);
+        let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
         MobAction {
             yaw,
             head,
             drive,
             mate,
+            lays,
         }
     }
 }

@@ -6,6 +6,7 @@
 //! anger. Upgrade path: issue 212.
 
 pub mod behaviour;
+mod chicken;
 mod cow;
 mod mooshroom;
 mod pig;
@@ -16,7 +17,8 @@ use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 use behaviour::{Animal, Mind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 4] = [
+const MOBS: [(&str, Animal); 5] = [
+    ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
     ("mooshroom", mooshroom::MOOSHROOM),
     ("pig", pig::PIG),

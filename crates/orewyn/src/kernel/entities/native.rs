@@ -198,6 +198,9 @@ impl State {
             if let Some(mate) = action.mate {
                 self.breed(id, mate);
             }
+            if action.lays {
+                self.lay_egg(id);
+            }
         }
     }
 }

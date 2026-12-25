@@ -16,6 +16,7 @@ mod clicks;
 mod eggs;
 mod grids;
 mod handwork;
+mod laying;
 mod leash;
 mod living;
 mod native;

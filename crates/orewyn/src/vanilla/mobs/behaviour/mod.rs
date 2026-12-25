@@ -3,6 +3,7 @@
 
 mod breed;
 mod follow_parent;
+mod lay;
 mod leash;
 mod look;
 mod mind;
@@ -36,6 +37,8 @@ pub struct Animal {
     pub follow_parent: f32,
     /// The items that it breeds and grows by.
     pub feeds: &'static [&'static str],
+    /// Whether a grown one lays an egg from time to time.
+    pub lays: bool,
 }
 
 /// Where a goal wants the mob to walk.

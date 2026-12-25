@@ -5,6 +5,7 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod eggs;
 mod family;
 
 const ANIMAL: Animal = Animal {
@@ -16,6 +17,7 @@ const ANIMAL: Animal = Animal {
     food: &["minecraft:wheat"],
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
+    lays: false,
 };
 
 /// A floor at y = 62, under water where `flooded`.

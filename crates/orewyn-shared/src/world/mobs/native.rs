@@ -86,6 +86,8 @@ pub struct MobAction {
     pub drive: Drive,
     /// The peer that it has a baby with now.
     pub mate: Option<u128>,
+    /// It lays an egg now.
+    pub lays: bool,
 }
 
 /// What one mob keeps from tick to tick.

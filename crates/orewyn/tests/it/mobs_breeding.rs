@@ -86,3 +86,27 @@ async fn two_cows_that_are_fed_have_a_calf() {
     assert_eq!(hearts(&seen, parents[0]), 2);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn two_chickens_that_are_fed_have_a_chick() {
+    let config = world("survival", 0.5, None)
+        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann wheat_seeds 8");
+    instance.command("summon chicken 2.5 63 1.5");
+    instance.command("summon chicken 2.5 63 -0.5");
+    let chicken = registry_id("entity_type", "chicken");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| spawned(s, chicken).len() == 2).await;
+
+    for parent in spawned(&seen, chicken) {
+        ann.use_entity(parent, InteractionHand::MainHand)
+            .await
+            .unwrap();
+    }
+    until(&mut ann, &mut seen, |s| spawned(s, chicken).len() == 3).await;
+    let chick = spawned(&seen, chicken)[2];
+    until(&mut ann, &mut seen, |s| is_baby(s, chick)).await;
+    instance.shutdown().await;
+}

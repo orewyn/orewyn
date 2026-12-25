@@ -4,7 +4,7 @@
 //! `ponytail:` copied by hand, so a version change means reading the jar
 //! again; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: those that fly, those that swim or walk on lava their own way, the
-//! chicken and the parrot with their slow fall, slimes with their sizes, the shulker
+//! parrot with its slow fall, slimes with their sizes, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// Name and step height.
@@ -15,6 +15,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("camel_husk", 1.5),
     ("cat", 0.6),
     ("cave_spider", 0.6),
+    ("chicken", 0.6),
     ("copper_golem", 1.0),
     ("cow", 0.6),
     ("creaking", 1.062_5),
