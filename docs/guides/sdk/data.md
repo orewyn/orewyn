@@ -350,6 +350,21 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 
 `orewyn::schematic::Schematic` reads and writes Sponge `.schem` files; [Satchel](https://github.com/orewyn/satchel) places them.
 
+## Another NBT format
+
+`orewyn::nbt` is what both readers are built on, for a plugin or a library that reads or writes a format of its own: `nbt::gzip::inflate(bytes, limit)` unwraps a gzip file up to `limit` bytes, `nbt::read` gives the root compound as a `nbt::Tag`, and `nbt::write` with `nbt::gzip::deflate` goes back. `nbt::read_unnamed` reads the network form that block entity data has.
+
+```rust
+use orewyn::nbt::{self, Tag, gzip};
+
+/// The data version of a gzip NBT file of at most 1 MiB.
+fn data_version(file: &[u8]) -> Result<Option<i64>, nbt::Error> {
+    let root = nbt::read(&gzip::inflate(file, 1 << 20)?)?;
+    Ok(root.get("DataVersion").and_then(Tag::int))
+}
+# let _ = data_version;
+```
+
 ## Causing what vanilla causes
 
 With the permission `host:blocks/write` a plugin also causes what the game would, at the end of the tick and after the writes of earlier calls:
