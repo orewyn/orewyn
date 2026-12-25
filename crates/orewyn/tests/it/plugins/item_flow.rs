@@ -132,3 +132,70 @@ async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
     }
     instance.shutdown().await;
 }
+
+/// Breaks the shulker box beside Ann by hand, which takes a few seconds, and picks it up.
+async fn mine_box(ann: &mut Player) {
+    dig(
+        &mut ann.client,
+        PlayerActionKind::StartDestroyBlock,
+        BESIDE,
+        1,
+    )
+    .await;
+    ann.wait(4_000).await;
+    dig(
+        &mut ann.client,
+        PlayerActionKind::StopDestroyBlock,
+        BESIDE,
+        1,
+    )
+    .await;
+    ann.wait(300).await;
+    ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
+    ann.until(|p| p.own.total(item("shulker_box")) == 1).await;
+    ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
+}
+
+#[tokio::test]
+async fn what_a_machine_makes_has_a_source_and_what_is_inside_an_item_is_counted() {
+    let dir = plugins::package_of("orewyn_test_flow");
+    let config = plugins::config(&dir, &world("survival", 0.5, None));
+    common::logs::capture();
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .unwrap();
+    let (mut client, _) = join(&instance, "Ann").await;
+    client.move_to(0.5, 63.0, 0.5).await.unwrap();
+    let mut ann = Player::new(client);
+    ann.wait(500).await;
+
+    instance
+        .command("setblock 1 63 0 shulker_box{Items:[{Slot:0b,id:\"minecraft:stone\",count:5}]}");
+    ann.wait(300).await;
+    mine_box(&mut ann).await;
+    instance.command("setblock 0 63 3 crafter{Items:[{Slot:0b,id:\"minecraft:oak_log\",count:2}]}");
+    instance.command("setblock -3 63 0 water");
+    instance.command(
+        "setblock -4 63 0 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bucket\",count:1}]}",
+    );
+    ann.wait(300).await;
+    instance.command("setblock 0 63 4 redstone_block");
+    instance.command("setblock -5 63 0 redstone_block");
+    ann.wait(1_500).await;
+
+    let told = report(&mut ann).await;
+    for flow in [
+        "flow Command minecraft:stone 5 nothing>block",
+        "flow Crafted minecraft:oak_planks 4 nothing>entity",
+        "flow Crafted minecraft:water_bucket 1 nothing>block",
+    ] {
+        assert!(told.iter().any(|m| m == flow), "{flow}: {told:#?}");
+    }
+    let unnamed = |m: &&String| m.starts_with("flow Other ") && m.contains(" nothing>");
+    assert_eq!(told.iter().find(unnamed), None, "{told:#?}");
+    assert!(
+        told.iter().any(|m| m == "total minecraft:stone 5"),
+        "{told:#?}"
+    );
+    instance.shutdown().await;
+}

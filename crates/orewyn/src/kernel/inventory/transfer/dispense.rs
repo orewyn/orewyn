@@ -184,11 +184,17 @@ fn spend<S: Store>(
         Held::Becomes(name) => {
             let items = store.items();
             let new = items.table.get(&name).and_then(|k| ItemStack::new(k, 1));
+            if let Some(new) = &new {
+                store.made(new);
+            }
             replace(store, pos, facing, own, slot, new);
         }
         Held::Edited(edit) => {
             if edit == ItemEdit::WaterBottle {
                 let new = water_bottle(store);
+                if let Some(new) = &new {
+                    store.made(new);
+                }
                 replace(store, pos, facing, own, slot, new);
             }
         }
