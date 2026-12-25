@@ -21,20 +21,31 @@ pub(super) const CHUNK_EXTRA: &str = "orewyn:chunk";
 /// The bytes of a chunk with no sections and every part empty.
 const MIN_CHUNK: usize = 28;
 
+/// The sky light and the block light of one section, each if the file has it.
+pub(super) type Light<'a> = [Option<&'a [u8]>; 2];
+
+/// How the versions differ after the header.
+pub(super) struct Layout {
+    /// The world flags, which say what each chunk has.
+    pub flags: u8,
+    /// Reads the light in front of a section.
+    pub light: for<'a> fn(&mut Cursor<'a>) -> Result<Light<'a>, String>,
+}
+
 /// Everything after the header of a file.
 pub(super) fn read_body(
     slime: &Slime,
     codec: &ChunkCodec,
     input: &mut Cursor<'_>,
     data_version: i32,
-    flags: u8,
+    layout: &Layout,
 ) -> Result<WorldImage, String> {
     let data = input.zstd("the chunks")?;
     let mut chunks = Cursor::new(&data);
     let count = chunks.size(MAX_CHUNKS.min(data.len() / MIN_CHUNK), "the chunk count")?;
     let mut image = WorldImage::default();
     for _ in 0..count {
-        let nbt = read_chunk(codec, &mut chunks, flags)?;
+        let nbt = read_chunk(codec, &mut chunks, layout)?;
         let chunk = decode(slime, codec, nbt, data_version)?;
         let pos = chunk.pos;
         if image.chunks.insert(pos, chunk).is_some() {
@@ -68,7 +79,7 @@ fn decode(
 fn read_chunk(
     codec: &ChunkCodec,
     input: &mut Cursor<'_>,
-    flags: u8,
+    layout: &Layout,
 ) -> Result<NbtCompound, String> {
     let (x, z) = (input.i32()?, input.i32()?);
     let count = codec.dimension.sections();
@@ -85,7 +96,7 @@ fn read_chunk(
         .with("yPos", Nbt::Int(min))
         .with("zPos", Nbt::Int(z))
         .with("status", Nbt::String("minecraft:full".into()));
-    let (sections, lit, sky) = read_sections(input, count, min)?;
+    let (sections, lit, sky) = read_sections(input, count, min, layout)?;
     nbt.insert("sections", list(sections)?);
     if lit {
         nbt.insert("isLightOn", Nbt::Byte(1));
@@ -96,7 +107,7 @@ fn read_chunk(
     if let Some(maps) = input.compound("the heightmaps")? {
         nbt.insert("Heightmaps", Nbt::Compound(maps));
     }
-    read_parts(input, flags, &mut nbt)?;
+    read_parts(input, layout.flags, &mut nbt)?;
     for (part, key, name) in [
         ("the block entities", "tileEntities", "block_entities"),
         ("the entities", "entities", ENTITIES_KEY),
@@ -116,25 +127,22 @@ fn read_sections(
     input: &mut Cursor<'_>,
     count: usize,
     min: i32,
+    layout: &Layout,
 ) -> Result<(Vec<Nbt>, bool, bool), String> {
     let mut sections = Vec::with_capacity(count);
     let (mut lit, mut sky) = (false, false);
     for y in (min..).take(count) {
         let y = i8::try_from(y).map_err(|_| "the dimension is too high".to_owned())?;
-        let flags = input.u8()?;
-        if flags > 3 {
-            return Err(format!("unknown section flags {flags}"));
-        }
+        let [sky_light, block_light] = (layout.light)(input)?;
         let mut section = NbtCompound::new().with("Y", Nbt::Byte(y));
-        for (bit, key) in [(2, "SkyLight"), (1, "BlockLight")] {
-            if flags & bit != 0 {
-                let bytes = input.take(LIGHT_BYTES)?;
+        for (bytes, key) in [(sky_light, "SkyLight"), (block_light, "BlockLight")] {
+            if let Some(bytes) = bytes {
                 let bytes = bytes.iter().map(|b| b.cast_signed()).collect();
                 section.insert(key, Nbt::ByteArray(bytes));
-                lit = true;
-                sky |= bit == 2;
             }
         }
+        lit |= sky_light.is_some() || block_light.is_some();
+        sky |= sky_light.is_some();
         for (part, key) in [("block states", "block_states"), ("biomes", "biomes")] {
             let c = input
                 .compound(part)?
