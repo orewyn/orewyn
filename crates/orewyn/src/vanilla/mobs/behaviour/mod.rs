@@ -3,6 +3,8 @@
 
 mod breed;
 mod follow_parent;
+mod graze;
+mod head;
 mod leash;
 mod look;
 mod mind;
@@ -14,7 +16,7 @@ mod tests;
 
 pub use mind::Mind;
 
-use orewyn_shared::world::mobs::{MobPeer, MobPlayer};
+use orewyn_shared::world::mobs::{Graze, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 /// What differs between the animals.
@@ -36,6 +38,8 @@ pub struct Animal {
     pub follow_parent: f32,
     /// The items that it breeds and grows by.
     pub feeds: &'static [&'static str],
+    /// Whether it eats grass.
+    pub grazes: bool,
 }
 
 /// Where a goal wants the mob to walk.
@@ -74,6 +78,10 @@ struct Body {
     peers: Vec<MobPeer>,
     /// The peer that it has a baby with in this tick.
     mate: Option<u128>,
+    /// There is grass to eat where it stands.
+    grazeable: bool,
+    /// The step of eating that it takes in this tick.
+    graze: Option<Graze>,
 }
 
 impl Body {

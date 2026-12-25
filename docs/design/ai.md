@@ -164,6 +164,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 | Breed | An animal in love walks to the nearest one of its kind in love within 8 blocks; after 60 ticks together they have a baby | `BreedGoal` |
 | Tempt | Follows the nearest player within 10 blocks who holds its food in a hand, and stops at 2.5 blocks | `TemptGoal` |
 | Follow a parent | A baby walks to a grown one of its kind within 8 blocks, and 4 up or down, that is 3 blocks away or more | `FollowParentGoal` |
+| Graze | A sheep now and then lowers its head for 40 ticks and eats the grass where it stands, see [Grazing](#grazing) | `EatBlockGoal` |
 | Stroll | Now and then walks to a block within 10 to each side that it can stand on and that holds no water | `WaterAvoidingRandomStrollGoal` |
 | Look at a player | Turns its head to a player within 6 blocks | `LookAtPlayerGoal` |
 | Look around | Turns its head somewhere | `RandomLookAroundGoal` |
@@ -180,6 +181,10 @@ A player uses a lead on an animal to lead it, and uses the animal again to take 
 
 A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. A tied animal saves the position of its fence and never the knot, which is made again when the animal loads ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)). The kernel keeps the leash, and the mind only hears where the holder is.
 
+### Grazing
+
+A sheep eats the short grass, short or tall dry grass or fern that it stands in (the tag `edible_for_sheep`), else the grass block below, which turns into dirt. The plant goes without drops. A shorn sheep has its wool again, and a lamb takes a minute off the time that it has left to grow. A grown sheep starts with a chance of 1 in 1,000 a tick and a lamb with 1 in 50. With the game rule `mob_griefing` off the blocks stay and the sheep gets the same. No plugin hears of the bite ([ADR i1225](../adr/i1225-grazing-raises-no-block-event.md)).
+
 ### Breeding and growth
 
 A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
@@ -189,7 +194,6 @@ The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from th
 Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
-- Sheep do not eat grass.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
 - A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these four can be led. Spawn eggs and `/summon` give grown animals only.

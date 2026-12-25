@@ -9,6 +9,8 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::breed::Breed;
 use super::follow_parent::FollowParent;
+use super::graze::Graze;
+use super::head::{self, HEAD_TURN, wrap};
 use super::leash;
 use super::panic::Panic;
 use super::{Animal, Body, Wanted, look, stroll::Stroll, tempt::Tempt};
@@ -21,10 +23,6 @@ const FOLLOW_RANGE: f32 = 16.0;
 const STUCK: u32 = 200;
 /// The ticks between two paths to someone who moves.
 const REPATH: u32 = 10;
-/// The most that the head turns in a tick, and that it turns from the body, in degrees.
-const HEAD_SPEED: f32 = 10.0;
-const HEAD_TURN: f32 = 75.0;
-const HEAD_PITCH: f32 = 40.0;
 
 struct Path {
     walk: Walk,
@@ -37,6 +35,7 @@ struct Path {
 
 /// The mind of one animal.
 pub struct Mind {
+    grazes: bool,
     speed: f32,
     goals: GoalSelector<Body, dyn Goal<Body> + Send>,
     body: Body,
@@ -64,10 +63,14 @@ impl Mind {
         goals.add_boxed(2, Box::new(Breed::default()));
         goals.add_boxed(3, Box::new(Tempt::new(animal.food, animal.tempt)));
         goals.add_boxed(4, Box::new(FollowParent::new(animal.follow_parent)));
-        goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
-        goals.add_boxed(6, Box::new(look::AtPlayer::default()));
-        goals.add_boxed(7, Box::new(look::Around::default()));
+        if animal.grazes {
+            goals.add_boxed(5, Box::new(Graze::default()));
+        }
+        goals.add_boxed(6, Box::new(Stroll::new(animal.stroll)));
+        goals.add_boxed(7, Box::new(look::AtPlayer::default()));
+        goals.add_boxed(8, Box::new(look::Around::default()));
         Self {
+            grazes: animal.grazes,
             speed: animal.speed,
             goals,
             body: Body {
@@ -83,6 +86,8 @@ impl Mind {
                 hurt: false,
                 peers: Vec::new(),
                 mate: None,
+                grazeable: false,
+                graze: None,
             },
             path: None,
             head: None,
@@ -91,8 +96,10 @@ impl Mind {
         }
     }
 
-    fn choose(&mut self, senses: &MobSenses<'_>) {
+    fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) {
         self.body.feet = senses.feet;
+        self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet));
+        self.body.graze = None;
         self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
         self.body.walking = self.path.is_some();
         let feet = senses.feet;
@@ -170,30 +177,6 @@ impl Mind {
         }
         step
     }
-
-    /// Turns the head a step towards what it looks at, or back to the body.
-    fn turn_head(&mut self, senses: &MobSenses<'_>, yaw: f32) -> [f32; 2] {
-        let [was, _] = self.head.unwrap_or([yaw, 0.0]);
-        let (to_yaw, pitch) = self.body.look.map_or((yaw, 0.0), |at| {
-            let [x, z] = [at[0] - senses.feet[0], at[2] - senses.feet[2]];
-            let up = at[1] - self.body.eye_y;
-            #[allow(clippy::cast_possible_truncation, reason = "angles in degrees fit")]
-            let angles = (
-                z.atan2(x).to_degrees() as f32 - 90.0,
-                -up.atan2(x.hypot(z)).to_degrees() as f32,
-            );
-            angles
-        });
-        let turn = wrap(to_yaw - was).clamp(-HEAD_SPEED, HEAD_SPEED);
-        let head = [wrap(was + turn), pitch.clamp(-HEAD_PITCH, HEAD_PITCH)];
-        self.head = Some(head);
-        head
-    }
-}
-
-/// An angle in degrees, from -180 to 180.
-fn wrap(degrees: f32) -> f32 {
-    (degrees + 180.0).rem_euclid(360.0) - 180.0
 }
 
 /// Where a mob stands at or above `at`: on a solid block, out of water.
@@ -204,7 +187,7 @@ fn standing(world: &dyn MobWorld, [x, y, z]: [i32; 3]) -> Option<[i32; 3]> {
 
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
-        self.choose(&senses);
+        self.choose(&senses, world);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
         }
@@ -214,7 +197,8 @@ impl MobMind for Mind {
         let (mut yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
         drive.floats = true;
         drive.jump |= world.water(block_of(senses.feet));
-        let mut head = self.turn_head(&senses, yaw);
+        let mut head = head::turn(self.head, self.body.look, self.body.eye_y, &senses, yaw);
+        self.head = Some(head);
         // A head that turns further than the neck goes: the body of a mob that stands
         // follows it, and one that walks holds it back, so as to keep its way.
         let neck = wrap(head[0] - yaw);
@@ -232,6 +216,7 @@ impl MobMind for Mind {
             head,
             drive,
             mate,
+            graze: self.body.graze.take(),
         }
     }
 }

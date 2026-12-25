@@ -43,6 +43,15 @@ impl Life {
         true
     }
 
+    /// Takes whole seconds off the time that a baby has left to grow; one that has no more
+    /// left grows up in the next tick.
+    pub const fn age_up(&mut self, seconds: i32) {
+        if self.is_baby() {
+            let age = self.age.saturating_add(seconds.saturating_mul(20));
+            self.age = if age < 0 { age } else { -1 };
+        }
+    }
+
     /// It had a baby: it rests.
     pub const fn bred(&mut self) {
         (self.age, self.love) = (COOLDOWN, 0);
@@ -73,6 +82,15 @@ mod tests {
             assert!(!life.tick());
         }
         assert!(life.feed());
+    }
+
+    #[test]
+    fn a_minute_off_a_baby_that_is_nearly_grown_grows_it_up() {
+        let mut life = Life { age: -100, love: 0 };
+        life.age_up(60);
+        assert!(life.tick());
+        life.age_up(60);
+        assert_eq!(life.age, 0);
     }
 
     #[test]

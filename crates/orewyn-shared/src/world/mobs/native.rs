@@ -73,6 +73,18 @@ pub trait MobWorld {
     fn solid(&self, block: [i32; 3]) -> bool;
     /// Whether the block holds water.
     fn water(&self, block: [i32; 3]) -> bool;
+    /// Whether a mob whose feet are in the block finds grass to eat: a plant of the tag
+    /// `edible_for_sheep` in it, or a grass block below it.
+    fn grazeable(&self, block: [i32; 3]) -> bool;
+}
+
+/// A step of a mob that eats grass, as `EatBlockGoal` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Graze {
+    /// It lowers its head.
+    Starts,
+    /// It takes the bite.
+    Bites,
 }
 
 /// How a mob moves and looks until its next tick.
@@ -86,6 +98,8 @@ pub struct MobAction {
     pub drive: Drive,
     /// The peer that it has a baby with now.
     pub mate: Option<u128>,
+    /// The step of eating grass that it takes in this tick.
+    pub graze: Option<Graze>,
 }
 
 /// What one mob keeps from tick to tick.
