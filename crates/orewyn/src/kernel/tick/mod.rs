@@ -6,6 +6,7 @@ mod names;
 mod phases;
 pub mod pool;
 mod raise;
+mod stances;
 mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD};

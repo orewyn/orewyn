@@ -23,6 +23,7 @@ mod mace;
 mod reach;
 mod spear;
 mod strength;
+mod using;
 mod wear;
 
 pub(crate) use blow::{Blow, Projectile};
