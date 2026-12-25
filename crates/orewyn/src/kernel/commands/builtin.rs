@@ -3,9 +3,9 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, difficulty, effect, execute, fill, forceload, gamerule, info, items,
-    lists, locate, moderation, players, pregenerate, profiler, recipes, summon, switch, talk,
-    transfer, waypoint, weather, world, worldborder,
+    Run, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule, info,
+    items, lists, locate, moderation, players, pregenerate, profiler, recipes, summon, switch,
+    talk, transfer, waypoint, weather, world, worldborder,
 };
 
 /// One built-in command.
@@ -144,6 +144,14 @@ builtins! {
         "status"
     ];
     "profiler" [] 4 profiler::profiler, "Measures what each plugin costs", ["start", "stop"];
+    "test" [] 2 game_test::test, "Runs the game tests of data packs", [
+        "run <test:text>",
+        "runclosest",
+        "resetclosest",
+        "stop",
+        "clearall",
+        "clearall <radius:int(0..1024)>"
+    ];
     "locate" [] 2 locate::locate, "Finds the nearest structure, biome or point of interest", [
         "structure <structure:structure>",
         "biome <biome:biome>",

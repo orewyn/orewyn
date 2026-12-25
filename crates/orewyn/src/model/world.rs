@@ -59,6 +59,8 @@ pub enum PlayerCommand {
     CommandTree(Vec<crate::model::command::Node>),
     /// The operator level, 0 to 4, for the client's own shortcuts, such as F3+F4.
     OperatorLevel(u8),
+    /// Whether the debug screen hides coordinates and the like (`reduced_debug_info`).
+    ReducedDebugInfo(bool),
     /// The completions that the client asked for.
     Suggestions {
         /// The ID of the request.

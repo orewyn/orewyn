@@ -1,8 +1,12 @@
 //! A blow that lands: the stages, `orewyn:player/damage`, and what the clients are told.
 
+use orewyn_shared::world::game_rules::{
+    DROWNING_DAMAGE, FALL_DAMAGE, FIRE_DAMAGE, FREEZE_DAMAGE, GameRules,
+};
+
 use crate::model::GameMode;
 
-use crate::kernel::combat::{Cause, PendingHit, Source, Stance};
+use crate::kernel::combat::{Cause, CombatData, DamageKind, DamageTag, PendingHit, Source, Stance};
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, DamageCall, Datum};
@@ -89,6 +93,9 @@ impl State {
         let raised = self.raised_shield(blow.target);
         let tick = self.tick;
         let world = self.members.get(&blow.target)?.clone();
+        if spared(&self.rules_of(&world), &data, blow.source.kind) {
+            return None;
+        }
         let difficulty = self.difficulty_of(&world);
         let fighter = self.fighter(blow.target);
         fighter.living.equipment = equipment;
@@ -154,6 +161,18 @@ impl State {
     pub(crate) fn drop_damage(&mut self, call: &DamageCall) {
         self.melee.waiting.remove(&call.seq);
     }
+}
+
+/// Whether a game rule turns off this kind of damage for players.
+fn spared(rules: &GameRules, data: &CombatData, kind: DamageKind) -> bool {
+    [
+        (DROWNING_DAMAGE, DamageTag::IsDrowning),
+        (FALL_DAMAGE, DamageTag::IsFall),
+        (FIRE_DAMAGE, DamageTag::IsFire),
+        (FREEZE_DAMAGE, DamageTag::IsFreezing),
+    ]
+    .into_iter()
+    .any(|(rule, tag)| !rules.bool(rule) && data.is(kind, tag))
 }
 
 #[expect(clippy::cast_possible_truncation, reason = "bounded game numbers")]

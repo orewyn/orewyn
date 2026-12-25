@@ -480,6 +480,24 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 read = ["host:player/profile"]
 
 [[plugin]]
+id = "test:npc-acts"
+version = "0.4.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[[plugin]]
 id = "test:sounds"
 version = "0.5.0"
 kind = "extension"

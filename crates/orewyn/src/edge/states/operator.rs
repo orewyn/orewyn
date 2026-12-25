@@ -25,3 +25,20 @@ pub(crate) async fn tell(
     })
     .await
 }
+
+/// The entity event that hides debug information; the one below it shows it again.
+const REDUCED_DEBUG_EVENT: i8 = 22;
+
+/// Tells the client whether its debug screen hides coordinates and the like.
+pub(crate) async fn reduced_debug(
+    io: &mut Io<marker::Play>,
+    entity_id: i32,
+    reduced: bool,
+) -> Result<(), EdgeError> {
+    let event_id = REDUCED_DEBUG_EVENT + i8::from(!reduced);
+    io.send(&EntityEvent {
+        entity_id,
+        event_id,
+    })
+    .await
+}

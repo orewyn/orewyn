@@ -111,6 +111,7 @@ impl Control {
         self.chunks.clear();
         if new_level {
             self.chunks.fakes.clear();
+            self.others.forget_npcs(io, &mut self.board).await?;
             self.others.respawned();
         }
         if let Some(menu) = self.menu.forget() {
@@ -178,6 +179,7 @@ impl Control {
             | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
             PlayerCommand::CommandTree(roots) => commands::tree(io, &roots).await,
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
+            PlayerCommand::ReducedDebugInfo(reduced) => self.set_reduced_debug(io, reduced).await,
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             c @ (PlayerCommand::Others(_)
             | PlayerCommand::Outline(..)

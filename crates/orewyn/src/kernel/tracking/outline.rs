@@ -78,7 +78,7 @@ impl State {
         if let Some(e) = self.entities.all.get(&entity) {
             return Some(e.uuid.to_string());
         }
-        if let Some(look) = self.tracking.npc_look(entity) {
+        if let Some(look) = self.tracking.npcs.look(entity) {
             return Some(look.name.clone());
         }
         Some(self.player_name(entity)).filter(|n| !n.is_empty())

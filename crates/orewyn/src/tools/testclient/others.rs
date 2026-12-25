@@ -96,6 +96,10 @@ pub enum Other {
         /// Whether it was the off hand.
         off_hand: bool,
     },
+    /// An entity turned its head: the entity ID and the yaw.
+    HeadTurned(i32, f32),
+    /// An entity was hurt: it flashes.
+    Damaged(i32),
     /// The cracks of a block that an entity mines.
     Cracked {
         /// The entity ID.

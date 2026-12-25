@@ -57,6 +57,7 @@ impl State {
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
+                Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Fake(request) => self.apply_fake(request),
                 Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
