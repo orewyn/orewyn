@@ -73,7 +73,7 @@ Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and
 
 | What happens | What others get |
 |---|---|
-| A block is placed | Its place sound |
+| A block is placed | Its place sound; powder snow sounds as its bucket that empties |
 | A player breaks a block, or it loses its support | Level event 2001 with its state (none for fire that loses its support) |
 | A door, trapdoor, fence gate, button or lever switches | Its sound |
 | A pressure plate goes down or up, or a tripwire line attaches, detaches or switches | Its sound, from the plate or the hooks |

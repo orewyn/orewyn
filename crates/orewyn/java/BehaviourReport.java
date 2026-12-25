@@ -103,6 +103,7 @@ public final class BehaviourReport {
             .append(named("item.bucket.fill_powder_snow", SoundEvents.BUCKET_FILL_POWDER_SNOW))
             .append(named("item.bucket.empty", SoundEvents.BUCKET_EMPTY))
             .append(named("item.bucket.empty_lava", SoundEvents.BUCKET_EMPTY_LAVA))
+            .append(named("item.bucket.empty_powder_snow", SoundEvents.BUCKET_EMPTY_POWDER_SNOW.value()))
             .append(named("item.bottle.fill", SoundEvents.BOTTLE_FILL))
             .append(named("item.bottle.empty", SoundEvents.BOTTLE_EMPTY))
             .append(named("block.composter.empty", SoundEvents.COMPOSTER_EMPTY))
