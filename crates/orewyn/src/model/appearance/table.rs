@@ -7,8 +7,6 @@
 use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::model::{Metadata, MetadataValue, VariantRegistry};
-use crate::plugin::contracts::ContractError;
-use crate::plugin::host::host_api::failed;
 
 use super::names::{
     AGEABLE, CATS, CLIMATES, DYES, NAUTILUSES, PROFESSIONS, RABBITS, VILLAGER_TYPES, WOLVES,
@@ -16,7 +14,7 @@ use super::names::{
 
 /// What a key takes.
 #[derive(Debug, Clone, Copy)]
-pub(super) enum Form {
+pub(crate) enum Form {
     /// A yes or no that sets these bits.
     Flag(u8),
     /// A name, whose number is its place in the list, shifted left.
@@ -31,13 +29,13 @@ pub(super) enum Form {
 
 /// How the value goes to the client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Out {
+pub(crate) enum Out {
     Byte,
     Int,
     Bool,
 }
 
-pub(super) struct Row {
+pub(crate) struct Row {
     pub index: u8,
     pub form: Form,
     pub out: Out,
@@ -128,14 +126,16 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
 
 /// Where a key of a kind goes, and what it takes. A villager's keys are those
 /// of [`villager`], and those of displays are those of `describe`.
-pub(super) fn row(kind: &str, key: &str) -> Option<Row> {
+pub(crate) fn row(kind: &str, key: &str) -> Option<Row> {
     Some(match (kind, key) {
         ("piglin", "baby") | ("creeper", "charged") => boolean(17),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("bogged", "sheared") => boolean(16),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
-        ("wolf" | "cat" | "parrot", "tamed") => byte(18, Form::Flag(0x04)),
+        ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {
+            byte(18, Form::Flag(0x04))
+        }
         ("fox", "sitting") => byte(19, Form::Flag(0x01)),
         ("fox", "sleeping") => byte(19, Form::Flag(0x20)),
         ("snow_golem", "pumpkin") => byte(16, Form::Flag(0x10)),
@@ -156,29 +156,28 @@ fn place(names: &[&str], tag: &Tag) -> Option<u8> {
 
 /// Takes the keys of a villager out of `look` and makes its one value of them:
 /// a plains villager of no profession at level 1 unless said otherwise.
-pub(super) fn villager(kind: &str, look: &mut Compound) -> Result<Option<Metadata>, ContractError> {
+pub(crate) fn villager(kind: &str, look: &mut Compound) -> Result<Option<Metadata>, &'static str> {
     let index = match kind {
         "villager" => 19,
         "zombie_villager" => 21,
         _ => return Ok(None),
     };
-    let refused = |key: &str| failed(format!("`{key}` of a `{kind}` cannot be that"));
     let found = ["villager_type", "profession", "level"].map(|key| look.remove(key));
     if found.iter().all(Option::is_none) {
         return Ok(None);
     }
     let [villager_type, profession, level] = found;
     let villager_type = match villager_type {
-        Some(tag) => place(VILLAGER_TYPES, &tag).ok_or_else(|| refused("villager_type"))?,
+        Some(tag) => place(VILLAGER_TYPES, &tag).ok_or("villager_type")?,
         None => 2,
     };
     let profession = match profession {
-        Some(tag) => place(PROFESSIONS, &tag).ok_or_else(|| refused("profession"))?,
+        Some(tag) => place(PROFESSIONS, &tag).ok_or("profession")?,
         None => 0,
     };
     let level = match level {
-        Some(Tag::Int(v @ 1..=5)) => u8::try_from(v).map_err(|_| refused("level"))?,
-        Some(_) => return Err(refused("level")),
+        Some(Tag::Int(v @ 1..=5)) => u8::try_from(v).map_err(|_| "level")?,
+        Some(_) => return Err("level"),
         None => 1,
     };
     let value = MetadataValue::Villager {

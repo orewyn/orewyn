@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+pub mod appearance;
 pub mod backup;
 pub mod board;
 mod body;
@@ -48,6 +49,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod plugin_folder;
+pub use appearance::AppearanceFormat;
 pub(crate) use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
