@@ -3,9 +3,11 @@
 //! predicts what a click does to its items, so after every click the edge
 //! sends the contents again: a click never moves an item.
 
-use crate::model::{Acted, ClientAction, Menu, MenuClick, MenuId};
+use std::borrow::Cow;
+
+use crate::model::{Acted, ClientAction, MENU_TEXT, Menu, MenuClick, MenuId, MenuScreen, MenuText};
 use crate::protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, OpenScreen,
+    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen,
 };
 use crate::protocol::generated::play::serverbound::ContainerClick;
 use crate::protocol::generated::types::{ContainerInput, ItemStack};
@@ -42,15 +44,14 @@ impl MenuView {
         menu: Menu,
         lower: &[ItemStack],
     ) -> Result<Option<MenuId>, EdgeError> {
-        let same = self
-            .open
-            .as_ref()
-            .is_some_and(|o| o.id == menu.id && o.rows == menu.rows && o.title == menu.title);
+        let same = self.open.as_ref().is_some_and(|o| {
+            (&o.id, o.rows, o.screen, &o.title) == (&menu.id, menu.rows, menu.screen, &menu.title)
+        });
         if !same {
             self.container = self.container % LAST_CONTAINER + 1;
             io.send(&OpenScreen {
                 container_id: VarInt(self.container),
-                menu: menu_id(codec, &format!("generic_9x{}", menu.rows))?,
+                menu: menu_id(codec, &screen_name(&menu))?,
                 title: component(&menu.title)?,
             })
             .await?;
@@ -112,7 +113,7 @@ impl MenuView {
                 _ => return None,
             };
             let slot = u8::try_from(click.slot).ok()?;
-            (click.container.0 == self.container && slot < menu.rows * 9).then(|| MenuClick {
+            (click.container.0 == self.container && slot < menu.slots()).then(|| MenuClick {
                 menu: menu.id.clone(),
                 slot,
                 button: u8::try_from(click.button).unwrap_or(0),
@@ -133,12 +134,13 @@ impl MenuView {
         let Some(menu) = &self.open else {
             return Ok(());
         };
-        let slots = usize::from(menu.rows) * 9;
+        let slots = usize::from(menu.slots());
         let mut items = vec![ItemStack::Empty; slots + PLAYER_SLOTS];
         // The player's own slots show under the menu; no click moves them.
         for (slot, item) in items.iter_mut().skip(slots).zip(lower) {
             slot.clone_from(item);
         }
+        let menu_is_anvil = is_anvil(menu);
         for item in &menu.items {
             if let Some(slot) = items.get_mut(usize::from(item.slot)) {
                 *slot = wire(codec, Some(&item.stack));
@@ -152,8 +154,54 @@ impl MenuView {
                 .map_err(|_| EdgeError::Setup("too many menu slots".into()))?,
             carried_item: ItemStack::Empty,
         })
-        .await
+        .await?;
+        // The client works out a level cost of its own as the player types; a menu has none.
+        if menu_is_anvil {
+            io.send(&ContainerSetData {
+                container_id: VarInt(self.container),
+                id: 0,
+                value: 0,
+            })
+            .await?;
+        }
+        Ok(())
     }
+
+    /// The player typed in the text field: only an anvil screen has one. The contents go
+    /// again, which takes away the result that the client made up.
+    pub(crate) async fn typed(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        codec: &ComponentCodec,
+        text: &str,
+        lower: &[ItemStack],
+    ) -> Result<Option<MenuText>, EdgeError> {
+        let Some(menu) = self.open.as_ref().filter(|m| is_anvil(m)) else {
+            return Ok(None);
+        };
+        // What vanilla's anvil filters and refuses.
+        let text: String = text
+            .chars()
+            .filter(|c| *c >= ' ' && *c != '\u{a7}' && *c != '\u{7f}')
+            .collect();
+        let typed = (text.chars().count() <= MENU_TEXT).then(|| MenuText {
+            menu: menu.id.clone(),
+            text,
+        });
+        self.send_contents(io, codec, lower).await?;
+        Ok(typed)
+    }
+}
+
+fn is_anvil(menu: &Menu) -> bool {
+    menu.screen == Some(MenuScreen::Anvil)
+}
+
+fn screen_name(menu: &Menu) -> Cow<'static, str> {
+    menu.screen.map_or_else(
+        || Cow::Owned(format!("generic_9x{}", menu.rows)),
+        |s| Cow::Borrowed(s.name()),
+    )
 }
 
 /// Tells the kernel that a menu closed without the client's doing.

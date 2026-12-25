@@ -217,6 +217,8 @@ pub enum PlayerCommand {
         position: [f64; 3],
         /// The spread on each axis, in blocks.
         spread: [f32; 3],
+        /// The most that each flies off with; 0 leaves them where they are.
+        speed: f32,
         /// How many.
         count: u32,
     },

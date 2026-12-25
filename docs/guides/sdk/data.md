@@ -19,6 +19,8 @@ write = ["acme:template/seen"]
 
 `ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
 
+The same permission gives `ctx.running_plugin_versions()`, the ID and version of each plugin that runs (a reloaded plugin shows its new version), and `ctx.instance_name()`, the [`cluster.name`](../../reference/config.md) of the instance. Set the name on a standalone instance too when several instances share a database, so a plugin can tell their rows apart; it is empty when unset.
+
 With the same permission a plugin reads more about the instance:
 
 | Call | Gives |

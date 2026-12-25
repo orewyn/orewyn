@@ -3,9 +3,9 @@
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
-    Run, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule, info,
-    items, lists, locate, moderation, players, pregenerate, profiler, recipes, summon, switch,
-    talk, transfer, waypoint, weather, world, worldborder,
+    Run, backup, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule,
+    info, items, lists, locate, moderation, players, pregenerate, profiler, recipes, summon,
+    switch, talk, transfer, waypoint, weather, world, worldborder,
 };
 
 /// One built-in command.
@@ -143,6 +143,7 @@ builtins! {
         "cancel",
         "status"
     ];
+    "backup" [] 4 backup::backup, "Backs up the saved worlds", ["", "list"];
     "profiler" [] 4 profiler::profiler, "Measures what each plugin costs", ["start", "stop"];
     "test" [] 2 game_test::test, "Runs the game tests of data packs", [
         "run <test:text>",

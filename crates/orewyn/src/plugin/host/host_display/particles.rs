@@ -38,6 +38,7 @@ pub(super) fn particle(name: &str, at: &str, count: u32) -> Result<PlayerCommand
         name: name.strip_prefix("minecraft:").unwrap_or(name).to_owned(),
         position: [*x, *y, *z],
         spread,
+        speed: 0.0,
         count,
     })
 }

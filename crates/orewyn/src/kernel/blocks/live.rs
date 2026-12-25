@@ -164,6 +164,10 @@ impl BlockLevel for Editor<'_> {
         block.is_some_and(|b| b.source)
     }
 
+    fn structure_input(&mut self, pos: Pos, powered: bool) {
+        self.chunks.live.signalled.push((pos, powered));
+    }
+
     fn test_input(&mut self, pos: Pos, powered: bool) {
         let block = self.chunks.live.test_blocks.entry(pos).or_default();
         block.triggered |= powered && !block.input;

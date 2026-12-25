@@ -118,6 +118,17 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
 
+### Backups
+
+`/backup`, its schedule and `orewyn restore` ([ADR i1052](../adr/i1052-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: only an operator of level 4, the console and RCON start or list backups; a restore needs the shell of the machine and a stopped instance.
+- **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
+- **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
+- **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
+- **review**: a backup holds what the worlds hold, player data among it, with the access rights of the files of the instance.
+- **review**: off by default: nothing is copied until a command or `backup.interval` asks.
+
 ### Pre-generation
 
 `pregenerate` and its file ([ADR i0431](../adr/i0431-pregeneration.md)). The [six questions](#before-you-merge-a-change):
@@ -310,3 +321,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-24 | `host:saved-worlds`, two new host imports, and the config keys `worlds.saved-folder` and `worlds.max-saved` | A name is a checked world ID without `/`, so no path leaves the folder; the folders are bounded by `max-saved`, checked before an op is queued, and links are not followed by a copy; only a folder with a record that no config path touches is deleted, which needs its own permission; nothing waits on a peer; no decoder; a world name is logged, nothing about a player. |
 | 2026-12-24 | The `set-*` functions of `host:worlds/manage` and the settings readers of `host:worlds/read`, new host imports | Every value is checked at the call with the limits of the command: numbers are finite, a border is 1 block to vanilla's largest width, a rule value fits its rule. Each set is one queued change, bounded by the call deadline as other world changes are; nothing waits on a peer; no decoder beyond words; the plugin names only a world it holds a handle of; nothing about a player is logged. |
 | 2026-12-25 | The `set_structure_block` play packet, a new packet handler, and a structure file read at its Load button | The name is at most 32767 characters and the metadata 128, sizes and offsets are clamped to 48 and integrity to 0 to 1; the kernel acts only for a creative player of operator level 2 or more on a structure block; a name that could leave its folder is refused; a file is read through the bounded gzip reader and refused above 48 blocks a side; a press reads or writes at most 48 blocks a side, on the tick, as vanilla does; nothing waits on the peer; no config key; only a failed file is logged, with its structure ID. |
+| 2026-12-25 | The `entities` of a structure file, and the structures that a redstone signal saves to memory | A file lists at most 4096 entities and is read through the bounded gzip reader; only armour stands, item frames and paintings are placed, each with a new UUID, and only for a load block, which an operator sets up; a signal presses a button once until it ends, a change that the server's own block updates bound; what is kept in memory is one structure of at most 48 blocks a side for each name that an operator typed, dropped at a stop; no listener or config key. |

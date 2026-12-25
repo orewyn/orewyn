@@ -1,0 +1,179 @@
+//! Reeling in: `FishingHook.retrieve`.
+
+use orewyn_shared::world::behaviour::BlockView as _;
+use orewyn_shared::world::loot::{FishingLoot, LootStack};
+
+use super::{Bobber, Phase, between, block_of};
+use crate::kernel::drops::Loose;
+use crate::kernel::partition::Position;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::item::{ItemStack, ItemTable};
+use crate::model::statistics::StatType;
+use crate::model::{Deed, DeedItem, Effect, SoundCategory};
+
+/// The entity event that has a client pull what the bobber hangs on.
+const PULL: i8 = 31;
+/// The items that count as a caught fish: vanilla's `#fishes`.
+const FISHES: [&str; 4] = [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:tropical_fish",
+    "minecraft:pufferfish",
+];
+
+fn deed_item(stack: &ItemStack) -> DeedItem {
+    DeedItem {
+        name: stack.kind.name.clone(),
+        count: stack.count,
+    }
+}
+
+impl State {
+    /// Takes the bobber in, and returns the durability that it costs the rod.
+    pub(super) fn reel_in(&mut self, player: EntityId, rod: &ItemStack) -> u32 {
+        let Some(mut bobber) = self.projectiles.bobbers.remove(&player) else {
+            return 0;
+        };
+        let Some(e) = self.entities.all.get(&bobber.entity) else {
+            return 0;
+        };
+        let (world, position) = (e.world.clone(), e.position);
+        let mut cost = 0;
+        if let Phase::Hooked(target) = bobber.phase {
+            cost = self.pull(player, &world, &bobber, target, rod);
+        } else if bobber.nibble > 0 {
+            self.bring_up(player, &world, &mut bobber, position, rod);
+            cost = 1;
+        }
+        if bobber.on_ground {
+            cost = 2;
+        }
+        self.remove_entity(bobber.entity);
+        let at = self.parts.positions.get(&player).map(Position::block);
+        if let Some(at) = at {
+            let pitch = 0.4 / (between(&mut bobber.random, 0.0, 0.4) + 0.8);
+            let name = "entity.fishing_bobber.retrieve";
+            self.sound_near(&world, at, name, SoundCategory::Neutral, (1.0, pitch));
+        }
+        cost
+    }
+
+    /// Pulls what the bobber hangs on towards its player.
+    fn pull(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        bobber: &Bobber,
+        target: EntityId,
+        rod: &ItemStack,
+    ) -> u32 {
+        let hook = self.entities.all.get(&bobber.entity).map(|e| e.position);
+        let at = self.parts.positions.get(&player).map(Position::block);
+        let (Some(hook), Some(at)) = (hook, at) else {
+            return 0;
+        };
+        let way = [0, 1, 2].map(|a| (at[a] - hook[a]) * 0.1);
+        // A client moves its own player when it is told of the pull.
+        self.tracking.status(world.to_owned(), bobber.entity, PULL);
+        let mut item = None;
+        if let Some(e) = self.entities.all.get_mut(&target) {
+            if let Some(mob) = e.living.as_mut() {
+                mob.velocity = [0, 1, 2].map(|a| mob.velocity[a] + way[a]);
+            }
+            e.velocity = [0, 1, 2].map(|a| e.velocity[a] + way[a]);
+            e.pushed = true;
+            item = e.loose.as_ref().and_then(Loose::item).map(deed_item);
+        }
+        let cost = if item.is_some() { 3 } else { 5 };
+        let rod = deed_item(rod);
+        self.deed(player, || Deed::Fished { rod, item });
+        cost
+    }
+
+    /// Brings up what bit, with its experience.
+    fn bring_up(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        bobber: &mut Bobber,
+        position: [f64; 3],
+        rod: &ItemStack,
+    ) {
+        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+            return;
+        };
+        let way = [0, 1, 2].map(|a| at[a] - position[a]);
+        let far = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+        let velocity = [way[0] * 0.1, way[1] * 0.1 + far.sqrt() * 0.08, way[2] * 0.1];
+        for stack in self.catch(player, world, bobber, position, rod) {
+            let caught = deed_item(&stack);
+            let used = deed_item(rod);
+            self.deed(player, || Deed::Fished {
+                rod: used,
+                item: Some(caught),
+            });
+            if FISHES.contains(&&*stack.kind.name) {
+                self.count(player, StatType::Custom, "minecraft:fish_caught", 1);
+            }
+            self.fling_item(world, position, velocity, stack);
+            let points = 1 + bobber.random.next_below(6);
+            self.award_experience(world, [at[0], at[1] + 0.5, at[2] + 0.5], points);
+        }
+    }
+
+    /// Rolls vanilla's fishing table.
+    fn catch(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        bobber: &Bobber,
+        position: [f64; 3],
+        rod: &ItemStack,
+    ) -> Vec<ItemStack> {
+        let (Some(format), Some(book), Some(chunks)) = (
+            self.inventories.data.format.clone(),
+            self.worlds.loot_book(),
+            self.chunks.get(world),
+        ) else {
+            return Vec::new();
+        };
+        let seed = chunks.seed();
+        let biome = chunks.biome(block_of(position));
+        let biome = biome.and_then(|id| self.commands.biomes.get(id as usize).cloned());
+        let tool = LootStack {
+            item: rod.kind.name.clone(),
+            count: 1,
+            components: "{}".to_owned(),
+        };
+        let effect = |wanted| {
+            let living = self.living_of(player);
+            let mut effects = living.into_iter().flat_map(|l| l.effects.iter());
+            let found = effects.find(|e| e.effect == wanted);
+            found.map_or(0, |e| i32::from(e.amplifier) + 1)
+        };
+        let luck = bobber.luck + effect(Effect::Luck) - effect(Effect::Unluck);
+        #[expect(clippy::cast_precision_loss, reason = "a few levels")]
+        let loot = FishingLoot {
+            world,
+            world_seed: seed,
+            tool: &tool,
+            luck: luck as f32,
+            open_water: bobber.open_water,
+            biome: biome.as_deref(),
+        };
+        let rolled = match book.fishing(loot) {
+            Ok(rolled) => rolled,
+            Err(why) => {
+                tracing::warn!("nothing was caught: {why}");
+                return Vec::new();
+            }
+        };
+        let items: std::sync::Arc<_> = std::sync::Arc::clone(&self.inventories.data);
+        let table: &ItemTable = &items.table;
+        rolled
+            .into_iter()
+            .filter_map(|s| format.loot_stack(table, &s.item, s.count, &s.components))
+            .collect()
+    }
+}

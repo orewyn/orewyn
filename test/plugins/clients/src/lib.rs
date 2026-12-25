@@ -33,6 +33,7 @@ mod portals;
 mod rest;
 mod richevents;
 mod richtext;
+mod screen_kinds;
 mod screens;
 mod sounds;
 mod tab;
@@ -46,13 +47,13 @@ use chat::Chat;
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
+use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use environment::Environment;
 use events::{Moves, Payloads, Pings};
 use fakes::Fakes;
 use hide::Hiding;
 use hits::Hits;
 use interaction::Hands;
-use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use items::{KeepItems, SeeItems, UnwornItems};
 use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
 use lightning::LightningStop;
@@ -66,6 +67,7 @@ use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
 use richevents::RichEvents;
 use richtext::RichText;
+use screen_kinds::{Anvil, Kinds, Stations};
 use screens::Screens;
 use sounds::Sounds;
 use tab::TabList;
@@ -413,6 +415,9 @@ orewyn::export!(
     Packs,
     Hits,
     Buttons,
+    Kinds,
+    Anvil,
+    Stations,
     NoDeath,
     KeepAtDeath,
     NotYet,

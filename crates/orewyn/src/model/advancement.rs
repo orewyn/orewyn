@@ -183,6 +183,13 @@ pub enum Deed {
     },
     /// The player slid down the side of a block.
     SlidDown(DeedBlock),
+    /// A fishing rod brought something in.
+    Fished {
+        /// The rod.
+        rod: DeedItem,
+        /// What was caught: the loot of a bite, or the item that the bobber hung on.
+        item: Option<DeedItem>,
+    },
     /// A bucket was filled.
     FilledBucket(DeedItem),
     /// A tool wore.
@@ -204,6 +211,8 @@ pub enum Deed {
     Unlocked(String),
     /// The player lay down in a bed.
     SleptInBed,
+    /// Two animals that the player fed had a baby: their type, with its namespace.
+    BredAnimals(String),
     /// The player enchanted an item at an enchanting table.
     Enchanted {
         /// The item with its enchantments.

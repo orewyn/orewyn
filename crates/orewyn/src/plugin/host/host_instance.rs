@@ -20,18 +20,21 @@ pub(crate) fn link(
     services: &HostServices,
 ) -> wasmtime::Result<()> {
     let offline = services.offline_mode;
+    let name = services.instance_name.clone();
     let facts = Arc::clone(&services.facts);
-    let answer: fn(bool, &InstanceFacts) -> Value = match function {
-        "offline-mode" => |offline, _| Value::Bool(offline),
-        "orewyn-version" => |_, _| Value::Str(env!("CARGO_PKG_VERSION").to_owned()),
-        "minecraft-version" => |_, _| Value::Str(VERSION_NAME.to_owned()),
-        "tick-time-micros" => |_, v| Value::U64(v.tick_micros().into()),
-        "max-players" => |_, v| Value::U32(v.max_players()),
-        "plugins" => |_, v| Value::Str(v.plugins()),
+    let answer: fn(bool, &str, &InstanceFacts) -> Value = match function {
+        "offline-mode" => |offline, _, _| Value::Bool(offline),
+        "orewyn-version" => |_, _, _| Value::Str(env!("CARGO_PKG_VERSION").to_owned()),
+        "minecraft-version" => |_, _, _| Value::Str(VERSION_NAME.to_owned()),
+        "tick-time-micros" => |_, _, v| Value::U64(v.tick_micros().into()),
+        "max-players" => |_, _, v| Value::U32(v.max_players()),
+        "plugins" => |_, _, v| Value::Str(v.plugins()),
+        "plugin-versions" => |_, _, v| Value::Str(v.plugin_versions()),
+        "instance-name" => |_, name, _| Value::Str(name.to_owned()),
         other => return Err(bad(other).into()),
     };
     def.func_new(function, move |_, _, _, r| {
-        r[0] = result_val(Ok(answer(offline, &facts)));
+        r[0] = result_val(Ok(answer(offline, &name, &facts)));
         Ok(())
     })
 }

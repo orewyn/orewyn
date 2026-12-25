@@ -31,6 +31,7 @@ pub(crate) enum Kind {
     Lectern,
     /// A test block, which powers while its start has triggered.
     TestBlock,
+    StructureBlock,
     Button {
         ticks: u32,
         wooden: bool,

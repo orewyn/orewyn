@@ -1,6 +1,8 @@
 //! What the vanilla mobs share, one module each. A mob is an [`Animal`]: the numbers and the
 //! food that differ. Nothing here names a mob.
 
+mod breed;
+mod follow_parent;
 mod look;
 mod mind;
 mod stroll;
@@ -10,7 +12,7 @@ mod tests;
 
 pub use mind::Mind;
 
-use orewyn_shared::world::mobs::MobPlayer;
+use orewyn_shared::world::mobs::{MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 /// What differs between the animals.
@@ -24,6 +26,10 @@ pub struct Animal {
     pub tempt: f32,
     /// The items that it follows.
     pub food: &'static [&'static str],
+    /// The speed modifier of a baby that follows a grown one.
+    pub follow_parent: f32,
+    /// The items that it breeds and grows by.
+    pub feeds: &'static [&'static str],
 }
 
 /// Where a goal wants the mob to walk.
@@ -50,6 +56,12 @@ struct Body {
     wanted: Option<Wanted>,
     /// What it looks at.
     look: Option<[f64; 3]>,
+    baby: bool,
+    in_love: bool,
+    /// The others of its kind near it, when it is in love or a baby.
+    peers: Vec<MobPeer>,
+    /// The peer that it has a baby with in this tick.
+    mate: Option<u128>,
 }
 
 impl Body {
@@ -68,6 +80,18 @@ impl Body {
                 self.distance_sq(a.feet)
                     .total_cmp(&self.distance_sq(b.feet))
             })
+    }
+
+    /// The nearest peer that `wanted` accepts.
+    fn nearest_peer(&self, wanted: impl Fn(&MobPeer) -> bool) -> Option<&MobPeer> {
+        self.peers.iter().filter(|p| wanted(p)).min_by(|a, b| {
+            self.distance_sq(a.feet)
+                .total_cmp(&self.distance_sq(b.feet))
+        })
+    }
+
+    fn peer(&self, id: u128) -> Option<&MobPeer> {
+        self.peers.iter().find(|p| p.id == id)
     }
 
     fn player(&self, id: u128) -> Option<&MobPlayer> {
