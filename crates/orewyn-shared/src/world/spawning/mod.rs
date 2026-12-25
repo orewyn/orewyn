@@ -13,9 +13,11 @@ use crate::world::heightmap::HeightmapKind;
 use crate::world::physics::Aabb;
 
 mod category;
+mod looks;
 mod structures;
 
 pub use category::Category;
+pub use looks::{Group, Looks};
 pub use structures::{ChunkBounds, StructureBounds};
 
 /// The natural spawning that a plugin declares for a mob of its own, as one entry of a
@@ -118,6 +120,8 @@ pub struct NewMob {
     pub height: f64,
     /// The index in [`Cycle::rules`] of the plugin rule that it spawned by.
     pub rule: Option<usize>,
+    /// How it looks; `None` for one of no group, whose looks are asked for when it is added.
+    pub looks: Option<Looks>,
 }
 
 /// What is known of a mob when the cycle asks whether it stays.
@@ -180,10 +184,18 @@ pub trait Spawning: Send + Sync {
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
     fn size(&self, kind: &str) -> Option<(f64, f64)>;
 
-    /// The coat of a mob of type `kind` that appears at `pos`, as the number that the client
-    /// knows; `roll` is a random number. `None` for a type whose coat is not by its place.
-    fn coat(&self, _view: &dyn SpawnView, _kind: &str, _pos: [i32; 3], _roll: u32) -> Option<i32> {
-        None
+    /// How a mob of type `kind` looks that is new at `pos`, as vanilla's `finalizeSpawn`
+    /// decides it; `roll` is a random number. `group` is what the mobs before it in its group
+    /// or herd have in common, which this one joins.
+    fn looks(
+        &self,
+        _view: &dyn SpawnView,
+        _kind: &str,
+        _pos: [i32; 3],
+        _roll: u64,
+        _group: &mut Group,
+    ) -> Looks {
+        Looks::default()
     }
 
     /// Whether a type is a monster, which a peaceful world does not let appear.

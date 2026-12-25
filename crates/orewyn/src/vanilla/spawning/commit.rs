@@ -1,11 +1,13 @@
 //! What the cycle keeps of a mob that it spawns.
 
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::spawning::NewMob;
+use orewyn_shared::world::spawning::{Group, NewMob, Spawning};
 
 use super::cycle::Run;
 use super::data::{Entry, Kind};
+use super::looks::roll;
 use super::tally::cost;
+use crate::vanilla::worldgen::math::java::d2i;
 
 impl Run<'_> {
     /// The spawn cost of the entry; a plugin's rule has none.
@@ -28,12 +30,19 @@ impl Run<'_> {
         cost: Option<(f64, f64)>,
         feet: [f64; 3],
         yaw: f32,
+        group: &mut Group,
     ) {
         let rule = entry.rule.and_then(|r| self.cycle.rules.get(r).copied());
         let category = rule.map_or(kind.category, |r| r.category);
         self.fresh
             .push(Aabb::of_entity(feet, kind.width, kind.height));
         self.tally.add(category, cost, feet);
+        let looks = entry.rule.is_none().then(|| {
+            let roll = roll(self.cycle, feet);
+            let block = feet.map(|c| d2i(c.floor()));
+            self.spawning
+                .looks(self.view, &kind.name, block, roll, group)
+        });
         self.spawned.push(NewMob {
             kind: kind.name.clone(),
             position: feet,
@@ -41,6 +50,7 @@ impl Run<'_> {
             width: kind.width,
             height: kind.height,
             rule: entry.rule,
+            looks,
         });
     }
 }

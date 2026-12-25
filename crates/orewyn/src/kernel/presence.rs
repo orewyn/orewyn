@@ -186,6 +186,9 @@ impl State {
         self.players.insert(profile.uuid, entity);
         self.worlds.set_online(profile.uuid, true);
         self.clients.insert(entity, commands);
+        // Before every other command: see `join_last_death`.
+        let died = saved.as_ref().and_then(|s| s.last_death.as_deref());
+        self.join_last_death(entity, died);
         self.places.release(profile.uuid);
         self.enter_default(entity);
         self.worlds.set_client(entity, |r| {

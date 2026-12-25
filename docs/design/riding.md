@@ -14,7 +14,7 @@ Players and mobs ride. Riders are not saved: a player who leaves a boat and join
 
 [`kernel::boat`](../../crates/orewyn/src/kernel/boat) holds the boats and rafts of each world. As minecarts, they belong to their chunks: they are saved in the chunk's `entities` as vanilla writes them, with `Items` or `LootTable` for a chest boat, and structures and schematics carry them. The two share the fleet, the wobble of a hit and the container in [`kernel::vehicle`](../../crates/orewyn/src/kernel/vehicle).
 
-A player places a boat on water or on a block within reach, gets in by using it, and opens a chest boat's chest by using it while sneaking, when its seats are taken, or with the inventory key while seated. Enough hits break a boat into its item, and a chest boat spills what it holds. The game rule `entity_drops` turns both off.
+A dispenser places one on the water in front of it ([redstone](redstone.md#droppers-and-dispensers)). A player places a boat on water or on a block within reach, gets in by using it, and opens a chest boat's chest by using it while sneaking, when its seats are taken, or with the inventory key while seated. Enough hits break a boat into its item, and a chest boat spills what it holds. The game rule `entity_drops` turns both off.
 
 ### What acts on a boat
 

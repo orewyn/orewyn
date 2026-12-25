@@ -15,6 +15,15 @@ use std::time::SystemTime;
 
 use super::plugins::{Dir, NEXT};
 
+impl Dir {
+    /// Approves the permissions of a plugin whose package the test writes itself.
+    pub fn approve(mut self, id: &str, permissions: &[&str]) -> Self {
+        let permissions = permissions.iter().map(|p| (*p).to_owned()).collect();
+        self.requested.push((id.to_owned(), permissions));
+        self
+    }
+}
+
 /// A directory with the server list package, `test:status`.
 pub fn status_package() -> Dir {
     package_of("orewyn_test_status")

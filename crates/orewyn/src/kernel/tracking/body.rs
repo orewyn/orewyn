@@ -16,7 +16,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// What a player holds and wears, in the order of [`GEAR_SLOTS`].
-pub(super) type Worn = [Option<ItemStack>; 6];
+pub(super) type Worn = [Option<ItemStack>; GEAR_SLOTS.len()];
 
 /// The slots of `worn` that hold something.
 fn filled_slots(worn: &Worn) -> Vec<Equipped> {

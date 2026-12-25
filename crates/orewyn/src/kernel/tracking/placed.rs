@@ -188,7 +188,8 @@ fn stack(items: &crate::model::item::ItemData, nbt: &[u8]) -> Option<ItemStack> 
 }
 
 fn equipment(items: &crate::model::item::ItemData, stand: &Stand) -> Worn {
-    stand.equipment.each_ref().map(|nbt| stack(items, nbt))
+    // A stand has no body or saddle slot.
+    std::array::from_fn(|i| stand.equipment.get(i).and_then(|nbt| stack(items, nbt)))
 }
 
 fn crystal_data(show_bottom: bool, beam: Option<[i32; 3]>) -> Vec<Metadata> {
