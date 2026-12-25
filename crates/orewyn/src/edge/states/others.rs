@@ -173,6 +173,22 @@ impl Others {
                 self.add_npc(io, ctx, added, &look, &values, viewer).await?;
                 id
             }
+            EntityLook::Owned {
+                kind,
+                owner,
+                metadata,
+            } => {
+                // The client drops a bobber whose owner it does not know.
+                let Some(member) = ctx.roster.get(owner) else {
+                    return Ok(());
+                };
+                (added.kind, added.data) = (i32::from(kind), member.entity_id);
+                let id = added.id;
+                add(io, added).await?;
+                io.send(&data(ctx, id, &metadata)?).await?;
+                values = metadata;
+                id
+            }
             EntityLook::Object {
                 kind,
                 data: number,

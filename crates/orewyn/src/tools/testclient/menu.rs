@@ -1,9 +1,9 @@
 //! The client side of a menu: what it shows, and clicking and closing it.
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{ContainerClick, ContainerClose};
+use crate::protocol::generated::play::serverbound::{ContainerClick, ContainerClose, RenameItem};
 use crate::protocol::generated::types::{ContainerInput, DataComponent, ItemStack};
-use crate::protocol::{PrefixedVec, VarInt};
+use crate::protocol::{BoundedString, PrefixedVec, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -59,10 +59,11 @@ pub(crate) fn seen(open: &mut i32, packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
         Clientbound::OpenScreen(s) => {
             *open = s.container_id.0;
-            Seen::MenuOpened {
-                // `generic_9x1` to `generic_9x6` are the first six menus.
-                rows: s.menu.0 + 1,
-                title: markup(&s.title),
+            // `generic_9x1` to `generic_9x6` are the first six menus.
+            if s.menu.0 < 6 {
+                Seen::MenuOpened(s.menu.0 + 1, markup(&s.title))
+            } else {
+                Seen::MenuScreenOpened(s.menu.0, markup(&s.title))
             }
         }
         Clientbound::ContainerSetContent(c) => {
@@ -100,6 +101,17 @@ impl TestClient {
             carried: None,
         })
         .await
+    }
+
+    /// Types a text in the text field of the open anvil screen.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn type_in_menu(&mut self, text: &str) -> Result<(), ClientError> {
+        let name =
+            BoundedString::new(text).map_err(|_| ClientError::Unexpected("a long text".into()))?;
+        self.send_packet(&RenameItem { name }).await
     }
 
     /// Closes the open menu, as the escape key does.

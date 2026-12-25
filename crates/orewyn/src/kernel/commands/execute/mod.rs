@@ -2,6 +2,8 @@
 
 mod conditions;
 
+use orewyn_shared::world::game_rules::MAX_COMMAND_FORKS;
+
 use crate::model::command::{ArgKind, Invocation, Op, Step, parse_chain};
 
 use super::Source;
@@ -9,21 +11,24 @@ use super::source::wrap;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The most sources that one line may take through its steps and run, vanilla's default of
-/// `max_command_forks`. It bounds what a line costs the tick.
-const BUDGET: usize = 65_536;
+/// The most that `max_command_forks` counts for, sixteen times its default: whatever the
+/// rule says, one line costs the tick a bounded time and memory.
+const CEILING: usize = 1 << 20;
 /// What `if blocks`, which reads many blocks, takes of the budget.
 const BLOCKS_COST: usize = 1024;
 
-/// What is left of a line's budget.
-struct Budget(usize);
+/// What is left of a line's budget of sources, of the `most` that `max_command_forks` gives.
+struct Budget {
+    left: usize,
+    most: usize,
+}
 
 impl Budget {
     fn take(&mut self, cost: usize) -> Result<(), String> {
-        self.0 = self
-            .0
+        self.left = self
+            .left
             .checked_sub(cost)
-            .ok_or_else(|| format!("Too many command forks (maximum {BUDGET})"))?;
+            .ok_or_else(|| format!("Too many command forks (maximum {})", self.most))?;
         Ok(())
     }
 }
@@ -154,7 +159,7 @@ impl State {
                 }
             }
             // More than the budget can never be run.
-            next.truncate(BUDGET + 1);
+            next.truncate(budget.most + 1);
         }
         Ok(next)
     }
@@ -166,7 +171,9 @@ impl State {
         if let Some(command) = run {
             self.parse_inner(by, command)?;
         }
-        let mut budget = Budget(BUDGET);
+        let forks = self.rules_of(&by.world).int(MAX_COMMAND_FORKS);
+        let most = usize::try_from(forks).unwrap_or(0).min(CEILING);
+        let mut budget = Budget { left: most, most };
         let mut sources = vec![by.clone()];
         for (at, step) in steps.iter().enumerate() {
             let end = run.is_none() && at + 1 == steps.len();

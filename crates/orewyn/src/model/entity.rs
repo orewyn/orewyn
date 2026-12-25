@@ -4,10 +4,8 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use crate::model::Text;
 use crate::model::item::ItemStack;
-use crate::model::npc::NpcLook;
-use crate::model::tracking::Stance;
+use crate::model::{EntityLook, Hooked, Text};
 
 /// An angle in degrees as the protocol's byte, vanilla's `Mth.packDegrees`.
 #[allow(
@@ -116,6 +114,8 @@ pub enum MetadataValue {
         /// Those of them that are ambient.
         faint: u64,
     },
+    /// The entity that a fishing bobber hangs on, or none.
+    Hooked(Option<Hooked>),
 }
 
 /// The registry of a [`MetadataValue::Variant`].
@@ -155,24 +155,6 @@ impl VariantRegistry {
 
 /// The index of a value in the data of its entity type, and the value.
 pub type Metadata = (u8, MetadataValue);
-
-/// What an entity is.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub enum EntityLook {
-    /// A player; the edge knows its profile.
-    Player(Stance),
-    /// An NPC.
-    Npc(Arc<NpcLook>, Stance),
-    /// Anything else, by its ID in `minecraft:entity_type`.
-    Object {
-        /// The type.
-        kind: u16,
-        /// The type's extra number of a spawn, such as the block state of a falling block.
-        data: i32,
-        /// The values that differ from the type's defaults.
-        metadata: Vec<Metadata>,
-    },
-}
 
 /// An entity that came into view.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

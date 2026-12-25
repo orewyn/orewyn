@@ -55,6 +55,10 @@ impl Host for LevelHost<'_> {
         self.level.dispense(side_of(pos));
     }
 
+    fn structure_input(&mut self, pos: BlockPos, powered: bool) {
+        self.level.structure_input(side_of(pos), powered);
+    }
+
     fn destroy(&mut self, pos: BlockPos) {
         self.level.destroy(side_of(pos));
     }

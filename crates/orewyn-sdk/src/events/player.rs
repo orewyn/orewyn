@@ -83,41 +83,6 @@ pub struct PlayerPong {
     pub id: i32,
 }
 
-/// `orewyn:player/menu-click`: a click on a slot of a menu. React to it; the
-/// click moved no item.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlayerMenuClick {
-    /// The player.
-    pub player: PlayerHandle,
-    /// Orders this against other client events.
-    pub seq: u64,
-    /// The ID of the plugin that opened the menu: compare it with your own.
-    pub plugin: String,
-    /// The plugin's number for the menu.
-    pub menu: u32,
-    /// The slot, 0 at the top left.
-    pub slot: u8,
-    /// The mouse button: 0 left, 1 right.
-    pub button: u8,
-    /// Whether the player held shift.
-    pub shift: bool,
-}
-
-/// `orewyn:player/menu-closed`: the player closed a menu, another menu took its
-/// place or the player changed worlds. React to it. Your own
-/// [`close_menu`](crate::Ctx::close_menu) raises nothing.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlayerMenuClosed {
-    /// The player.
-    pub player: PlayerHandle,
-    /// Orders this against other client events.
-    pub seq: u64,
-    /// The ID of the plugin that opened the menu.
-    pub plugin: String,
-    /// The plugin's number for the menu.
-    pub menu: u32,
-}
-
 /// The fields of `orewyn:player/move`.
 pub const MOVE_FIELDS: &[FieldDef] = &[FieldDef {
     field: "cancel",
@@ -197,28 +162,6 @@ impl Event for PlayerPong {
     fn from_raised(raised: &Raised) -> Option<&Self> {
         match raised {
             Raised::PlayerPong(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerMenuClick {
-    const NAME: &'static str = "orewyn:player/menu-click";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMenuClick(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerMenuClosed {
-    const NAME: &'static str = "orewyn:player/menu-closed";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMenuClosed(p) => Some(p),
             _ => None,
         }
     }

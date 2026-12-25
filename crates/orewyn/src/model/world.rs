@@ -61,6 +61,8 @@ pub enum PlayerCommand {
     OperatorLevel(u8),
     /// Whether the debug screen hides coordinates and the like (`reduced_debug_info`).
     ReducedDebugInfo(bool),
+    /// Whether only unlocked recipes can be crafted (`limited_crafting`).
+    LimitedCrafting(bool),
     /// The completions that the client asked for.
     Suggestions {
         /// The ID of the request.
@@ -215,6 +217,8 @@ pub enum PlayerCommand {
         position: [f64; 3],
         /// The spread on each axis, in blocks.
         spread: [f32; 3],
+        /// The most that each flies off with; 0 leaves them where they are.
+        speed: f32,
         /// How many.
         count: u32,
     },

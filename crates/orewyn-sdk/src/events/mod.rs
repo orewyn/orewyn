@@ -40,6 +40,7 @@ mod life;
 mod lightning;
 mod login;
 mod loot;
+mod menu;
 mod message_click;
 mod player;
 mod portal;
@@ -92,11 +93,10 @@ pub use item::{
 pub use life::{DEATH_FIELDS, PlayerDeath, PlayerRespawn, RESPAWN_FIELDS};
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
+pub use menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
 pub use message_click::PlayerMessageClick;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
-pub use player::{
-    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
-};
+pub use player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 pub use raised::Raised;

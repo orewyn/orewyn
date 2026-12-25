@@ -47,6 +47,7 @@ fn always_pass() -> TestDefinition {
         structure: Some(Structure {
             size: [1, 1, 1],
             blocks: Vec::new(),
+            entities: Vec::new(),
         }),
         setup_ticks: 1,
         max_ticks: 1,

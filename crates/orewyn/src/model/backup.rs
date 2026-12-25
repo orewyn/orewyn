@@ -18,13 +18,16 @@ pub trait Copying: Debug + Send {
 
 /// The backups of an instance.
 pub trait BackupStore: Debug + Send + Sync {
-    /// The IDs of the worlds that a backup holds.
+    /// The IDs of the worlds of the config that a backup holds.
     fn worlds(&self) -> Vec<String>;
+
+    /// Whether there is nothing on disk to back up.
+    fn is_empty(&self) -> bool;
 
     /// Ticks between two scheduled backups; 0 makes none.
     fn interval(&self) -> u64;
 
-    /// Starts to copy the files of the worlds into a new backup, beside the ticks. The
+    /// Starts to copy what is saved into a new backup, beside the ticks. The
     /// backups that are too old go when the copy is whole.
     ///
     /// # Errors
