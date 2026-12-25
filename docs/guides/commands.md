@@ -98,7 +98,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 - `on`, `store`, `summon` and `if score`, `data`, `items`, `function` and `predicate` are not there yet.
 - `if block` and `if blocks` do not compare the data of block entities.
-- One line runs at most 65536 sources through its steps, and `if blocks` counts as 1024 of them.
+- One line runs at most 65536 sources through its steps (the game rule `max_command_forks`), and `if blocks` counts as 1024 of them.
 - A plugin's command cannot be run.
 
 ## Blocks

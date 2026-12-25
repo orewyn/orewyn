@@ -12,7 +12,7 @@ impl State {
         if !paused {
             self.tick_clocks();
             self.tick_borders();
-            self.tick_debug_info();
+            self.tick_client_rules();
             self.autosave_values();
             self.tick_weather();
         }
