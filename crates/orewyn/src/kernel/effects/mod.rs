@@ -47,7 +47,7 @@ impl Shown {
 }
 
 /// What others see of the effects.
-fn look(living: &Living) -> EffectLook {
+pub(crate) fn look(living: &Living) -> EffectLook {
     let mut look = EffectLook::default();
     for e in living.effects.iter() {
         if e.particles {

@@ -60,7 +60,7 @@ impl State {
         cart.owner = owner.or(cart.owner);
         let speed_square = velocity.iter().map(|v| v * v).sum();
         if !editor.detonate(&cart, speed_square) {
-            cart.hurt(damage);
+            cart.wobble.hurt(damage, false);
             editor.wreck_tnt_cart(number, &mut cart, owner);
             editor.chunks.carts.put(number, cart);
         }

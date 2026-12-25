@@ -7,6 +7,7 @@
 //! and the world is at normal difficulty with no thunder, as the kernel is.
 
 mod biomes;
+mod coats;
 mod commit;
 mod cycle;
 mod data;
@@ -18,6 +19,7 @@ mod pick;
 mod place;
 mod plugin;
 mod rules;
+mod spawner;
 mod structures;
 mod tags;
 mod tally;
@@ -116,8 +118,23 @@ impl Spawning for VanillaSpawning {
         }
     }
 
+    fn spawner_allows(
+        &self,
+        view: &dyn SpawnView,
+        cycle: &Cycle<'_>,
+        kind: &str,
+        feet: [f64; 3],
+        custom: bool,
+    ) -> bool {
+        spawner::allows(self, view, cycle, kind, feet, custom)
+    }
+
     fn size(&self, kind: &str) -> Option<(f64, f64)> {
         self.data.kind(kind).map(|k| (k.width, k.height))
+    }
+
+    fn coat(&self, view: &dyn SpawnView, kind: &str, pos: [i32; 3], roll: u32) -> Option<i32> {
+        (kind == "rabbit").then(|| self.rabbit_coat(view, pos, roll))
     }
 
     fn monster(&self, kind: &str) -> bool {

@@ -90,7 +90,7 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 
 ## Status effects
 
-`effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. Players only: mobs have no effects yet. Food gives and removes effects too: a golden apple, rotten flesh, milk.
+`effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. `effect` reaches players only; mobs get effects from [potions and tipped arrows](../design/ai.md#potions-and-effects). Food gives and removes effects too: a golden apple, rotten flesh, milk.
 
 ## Selectors
 

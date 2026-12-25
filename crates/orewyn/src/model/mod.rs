@@ -105,7 +105,7 @@ pub use advancement::{
 pub use body::{BodyChange, MAX_VELOCITY, SETTABLE, Settable, Vitals};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
-pub use client_info::{ClientChange, ClientInfo};
+pub use client_info::{ClientChange, ClientInfo, Steering};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use criteria::AdvancementCriteria;
 pub use dialog::{

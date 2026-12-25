@@ -16,8 +16,9 @@ mod container;
 #[cfg(feature = "instance")]
 mod entity;
 #[cfg(feature = "instance")]
-pub(crate) use entity::ItemEntity;
+pub(crate) use entity::{ItemEntity, SummonData};
 mod food;
+mod gear;
 mod hive;
 mod kept;
 mod kind;
@@ -25,6 +26,7 @@ mod maps;
 mod ops;
 mod parts;
 mod recipe;
+mod spawner;
 mod station;
 mod tool;
 mod window;
@@ -39,6 +41,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use food::Food;
+pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, ItemKind, Song};
@@ -46,6 +49,7 @@ pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
+pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use tool::{Tool, ToolRule};
 pub use window::{

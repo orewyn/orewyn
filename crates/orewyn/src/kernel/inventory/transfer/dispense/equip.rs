@@ -6,7 +6,7 @@ use orewyn_shared::world::{PlacedBody, Stand};
 
 use super::super::Store;
 use super::super::occupied::{STAND, block_box};
-use crate::model::item::{Equip, ItemStack};
+use crate::model::item::{Equip, ItemStack, index_of};
 
 /// The width and height of a stand with `flags`: a marker is a point.
 fn size(flags: u8) -> (f64, f64) {
@@ -18,22 +18,10 @@ fn size(flags: u8) -> (f64, f64) {
     }
 }
 
-/// Where an item is in the equipment of a stand: main hand, off hand, feet, legs, chest,
-/// head.
-const fn index(equip: Equip) -> usize {
-    match equip {
-        Equip::OffHand => 1,
-        Equip::Feet => 2,
-        Equip::Legs => 3,
-        Equip::Chest => 4,
-        Equip::Head => 5,
-    }
-}
-
 /// Puts one of `stack` on the first armour stand in the block at `pos` that has the slot
 /// free. Returns whether one did.
 ///
-/// `ponytail:` mobs take nothing. Upgrade path: the equipment of mobs (issue 680).
+/// `ponytail:` mobs take nothing. Upgrade path: dispensing gear onto them (issue 1330).
 pub(in super::super) fn dress_stand<S: Store + ?Sized>(
     store: &mut S,
     pos: Pos,
@@ -42,7 +30,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
     let Some(equip) = stack.kind.equip else {
         return false;
     };
-    let slot = index(equip);
+    let slot = index_of(equip.into());
     let items = store.items();
     let (Some(format), Some(chunks)) = (&items.format, store.chunks()) else {
         return false;

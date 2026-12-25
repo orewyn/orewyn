@@ -111,10 +111,7 @@ impl State {
             if enchanted.burning {
                 self.ignite(target, FLAME_SECONDS);
             }
-            // ponytail: mobs have no status effects, so a tipped arrow only hurts them.
-            if player {
-                self.arrow_effects(id, &shot, target);
-            }
+            self.arrow_effects(id, &shot, target);
             return self.end_or_pierce(id, shot, pierces);
         }
         // Who cannot be hurt now sends it back.

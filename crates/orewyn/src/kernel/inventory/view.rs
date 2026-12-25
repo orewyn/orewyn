@@ -24,7 +24,7 @@ impl State {
             SlotRef::Menu(i) => slot(&inventory.menu.as_ref()?.slots, i),
             SlotRef::Cart(i) => {
                 let open = inventory.open.as_ref()?;
-                slot(&self.cart_slots(open), i)
+                slot(&self.vehicle_slots(open), i)
             }
             SlotRef::Block(pos, i) => {
                 let world = &inventory.open.as_ref()?.world;
@@ -54,7 +54,7 @@ impl State {
         }
         let disabled = open.map_or(0, |o| self.disabled_slots(o));
         // Read once, as the blocks are.
-        let cart = open.map_or_else(Vec::new, |o| self.cart_slots(o));
+        let cart = open.map_or_else(Vec::new, |o| self.vehicle_slots(o));
         layout
             .slots
             .iter()
@@ -113,7 +113,7 @@ impl State {
         let Some(open) = open else {
             return Vec::new();
         };
-        self.set_cart_slots(player, open, &cart);
+        self.set_vehicle_slots(player, open, &cart);
         for (pos, changes) in &blocks {
             let mut data = self.read_container(&open.world, *pos);
             if matches!(open.kind, Kind::Furnace(_)) {

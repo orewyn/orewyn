@@ -173,6 +173,10 @@ pub trait Physics: Send + Sync {
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
 
+    /// How high the water in the block at `pos` stands, up to 1, and whether it is a source;
+    /// `None` without water.
+    fn water_height(&self, blocks: &dyn BlockReader, pos: [i32; 3]) -> Option<(f64, bool)>;
+
     /// Where the way from `from` to `to` first meets a block shape, as vanilla's clip of the
     /// collision shapes does: the blocks that the line crosses, in order.
     fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]>;

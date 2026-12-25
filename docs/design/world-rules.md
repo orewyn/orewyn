@@ -60,7 +60,7 @@ In a thunderstorm the sky is as dark to monsters as at night, riptide and condui
 
 A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR i0926](../adr/i0926-plugins-decide-lightning-strikes.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
 
-Not built yet: bolts and traps are not saved, the skeletons of a trap carry no equipment, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
+Not built yet: bolts and traps are not saved, the helmets and bows of the skeletons of a trap are never enchanted, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
 
 ## Sleeping
 

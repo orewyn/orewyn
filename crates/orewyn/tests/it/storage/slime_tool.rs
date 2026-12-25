@@ -38,10 +38,16 @@ fn save(storage: &str, path: &Path, chunks: &[Chunk]) {
 }
 
 fn load(storage: &str, path: &Path, positions: &[ChunkPos]) -> Vec<Chunk> {
+    let chunks = stored(storage, path, positions).into_iter();
+    chunks.map(|c| c.expect("the chunk")).collect()
+}
+
+/// The chunks at `positions` that the world of `storage` at `path` holds.
+pub(super) fn stored(storage: &str, path: &Path, positions: &[ChunkPos]) -> Vec<Option<Chunk>> {
     let (world, _) = open(&config(), &end(storage, path), DimensionType::OVERWORLD).unwrap();
     let chunks = world.load(WORLD, positions).unwrap();
     world.close(WORLD).unwrap();
-    chunks.into_iter().map(|c| c.expect("the chunk")).collect()
+    chunks
 }
 
 fn config() -> Config {
@@ -123,7 +129,7 @@ struct Kept {
 }
 
 /// `nbt` with the keys of every compound in order: the tool keeps no order of keys.
-fn sorted(nbt: Nbt) -> Nbt {
+pub(super) fn sorted(nbt: Nbt) -> Nbt {
     match nbt {
         Nbt::Compound(c) => {
             let by_key: BTreeMap<String, Nbt> = c.into_entries().collect();
