@@ -2,7 +2,7 @@
 
 use super::food::FoodData;
 use super::living::Living;
-use crate::model::{Effect, EffectInstance};
+use crate::model::{Effect, EffectChange, EffectInstance};
 
 /// What a food does besides feeding.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,20 +68,34 @@ impl Food {
     /// Finishes consuming. `roll` is a uniform number in `0..1`.
     pub fn consume(&self, food: &mut FoodData, living: &mut Living, roll: f32) {
         food.eat(self.nutrition, self.saturation_modifier);
+        for change in self.effect_changes(living, roll) {
+            living.change_effects(change);
+        }
+    }
+
+    /// Whether it takes every effect, as milk does.
+    #[must_use]
+    pub fn clears_effects(&self) -> bool {
+        matches!(self.effect, Some(Clear))
+    }
+
+    /// What eating it does to the effects that `living` has.
+    #[must_use]
+    pub fn effect_changes(&self, living: &Living, roll: f32) -> Vec<EffectChange> {
         match self.effect {
-            Some(Give(chance, effects)) if roll < chance => {
-                for &(effect, amplifier, duration) in effects {
-                    living.add_effect(EffectInstance::new(effect, amplifier, duration));
-                }
-            }
-            Some(Remove(effect)) => {
-                living.remove_effect(effect);
-            }
-            Some(Clear) => {
-                living.effects.clear();
-                living.clamp_to_maxima();
-            }
-            _ => {}
+            Some(Give(chance, effects)) if roll < chance => effects
+                .iter()
+                .map(|&(effect, amplifier, duration)| {
+                    EffectChange::Give(EffectInstance::new(effect, amplifier, duration))
+                })
+                .collect(),
+            Some(Remove(effect)) => vec![EffectChange::Take(effect)],
+            Some(Clear) => living
+                .effects
+                .iter()
+                .map(|e| EffectChange::Take(e.effect))
+                .collect(),
+            _ => Vec::new(),
         }
     }
 }

@@ -211,6 +211,7 @@ The instance does not start, and the message names the plugin, when:
 | `orewyn:player/pickup-item` | none | A player is about to pick up an item, an arrow or a trident. Cancel it and it stays where it is |
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
 | `orewyn:player/damage-item` | none | An item is about to lose durability, or with `breaks` to break. Cancel it and the item stays as it is |
+| `orewyn:player/effect-change` | none | A player is about to get or lose a status effect (`action`). Cancel it and the effects stay as they are; `amplifier` and `duration` change what the player gets |
 | `orewyn:player/toggle-sneak`, `toggle-sprint`, `jump`, `settings` | none | A player starts or stops sneaking or sprinting, jumps, or changes the client's settings; react only |
 | `orewyn:player/toggle-glide`, `toggle-flight`, `swap-hands` | none | A player starts or stops gliding or flying, or trades the items of its hands. Cancel it and nothing changes; a landing cannot be cancelled |
 | `orewyn:player/teleport`, `game-mode` | none | A player is about to be teleported or to get another game mode. Cancel it and nothing changes |

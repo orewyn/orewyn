@@ -1,6 +1,6 @@
 # i0200. Death and respawn are kernel steps
 
-Status: accepted
+Status: accepted, amended by [i0904](i0904-a-player-who-leaves-dead-respawns-at-the-join.md) (who leaves while dead)
 
 ## Context
 
@@ -13,7 +13,7 @@ A player that would die was healed in full ([ADR i0196](i0196-melee-damage-is-a-
 - A dead player stays a member of its world. It takes no damage, picks nothing up, enters no portal, and its client's actions in the world are dropped. Others see it fall for 20 ticks.
 - A respawn is at the spawn point of the world, or from a Nether or an End at that of the world its portals lead back to. Moves do not count until the client confirms it, as after any teleport.
 - Tracking leaves the respawned player out for one tick, so that it and the others see each other anew without a second mechanism.
-- A player that leaves while dead is saved at its respawn point. Vanilla shows the death screen again at the next join; orewyn does not, as health is not saved ([#578](https://github.com/orewyn/orewyn/issues/578)).
+- A player that leaves while dead respawns when it joins again ([ADR i0904](i0904-a-player-who-leaves-dead-respawns-at-the-join.md)).
 
 ## Consequences
 

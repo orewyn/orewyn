@@ -58,7 +58,7 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
     // The kit's armour earns an advancement, which the chat tells of; the plugin says nothing.
     let answer = heard(&mut ann, "kit").await;
     assert!(
-        matches!(&answer[..], [only] if only.starts_with("chat.type.advancement.task(Ann,")),
+        matches!(&*answer, [only] if only.starts_with("chat.type.advancement.task(Ann,")),
         "{answer:?}"
     );
     // The client sees it: the helmet worn, the items in the hotbar.
