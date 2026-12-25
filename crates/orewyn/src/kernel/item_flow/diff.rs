@@ -129,6 +129,7 @@ fn moved(from: &Side, to: &Side) -> Cause {
 }
 
 /// What a loss matches a gain of another owner, and what is left is made or destroyed.
+// complexity: 23, from before the limit (#1446)
 pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow) -> Vec<Flow> {
     let mut flows = Vec::new();
     for (item, change) in changes(last, now, noted) {

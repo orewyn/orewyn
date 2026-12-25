@@ -256,6 +256,7 @@ impl State {
 
     /// On a join, sends a bus message to the copy in every other world. A
     /// copy that receives messages tells its players what came.
+    // complexity: 25, from before the limit (#1446)
     fn bus(&mut self, input: &TickInput) {
         for e in &input.events {
             if e.event == ENTERED {

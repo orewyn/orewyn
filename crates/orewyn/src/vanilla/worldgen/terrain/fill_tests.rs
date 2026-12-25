@@ -32,6 +32,7 @@ fn code(block: Block) -> char {
 }
 
 #[test]
+// complexity: 22, from before the limit (#1446)
 fn filled_chunks_match_vanilla() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     assert!(

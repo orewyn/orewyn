@@ -44,6 +44,7 @@ impl Sets {
 /// sections (Chebyshev distance). Each group is sorted, and the groups are
 /// ordered by their lowest section. The cost is `n` times `(2 * buffer + 1)^2`
 /// lookups of `log n`.
+// complexity: 21, from before the limit (#1446)
 pub(super) fn components(active: &BTreeSet<Section>, buffer: u32) -> Vec<Vec<Section>> {
     let all: Vec<Section> = active.iter().copied().collect();
     let reach = i32::try_from(buffer).unwrap_or(i32::MAX);

@@ -58,7 +58,7 @@ harness = ["instance", "testclient"]
 # The contract generator.
 witgen = ["dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
-xtask = ["witgen", "dep:sha1", "dep:ureq"]
+xtask = ["witgen", "dep:proc-macro2", "dep:sha1", "dep:syn", "dep:ureq"]
 # Packet and byte counters and the counting allocator (ADR 0062).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
@@ -104,6 +104,8 @@ hyper-util = { workspace = true, features = ["tokio"], optional = true }
 libdeflater = { workspace = true, optional = true }
 libm = { workspace = true, optional = true }
 png = { workspace = true, optional = true }
+# The line of a function, for the complexity check of xtask.
+proc-macro2 = { workspace = true, features = ["span-locations"], optional = true }
 rayon = { workspace = true, optional = true }
 rcgen = { workspace = true, features = ["crypto", "pem", "aws_lc_rs"], optional = true }
 reqwest = { workspace = true, features = ["rustls", "json", "query"], optional = true }
@@ -115,6 +117,7 @@ rustyline = { workspace = true, features = ["signal-hook"], optional = true }
 sha1 = { workspace = true, optional = true }
 sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "mysql", "postgres"], optional = true }
 stats_alloc = { workspace = true, optional = true }
+syn = { workspace = true, features = ["full", "visit"], optional = true }
 sysinfo = { workspace = true, features = ["system"], optional = true }
 time = { workspace = true, features = ["std"], optional = true }
 tokio-rustls = { workspace = true, features = ["aws_lc_rs"], optional = true }

@@ -26,6 +26,7 @@ fn put(c: &mut Context, pos: Pos, facing: Dir) {
     c.set(pos, s);
 }
 
+// complexity: 38, from before the limit (#1446)
 pub(super) fn place(c: &mut Context, prob: f32) {
     if c.p.random.next_float() >= prob || c.logs.is_empty() {
         return;

@@ -88,6 +88,7 @@ pub(in crate::storage::anvil) fn read(nbt: &NbtCompound) -> Option<SavedEntity> 
 }
 
 /// The compound of an entity: what was loaded, with what the running world knows now.
+// complexity: 24, from before the limit (#1446)
 pub(in crate::storage::anvil) fn write(
     saved: &SavedEntity,
     what: &str,

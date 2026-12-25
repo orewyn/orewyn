@@ -76,6 +76,7 @@ impl Bodies {
     }
 
     /// Tells the viewers of the entities of one world what changed about their bodies.
+    // complexity: 28, from before the limit (#1446)
     pub(super) fn tell(&self, scene: &Scene, tracker: &Tracker, out: &mut Outbox) {
         for (&id, slots) in &self.changed {
             if scene.sources.contains_key(&id) {

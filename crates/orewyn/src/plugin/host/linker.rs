@@ -26,6 +26,7 @@ const LOG: &str = "host:log/log";
 /// # Errors
 ///
 /// A reason that names the import that the plugin may not use.
+// complexity: 25, from before the limit (#1446)
 pub fn build(
     engine: &Engine,
     component: &Component,

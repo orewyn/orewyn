@@ -21,6 +21,7 @@ pub(in crate::storage::anvil::items) fn text(nbt: &Nbt) -> Option<Text> {
 
 /// Adds the spans of `nbt`, which takes the colour and style of `parent` unless it has
 /// its own. The reader of the NBT bounds how deep this goes.
+// complexity: 23, from before the limit (#1446)
 fn add(nbt: &Nbt, parent: &Span, out: &mut Vec<Span>) {
     let mut span = Span {
         text: String::new(),
