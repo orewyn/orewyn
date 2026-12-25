@@ -224,9 +224,9 @@ async fn a_filled_shulker_box_is_broken_and_placed_elsewhere_without_loss() {
     assert_blocks(&ann.client, &[(PLACED, state_of("air"))]);
     // The box drops where it stood, out of reach until Ann steps closer.
     ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
-    ann.wait(1_000).await;
     // The box with the stone takes the free slot that the stone left.
-    assert_eq!(ann.own.at(37), some("shulker_box", 1));
+    ann.until(|ann| ann.own.at(37) == some("shulker_box", 1))
+        .await;
     drop(ann);
     instance.shutdown().await;
 
