@@ -18,6 +18,7 @@ pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
 pub(crate) use stack::read_stack;
 
+mod anvil;
 mod appearance;
 mod beacon;
 mod brewing;

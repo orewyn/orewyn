@@ -40,6 +40,7 @@ impl ClientAction {
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
+            | Self::AnvilName(_)
             | Self::SetBeacon { .. }
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }

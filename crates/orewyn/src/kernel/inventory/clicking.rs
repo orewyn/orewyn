@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::WORN;
 use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag, Slot};
+use super::click::{Anvil, Board, Drag, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::item_events::{DROP, DropFrom};
@@ -58,6 +58,8 @@ impl State {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
         };
         let unlocked = self.unlocked_only(player);
+        let forge = self.anvil_forge(player, open.as_ref());
+        let level = self.inventory(player).experience.level;
         let inventory = self.inventory(player);
         resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
@@ -67,6 +69,7 @@ impl State {
             hotbar: layout.hotbar,
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
+            anvil: forge.as_deref().map(|f| Anvil::new(f, level)),
             targets: &targets,
             creative,
             recipes: &data.recipes,
@@ -98,6 +101,7 @@ impl State {
             return self.show_window(player);
         }
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
+        let used = board.anvil.as_ref().filter(|a| a.used).map(|a| a.paid);
         let Board {
             slots,
             cursor,
@@ -117,6 +121,9 @@ impl State {
             (spill, thrown),
         );
         self.menu_clicked(player, click);
+        if let (Some(levels), Some(open)) = (used, &open) {
+            self.anvil_used(player, open, levels);
+        }
     }
 
     /// Whether a click on the own window takes off armour with the curse of binding.

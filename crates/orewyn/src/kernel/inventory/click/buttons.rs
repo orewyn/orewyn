@@ -117,6 +117,7 @@ impl Board<'_> {
         let rule = self.slots.get(at).map(|s| s.rule);
         if rule == Some(Rule::Result) {
             if held.is_none()
+                && self.may_take()
                 && let Some(made) = there.and_then(|s| self.hand_out(s))
             {
                 self.consume();

@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use crate::model::item::{ClickMode, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
 
+mod anvil;
 mod buttons;
 mod craft;
 mod drag;
@@ -16,6 +17,7 @@ mod make;
 pub(super) mod moves;
 mod slot;
 
+pub(crate) use anvil::Anvil;
 pub(crate) use slot::{Rule, Slot};
 
 pub(crate) use make::Make;
@@ -51,6 +53,8 @@ pub(crate) struct Board<'a> {
     pub hotbar: [usize; 9],
     pub off_hand: usize,
     pub grid: Option<Grid>,
+    /// The anvil, on its screen.
+    pub anvil: Option<Anvil<'a>>,
     /// Where a shift click moves a stack from each slot, in order of preference.
     pub targets: &'a dyn Fn(usize, &ItemStack) -> Vec<usize>,
     pub creative: bool,

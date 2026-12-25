@@ -128,6 +128,17 @@ fn tool(components: &Value, blocks: &Tags) -> anyhow::Result<Option<Tool>> {
     }))
 }
 
+/// The items that the `repairable` component names.
+fn repairable(components: &Value, items: &Tags) -> anyhow::Result<Vec<String>> {
+    let named = components
+        .get("minecraft:repairable")
+        .and_then(|r| r.get("items"));
+    Ok(named
+        .map_or_else(|| Ok(Default::default()), |n| items.expand(n))?
+        .into_iter()
+        .collect())
+}
+
 #[allow(
     clippy::cast_possible_truncation,
     reason = "saturation is a small number"
@@ -185,6 +196,7 @@ pub(super) fn load(
     version: &Path,
     ids: &BTreeMap<String, i32>,
     blocks: &Tags,
+    item_tags: &Tags,
 ) -> anyhow::Result<ItemTable> {
     let songs = Songs::load(version)?;
     let mut items = Vec::with_capacity(ids.len());
@@ -204,6 +216,7 @@ pub(super) fn load(
         item.equip_sound = equip_sound(c);
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
+        item.repairable = repairable(c, item_tags).with_context(|| name.clone())?;
         item.fuel = fuel(c);
         item.brewing_uses = brewing_uses(c);
         item.compost = compost(c);

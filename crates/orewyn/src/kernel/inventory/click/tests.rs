@@ -27,6 +27,7 @@ fn targets(from: usize, _: &ItemStack) -> Vec<usize> {
     }
 }
 
+mod anvil;
 mod stations;
 mod table;
 
@@ -55,6 +56,7 @@ impl Screen {
                 hotbar: [7, 8, 9, 7, 8, 9, 7, 8, 9],
                 off_hand: 9,
                 grid: None,
+                anvil: None,
                 targets: &targets,
                 creative: false,
                 recipes,

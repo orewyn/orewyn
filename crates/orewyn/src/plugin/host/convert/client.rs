@@ -113,6 +113,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerClosed(_)
         | ClientAction::UseEntity { .. }
         | ClientAction::ContainerButton { .. }
+        | ClientAction::AnvilName(_)
         | ClientAction::SetBeacon { .. }
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }

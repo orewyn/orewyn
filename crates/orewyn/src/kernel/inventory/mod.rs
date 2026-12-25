@@ -12,6 +12,9 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod allowed;
+mod anvil;
+#[cfg(test)]
+pub(crate) use anvil::rules as anvil_rules;
 mod book;
 mod brewing;
 mod campfire;
@@ -73,6 +76,8 @@ pub(crate) struct Inventory {
     pub table: Vec<Option<ItemStack>>,
     pub cursor: Option<ItemStack>,
     pub selected: u8,
+    /// What the player typed in the name field of an anvil.
+    pub anvil_name: String,
     pub open: Option<Open>,
     pub drag: click::Drag,
     pub menu: Option<plugin_menu::PluginMenu>,
@@ -96,6 +101,7 @@ impl Default for Inventory {
             table: vec![None; 10],
             cursor: None,
             selected: 0,
+            anvil_name: String::new(),
             open: None,
             drag: click::Drag::default(),
             menu: None,
@@ -228,6 +234,7 @@ impl State {
             ClientAction::ContainerButton { window, button } => {
                 self.container_button(player, *window, *button);
             }
+            ClientAction::AnvilName(name) => self.name_anvil_item(player, name),
             ClientAction::SetBeacon { primary, secondary } => {
                 self.set_beacon(player, *primary, *secondary);
             }

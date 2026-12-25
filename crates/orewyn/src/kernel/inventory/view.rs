@@ -4,7 +4,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::{ContainerData, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::click::{Board, Rule, Slot};
+use super::click::{Anvil, Board, Rule, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
@@ -174,12 +174,15 @@ impl State {
         let data = std::sync::Arc::clone(&self.inventories.data);
         let targets = |_: usize, _: &ItemStack| Vec::new();
         let unlocked = self.unlocked_only(player);
+        let forge = self.anvil_forge(player, open.as_ref());
+        let level = self.inventory(player).experience.level;
         let mut board = Board {
             slots: std::mem::take(&mut slots),
             cursor: None,
             hotbar: layout.hotbar,
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
+            anvil: forge.as_deref().map(|f| Anvil::new(f, level)),
             targets: &targets,
             creative: false,
             recipes: &data.recipes,
@@ -195,6 +198,7 @@ impl State {
             dragged: Vec::new(),
         };
         board.refresh();
+        let repair_cost = board.anvil.as_ref().map(|a| a.forged.cost);
         let (menu, title, plugin_menu) = self.heading(player, open.as_ref());
         let timers = open.as_ref().and_then(|o| self.screen_timers(o));
         let stonecutter = open
@@ -237,6 +241,7 @@ impl State {
             beacon,
             page,
             loom,
+            repair_cost,
             plugin_menu,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
