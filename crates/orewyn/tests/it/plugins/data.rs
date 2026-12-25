@@ -1,5 +1,5 @@
-//! `host:data`: what plugins store on chunks, blocks and items is saved with its owner, and
-//! only its plugin changes it unless it is shared (ADR i0800).
+//! `host:data`: what plugins store on chunks, blocks, players and items is saved with its
+//! owner, and only its plugin changes it unless it is shared (ADR i0800, ADR i1010).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
@@ -12,10 +12,15 @@ use common::inventory::Player;
 use common::plugins::{self, Dir};
 use common::worlds::join;
 use orewyn::instance::Instance;
+use orewyn::net::auth::offline_uuid;
 
 const ALL: &str = "bool int float text bytes list group";
 
 async fn start(world: &Path) -> (Instance, Player, Dir) {
+    start_as(world, "Ann").await
+}
+
+async fn start_as(world: &Path, name: &str) -> (Instance, Player, Dir) {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_data")
         .toggle("test:data", true)
@@ -30,7 +35,7 @@ async fn start(world: &Path) -> (Instance, Player, Dir) {
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .unwrap();
-    let (client, _) = join(&instance, "Ann").await;
+    let (client, _) = join(&instance, name).await;
     let mut ann = Player::new(client);
     ann.wait(500).await;
     (instance, ann, dir)
@@ -92,7 +97,7 @@ async fn a_block_that_changes_loses_its_values_and_limits_hold() {
     say(&mut ann, "set").await;
     assert_eq!(
         say(&mut ann, "big").await,
-        "a world, chunk or block holds at most 32768 bytes"
+        "a world, chunk, block or player holds at most 32768 bytes"
     );
     assert_eq!(say(&mut ann, "far").await, "the chunk is not loaded");
     assert_eq!(say(&mut ann, "break").await, "");
@@ -150,7 +155,52 @@ async fn a_world_keeps_its_values_from_other_plugins_and_has_a_limit() {
     assert_eq!(say(&mut ann, "globe").await, stored_on_world(2));
     assert_eq!(
         say(&mut ann, "huge").await,
-        "a world, chunk or block holds at most 32768 bytes"
+        "a world, chunk, block or player holds at most 32768 bytes"
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn values_on_a_player_are_read_and_written_while_it_is_away() {
+    let save = tempfile::tempdir().unwrap();
+    let world = save.path().join("world");
+    let ann_id = offline_uuid("Ann");
+    let held = |open: i64| format!("player [{ALL}] open Some({open})");
+    let (instance, mut ann, _dir) = start(&world).await;
+    // Ann is new and has no file yet.
+    assert_eq!(say(&mut ann, &format!("pset {ann_id}")).await, "");
+    assert_eq!(say(&mut ann, &format!("pread {ann_id}")).await, held(1));
+    drop(ann);
+    instance.shutdown().await;
+
+    let (instance, mut bob, _dir) = start_as(&world, "Bob").await;
+    assert_eq!(say(&mut bob, &format!("pread {ann_id}")).await, held(1));
+    let refused = |key| format!("`test:data/{key}` belongs to test:data, which does not share it");
+    assert_eq!(
+        say(&mut bob, &format!("ptry {ann_id}")).await,
+        format!("{} | {} | ok", refused("int"), refused("open"))
+    );
+    assert_eq!(say(&mut bob, &format!("pread {ann_id}")).await, held(2));
+    assert_eq!(
+        say(&mut bob, &format!("pbig {ann_id}")).await,
+        "a world, chunk, block or player holds at most 32768 bytes"
+    );
+    let nobody = offline_uuid("Nobody");
+    assert_eq!(
+        say(&mut bob, &format!("pset {nobody}")).await,
+        "no player with this UUID has been here"
+    );
+    assert_eq!(say(&mut bob, "pread Ann").await, "`Ann` is no UUID");
+    // Ann comes back and leaves again: her save keeps the values.
+    let (client, _) = join(&instance, "Ann").await;
+    drop(client);
+    bob.wait(500).await;
+    assert_eq!(say(&mut bob, &format!("pread {ann_id}")).await, held(2));
+    let file = world.join(format!("players/data/{ann_id}.dat"));
+    std::fs::remove_file(file).unwrap();
+    assert_eq!(
+        say(&mut bob, &format!("pread {ann_id}")).await,
+        "player [] open None"
     );
     instance.shutdown().await;
 }

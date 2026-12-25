@@ -7,6 +7,11 @@ use std::sync::Arc;
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data::{self, MAX_CHUNK};
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos};
+use uuid::Uuid;
+
+mod players;
+pub use players::PlayerWrite;
+pub(super) use players::Players;
 
 use super::{Op, Sender, Worlds, lock_err};
 
@@ -36,6 +41,7 @@ pub(super) struct Waiting {
     /// The values of each written world.
     pub(super) worlds: BTreeMap<String, Vec<u8>>,
     chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
+    players: BTreeMap<Uuid, Vec<u8>>,
     used: BTreeMap<String, (usize, usize)>,
 }
 

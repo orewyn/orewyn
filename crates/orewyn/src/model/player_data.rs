@@ -158,4 +158,19 @@ pub trait PlayerStore: Send + Sync {
     ///
     /// The data cannot be written.
     fn save(&self, uuid: Uuid, player: &SavedPlayer) -> Result<(), String>;
+
+    /// The values that plugins stored on a player, as `orewyn_shared::world::plugin_data`
+    /// writes them; `None` when nothing was ever kept of the player.
+    ///
+    /// # Errors
+    ///
+    /// The data exists but cannot be read.
+    fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String>;
+
+    /// Keeps the values of a player who has data; empty removes them.
+    ///
+    /// # Errors
+    ///
+    /// The data cannot be written, or there is none of the player.
+    fn set_plugin_data(&self, uuid: Uuid, data: &[u8]) -> Result<(), String>;
 }
