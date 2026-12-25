@@ -225,6 +225,12 @@ impl Instance {
         self.host.stats()
     }
 
+    /// How many players have reached play, also while the tick loop holds.
+    #[must_use]
+    pub(crate) fn joins_queued(&self) -> u64 {
+        self.console.joins_queued()
+    }
+
     /// The bound address: the game port, or the link port of a game instance.
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
