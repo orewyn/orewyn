@@ -65,6 +65,8 @@ struct Waiting {
     by: Option<EntityId>,
     rcon: bool,
     line: String,
+    /// When the client's line arrived.
+    arrival: Option<u32>,
     /// The RCON client that waits for what the line says.
     reply: Option<oneshot::Sender<String>>,
     answer: Option<Receiver<Lookup>>,
@@ -148,6 +150,7 @@ impl State {
             by: by.player,
             rcon: by.rcon,
             line: line.to_owned(),
+            arrival: self.actions.arrival,
             reply: None,
             answer,
         });
@@ -204,6 +207,8 @@ impl State {
             }
             // A player who left hears nothing and changes nothing.
             Some(p) if self.players.values().any(|e| *e == p) => {
+                // What the line raises, now or again, arrived when the line did.
+                self.actions.arrival = waiting.arrival;
                 // The player was told why, if the line did not run.
                 let ran = self.run_command(Some(p), &waiting.line);
                 // A plugin hears a command from its event, which the first run could
@@ -212,6 +217,7 @@ impl State {
                     let again = ClientAction::Command(waiting.line);
                     self.queue_watched(p, again, &mut std::collections::BTreeMap::new());
                 }
+                self.actions.arrival = None;
             }
             Some(_) => {}
         }

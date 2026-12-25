@@ -209,7 +209,7 @@ impl State {
         }
     }
 
-    /// Moves and turns a mob as its mind chose.
+    /// Does what the mind of `id` chose in this tick.
     fn act(&mut self, id: EntityId, action: MobAction) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -225,6 +225,9 @@ impl State {
         }
         if let Some(mate) = action.mate {
             self.breed(id, mate);
+        }
+        if action.lays {
+            self.lay_egg(id);
         }
     }
 }

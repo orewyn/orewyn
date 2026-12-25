@@ -40,6 +40,16 @@ impl Players {
         mut connection: ConnectionInfo,
         properties: Vec<ProfileProperty>,
     ) {
+        // One who was on the way while the drain began goes where the others go.
+        if self.leaving.started() {
+            self.abandon(uuid);
+            // Before the proxy knows of the drain, `Closed` would disconnect the
+            // player. It then takes them off with the others, or when the link ends.
+            if self.leaving.asked() {
+                self.answer(ToProxy::Closed { session });
+            }
+            return;
+        }
         let identity = take(&mut lock(&self.accepted), uuid, Vec::pop);
         let Some(PlayerIdentity { profile, remote_ip }) = identity else {
             tracing::debug!(player = %uuid, "a join without an accepted login");
@@ -119,6 +129,12 @@ impl Players {
             return;
         };
         connection.remote_ip = remote_ip;
+        if self.leaving.started() {
+            let decision = LoginDecision::Refuse(Text::plain("This instance is restarting."));
+            let uuid = profile.uuid;
+            self.answer(ToProxy::Login { id, uuid, decision });
+            return;
+        }
         // Refused here, so that a player who switches stays where they are.
         if self.holds.as_ref().is_some_and(|h| !h.available()) {
             let reason = "Your player data is unavailable: the cluster service is away. Try again.";
