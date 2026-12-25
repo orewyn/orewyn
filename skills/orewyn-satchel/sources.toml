@@ -6,10 +6,10 @@ sources = ["docs/guides/sdk/satchel.md", "crates/orewyn-sdk/src/text.rs", "crate
 [fingerprint]
 "crates/orewyn-sdk/src/text.rs" = "a2033da41f594516"
 "crates/orewyn-sdk/src/text/color.rs" = "5db49d5e68192ce2"
-"crates/orewyn-sdk/src/text/extra.rs" = "63a7cbe37127407b"
+"crates/orewyn-sdk/src/text/extra.rs" = "16502a0b8e603635"
 "crates/orewyn-sdk/src/text/legacy.rs" = "8a4862ff7aa03ceb"
 "crates/orewyn-sdk/src/text/mini.rs" = "8d0214bcfb9cc862"
 "crates/orewyn-sdk/src/text/mini/tests.rs" = "c11b6f5f04824774"
-"crates/orewyn-sdk/src/text/wire.rs" = "4e27089003a778b1"
+"crates/orewyn-sdk/src/text/wire.rs" = "1aa4847ecfde3a26"
 "crates/orewyn-sdk/src/text/wire/read.rs" = "3149e49e7b8adb26"
-"docs/guides/sdk/satchel.md" = "7cc92849a84fa5a5"
+"docs/guides/sdk/satchel.md" = "92a596e2a5c65192"

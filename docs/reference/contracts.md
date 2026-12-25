@@ -324,6 +324,23 @@ Version 0.1.0; implemented by the host.
 - `by-name(name: String) -> u64`
 - `by-uuid(uuid: String) -> u64`
 
+## `host:progress/read`
+
+Version 0.1.0; implemented by the host.
+
+- `advancement(player: Handle, name: String) -> String`
+- `statistic(player: Handle, kind: String, key: String) -> i32`
+
+## `host:progress/write`
+
+Version 0.1.0; implemented by the host.
+
+- `grant(player: Handle, name: String, criterion: String) -> ()`
+- `revoke(player: Handle, name: String, criterion: String) -> ()`
+- `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
+- `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
+
 ## `host:rays/query`
 
 Version 0.1.0; implemented by the host.

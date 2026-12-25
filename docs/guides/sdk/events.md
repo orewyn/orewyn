@@ -158,6 +158,27 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+## A player's progress and toasts
+
+With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
+
+```rust
+if !ctx.advancement(player, "minecraft:story/root")?.done {
+    ctx.grant_advancement(player, "minecraft:story/root")?;
+}
+let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
+ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
+ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+```
+
+`grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
+
+| Event | Raised |
+|---|---|
+| `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
+| `orewyn:advancement/revoke` | When a plugin revoked something that the player had |
+| `orewyn:statistic/change` | For each change, with the new value and what was added. Distances and counters of time raise nothing |
+
 ## Health, food, effects and movement
 
 With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
@@ -466,6 +487,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
+| `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
 
 ```toml
@@ -476,6 +498,24 @@ react = true
 ```
 
 A cancelled event reaches no `#[orewyn::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
+
+### Clicks in messages
+
+`on_click` makes a text of a message a button for only the player who got it. No command is needed, so nobody else can type it ([ADR i0510](../../adr/i0510-message-clicks.md)):
+
+```rust
+use core::time::Duration;
+use orewyn::prelude::*;
+
+fn invite(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    // Click 1 with the data "duel:Bob": once, within 30 seconds.
+    let accept = Text::plain("[Accept]").on_click(1, "duel:Bob", 1, Duration::from_secs(30));
+    ctx.tell_styled(player, &accept)
+}
+# let _ = invite;
+```
+
+React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` offers them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
 
 ### Cookies and transfers
 

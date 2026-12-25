@@ -24,6 +24,7 @@ mod items;
 mod lightning;
 mod links;
 mod menu;
+mod message_click;
 mod npc;
 mod npc_acts;
 mod packs;
@@ -55,6 +56,7 @@ use items::{KeepItems, SeeItems, UnwornItems};
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
+use message_click::Buttons;
 use npc::Guide;
 use npc_acts::Actor;
 use packs::Packs;
@@ -355,7 +357,8 @@ orewyn::export!(
     Screens,
     Actor,
     Packs,
-    Hits
+    Hits,
+    Buttons
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.

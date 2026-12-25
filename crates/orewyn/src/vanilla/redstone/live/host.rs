@@ -143,6 +143,14 @@ impl Host for LevelHost<'_> {
         self.level.openers(side_of(pos))
     }
 
+    fn test_powered(&self, pos: BlockPos) -> bool {
+        self.level.test_powered(side_of(pos))
+    }
+
+    fn test_input(&mut self, pos: BlockPos, powered: bool) {
+        self.level.test_input(side_of(pos), powered);
+    }
+
     fn playing(&self, pos: BlockPos) -> bool {
         self.level.playing(side_of(pos))
     }

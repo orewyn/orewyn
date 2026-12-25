@@ -21,6 +21,7 @@ use crate::edge::states::commands;
 use crate::edge::states::dialog::DialogView;
 use crate::edge::states::environment::Environment;
 use crate::edge::states::menu::{MenuView, closed};
+use crate::edge::states::message_clicks::MessageClicks;
 use crate::edge::states::others::Others;
 use crate::edge::states::plugin_packs::PluginPacks;
 use crate::edge::states::window::Screens;
@@ -55,6 +56,8 @@ pub(crate) struct Control {
     pub menu: MenuView,
     /// The plugin dialog that awaits an answer.
     pub dialog: DialogView,
+    /// The plugin clicks in messages that the client can still use.
+    pub message_clicks: MessageClicks,
     /// The inventory and the container screen.
     pub screens: Screens,
     /// The other players the client knows.
@@ -169,7 +172,7 @@ impl Control {
                 self.put(io, ctx, player, c).await
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
-            PlayerCommand::Message(t) => world::message(io, &t).await,
+            PlayerCommand::Message(t) => self.message_clicks.send(io, t).await,
             c @ (PlayerCommand::Time { .. }
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)
