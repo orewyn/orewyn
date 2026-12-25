@@ -12,8 +12,8 @@ use orewyn_shared::world::mobs::{MobAction, MobPeer, MobPlayer, MobSenses, MobWo
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::grazing;
-use crate::kernel::path::{PathType, PathWorld, Scratch, query};
 use crate::kernel::combat::Difficulty;
+use crate::kernel::path::{PathType, PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};

@@ -37,7 +37,11 @@ impl State {
         let current = self.entities.all.get(&id).and_then(|e| e.anger);
         if let Some(anger) = current {
             if self.mob_sees(id, anger.at, range)
-                && let Some(anger) = self.entities.all.get_mut(&id).and_then(|e| e.anger.as_mut())
+                && let Some(anger) = self
+                    .entities
+                    .all
+                    .get_mut(&id)
+                    .and_then(|e| e.anger.as_mut())
             {
                 anger.left = anger.left.max(MEMORY);
             }

@@ -49,7 +49,10 @@ impl State {
         let (width, height, eyes) = living_size(e.kind.info()?.name)?;
         let eyes = if e.life.is_baby() { eyes / 2.0 } else { eyes };
         let [x, y, z] = e.position;
-        #[allow(clippy::cast_possible_truncation, reason = "a block coordinate; saturates")]
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
         let eye = [x, y + f64::from(eyes), z].map(|v| v.floor() as i32);
         let sky = chunks.light(eye)?.0;
         // `getLightLevelDependentMagicValue` of the sky light at its eyes.

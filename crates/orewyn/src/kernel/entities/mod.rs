@@ -43,7 +43,6 @@ use std::sync::Mutex;
 
 use crate::model::Metadata;
 pub(crate) use grids::Grids;
-pub(crate) use zombies::Doors;
 pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::SavedEntity;
@@ -53,6 +52,7 @@ use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub(crate) use sizes::{living_size, target_size};
 use uuid::Uuid;
+pub(crate) use zombies::Doors;
 
 use crate::kernel::drops::Loose;
 use crate::kernel::entity_tracking::EntityKind;

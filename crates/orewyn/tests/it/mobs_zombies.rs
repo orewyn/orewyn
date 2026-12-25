@@ -106,7 +106,10 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
     assert!(!burns(&seen, dry), "{seen:#?}");
 
     instance.command("time set noon");
-    let mut seen = next(&mut ann, |s| burns(s, dry) && s.contains(&Other::Damaged(dry))).await;
+    let mut seen = next(&mut ann, |s| {
+        burns(s, dry) && s.contains(&Other::Damaged(dry))
+    })
+    .await;
     seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
     assert!(!burns(&seen, wet), "{seen:#?}");
     instance.shutdown().await;

@@ -128,7 +128,10 @@ impl State {
         let Some(mob) = self.entities.all.get(&id) else {
             return false;
         };
-        let size = mob.kind.info().and_then(|k| Some((k.name, living_size(k.name)?)));
+        let size = mob
+            .kind
+            .info()
+            .and_then(|k| Some((k.name, living_size(k.name)?)));
         let (Some((kind, (.., eyes))), Some((at, _, eye))) = (size, self.box_of(player)) else {
             return false;
         };

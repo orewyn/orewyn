@@ -8,8 +8,8 @@ use super::{Animal, Mind};
 mod eggs;
 mod family;
 mod graze;
-mod hunter;
 mod hover;
+mod hunter;
 
 const ANIMAL: Animal = Animal {
     flight: None,
