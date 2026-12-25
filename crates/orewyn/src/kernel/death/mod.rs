@@ -5,6 +5,7 @@
 //! respawn. Plugins decide both ([ADR i0960](../../../../docs/adr/i0960-plugins-decide-death-and-respawn.md)).
 
 use crate::kernel::item_flow::Cause;
+use crate::model::BlockPlace;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::game_rules::{
@@ -20,6 +21,7 @@ use crate::kernel::tick::State;
 mod ask;
 mod count;
 mod place;
+mod point;
 mod respawn;
 mod totem;
 
@@ -44,6 +46,8 @@ pub(crate) struct Deaths {
     dying: BTreeMap<EntityId, ask::Dying>,
     /// Dead players whose respawn the plugins decide or decided.
     returning: BTreeMap<EntityId, ask::Returning>,
+    /// Where each player last died.
+    last: BTreeMap<EntityId, BlockPlace>,
 }
 
 impl Deaths {
@@ -90,6 +94,7 @@ impl Deaths {
         self.out.remove(&player);
         self.dying.remove(&player);
         self.returning.remove(&player);
+        self.last.remove(&player);
     }
 }
 
@@ -108,6 +113,7 @@ impl State {
         };
         self.deaths.dead.insert(player, self.tick);
         self.deaths.fell.push(player);
+        self.mark_death(player, &world);
         self.lower_shield(player);
         self.projectiles.lower_bow(player);
         // A dig and a portal travel end with the player.

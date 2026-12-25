@@ -211,6 +211,10 @@ pub trait ContainerFormat:
     /// Whether an item with these components carries a map: it has a `map_id`.
     fn mapped(&self, components: &[u8]) -> bool;
 
+    /// The world and block of the lodestone that a tracked compass with these components
+    /// points at.
+    fn lodestone(&self, components: &[u8]) -> Option<(String, [i32; 3])>;
+
     /// Whether an item with these components has an enchantment.
     fn enchanted(&self, components: &[u8]) -> bool;
 

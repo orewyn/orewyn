@@ -85,6 +85,8 @@ pub enum ItemEdit {
     Transmute(String),
     /// Turns into a bottle of water.
     WaterBottle,
+    /// A compass points at the lodestone in this world, or at nothing any more.
+    Lodestone(Option<(String, Pos)>),
 }
 
 /// What a use of an item, or a click on a block, does.

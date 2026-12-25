@@ -7,7 +7,8 @@
 use crate::model::full_health;
 use crate::model::item::{ItemTable, RecipeBook};
 use crate::model::{
-    EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems, WaypointIcon,
+    BlockPlace, EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems,
+    WaypointIcon,
 };
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
@@ -49,6 +50,8 @@ pub struct PlayerData {
     pub tags: Vec<String>,
     /// Where the player respawns, if not at the world's spawn point.
     pub respawn: Option<RespawnPoint>,
+    /// Where the player last died.
+    pub last_death: Option<BlockPlace>,
     /// The active status effects.
     pub effects: Vec<EffectInstance>,
     /// The yellow hearts.
@@ -62,6 +65,7 @@ pub struct PlayerData {
 #[cfg(feature = "instance")]
 mod bytes;
 mod inventory;
+mod last_death;
 mod plugin_data;
 mod respawn;
 mod tags;
@@ -126,6 +130,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         waypoint: read_icon(root),
         respawn: respawn::read(root),
         tags: read_tags(root),
+        last_death: last_death::read(root),
         effects,
         absorption,
         food: read_food(root),
@@ -218,6 +223,7 @@ fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     write_book(root, &data.recipes);
     write_icon(root, &data.waypoint);
     respawn::write(root, data.respawn.as_ref());
+    last_death::write(root, data.last_death.as_ref());
     write_effects(root, &data.effects, data.absorption);
     write_food(root, data.food);
     write_exposure(root, data.exposure);

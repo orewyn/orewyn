@@ -36,7 +36,7 @@ impl State {
         let kind = match edit {
             ItemEdit::Transmute(name) => data.table.get(name),
             ItemEdit::WaterBottle => data.table.get("minecraft:potion"),
-            ItemEdit::Undye | ItemEdit::PopPattern => Some(&held.kind),
+            ItemEdit::Undye | ItemEdit::PopPattern | ItemEdit::Lodestone(_) => Some(&held.kind),
         };
         let Some(mut one) = kind.and_then(|kind| ItemStack::new(kind, 1)) else {
             return;

@@ -64,7 +64,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Fishing with a rod: the bobber floats, a fish bites after vanilla's wait, which rain, a covered sky and Lure change, and reeling in gives an item from vanilla's fishing table with experience. Treasure needs open water, and Luck of the Sea makes it likelier. The bobber also hooks and pulls players, mobs and items.
 - A water bucket takes a cod, salmon, pufferfish, tropical fish, axolotl or tadpole up, and the bucket keeps its name and looks for when it is let out again. A sulfur cube cannot be taken up yet.
 - Placing armour stands, item frames, paintings and minecarts.
-- Boats and rafts, in a world with `physics`: place one, get in, row, and get out with the sneak key. A chest boat keeps what it holds, and hits break a boat into its item ([riding and boats](../design/riding.md), with what is not built).
+- Boats and rafts, in a world with `physics`: place one, get in, row, and get out with the sneak key. A chest boat keeps what it holds, which hoppers reach. Hits, arrows, explosions, fire, lava and cactus break a boat into its item, players, mobs and bubble columns move it, mobs that fit get in, and a lead ties it ([riding and boats](../design/riding.md), with what is not built).
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. A block placed from an item keeps what the item holds; only an operator gives signs, lecterns, command blocks and spawners their data. On an entity it does nothing yet.
 - Beds, sleeping through the night, respawn anchors and the phantoms that come to those who do not sleep, as in vanilla ([what differs](../design/world-rules.md#phantoms)).
@@ -106,6 +106,10 @@ A player in spectator mode:
 - Picks a player in the spectator menu (number keys) to go there, in any world, and stays a spectator even where the world's `game-mode` is another one.
 
 Operators use [`/spectate`](commands.md#built-in-commands) to do this for any spectator, at any distance.
+
+## Compasses
+
+In survival and creative mode, a compass used on a lodestone binds one compass of the stack to it. It loses the target when the lodestone is gone, as soon as its holder is in that world with that chunk loaded. A recovery compass points at where its holder last died, which is kept with the player data.
 
 ## What does not work
 

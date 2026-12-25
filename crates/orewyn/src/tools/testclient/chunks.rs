@@ -62,7 +62,7 @@ pub(crate) struct View {
 
 impl View {
     /// Reads the chunks of the dimension type with the registry ID `id`.
-    fn enter(&mut self, id: i32) {
+    pub(crate) fn enter(&mut self, id: i32) {
         let name = usize::try_from(id)
             .ok()
             .and_then(|i| self.dimension_types.get(i))
@@ -124,7 +124,7 @@ impl TestClient {
             Clientbound::Login(l) => {
                 self.entity_id = Some(l.player_id);
                 self.view.radius = Some(l.chunk_radius.0);
-                self.view.enter(l.spawn.dimension_type.0);
+                self.entered(&l.spawn);
             }
             Clientbound::EntityEvent(e) if Some(e.entity_id) == self.entity_id => {
                 // 24 to 28 tell a client its operator level, 0 to 4.
@@ -143,7 +143,7 @@ impl TestClient {
             Clientbound::Respawn(r) => {
                 self.sky = Sky::default();
                 self.view.chunks.clear();
-                self.view.enter(r.spawn.dimension_type.0);
+                self.entered(&r.spawn);
             }
             Clientbound::ChunkBatchFinished(_) => {
                 self.view.batches += 1;
