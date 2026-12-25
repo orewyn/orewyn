@@ -19,6 +19,7 @@ mod players;
 mod plugins;
 mod progress;
 mod proxies;
+mod proxy_stop;
 mod service;
 mod storage;
 mod switch;

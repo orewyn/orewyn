@@ -26,7 +26,7 @@ use crate::edge::states::world;
 
 mod limits;
 
-use self::limits::{disconnect, keep_alive, within_budget, within_idle_limit};
+use self::limits::{disconnect, keep_alive, part, within_budget, within_idle_limit};
 
 /// The most packets that one wake-up handles before the other work of the connection
 /// (commands, chunks, keep-alives) gets its turn.
@@ -76,7 +76,7 @@ pub(crate) async fn run(
     loop {
         tokio::select! {
             () = &mut shutdown => {
-                disconnect(io, "multiplayer.disconnect.server_shutdown").await;
+                part(io, ctx.shared.successor()).await;
                 return Err(EdgeError::Shutdown);
             }
             () = replaced.cancelled() => {
