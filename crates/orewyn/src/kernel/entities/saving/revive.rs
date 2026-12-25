@@ -215,6 +215,9 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.grown_to(saved.life);
     }
     entity.life = saved.life;
+    if let Some(tame) = saved.tame {
+        entity.tamed(tame);
+    }
     entity.wounds.health = saved.health.filter(|h| *h > 0.0);
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {

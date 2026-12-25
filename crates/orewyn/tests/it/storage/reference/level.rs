@@ -5,10 +5,10 @@ use std::path::Path;
 
 use crate::storage::common::recordings;
 
+use orewyn::model::world_upgrade::UPGRADE_LEVEL;
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::read_gzip_nbt;
 use orewyn::storage::upgrade::VanillaUpgrade;
-use orewyn_shared::world::provider::UPGRADE_LEVEL;
 
 use super::{diff, report};
 

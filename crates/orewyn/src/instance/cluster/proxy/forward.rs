@@ -19,8 +19,8 @@ use crate::net::link::{LinkError, LinkReceiver, LinkSender};
 /// What the reading half may have asked of the writing one and not yet got.
 const TOLD: usize = 4096;
 
-/// Runs the link until it ends. Dropping the stays then ends every player's
-/// connection.
+/// Runs the link until it ends. Dropping the stays then makes each player's
+/// connection move to another instance, or end.
 pub(super) async fn forward(
     sender: LinkSender,
     receiver: LinkReceiver,
@@ -31,10 +31,12 @@ pub(super) async fn forward(
     let state = Arc::new(Mutex::new(State::default()));
     let (tell, told) = mpsc::channel(TOLD);
     // Two halves, so that a full send queue never stops the reading.
-    tokio::select! {
+    let ended = tokio::select! {
         ended = write(&sender, &mut events, &state, told, (&voucher, edge)) => ended,
         ended = read(receiver, &state, tell, edge) => ended,
-    }
+    };
+    edge.unlink();
+    ended
 }
 
 /// What the reading half asks of the writing one.

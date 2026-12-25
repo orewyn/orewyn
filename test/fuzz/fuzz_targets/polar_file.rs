@@ -4,7 +4,7 @@ use std::sync::{Arc, LazyLock};
 
 use libfuzzer_sys::fuzz_target;
 use orewyn::storage::{Polar, WorldFile};
-use orewyn_shared::world::provider::WorldUpgrader;
+use orewyn::model::world_upgrade::WorldUpgrader;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension, DimensionType};
 
 struct Same;

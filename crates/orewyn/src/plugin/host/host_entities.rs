@@ -13,6 +13,7 @@ use crate::plugin::host::host_npcs::{Pose, pose};
 
 pub(crate) mod describe;
 mod drive;
+mod restore;
 
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
 fn kind(name: &str) -> Result<String, ContractError> {
@@ -121,6 +122,15 @@ pub(crate) fn call(
     }
     match (function, rest) {
         ("drive", [Value::Bytes(data)]) => drive::drive(worlds, &by, world, data),
+        (
+            "restore",
+            [
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+                Value::Bytes(data),
+            ],
+        ) => restore::restore(worlds, &by, world, [*x, *y, *z], data),
         ("entity", [Value::U32(number)]) => worlds
             .read_entity(&by, world, *number, state)
             .map(Value::Str)

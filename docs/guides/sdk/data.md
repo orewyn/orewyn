@@ -348,7 +348,7 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files; [Satchel](https://github.com/orewyn/satchel) places them.
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Satchel](https://github.com/orewyn/satchel) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR i0660](../../adr/i0660-schematics-hold-entities.md)).
 
 ## Another NBT format
 

@@ -7,12 +7,12 @@ use orewyn_shared::world::{
 };
 use uuid::Uuid;
 
-use super::shape::{block_of, each, moved, position, turned_face, turned_point, turned_yaw};
+use super::shape::{turned_face, turned_point, turned_yaw};
 use crate::kernel::chunks::{WorldChunks, chunk_of};
 use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{Structure, StructureThing};
+use crate::model::{StructureEntity, StructureThing, each_rider};
 
 /// Keeps the random source of the new UUIDs apart from the others.
 const COPY: u64 = 0x57E;
@@ -22,25 +22,49 @@ fn new_uuid(random: &mut TickRandom) -> [u8; 16] {
     Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes()
 }
 
-/// Whether a cart or a block in the air is somewhere, and goes somewhere.
-fn finite(thing: &StructureThing) -> bool {
-    let motion = match thing {
-        StructureThing::Cart(e) => e.motion,
-        StructureThing::Fall(e) => e.motion,
-        _ => [0.0; 3],
-    };
-    position(thing).iter().chain(&motion).all(|v| v.is_finite())
+/// Whether it, and what rides it, is somewhere and goes somewhere.
+fn finite(thing: &mut StructureThing) -> bool {
+    let all = |values: &[f64]| values.iter().all(|v| v.is_finite());
+    match thing {
+        StructureThing::Cart(e) => all(&e.position) && all(&e.motion),
+        StructureThing::Fall(e) => all(&e.position) && all(&e.motion),
+        StructureThing::Placed(e) => all(&e.position),
+        StructureThing::Entity(entity) => {
+            let mut finite = true;
+            each_rider(entity, &mut |e| {
+                finite &= all(&e.position) && all(&e.motion);
+                finite &= e.rotation.iter().all(|v| v.is_finite());
+            });
+            finite
+        }
+    }
+}
+
+/// Whether a plugin with `host:entities/write` alone may not place it: a block in the air
+/// lands and primed TNT explodes, which changes blocks, and a loose item or orb is picked up.
+fn gives(thing: &mut StructureThing) -> bool {
+    match thing {
+        StructureThing::Fall(_) => true,
+        StructureThing::Entity(entity) => {
+            let mut loose = false;
+            each_rider(entity, &mut |e| loose |= e.loose.is_some());
+            loose
+        }
+        _ => false,
+    }
 }
 
 impl State {
     /// Places the entities of `structure` as new ones, flipped and turned like its blocks.
     /// One whose chunk is not loaded is left out, as its blocks wait for it.
-    pub(in crate::kernel::structure_blocks) fn stamp_entities(
+    /// `by_plugin` leaves out what changes blocks or gives a player something.
+    pub(in crate::kernel) fn stamp_entities(
         &mut self,
         world: &str,
         origin: Pos,
-        structure: &Structure,
+        entities: &[StructureEntity],
         how: &Stamp,
+        by_plugin: bool,
     ) {
         let (Some(format), Some(chunks)) = (self.container_format(world), self.chunks.get(world))
         else {
@@ -51,24 +75,27 @@ impl State {
         let Some(blocks) = chunks.registry_arc() else {
             return;
         };
-        for (index, entity) in (0..).zip(&structure.entities) {
+        for (index, entity) in (0..).zip(entities) {
             let Some(mut thing) = format.read_entity(&entity.nbt, &blocks) else {
                 continue;
             };
+            if by_plugin && gives(&mut thing) {
+                continue;
+            }
             // Two loads in one tick, or after a restart, must not give one UUID twice.
             self.blocks.copied_entities += 1;
             let copy = self.blocks.copied_entities;
             let mut random = TickRandom::new(&[seed, COPY, now, copy, index]);
-            moved(&mut thing, |p| {
+            thing.moved(|p| {
                 let at = turned_point(p, how);
                 [0, 1, 2].map(|i| at[i] + f64::from(origin[i]))
             });
-            // A file can hold anything, and only mobs are checked when they are added.
-            if !finite(&thing) {
+            // A file can hold anything.
+            if !finite(&mut thing) {
                 continue;
             }
             let loaded = |c: &WorldChunks| {
-                let [x, _, z] = block_of(&thing);
+                let [x, _, z] = thing.block();
                 c.full(ChunkPos::of_block(x, z)).is_some()
             };
             // A hanging entity is in the block that it is turned to, not at its middle.
@@ -78,7 +105,7 @@ impl State {
                 continue;
             }
             let turned = how.rotation.apply(how.mirror.apply(entity.block));
-            let block = [0, 1, 2].map(|i| origin[i] + turned[i]);
+            let block = [0, 1, 2].map(|i| origin[i].saturating_add(turned[i]));
             match thing {
                 StructureThing::Placed(mut placed) => {
                     placed.uuid = new_uuid(&mut random);
@@ -100,7 +127,7 @@ impl State {
                     }
                 }
                 StructureThing::Entity(mut entity) => {
-                    each(&mut entity, &mut |e| {
+                    each_rider(&mut entity, &mut |e| {
                         e.uuid = new_uuid(&mut random);
                         e.rotation[0] = turned_yaw(e.rotation[0], how);
                     });
@@ -112,7 +139,7 @@ impl State {
 
     /// Adds a mob, a loose entity or one of a plugin, with its riders.
     fn stamp_saved(&mut self, world: &str, mut entity: SavedEntity, random: &mut TickRandom) {
-        each(&mut entity, &mut |e| {
+        each_rider(&mut entity, &mut |e| {
             if let Some(owner) = e.state.as_mut().and_then(|s| s.owner.as_mut()) {
                 owner.number = self.copy_number(world, &owner.plugin, random);
             }
