@@ -37,10 +37,9 @@ impl State {
             living: true,
             components: &components,
             sheared: Some(loot.sheared),
+            on_fire: loot.on_fire,
             ..Entity::default()
         };
-        // ponytail: nothing burns yet, so the meat is raw unless the weapon smelts it.
-        // Upgrade path: `on_fire` when mobs take damage from their surroundings.
         let context = LootContext {
             this_entity: Some(&dying),
             attacker: Some(&killer),

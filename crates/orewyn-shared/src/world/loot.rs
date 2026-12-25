@@ -94,6 +94,8 @@ pub struct EntityLoot<'a> {
     pub color: Option<&'a str>,
     /// Whether a sheep is sheared.
     pub sheared: bool,
+    /// Whether it burns, which cooks its meat.
+    pub on_fire: bool,
     /// What the player who killed it holds.
     pub tool: Option<&'a LootStack>,
 }

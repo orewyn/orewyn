@@ -144,6 +144,7 @@ mod mobs_breeding;
 mod mobs_hurt;
 mod mobs_leash;
 mod mobs_shot;
+mod mobs_surroundings;
 mod mobs_taming;
 mod mobs_vanilla;
 mod model;
