@@ -11,6 +11,7 @@ mod recipes;
 mod smithing;
 mod songs;
 mod special;
+mod stations;
 #[cfg(test)]
 mod tests;
 

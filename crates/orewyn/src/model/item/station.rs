@@ -1,6 +1,7 @@
 //! What the crafting grid and the stations make that no plain recipe says.
 
 use std::fmt::Debug;
+use std::sync::Arc;
 
 use super::{Ingredient, ItemStack};
 
@@ -27,6 +28,28 @@ impl From<ItemStack> for Made {
 pub trait SpecialRecipe: Debug + Send + Sync {
     /// What the grid makes, or nothing. `grid` holds the stacks row by row, `width` wide.
     fn craft(&self, grid: &[Option<&ItemStack>], width: usize) -> Option<Made>;
+}
+
+/// The grindstone's one recipe, over its two inputs.
+pub trait Grinding: SpecialRecipe {
+    /// Whether a slot takes the stack.
+    fn takes(&self, stack: &ItemStack) -> bool;
+
+    /// The experience that stripping these gives at least; up to one less comes on top.
+    fn experience(&self, grid: &[Option<&ItemStack>]) -> u32;
+}
+
+/// The loom's recipes: a banner, a dye and, for some patterns, a pattern item.
+pub trait Weaving: Debug + Send + Sync {
+    /// Whether the input slot `place` takes the stack: the banner, the dye, the pattern item.
+    fn takes(&self, place: usize, stack: &ItemStack) -> bool;
+
+    /// The patterns that can be chosen with this in the pattern slot, in the order that the
+    /// client numbers them.
+    fn patterns(&self, item: Option<&ItemStack>) -> &[Arc<str>];
+
+    /// What the loom makes of the three slots with the chosen pattern.
+    fn weave(&self, grid: &[Option<&ItemStack>], chosen: Option<u16>) -> Option<Made>;
 }
 
 /// A recipe of the stonecutter: one item in, the chosen result out.

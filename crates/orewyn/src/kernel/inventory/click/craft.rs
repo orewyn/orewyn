@@ -41,6 +41,8 @@ impl Board<'_> {
                 Some(cut.result.clone().into())
             }
             Make::Smith => self.recipes.smith(&inputs),
+            Make::Grind => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
+            Make::Weave(chosen) => self.recipes.weaving.as_ref()?.weave(&inputs, chosen),
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;
@@ -95,6 +97,10 @@ impl Board<'_> {
             let Some(stack) = slot.stack.take() else {
                 continue;
             };
+            // A grindstone uses up both inputs and leaves nothing behind.
+            if make == Make::Grind {
+                continue;
+            }
             if keep.contains(&i) {
                 slot.stack = Some(stack);
                 continue;
