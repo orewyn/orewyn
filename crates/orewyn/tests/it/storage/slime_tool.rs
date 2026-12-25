@@ -38,16 +38,12 @@ fn save(storage: &str, path: &Path, chunks: &[Chunk]) {
 }
 
 fn load(storage: &str, path: &Path, positions: &[ChunkPos]) -> Vec<Chunk> {
-    let chunks = load_stored(storage, path, positions).into_iter();
+    let chunks = stored(storage, path, positions).into_iter();
     chunks.map(|c| c.expect("the chunk")).collect()
 }
 
 /// The chunks at `positions` that the world of `storage` at `path` holds.
-pub(super) fn load_stored(
-    storage: &str,
-    path: &Path,
-    positions: &[ChunkPos],
-) -> Vec<Option<Chunk>> {
+pub(super) fn stored(storage: &str, path: &Path, positions: &[ChunkPos]) -> Vec<Option<Chunk>> {
     let (world, _) = open(&config(), &end(storage, path), DimensionType::OVERWORLD).unwrap();
     let chunks = world.load(WORLD, positions).unwrap();
     world.close(WORLD).unwrap();

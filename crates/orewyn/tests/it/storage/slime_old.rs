@@ -11,7 +11,7 @@ use orewyn::storage::anvil::{ENTITIES_KEY, RegionFile};
 use orewyn::wire::{Decode as _, Nbt, NbtCompound};
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status};
 
-use super::slime_tool::{load_stored, sorted};
+use super::slime_tool::{sorted, stored};
 use crate::common::slime_tool::Tool;
 use crate::storage::common::recordings;
 
@@ -161,14 +161,14 @@ fn check(tool: &Tool, world: &Path, source: &Path) {
     let map = dir.path().join("old.slime");
     tool.run("import", source, &map);
     let positions = positions(&input);
-    let found = load_stored("slime:storage", &map, &positions);
+    let found = stored("slime:storage", &map, &positions);
     // Loading locks a world and upgrades an old one, so copies are loaded.
     let expected = dir.path().join("expected");
     copy(&world.join("expected"), &expected);
-    let wanted = load_stored("vanilla:anvil", &expected, &positions);
+    let wanted = stored("vanilla:anvil", &expected, &positions);
     let anvil = dir.path().join("anvil");
     copy(&input, &anvil);
-    let same = load_stored("vanilla:anvil", &anvil, &positions);
+    let same = stored("vanilla:anvil", &anvil, &positions);
     let mut wrong = Vec::new();
     let mut seen = 0;
     let mut kinds = 0;
