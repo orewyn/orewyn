@@ -2,7 +2,7 @@
 //! and the system messages of the management protocol
 //! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
 
-use crate::model::{Message, PlayerCommand};
+use crate::model::{Message, PlayerCommand, Text, TitlePart};
 use crate::protocol::generated::play::clientbound::BossEvent;
 use crate::protocol::generated::play::clientbound::{
     ClearTitles, SetActionBarText, SetSubtitleText, SetTitleText, SetTitlesAnimation, SystemChat,
@@ -37,25 +37,10 @@ pub(crate) async fn show(
         PlayerCommand::Title {
             title,
             subtitle,
-            times: [fade_in, stay, fade_out],
-        } => {
-            io.send(&SetTitlesAnimation {
-                fade_in: *fade_in,
-                stay: *stay,
-                fade_out: *fade_out,
-            })
-            .await?;
-            io.send(&SetSubtitleText {
-                text: component(subtitle)?,
-            })
-            .await?;
-            // The title comes last: it is what makes the client show both lines.
-            io.send(&SetTitleText {
-                text: component(title)?,
-            })
-            .await
-        }
+            times,
+        } => whole_title(io, title, subtitle, *times).await,
         PlayerCommand::ClearTitle => io.send(&ClearTitles { reset_times: true }).await,
+        PlayerCommand::TitlePart(part) => title_part(io, part).await,
         PlayerCommand::BossBar {
             id,
             name,
@@ -102,6 +87,43 @@ pub(crate) async fn show(
             .await
         }
         _ => Ok(()),
+    }
+}
+
+/// A plugin's title: its times and both lines at once.
+async fn whole_title(
+    io: &mut Io<marker::Play>,
+    title: &Text,
+    subtitle: &Text,
+    times: [i32; 3],
+) -> Result<(), EdgeError> {
+    title_part(io, &TitlePart::Times(times)).await?;
+    title_part(io, &TitlePart::Subtitle(subtitle.clone())).await?;
+    // The title comes last: it is what makes the client show both lines.
+    title_part(io, &TitlePart::Title(title.clone())).await
+}
+
+/// One part of `/title`, as its own packet.
+async fn title_part(io: &mut Io<marker::Play>, part: &TitlePart) -> Result<(), EdgeError> {
+    match part {
+        TitlePart::Title(t) => {
+            let text = component(t)?;
+            io.send(&SetTitleText { text }).await
+        }
+        TitlePart::Subtitle(t) => {
+            let text = component(t)?;
+            io.send(&SetSubtitleText { text }).await
+        }
+        &TitlePart::Times([fade_in, stay, fade_out]) => {
+            io.send(&SetTitlesAnimation {
+                fade_in,
+                stay,
+                fade_out,
+            })
+            .await
+        }
+        TitlePart::Clear => io.send(&ClearTitles { reset_times: false }).await,
+        TitlePart::Reset => io.send(&ClearTitles { reset_times: true }).await,
     }
 }
 

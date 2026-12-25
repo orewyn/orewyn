@@ -82,6 +82,7 @@ mod testing;
 mod text;
 pub mod tickets;
 pub mod time;
+mod title;
 mod tracking;
 mod travel;
 pub mod values;
@@ -186,6 +187,7 @@ pub use testing::{
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
 };
+pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{

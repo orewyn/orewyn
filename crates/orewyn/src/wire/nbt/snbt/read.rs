@@ -103,7 +103,7 @@ impl Reader<'_> {
             Some(())
         })?;
         let Some(kind) = kind else {
-            return NbtList::new(items).ok().map(Nbt::List);
+            return NbtList::new(alike(items)).ok().map(Nbt::List);
         };
         match kind {
             "B;" => items
@@ -156,6 +156,20 @@ impl Reader<'_> {
         self.rest = rest;
         (!word.is_empty()).then(|| (word.to_owned(), false))
     }
+}
+
+/// The items of one list. As vanilla, a list of mixed types holds compounds, and an item
+/// that is none becomes the value under the empty key.
+fn alike(items: Vec<Nbt>) -> Vec<Nbt> {
+    let first = items.first().map(Nbt::id);
+    if items.iter().all(|i| Some(i.id()) == first) {
+        return items;
+    }
+    let wrap = |item| match item {
+        Nbt::Compound(c) => Nbt::Compound(c),
+        other => Nbt::Compound(NbtCompound::new().with("", other)),
+    };
+    items.into_iter().map(wrap).collect()
 }
 
 /// A number by its suffix, `true`, `false`, or else a string.
