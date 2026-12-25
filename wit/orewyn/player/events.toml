@@ -147,6 +147,9 @@ world = true
 [event."orewyn:player/message-click"]
 world = true
 
+[event."orewyn:player/custom-click"]
+world = true
+
 [event."orewyn:player/resource-pack"]
 world = true
 

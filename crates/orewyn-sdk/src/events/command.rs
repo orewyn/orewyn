@@ -23,6 +23,9 @@ pub struct PlayerCommand {
     pub line: String,
     /// The plugin command that the line matched; `None` for a built-in one.
     pub call: Option<CommandCall>,
+    /// The sign whose click ran it, at operator level 2 and from the middle of the sign.
+    /// The player hears nothing of such a command.
+    pub sign: Option<[i32; 3]>,
 }
 
 impl PlayerCommand {

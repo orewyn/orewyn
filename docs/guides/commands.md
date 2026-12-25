@@ -195,7 +195,7 @@ The management protocol asks nobody: it knows the players who are online or on a
 
 ## Commands of plugins
 
-A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). Two plugins that add one name stop the start. Standard input and RCON run them too, at operator level 4, and show what the command says. A command that its plugin declares with `needs_player` is refused there with `The command <name> needs a player`, and Tab does not offer it.
+A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). A click on a [sign](run.md) can run one, at operator level 2; what the command returns is not shown then. Two plugins that add one name stop the start. Standard input and RCON run them too, at operator level 4, and show what the command says. A command that its plugin declares with `needs_player` is refused there with `The command <name> needs a player`, and Tab does not offer it.
 
 - RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only.
 - The plugin's copy of the default world gets the command, or else of the first world where the plugin runs. A region-scope plugin gets it in one of its regions, and answers `The plugin of <name> does not run now` while it has none.

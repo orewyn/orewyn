@@ -240,6 +240,7 @@ impl Control {
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
             c @ (PlayerCommand::ShowDialog(_)
             | PlayerCommand::ShowRegistryDialog(_)
+            | PlayerCommand::ShowInlineDialog(_)
             | PlayerCommand::CloseDialog(_)) => self.dialog.run(io, c).await,
         }
     }
