@@ -20,4 +20,5 @@ pub(super) const GOAT: Animal = Animal {
     grazes: false,
     lays: false,
     hive: false,
+    curls: false,
 };

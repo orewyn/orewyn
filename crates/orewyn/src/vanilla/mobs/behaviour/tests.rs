@@ -5,6 +5,7 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod curl;
 mod eggs;
 mod family;
 mod graze;
@@ -23,6 +24,7 @@ const ANIMAL: Animal = Animal {
     lays: false,
     tamed_by: None,
     hive: false,
+    curls: false,
     grazes: false,
 };
 
@@ -74,6 +76,9 @@ fn alone() -> MobSenses<'static> {
         peers: &[],
         leash: None,
         hurt: false,
+        attacked: false,
+        curled: false,
+        undead: &[],
         sitting: false,
         owner: None,
         forage: None,
@@ -97,6 +102,7 @@ fn holding(item: &str, x: f64) -> MobPlayer {
         feet: [x, 63.0, 0.5],
         eye_y: 64.62,
         held: [None, Some(item.to_owned())],
+        frightening: false,
     }
 }
 
@@ -156,6 +162,7 @@ fn it_does_not_follow_food_that_is_too_far() {
 fn a_walking_mob_keeps_its_way_while_it_looks_behind() {
     let behind = [MobPlayer {
         held: [None, None],
+        frightening: false,
         ..holding("", -3.5)
     }];
     let mut floor = Floor::default();

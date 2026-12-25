@@ -11,6 +11,7 @@ pub(super) const COW: Animal = Animal {
     tempt: 1.25,
     tamed_by: None,
     hive: false,
+    curls: false,
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],

@@ -70,6 +70,8 @@ pub enum MetadataValue {
     Float(f32),
     /// A yes or no.
     Bool(bool),
+    /// The number of the state of an armadillo, from 0 (open) to 3 (unrolling).
+    ArmadilloState(u8),
     /// A pose.
     Pose(Pose),
     /// The stack of an item, on the ground or in a display.

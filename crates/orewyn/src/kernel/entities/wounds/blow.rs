@@ -5,7 +5,7 @@
 //! `ponytail:` no plugin hears of the damage, and no kill is counted. Upgrade path: the
 //! damage event for every living entity, then the statistics (#931).
 
-use super::{CREDIT, PANIC, Wounds};
+use super::{ATTACKED, CREDIT, PANIC, Wounds};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
@@ -92,9 +92,16 @@ impl State {
             head_yaw: 0.0,
             raised_shield: None,
         };
+        // A rolled up armadillo takes less, as `Armadillo.hurtServer`.
+        let curled = (self.entities.all.get(&blow.target)).is_some_and(Entity::is_curled);
+        let amount = if curled {
+            ((blow.amount - 1.0) / 2.0).max(0.0)
+        } else {
+            blow.amount
+        };
         let Some(hit) = mob
             .living
-            .prepare(data, blow.source, blow.amount, &stance, difficulty)
+            .prepare(data, blow.source, amount, &stance, difficulty)
         else {
             return false;
         };
@@ -119,6 +126,11 @@ impl State {
             invulnerable: mob.living.invulnerable_ticks,
             last_hurt: mob.living.last_hurt,
             panic: if panics { PANIC } else { e.wounds.panic },
+            attacked: if blow.attacker.is_some() {
+                ATTACKED
+            } else {
+                e.wounds.attacked
+            },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),
             exposure: e.wounds.exposure,

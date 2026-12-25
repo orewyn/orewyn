@@ -13,6 +13,7 @@ mod apply;
 mod breeding;
 mod bucket;
 mod clicks;
+mod curling;
 mod eggs;
 mod goats;
 mod grazing;
