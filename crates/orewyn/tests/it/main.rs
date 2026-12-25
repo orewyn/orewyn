@@ -191,6 +191,7 @@ mod swarm;
 mod templates;
 mod templates_far;
 mod test_command;
+mod test_environment;
 mod testclient;
 mod together;
 mod tools_by_hand;

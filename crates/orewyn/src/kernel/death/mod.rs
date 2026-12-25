@@ -2,7 +2,7 @@
 //! ([ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
 //!
 //! A dead player stays where it fell, does nothing and takes nothing until its client asks to
-//! respawn.
+//! respawn. Plugins decide both ([ADR i0960](../../../../docs/adr/i0960-plugins-decide-death-and-respawn.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,16 +10,18 @@ use orewyn_shared::world::game_rules::{
     ENDER_PEARLS_VANISH_ON_DEATH, IMMEDIATE_RESPAWN, KEEP_INVENTORY, SHOW_DEATH_MESSAGES,
 };
 
-use crate::model::{CombatCommand, Experience, GameMode, PlayerCommand, WorldInfo};
+use crate::model::{CombatCommand, Experience, GameMode, PlayerCommand};
 
 use crate::kernel::combat::{DamageKind, death_experience, death_message};
-use crate::kernel::lifecycle::{ENTERED, LEFT};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::ClientOp;
 
+mod ask;
 mod count;
 mod place;
+mod respawn;
+
+pub(crate) use ask::DEATH;
 
 /// Ticks that others see a dead player fall, before it is gone, as vanilla.
 const FALLING_TICKS: u64 = 20;
@@ -36,10 +38,20 @@ pub(crate) struct Deaths {
     fell: Vec<EntityId>,
     /// Players that a death in a hardcore world left as spectators.
     out: BTreeSet<EntityId>,
+    /// Players with no health left whose death the plugins have yet to decide.
+    dying: BTreeMap<EntityId, ask::Dying>,
+    /// Dead players whose respawn the plugins decide or decided.
+    returning: BTreeMap<EntityId, ask::Returning>,
 }
 
 impl Deaths {
+    /// Whether the player does and takes nothing: dead, or about to be.
     pub(crate) fn is_dead(&self, player: EntityId) -> bool {
+        self.dead.contains_key(&player) || self.dying.contains_key(&player)
+    }
+
+    /// Whether the player's death is settled.
+    pub(crate) fn has_died(&self, player: EntityId) -> bool {
         self.dead.contains_key(&player)
     }
 
@@ -74,13 +86,21 @@ impl Deaths {
         self.dead.remove(&player);
         self.revived.remove(&player);
         self.out.remove(&player);
+        self.dying.remove(&player);
+        self.returning.remove(&player);
     }
 }
 
 impl State {
     /// Kills a player whose health is gone: what it drops, what everyone is told and its
     /// death screen.
-    pub(crate) fn die(&mut self, player: EntityId, kind: DamageKind, killer: Option<EntityId>) {
+    fn kill(
+        &mut self,
+        player: EntityId,
+        kind: DamageKind,
+        killer: Option<EntityId>,
+        keep: Option<bool>,
+    ) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
@@ -92,7 +112,7 @@ impl State {
         self.blocks.forget(player);
         self.portals.forget(player);
         let rules = self.rules_of(&world);
-        self.drop_at_death(player, rules.bool(KEEP_INVENTORY));
+        self.drop_at_death(player, keep.unwrap_or_else(|| rules.bool(KEEP_INVENTORY)));
         if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
             self.vanish_pearls(player);
         }
@@ -154,87 +174,5 @@ impl State {
         }
         self.award_at_player(player, death_experience(level, keep, spectator));
         self.show_window(player);
-    }
-
-    /// Respawns a player who joins dead: it left from its death screen. It stays dead
-    /// while the chunk of its bed or anchor loads, and nobody sees it fall again.
-    pub(crate) fn respawn_joined(&mut self, player: EntityId) {
-        let died = self.tick.saturating_sub(FALLING_TICKS);
-        self.deaths.dead.insert(player, died);
-        self.respawn(player);
-    }
-
-    /// The client of a dead player asked to come back.
-    pub(crate) fn respawn(&mut self, player: EntityId) {
-        if !self.deaths.is_dead(player) {
-            return;
-        }
-        let Some(from) = self.members.get(&player).cloned() else {
-            return;
-        };
-        // The chunk of its bed or anchor may have to load first.
-        let Some(spot) = self.respawn_spot(player, &from) else {
-            return;
-        };
-        let to = spot.world;
-        let Some(row) = self.worlds.row(&to) else {
-            return;
-        };
-        self.deaths.dead.remove(&player);
-        self.deaths.revived.insert(player);
-        self.melee.forget(player);
-        self.portals.forget(player);
-        self.bodies.remove(&player);
-        let moved = from != to;
-        let handle = self.handles.ensure(player);
-        if moved {
-            self.raise(LEFT, handle, &from, &to);
-            self.enter_world(player, &to);
-        }
-        // The new client and the new body start over; what plugins set stays.
-        self.inventory(player).attributes.clear();
-        self.keep_max_health(player);
-        let living = self.living(player);
-        living.health = living.max_health();
-        self.place_at_spawn(player);
-        if moved {
-            self.raise(ENTERED, handle, &to, &from);
-        }
-        // The client starts without chunks.
-        self.streams.remove(&player);
-        let info = WorldInfo {
-            id: to,
-            spawn: row.spawn,
-        };
-        let revive = PlayerCommand::Revive {
-            world: info,
-            new_level: moved,
-        };
-        self.send_command(player, revive);
-        // The client builds the level anew, with a clear sky.
-        self.weather.shown.remove(&player);
-        self.actions.teleported(player);
-        if let Some((position, yaw)) = spot.position {
-            let rotation = [yaw, 0.0];
-            self.apply_client(player, ClientOp::Teleport { position, rotation });
-        }
-        if let Some(anchor) = spot.depleted {
-            self.hear_depleted(player, anchor);
-        }
-        self.send_vitals(player);
-        self.show_difficulty(player);
-        let experience = self.experience(player);
-        self.send_command(player, PlayerCommand::Experience(experience));
-        let selected = self.inventory(player).selected;
-        self.send_command(player, PlayerCommand::HeldSlot(selected));
-        self.show_window(player);
-        if moved {
-            self.enter_game_mode(player);
-        }
-        if self.is_hardcore(&from) {
-            self.deaths.put_out(player);
-            self.forget_world_mode(player);
-            self.apply_client(player, ClientOp::GameMode(GameMode::Spectator));
-        }
     }
 }

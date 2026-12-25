@@ -14,7 +14,7 @@ default-run = "orewyn"
 [features]
 default = ["instance", "java"]
 # The Java Edition protocol: the packet codecs, and the edge that takes players.
-# A build without it runs game instances only (docs/adr/i0550-game-build.md).
+# A build without it runs game and service instances only (docs/adr/i0550-game-build.md).
 java = ["net"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [

@@ -154,7 +154,8 @@ pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
-    TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress,
+    TestCondition, TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress,
+    TestWeather,
 };
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,

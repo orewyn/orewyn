@@ -20,15 +20,22 @@ pub(crate) struct Spot {
     pub depleted: Option<Pos>,
 }
 
+impl Spot {
+    /// The spawn point of a world.
+    pub(crate) fn spawn_of(world: String) -> Self {
+        Self {
+            world,
+            position: None,
+            depleted: None,
+        }
+    }
+}
+
 impl State {
     /// Where the dead `player` of `from` comes back, or `None` while the chunk of its bed or
     /// anchor loads. A point that is gone is dropped, and an anchor loses a charge.
     pub(crate) fn respawn_spot(&mut self, player: EntityId, from: &str) -> Option<Spot> {
-        let fallback = Spot {
-            world: self.respawn_world(from),
-            position: None,
-            depleted: None,
-        };
+        let fallback = Spot::spawn_of(self.respawn_world(from));
         let Some(point) = self.rest.points.get(&player).cloned() else {
             return Some(fallback);
         };

@@ -102,7 +102,7 @@ pub fn with(current: &[u8], key: &str, value: Option<Tag>) -> Result<Vec<u8>, St
     let out = binary::write(&all);
     if out.len() > MAX_OWNER {
         return Err(format!(
-            "a world, chunk or block holds at most {MAX_OWNER} bytes"
+            "a world, chunk, block or player holds at most {MAX_OWNER} bytes"
         ));
     }
     Ok(out)

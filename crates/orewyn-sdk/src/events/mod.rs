@@ -36,6 +36,7 @@ mod dialog;
 mod hit;
 mod interaction;
 mod item;
+mod life;
 mod lightning;
 mod login;
 mod loot;
@@ -88,6 +89,7 @@ pub use interaction::{
 pub use item::{
     ITEM_FIELDS, PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem,
 };
+pub use life::{DEATH_FIELDS, PlayerDeath, PlayerRespawn, RESPAWN_FIELDS};
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
 pub use message_click::PlayerMessageClick;

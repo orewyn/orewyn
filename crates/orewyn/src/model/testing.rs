@@ -1,6 +1,9 @@
 //! Test blocks and test instance blocks, as their screens and block entities hold them.
 
 use orewyn_shared::world::behaviour::StructureRotation;
+use orewyn_shared::world::game_rules::{GameRule, RuleValue};
+
+use super::Difficulty;
 
 /// What a test block does, vanilla's `TestBlockMode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -123,6 +126,30 @@ pub struct Structure {
 /// The longest side of a structure, as vanilla's structure blocks have it.
 pub const MAX_STRUCTURE_SIDE: i32 = 48;
 
+/// The weather that a test environment asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestWeather {
+    /// No rain.
+    Clear,
+    /// Rain without thunder.
+    Rain,
+    /// Rain and thunder.
+    Thunder,
+}
+
+/// One thing that the environment of a test sets while the test runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TestCondition {
+    /// A game rule with a value that fits it.
+    Rule(GameRule, RuleValue),
+    /// The ticks of the overworld clock.
+    Time(u64),
+    /// The weather.
+    Weather(TestWeather),
+    /// The difficulty.
+    Difficulty(Difficulty),
+}
+
 /// A test instance: what `data/<namespace>/test_instance/<path>.json` says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TestDefinition {
@@ -132,6 +159,8 @@ pub struct TestDefinition {
     pub function: Option<String>,
     /// The environment it names.
     pub environment: String,
+    /// What that environment sets, in order.
+    pub conditions: Vec<TestCondition>,
     /// The ID of its structure.
     pub structure_id: String,
     /// The structure, if it was found.

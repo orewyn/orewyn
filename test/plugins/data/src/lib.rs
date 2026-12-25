@@ -1,4 +1,5 @@
-//! `test:data` and `test:other`: values that plugins store on worlds, chunks, blocks and items.
+//! `test:data` and `test:other`: values that plugins store on worlds, chunks, blocks, players
+//! and items.
 #![no_std]
 extern crate alloc;
 
@@ -50,8 +51,34 @@ fn gem(value: i64) -> Item {
     Item::new("paper").with_data("test:data/int", value)
 }
 
+/// The words about a player, each followed by its UUID.
+fn about_player(ctx: &mut Ctx, word: &str, uuid: &str) -> Result<Option<String>, Error> {
+    Ok(match word {
+        "pset" => {
+            for (key, value) in KEYS.iter().zip(values()) {
+                ctx.set_player_data(uuid, &format!("test:data/{key}"), value)?;
+            }
+            ctx.share_player_data(uuid, "test:data/open", 1)?;
+            None
+        }
+        "pread" => {
+            let data = ctx.player_data(uuid)?;
+            let open = data.get("test:data/open").and_then(|v| v.as_int());
+            Some(format!("player [{}] open {open:?}", kept(|k| data.get(k))))
+        }
+        "pbig" => {
+            let big = "x".repeat(40_000);
+            Some(said(ctx.set_player_data(uuid, "test:data/big", big)))
+        }
+        _ => None,
+    })
+}
+
 fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>, Error> {
     let world = ctx.world("orewyn:world")?;
+    if let Some((word, uuid)) = word.split_once(' ') {
+        return about_player(ctx, word, uuid);
+    }
     match word {
         "set" => {
             for (key, value) in KEYS.iter().zip(values()) {
@@ -183,13 +210,20 @@ struct Other;
 impl Other {
     #[orewyn::react("orewyn:player/chat")]
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
+        let player = r.event.player;
+        if let Some(uuid) = r.event.message.strip_prefix("ptry ") {
+            let own = said(ctx.set_player_data(uuid, "test:data/int", 0));
+            let drop = said(ctx.remove_player_data(uuid, "test:data/open"));
+            let open = said(ctx.set_player_data(uuid, "test:data/open", 2));
+            let _ = ctx.tell(player, &format!("{own} | {drop} | {open}"));
+            return;
+        }
         if r.event.message == "meddle" {
             meddle(ctx, r.event.player);
         }
         if r.event.message != "try" {
             return;
         }
-        let player = r.event.player;
         let told = match ctx.world("orewyn:world") {
             Ok(world) => {
                 let own = said(ctx.set_block_data(world, BLOCK, "test:data/int", 0));
