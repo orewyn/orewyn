@@ -1,37 +1,27 @@
 //! One animal from tick to tick: its goals, the path that it walks and where its head points.
 
 use orewyn_shared::ai::block_of;
-use orewyn_shared::ai::goals::{Goal, GoalSelector, is_full_tick};
+use orewyn_shared::ai::goals::is_full_tick;
 use orewyn_shared::world::mobs::{Curl, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::anger::{Attack, Jaws};
-use super::breed::Breed;
+use super::anger::Jaws;
 use super::curl::Curling;
-use super::flee::Flee;
-use super::follow_owner::FollowOwner;
-use super::follow_parent::FollowParent;
-use super::graze::Graze;
+use super::goal_set::{self, Goals};
 use super::head::Head;
-use super::home::Home;
 use super::hop::Hop;
-use super::hover::Hover;
 use super::lay::Lay;
 use super::leash;
-use super::look;
-use super::panic::Panic;
-use super::pollinate::Pollinate;
-use super::sit::Sit;
 use super::way::Path;
-use super::{Animal, Body, SEEN, stroll::Stroll, tempt::Tempt};
+use super::{Animal, Body, SEEN};
 
 /// The mind of one animal.
 pub struct Mind {
     grazes: bool,
     pub(super) speed: f32,
     pub(super) flight: Option<f32>,
-    goals: GoalSelector<Body, dyn Goal<Body> + Send>,
+    goals: Goals,
     pub(super) body: Body,
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.
@@ -59,46 +49,13 @@ impl Mind {
     /// The mind of a new `animal`.
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
-        let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
-        if animal.fights.is_some() {
-            goals.add_boxed(3, Box::new(Attack));
-        }
-        let breed = animal.hare.map_or(1.0, |h| h.breed);
-        goals.add_boxed(3, Box::new(Breed::new(breed)));
-        goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
-        if let Some(hare) = animal.hare {
-            goals.add_boxed(5, Box::new(Flee::new(hare.flee)));
-        } else {
-            goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
-        }
-        if animal.hive {
-            goals.add_boxed(5, Box::new(Pollinate::default()));
-            goals.add_boxed(5, Box::new(Home));
-        }
-        if animal.flight.is_some() {
-            goals.add_boxed(8, Box::new(Hover));
-        } else {
-            goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
-            goals.add_boxed(2, Box::new(Sit));
-            goals.add_boxed(5, Box::new(FollowOwner::default()));
-            if animal.grazes {
-                goals.add_boxed(7, Box::new(Graze::default()));
-            }
-            goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
-            let range = animal.hare.map_or(look::RANGE, |h| h.look);
-            goals.add_boxed(9, Box::new(look::AtPlayer::new(range)));
-            // `Rabbit` has no `RandomLookAroundGoal`.
-            if animal.hare.is_none() {
-                goals.add_boxed(10, Box::new(look::Around::default()));
-            }
-        }
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
         Self {
             grazes: animal.grazes,
             speed: animal.speed,
             flight: animal.flight,
-            goals,
+            goals: goal_set::of(&animal),
             body: Body::new(random),
             path: None,
             lay,
@@ -191,6 +148,7 @@ impl Mind {
             gathered: false,
             graze: None,
             bites: false,
+            jet: None,
             curl,
         }
     }
@@ -250,6 +208,7 @@ impl MobMind for Mind {
             enter: self.body.hive.enter.take(),
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
+            jet: None,
             curl,
         }
     }
