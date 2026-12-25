@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::behaviour::{BlockView, Flags, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockLevel, BlockView, Flags, Pos, Side};
 
 use super::effects::Cue;
 use super::neighbors::{NeighbourQueue, Update, neighbours, shapes};
@@ -90,6 +90,14 @@ impl<'a> Editor<'a> {
         }
     }
 
+    /// Tells the blocks around `pos`, which holds `state`, that it changed.
+    pub(crate) fn tell_neighbours(&mut self, pos: Pos, state: u32) {
+        let registry = self.chunks.registry();
+        if let Some(block) = registry.and_then(|r| r.state(state)).map(|s| s.block) {
+            BlockLevel::update_neighbours(self, pos, block, None);
+        }
+    }
+
     /// The state that `state` turns into at `pos` when it sees the blocks around it. A state
     /// that would turn into air stays.
     pub(crate) fn shaped(&self, pos: Pos, state: u32) -> u32 {
@@ -143,6 +151,7 @@ impl<'a> Editor<'a> {
         let block = self.chunks.block_of(state);
         let replaced_block = self.chunks.block_of(old) != block;
         if replaced_block {
+            self.chunks.live.test_blocks.remove(&pos);
             self.chunks.forget_moving(pos);
             let moved = flags.has(Flags::MOVED);
             if moved || flags.has(Flags::NEIGHBORS) {

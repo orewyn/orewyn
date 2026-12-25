@@ -128,6 +128,12 @@ pub trait BlockLevel: BlockView {
     fn playing(&self, pos: Pos) -> bool;
     /// The number of entities of a kind that touch `area` of the block at `pos`.
     fn entities_on(&self, pos: Pos, area: TouchBox, kind: Pressing) -> u32;
+    /// Whether the test block at `pos` gives its own signal.
+    fn test_powered(&self, _pos: Pos) -> bool {
+        false
+    }
+    /// The signal into the test block at `pos` is `powered` now.
+    fn test_input(&mut self, _pos: Pos, _powered: bool) {}
     /// The output that the comparator at `pos` stores; 0 for a new one.
     fn comparator_output(&self, pos: Pos) -> u8;
     /// Spawns primed TNT for the TNT at `pos`, which the caller then removes. False, with

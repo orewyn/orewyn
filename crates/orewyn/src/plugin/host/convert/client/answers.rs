@@ -1,0 +1,38 @@
+//! The events of what a player does on a plugin's menu, dialog or message.
+
+use crate::model::{DialogAnswer, DialogValue, MenuId, MessageClick};
+
+use crate::plugin::host::bindings::orewyn::player::events as pe;
+
+pub(super) fn menu_closed(m: &MenuId) -> pe::ClientAction {
+    pe::ClientAction::MenuClosed(pe::MenuClosed {
+        plugin: m.plugin.clone(),
+        menu: m.number,
+    })
+}
+
+pub(super) fn message_click(c: &MessageClick) -> pe::ClientAction {
+    pe::ClientAction::MessageClick(pe::MessageClick {
+        plugin: c.plugin.clone(),
+        id: c.id,
+        data: c.data.clone(),
+    })
+}
+
+pub(super) fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
+    let value = |v: &DialogValue| match v {
+        DialogValue::Text(t) => pe::DialogValue::Text(t.clone()),
+        DialogValue::Flag(b) => pe::DialogValue::Flag(*b),
+        DialogValue::Number(n) => pe::DialogValue::Number(*n),
+    };
+    pe::DialogAnswer {
+        plugin: a.dialog.plugin.clone(),
+        dialog: a.dialog.number,
+        button: a.button,
+        values: a
+            .values
+            .iter()
+            .map(|(k, v)| (k.clone(), value(v)))
+            .collect(),
+    }
+}

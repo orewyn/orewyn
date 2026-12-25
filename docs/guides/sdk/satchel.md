@@ -106,6 +106,7 @@ assert_eq!(line.0.len(), 6);
 | Method | What the client does |
 |---|---|
 | `run_command`, `suggest_command` | A click sends the command, after asking when it needs an operator level, or puts it into the chat field |
+| `on_click` | A click tells your plugin, without a command ([events](events.md#clicks-in-messages)) |
 | `open_url`, `copy_to_clipboard` | A click asks to open an `http` or `https` address, or copies |
 | `hover`, `hover_item` | The mouse shows a text, or an item's tooltip |
 | `Text::translate`, `Text::keybind` | The words are a translation key with arguments, or the player's key for a binding |
