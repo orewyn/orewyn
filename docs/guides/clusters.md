@@ -260,7 +260,25 @@ The new instance checks the player as at [a move](#move-players), and the plugin
 
 A **holding world** is an ordinary game instance that does nothing else: a small world, last in `fallback`, with no `[cluster.service]`, so it takes players at once. Players then wait there until they or a plugin move on.
 
-A game instance that stops cleanly disconnects its players itself, and they are not moved: draining is [#281](https://github.com/orewyn/orewyn/issues/281). Players on an external instance that is lost are disconnected.
+A game instance that stops cleanly disconnects its players itself, and they are not moved: draining it is [#1220](https://github.com/orewyn/orewyn/issues/1220). Players on an external instance that is lost are disconnected.
+
+## When a proxy stops
+
+A proxy that stops, such as for an upgrade, disconnects its players unless it knows where to send them ([ADR i1227](../adr/i1227-a-stopping-proxy-transfers-its-players.md)):
+
+```toml
+# orewyn.toml of each proxy
+allow-transfers = true
+
+[cluster]
+transfer-to = "play.example.org:25565"
+```
+
+`transfer-to` is an address as the players' clients reach it: the [load balancer](#a-load-balancer) in front of the proxies, or one other proxy. The proxy stops taking connections and sends each player in play a transfer there. Their client connects again and logs in, without a click. The proxy that they reach needs `allow-transfers = true`, or it refuses them.
+
+To restart or upgrade proxies, do it one at a time, and wait until the one before takes players again. The new proxy treats the players as new ones: they go to the first linked game instance by name, or where its plugins send them, which may not be the instance that they were on. With a [service instance](#players-across-instances) they keep their inventory and position wherever they arrive.
+
+A player on an [external instance](#external-instances), and one who is still logging in or changing instance, is disconnected. So is every player of a proxy that is killed.
 
 ## Players across instances
 
@@ -274,7 +292,7 @@ A player whom the service does not know yet brings the player file, advancements
 
 ## Two proxies
 
-Run two or more proxies with the same `cluster.games` [behind a load balancer](#a-load-balancer), each with a certificate of its own. When one dies, its players lose the connection and can join through another at once.
+Run two or more proxies with the same `cluster.games` [behind a load balancer](#a-load-balancer), each with a certificate of its own. When one dies, its players lose the connection and can join through another at once. One that [stops](#when-a-proxy-stops) can send them there itself.
 
 A player has one connection to the cluster: a second login ends the first with "You logged in from another location", as on a vanilla server ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). Proxies that send a player to different game instances need the [service instance](#the-service-instance) for this. Without it, each game instance knows its own players only.
 
