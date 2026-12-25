@@ -1,9 +1,9 @@
-//! What plugins hear and decide of a player's changes: the toggles, jumps, settings, teleports
-//! and game modes ([ADR i0513](../../../../../docs/adr/i0513-player-change-events.md)). What no
+//! What plugins hear and decide of a player's changes: the toggles, jumps, settings, pushes,
+//! teleports and game modes ([ADR i0513](../../../../../docs/adr/i0513-player-change-events.md)). What no
 //! plugin watches happens at once. What one watches and can refuse waits for the next tick, so a
 //! cancel has nothing to undo but what the client did on its own.
 
-use crate::model::{GameMode, PlayerCommand};
+use crate::model::{CombatCommand, GameMode, PlayerCommand};
 
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::wire::{Body, Change, ChangeCall, ModeCause, TeleportCause};
@@ -12,6 +12,17 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 
 mod moves;
+
+/// The push that a command gives the player's own client, if it gives one. Every command
+/// passes `send_command`, which reports it, so no sender of a push can forget to.
+pub(crate) const fn pushed(command: &PlayerCommand) -> Option<Change> {
+    let (velocity, adds) = match *command {
+        PlayerCommand::Combat(CombatCommand::Velocity(velocity)) => (velocity, false),
+        PlayerCommand::Combat(CombatCommand::Impulse(velocity)) => (velocity, true),
+        _ => return None,
+    };
+    Some(Change::Push { velocity, adds })
+}
 
 /// What waits for its event, in the order it happened.
 pub(crate) type Changes = Vec<(EntityId, Change)>;
@@ -143,7 +154,11 @@ impl State {
                     self.apply_client(player, ClientOp::Abilities(*abilities));
                 }
             }
-            Change::Sneak(_) | Change::Sprint(_) | Change::Jump | Change::Settings => {}
+            Change::Sneak(_)
+            | Change::Sprint(_)
+            | Change::Jump
+            | Change::Settings
+            | Change::Push { .. } => {}
         }
         Applied::Ok(Vec::new())
     }

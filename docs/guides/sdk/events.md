@@ -382,6 +382,7 @@ The manifest lists the kinds that the plugin uses, such as `decide = { drops = [
 | `orewyn:player/toggle-sprint` | `PlayerToggleSprint` | `player`, `sprinting` | no |
 | `orewyn:player/jump` | `PlayerJump` | `player` | no |
 | `orewyn:player/settings` | `PlayerSettings` | `player` | no |
+| `orewyn:player/push` | `PlayerPush` | `player`, `velocity`, `adds` | no |
 | `orewyn:player/toggle-glide` | `PlayerToggleGlide` | `player`, `gliding` | a start |
 | `orewyn:player/toggle-flight` | `PlayerToggleFlight` | `player`, `flying` | yes |
 | `orewyn:player/swap-hands` | `PlayerSwapHands` | `player`, `seq` | yes |
@@ -389,6 +390,8 @@ The manifest lists the kinds that the plugin uses, such as `decide = { drops = [
 | `orewyn:player/game-mode` | `PlayerGameMode` | `player`, `from`, `to`, `cause` (`GameModeCause`) | yes |
 
 A change is told once: a client that sends the same key again raises nothing. A `jump` is a move that leaves the ground upwards. For `settings`, read what changed with `ctx.client_info`. A `teleport` comes from the command, a plugin, an ender pearl or a spectator's menu, and a `game-mode` from the command, a plugin or the world that the player enters. A setback, a respawn, a join and a portal raise neither.
+
+A `push` is a velocity that the server gives a player's own client: melee and projectile knockback, an explosion or wind burst, a mace smash, a spear's lunge, the pull of a fishing rod and `ctx.set_velocity`. `velocity` is in blocks per tick; with `adds` the client adds it to its own velocity, else it takes it instead. A plugin that reacts hears it before any move that it can explain, so a movement check can expect it. What a client does by itself, such as a firework boost, a riptide or a slime block, is not a push.
 
 What a player does right now is `ctx.stance(player)` (permission `host:clients/read`): `sneaking`, `sprinting`, `swimming`, `gliding` and `using_item`, which holds while the player eats, drinks, draws a bow, crossbow or trident, or blocks with a shield.
 

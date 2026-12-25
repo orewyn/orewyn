@@ -88,6 +88,19 @@ pub struct PlayerSettings {
     pub player: PlayerHandle,
 }
 
+/// `orewyn:player/push`: the server gave a player's own client a velocity, such as knockback,
+/// an explosion, the pull of a fishing rod or a launch by a plugin. It is heard before any move
+/// that it can explain.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayerPush {
+    /// The player.
+    pub player: PlayerHandle,
+    /// `[x, y, z]`, in blocks per tick.
+    pub velocity: [f64; 3],
+    /// Whether the client adds it to its own velocity; otherwise it replaces it.
+    pub adds: bool,
+}
+
 /// `orewyn:player/swap-hands`: a player is about to trade the items of its two hands. A
 /// cancel leaves them where they are.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,6 +162,7 @@ change_events!(
     PlayerToggleFlight => "orewyn:player/toggle-flight",
     PlayerJump => "orewyn:player/jump",
     PlayerSettings => "orewyn:player/settings",
+    PlayerPush => "orewyn:player/push",
     PlayerSwapHands => "orewyn:player/swap-hands",
     PlayerTeleport => "orewyn:player/teleport",
     PlayerGameMode => "orewyn:player/game-mode",
@@ -202,6 +216,11 @@ pub(super) fn change(r: pe::ChangeRequest) -> Raised {
         }
         pe::PlayerChange::Jump => Raised::PlayerJump(PlayerJump { player }),
         pe::PlayerChange::Settings => Raised::PlayerSettings(PlayerSettings { player }),
+        pe::PlayerChange::Push(p) => Raised::PlayerPush(PlayerPush {
+            player,
+            velocity: p.velocity.into(),
+            adds: p.adds,
+        }),
         pe::PlayerChange::Teleport(t) => Raised::PlayerTeleport(PlayerTeleport {
             player,
             world: t.world,
