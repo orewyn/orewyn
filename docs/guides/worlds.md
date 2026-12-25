@@ -24,7 +24,7 @@ spawn = [0.5, 100.0, 0.5]
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
   | `storage` | A plugin ID that provides `orewyn:world-storage/api`. Empty: chunks stay in memory. Needs `path`. |
-  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. Today they shape the terrain and are saved as chunk data; villages and the other jigsaw structures, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals, ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks, the rest do not yet. Mineshafts have their chest minecarts, whose loot is rolled when first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
+  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. They shape the terrain and are saved as chunk data, and every vanilla structure type places its blocks. Mineshafts have their chest minecarts, whose loot is rolled when first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
   | `preset` | The vanilla [world preset](#world-presets) of `vanilla:overworld`: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
   | `biome` | The biome of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. |
@@ -36,7 +36,7 @@ spawn = [0.5, 100.0, 0.5]
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
 - A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; a plugin can provide any of the three contracts instead. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; jigsaw structures, strongholds, mineshafts, woodland mansions, temples, swamp huts, igloos and ruined portals place their blocks, and the other structures do not yet. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
+- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; every vanilla structure type places its blocks. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks), `job-share` (50 percent) and `unload-delay` (600 ticks). The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
@@ -153,6 +153,25 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
+
+## Settings of a world
+
+A plugin with `host:worlds/read` reads, and one with `host:worlds/manage` sets, what `/time`, `/weather`, `/difficulty`, `/gamerule`, `/worldborder` and `/setworldspawn` set ([ADR i0520](../adr/i0520-plugins-set-the-settings-of-a-world.md)). With the SDK:
+
+```rust,ignore
+let arena = ctx.create_world("example:match-1", "0.5 65 0.5")?;
+ctx.set_world_time(arena, 6000)?;
+ctx.set_game_rule(arena, "advance_time", false)?;    // noon stays
+ctx.set_difficulty(arena, Difficulty::Normal)?;
+ctx.set_border_size(arena, 100.0, 0)?;
+ctx.set_border_size(arena, 20.0, 20 * 300)?;         // shrinks over 5 minutes
+```
+
+- The settings are the time, weather, difficulty, game rules, spawn point, and the border's centre, width and harm (damage, safe zone and warnings).
+- A change applies at the end of the tick. A read gives what the world had at the start of the tick, and fails for a world that this tick creates.
+- Set a new world's settings in the event that creates it: they apply before any player sees it.
+- Each change raises `orewyn:world/settings-changed` in that world, also a change by a command. `WorldEvent::setting` names what changed. Passing time and weather that turns by itself raise nothing.
+- A temporary world that unloads loses its settings. A void world has no sky, so its weather is kept but not shown.
 
 ## Templates and copies
 
@@ -301,6 +320,8 @@ A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chu
 ## World border
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
+
+What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-and-blocks) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
 
 ## A generator that is a plugin
 

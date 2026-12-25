@@ -2,15 +2,16 @@
 //! written when one changes, and shared by the worlds of one save
 //! ([ADR 0663](../../../docs/adr/0663-the-kernel-holds-the-game-rules.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::rules::RulesSlot;
-use crate::model::{Notice, RuleState};
+use crate::model::{Notice, PlayerCommand, RuleState};
 use orewyn_shared::world::game_rules::{
-    GameRule, GameRules, RANDOM_TICK_SPEED, RuleError, RuleValue,
+    GameRule, GameRules, RANDOM_TICK_SPEED, REDUCED_DEBUG_INFO, RuleError, RuleValue,
 };
 
 use crate::kernel::config::KernelConfig;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The rules that were read, by the ID of what keeps them: a world's own, or its save's.
@@ -18,6 +19,8 @@ use crate::kernel::tick::State;
 pub(crate) struct WorldRules(
     BTreeMap<String, GameRules>,
     pub(crate) crate::kernel::difficulty::Difficulties,
+    /// The players whose client hides debug information, as it was last told.
+    BTreeSet<EntityId>,
 );
 
 fn id_of<'a>(slots: &'a BTreeMap<String, RulesSlot>, world: &'a str) -> &'a str {
@@ -59,6 +62,18 @@ impl WorldRules {
     }
 }
 
+impl WorldRules {
+    /// Drops the rules and difficulty of a world that keeps its own.
+    pub(crate) fn forget(&mut self, world: &str) {
+        self.0.remove(world);
+        self.1.forget(world);
+    }
+
+    pub(crate) fn forget_player(&mut self, player: EntityId) {
+        self.2.remove(&player);
+    }
+}
+
 impl State {
     /// The game rules of a world.
     pub(crate) fn rules_of(&mut self, world: &str) -> GameRules {
@@ -97,6 +112,27 @@ impl State {
         self.rules.0.insert(id, rules);
         // `advance_time` changes how fast a client counts.
         self.clocks.show_again();
+        self.settings_changed(world, "rule");
         Ok(())
+    }
+
+    /// Tells each client whether its world hides debug information, when that changed for
+    /// it: by the rule, or by a join or a change of world. A client starts with all of it.
+    pub(crate) fn tick_debug_info(&mut self) {
+        let members: Vec<(EntityId, String)> =
+            self.members.iter().map(|(p, w)| (*p, w.clone())).collect();
+        for (player, world) in members {
+            let reduced = self.rules_of(&world).bool(REDUCED_DEBUG_INFO);
+            if reduced == self.rules.2.contains(&player) {
+                continue;
+            }
+            if reduced {
+                self.rules.2.insert(player);
+            } else {
+                self.rules.2.remove(&player);
+            }
+            // Left out of replay records, as the border is: it follows a saved rule.
+            self.send_unrecorded(player, PlayerCommand::ReducedDebugInfo(reduced));
+        }
     }
 }

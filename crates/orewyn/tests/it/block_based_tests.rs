@@ -48,7 +48,7 @@ fn test_block(pos: [i32; 3], mode: &str, message: &str) -> StructureBlock {
 }
 
 /// A start block and, on a floor, a wire that leads from it to a test block of `mode`.
-fn wired(mode: &str, message: &str) -> Structure {
+pub(crate) fn wired(mode: &str, message: &str) -> Structure {
     let mut blocks = vec![
         test_block([0, 1, 0], "start", ""),
         block(
@@ -66,7 +66,7 @@ fn wired(mode: &str, message: &str) -> Structure {
 }
 
 /// Writes the pack's test `acme:<name>`, which may take 5 ticks, and its structure.
-fn pack(folder: &Path, name: &str, structure: Option<&Structure>) {
+pub(crate) fn pack(folder: &Path, name: &str, structure: Option<&Structure>) {
     let data = folder.join("datapacks/tests/data/acme");
     std::fs::create_dir_all(data.join("test_instance")).unwrap();
     let json = format!(

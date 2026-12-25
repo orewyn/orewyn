@@ -4,9 +4,8 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::clients::{SCOPES, only};
+use common::movement::PATIENCE;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -41,8 +40,11 @@ async fn a_player_who_floods_the_chat_is_disconnected() {
         let _ = ann.say(&format!("{n}")).await;
     }
     let mut kicked = false;
-    while let Ok(Some(s)) = ann.next_seen(Duration::from_secs(2)).await {
-        kicked |= matches!(s, Seen::Disconnected(_));
+    while let Ok(Some(s)) = ann.next_seen(PATIENCE).await {
+        if matches!(s, Seen::Disconnected(_)) {
+            kicked = true;
+            break;
+        }
     }
     assert!(kicked);
     instance.shutdown().await;

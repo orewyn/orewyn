@@ -42,6 +42,7 @@ impl State {
     /// Loads a world, then starts the copies of the plugins enabled in it.
     pub(crate) fn load_world(&mut self, info: &WorldInfo, persistent: bool) {
         self.worlds.add_world(&info.id, info.spawn, persistent);
+        self.load_values(&info.id);
         self.store.touch_layout();
         let handle = self.handles.ensure_world(&info.id);
         let context = ScopeContext {
@@ -135,6 +136,7 @@ impl State {
     /// Takes a leaving player out of its world.
     pub(crate) fn leave(&mut self, entity: EntityId) {
         self.forget_rest(entity);
+        self.rules.forget_player(entity);
         self.entities.drops.forget(entity);
         if let Some(world) = self.members.remove(&entity) {
             let player = self.handles.ensure(entity);

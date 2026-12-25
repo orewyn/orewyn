@@ -48,12 +48,17 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those. A region copy hears the chunks of its region while it has one, and no `loaded` or `unloaded`.
 
 ```rust
+# use orewyn::prelude::*;
+# struct Chunks;
+# #[orewyn::handlers]
+# impl Chunks {
 #[orewyn::on_world("orewyn:world/chunk-generated")]
 fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
     if let Some([x, z]) = event.chunk {
         ctx.info(format!("new chunk {x} {z} in {}", event.world));
     }
 }
+# }
 ```
 
 `ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR i0521](../../adr/i0521-world-and-chunk-events.md)).
@@ -163,12 +168,17 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
 
 ```rust
+# use orewyn::prelude::*;
+# fn progress(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 if !ctx.advancement(player, "minecraft:story/root")?.done {
     ctx.grant_advancement(player, "minecraft:story/root")?;
 }
 let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
 ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
 ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+# Ok(())
+# }
+# let _ = progress;
 ```
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
@@ -675,6 +685,8 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 ```
 
 An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
+
+**A click that runs a command** (a span of text, a dialog button, a written book) needs no permission: the command runs as the player who clicks. When the command needs an operator level, the client shows an operator the whole command and asks before it runs. A command that everyone may run is not asked about, so one that costs the player something, such as paying money, asks for itself. A name that runs alone only with a level, but has words everyone may use (`/arena` beside `/arena join`), asks an operator for those words too.
 
 **To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed, and `player` is `None` for standard input and RCON.
 

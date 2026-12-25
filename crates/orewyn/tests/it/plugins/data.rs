@@ -92,7 +92,7 @@ async fn a_block_that_changes_loses_its_values_and_limits_hold() {
     say(&mut ann, "set").await;
     assert_eq!(
         say(&mut ann, "big").await,
-        "a chunk or a block holds at most 32768 bytes"
+        "a world, chunk or block holds at most 32768 bytes"
     );
     assert_eq!(say(&mut ann, "far").await, "the chunk is not loaded");
     assert_eq!(say(&mut ann, "break").await, "");
@@ -109,5 +109,48 @@ async fn items_with_the_same_values_stack_and_others_do_not() {
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
     say(&mut ann, "items").await;
     assert_eq!(say(&mut ann, "pockets").await, "2xSome(1) 1xSome(2)");
+    instance.shutdown().await;
+}
+
+fn stored_on_world(open: i64) -> String {
+    format!("world [{ALL}] open Some({open})")
+}
+
+#[tokio::test]
+async fn values_of_a_world_stay_over_a_restart() {
+    let save = tempfile::tempdir().unwrap();
+    let world = save.path().join("world");
+    let (instance, mut ann, _dir) = start(&world).await;
+    assert_eq!(say(&mut ann, "world").await, "");
+    assert_eq!(say(&mut ann, "globe").await, stored_on_world(1));
+    drop(ann);
+    instance.shutdown().await;
+    assert!(
+        world
+            .join("dimensions/minecraft/overworld/data/orewyn/plugin_data.dat")
+            .is_file()
+    );
+
+    let (instance, mut ann, _dir) = start(&world).await;
+    assert_eq!(say(&mut ann, "globe").await, stored_on_world(1));
+    drop(ann);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_world_keeps_its_values_from_other_plugins_and_has_a_limit() {
+    let save = tempfile::tempdir().unwrap();
+    let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
+    say(&mut ann, "world").await;
+    let refused = |key| format!("`test:data/{key}` belongs to test:data, which does not share it");
+    assert_eq!(
+        say(&mut ann, "meddle").await,
+        format!("{} | {} | ok", refused("int"), refused("open"))
+    );
+    assert_eq!(say(&mut ann, "globe").await, stored_on_world(2));
+    assert_eq!(
+        say(&mut ann, "huge").await,
+        "a world, chunk or block holds at most 32768 bytes"
+    );
     instance.shutdown().await;
 }

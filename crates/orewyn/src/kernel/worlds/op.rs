@@ -47,6 +47,13 @@ pub enum Op {
         /// Plain text.
         text: String,
     },
+    /// A change of an NPC, from `host:npcs/write`.
+    NpcChange {
+        /// Which.
+        key: super::NpcKey,
+        /// What happens to it.
+        change: super::NpcChange,
+    },
     /// A change of an entity that a plugin spawns, from `host:entities/write`.
     PluginEntity {
         /// Which.
@@ -62,6 +69,13 @@ pub enum Op {
         spawn: (f64, f64, f64),
         /// What its chunks are made of.
         from: CopyRequest,
+    },
+    /// A setting of a world, from `host:worlds/manage`.
+    Setting {
+        /// The world ID.
+        world: String,
+        /// The setting.
+        setting: super::Setting,
     },
     /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
     /// whether the neighbours react.
@@ -164,6 +178,8 @@ pub enum Op {
     },
     /// A value to store on a chunk or a block, from `host:data/write`.
     Data(super::DataWrite),
+    /// Sets or removes one value that a plugin stores on a world.
+    WorldData(super::WorldWrite),
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
     /// A change of one player's fake blocks, from `host:display/write`.

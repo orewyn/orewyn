@@ -37,6 +37,7 @@ mod links;
 mod loot;
 mod menus;
 mod message_clicks;
+mod npc_acts;
 mod npcs;
 mod portals;
 mod progress;

@@ -23,6 +23,7 @@ impl State {
                     self.create_temporary(&WorldInfo { id, spawn }, &from);
                 }
                 Op::Reset { world } => self.reset_world(&world),
+                Op::Setting { world, setting } => self.apply_setting(&world, setting),
                 Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
                 Op::SaveWorld { world } => self.save_world(&world),
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
@@ -34,6 +35,7 @@ impl State {
                     self.blocks_asked(op);
                 }
                 Op::Data(write) => self.write_data(write),
+                Op::WorldData(write) => self.write_world_data(&write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
@@ -54,6 +56,7 @@ impl State {
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
+                Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Fake(request) => self.apply_fake(request),
                 Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),

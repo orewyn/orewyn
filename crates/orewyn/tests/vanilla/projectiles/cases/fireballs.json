@@ -1,0 +1,18 @@
+{
+"ticks": 30,
+"area": [[0, 98, 64], [48, 112, 80]],
+"blocks": [
+ {"from": [0, 99, 64], "to": [48, 99, 80], "state": "minecraft:stone"},
+ {"from": [12, 100, 74], "to": [12, 102, 74], "state": "minecraft:stone"},
+ {"from": [0, 100, 78], "to": [20, 102, 78], "state": "minecraft:water"}
+],
+"targets": [[10.5, 100.0, 66.5]],
+"watch": [[11, 101, 74], [20, 100, 70]],
+"throws": [
+ {"kind": "small_fireball", "position": [2.5, 101.0, 66.5], "velocity": [0.1, 0.0, 0.0]},
+ {"kind": "small_fireball", "position": [2.5, 105.5, 70.5], "velocity": [0.1, 0.001, 0.002]},
+ {"kind": "small_fireball", "position": [2.5, 101.5, 74.5], "velocity": [0.1, 0.0, 0.0]},
+ {"kind": "small_fireball", "position": [2.5, 101.5, 78.5], "velocity": [0.1, -0.001, 0.0]},
+ {"kind": "small_fireball", "position": [20.5, 103.5, 70.5], "velocity": [0.0, -0.1, 0.0]}
+]
+}

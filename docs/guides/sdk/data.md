@@ -86,6 +86,8 @@ A package imports what all its plugins use, so each plugin of a package asks for
 
 With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
 
+The weather, difficulty, game rules and border are read the same way, and `host:worlds/manage` sets them ([settings of a world](../worlds.md#settings-of-a-world)).
+
 ## Read a column
 
 `ctx.query("players")` returns the rows of the query for this call. `column::<T>(name)` is a typed slice over one component; `T` is a type that implements `Row` (`u32`, `i64`, `f32`, ... and arrays of them).
@@ -347,9 +349,9 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
-## Values on items, chunks and blocks
+## Values on items, worlds, chunks and blocks
 
-A plugin stores values where they are saved: on an item, a chunk or a block. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
+A plugin stores values where they are saved: on an item, a world, a chunk or a block. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
 
 ```rust
 use orewyn::prelude::*;
@@ -367,7 +369,9 @@ let key = Item::new("tripwire_hook").with_data("acme:kit/door", 7);
 assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 ```
 
-`chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write`, a loaded chunk and apply at the end of the tick. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a chunk or a block, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
+`world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk or a block, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
+
+`ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart, unless it is `read-only`. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR i0988](../../adr/i0988-data-that-a-world-stores.md)).
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
 

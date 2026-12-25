@@ -22,7 +22,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message |
 | `say <message>` | 2 | Says something to everyone |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
-| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
+| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
@@ -45,6 +45,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse` |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
+| `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
 | `transfer <hostname> [<port> [<players>]]` | 3 | Sends players to another instance, on port 25565 unless one is given. It must have `allow-transfers = true` |
 | `instance <name> [<players>]` | 2 | On a game instance of a cluster only: the proxy [moves the players](clusters.md#move-players) there |
@@ -147,6 +148,12 @@ As vanilla, but `modify` takes only a player who is online, and no other selecto
 ## World border
 
 `worldborder set 1000` makes the border 1000 blocks wide at once; `worldborder set 100 60s` closes it to 100 over a minute, and `add` widens or narrows it from where it is. A time is in ticks, or has the suffix `s` or `d` (days of 24000 ticks). Each dimension has its own border, saved in the save's `world_border.dat`. `center` takes a whole number as the middle of that block, and `~` for where you are. [What the border stops](../design/world-rules.md#world-border).
+
+## Game tests
+
+`test run acme:door` sets a test instance block on the ground three blocks south of you and runs that [test of a data pack](run.md) there. Every player hears whether it passed or failed, and the console's log has the same line. `test runclosest` runs the test instance block nearest you again, and `test resetclosest` places its structure anew; both look 15 blocks around. `test stop` stops the run without a result. `test clearall` takes away every test instance block within 250 blocks, or the radius given (at most 1024), with its barriers and structure.
+
+Not yet as in vanilla: one test runs at a time, `run` takes one test by its full name (without a namespace it means `minecraft:`), only loaded chunks are searched, a clear leaves entities behind, and the other sub-commands of vanilla are missing.
 
 ## What operators hear
 

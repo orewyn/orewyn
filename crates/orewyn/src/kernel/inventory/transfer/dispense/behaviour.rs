@@ -10,6 +10,7 @@ pub(super) enum Behaviour {
     EmptyBucket,
     Equipment,
     FilledBucket,
+    FireCharge,
     FireworkRocket,
     FlintAndSteel,
     GlassBottle,
@@ -29,7 +30,11 @@ impl Behaviour {
     pub(super) const fn shoots(self) -> bool {
         matches!(
             self,
-            Self::DefaultProjectile | Self::FireworkRocket | Self::ThrownPotion | Self::WindCharge
+            Self::DefaultProjectile
+                | Self::FireCharge
+                | Self::FireworkRocket
+                | Self::ThrownPotion
+                | Self::WindCharge
         )
     }
 
@@ -58,6 +63,7 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         | "blue_egg" | "brown_egg" => Behaviour::DefaultProjectile,
         "splash_potion" | "lingering_potion" | "experience_bottle" => Behaviour::ThrownPotion,
         "wind_charge" => Behaviour::WindCharge,
+        "fire_charge" => Behaviour::FireCharge,
         "firework_rocket" => Behaviour::FireworkRocket,
         "bucket" => Behaviour::EmptyBucket,
         "water_bucket"

@@ -45,8 +45,9 @@ interface write {
   /// dialog, 1 nothing, 2 open an `http` or `https` address (a string of at
   /// most 2048 characters), 3 copy a string to the clipboard (4096), 4 suggest
   /// a command in the chat box (256), 5 run a command as the player (256),
-  /// where `$(key)` is the value of that input, which needs the permission
-  /// `host:dialogs/commands`, 6 show another dialog. A dialog inside another,
+  /// where `$(key)` is the value of that input, 6 show another dialog. A
+  /// command that needs an operator level makes the client show it and ask
+  /// before it runs. A dialog inside another,
   /// in a list or behind a button, is its number (four bytes) and then its
   /// definition. A dialog holds at most 32 dialogs, 4 deep.
   ///

@@ -71,7 +71,7 @@ impl State {
     /// listener sees it.
     pub(crate) fn seen_npc(&self, listener: EntityId, key: &NpcKey) -> Option<Uuid> {
         let uuid = self.npcs.uuid(&key.world, &key.plugin, key.number)?;
-        let entity = self.tracking.npc_id(uuid);
+        let entity = self.tracking.npcs.id(uuid);
         entity
             .is_none_or(|e| self.sees_entity(listener, e))
             .then_some(uuid)

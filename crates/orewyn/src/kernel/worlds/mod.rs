@@ -89,6 +89,8 @@ pub struct Worlds {
     permissions: RwLock<BTreeMap<String, u8>>,
     /// The time of day of each world.
     day_times: RwLock<BTreeMap<String, u64>>,
+    /// The other settings of each world, published by the kernel.
+    states: RwLock<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: RwLock<BTreeMap<String, Searchable>>,
     /// The physics of each world that has one.
@@ -111,6 +113,8 @@ pub struct Worlds {
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    /// The values that plugins store on each world.
+    values: RwLock<world_data::WorldValues>,
     /// The named texts that plugins set for players.
     placeholders: RwLock<placeholders::Placeholders>,
 }
@@ -153,6 +157,7 @@ impl Worlds {
             items: RwLock::default(),
             carried: RwLock::default(),
             entity_views: RwLock::default(),
+            values: RwLock::default(),
             placeholders: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
@@ -163,6 +168,7 @@ impl Worlds {
             tickets: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
+            states: RwLock::default(),
             storage: Mutex::default(),
         }
     }
@@ -208,8 +214,10 @@ mod permissions;
 mod placeholders;
 mod plugin_data;
 mod plugin_entities;
+mod world_data;
 pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
+pub use world_data::WorldWrite;
 mod reads;
 mod settings;
 pub use settings::{Edited, FolderWrite, PluginFolder};
@@ -220,7 +228,7 @@ mod structures;
 pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
-pub use npcs::NpcKey;
+pub use npcs::{NpcChange, NpcGesture, NpcKey};
 pub use scene::Scene;
 pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;
@@ -234,3 +242,5 @@ pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use sender::{Sender, Sent};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
+mod world_settings;
+pub use world_settings::{Setting, WeatherKind, WorldState};

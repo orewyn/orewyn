@@ -2,6 +2,7 @@
 
 use crate::protocol::generated::play::clientbound::Commands;
 use crate::protocol::generated::play::clientbound::InitializeBorder;
+use crate::protocol::generated::types::CommandNode;
 
 use crate::tools::testclient::client::TestClient;
 
@@ -60,18 +61,41 @@ impl TestClient {
     pub fn command_tree(&self) -> &[String] {
         &self.tree
     }
+
+    /// The nodes of the last command tree that are flagged as restricted, such
+    /// as `gamemode <mode>`: a client asks before a click runs a command that
+    /// needs one of them.
+    #[must_use]
+    pub fn restricted_commands(&self) -> &[String] {
+        &self.restricted
+    }
 }
 
-pub(crate) fn lines(packet: &Commands) -> Vec<String> {
-    let mut out = Vec::new();
+impl TestClient {
+    pub(crate) fn learn_commands(&mut self, tree: &Commands) {
+        (self.tree, self.restricted) = lines(tree);
+    }
+}
+
+/// The lines that run a command, and the lines of the restricted nodes.
+fn lines(packet: &Commands) -> (Vec<String>, Vec<String>) {
+    let (mut run, mut restricted) = (Vec::new(), Vec::new());
     let root = usize::try_from(packet.root_index.0).unwrap_or(0);
-    walk(packet, root, "", &mut out);
-    out.sort();
-    out
+    walk(packet, root, "", &mut |node, line| {
+        if node.executable {
+            run.push(line.to_owned());
+        }
+        if node.restricted {
+            restricted.push(line.to_owned());
+        }
+    });
+    run.sort();
+    restricted.sort();
+    (run, restricted)
 }
 
 /// The nodes make a tree: the instance sends no redirects.
-fn walk(packet: &Commands, at: usize, above: &str, out: &mut Vec<String>) {
+fn walk(packet: &Commands, at: usize, above: &str, seen: &mut impl FnMut(&CommandNode, &str)) {
     let Some(node) = packet.nodes.get(at) else {
         return;
     };
@@ -81,10 +105,8 @@ fn walk(packet: &Commands, at: usize, above: &str, out: &mut Vec<String>) {
         (None, None) => String::new(),
     };
     let line = format!("{above} {word}").trim().to_owned();
-    if node.executable {
-        out.push(line.clone());
-    }
+    seen(node, &line);
     for child in node.children.iter() {
-        walk(packet, usize::try_from(child.0).unwrap_or(0), &line, out);
+        walk(packet, usize::try_from(child.0).unwrap_or(0), &line, seen);
     }
 }

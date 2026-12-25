@@ -1,0 +1,108 @@
+//! For the test of the world settings: `test:settings` does one step for each player that
+//! joins, and `test:settings-watch` tells the first player what changed. A failed step is
+//! told to the player.
+#![no_std]
+extern crate alloc;
+
+use alloc::format;
+
+use orewyn::prelude::*;
+
+const MATCH: &str = "test:match";
+
+#[orewyn::plugin(id = "test:settings")]
+#[derive(Default)]
+struct Settings {
+    joined: u32,
+}
+
+/// Makes a match world with settings of its own and sends the player there.
+fn create(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.create_world(MATCH, "0.5 70 0.5")?;
+    ctx.set_world_time(world, 6000)?;
+    ctx.set_game_rule(world, "advance_time", false)?;
+    ctx.set_difficulty(world, Difficulty::Hard)?;
+    ctx.set_world_weather(world, orewyn::display::Weather::Rain, 1000)?;
+    ctx.set_border_center(world, 8.0, -8.0)?;
+    ctx.set_border_size(world, 100.0, 0)?;
+    ctx.set_border_size(world, 20.0, 12_000)?;
+    ctx.set_border_harm(
+        world,
+        BorderHarm {
+            damage_per_block: 1.0,
+            safe_zone: 2.0,
+            warning_blocks: 3,
+            warning_ticks: 40,
+        },
+    )?;
+    ctx.set_world_spawn(world, "4.5 70 4.5")?;
+    ctx.move_player(player, world)
+}
+
+/// Tells what the match world has, and what a wrong value answers.
+fn read(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world(MATCH)?;
+    let border = ctx.world_border(world)?;
+    let text = format!(
+        "read {} {:?} {:?} {} {} {} {}",
+        ctx.world_time(world)?,
+        ctx.weather(world)?,
+        ctx.difficulty(world)?,
+        ctx.game_rule(world, "advance_time")?,
+        border.center[1],
+        border.target_size,
+        border.harm.warning_ticks,
+    );
+    ctx.tell(player, &text)?;
+    for refused in [
+        ctx.set_game_rule(world, "advance_time", 3),
+        ctx.set_border_size(world, 0.0, 0),
+    ] {
+        if let Err(e) = refused {
+            ctx.tell(player, &format!("refused: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+#[orewyn::handlers(id = "test:settings")]
+impl Settings {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if !event.other_world.is_empty() {
+            return;
+        }
+        self.joined += 1;
+        let done = match self.joined {
+            2 => read(ctx, event.player),
+            3 => ctx.world(MATCH).and_then(|w| ctx.unload_world(w)),
+            _ => create(ctx, event.player),
+        };
+        if let Err(e) = done {
+            let _ = ctx.tell(event.player, &format!("failed: {e}"));
+        }
+    }
+}
+
+#[orewyn::plugin(id = "test:settings-watch")]
+#[derive(Default)]
+struct Watch {
+    first: Option<PlayerHandle>,
+}
+
+#[orewyn::handlers(id = "test:settings-watch")]
+impl Watch {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, _: &mut Ctx, event: &WorldEvent) {
+        self.first.get_or_insert(event.player);
+    }
+
+    #[orewyn::on_world("orewyn:world/settings-changed")]
+    fn changed(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if let (Some(player), Some(setting)) = (self.first, event.setting()) {
+            let _ = ctx.tell(player, &format!("changed {} {setting:?}", event.world));
+        }
+    }
+}
+
+orewyn::export!(Settings, Watch);
