@@ -52,6 +52,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>A case with a {@code mob} walks a mob of that type instead: {@link Puppet} has the movement
  * code of every mob, and its case takes the place of its AI.
  *
+ * <p>A part of the keys with a {@code push} gives the walker a velocity before its first tick, as
+ * the client takes one from the server: {@code set} replaces its own, {@code add} adds to it.
+ *
  * <p>Arguments: the case directory, the output directory and the version.
  */
 public final class MovementOracle {
@@ -233,6 +236,23 @@ public final class MovementOracle {
         }
     }
 
+    /** A part with {@code push} gives a velocity, in blocks per tick, before its first tick. */
+    private static void push(Entity entity, JsonObject part, boolean first) {
+        if (!first || !part.has("push")) {
+            return;
+        }
+        JsonObject push = part.getAsJsonObject("push");
+        if (push.has("set")) {
+            entity.setDeltaMovement(vector(push.getAsJsonArray("set")));
+        } else {
+            entity.addDeltaMovement(vector(push.getAsJsonArray("add")));
+        }
+    }
+
+    private static Vec3 vector(JsonArray a) {
+        return new Vec3(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble());
+    }
+
     private static float axis(Set<String> held, String plus, String minus) {
         return (held.contains(plus) ? 1.0F : 0.0F) - (held.contains(minus) ? 1.0F : 0.0F);
     }
@@ -278,6 +298,7 @@ public final class MovementOracle {
             held = Set.of(part.get("hold").getAsString().split(" "));
             MovementOracle.turn(this, part, first);
             MovementOracle.effects(this, part, first);
+            MovementOracle.push(this, part, first);
         }
 
         @Override
@@ -325,6 +346,7 @@ public final class MovementOracle {
             held = Set.of(part.get("hold").getAsString().split(" "));
             MovementOracle.turn(this, part, first);
             MovementOracle.effects(this, part, first);
+            MovementOracle.push(this, part, first);
             if (held.contains("use") && !isUsingItem()) {
                 startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
             } else if (!held.contains("use") && isUsingItem()) {

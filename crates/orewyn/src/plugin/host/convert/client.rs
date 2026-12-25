@@ -6,7 +6,7 @@ mod command;
 mod screen;
 mod target;
 
-use answers::{dialog_answer, menu_closed, menu_text, message_click};
+use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
@@ -100,7 +100,9 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::MenuClosed(m) => menu_closed(m),
         ClientAction::MenuText(t) => menu_text(t),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
-        ClientAction::Command(line) => command(line, None),
+        ClientAction::Command(line) => command(line, None, None),
+        ClientAction::SignCommand(c) => command(&c.line, None, Some(c.sign)),
+        ClientAction::CustomClick(c) => custom_click(c),
         ClientAction::CommandSuggest(s) => suggest(s),
         // Not events, what names a target (`client_to_wit` does) and the release.
         ClientAction::Confirmed(_)
@@ -206,7 +208,8 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
         player: handle_to_wit(c.player),
         seq: c.seq,
         action: match &c.action {
-            ClientAction::Command(line) => command(line, c.command.as_ref()),
+            ClientAction::Command(line) => command(line, c.command.as_ref(), None),
+            ClientAction::SignCommand(s) => command(&s.line, c.command.as_ref(), Some(s.sign)),
             // What the kernel cannot name, such as an entity that just went, is only a swing.
             ClientAction::Attack { .. } => c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {
                 pe::ClientAction::Attack(target_to_wit(t))

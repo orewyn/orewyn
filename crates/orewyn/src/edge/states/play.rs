@@ -1,8 +1,8 @@
-//! The play state: an empty void world and keep-alives.
+//! The play state: the world, keep-alives and what ends it.
 
 use std::time::Instant;
 
-use crate::model::{ConnectionInfo, PlayerCommand, Travel};
+use crate::model::{ConnectionInfo, PlayerCommand, Travel, WorldInfo};
 
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
@@ -62,10 +62,7 @@ pub(crate) async fn run(
         ));
     };
     let first = &ctx.settings.spawns.apply(first);
-    world::join(io, ctx, entity_id, first).await?;
-    show_in_tab_list(io, profile).await?;
-    control.others.listed_self(profile.id);
-    world::arrive(io, first, &mut control.teleports).await?;
+    enter(io, ctx, profile, &mut control, first).await?;
     let s = &ctx.settings;
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
     // packets before it can send them, and answers a keep-alive on the spot: one sent at once
@@ -80,6 +77,8 @@ pub(crate) async fn run(
     // connection shares.
     let shutdown = ctx.shutdown.cancelled();
     tokio::pin!(shutdown);
+    let mut listed_elsewhere = ctx.shared.directory.subscribe();
+    listed_elsewhere.mark_changed();
     let start = Instant::now();
     let mut heard = start;
     let mut rate = PacketBudget::new(s.max_packets_per_second, start);
@@ -108,6 +107,7 @@ pub(crate) async fn run(
                     return Ok(next);
                 }
             }
+            Ok(()) = listed_elsewhere.changed() => control.others.merge(io, ctx, profile.id).await?,
             _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
             _ = ticker.tick() => keep_alive(io, ctx, (start, heard), &mut pending).await?,
             _ = idle.check.tick() => within_idle_limit(io, ctx, &idle).await?,
@@ -135,6 +135,20 @@ pub(crate) async fn run(
             }
         }
     }
+}
+
+/// Shows the client its world and itself.
+async fn enter(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    profile: &Profile,
+    control: &mut Control,
+    world: &WorldInfo,
+) -> Result<(), EdgeError> {
+    world::join(io, ctx, control.entity_id, world).await?;
+    show_in_tab_list(io, profile).await?;
+    control.others.listed_self(profile.id);
+    world::arrive(io, world, &mut control.teleports).await
 }
 
 /// Sends the next keep-alive, or ends a connection that stopped answering.

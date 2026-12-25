@@ -170,10 +170,25 @@ impl State {
     /// The call that a player's line makes now, if it is a plugin's command
     /// that the player may run and every argument names something.
     pub(crate) fn command_call(&mut self, player: EntityId, line: &str) -> Option<CommandCall> {
-        let source = self.source(Some(player));
-        let found = self.parse_command(&source, line).ok()?;
-        let call = self.call_of(&source, &found.spec, &found.invocation);
+        self.call_from(&self.source(Some(player)), line)
+    }
+
+    /// The same for a line that a click on the sign at `pos` runs.
+    pub(crate) fn sign_command_call(
+        &mut self,
+        player: EntityId,
+        pos: [i32; 3],
+        line: &str,
+    ) -> Option<CommandCall> {
+        self.call_from(&self.sign_source(player, pos), line)
+    }
+
+    fn call_from(&mut self, source: &Source, line: &str) -> Option<CommandCall> {
+        let found = self.parse_command(source, line).ok()?;
+        let call = self.call_of(source, &found.spec, &found.invocation);
         // A name to look up is asked for when the line runs.
+        // `ponytail:` a sign's plugin command that names a player whom no one has seen
+        // does nothing. Upgrade path: that of `wait_for_name`.
         self.forget_wanted_name();
         call.ok().flatten()
     }

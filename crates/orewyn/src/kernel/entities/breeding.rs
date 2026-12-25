@@ -66,6 +66,7 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) {
+        self.note_click(player, target, false);
         if !self.use_leash(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
         {

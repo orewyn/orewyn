@@ -59,10 +59,20 @@ impl Overrides {
 
     /// What `viewer` sees of the entry of `target`.
     pub(super) fn entry(&self, viewer: EntityId, target: EntityId) -> TabEntry {
+        self.merged(&[None, Some(viewer)], target)
+    }
+
+    /// What plugins set for everyone about the entry of `target`.
+    pub(super) fn entry_for_everyone(&self, target: EntityId) -> TabEntry {
+        self.merged(&[None], target)
+    }
+
+    /// The layers of `viewers`, later ones on top.
+    fn merged(&self, viewers: &[Option<EntityId>], target: EntityId) -> TabEntry {
         let mut out = TabEntry::default();
-        let layers = [None, Some(viewer)]
-            .into_iter()
-            .filter_map(|v| self.entries.get(&(v, target)));
+        let layers = viewers
+            .iter()
+            .filter_map(|v| self.entries.get(&(*v, target)));
         for (_, e) in layers.flatten() {
             out.name = e.name.clone().or(out.name);
             out.order = e.order.or(out.order);

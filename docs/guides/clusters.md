@@ -54,6 +54,21 @@ game-2 = "10.0.0.12:25566"
 
 The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `metrics`, `rcon`, `management`, `http` and `query` on a proxy or a service instance.
 
+## External instances
+
+A proxy can also send players to a Paper or vanilla server of the same Java version. Name each one in the proxy's config, and let a [proxy plugin](#plugins) pick it by name:
+
+```toml
+[cluster.external.lobby]
+address = "10.0.0.20:25565"
+```
+
+In the server's `server.properties`, set `online-mode=false`: the proxy has checked the player already. The server then trusts whoever reaches it, so **let only the proxy connect to it**, with a firewall or a private network. A vanilla or Paper server that has its whitelist on refuses everyone who is not on it.
+
+The server sees the proxy's address, and gives each player an offline UUID and no skin, so `ops.json`, bans and player data there go by the offline UUID. Forwarding the real identity to Paper is [#272](https://github.com/orewyn/orewyn/issues/272).
+
+A player stays on an external instance until they disconnect; switching is [#273](https://github.com/orewyn/orewyn/issues/273). There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
+
 ## The service instance
 
 A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
@@ -114,19 +129,19 @@ Each instance keeps its own `ops.json`, `banned-players.json` and `banned-ips.js
 
 ## What players see
 
-A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks one. While none is linked, the proxy closes new connections. A lost link disconnects its players.
+A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks a game instance or an [external one](#external-instances). While none is linked, the proxy closes new connections. A lost link disconnects its players.
 
 | Set on the proxy | Set on the game instance |
 |---|---|
 | `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows, `enable-status`, `hide-online-players`, `player-idle-timeout` | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against, `enforce-whitelist`, `op-permission-level` |
 
-The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold; the game instances [share their bans](#operators-and-bans), a proxy does not take part. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The server list of a proxy names and counts its own players only.
+The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold; the game instances [share their bans](#operators-and-bans), a proxy does not take part. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The tab list of a proxy's player also holds those of every other game instance of that proxy, with the name and order that [plugins](#plugins) of their instance set for everyone, and without those that a plugin there unlisted for everyone. `/list` and chat cover one game instance. The server list of a proxy names and counts its own players only.
 
 ## Plugins
 
 The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, or both. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
 
-A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` where the player goes:
+A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` or `cluster.external` where the player goes:
 
 ```rust
 #[orewyn::on("orewyn:player/login")]
@@ -149,7 +164,7 @@ roles = ["proxy"]
 decide = { instance = ["set"] }
 ```
 
-A name that is not a linked game instance refuses the login. A player who [moves](#move-players) later is not checked by the proxy again. On a proxy, `online` of the login is the number of its connections and `max` is no limit.
+A name that is neither a linked game instance nor an external one refuses the login. A player who [moves](#move-players) later is not checked by the proxy again. On a proxy, `online` of the login is the number of its connections and `max` is no limit.
 
 ## A load balancer
 

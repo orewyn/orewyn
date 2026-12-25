@@ -18,21 +18,31 @@ pub(super) fn suggest(s: &CommandSuggest) -> pe::ClientAction {
 pub(in crate::plugin::host::convert) fn console_to_wit(c: &ConsoleCommand) -> pe::ConsoleCommand {
     pe::ConsoleCommand {
         console: c.console,
-        command: command_event(&c.line, c.call.as_ref()),
+        command: command_event(&c.line, c.call.as_ref(), None),
     }
 }
 
-pub(super) fn command(line: &str, call: Option<&CommandCall>) -> pe::ClientAction {
-    pe::ClientAction::Command(command_event(line, call))
+/// A command of a player: typed, or run by a click on the sign at `sign`.
+pub(super) fn command(
+    line: &str,
+    call: Option<&CommandCall>,
+    sign: Option<[i32; 3]>,
+) -> pe::ClientAction {
+    pe::ClientAction::Command(command_event(line, call, sign))
 }
 
-fn command_event(line: &str, call: Option<&CommandCall>) -> pe::CommandEvent {
+fn command_event(
+    line: &str,
+    call: Option<&CommandCall>,
+    sign: Option<[i32; 3]>,
+) -> pe::CommandEvent {
     pe::CommandEvent {
         line: line.to_owned(),
         call: call.map(|c| pe::CommandCall {
             pattern: c.pattern.clone(),
             args: c.args.iter().map(command_value).collect(),
         }),
+        sign: sign.map(super::block),
     }
 }
 

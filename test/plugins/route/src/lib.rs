@@ -15,6 +15,10 @@ impl Route {
         match ev.name.as_str() {
             "Bo" => Decisions::new().set_instance("game-2"),
             "Lost" => Decisions::new().set_instance("game-9"),
+            // External instances.
+            "Lou" | "Lea" => Decisions::new().set_instance("lobby"),
+            "Gone" => Decisions::new().set_instance("gone"),
+            "Locked" => Decisions::new().set_instance("online"),
             "Barred" => Decisions::new().cancel().set_reason("barred by the proxy"),
             _ => Decisions::new(),
         }

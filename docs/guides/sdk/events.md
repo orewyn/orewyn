@@ -532,6 +532,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
 | `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
+| `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | no |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
 
 ```toml
@@ -710,6 +711,8 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 **The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
 
 **Without a player:** standard input and RCON run every command, and `cmd.sender` is then `None`; `cmd.reply` and the returned message answer them. A method that acts on its sender says `needs_player` in the attribute, so that they are refused, and reads the player with `cmd.player()?`. The position of `~` without a player is `0 0 0` of the default world.
+
+**From a sign:** a click on a sign can run a command, at operator level 2 and with `~` at the middle of the sign. `cmd.sign` is then the sign's position, and `cmd.reply` and the returned message say nothing, as vanilla runs it in silence. A method that messages the sender another way checks `cmd.sign`.
 
 **Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:
 

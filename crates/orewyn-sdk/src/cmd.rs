@@ -81,6 +81,9 @@ pub struct Command<'a> {
         allow(dead_code, reason = "a world plugin reads it")
     )]
     console: Option<u32>,
+    /// The sign whose click ran it. [`Command::reply`] then says nothing, as vanilla
+    /// runs a sign's command in silence.
+    pub sign: Option<[i32; 3]>,
 }
 
 impl<'a> Command<'a> {
@@ -102,6 +105,7 @@ impl<'a> Command<'a> {
             sender: event.player,
             line: &event.line,
             console: event.console,
+            sign: event.sign,
         }
     }
 }
@@ -112,6 +116,9 @@ impl Command<'_> {
     /// need this; use it to say more than one thing. Needs
     /// `host:display/write`.
     pub fn reply(&self, ctx: &mut Ctx, message: impl Into<Text>) {
+        if self.sign.is_some() {
+            return;
+        }
         let message = message.into();
         // The sender can have left between typing and now.
         let _ = match (self.sender, self.console) {
