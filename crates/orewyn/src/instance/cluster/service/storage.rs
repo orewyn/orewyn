@@ -47,6 +47,9 @@ pub trait ServiceStorage: Send + Sync {
     /// The value of a key, or `None` if it was never written.
     fn get<'a>(&'a self, key: &'a str) -> Answer<'a, Option<Vec<u8>>>;
 
+    /// Every key with a value that starts with `prefix`, sorted.
+    fn keys<'a>(&'a self, prefix: &'a str) -> Answer<'a, Vec<String>>;
+
     /// Writes a value, which is not empty. It is on disk when the call
     /// returns. A write with an older epoch than the stored one is refused:
     /// the answer is `false` and nothing changes. A write of a number that the

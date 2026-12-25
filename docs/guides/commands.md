@@ -181,7 +181,7 @@ disabled = ["seed"]
 
 ## Operators, bans and the whitelist
 
-The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops. With `enforce-whitelist = true`, turning the whitelist on, taking a player off it and `deop` kick the players who are not on it.
+In a cluster with a service instance, operators and bans [hold on every game instance](clusters.md#operators-and-bans). The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops. With `enforce-whitelist = true`, turning the whitelist on, taking a player off it and `deop` kick the players who are not on it.
 
 At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
