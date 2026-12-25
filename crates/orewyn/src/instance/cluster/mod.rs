@@ -2,6 +2,7 @@
 //! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)). The messages on them
 //! are in [`protocol`].
 
+mod chat;
 mod game;
 mod outbox;
 mod players;

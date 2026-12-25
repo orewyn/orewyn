@@ -11,15 +11,20 @@ use tokio_util::task::TaskTracker;
 
 use crate::config::{Cluster, Config};
 use crate::instance::cluster::PlayerHolds;
+use crate::instance::cluster::chat::{Chat, Peers};
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::{CLAIMS, WRITES};
 use crate::instance::cluster::shared_lists::{self, Incoming};
 use crate::instance::cluster::{dial, identity};
 use crate::model::access::{Access, SharedEntry};
+use crate::model::{EdgeLink, Text};
 use crate::net::link::{Identity, InstanceName, Link, Role};
 
 /// The first and the longest wait before the service instance is dialled again.
 const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_secs(10));
+
+/// The chat lines that wait for the link; more than a tick can make.
+const CHAT_WAITING: usize = 256;
 
 /// The link of a game instance to its service instance, not started yet.
 pub(in crate::instance) struct ServiceLink(Option<Target>);
@@ -32,6 +37,7 @@ struct Target {
     access: Arc<Access>,
     /// The changes of the operators and bans that were made here.
     changes: mpsc::Receiver<Vec<SharedEntry>>,
+    chat: (mpsc::Sender<Text>, mpsc::Receiver<Text>),
 }
 
 impl ServiceLink {
@@ -57,12 +63,19 @@ impl ServiceLink {
             outbox: Outbox::open(outbox).await.context("cluster.outbox")?,
             access: Arc::clone(access),
             changes: access.share(),
+            chat: mpsc::channel(CHAT_WAITING),
         })))
     }
 
     /// Where writes to the service instance go, if the config names one.
     pub(in crate::instance) fn outbox(&self) -> Option<Outbox> {
         self.0.as_ref().map(|target| target.outbox.clone())
+    }
+
+    /// Where the chat lines for the other game instances go, if the config
+    /// names a service instance.
+    pub(in crate::instance) fn chat(&self) -> Option<mpsc::Sender<Text>> {
+        self.0.as_ref().map(|target| target.chat.0.clone())
     }
 
     /// Keeps the instance linked, if the config names a service instance. The
@@ -72,6 +85,7 @@ impl ServiceLink {
     pub(in crate::instance) fn start(
         self,
         players: Option<PlayerHolds>,
+        kernel: EdgeLink,
     ) -> (watch::Receiver<bool>, ServiceEnd) {
         let (up, linked) = watch::channel(false);
         let end = ServiceEnd {
@@ -81,7 +95,7 @@ impl ServiceLink {
         };
         if let Some(target) = self.0 {
             let stop = end.stop.clone();
-            end.tasks.spawn(keep(target, up, stop));
+            end.tasks.spawn(keep(target, kernel, up, stop));
         }
         (linked, end)
     }
@@ -107,7 +121,7 @@ impl ServiceEnd {
 }
 
 /// Runs until its task is cancelled.
-async fn keep(target: Target, up: watch::Sender<bool>, stop: CancellationToken) {
+async fn keep(target: Target, kernel: EdgeLink, up: watch::Sender<bool>, stop: CancellationToken) {
     let Target {
         identity,
         name,
@@ -115,9 +129,11 @@ async fn keep(target: Target, up: watch::Sender<bool>, stop: CancellationToken) 
         outbox,
         access,
         mut changes,
+        chat,
     } = target;
+    let chat = Chat::new(chat.1, kernel);
     let running = async {
-        let links = links(identity, name, address, &outbox, access, up);
+        let links = links(identity, name, address, &outbox, (access, chat), up);
         tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
     };
     stop.run_until_cancelled(running).await;
@@ -133,7 +149,7 @@ async fn links(
     name: InstanceName,
     address: String,
     outbox: &Outbox,
-    access: Arc<Access>,
+    (access, mut chat): (Arc<Access>, Chat),
     up: watch::Sender<bool>,
 ) {
     let _sending = outbox.sending();
@@ -147,8 +163,8 @@ async fn links(
                 outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
                 let mut progressed = false;
-                let lists = Incoming::new(&access);
-                let ended = serve(link, outbox, &mut progressed, lists).await;
+                let peers = Peers::new(Incoming::new(&access), &mut chat);
+                let ended = serve(link, outbox, &mut progressed, peers).await;
                 outbox.set_linked(false);
                 up.send_replace(false);
                 let why = ended.err().map(|e| format!("{e:#}")).unwrap_or_default();
@@ -171,12 +187,12 @@ async fn serve(
     link: Link,
     outbox: &Outbox,
     progressed: &mut bool,
-    lists: Incoming<'_>,
+    peers: Peers<'_>,
 ) -> anyhow::Result<()> {
     let version = link.version();
     let (sender, mut receiver) = link.split();
     if version >= WRITES {
-        return send(outbox, &sender, &mut receiver, progressed, lists).await;
+        return send(outbox, &sender, &mut receiver, progressed, peers).await;
     }
     tracing::warn!("the service instance is too old to take writes: they wait");
     // It has no message, so a message ends the link.

@@ -78,6 +78,8 @@ pub enum Input {
     Fetched(Box<HostReply>),
     /// An HTTP request that reached a plugin, its secret headers redacted.
     Http(Box<orewyn_shared::world::http::Request>),
+    /// A chat line of another game instance; a replay links to none.
+    ClusterChat(crate::model::Text),
     /// A call of a management client.
     Management(crate::model::management::ManagementCall),
 }
@@ -153,6 +155,10 @@ impl EdgeLink {
             Input::Fetched(reply) => answered(&self.fetched(reply), "HTTP answer"),
             Input::Rendered(reply) => answered(&self.rendered(reply), "picture"),
             Input::Computed(reply) => answered(&self.computed(reply), "job result"),
+            Input::ClusterChat(line) => {
+                self.cluster_chat(line);
+                Fed::Nothing
+            }
             Input::Management(call) => {
                 // Nobody waits for the reply of a replay.
                 drop(self.manage(call));

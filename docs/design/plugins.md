@@ -119,7 +119,7 @@ network          = false
 cluster-services = ["player-data"]
 ```
 
-- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service. Planned: the role `service`, for a plugin that provides a cluster-scope contract ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
+- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster needs none of them ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). Planned: the role `service`, for a plugin that provides a cluster-scope contract ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
 - permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
 - A plugin repository and signing come after v1.
 

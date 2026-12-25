@@ -75,6 +75,7 @@ impl State {
                         self.answer_console(answer, said);
                     }
                 }
+                EdgeEvent::ClusterChat(line) => self.hear_cluster_chat(line),
                 EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
                 EdgeEvent::Manage { call, answer } => {
                     self.note(|| Input::Management(call.clone()));

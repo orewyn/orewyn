@@ -30,7 +30,10 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(10);
+pub const VERSION: Version = Version(11);
+
+/// The first version of a service link that carries chat.
+pub(crate) const CHATTING: Version = Version(11);
 
 /// The first version of a service link that shares the operators and bans.
 pub(crate) const SHARING: Version = Version(10);

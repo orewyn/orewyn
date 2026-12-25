@@ -28,6 +28,7 @@ pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 use super::identity;
 use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
+use crate::model::Text;
 use crate::net::link::{Incoming, Limits, Listener, Role};
 
 /// The wait after a failed accept, such as when no file handle is free.
@@ -40,6 +41,9 @@ const RELINK: Duration = Duration::from_secs(25);
 
 /// The changed keys that a link can fall behind by before it starts again.
 const CHANGES: usize = 1024;
+
+/// The chat lines that a link can fall behind by before it misses some.
+const CHAT: usize = 256;
 
 /// The names of the linked game instances, one entry for each link.
 type Linked = watch::Sender<Vec<String>>;
@@ -88,6 +92,7 @@ impl Service {
             started: Instant::now(),
             lost: Arc::default(),
             changed: broadcast::channel(CHANGES).0,
+            chat: broadcast::channel(CHAT).0,
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
@@ -140,6 +145,9 @@ struct Held {
     lost: Arc<Mutex<BTreeMap<String, Instant>>>,
     /// The shared keys that were written, for every link.
     changed: broadcast::Sender<String>,
+    /// The chat lines, each with the game instance that sent it, for every
+    /// link.
+    chat: broadcast::Sender<(String, Text)>,
 }
 
 impl Held {

@@ -1,6 +1,7 @@
 //! Instances of one cluster working together.
 
 mod certs;
+mod chat;
 mod crashes;
 mod identity;
 mod lists;

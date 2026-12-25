@@ -1,11 +1,13 @@
 //! One link of a game instance, as the service instance serves it.
 
 use anyhow::Context as _;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::broadcast::{self, error::RecvError};
+use tokio::sync::mpsc;
 
 use super::messages::{FromService, ToService};
 use super::{Held, ServiceStorage, WriteId};
-use crate::instance::cluster::protocol::{CLAIMS, SHARING, WRITES, decode, encode};
+use crate::instance::cluster::protocol::{CHATTING, CLAIMS, SHARING, WRITES, decode, encode};
+use crate::model::Text;
 use crate::model::access::SHARED;
 use crate::net::link::{Link, LinkReceiver, LinkSender, Version};
 
@@ -25,11 +27,13 @@ enum Queued {
 /// so that two sides that both send cannot stop each other.
 pub(super) async fn serve(link: Link, game: &str, held: &Held) -> anyhow::Result<()> {
     let version = link.version();
+    // Heard from the start of the link, so that no later line is missed.
+    let chat = (version >= CHATTING).then(|| held.chat.subscribe());
     let (sender, receiver) = link.split();
     let (answers, queued) = mpsc::channel(ANSWERS);
     tokio::select! {
         ended = answer(receiver, version, game, held, answers) => ended,
-        ended = deliver(sender, held, queued) => ended,
+        ended = deliver(sender, game, held, queued, chat) => ended,
     }
 }
 
@@ -83,6 +87,12 @@ async fn answer(
                 anyhow::ensure!(version >= SHARING, "unknown message");
                 Queued::Shared
             }
+            ToService::Chat { line } => {
+                anyhow::ensure!(version >= CHATTING, "unknown message");
+                // No other link listens: nobody is there to read it.
+                let _ = held.chat.send((game.to_owned(), line));
+                continue;
+            }
         };
         answers.send(answer).await.context("the link is gone")?;
     }
@@ -106,8 +116,10 @@ async fn share(
 
 async fn deliver(
     sender: LinkSender,
+    game: &str,
     held: &Held,
     mut queued: mpsc::Receiver<Queued>,
+    mut chat: Option<broadcast::Receiver<(String, Text)>>,
 ) -> anyhow::Result<()> {
     let storage = held.storage.as_ref();
     let mut changes: Option<broadcast::Receiver<String>> = None;
@@ -126,17 +138,23 @@ async fn deliver(
                 }
             },
             // A link that fell behind ends, and the next one gets every entry.
-            key = changed(&mut changes) => share(&sender, storage, key?).await?,
+            key = next(&mut changes) => share(&sender, storage, key?).await?,
+            said = next(&mut chat) => match said {
+                Ok((from, line)) if from != game => {
+                    sender.send(encode(&FromService::Chat { line })?).await?;
+                }
+                Ok(_) => {}
+                Err(RecvError::Lagged(lines)) => tracing::warn!(game, lines, "chat lines are lost"),
+                Err(e @ RecvError::Closed) => return Err(e.into()),
+            },
         }
     }
 }
 
-/// The next shared key that is written; never one before they are asked for.
-async fn changed(
-    changes: &mut Option<broadcast::Receiver<String>>,
-) -> Result<String, broadcast::error::RecvError> {
-    match changes {
-        Some(changes) => changes.recv().await,
+/// The next value of a channel; never one of a channel that is not listened to.
+async fn next<T: Clone>(from: &mut Option<broadcast::Receiver<T>>) -> Result<T, RecvError> {
+    match from {
+        Some(from) => from.recv().await,
         None => std::future::pending().await,
     }
 }
