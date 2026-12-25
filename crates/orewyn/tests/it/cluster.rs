@@ -5,6 +5,7 @@ mod crashes;
 mod external;
 mod identity;
 mod lists;
+mod logins;
 mod messages;
 mod modes;
 mod outbox;

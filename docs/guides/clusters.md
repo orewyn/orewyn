@@ -197,6 +197,12 @@ While the service is away, players who are online go on playing, and their saves
 
 A player whom the service does not know yet brings the player file of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
 
+## Two proxies
+
+Run two or more proxies with the same `cluster.games` [behind a load balancer](#a-load-balancer), each with a certificate of its own. When one dies, its players lose the connection and can join through another at once.
+
+A player has one connection to the cluster: a second login ends the first with "You logged in from another location", as on a vanilla server ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). Proxies that send a player to different game instances need the [service instance](#the-service-instance) for this. Without it, each game instance knows its own players only.
+
 ## The link
 
 Instances talk over TCP with mutual TLS 1.3. A game instance believes whoever its proxy signs for, so give a proxy certificate only to a proxy that you run. A proxy drops a player whose connection falls 32 MiB behind. Keep the link port on a private network. Instances of the current and the previous version of a release can talk to each other, so upgrade one instance at a time.
