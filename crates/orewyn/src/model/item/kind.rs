@@ -39,6 +39,9 @@ pub struct ItemKind {
     pub glider: bool,
     /// How it mines.
     pub tool: Option<Tool>,
+    /// The items that repair it at an anvil: the `repairable` component.
+    #[serde(default)]
+    pub repairable: Vec<String>,
     /// How long it burns in a furnace, in ticks; 0 for no fuel.
     pub fuel: u32,
     /// How many brews it fuels in a brewing stand; 0 for no fuel of one.
@@ -89,6 +92,7 @@ impl ItemKind {
             equip_sound: None,
             glider: false,
             tool: None,
+            repairable: Vec::new(),
             fuel: 0,
             brewing_uses: 0,
             compost: 0,

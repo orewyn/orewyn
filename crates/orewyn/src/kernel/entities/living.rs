@@ -1,9 +1,8 @@
 //! Mobs that walk: each tick `vanilla:physics` moves them on, as it moves players
 //! ([ADR i0206](../../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
-//! `ponytail:` on the tick thread and in no replay, as loose entities are; they neither push
-//! each other nor take damage from a fall. Upgrade path: a system for each region on the
-//! pool, and the combat of 0.3.1.
+//! `ponytail:` on the tick thread and in no replay, as loose entities are; they do not push
+//! each other. Upgrade path: a system for each region on the pool.
 
 use std::sync::Arc;
 
@@ -66,6 +65,7 @@ impl State {
         (body.pos, body.velocity) = (e.position, e.velocity);
         [body.yaw, body.pitch] = e.rotation;
         let drive = body.drive.unwrap_or_default();
+        let from = body.pos[1];
         physics.live(&Loaded(Some(chunks)), body, drive);
         // A chicken flaps as it falls, as `Chicken.aiStep`.
         let flaps = e.kind.info().is_some_and(|k| k.name == "chicken");
@@ -74,5 +74,7 @@ impl State {
         }
         (e.position, e.velocity) = (body.pos, body.velocity);
         e.on_ground = body.on_ground;
+        let drop = from - e.position[1];
+        self.mob_fell(id, drop);
     }
 }

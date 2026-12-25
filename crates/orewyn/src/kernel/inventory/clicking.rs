@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::WORN;
 use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag, Slot};
+use super::click::{Anvil, Board, Drag, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::item_events::{DROP, DropFrom};
@@ -58,6 +58,7 @@ impl State {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
         };
         let unlocked = self.unlocked_only(player);
+        let anvil = self.anvil_forge(player, open.as_ref());
         let inventory = self.inventory(player);
         resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
@@ -67,6 +68,7 @@ impl State {
             hotbar: layout.hotbar,
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
+            anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             targets: &targets,
             creative,
             recipes: &data.recipes,
@@ -97,7 +99,21 @@ impl State {
             self.inventory(player).cursor = cursor;
             return self.show_window(player);
         }
+        self.commit_click(player, open.as_ref(), &layout, &before, board);
+        self.menu_clicked(player, click);
+    }
+
+    /// What a click that counts gives the player and costs it.
+    fn commit_click(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+        layout: &Layout,
+        before: &[Slot],
+        board: Board<'_>,
+    ) {
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
+        let paid = board.anvil.as_ref().and_then(Anvil::payment);
         let Board {
             slots,
             cursor,
@@ -107,16 +123,9 @@ impl State {
             ..
         } = board;
         self.inventory(player).cursor = cursor;
-        self.took(player, open.as_ref(), taken.as_ref(), &layout, &before);
-        self.apply_slots(
-            player,
-            open.as_ref(),
-            &layout,
-            &before,
-            &slots,
-            (spill, thrown),
-        );
-        self.menu_clicked(player, click);
+        self.took(player, open, taken.as_ref(), layout, before);
+        self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
+        self.anvil_used(player, open, paid);
     }
 
     /// Whether a click on the own window takes off armour with the curse of binding.

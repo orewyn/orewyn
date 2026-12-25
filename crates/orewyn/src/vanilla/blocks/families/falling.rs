@@ -4,6 +4,7 @@
 
 use crate::vanilla::blocks::families::scaffolding::{self, UNSUPPORTED};
 use crate::vanilla::blocks::families::speleothem;
+use orewyn_shared::world::anvil::worn as worn_anvil;
 use orewyn_shared::world::behaviour::{Fall, Landing, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -166,11 +167,7 @@ fn worn(w: &World<'_>, state: State, distance: f64, random: &mut TickRandom) -> 
     if random.next_below(100) >= percent {
         return Some(state);
     }
-    let next = match w.name(state) {
-        "minecraft:anvil" => "minecraft:chipped_anvil",
-        "minecraft:chipped_anvil" => "minecraft:damaged_anvil",
-        _ => return None,
-    };
+    let next = worn_anvil(w.name(state))?;
     let next = w.data.states.default_state(next)?;
     Some(w.with(next, "facing", w.prop(state, "facing")))
 }

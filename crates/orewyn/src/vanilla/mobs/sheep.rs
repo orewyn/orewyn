@@ -13,5 +13,6 @@ pub(super) const SHEEP: Animal = Animal {
     follow_parent: 1.1,
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],
+    grazes: true,
     lays: false,
 };

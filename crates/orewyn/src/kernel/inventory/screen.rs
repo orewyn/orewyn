@@ -110,6 +110,7 @@ impl State {
         let inventory = self.inventory(player);
         let open = inventory.open.take();
         inventory.drag = Drag::default();
+        inventory.anvil_name.clear();
         // Vanilla drops what still lies in a beacon; it does not go back into the inventory.
         let payment = open
             .as_ref()

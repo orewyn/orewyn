@@ -41,7 +41,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `advance_weather`, `max_snow_accumulation_height` | Whether the [weather](#weather) changes by itself, and how deep snow gets |
 | `spawn_mobs`, `spawn_monsters` | Whether mobs, and monsters among them, spawn |
 | `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks and carts drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |
-| `mob_griefing`, `show_advancement_messages` | Whether a burning projectile removes the powder snow that it hits, and whether advancements are announced |
+| `mob_griefing`, `show_advancement_messages` | Whether a burning projectile removes the powder snow that it hits and a [grazing](ai.md#grazing) sheep takes the grass, and whether advancements are announced |
 
 Every other rule is kept and saved and changes nothing yet: its behaviour is not built, and comes with the rule's effect. A replay starts from the default rules.
 
