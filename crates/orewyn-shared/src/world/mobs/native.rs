@@ -67,6 +67,8 @@ pub struct MobSenses<'a> {
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
     pub owner: Option<[f64; 3]>,
+    /// The feet of whom it is angry at.
+    pub target: Option<[f64; 3]>,
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -96,6 +98,8 @@ pub struct MobAction {
     pub lays: bool,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
+    /// It bites whom it is angry at now.
+    pub bites: bool,
 }
 
 /// What one mob keeps from tick to tick.
@@ -111,8 +115,12 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
     /// Whether the item is food that a mob of the type breeds and grows by.
     fn eats(&self, kind: &str, item: &str) -> bool;
-    /// The `max_health` of a mob of the type; `None` for one that cannot be hurt.
-    fn health(&self, kind: &str) -> Option<f32>;
+    /// The `max_health` of a mob of the type, which some have more of when tamed; `None`
+    /// for one that cannot be hurt.
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32>;
+    /// The `attack_damage` of a mob that turns on whoever hurts it; `None` for one that
+    /// does not.
+    fn bite(&self, kind: &str) -> Option<f32>;
     /// The item that tames a mob of the type; `None` for one that cannot be tamed.
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.

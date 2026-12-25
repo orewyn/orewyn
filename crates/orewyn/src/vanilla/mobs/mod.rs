@@ -2,7 +2,7 @@
 //! ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
-//! `ponytail:` they are what a mob of 26.4.1 does without the goals that need anger.
+//! `ponytail:` of the goals that fight, they have only the turn on whoever hurts them.
 //! Upgrade path: issue 212.
 
 mod bee;
@@ -64,8 +64,14 @@ impl NativeMobs for VanillaMobs {
         self.animal(kind).is_some_and(|a| a.feeds.contains(&item))
     }
 
-    fn health(&self, kind: &str) -> Option<f32> {
-        self.animal(kind)?.health
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
+        let animal = self.animal(kind)?;
+        let tamed = animal.fights.filter(|_| tamed);
+        tamed.map_or(animal.health, |f| Some(f.tamed_health))
+    }
+
+    fn bite(&self, kind: &str) -> Option<f32> {
+        Some(self.animal(kind)?.fights?.damage)
     }
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {

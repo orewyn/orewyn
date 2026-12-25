@@ -1,6 +1,7 @@
 //! What the vanilla mobs share, one module each. A mob is an [`Animal`]: the numbers and the
 //! food that differ. Nothing here names a mob.
 
+mod anger;
 mod breed;
 mod follow_owner;
 mod follow_parent;
@@ -29,6 +30,8 @@ use orewyn_shared::world::ticks::TickRandom;
 pub struct Animal {
     /// The `max_health` attribute; `None` for one that cannot be hurt.
     pub health: Option<f32>,
+    /// What a mob that turns on whoever hurts it does then.
+    pub fights: Option<Fights>,
     /// The `flying_speed` attribute of a mob that flies. Such a mob hovers about, and
     /// has no goals of panic, strolling or looking, as `Bee` has none.
     pub flight: Option<f32>,
@@ -50,6 +53,15 @@ pub struct Animal {
     pub tamed_by: Option<&'static str>,
     /// Whether a grown one lays an egg from time to time.
     pub lays: bool,
+}
+
+/// The numbers of a mob that turns on whoever hurts it.
+#[derive(Debug, Clone, Copy)]
+pub struct Fights {
+    /// The `attack_damage` attribute.
+    pub damage: f32,
+    /// The `max_health` of a tamed one.
+    pub tamed_health: f32,
 }
 
 /// Where a goal wants the mob to walk.
@@ -97,6 +109,10 @@ struct Body {
     sitting: bool,
     /// The feet of its owner, when it can follow them.
     owner: Option<[f64; 3]>,
+    /// The feet of whom it is angry at.
+    target: Option<[f64; 3]>,
+    /// It runs after its target and bites what it reaches.
+    attacking: bool,
 }
 
 impl Body {

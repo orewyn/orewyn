@@ -6,6 +6,7 @@ use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::anger::{Attack, Jaws};
 use super::breed::Breed;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
@@ -31,6 +32,7 @@ pub struct Mind {
     /// The wait for the next egg of one that lays.
     lay: Option<Lay>,
     head: Head,
+    jaws: Jaws,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
     spread: u32,
@@ -49,6 +51,9 @@ impl Mind {
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
+        if animal.fights.is_some() {
+            goals.add_boxed(3, Box::new(Attack));
+        }
         goals.add_boxed(3, Box::new(Breed::default()));
         goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
         goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
@@ -83,10 +88,13 @@ impl Mind {
                 mate: None,
                 sitting: false,
                 owner: None,
+                target: None,
+                attacking: false,
             },
             path: None,
             lay,
             head: Head::default(),
+            jaws: Jaws::default(),
             age: 0,
             spread: u32::from(seed.is_multiple_of(2)),
         }
@@ -107,6 +115,7 @@ impl Mind {
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
         self.body.hurt = senses.hurt;
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
+        self.body.target = senses.target;
         self.body.mate = None;
         self.body.peers.clear();
         if senses.baby || senses.in_love {
@@ -149,7 +158,9 @@ impl MobMind for Mind {
         let mate = self.body.mate.take();
         let grown = self.lay.as_mut().filter(|_| !senses.baby);
         let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
+        let bites = self.jaws.tick(&self.body, senses.size);
         MobAction {
+            bites,
             yaw,
             head,
             drive,

@@ -40,6 +40,7 @@ const FLOWERS: &[&str] = &[
 
 pub(super) const BEE: Animal = Animal {
     health: Some(10.0),
+    fights: None,
     flight: Some(0.6),
     panic: 1.0,
     speed: 0.3,

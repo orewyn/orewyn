@@ -72,7 +72,7 @@ impl State {
             return None;
         }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
-        let max = mobs.health(e.kind.info()?.name)?;
+        let max = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
         let mut living = Living::new(max, Traits::default());
         living.health = e.wounds.health.map_or(max, |h| h.min(max));
         living.invulnerable_ticks = e.wounds.invulnerable;
@@ -111,6 +111,7 @@ impl State {
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
         let dies = mob.living.is_dead();
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
+        let fights_back = self.fights_back(blow.target);
         let Some(e) = self.entities.all.get_mut(&blow.target) else {
             return false;
         };
@@ -118,7 +119,12 @@ impl State {
             health: Some(mob.living.health),
             invulnerable: mob.living.invulnerable_ticks,
             last_hurt: mob.living.last_hurt,
-            panic: PANIC,
+            // A mob that fights back does not run from its attacker.
+            panic: if blow.attacker.is_some() && fights_back {
+                0
+            } else {
+                PANIC
+            },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),
         };
@@ -146,6 +152,8 @@ impl State {
         }
         if dies {
             self.kill_mob(blow.target, blow.attacker);
+        } else if let Some(attacker) = blow.attacker {
+            self.provoke(blow.target, attacker);
         }
         true
     }

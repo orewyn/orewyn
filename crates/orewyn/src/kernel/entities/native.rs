@@ -164,6 +164,11 @@ impl State {
                 Some((id, self.holder_feet(e.leash?, world)?))
             })
             .collect();
+        let uuids: BTreeMap<EntityId, u128> = self
+            .players
+            .iter()
+            .map(|(uuid, &entity)| (entity, uuid.as_u128()))
+            .collect();
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let Ok(minds) = self.entities.minds.get_mut() else {
             return;
@@ -199,6 +204,10 @@ impl State {
                     hurt: e.wounds.panics(),
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    target: e.anger.and_then(|a| {
+                        let uuid = uuids.get(&a.at)?;
+                        players.iter().find(|p| p.id == *uuid).map(|p| p.feet)
+                    }),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }
@@ -228,6 +237,9 @@ impl State {
         }
         if action.lays {
             self.lay_egg(id);
+        }
+        if action.bites {
+            self.mob_bite(id);
         }
     }
 }

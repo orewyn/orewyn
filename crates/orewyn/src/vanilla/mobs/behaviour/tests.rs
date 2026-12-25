@@ -11,6 +11,7 @@ mod family;
 const ANIMAL: Animal = Animal {
     flight: None,
     health: Some(10.0),
+    fights: None,
     panic: 2.0,
     speed: 0.25,
     stroll: 1.0,
@@ -67,6 +68,7 @@ fn alone() -> MobSenses<'static> {
         hurt: false,
         sitting: false,
         owner: None,
+        target: None,
     }
 }
 

@@ -125,7 +125,7 @@ impl State {
         let Some(kind) = data.damage_type(kind) else {
             return;
         };
-        let killer = killer.map(|k| self.player_name(k));
+        let killer = killer.map(|k| self.entity_name(k));
         let message = death_message(kind, self.player_name(player), killer);
         tracing::info!(
             "{} died: {} {:?}",
