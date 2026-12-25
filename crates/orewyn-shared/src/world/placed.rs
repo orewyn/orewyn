@@ -75,6 +75,8 @@ pub struct SavedPlaced {
     /// The whole entity as network NBT, written back as it was; empty for one that the
     /// running world made.
     pub nbt: Vec<u8>,
+    /// What plugins store on it, as `host:data` answers it.
+    pub values: Vec<u8>,
 }
 
 /// What kind of entity, with what clients see of it.

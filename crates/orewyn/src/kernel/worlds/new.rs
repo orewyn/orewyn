@@ -1,5 +1,6 @@
 //! The start of the world service.
 
+use super::plugin_data;
 use std::sync::{Mutex, RwLock};
 
 use crate::kernel::handles::SharedHandles;
@@ -31,6 +32,7 @@ impl Worlds {
             values: RwLock::default(),
             placeholders: RwLock::default(),
             player_data: RwLock::default(),
+            named: plugin_data::NamedEntities::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             paths: Mutex::default(),

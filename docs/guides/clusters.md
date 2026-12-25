@@ -65,7 +65,34 @@ address = "10.0.0.20:25565"
 
 In the server's `server.properties`, set `online-mode=false`: the proxy has checked the player already. The server then trusts whoever reaches it, so **let only the proxy connect to it**, with a firewall or a private network. A vanilla or Paper server that has its whitelist on refuses everyone who is not on it.
 
-The server sees the proxy's address, and gives each player an offline UUID and no skin, so `ops.json`, bans and player data there go by the offline UUID. Forwarding the real identity to Paper is [#272](https://github.com/orewyn/orewyn/issues/272).
+### Forwarding the player to Paper
+
+Without forwarding, the server sees the proxy's address and gives each player an offline UUID and no skin. Paper can take the real identity from the proxy with Velocity's "modern" forwarding ([ADR i0272](../adr/i0272-forwarding-to-external-instances.md)):
+
+```toml
+# orewyn.toml of the proxy
+[forwarding]
+secret-file = "forwarding.secret"   # or set OREWYN_FORWARDING_SECRET
+
+[cluster.external.lobby]
+address = "10.0.0.20:25565"
+forwarding = "velocity"
+```
+
+```yaml
+# config/paper-global.yml of the Paper server
+proxies:
+  velocity:
+    enabled: true
+    online-mode: true   # the proxy's `online-mode`
+    secret: the same text as in forwarding.secret
+```
+
+Keep `online-mode=false` in `server.properties`. A player is refused if the secrets differ, or if the instance does not ask for forwarding.
+
+A vanilla server has no forwarding: leave `forwarding` at its default, `"none"`. It sees the proxy's address, and `ops.json`, bans and player data there go by the offline UUID.
+
+Every server that has the secret can log in as any player on the others, so give it only to servers you trust as much as the proxy. The forwarded data has no nonce or timestamp, so whoever can read the link to the server can send it again. Keeping the server reachable by the proxy only matters with forwarding too.
 
 A player stays on an external instance until they disconnect; switching is [#273](https://github.com/orewyn/orewyn/issues/273). There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
 

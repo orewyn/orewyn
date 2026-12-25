@@ -1,16 +1,27 @@
-//! The values that plugins store on entities of plugins
+//! The values that plugins store on entities
 //! ([ADR i1034](../../../../../../docs/adr/i1034-data-that-plugins-store-on-entities.md)).
 
 use orewyn_shared::world::plugin_data;
 
+use uuid::Uuid;
+
 use super::super::{EntityKey, Op, Sender, Worlds, lock_err};
 use crate::plugin::contracts::Handle;
+
+/// An entity as a write names it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum EntityTarget {
+    /// One that a plugin spawned, by that plugin and its number.
+    Owned(EntityKey),
+    /// Any one, by its world and UUID.
+    Named(String, Uuid),
+}
 
 /// One value to store on an entity, as it waits for the end of the tick.
 #[derive(Debug)]
 pub struct EntityWrite {
-    /// The entity, by the plugin that spawned it.
-    pub target: EntityKey,
+    /// The entity.
+    pub target: EntityTarget,
     /// The plugin that asks.
     pub plugin: String,
     /// The key.
@@ -45,6 +56,15 @@ impl Worlds {
         Ok(view.values.clone())
     }
 
+    /// The values of an entity by its UUID, as the last tick left them.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, or no such entity.
+    pub fn named_entity_data(&self, world: Handle, uuid: Uuid) -> Result<Vec<u8>, String> {
+        Ok(self.named_entity(world, uuid)?.1)
+    }
+
     /// Asks to set or remove one key of an entity of a plugin at the end of the tick.
     ///
     /// # Errors
@@ -63,13 +83,44 @@ impl Worlds {
             let views = self.entity_views.read().map_err(|_| lock_err())?;
             views.get(&target).map(|v| v.values.clone())
         };
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if !q.entities.contains_key(&target) {
+        let exists = self.queue.lock().map_err(|_| lock_err())?;
+        if !exists.entities.contains_key(&target) {
             return Err(missing(of));
         }
+        drop(exists);
+        let held = held.unwrap_or_default();
+        self.queue_entity_data(by, EntityTarget::Owned(target), held, key, entry)
+    }
+
+    /// As [`Worlds::set_entity_plugin_data`], for an entity named by its UUID.
+    ///
+    /// # Errors
+    ///
+    /// As [`Worlds::set_entity_plugin_data`].
+    pub fn set_named_entity_data(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        uuid: Uuid,
+        key: &str,
+        entry: &[u8],
+    ) -> Result<(), String> {
+        let ((world, uuid), held) = self.named_entity(world, uuid)?;
+        self.queue_entity_data(by, EntityTarget::Named(world, uuid), held, key, entry)
+    }
+
+    /// Checks a write against what `target` holds after the writes before it, and queues it.
+    fn queue_entity_data(
+        &self,
+        by: &Sender<'_>,
+        target: EntityTarget,
+        held: Vec<u8>,
+        key: &str,
+        entry: &[u8],
+    ) -> Result<(), String> {
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let used = q.data.spend(by.plugin, entry.len())?;
-        let now = q.data.entities.entry(target.clone());
-        let now = now.or_insert_with(|| held.unwrap_or_default());
+        let now = q.data.entities.entry(target.clone()).or_insert(held);
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         *now = plugin_data::with(now, key, value)?;
         q.data.record(by.plugin, used);

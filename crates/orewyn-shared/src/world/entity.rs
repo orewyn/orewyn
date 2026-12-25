@@ -67,6 +67,8 @@ pub struct SavedState {
     pub natural: Option<SavedNatural>,
     /// The plugin that spawned it.
     pub owner: Option<SavedOwner>,
+    /// What plugins store on it, as `host:data` answers it.
+    pub values: Vec<u8>,
 }
 
 /// What the spawn cycle keeps of a mob.
@@ -91,8 +93,6 @@ pub struct SavedOwner {
     pub number: u32,
     /// Its components: ID, schema version and row.
     pub components: Vec<(String, u32, Vec<u8>)>,
-    /// What plugins store on it, as `host:data` answers it.
-    pub values: Vec<u8>,
 }
 
 impl SavedEntity {
@@ -127,7 +127,8 @@ impl Eq for SavedEntity {}
 
 impl PartialEq for SavedState {
     fn eq(&self, other: &Self) -> bool {
-        (self.data, self.steered, &self.synced) == (other.data, other.steered, &other.synced)
+        (self.data, self.steered, &self.synced, &self.values)
+            == (other.data, other.steered, &other.synced, &other.values)
             && (&self.natural, &self.owner) == (&other.natural, &other.owner)
     }
 }

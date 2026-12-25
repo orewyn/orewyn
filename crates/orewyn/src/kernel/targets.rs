@@ -28,6 +28,7 @@ impl State {
             kind: e.kind.info()?.name.to_owned(),
             plugin: owner.map(|k| k.plugin.clone()).unwrap_or_default(),
             number: owner.map_or(0, |k| k.number),
+            uuid: e.uuid.as_u128(),
             position: e.position,
         })
     }
@@ -39,15 +40,15 @@ impl State {
     }
 
     fn npc_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
-        let (plugin, number, npc) = self
+        let (plugin, number, uuid, npc) = self
             .npcs
             .keyed(world)
-            .find(|(_, _, uuid, _)| self.tracking.npcs.id(*uuid) == Some(id))
-            .map(|(plugin, number, _, npc)| (plugin, number, npc))?;
+            .find(|(_, _, uuid, _)| self.tracking.npcs.id(*uuid) == Some(id))?;
         let kind = npc.look.form.kind.and_then(|k| EntityKind(k).info());
         Some(TargetEntity {
             plugin: plugin.to_owned(),
             number,
+            uuid: uuid.as_u128(),
             ..vanilla(kind.map_or("player", |k| k.name), npc.position)
         })
     }
@@ -59,6 +60,7 @@ pub(super) fn vanilla(kind: &str, position: [f64; 3]) -> TargetEntity {
         kind: kind.strip_prefix("minecraft:").unwrap_or(kind).to_owned(),
         plugin: String::new(),
         number: 0,
+        uuid: 0,
         position,
     }
 }

@@ -1,11 +1,12 @@
 //! `host:data`: what plugins store on chunks, blocks, players, entities and items is saved
 //! with its owner, and only its plugin changes it unless it is shared (ADR i0800, ADR i1010,
-//! ADR i1034).
+//! ADR i1034, ADR i1140).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use crate::common;
 
+mod any_entity;
 mod entities;
 
 use std::path::Path;
@@ -24,12 +25,16 @@ async fn start(world: &Path) -> (Instance, Player, Dir) {
 }
 
 async fn start_as(world: &Path, name: &str) -> (Instance, Player, Dir) {
+    start_in(world, name, "survival").await
+}
+
+async fn start_in(world: &Path, name: &str, mode: &str) -> (Instance, Player, Dir) {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_data")
         .toggle("test:data", true)
         .toggle("test:other", true);
     let text = format!(
-        "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"survival\"\n\
+        "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"{mode}\"\n\
          generator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\nstorage = \"vanilla:anvil\"\n\
          path = {:?}\n",
         world.display()

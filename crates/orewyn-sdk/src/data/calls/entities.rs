@@ -1,4 +1,7 @@
-//! The calls of `host:data` about entities of plugins.
+//! The calls of `host:data` about entities.
+
+use alloc::format;
+use alloc::string::String;
 
 use super::{Data, entry};
 use crate::ctx::Ctx;
@@ -7,47 +10,50 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::data::{read, write};
 
-/// Names an entity of a plugin in a world: a number of this plugin, or `(plugin ID, number)` for
-/// one of another plugin, as entity events and hits give them.
+/// Names an entity in a world: a number of this plugin, `(plugin ID, number)` for one of
+/// another plugin, or [`EntityName::Uuid`] with the UUID of any entity but a player, as
+/// events, rays and sensors give them. Only the UUID names one that no plugin spawned, such as a zombie of the spawn cycle,
+/// a dropped item or a placed armour stand.
 ///
 /// The values are saved with the entity and go when it is removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EntityName<'a> {
-    plugin: Option<&'a str>,
-    number: u32,
+pub enum EntityName<'a> {
+    /// An entity of a plugin, `None` for the calling one.
+    Spawned(Option<&'a str>, u32),
+    /// The UUID of any entity.
+    Uuid(u128),
 }
 
 impl From<u32> for EntityName<'_> {
     fn from(number: u32) -> Self {
-        Self {
-            plugin: None,
-            number,
-        }
+        Self::Spawned(None, number)
     }
 }
 
 impl<'a> From<(&'a str, u32)> for EntityName<'a> {
     fn from((plugin, number): (&'a str, u32)) -> Self {
-        Self {
-            plugin: Some(plugin),
-            number,
-        }
+        Self::Spawned(Some(plugin), number)
     }
 }
 
-impl<'a> EntityName<'a> {
-    /// The plugin ID as the host takes it, where empty is the calling plugin. Events give an
-    /// empty ID for an entity that no plugin spawned, which must not name one of the caller's.
-    fn wit(self) -> Result<(&'a str, u32), Error> {
-        match self.plugin {
-            Some("") => Err(Error::new("an entity of no plugin holds no values")),
-            plugin => Ok((plugin.unwrap_or_default(), self.number)),
-        }
+/// The plugin ID as the host takes it, where empty is the calling plugin. Events give an
+/// empty ID for an entity that no plugin spawned, which must not name one of the caller's.
+fn plugin_id(plugin: Option<&str>) -> Result<&str, Error> {
+    match plugin {
+        Some("") => Err(Error::new(
+            "an entity of no plugin has no number: name it by its UUID",
+        )),
+        plugin => Ok(plugin.unwrap_or_default()),
     }
+}
+
+/// The 32 hex digits that the host reads a UUID from.
+fn hex(uuid: u128) -> String {
+    format!("{uuid:032x}")
 }
 
 impl Ctx {
-    /// The values of an entity of a plugin, as the last tick left them.
+    /// The values of an entity, as the last tick left them.
     ///
     /// # Errors
     ///
@@ -57,8 +63,12 @@ impl Ctx {
         world: WorldHandle,
         entity: impl Into<EntityName<'a>>,
     ) -> Result<Data, Error> {
-        let (plugin, number) = entity.into().wit()?;
-        Data::parse(&read::entity(world.to_wit(), plugin, number)?)
+        let world = world.to_wit();
+        let bytes = match entity.into() {
+            EntityName::Spawned(plugin, number) => read::entity(world, plugin_id(plugin)?, number)?,
+            EntityName::Uuid(uuid) => read::any_entity(world, &hex(uuid))?,
+        };
+        Data::parse(&bytes)
     }
 
     fn write_entity_data(
@@ -67,17 +77,17 @@ impl Ctx {
         key: &str,
         entry: &[u8],
     ) -> Result<(), Error> {
-        let (plugin, number) = entity.wit()?;
-        Ok(write::set_entity(
-            world.to_wit(),
-            plugin,
-            number,
-            key,
-            entry,
-        )?)
+        let world = world.to_wit();
+        match entity {
+            EntityName::Spawned(plugin, number) => {
+                write::set_entity(world, plugin_id(plugin)?, number, key, entry)?;
+            }
+            EntityName::Uuid(uuid) => write::set_any_entity(world, &hex(uuid), key, entry)?,
+        }
+        Ok(())
     }
 
-    /// Stores a value on an entity of a plugin, for this plugin alone to change.
+    /// Stores a value on an entity, for this plugin alone to change.
     ///
     /// # Errors
     ///
