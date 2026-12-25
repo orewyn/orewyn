@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use crate::kernel::combat::{EffectAction, Living};
+use crate::kernel::hunger::Exertion;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
@@ -94,7 +95,7 @@ impl State {
             match action {
                 EffectAction::Magic(amount) => self.harm(player, "magic", amount),
                 EffectAction::Wither(amount) => self.harm(player, "wither", amount),
-                EffectAction::Exhaust(amount) => self.exhaust(player, amount),
+                EffectAction::Exhaust(amount) => self.exhaust(player, Exertion::Effect, amount),
                 // Vanilla's saturation effect eats with a modifier of 1.
                 EffectAction::Feed(points) => self.fighter(player).hunger.food.eat(points, 1.0),
                 EffectAction::Heal(_) => {}

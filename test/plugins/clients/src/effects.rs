@@ -49,7 +49,10 @@ impl SeeEffects {
             EffectAction::Add => "add",
             EffectAction::Remove => "remove",
         };
-        let text = format!("effect {action} {} {} {}", e.effect, e.amplifier, e.duration);
+        let text = format!(
+            "effect {action} {} {} {}",
+            e.effect, e.amplifier, e.duration
+        );
         let _ = ctx.tell(e.player, &text);
     }
 }

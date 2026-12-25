@@ -2,7 +2,7 @@
 
 use super::{
     AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, Event, ItemFlow,
-    LootLoad, Raised, RecipeLoad, StatisticChange,
+    LootLoad, PlayerExertion, Raised, RecipeLoad, StatisticChange,
 };
 use alloc::vec::Vec;
 
@@ -22,6 +22,7 @@ pub(super) fn custom(event: &str, payload: Vec<u8>) -> Raised {
             AdvancementRevoke::from_payload(&payload).map(Raised::AdvancementRevoke)
         }
         ItemFlow::NAME => ItemFlow::from_payload(&payload).map(Raised::ItemFlow),
+        PlayerExertion::NAME => PlayerExertion::from_payload(&payload).map(Raised::PlayerExertion),
         StatisticChange::NAME => {
             StatisticChange::from_payload(&payload).map(Raised::StatisticChange)
         }

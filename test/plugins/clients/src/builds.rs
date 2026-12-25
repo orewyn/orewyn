@@ -1,8 +1,8 @@
 //! The test plugin of large builds: a batch over one tick's limit, a build with a filled
 //! chest and a vanilla structure file with one (milestone 0.2.1).
 
-use orewyn::prelude::*;
 use orewyn::blocks::BlockEntity;
+use orewyn::prelude::*;
 use orewyn::structure_file::Structure;
 
 /// Saved by a structure block of vanilla 26.4.1: stone, a chest with 7 sticks and 2

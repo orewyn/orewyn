@@ -46,6 +46,16 @@ impl Default for FoodData {
 }
 
 impl FoodData {
+    /// No food and no exhaustion, to work out what one action costs.
+    pub(crate) fn empty() -> Self {
+        Self {
+            food: 0,
+            saturation: 0.0,
+            exhaustion: 0.0,
+            timer: 0,
+        }
+    }
+
     /// Eats `nutrition` points with a saturation modifier.
     pub fn eat(&mut self, nutrition: u32, saturation_modifier: f32) {
         #[expect(clippy::cast_precision_loss, reason = "food values are small")]

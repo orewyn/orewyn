@@ -82,12 +82,14 @@ pub use containers::{
 };
 pub use convert::{RawReaction, Reaction};
 mod effect;
+mod exertion;
 pub use connection::PlayerConnection;
 pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
+pub use exertion::PlayerExertion;
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interaction::{

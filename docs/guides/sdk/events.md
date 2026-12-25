@@ -200,11 +200,29 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_level`, `set_progress`, `give_experience` | Changes experience |
 | `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
 | `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
+| `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage` |
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.
 - An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
+
+### Hunger
+
+`PlayerExertion` (`orewyn:player/exertion`) says what a player did that costs food, at most once a tick: the exhaustion that vanilla charges for jumping, sprinting, swimming, mining, attacking, being hurt, lunging and status effects. With it, `set_food`, `set_saturation`, `set_health` and `damage_player` a plugin runs hunger. React to it, with `react = true` under `[plugin.events."orewyn:player/exertion"]`.
+
+```rust
+# use orewyn::prelude::*;
+# struct Appetite;
+# #[orewyn::handlers]
+# impl Appetite {
+#[orewyn::react("orewyn:player/exertion")]
+fn exerted(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerExertion>) {
+    let spent = r.event.total();
+    // Keep the sum for this player, and take a point of saturation or food for each 4.
+}
+# }
+```
 
 ## One player's time, weather and border
 

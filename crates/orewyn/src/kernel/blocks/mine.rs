@@ -5,6 +5,7 @@ use orewyn_shared::world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
 use super::asked::{BREAK_BLOCK, Mined};
 use super::effects::Cue;
 use super::write::Editor;
+use crate::kernel::hunger::Exertion;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -63,7 +64,7 @@ impl State {
     ) {
         self.count_mining(player, block, mined.harvests);
         if mined.harvests {
-            self.exhaust(player, 0.005);
+            self.exhaust(player, Exertion::Mine, 0.005);
         }
         if mined.hardness == 0.0 {
             return;

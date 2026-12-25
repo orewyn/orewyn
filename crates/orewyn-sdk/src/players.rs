@@ -15,9 +15,11 @@
 //! ```
 
 use alloc::format;
-use alloc::string::String;
-use alloc::vec::Vec;
 use core::fmt::Display;
+
+mod effects;
+
+pub use effects::StatusEffect;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -45,17 +47,6 @@ pub struct Vitals {
     pub total_experience: u32,
 }
 
-/// A status effect.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StatusEffect {
-    /// Its name without `minecraft:`, such as `speed`.
-    pub name: String,
-    /// The level minus one.
-    pub amplifier: u8,
-    /// Ticks left, or -1 for one that never ends.
-    pub duration: i32,
-}
-
 fn vitals_of(text: &str) -> Vitals {
     let mut v = Vitals::default();
     for (key, value) in text.lines().filter_map(|l| l.split_once('=')) {
@@ -73,15 +64,6 @@ fn vitals_of(text: &str) -> Vitals {
         }
     }
     v
-}
-
-fn effect_of(line: &str) -> Option<StatusEffect> {
-    let mut words = line.split(' ');
-    Some(StatusEffect {
-        name: words.next()?.into(),
-        amplifier: words.next()?.parse().ok()?,
-        duration: words.next()?.parse().ok()?,
-    })
 }
 
 fn set_vital(player: PlayerHandle, key: &str, value: impl Display) -> Result<(), Error> {
@@ -153,54 +135,6 @@ impl Ctx {
         Ok(change::give_experience(player.to_wit(), points)?)
     }
 
-    /// A player's status effects.
-    ///
-    /// # Errors
-    ///
-    /// When the handle is stale.
-    pub fn effects(&self, player: PlayerHandle) -> Result<Vec<StatusEffect>, Error> {
-        let lines = state::effects(player.to_wit())?;
-        Ok(lines.lines().filter_map(effect_of).collect())
-    }
-
-    /// Gives a status effect. `duration` is in ticks, or -1 for one that
-    /// never ends.
-    ///
-    /// # Errors
-    ///
-    /// When the handle is stale, there is no such effect or the duration is 0.
-    pub fn add_effect(
-        &mut self,
-        player: PlayerHandle,
-        effect: &str,
-        amplifier: u8,
-        duration: i32,
-        particles: bool,
-    ) -> Result<(), Error> {
-        let (player, amplifier) = (player.to_wit(), u32::from(amplifier));
-        Ok(change::add_effect(
-            player, effect, amplifier, duration, particles,
-        )?)
-    }
-
-    /// Takes a status effect away.
-    ///
-    /// # Errors
-    ///
-    /// When the handle is stale or there is no such effect.
-    pub fn remove_effect(&mut self, player: PlayerHandle, effect: &str) -> Result<(), Error> {
-        Ok(change::remove_effect(player.to_wit(), effect)?)
-    }
-
-    /// Takes every status effect away.
-    ///
-    /// # Errors
-    ///
-    /// When the handle is stale.
-    pub fn clear_effects(&mut self, player: PlayerHandle) -> Result<(), Error> {
-        Ok(change::clear_effects(player.to_wit())?)
-    }
-
     /// The base value of an attribute, such as `movement_speed`.
     ///
     /// # Errors
@@ -235,6 +169,21 @@ impl Ctx {
     /// When the handle is stale or the attribute is none that can be set.
     pub fn reset_attribute(&mut self, player: PlayerHandle, name: &str) -> Result<(), Error> {
         Ok(change::reset_attribute(player.to_wit(), name)?)
+    }
+
+    /// Hurts a player by `amount` of a damage type such as `starve`, as any hurt: armour and
+    /// effects lower it, and `orewyn:player/damage` can change or cancel it.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or the amount is not above 0 and at most 1024.
+    pub fn damage_player(
+        &mut self,
+        player: PlayerHandle,
+        kind: &str,
+        amount: f32,
+    ) -> Result<(), Error> {
+        Ok(change::damage(player.to_wit(), kind, &format!("{amount}"))?)
     }
 
     /// Launches a player with `[x, y, z]` blocks per tick, each from -3.9 to
