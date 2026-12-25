@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use crate::edge::context::EdgeContext;
 use crate::edge::directory::Directory;
 use crate::edge::sessions::Sessions;
+use crate::edge::states::external::Target;
 use crate::edge::throttle::LoginThrottle;
 use crate::model::EdgeLink;
 
@@ -30,8 +31,8 @@ pub(crate) struct Shared {
     pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
     proxy: OnceLock<EdgeLink>,
-    /// On a proxy, its external instances: name to `host:port`.
-    external: OnceLock<BTreeMap<String, String>>,
+    /// On a proxy, its external instances, by name.
+    external: OnceLock<BTreeMap<String, Target>>,
 }
 
 impl Shared {
@@ -60,13 +61,13 @@ impl Shared {
     }
 
     /// Sets the external instances of a proxy, once, before the first connection.
-    pub(crate) fn set_external(&self, external: BTreeMap<String, String>) {
+    pub(crate) fn set_external(&self, external: BTreeMap<String, Target>) {
         let _ = self.external.set(external);
     }
 
-    /// The `host:port` of the external instance `name`.
-    pub(crate) fn external(&self, name: &str) -> Option<&str> {
-        Some(self.external.get()?.get(name)?.as_str())
+    /// The external instance `name`.
+    pub(crate) fn external(&self, name: &str) -> Option<&Target> {
+        self.external.get()?.get(name)
     }
 
     fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {
