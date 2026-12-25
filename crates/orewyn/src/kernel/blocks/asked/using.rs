@@ -89,9 +89,10 @@ impl State {
             creative,
             held,
             source,
-            reaction,
+            mut reaction,
             left,
         } = using;
+        reaction.release_with(&held.components);
         let item = held.kind.name.as_str();
         let (spills, gives) = (reaction.spills.clone(), reaction.gives.clone());
         let eats = reaction.eats;

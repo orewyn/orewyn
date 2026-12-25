@@ -10,7 +10,7 @@ Status: accepted
 
 - The `target` of `attack` is a variant: a player's handle, or a description of an entity (type, plugin, the plugin's number, position). `interact-entity` has the same target and the hand.
 - One event covers every entity, rather than an event for each kind, so a protection plugin subscribes once.
-- A plugin's entities and NPCs are named by the plugin and its number, the pair that `host:entities` and `host:npcs` take. Other entities have no stable name yet; their type and position identify them.
+- A plugin's entities and NPCs are named by the plugin and its number, the pair that `host:entities` and `host:npcs` take. Other entities have no stable name yet; their type and position identify them. [ADR i1140](i1140-entities-are-named-by-uuid-for-stored-data.md) later added the UUID.
 - A watched use waits for the plugins like a watched attack. A use that nobody watches applies at once.
 
 ## Consequences

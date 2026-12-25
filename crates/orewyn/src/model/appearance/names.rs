@@ -122,3 +122,19 @@ pub(crate) const AGEABLE: &[&str] = &[
     "zombified_piglin",
     "zoglin",
 ];
+
+/// A pattern's number is its body (0 small, 1 large) and, above it, its place on that body.
+pub(crate) const FISH: &[(&str, i32)] = &[
+    ("kob", 0),
+    ("sunstreak", 0x100),
+    ("snooper", 0x200),
+    ("dasher", 0x300),
+    ("brinely", 0x400),
+    ("spotty", 0x500),
+    ("flopper", 1),
+    ("stripey", 0x101),
+    ("glitter", 0x201),
+    ("blockfish", 0x301),
+    ("betty", 0x401),
+    ("clayfish", 0x501),
+];

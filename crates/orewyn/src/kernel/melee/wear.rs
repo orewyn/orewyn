@@ -34,7 +34,7 @@ impl State {
     }
 
     /// Takes the durability that a hit which counted costs the weapon.
-    pub(super) fn wear_weapon(&mut self, blow: &Blow) {
+    pub(in crate::kernel) fn wear_weapon(&mut self, blow: &Blow) {
         let (Some(attacker), Some(swung)) = (blow.attacker, &blow.weapon) else {
             return;
         };

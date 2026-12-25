@@ -52,11 +52,11 @@ pub(super) async fn pick(
     let place = Some(LoginSlot::new(proxy, request.profile.uuid));
     let to = match decision {
         LoginDecision::Route(to) => {
-            let external = ctx.shared.external(&to).map(str::to_owned);
+            let external = ctx.shared.external(&to).cloned();
             if let Some(game) = ctx.shared.game(&to) {
                 To::Game(game)
-            } else if let Some(address) = external {
-                To::External(External { name: to, address })
+            } else if let Some(target) = external {
+                To::External(External { name: to, target })
             } else {
                 tracing::warn!(
                     %name,

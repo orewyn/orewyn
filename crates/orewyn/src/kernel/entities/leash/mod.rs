@@ -178,7 +178,7 @@ impl State {
     /// Whether a mob of `kind` can be led: one of the vanilla mobs that act.
     fn leashable(&self, mob: EntityId) -> Option<(f64, f64)> {
         let e = self.entities.all.get(&mob)?;
-        if e.owner.is_some() || e.steered {
+        if e.owner.is_some() || e.steered || e.wounds.is_dying() {
             return None;
         }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;

@@ -13,11 +13,30 @@ use orewyn_shared::world::tag::Tag;
 
 use super::{Metadata, MetadataValue, VariantRegistry};
 
-pub(crate) use names::DYES;
+pub(crate) use names::{DYES, FISH};
 pub(crate) use table::{Form, Out, row, villager};
 
-/// Reads how a stored entity looks.
+/// What a bucket keeps of a mob.
+#[derive(Debug, Clone, Copy)]
+pub struct Bucketed<'a> {
+    /// The network NBT that the mob was loaded with or left a bucket with.
+    pub nbt: &'a [u8],
+    /// What clients see of it.
+    pub metadata: &'a [Metadata],
+    /// Below 0 a baby.
+    pub age: i32,
+}
+
+/// Reads how a stored entity looks, and moves a mob's looks into and out of a bucket.
 pub trait AppearanceFormat {
+    /// The components of the item of a bucket that holds a mob of the type `kind`: its
+    /// name and looks, and its age.
+    fn bucketed(&self, kind: &str, mob: &Bucketed<'_>) -> Vec<u8>;
+
+    /// The network NBT of the mob that leaves a bucket whose item has `components`, and
+    /// its age.
+    fn unbucketed(&self, kind: &str, components: &[u8]) -> (Vec<u8>, i32);
+
     /// The synchronised data that shows what the network NBT `nbt` of an entity of the
     /// type `kind`, without `minecraft:`, says about its looks and name.
     fn appearance(&self, kind: &str, nbt: &[u8]) -> Vec<Metadata>;
