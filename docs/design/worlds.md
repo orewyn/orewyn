@@ -238,7 +238,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 `orewyn::storage` holds the formats that keep a world in one file ([ADR 0190](../adr/0190-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
 
-`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. No file of a real Slime tool has been checked yet.
+`slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written. Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. Both directions are tested against the tool's own library ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)).
 
 ### Polar (0.8.0, [ADR 0191](../adr/0191-the-polar-storage.md))
 

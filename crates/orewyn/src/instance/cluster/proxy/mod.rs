@@ -20,10 +20,10 @@ use tokio_util::task::TaskTracker;
 
 use self::front::Front;
 use super::protocol::Voucher;
-use super::{dial, identity};
+use super::{dial, identity, version_of};
 use crate::config::{Cluster, Config};
 use crate::model::{EdgeLink, edge_channel};
-use crate::net::link::{Identity, InstanceName, Role};
+use crate::net::link::{Identity, InstanceName, Role, Version};
 use crate::plugin::host::{Host, LoadReport};
 
 /// The first and the longest wait before a game instance is dialled again.
@@ -75,6 +75,7 @@ impl Proxy {
             anyhow::bail!("`mode` is not \"proxy\"");
         };
         let identity = identity(member, Role::Proxy)?;
+        let version = version_of(member);
         let games = games
             .iter()
             .map(|(name, address)| {
@@ -112,7 +113,7 @@ impl Proxy {
                     address,
                     front,
                 };
-                stop.run_until_cancelled(keep(identity, game, set, channels))
+                stop.run_until_cancelled(keep((identity, version), game, set, channels))
                     .await;
             });
         }
@@ -185,7 +186,7 @@ struct Game {
 
 /// Keeps one game instance linked, for as long as the proxy runs.
 async fn keep(
-    identity: Identity,
+    (identity, version): (Identity, Version),
     game: Game,
     linked: watch::Sender<BTreeSet<String>>,
     channels: Channels,
@@ -198,7 +199,7 @@ async fn keep(
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
     while !linked.is_closed() {
-        match dial(&identity, &name, Role::Game, &address).await {
+        match dial(&identity, &name, Role::Game, &address, version).await {
             Ok(link) => {
                 wait = RETRY.0;
                 tracing::info!(game = %name, "game instance linked");

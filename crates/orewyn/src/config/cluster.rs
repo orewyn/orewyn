@@ -91,6 +91,10 @@ pub struct Member {
     pub name: String,
     /// The folder of the certificate files.
     pub certificates: PathBuf,
+    /// An older version of the link messages to speak instead of this
+    /// release's. No key sets it: only a test of a rolling upgrade does, to
+    /// stand for an instance of the release before.
+    pub link_version: Option<u16>,
 }
 
 /// What this instance is, with what that role needs.
@@ -152,6 +156,7 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         Ok(Member {
             name: table.name.clone(),
             certificates: PathBuf::from(&table.certificates),
+            link_version: None,
         })
     };
     // A listener that the mode would not open is refused, never silently off.

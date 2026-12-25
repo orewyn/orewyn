@@ -1,6 +1,6 @@
 # 0192. The Slime format
 
-Status: accepted
+Status: accepted; its assumptions were checked against the tool in [ADR i0305](i0305-the-slime-format-checked-against-the-tool.md)
 
 ## Context
 

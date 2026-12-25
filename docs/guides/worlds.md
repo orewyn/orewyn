@@ -421,7 +421,7 @@ spawn    = [0.5, 64.0, 0.5]
 - orewyn reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
-- Not yet checked against files of AdvancedSlimePaper, in either direction ([ADR 0192](../adr/0192-the-slime-format.md)). Keep a copy of the original map.
+- Files are checked in both directions against the library of AdvancedSlimePaper ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; orewyn always writes them.
 - Convert with `orewyn convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
 
 ## Polar worlds
