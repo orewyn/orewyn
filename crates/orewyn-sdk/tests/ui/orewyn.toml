@@ -11,3 +11,6 @@ sets = ["motd"]
 [plugin.events."orewyn:world/entity-spawned"]
 
 [plugin.events."orewyn:world/chunk-generated"]
+
+[plugin.events."orewyn:player/connection"]
+react = true
