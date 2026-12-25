@@ -1,4 +1,4 @@
-//! A read-only world: nothing is saved, and what changed stays in memory.
+//! Worlds that are not written: read-only ones, and those that a backup copies.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -47,4 +47,23 @@ fn a_read_only_world_saves_nothing_and_keeps_only_changed_chunks() {
         w.get(ChunkPos { x: -1, z: -1 }).is_none(),
         "an unchanged chunk unloads"
     );
+}
+
+#[test]
+fn a_backed_up_world_is_written_only_after_the_copy() {
+    let (generator, mem) = (
+        Arc::new(Test { calls: 0.into() }),
+        Arc::new(Memory::default()),
+    );
+    let mut w = world(providers(&generator, &mem), settings());
+    let pool = Pool::single();
+    run(&mut w, &pool, &origin(), 12);
+    w.backing_up = true;
+    w.flush(&pool);
+    assert_eq!(mem.saves.load(Ordering::Relaxed), 0);
+    assert!(w.unsaved() > 0, "the chunks wait in memory");
+
+    w.backing_up = false;
+    w.flush(&pool);
+    assert_eq!(w.unsaved(), 0);
 }

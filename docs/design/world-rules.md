@@ -26,6 +26,8 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
 | `players_sleeping_percentage` | How many must be in bed to [skip the night](#sleeping) |
 | `spawn_phantoms` | Whether [phantoms](#phantoms) come |
+| `respawn_radius` | How far from the world spawn [players appear](#spread-around-the-spawn-point) |
+| `spectators_generate_chunks` | Whether a spectator loads and generates chunks. Off, it sees those that others keep loaded |
 | `locator_bar` | Whether clients are told where other players are ([locator bar](#locator-bar)) |
 | `log_admin_commands` | Whether the console logs what a command of a player or of RCON changed |
 | `fall_damage`, `fire_damage`, `drowning_damage`, `freeze_damage` | Whether players take the damage types of vanilla's `is_fall` (which holds the landing of an ender pearl), `is_fire`, `is_drowning` and `is_freezing` tags. Air, flames and frost still show |
@@ -66,7 +68,13 @@ Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR i
 
 ## Respawn points
 
-A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR i0904](../adr/i0904-a-player-who-leaves-dead-respawns-at-the-join.md)).
+A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR i0904](../adr/i0904-a-player-who-leaves-dead-respawns-at-the-join.md)).
+
+### Spread around the spawn point
+
+A new player, and a dead one with no respawn point, appears within `respawn_radius` blocks of the world's spawn point, or less where the [world border](#world-border) is nearer. The columns of that square are tried once each, in a scattered order, and the first that can be stood in is taken: on the top full block, with no fluid above it and room for a body. With none, or a radius of 0, the player appears on the spawn point. A search waits for the chunk of a column to load, for 10 seconds at most.
+
+A spawn point that the config sets is exact, and so is that of a spectator, of an adventure player and of a world without sky light ([ADR i1043](../adr/i1043-a-configured-spawn-is-exact.md)). Against vanilla, only a full cube counts as ground, so no spot is on a slab or stairs.
 
 In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it is charged and when it becomes a respawn point; the player who respawns at it hears a charge go.
 

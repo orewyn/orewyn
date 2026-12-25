@@ -84,6 +84,13 @@ pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings 
             })
             .collect(),
         view_distance: config.worlds.view_distance,
+        pinned_spawns: config
+            .worlds
+            .worlds
+            .iter()
+            .filter(|w| w.spawn_set)
+            .map(|w| w.id.clone())
+            .collect(),
         ..crate::kernel::PlayerSettings::default()
     }
 }
@@ -109,6 +116,7 @@ pub(crate) fn services(
 ) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
+        instance_name: config.instance_name.clone(),
         facts: Arc::default(),
         setting_read: Some(crate::instance::redact::protect_setting),
         database: database(config, link.clone())?,

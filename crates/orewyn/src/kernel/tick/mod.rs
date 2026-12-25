@@ -6,6 +6,7 @@ mod names;
 mod phases;
 pub mod pool;
 mod raise;
+mod stances;
 mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD};
@@ -155,7 +156,7 @@ pub(crate) struct State {
     pub weather: crate::kernel::weather::WorldWeather,
     /// The runs of `pregenerate`.
     pub pregeneration: crate::kernel::pregen::Pregeneration,
-    /// Failing saves and the free space.
+    /// Failing saves, the free space and the backup that runs.
     pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::kernel::replay::Tap>,
@@ -222,6 +223,8 @@ impl State {
         self.end_autosave(autosave);
         self.periodic_saves();
         self.watch_saves();
+        // Last, so a backup holds the worlds as this tick leaves them.
+        self.tick_backup();
         self.close_tap();
         self.mark_tick();
         self.publish_gauges();

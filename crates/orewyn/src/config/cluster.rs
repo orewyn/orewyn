@@ -172,7 +172,7 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
 pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "cluster.name",
-        doc: "Name of this instance, as given to `orewyn certs`. Needed by every mode but `standalone`.",
+        doc: "Name of this instance, as given to `orewyn certs`; plugins read it through `host:instance/read`. Needed by every mode but `standalone`.",
     },
     Key {
         name: "cluster.certificates",

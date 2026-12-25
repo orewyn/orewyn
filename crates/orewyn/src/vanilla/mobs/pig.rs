@@ -6,6 +6,8 @@ pub(super) const PIG: Animal = Animal {
     speed: 0.25,
     stroll: 1.0,
     tempt: 1.2,
+    follow_parent: 1.1,
+    feeds: &["minecraft:carrot", "minecraft:potato", "minecraft:beetroot"],
     food: &[
         "minecraft:carrot",
         "minecraft:potato",
