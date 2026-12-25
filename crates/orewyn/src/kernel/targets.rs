@@ -1,5 +1,6 @@
 //! What the client's entity ID stands for, as plugins learn it.
 
+use crate::kernel::boat::Boats;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::{HitTarget, TargetEntity};
 use crate::kernel::store::EntityId;
@@ -37,7 +38,10 @@ impl State {
     fn boat_target(&self, world: &str, target: u64) -> Option<TargetEntity> {
         let number = self.tracking.boat_number(world, target)?;
         let boat = self.chunks.get(world)?.boats.get(number)?;
-        Some(vanilla(boat.kind.id(), boat.position))
+        Some(TargetEntity {
+            uuid: Boats::uuid(world, number).as_u128(),
+            ..vanilla(boat.kind.id(), boat.position)
+        })
     }
 
     fn cart_target(&self, world: &str, target: u64) -> Option<TargetEntity> {

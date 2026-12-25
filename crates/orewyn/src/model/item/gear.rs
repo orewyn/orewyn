@@ -9,23 +9,25 @@ pub const DROP_CHANCE: f32 = 0.085;
 pub const KEPT_CHANCE: f32 = 2.0;
 
 /// The slots that a mob has, in the order of [`Gear::items`]: main hand, off hand, feet, legs,
-/// chest, head.
-pub const GEAR_SLOTS: [EquipmentSlot; 6] = [
+/// chest, head, and the body and saddle of an animal. A player has only the first six.
+pub const GEAR_SLOTS: [EquipmentSlot; 8] = [
     EquipmentSlot::MainHand,
     EquipmentSlot::OffHand,
     EquipmentSlot::Feet,
     EquipmentSlot::Legs,
     EquipmentSlot::Chest,
     EquipmentSlot::Head,
+    EquipmentSlot::Body,
+    EquipmentSlot::Saddle,
 ];
 
 /// The equipment of one mob.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gear {
     /// What is in each of [`GEAR_SLOTS`].
-    pub items: [Option<ItemStack>; 6],
+    pub items: [Option<ItemStack>; GEAR_SLOTS.len()],
     /// The chance to drop each on death.
-    pub chances: [f32; 6],
+    pub chances: [f32; GEAR_SLOTS.len()],
     /// Whether it takes better gear from the ground, as vanilla's `CanPickUpLoot`.
     pub picks_up: bool,
 }
@@ -34,7 +36,7 @@ impl Default for Gear {
     fn default() -> Self {
         Self {
             items: Default::default(),
-            chances: [DROP_CHANCE; 6],
+            chances: [DROP_CHANCE; GEAR_SLOTS.len()],
             picks_up: false,
         }
     }
@@ -58,6 +60,23 @@ pub trait GearFormat {
     /// `nbt`, empty for none, with the equipment of `gear` written into it. Empty when
     /// there is nothing to write into an empty one.
     fn with_gear(&self, nbt: &[u8], gear: &Gear) -> Vec<u8>;
+
+    /// What the NBT says of an animal that players ride or load.
+    fn mount(&self, nbt: &[u8]) -> Mount;
+
+    /// `nbt`, empty for none, of an animal that now carries a chest.
+    fn with_chest(&self, nbt: &[u8]) -> Vec<u8>;
+}
+
+/// The facts of a mount, as vanilla's `Tame`, `Owner` and `ChestedHorse`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Mount {
+    /// A horse or its kin that a player tamed.
+    pub tame: bool,
+    /// Whether it has an owner.
+    pub owned: bool,
+    /// Whether it carries a chest.
+    pub chest: bool,
 }
 
 /// Where `slot` is in [`GEAR_SLOTS`].
@@ -70,6 +89,8 @@ pub const fn index_of(slot: EquipmentSlot) -> usize {
         EquipmentSlot::Legs => 3,
         EquipmentSlot::Chest => 4,
         EquipmentSlot::Head => 5,
+        EquipmentSlot::Body => 6,
+        EquipmentSlot::Saddle => 7,
     }
 }
 

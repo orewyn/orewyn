@@ -1,4 +1,5 @@
 //! A generator plugin whose own copy is locked still generates, on a spare.
+#![expect(clippy::indexing_slicing, reason = "a test")]
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};

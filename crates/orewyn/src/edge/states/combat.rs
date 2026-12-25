@@ -82,7 +82,7 @@ impl Control {
 
     /// The commands about the client's own body in a fight.
     pub(super) async fn combat(
-        &self,
+        &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         command: CombatCommand,
@@ -90,6 +90,10 @@ impl Control {
         let id = VarInt(self.entity_id);
         match command {
             CombatCommand::Effects(command) => self.effects(io, ctx, command).await,
+            CombatCommand::LastDeath(at) => {
+                self.last_death = at;
+                Ok(())
+            }
             CombatCommand::Health {
                 health,
                 food,

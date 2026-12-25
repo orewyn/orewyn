@@ -2,9 +2,10 @@
 //! it in place, and one pulled too far breaks. Only the fence of a knot is saved ([ADR i0625](../../../../../../docs/adr/i0625-leash-knots-come-with-leashing.md)).
 //!
 //! `ponytail:` a taut leash pulls straight towards its holder, where vanilla's springs also
-//! turn the mob; boats and other entities of 26.4.1 that hang on four leashes are not built.
+//! turn the mob; the four leashes with which some entities of 26.4.1 hang are not built.
 //! Upgrade path: the springs of `Leashable.computeElasticInteraction`.
 
+mod tether;
 mod tick;
 mod use_leash;
 
@@ -64,14 +65,13 @@ impl State {
         })
     }
 
-    /// The distance between the middles of the boxes of a mob and a holder.
+    /// The distance between the middles of the boxes of a leashed thing and a holder.
     fn leash_length(&self, mob: EntityId, holder: EntityId) -> Option<f64> {
-        let mob = self.entities.all.get(&mob)?;
+        let mob = self.tether(mob)?;
         let end = self.holder(holder, &mob.world)?;
-        let height = mob.living.as_ref().map_or(0.0, |m| m.build.heights[0]);
         let mut from = mob.position;
         let mut to = end.feet;
-        from[1] += f64::from(height) / 2.0;
+        from[1] += mob.height / 2.0;
         to[1] += end.height / 2.0;
         Some(
             (0..3)
@@ -81,19 +81,11 @@ impl State {
         )
     }
 
-    /// Ties the mob to a holder, or lets it go.
-    fn set_leash(&mut self, mob: EntityId, holder: Option<EntityId>) {
-        if let Some(e) = self.entities.all.get_mut(&mob) {
-            e.leash = holder;
-            self.entities.leashes_changed.insert(mob);
-        }
-    }
-
-    /// The mobs on the leash of `holder`.
+    /// What hangs on the leash of `holder`.
     fn led_by(&self, holder: EntityId) -> Vec<EntityId> {
-        let mobs = self.entities.all.iter();
-        mobs.filter(|(_, e)| e.leash == Some(holder))
-            .map(|(&id, _)| id)
+        let all = self.leashed().into_iter();
+        all.filter(|&(_, h)| h == holder)
+            .map(|(id, _)| id)
             .collect()
     }
 
@@ -108,11 +100,7 @@ impl State {
         by: Option<SoundCategory>,
     ) -> bool {
         let mut tied = self.led_by(id);
-        let leashed = self
-            .entities
-            .all
-            .get(&id)
-            .is_some_and(|e| e.leash.is_some());
+        let leashed = self.tether(id).is_some_and(|t| t.holder.is_some());
         tied.extend(leashed.then_some(id));
         for &mob in &tied {
             self.set_leash(mob, None);
@@ -133,13 +121,17 @@ impl State {
     }
 
     /// Drops a lead where the mob is.
-    fn drop_lead(&mut self, mob: EntityId) {
-        let Some(e) = self.entities.all.get(&mob) else {
+    pub(crate) fn drop_lead(&mut self, mob: EntityId) {
+        let Some(t) = self.tether(mob) else {
             return;
         };
-        let (world, at) = (e.world.clone(), crate::kernel::drops::block_of(e.position));
+        let (world, at) = (
+            t.world.into_owned(),
+            crate::kernel::drops::block_of(t.position),
+        );
         let kind = self.inventories.data.table.get(LEAD);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+            self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
             self.drop_from_block(&world, at, stack);
         }
     }
@@ -182,9 +174,12 @@ impl State {
         loaded && !self.is_fence(world, pos)
     }
 
-    /// Whether a mob of `kind` can be led: one of the vanilla mobs that act.
+    /// The width and height of what can be led: a boat, or one of the vanilla mobs that
+    /// act.
     fn leashable(&self, mob: EntityId) -> Option<(f64, f64)> {
-        let e = self.entities.all.get(&mob)?;
+        let Some(e) = self.entities.all.get(&mob) else {
+            return self.tether(mob).map(|boat| (boat.width, boat.height));
+        };
         if e.owner.is_some() || e.steered || e.wounds.is_dying() {
             return None;
         }

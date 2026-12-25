@@ -1,5 +1,5 @@
-//! The memory gate: the bytes that stay allocated for the vanilla tables, for the generator of
-//! each worker and for each loaded chunk, against a budget
+//! The memory gate: the bytes that stay allocated for the vanilla tables and advancement files,
+//! for the generator of each worker and for each loaded chunk, against a budget
 //! ([ADR 0266](../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)). The figures are counted
 //! by the allocator, so they do not depend on the machine or its load. When a change lowers a
 //! figure, lower its budget.
@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
+use orewyn::vanilla::progress::catalogue::Source;
 use orewyn::vanilla::worldgen::provider::VanillaOverworld;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
@@ -38,6 +39,9 @@ const NEXT_GENERATOR: usize = 1_750_000;
 /// One generated and lit chunk of the overworld, as the kernel keeps it. It took 50 KB before
 /// the kernel packed what a generator returns.
 const CHUNK: usize = 33_000;
+/// Vanilla's advancement files and tags, which the instance keeps for the advancements that
+/// plugins add. With the files as trees of JSON values it took 12 MB.
+const ADVANCEMENTS: usize = 2_700_000;
 /// The side of the square of chunks that the chunk figure is the mean of.
 const SIDE: i32 = 6;
 
@@ -129,6 +133,8 @@ fn the_tables_a_generator_and_a_chunk_stay_within_their_memory_budget() {
         return;
     }
     let (tables, world) = kept(|| World::read(&dir));
+    let (advancements, source) = kept(|| Source::load(&dir).unwrap());
+    drop(source);
     // The first chunk builds the generator of this thread.
     let (first, ()) = kept(|| drop(world.chunk(100, 100)));
     let (next, ()) = std::thread::scope(|scope| {
@@ -145,7 +151,12 @@ fn the_tables_a_generator_and_a_chunk_stay_within_their_memory_budget() {
     let (chunks, held) = kept(square);
     let chunk = chunks / held.len();
     eprintln!(
-        "tables {tables} bytes, first generator {first}, next generator {next}, a chunk {chunk}"
+        "tables {tables} bytes, first generator {first}, next generator {next}, a chunk {chunk}, \
+         advancements {advancements}"
+    );
+    assert!(
+        advancements <= ADVANCEMENTS,
+        "the advancement files keep {advancements} bytes"
     );
     assert!(tables <= TABLES, "the tables keep {tables} bytes");
     assert!(

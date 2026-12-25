@@ -75,10 +75,10 @@ async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
     assert!(swells.first().is_some_and(swelling), "{seen:#?}");
     let lit = described(&seen, creeper, IGNITED);
     assert!(!lit.is_empty(), "{seen:#?}");
-    // Radius 3 takes a little over 10 of her health 4 blocks away.
+    // Radius 3 does 10.33 damage 4 blocks away, which the world's easy difficulty makes 6.17.
     let hurt = fought
         .iter()
-        .any(|f| matches!(f, Fought::Health(h) if (8.0..11.0).contains(h)));
+        .any(|f| matches!(f, Fought::Health(h) if (13.5..14.5).contains(h)));
     assert!(hurt, "{fought:#?}");
     instance.shutdown().await;
 }

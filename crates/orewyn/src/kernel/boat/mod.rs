@@ -2,19 +2,27 @@
 //! the rider who steers moves a boat, and the kernel checks the move; an empty boat floats,
 //! falls and slides here (`AbstractBoat`).
 //!
-//! `ponytail:` no mobs ride, nothing pushes a boat, no bubble columns and no leashes, and only
-//! blows of players hurt one. Upgrade path: boats as entities of the kernel's entity store.
+//! `ponytail:` boats take no fall damage and break no lily pads. Upgrade path: boats as
+//! entities of the kernel's entity store.
 
+mod crowd;
+mod dispenser;
 mod drive;
 mod float;
 mod ground;
+mod harm;
+mod held;
 mod place;
+mod report;
 mod saved;
+mod surroundings;
 mod tick;
 mod use_boat;
 
 use orewyn_shared::world::BoatKind;
+use orewyn_shared::world::behaviour::Pos;
 
+use crate::kernel::store::EntityId;
 use crate::kernel::vehicle::{Fleet, Wobble, cargo};
 use crate::model::item::{ContainerData, ItemData};
 use crate::model::{Metadata, MetadataValue};
@@ -26,6 +34,8 @@ pub(crate) const HEIGHT: f64 = 0.5625_f32 as f64;
 
 /// The index of the left paddle in the data; the right one follows it.
 const PADDLES: u8 = 11;
+/// The index of the ticks until a bubble column moves it.
+const BUBBLE_TIME: u8 = 13;
 
 /// One boat.
 #[derive(Debug, Clone)]
@@ -41,6 +51,13 @@ pub(crate) struct Boat {
     pub wobble: Wobble,
     /// Whether the last tick changed what the clients show of the paddles.
     pub paddled: bool,
+    /// Who holds its leash.
+    pub leash: Option<EntityId>,
+    /// The fence that a saved leash was tied to, until its knot is there again.
+    pub tied: Option<Pos>,
+    bubble: surroundings::Bubble,
+    /// Whether the last tick changed how long a bubble column still takes.
+    pub bubble_changed: bool,
     /// Where it was when the tick began, from which a rider's moves are measured.
     start: [f64; 3],
     water: float::Water,
@@ -49,6 +66,8 @@ pub(crate) struct Boat {
     /// Every field of the saved entity, a chest boat's items among them.
     nbt: Vec<u8>,
 }
+
+pub(crate) use report::Seen;
 
 /// The boats of one world.
 pub(crate) type Boats = Fleet<Boat>;
@@ -65,6 +84,10 @@ impl Boat {
             paddles: [false; 2],
             wobble: Wobble::default(),
             paddled: false,
+            leash: None,
+            tied: None,
+            bubble: surroundings::Bubble::default(),
+            bubble_changed: false,
             start: position,
             water: float::Water::default(),
             drowned: 0,
@@ -78,6 +101,7 @@ impl Boat {
         for (index, &paddle) in (PADDLES..).zip(&self.paddles) {
             data.push((index, MetadataValue::Bool(paddle)));
         }
+        data.push((BUBBLE_TIME, MetadataValue::Int(self.bubble.ticks())));
         data
     }
 

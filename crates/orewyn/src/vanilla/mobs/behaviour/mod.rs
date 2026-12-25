@@ -9,6 +9,7 @@ mod fish;
 mod flee;
 mod follow_owner;
 mod follow_parent;
+mod goal_set;
 mod graze;
 mod ground;
 mod head;
@@ -22,6 +23,7 @@ mod mind;
 mod panic;
 mod pollinate;
 mod sit;
+mod squid;
 mod stroll;
 mod swell;
 mod tempt;
@@ -31,6 +33,7 @@ mod way;
 
 pub use fish::FishMind;
 pub use mind::Mind;
+pub use squid::SquidMind;
 
 use body::{Body, SEEN};
 

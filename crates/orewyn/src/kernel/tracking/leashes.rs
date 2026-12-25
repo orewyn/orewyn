@@ -1,7 +1,7 @@
 //! Who holds which leash, told to those who see the mob: when it changes, and when the mob or
 //! its knot comes into view.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::deliver::Outbox;
 use super::scene::Scene;
@@ -28,14 +28,21 @@ impl State {
         appeared: &BTreeSet<(EntityId, EntityId)>,
         out: &mut Outbox,
     ) {
-        for (&id, e) in &self.entities.all {
+        let mut tied: BTreeMap<EntityId, Option<EntityId>> = self
+            .entities
+            .leashes_changed
+            .iter()
+            .map(|&id| (id, None))
+            .collect();
+        tied.extend(self.leashed().into_iter().map(|(id, h)| (id, Some(h))));
+        for (id, leash) in tied {
             let changed = self.entities.leashes_changed.contains(&id);
-            if !(changed || e.leash.is_some()) || !scene.sources.contains_key(&id) {
+            if !scene.sources.contains_key(&id) {
                 continue;
             }
-            let holder = e.leash.and_then(|h| self.leash_holder(h));
+            let holder = leash.and_then(|h| self.leash_holder(h));
             for &client in tracker.watchers(id) {
-                let knot_appeared = e.leash.is_some_and(|h| appeared.contains(&(h, client)));
+                let knot_appeared = leash.is_some_and(|h| appeared.contains(&(h, client)));
                 if changed || knot_appeared || appeared.contains(&(id, client)) {
                     out.then(client, Tracked::Leash { id: id.0, holder });
                 }

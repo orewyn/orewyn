@@ -17,4 +17,4 @@ Plugins add advancements that the client shows and that complete from the same d
 
 ## Consequences
 
-The function reward is a name that any plugin can act on, and nothing happens when none does. A player who joins in the very tick of a reload, where two plugins add one name, may lose progress on criteria that only the winner has. A plugin gets no event for an advancement that rewards no function. The build after a reload reads every vanilla advancement again inside a tick, and the instance keeps their JSON in memory for it. One plugin keeps at most 1024 advancements of at most 64 KiB each.
+The function reward is a name that any plugin can act on, and nothing happens when none does. A player who joins in the very tick of a reload, where two plugins add one name, may lose progress on criteria that only the winner has. A plugin gets no event for an advancement that rewards no function. The build after a reload reads every vanilla advancement again inside a tick, and the instance keeps their JSON in memory for it, as text: about 2.5 MB with the tags, a fifth of what JSON trees took. One plugin keeps at most 1024 advancements of at most 64 KiB each.

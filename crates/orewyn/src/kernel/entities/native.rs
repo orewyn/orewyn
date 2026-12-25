@@ -130,6 +130,7 @@ impl State {
             }
         }
         let owners = self.owners_in_sight(ids, &players);
+        let threats = self.threats(ids);
         let undead = self.undead(world);
         let feared = self.cats(world);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
@@ -183,6 +184,7 @@ impl State {
                     undead: &undead,
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    threat: threats.get(&id).copied(),
                     target: target.map(|t| t.0),
                     sees_target: target.is_some_and(|t| t.1),
                     ignited: e.metadata.contains(&(IGNITED, MetadataValue::Bool(true))),

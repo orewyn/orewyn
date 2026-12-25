@@ -2,7 +2,8 @@
 //! ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
-//! Fish have a mind of their own, [`behaviour::FishMind`].
+//! Fish and squids have minds of their own, [`behaviour::FishMind`] and
+//! [`behaviour::SquidMind`].
 //!
 //! `ponytail:` of the goals that fight, they have only the turn on whoever hurts them.
 //! Upgrade path: issue 212.
@@ -19,11 +20,12 @@ mod mooshroom;
 mod pig;
 mod rabbit;
 mod sheep;
+mod squid;
 mod wolf;
 
 use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 
-use behaviour::{Animal, FishMind, Mind};
+use behaviour::{Animal, FishMind, Mind, SquidMind};
 
 /// Every mob that acts: its type name and what it is.
 const MOBS: [(&str, Animal); 11] = [
@@ -42,7 +44,10 @@ const MOBS: [(&str, Animal); 11] = [
 
 /// The type names of the mobs that act, for the toggles.
 pub fn names() -> impl Iterator<Item = &'static str> {
-    MOBS.iter().map(|(name, _)| *name).chain(fish::FISH)
+    MOBS.iter()
+        .map(|(name, _)| *name)
+        .chain(fish::FISH)
+        .chain(squid::SQUIDS)
 }
 
 /// The mobs that are on.
@@ -50,6 +55,7 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 pub struct VanillaMobs {
     on: Vec<(&'static str, Animal)>,
     fish: Vec<&'static str>,
+    squids: Vec<&'static str>,
 }
 
 impl VanillaMobs {
@@ -57,8 +63,9 @@ impl VanillaMobs {
     #[must_use]
     pub fn new(on: impl Fn(&str) -> bool) -> Self {
         let fish = fish::FISH.into_iter().filter(|name| on(name)).collect();
+        let squids = squid::SQUIDS.into_iter().filter(|name| on(name)).collect();
         let on = MOBS.into_iter().filter(|(name, _)| on(name)).collect();
-        Self { on, fish }
+        Self { on, fish, squids }
     }
 
     fn animal(&self, kind: &str) -> Option<&Animal> {
@@ -72,6 +79,9 @@ impl NativeMobs for VanillaMobs {
         if self.fish.contains(&kind) {
             return Some(Box::new(FishMind::new(seed)));
         }
+        if self.squids.contains(&kind) {
+            return Some(Box::new(SquidMind::new(seed)));
+        }
         let animal = self.animal(kind)?;
         Some(Box::new(Mind::new(*animal, seed)))
     }
@@ -83,6 +93,9 @@ impl NativeMobs for VanillaMobs {
     fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
         if self.fish.contains(&kind) {
             return Some(fish::HEALTH);
+        }
+        if self.squids.contains(&kind) {
+            return Some(squid::HEALTH);
         }
         let animal = self.animal(kind)?;
         let tamed = animal.fights.filter(|_| tamed);

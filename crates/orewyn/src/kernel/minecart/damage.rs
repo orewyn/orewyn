@@ -7,37 +7,10 @@ use orewyn_shared::world::game_rules::ENTITY_DROPS;
 use super::{Cart, HEIGHT, WIDTH, block_of, chunk_at};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::inventory::Holding;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::vehicle::Blow;
+use crate::kernel::vehicle::{Blow, Harm, hazards};
 use crate::model::GameMode;
 use crate::model::item::ItemStack;
-
-/// What a cart is inside of by less than this, it only touches.
-const TOUCH: f64 = 1.0e-5;
-
-/// One harm to a cart.
-#[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Harm {
-    pub amount: f32,
-    /// Fire or an explosion: it lights a TNT cart at the first touch.
-    pub ignites: bool,
-    /// Who did it; a player in creative takes the cart away without its item.
-    pub by: Option<EntityId>,
-    /// The speed that it adds.
-    pub push: [f64; 3],
-}
-
-impl Harm {
-    /// A blow or a projectile of `by`.
-    pub(crate) fn hit(amount: f32, by: Option<EntityId>) -> Self {
-        Self {
-            amount,
-            by,
-            ..Self::default()
-        }
-    }
-}
 
 impl Editor<'_> {
     fn harm_cart(&mut self, number: u64, cart: &mut Cart, harm: Harm, creative: bool) -> Blow {
@@ -59,25 +32,8 @@ impl Editor<'_> {
     // ponytail: a cart does not burn on after it has left the fire, and any lava block that it
     // reaches into counts, whatever its level. Upgrade path: the fire ticks of entities.
     pub(super) fn scorch(&mut self, number: u64, cart: &mut Cart) {
-        let [x, y, z] = cart.position;
-        let half = WIDTH / 2.0;
-        let low = block_of([x - half + TOUCH, y + TOUCH, z - half + TOUCH]);
-        let high = block_of([x + half - TOUCH, y + HEIGHT - TOUCH, z + half - TOUCH]);
-        let (mut fire, mut lava) = (0.0_f32, false);
-        for bx in low[0]..=high[0] {
-            for by in low[1]..=high[1] {
-                for bz in low[2]..=high[2] {
-                    let state = self.chunks.state([bx, by, bz]);
-                    let name = state.and_then(|s| self.chunks.registry()?.block_name(s));
-                    match name {
-                        Some("minecraft:fire") => fire = fire.max(1.0),
-                        Some("minecraft:soul_fire") => fire = fire.max(2.0),
-                        Some("minecraft:lava") => lava = true,
-                        _ => {}
-                    }
-                }
-            }
-        }
+        let touched = hazards(self.chunks, cart.position, WIDTH, HEIGHT);
+        let (fire, lava) = (touched.fire, touched.lava);
         for amount in [fire, if lava { 4.0 } else { 0.0 }] {
             if amount <= 0.0 {
                 continue;
@@ -168,6 +124,7 @@ impl State {
     fn drop_cart(&mut self, world: &str, at: Pos, item: &str) {
         let kind = self.inventories.data.table.get(item);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+            self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
             self.drop_from_block(world, at, stack);
         }
     }

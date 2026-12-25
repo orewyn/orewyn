@@ -15,3 +15,14 @@ pub(super) fn check(bytes: &[u8]) -> Result<(), String> {
         Err("bytes follow an item's components".to_owned())
     }
 }
+
+pub(crate) fn decode(nbt: &[u8]) -> NbtCompound {
+    let mut input = nbt;
+    if input.is_empty() {
+        return NbtCompound::new();
+    }
+    NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
+        tracing::error!("bad block entity: {e}");
+        NbtCompound::new()
+    })
+}
