@@ -508,6 +508,8 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [plugin.named-permissions]
 "test:warp" = 2
 
+[plugin.events."orewyn:player/custom-click"]
+
 [[plugin]]
 id = "test:npc"
 version = "0.4.0"
