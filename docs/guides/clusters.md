@@ -264,7 +264,7 @@ Players on an external instance that is lost are disconnected.
 
 ## Upgrade a cluster
 
-Upgrade one instance at a time and the players stay connected ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)). The cluster runs on while some instances are upgraded, because instances whose link versions are at most one apart link with each other. The link version goes up with each new kind of message, so two builds further apart refuse each other until [#1386](https://github.com/orewyn/orewyn/issues/1386) is built ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md)): stop the whole cluster for those. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected. [A proxy that stops](#when-a-proxy-stops) still disconnects a player on an external instance, and one who is logging in or changing instance.
+Upgrade one instance at a time and the players stay connected ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)). The cluster runs on while some instances are upgraded, because each release links with the release before it ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md)). An upgrade that skips a release may be refused, with an error that names the link versions of both instances: upgrade through each release, or stop the whole cluster. A cluster built from main before [#1386](https://github.com/orewyn/orewyn/issues/1386) is stopped as a whole once, to take the new handshake. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected. [A proxy that stops](#when-a-proxy-stops) still disconnects a player on an external instance, and one who is logging in or changing instance.
 
 1. **The service instance.** Stop it and start the new version. Players play on, and their saves wait at the game instances. Nobody can join or change instance until it is back. Wait until every game instance logs `service instance linked`.
 2. **The game instances**, one at a time, as in [Restart a game instance](#restart-a-game-instance).
@@ -320,7 +320,7 @@ A player has one connection to the cluster: a second login ends the first with "
 
 ## The link
 
-Instances talk over TCP with mutual TLS 1.3. A game instance believes whoever its proxy signs for, so give a proxy certificate only to a proxy that you run. A proxy drops a player whose connection falls 32 MiB behind. Keep the link port on a private network. Instances of the current and the previous version of a release can talk to each other, so upgrade one instance at a time.
+Instances talk over TCP with mutual TLS 1.3. A game instance believes whoever its proxy signs for, so give a proxy certificate only to a proxy that you run. A proxy drops a player whose connection falls 32 MiB behind. Keep the link port on a private network. Instances of one release and of the release before can talk to each other, so [upgrade one instance at a time](#upgrade-a-cluster).
 
 ## Player identity
 

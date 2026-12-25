@@ -5,7 +5,8 @@
 use std::net::SocketAddr;
 
 use orewyn::net::link::{
-    Identity, InstanceName, Limits, Link, LinkError, Listener, Role, Version, certs, connect,
+    Identity, InstanceName, Limits, Link, LinkError, Listener, Role, Version, Versions, certs,
+    connect,
 };
 use tempfile::TempDir;
 
@@ -25,9 +26,22 @@ impl Cluster {
     }
 }
 
-pub(crate) async fn listener(identity: &Identity, version: u16, limits: Limits) -> Listener {
+/// The range of an instance of `current` that also speaks the one before.
+pub(crate) fn speaking(current: u16) -> Versions {
+    range(current.saturating_sub(1), current)
+}
+
+/// The range from `oldest` to `current`.
+pub(crate) fn range(oldest: u16, current: u16) -> Versions {
+    Versions {
+        oldest: Version(oldest),
+        current: Version(current),
+    }
+}
+
+pub(crate) async fn listener(identity: &Identity, versions: Versions, limits: Limits) -> Listener {
     let addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
-    Listener::bind(addr, identity, &[Role::Proxy], Version(version), limits)
+    Listener::bind(addr, identity, &[Role::Proxy], versions, limits)
         .await
         .unwrap()
 }
@@ -37,7 +51,7 @@ pub(crate) async fn open(
     listener: &Listener,
     from: &Identity,
     to: &Identity,
-    version: u16,
+    versions: Versions,
     limits: Limits,
 ) -> (Result<Link, LinkError>, Result<Link, LinkError>) {
     let dial = connect(
@@ -45,7 +59,7 @@ pub(crate) async fn open(
         from,
         to.name(),
         to.role(),
-        Version(version),
+        versions,
         limits,
     );
     let accept = async { listener.accept().await?.handshake().await };
