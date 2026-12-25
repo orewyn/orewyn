@@ -7,9 +7,11 @@ use crate::common;
 
 use std::time::Duration;
 
+use common::building::{joined, providers, world};
 use common::clients::SCOPES;
 use common::plugins::{self, Dir};
 use common::worlds::{TWO_WORLDS, join};
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 fn package(scope: &str) -> Dir {
@@ -83,6 +85,45 @@ async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
         );
         instance.shutdown().await;
     }
+}
+
+/// The line that the plugin says about the entity that it kept.
+async fn kept(client: &mut TestClient) -> String {
+    client.command("stand kept").await.unwrap();
+    loop {
+        match client.next_seen(Duration::from_secs(5)).await.unwrap() {
+            Some(Seen::Message(m)) if m.starts_with("kept ") => return m,
+            Some(_) => {}
+            None => panic!("the plugin did not answer"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let extra = world("creative", 0.5, Some(&dir.path().join("world")));
+    let plugins_dir = package("");
+    let config = plugins::config(&plugins_dir, &extra);
+    let flat = providers("stone");
+    let start = || Instance::start_full(&config, Vec::new(), None, &flat);
+
+    let instance = start().await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    ann.command("stand keep").await.unwrap();
+    until(&mut ann, "kept").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let before = kept(&mut ann).await;
+    assert_eq!(
+        before,
+        "kept Some((\"text_display\", [2.5, 64.0, 0.5], [90.0, 0.0])) Some([7, 0, 0, 7])"
+    );
+    instance.shutdown().await;
+
+    let instance = start().await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    assert_eq!(kept(&mut ann).await, before);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
