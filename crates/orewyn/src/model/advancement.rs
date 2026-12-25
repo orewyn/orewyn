@@ -190,6 +190,20 @@ pub enum Deed {
     Unlocked(String),
     /// The player lay down in a bed.
     SleptInBed,
+    /// The player enchanted an item at an enchanting table.
+    Enchanted {
+        /// The item with its enchantments.
+        item: DeedItem,
+        /// The levels that it cost.
+        levels: u8,
+    },
+    /// The player took the potion with this name from a brewing stand.
+    BrewedPotion(String),
+    /// The player got, kept longer or lost a status effect: those it has now, each with
+    /// its name, amplifier and ticks left.
+    EffectsChanged(Vec<(String, u8, i32)>),
+    /// The player shot the crossbow.
+    ShotCrossbow(DeedItem),
     /// A bolt near the player went out.
     LightningStrike {
         /// Where it came down.
