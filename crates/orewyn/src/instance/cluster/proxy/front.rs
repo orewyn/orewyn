@@ -147,7 +147,7 @@ impl GameEdge {
                 .collect(),
             // ponytail: the view does not say which worlds are hardcore, so a proxied
             // client has no hardcore hearts. Upgrade path: add it to the view.
-            hardcore: std::collections::BTreeSet::new(),
+            hardcore: BTreeSet::new(),
         };
         let parts = Parts {
             players: None,

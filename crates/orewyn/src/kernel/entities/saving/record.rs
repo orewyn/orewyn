@@ -46,6 +46,7 @@ impl State {
             persistent: is_mob(kind) && e.natural.is_none(),
             leash: self.tied_to(e),
             life: e.life,
+            tame: e.tame,
             health: e.wounds.health,
             loose: e.loose.as_ref().map(record_loose),
             shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),

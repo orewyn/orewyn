@@ -7,7 +7,9 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, EntityDataValue, InteractionHand, ItemStack,
+};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
@@ -164,11 +166,24 @@ async fn a_cow_tied_to_a_fence_stays_until_the_knot_or_the_fence_goes() {
     let seen = next(&mut ann, |s| !spawned(s, "leash_knot").is_empty()).await;
     let knot = spawned(&seen, "leash_knot")[0];
     instance.command("setblock 2 63 2 air");
+    // The lead that dropped before may still lie there, and the new one joins it.
     next(&mut ann, |s| {
-        linked(s, cow) == Some(0) && removed(s, knot) && !spawned(s, "item").is_empty()
+        linked(s, cow) == Some(0)
+            && removed(s, knot)
+            && (!spawned(s, "item").is_empty() || stacked(s))
     })
     .await;
     instance.shutdown().await;
+}
+
+/// An item was shown to hold two leads or more.
+fn stacked(seen: &[Other]) -> bool {
+    seen.iter().any(|o| match o {
+        Other::Described { values, .. } => values.iter().any(|(_, value)| {
+            matches!(value, EntityDataValue::ItemStack { value: ItemStack::Stack { count, .. } } if count.0 > 1)
+        }),
+        _ => false,
+    })
 }
 
 /// The cow is shown again, on the leash of a knot that is shown again.

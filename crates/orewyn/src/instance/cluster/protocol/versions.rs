@@ -4,10 +4,16 @@ use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(14);
+pub const VERSION: Version = Version(16);
 
 /// The first version with [`ToProxy::Draining`](super::ToProxy::Draining).
-pub(crate) const DRAINING: Version = Version(14);
+pub(crate) const DRAINING: Version = Version(16);
+
+/// The first version of a service link that carries chat.
+pub(crate) const CHATTING: Version = Version(14);
+
+/// The first version of a service link that carries private messages.
+pub(crate) const WHISPERS: Version = Version(15);
 
 /// The first version with [`ToProxy::Listed`] and [`ToProxy::Unlisted`].
 pub(crate) const PLAYER_LIST: Version = Version(11);

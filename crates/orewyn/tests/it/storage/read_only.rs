@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 
 use std::sync::Arc;
 
+use orewyn::model::world_upgrade::WorldUpgrader;
 use orewyn::storage::anvil::{AnvilStorage, ChunkCodec, Registries};
 use orewyn::storage::{Polar, WholeWorld};
-use orewyn_shared::world::provider::WorldUpgrader;
 use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, DimensionType, Status,
 };

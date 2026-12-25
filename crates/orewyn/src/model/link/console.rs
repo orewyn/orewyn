@@ -1,8 +1,9 @@
-//! Command lines that reach the kernel from outside the game.
+//! Commands and what the cluster says, which reach the kernel from outside its players.
 
 use tokio::sync::oneshot;
 
 use super::{EdgeEvent, EdgeLink};
+use crate::model::ClusterSaid;
 use crate::model::command::Suggestions;
 use crate::model::management::{ManagementCall, ManagementReply};
 
@@ -22,6 +23,11 @@ impl EdgeLink {
             answer: Some(answer),
         });
         said
+    }
+
+    /// Gives the kernel what came from the cluster.
+    pub fn cluster(&self, said: ClusterSaid) {
+        self.presence_event(EdgeEvent::Said(said));
     }
 
     /// Gives the kernel a call of the management protocol. The receiver ends

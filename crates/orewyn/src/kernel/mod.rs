@@ -21,6 +21,7 @@ mod chat;
 mod chunks;
 mod client_ops;
 mod clock;
+mod cluster;
 pub mod combat;
 mod commands;
 mod config;

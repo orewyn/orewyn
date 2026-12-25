@@ -12,6 +12,7 @@ use std::sync::{Mutex, PoisonError};
 
 use std::net::Ipv4Addr;
 mod addresses;
+mod cluster;
 mod config;
 mod folder;
 
@@ -108,6 +109,10 @@ pub fn replay(tick: &mut TickRecord) {
             // Lines that people typed, such as `ban-ip`.
             Input::Console(line) | Input::Rcon(line) => {
                 *line = text(line);
+                continue;
+            }
+            Input::Said(said) => {
+                cluster::redact(said);
                 continue;
             }
             Input::Acted(acted) => {

@@ -19,4 +19,4 @@ Rejected: a flag on `host:blocks/write`, which would change what a permission th
 
 ## Consequences
 
-A plugin with the permission can create files under the working folder of the instance and change stored chunks. Loading for a stored write, and copying the loaded chunks for an export, take tick time. An export that runs when the instance stops is lost. A replay writes no files, so an export fails in it. Entities, which `vanilla:anvil` keeps in files of their own, are not in an export yet.
+A plugin with the permission can create files under the working folder of the instance and change stored chunks. Loading for a stored write, and copying the loaded chunks for an export, take tick time. An export that runs when the instance stops is lost. A replay writes no files, so an export fails in it. A schematic holds the entities of its box ([ADR i0660](i0660-schematics-hold-entities.md)).

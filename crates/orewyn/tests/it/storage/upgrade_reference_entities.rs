@@ -15,10 +15,10 @@ use crate::storage::diff;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use orewyn::model::world_upgrade::UPGRADE_ENTITIES;
 use orewyn::storage::anvil::RegionFile;
 use orewyn::storage::upgrade::VanillaUpgrade;
 use orewyn::wire::{Nbt, NbtCompound};
-use orewyn_shared::world::provider::UPGRADE_ENTITIES;
 
 /// How many differences a failure shows.
 const SHOWN: usize = 40;

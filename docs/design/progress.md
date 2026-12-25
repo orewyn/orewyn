@@ -63,7 +63,8 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
 | `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
 | `entity_killed_player` | A player killed by another player |
-| `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
+| `used_totem` | A [totem of undying](../adr/i1208-the-totem-of-undying.md) saving a player |
+| `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |

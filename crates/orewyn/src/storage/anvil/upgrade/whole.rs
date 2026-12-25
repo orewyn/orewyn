@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use orewyn_shared::world::provider::{UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_OLDEST};
+use crate::model::world_upgrade::{UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_OLDEST};
 
 use super::{Backup, Upgrade, data_version};
 use crate::storage::anvil::compression::Compression;

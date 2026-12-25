@@ -10,6 +10,7 @@ use super::{EdgeEvents, EdgeLink, listing};
 pub(super) struct Said {
     cookies: Arc<RwLock<Arc<[String]>>>,
     pub(super) listing: listing::Published,
+    pub(super) online: listing::Online,
 }
 
 impl EdgeEvents {

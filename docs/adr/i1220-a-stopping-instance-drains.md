@@ -11,7 +11,7 @@ Status: accepted
 - Every clean stop of a game instance drains: there is no command of its own. `stop`, the management protocol and `SIGTERM` all end in the same shutdown.
 - The instance sends `Draining` on each link. The proxy gives it no more players, takes each of its players off it, and moves them as players of a lost instance, along `cluster.fallback`.
 - The instance stops once the proxies have taken their players, or after 10 seconds. Until then it refuses logins and closes joins that were on the way.
-- The message is in link version 14. A proxy of the release before is not sent it, and moves the players when the link ends.
+- The message is in link version 16. A proxy of the release before is not sent it, and moves the players when the link ends.
 
 ## Consequences
 
