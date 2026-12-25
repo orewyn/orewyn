@@ -131,6 +131,16 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 - Worlds that share a `path` are all read-only or none is.
 - Plugin state and the plugin database are not part of a world and are still written.
 
+## Structures
+
+An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between orewyn and vanilla with them.
+
+- **Save** writes the box that the block shows, with its air and without structure voids, to `<world>/generated/<namespace>/structure/<path>.nbt`. A name without a namespace is `minecraft:`. A read-only world, or one that is not kept in a folder, saves nothing.
+- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** keeps the shapes of the blocks as saved (unlike vanilla, floating sand and water still move). Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
+- **Detect** takes the size from the structure blocks in corner mode with the same name within 80 blocks along x and z, in loaded chunks. With one corner, the box lies between it and the save block.
+
+A side is at most 48 blocks. Entities are neither saved nor loaded, and a redstone signal does not press the buttons ([ADR i1029](../adr/i1029-structure-blocks.md)).
+
 ## Entity and point of interest files
 
 A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. orewyn keeps every other entity as it is and does not run it yet. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).

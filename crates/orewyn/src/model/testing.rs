@@ -1,5 +1,6 @@
 //! Test blocks and test instance blocks, as their screens and block entities hold them.
 
+use orewyn_shared::world::behaviour::StructureRotation;
 use orewyn_shared::world::game_rules::{GameRule, RuleValue};
 
 use super::Difficulty;
@@ -55,33 +56,6 @@ impl TestProgress {
     }
 }
 
-/// How a structure is turned.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub enum TestRotation {
-    /// Not turned.
-    #[default]
-    None,
-    /// A quarter turn clockwise.
-    Clockwise90,
-    /// A half turn.
-    Half,
-    /// A quarter turn counterclockwise.
-    Counterclockwise90,
-}
-
-impl TestRotation {
-    /// The name in the block entity.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::Clockwise90 => "clockwise_90",
-            Self::Half => "180",
-            Self::Counterclockwise90 => "counterclockwise_90",
-        }
-    }
-}
-
 /// The settings of a test instance block: the `data` compound of its block entity.
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct TestInstance {
@@ -90,7 +64,7 @@ pub struct TestInstance {
     /// The size of the structure.
     pub size: [i32; 3],
     /// How it is turned.
-    pub rotation: TestRotation,
+    pub rotation: StructureRotation,
     /// Whether the structure's entities are left out.
     pub ignore_entities: bool,
     /// The last outcome.
@@ -205,6 +179,9 @@ pub struct TestDefinition {
 pub trait GameTests: Send + Sync {
     /// The test instance `id`.
     fn find(&self, id: &str) -> Option<TestDefinition>;
+
+    /// The structure `id`, saved or of a data pack.
+    fn structure(&self, id: &str) -> Option<Structure>;
 
     /// Saves the structure `id`. False where it cannot be saved.
     fn save(&self, id: &str, structure: &Structure) -> bool;
