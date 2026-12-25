@@ -5,8 +5,9 @@
 //! `ponytail:` only packs that are folders, and every one of them counts, whatever the
 //! world's enabled list says. Upgrade path: data packs as a whole.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde_json::Value;
 
@@ -24,6 +25,8 @@ struct Folder {
     world: PathBuf,
     read_only: bool,
     data_version: i32,
+    /// The structures that redstone saved, which have no file.
+    kept: Mutex<BTreeMap<String, Structure>>,
 }
 
 /// The file of `id` under `root`, in the folder `kind` of its namespace. `None` for an ID
@@ -92,6 +95,7 @@ impl Folder {
             return (id == "minecraft:empty").then(|| Structure {
                 size: [1, 1, 1],
                 blocks: Vec::new(),
+                entities: Vec::new(),
             });
         };
         read_structure(&found)
@@ -104,6 +108,12 @@ impl Folder {
 fn text(path: &Path) -> Option<String> {
     let small = std::fs::metadata(path).ok()?.len() <= MAX_JSON;
     small.then(|| std::fs::read_to_string(path).ok()).flatten()
+}
+
+impl Folder {
+    fn kept(&self) -> MutexGuard<'_, BTreeMap<String, Structure>> {
+        self.kept.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 impl GameTests for Folder {
@@ -127,13 +137,24 @@ impl GameTests for Folder {
     }
 
     fn structure(&self, id: &str) -> Option<Structure> {
-        self.resolve(id)
+        let kept = self.kept().get(id).cloned();
+        kept.or_else(|| self.resolve(id))
+    }
+
+    fn keep(&self, id: &str, structure: Structure) {
+        self.kept().insert(id.to_owned(), structure);
+    }
+
+    fn forget(&self, id: &str) {
+        self.kept().remove(id);
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {
         let Some(path) = file(&self.world.join("generated"), id, "structure", "nbt") else {
             return false;
         };
+        // The file holds it from now on.
+        self.forget(id);
         !self.read_only
             && write_structure(&path, structure, self.data_version)
                 .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
@@ -150,6 +171,7 @@ pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn GameTests>>> 
         world: PathBuf::from(&world.path),
         read_only: world.read_only,
         data_version: crate::instance::first_party::data_version(&config.data_dir)?,
+        kept: Mutex::default(),
     })))
 }
 

@@ -136,10 +136,12 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between orewyn and vanilla with them.
 
 - **Save** writes the box that the block shows, with its air and without structure voids, to `<world>/generated/<namespace>/structure/<path>.nbt`. A name without a namespace is `minecraft:`. A read-only world, or one that is not kept in a folder, saves nothing.
-- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** keeps the shapes of the blocks as saved (unlike vanilla, floating sand and water still move). Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
+- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** places the blocks as saved: they do not hear of being placed, so floating sand stays and held water does not flow until something next to it changes. Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
 - **Detect** takes the size from the structure blocks in corner mode with the same name within 80 blocks along x and z, in loaded chunks. With one corner, the box lies between it and the save block.
 
-A side is at most 48 blocks. Entities are neither saved nor loaded, and a redstone signal does not press the buttons ([ADR i1029](../adr/i1029-structure-blocks.md)).
+A redstone signal that arrives presses the button of the block's mode once: a save block keeps the structure in memory until the instance stops and writes no file, a load block places it at once whatever size it shows, and a corner block drops what a save kept in memory.
+
+A side is at most 48 blocks. With **Include entities** on, a save takes the armour stands, item frames and paintings of the box and a load places new copies of them, mirrored and turned with the blocks. Other entities are neither saved nor loaded ([ADR i1029](../adr/i1029-structure-blocks.md)).
 
 ## Entity and point of interest files
 

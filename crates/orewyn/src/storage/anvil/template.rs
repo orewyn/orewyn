@@ -1,6 +1,5 @@
 //! Structure templates, the gzip-compressed NBT that data packs ship and structure blocks
-//! save. `ponytail:` entities are neither read nor written, and an old `DataVersion` is not
-//! upgraded. Upgrade path: the entity codec and the upgrader.
+//! save. `ponytail:` an old `DataVersion` is not upgraded. Upgrade path: the upgrader.
 
 use std::path::Path;
 
@@ -9,6 +8,8 @@ use super::level::write_gzip_nbt;
 use super::world::read_gzip_nbt;
 use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
+
+mod entities;
 
 /// The longest name of a block or of a property, and its value.
 const MAX_NAME: usize = 256;
@@ -93,7 +94,12 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
         })
     });
     let blocks = blocks.collect::<Option<_>>()?;
-    Some(Structure { size, blocks })
+    let entities = entities::read(root)?;
+    Some(Structure {
+        size,
+        blocks,
+        entities,
+    })
 }
 
 /// The structure of the file at `path`.
@@ -155,7 +161,7 @@ pub fn write_structure(
         .with("size", ints(structure.size))
         .with("palette", list(palette.collect()))
         .with("blocks", list(blocks))
-        .with("entities", list(Vec::new()))
+        .with("entities", entities::write(&structure.entities))
         .with("DataVersion", Nbt::Int(data_version));
     write_gzip_nbt(path, &root)
 }

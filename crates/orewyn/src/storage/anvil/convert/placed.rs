@@ -52,6 +52,37 @@ pub fn placed_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
     one(&NbtCompound::decode_stored(&mut nbt).ok()?)
 }
 
+/// The network NBT of one entity: what it was loaded with, or what it is, under the
+/// position, rotation, UUID and, where it hangs, the block and face that `placed` has now.
+#[must_use]
+pub(in crate::storage::anvil) fn saved_entity(placed: &SavedPlaced) -> Option<Vec<u8>> {
+    let mut entity = Entity::decode(&compound(placed, "a structure").ok()?);
+    entity.base.uuid = Some(uuid_ints(placed.uuid));
+    entity.base.pos = Some(placed.position);
+    entity.base.rotation = Some(placed.rotation);
+    match (&mut entity.family, &placed.body) {
+        (Family::ItemFrame(f), PlacedBody::Frame(now)) => {
+            f.block_pos = Some(now.block);
+            f.facing = i8::try_from(now.facing).ok();
+        }
+        (Family::Painting(p), PlacedBody::Painting { block, facing, .. }) => {
+            p.block_pos = Some(*block);
+            let flat = FLAT.iter().position(|f| f == facing);
+            p.facing = flat.and_then(|f| i8::try_from(f).ok());
+        }
+        _ => {}
+    }
+    Some(encode_to_vec(&entity.encode()))
+}
+
+fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
+    let mut out = [0; 4];
+    for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {
+        *out = i32::from_be_bytes(*part);
+    }
+    out
+}
+
 fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
     let entity = Entity::decode(nbt);
     let glowing = entity.id.as_deref() == Some(GLOW_FRAME);
@@ -152,11 +183,7 @@ fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError>
         family,
         ..Entity::default()
     };
-    let mut uuid = [0; 4];
-    for (out, part) in uuid.iter_mut().zip(placed.uuid.as_chunks::<4>().0) {
-        *out = i32::from_be_bytes(*part);
-    }
-    entity.base.uuid = Some(uuid);
+    entity.base.uuid = Some(uuid_ints(placed.uuid));
     entity.base.pos = Some(placed.position);
     entity.base.motion = Some([0.0; 3]);
     entity.base.rotation = Some(placed.rotation);

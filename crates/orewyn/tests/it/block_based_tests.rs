@@ -61,6 +61,7 @@ pub(crate) fn wired(mode: &str, message: &str) -> Structure {
     blocks.extend((0..3).map(|x| block([x, 0, 0], "stone", &[])));
     Structure {
         size: [3, 2, 1],
+        entities: Vec::new(),
         blocks,
     }
 }
