@@ -159,6 +159,17 @@ impl BlockLevel for Editor<'_> {
         self.chunks.live.openers.get(&pos).copied().unwrap_or(0)
     }
 
+    fn test_powered(&self, pos: Pos) -> bool {
+        let block = self.chunks.live.test_blocks.get(&pos);
+        block.is_some_and(|b| b.source)
+    }
+
+    fn test_input(&mut self, pos: Pos, powered: bool) {
+        let block = self.chunks.live.test_blocks.entry(pos).or_default();
+        block.triggered |= powered && !block.input;
+        block.input = powered;
+    }
+
     fn playing(&self, pos: Pos) -> bool {
         self.chunks.live.jukeboxes.contains_key(&pos)
     }

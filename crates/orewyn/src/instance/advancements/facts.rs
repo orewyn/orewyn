@@ -95,6 +95,35 @@ fn inventory(
         .with("slots", slots)
 }
 
+/// The status effects by their ID, as a condition names them.
+fn effects(active: &[(String, u8, i32)]) -> Fact {
+    Fact::record(active.iter().map(|(name, amplifier, duration)| {
+        let values = Fact::record([
+            ("amplifier", Fact::Number((*amplifier).into())),
+            ("duration", Fact::Number((*duration).into())),
+        ]);
+        (format!("minecraft:{name}"), values)
+    }))
+}
+
+/// The event of a block that was placed or used.
+fn block_use(
+    event: &impl Fn(Trigger) -> TriggerEvent,
+    how: BlockDeed,
+    at: Fact,
+    used: &DeedBlock,
+    tool: Option<&DeedItem>,
+) -> TriggerEvent {
+    let trigger = match how {
+        BlockDeed::Placed => Trigger::PlacedBlock,
+        BlockDeed::ItemUsedOn => Trigger::ItemUsedOnBlock,
+        BlockDeed::Used => Trigger::AnyBlockUse,
+        BlockDeed::UsedWithoutItem => Trigger::DefaultBlockUse,
+    };
+    let location = at.with("block", block(used)).with("tool", held(tool));
+    event(trigger).with("location", location)
+}
+
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
     let me = player(biomes, doer);
@@ -103,6 +132,17 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::Enchanted {
+            item: enchanted,
+            levels,
+        } => vec![
+            event(Trigger::EnchantedItem)
+                .with("item", item(enchanted))
+                .with("levels", Fact::Number((*levels).into())),
+        ],
+        Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
+        Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
+        Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(crossbow)),
         Deed::Inventory {
             changed,
             items,
@@ -115,21 +155,16 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         )],
         Deed::Block {
             how,
-            block: state,
+            block,
             at,
             tool,
-        } => {
-            let trigger = match how {
-                BlockDeed::Placed => Trigger::PlacedBlock,
-                BlockDeed::ItemUsedOn => Trigger::ItemUsedOnBlock,
-                BlockDeed::Used => Trigger::AnyBlockUse,
-                BlockDeed::UsedWithoutItem => Trigger::DefaultBlockUse,
-            };
-            let location = place(biomes, at)
-                .with("block", block(state))
-                .with("tool", held(tool.as_ref()));
-            one(trigger, "location", location)
-        }
+        } => vec![block_use(
+            &event,
+            *how,
+            place(biomes, at),
+            block,
+            tool.as_ref(),
+        )],
         Deed::Entered(state) => one(Trigger::EnterBlock, "block", block(state)),
         Deed::ChangedDimension { from, to } => vec![
             event(Trigger::ChangedDimension)

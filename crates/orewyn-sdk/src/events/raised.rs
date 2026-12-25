@@ -20,6 +20,7 @@ use super::containers::{
 };
 use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
+use super::effect::PlayerEffectChange;
 use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
@@ -28,10 +29,12 @@ use super::interaction::{
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
+use super::message_click::PlayerMessageClick;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 use super::portal::PlayerPortal;
+use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 use super::recipe::RecipeLoad;
 use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
@@ -85,6 +88,8 @@ pub enum Raised {
     PlayerMenuClosed(PlayerMenuClosed),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/message-click`.
+    PlayerMessageClick(PlayerMessageClick),
     /// `orewyn:player/resource-pack`.
     PlayerResourcePack(PlayerResourcePack),
     /// A chat message.
@@ -107,6 +112,8 @@ pub enum Raised {
     PlayerPickupItem(PlayerPickupItem),
     /// `orewyn:player/consume-item`.
     PlayerConsumeItem(PlayerConsumeItem),
+    /// `orewyn:player/effect-change`.
+    PlayerEffectChange(PlayerEffectChange),
     /// `orewyn:player/damage-item`.
     PlayerDamageItem(PlayerDamageItem),
     /// `orewyn:player/break-block`.
@@ -165,6 +172,12 @@ pub enum Raised {
     AdvancementLoad(AdvancementLoad),
     /// `orewyn:advancement/reward`.
     AdvancementReward(AdvancementReward),
+    /// `orewyn:advancement/done`.
+    AdvancementDone(AdvancementDone),
+    /// `orewyn:advancement/revoke`.
+    AdvancementRevoke(AdvancementRevoke),
+    /// `orewyn:statistic/change`.
+    StatisticChange(StatisticChange),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.

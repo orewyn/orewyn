@@ -225,7 +225,7 @@ impl BlockBehaviour for VanillaBlocks {
     }
 
     fn place_sound(&self, state: u32) -> Option<Sound> {
-        self.data.sounds.place(state)
+        self.data.sounds.place(state, &self.data.states)
     }
 
     fn forms(&self, old: u32, new: u32) -> bool {

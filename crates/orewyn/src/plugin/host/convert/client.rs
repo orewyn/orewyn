@@ -1,10 +1,12 @@
 //! What a client did, from the kernel's types to the bindings. A new client
 //! event adds one arm here.
 
+mod answers;
 mod command;
 mod screen;
 mod target;
 
+use answers::{dialog_answer, menu_closed, message_click};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
@@ -14,7 +16,7 @@ use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
 use crate::model::item::ClickMode;
-use crate::model::{ClientAction, DialogAnswer, DialogValue, Dig, DigStage, Face, Hand};
+use crate::model::{ClientAction, Dig, DigStage, Face, Hand};
 
 use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -96,6 +98,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             shift: m.shift,
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
+        ClientAction::MessageClick(c) => message_click(c),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
             window: c.window,
@@ -109,10 +112,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
-        ClientAction::MenuClosed(m) => pe::ClientAction::MenuClosed(pe::MenuClosed {
-            plugin: m.plugin.clone(),
-            menu: m.number,
-        }),
+        ClientAction::MenuClosed(m) => menu_closed(m),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
@@ -151,24 +151,6 @@ fn dig(dig: &Dig) -> pe::ClientAction {
         block: block(dig.block),
         face: face(dig.face),
     })
-}
-
-fn dialog_answer(a: &DialogAnswer) -> pe::DialogAnswer {
-    let value = |v: &DialogValue| match v {
-        DialogValue::Text(t) => pe::DialogValue::Text(t.clone()),
-        DialogValue::Flag(b) => pe::DialogValue::Flag(*b),
-        DialogValue::Number(n) => pe::DialogValue::Number(*n),
-    };
-    pe::DialogAnswer {
-        plugin: a.dialog.plugin.clone(),
-        dialog: a.dialog.number,
-        button: a.button,
-        values: a
-            .values
-            .iter()
-            .map(|(k, v)| (k.clone(), value(v)))
-            .collect(),
-    }
 }
 
 pub(super) fn block_to_wit(change: &BlockChange) -> pe::BlockChange {

@@ -8,12 +8,14 @@
 )]
 
 mod advancements;
+mod advancements_deeds;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
 mod beacons;
 mod beds;
 mod bench;
+mod block_based_tests;
 mod block_cases;
 mod block_drops;
 mod block_entities;

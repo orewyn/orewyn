@@ -66,7 +66,10 @@ impl Screens {
             return;
         }
         let note = a.text("note").unwrap_or("-").replace('\n', "/");
-        let _ = ctx.tell(a.player, &format!("answer {} {} {note}", a.dialog, a.button));
+        let _ = ctx.tell(
+            a.player,
+            &format!("answer {} {} {note}", a.dialog, a.button),
+        );
         let next = match a.dialog {
             1 => confirmation(),
             2 => actions(),

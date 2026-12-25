@@ -135,7 +135,7 @@ fn shulker(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
             effects: w
                 .data
                 .sounds
-                .place(state)
+                .place(state, &w.data.states)
                 .map(|s| (front, Effect::Sound(s)))
                 .into_iter()
                 .collect(),

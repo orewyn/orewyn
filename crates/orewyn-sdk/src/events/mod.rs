@@ -39,8 +39,10 @@ mod item;
 mod lightning;
 mod login;
 mod loot;
+mod message_click;
 mod player;
 mod portal;
+mod progress;
 mod raised;
 mod recipe;
 mod resource_pack;
@@ -73,9 +75,11 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
+mod effect;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
+pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
@@ -86,11 +90,13 @@ pub use item::{
 };
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
+pub use message_click::PlayerMessageClick;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
+pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
 pub use resource_pack::{PackState, PlayerResourcePack};

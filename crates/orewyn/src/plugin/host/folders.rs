@@ -14,11 +14,11 @@ use crate::plugin::{Manifest, PluginId, valid_file_path};
 use crate::plugin::host::error::BootError;
 
 /// The file whose values `host:settings/read` answers.
-const CONFIG: &str = "config.toml";
+pub(crate) const CONFIG: &str = "config.toml";
 /// The most files that one folder gives its plugin.
-const MAX_FILES: usize = 64;
+pub(crate) const MAX_FILES: usize = 64;
 /// The most bytes of all the files of one folder.
-const MAX_BYTES: u64 = 8 << 20;
+pub(crate) const MAX_BYTES: u64 = 8 << 20;
 
 fn refused(path: &Path, reason: &dyn std::fmt::Display) -> BootError {
     BootError::Folder {
@@ -100,7 +100,7 @@ fn write_default(path: &Path, text: &str) {
 }
 
 /// Every file under `folder`; a folder that is not there holds none.
-fn read(folder: &Path) -> Result<BTreeMap<String, Vec<u8>>, BootError> {
+pub(crate) fn read(folder: &Path) -> Result<BTreeMap<String, Vec<u8>>, BootError> {
     let mut out = BTreeMap::new();
     let mut left = MAX_BYTES;
     let mut pending: Vec<(PathBuf, String)> = vec![(folder.to_path_buf(), String::new())];

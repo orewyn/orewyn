@@ -7,6 +7,15 @@ use super::Effect;
 /// The duration of an effect that never ends.
 pub const INFINITE: i32 = -1;
 
+/// A change of the status effects of a living entity.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EffectChange {
+    /// Gets an effect, combined with one that it has as vanilla combines them.
+    Give(EffectInstance),
+    /// Loses an effect.
+    Take(Effect),
+}
+
 /// An active status effect.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EffectInstance {

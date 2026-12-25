@@ -124,7 +124,7 @@ approve-all-permissions = false
 permissions = { approved = ["host:players/read"] }
 ```
 
-A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a restart applies a change. See the [plugin guide](plugins.md).
+A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a change reaches the plugin with no restart. See the [plugin guide](plugins.md).
 
 ## What applies without a restart
 

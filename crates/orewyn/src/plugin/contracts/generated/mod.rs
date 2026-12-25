@@ -35,6 +35,8 @@ pub mod host_players_change;
 pub mod host_players_message;
 pub mod host_players_state;
 pub mod host_profiles_lookup;
+pub mod host_progress_read;
+pub mod host_progress_write;
 pub mod host_rays_query;
 pub mod host_recipes_edit;
 pub mod host_registry_read;
@@ -43,6 +45,7 @@ pub mod host_schedule_timers;
 pub mod host_scope_region_hooks;
 pub mod host_sensors_query;
 pub mod host_settings_read;
+pub mod host_settings_write;
 pub mod host_storage_write;
 pub mod host_structures_query;
 pub mod host_templates_write;
@@ -90,6 +93,8 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_players_message::INFO,
     host_players_state::INFO,
     host_profiles_lookup::INFO,
+    host_progress_read::INFO,
+    host_progress_write::INFO,
     host_rays_query::INFO,
     host_recipes_edit::INFO,
     host_registry_read::INFO,
@@ -98,6 +103,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_scope_region_hooks::INFO,
     host_sensors_query::INFO,
     host_settings_read::INFO,
+    host_settings_write::INFO,
     host_storage_write::INFO,
     host_structures_query::INFO,
     host_templates_write::INFO,
@@ -158,6 +164,8 @@ pub fn provide_dynamic(
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
         "host:players/state" => host_players_state::provide_dynamic(reg, plugin, provider),
         "host:profiles/lookup" => host_profiles_lookup::provide_dynamic(reg, plugin, provider),
+        "host:progress/read" => host_progress_read::provide_dynamic(reg, plugin, provider),
+        "host:progress/write" => host_progress_write::provide_dynamic(reg, plugin, provider),
         "host:rays/query" => host_rays_query::provide_dynamic(reg, plugin, provider),
         "host:recipes/edit" => host_recipes_edit::provide_dynamic(reg, plugin, provider),
         "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
@@ -170,6 +178,7 @@ pub fn provide_dynamic(
         }
         "host:sensors/query" => host_sensors_query::provide_dynamic(reg, plugin, provider),
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
+        "host:settings/write" => host_settings_write::provide_dynamic(reg, plugin, provider),
         "host:storage/write" => host_storage_write::provide_dynamic(reg, plugin, provider),
         "host:structures/query" => host_structures_query::provide_dynamic(reg, plugin, provider),
         "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),

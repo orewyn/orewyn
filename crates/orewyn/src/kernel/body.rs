@@ -34,12 +34,14 @@ impl State {
                 self.show_experience(player);
             }
             BodyChange::AddEffect(effect) => {
-                self.living(player).add_effect(effect);
+                self.give_effect_to(player, effect);
             }
             BodyChange::RemoveEffect(effect) => {
-                self.living(player).remove_effect(effect);
+                self.take_effects(player, Some(effect));
             }
-            BodyChange::ClearEffects => self.end_effects(player),
+            BodyChange::ClearEffects => {
+                self.take_effects(player, None);
+            }
             BodyChange::Attribute(name, value) => self.set_attribute_base(player, name, value),
             BodyChange::Velocity(velocity) => {
                 let command = CombatCommand::Velocity(velocity);

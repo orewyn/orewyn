@@ -30,6 +30,10 @@ pub async fn act(
                 .collect();
             client.click_dialog(button, &typed).await
         }
+        Action::ClickMessage => match client.message_click() {
+            Ok(click) => client.send_packet(&click).await,
+            Err(e) => Err(e),
+        },
         Action::Swing => client.swing().await,
         Action::StartDig(x, y, z) => client.dig(dig, [x, y, z], BlockFace::Up, sequence).await,
         Action::FinishDig(x, y, z) => client.dig(finish, [x, y, z], BlockFace::Up, sequence).await,

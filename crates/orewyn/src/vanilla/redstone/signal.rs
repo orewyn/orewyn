@@ -39,6 +39,7 @@ impl Redstone {
     pub(crate) fn own_signal<H: Host>(h: &H, pos: BlockPos, i: &Info) -> u8 {
         match i.kind {
             Kind::RedstoneBlock => 15,
+            Kind::TestBlock if h.test_powered(pos) => 15,
             Kind::Torch | Kind::WallTorch if i.lit => 15,
             Kind::Repeater
             | Kind::Lever

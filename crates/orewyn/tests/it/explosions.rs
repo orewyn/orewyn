@@ -77,14 +77,15 @@ async fn redstone_primes_tnt_which_hurts_pushes_and_primes_more() {
     instance.command("setblock 0 63 7 tnt");
     ann.others_for(Duration::from_millis(500)).await.unwrap();
     instance.command("setblock 1 63 5 redstone_block");
-    let health = ann.fought_for(Duration::from_millis(4_600)).await.unwrap();
-    let hurt = health
+    // One stream for the damage and both explosions: the first TNT's, and the shorter
+    // fuse of the one it primes.
+    let got = ann.fought_for(Duration::from_secs(8)).await.unwrap();
+    let hurt = got
         .iter()
         .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
-    assert!(hurt, "{health:?}");
-    let got = blast(&mut ann).await;
-    // The second TNT's short fuse ends after the first packet was read above.
-    assert_eq!(exploded(&got).len(), 1, "{got:?}");
+    assert!(hurt, "{got:?}");
+    let explosions = got.iter().filter(|f| **f == Fought::Exploded).count();
+    assert_eq!(explosions, 2, "{got:?}");
     assert_blocks(&ann, &[([0, 63, 5], Some(0)), ([0, 63, 7], Some(0))]);
     instance.shutdown().await;
 }

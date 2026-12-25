@@ -25,6 +25,7 @@ mod inventory;
 mod login;
 mod markup;
 mod menu;
+mod message_click;
 mod others;
 mod packs;
 mod placed;

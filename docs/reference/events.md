@@ -6,9 +6,23 @@ The events that the host raises, from the sidecar files in `wit/`. A plugin that
 
 Each decision is checked against these tables. The result of an event does not depend on the order of the plugins: decisions sort by kind, band, `events.rank` and plugin ID.
 
+## `orewyn:advancement/done`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:advancement/load`
 
 Raised with a world: no.
+
+No field: handlers react to it.
+
+## `orewyn:advancement/revoke`
+
+Raised with a world: yes.
 
 No field: handlers react to it.
 
@@ -238,6 +252,16 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/effect-change`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `amplifier` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `duration` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:player/game-mode`
 
 Raised with a world: yes.
@@ -300,6 +324,12 @@ Raised with a world: yes.
 No field: handlers react to it.
 
 ## `orewyn:player/menu-closed`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/message-click`
 
 Raised with a world: yes.
 
@@ -463,6 +493,12 @@ Raised with a world: yes.
 ## `orewyn:recipe/load`
 
 Raised with a world: no.
+
+No field: handlers react to it.
+
+## `orewyn:statistic/change`
+
+Raised with a world: yes.
 
 No field: handlers react to it.
 

@@ -7,6 +7,7 @@ use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{ApplyRequest, Body, Datum};
 use crate::kernel::plugin::{Command, PluginFault};
+use crate::kernel::plugin_progress::DONE;
 use crate::kernel::tick::State;
 use crate::plugin::logs;
 
@@ -39,8 +40,10 @@ impl State {
             Body::Rest(call) => self.apply_rest(&core.world, call),
             Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Damage(call) => self.apply_damage(call, res),
+            Body::Effect(call) => self.apply_effect_change(&core.world, call, res),
             Body::Item(call) => self.apply_item(&core.world, call),
             Body::Build(call) => self.apply_build(&core.world, call, res),
+            Body::Custom(payload) if def.id == DONE => self.apply_completed(payload),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_) | Body::Join(_) | Body::World(_) | Body::Console(_) => {
                 Applied::Ok(Vec::new())

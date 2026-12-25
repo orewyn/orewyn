@@ -16,6 +16,7 @@ mod bits;
 pub mod border;
 mod chunk;
 pub mod codec;
+pub mod config;
 pub mod db;
 mod dimension;
 pub mod enchanting;
