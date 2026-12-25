@@ -109,7 +109,7 @@ pub async fn led(kind: &str, tool: &str) -> Farm {
     // Only mobs that act can be led, which needs physics.
     let config = world("survival", 0.5, None)
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
-    let mut farm = farm_in(kind, "lead", &config).await;
+    let mut farm = Box::pin(farm_in(kind, "lead", &config)).await;
     let linked = |o: &Other| matches!(o, Other::Linked { dest, .. } if *dest != 0);
     farm.ann
         .use_entity(farm.mob, InteractionHand::MainHand)
