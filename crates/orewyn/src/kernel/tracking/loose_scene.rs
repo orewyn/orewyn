@@ -1,10 +1,11 @@
-//! The falling blocks, primed TNT and minecarts in the scene, which live with their chunks and get their
+//! The falling blocks, primed TNT, boats and minecarts in the scene, which live with their chunks and get their
 //! entity IDs here.
 
 use std::collections::BTreeMap;
 
 use super::scene::{Scene, input, turned};
 use super::source::Source;
+use crate::kernel::boat::Boats;
 use crate::kernel::entity_tracking::Flags;
 use crate::kernel::falling::Fallers;
 use crate::kernel::minecart::Carts;
@@ -29,6 +30,31 @@ impl State {
         self.tracking.falls = kept;
     }
 
+    pub(super) fn add_boats(&mut self, scenes: &mut BTreeMap<String, Scene>) {
+        let mut kept = BTreeMap::new();
+        for (world, chunks) in &mut self.chunks {
+            for (&number, b) in &mut chunks.boats.all {
+                let key = (world.clone(), number);
+                let id = self.tracking.boats.get(&key).copied();
+                let id = id.unwrap_or_else(|| self.store.reserve());
+                kept.insert(key, id);
+                let kind = b.kind.id().trim_start_matches("minecraft:");
+                let mut i = turned(input(id, kind, b.position), b.yaw, b.pitch);
+                i.velocity = b.velocity;
+                if b.on_ground {
+                    i.flags = i.flags | Flags::ON_GROUND;
+                }
+                // Told once: paddles move between ticks, when the client says so.
+                if b.wobble.changed || std::mem::take(&mut b.paddled) {
+                    i.flags = i.flags | Flags::METADATA;
+                }
+                let source = Source::Vehicle(Boats::uuid(world, number), b.kind.id(), b.metadata());
+                scenes.entry(world.clone()).or_default().add(i, source);
+            }
+        }
+        self.tracking.boats = kept;
+    }
+
     pub(super) fn add_carts(&mut self, scenes: &mut BTreeMap<String, Scene>) {
         let mut kept = BTreeMap::new();
         for (world, chunks) in &self.chunks {
@@ -46,10 +72,10 @@ impl State {
                 if c.on_ground {
                     i.flags = i.flags | Flags::ON_GROUND;
                 }
-                if c.changed {
+                if c.wobble.changed {
                     i.flags = i.flags | Flags::METADATA;
                 }
-                let source = Source::Cart(Carts::uuid(world, number), c.kind.id(), c.metadata());
+                let source = Source::Vehicle(Carts::uuid(world, number), c.kind.id(), c.metadata());
                 scenes.entry(world.clone()).or_default().add(i, source);
             }
         }

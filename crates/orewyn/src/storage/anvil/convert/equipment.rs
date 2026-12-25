@@ -5,7 +5,8 @@ use orewyn_shared::world::Stand;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 /// The keys of `equipment`, in the order of [`Stand::equipment`].
-pub(super) const SLOTS: [&str; 6] = ["mainhand", "offhand", "feet", "legs", "chest", "head"];
+pub(in crate::storage::anvil) const SLOTS: [&str; 6] =
+    ["mainhand", "offhand", "feet", "legs", "chest", "head"];
 /// Vanilla's bit of each slot of [`SLOTS`] in `DisabledSlots`.
 const DISABLE: [u32; 6] = [0, 5, 1, 2, 3, 4];
 

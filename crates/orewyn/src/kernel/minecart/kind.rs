@@ -7,6 +7,7 @@ use orewyn_shared::world::CartKind;
 use super::Cart;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::inventory::signal::fill_signal;
+use crate::kernel::vehicle::cargo;
 use crate::model::item::{ContainerData, ItemData};
 
 /// What an item of fuel adds to a furnace cart, in ticks, and the most that it holds.
@@ -32,24 +33,19 @@ impl Cart {
     }
 
     pub(crate) fn contents(&self, items: &ItemData) -> ContainerData {
-        let format = items.format.as_ref();
-        format.map_or_else(ContainerData::default, |f| f.read(&items.table, &self.nbt))
+        cargo::contents(&self.nbt, items)
     }
 
     /// Keeps new contents.
     pub(crate) fn set_contents(&mut self, items: &ItemData, data: &ContainerData) {
-        if let (Some(format), Some(kind)) = (&items.format, self.holds())
-            && let Some((entity, _)) = kind.entity()
-        {
-            self.nbt = format.write(&self.nbt, entity, data);
+        if let Some((entity, _)) = self.holds().and_then(Kind::entity) {
+            cargo::set_contents(&mut self.nbt, items, entity, data);
         }
     }
 
     /// Takes the loot table that still has to fill the slots: its name and seed.
     pub(crate) fn take_loot(&mut self, items: &ItemData) -> Option<(String, i64)> {
-        let (table, seed, rest) = items.format.as_ref()?.take_loot(&self.nbt)?;
-        self.nbt = rest;
-        Some((table, seed))
+        cargo::take_loot(&mut self.nbt, items)
     }
 
     /// The comparator signal of its slots. `None` for a cart that holds nothing.
@@ -123,7 +119,7 @@ impl Cart {
             *fuel = fuel.saturating_sub(1).max(0);
             if *fuel == 0 {
                 *push = [0.0; 3];
-                self.changed |= burned;
+                self.wobble.changed |= burned;
             }
         }
     }
@@ -137,7 +133,7 @@ impl Cart {
         };
         let takes = item.is_some_and(|i| FUELS.contains(&i)) && fuel <= MOST_FUEL - FUEL_PER_ITEM;
         if takes {
-            self.changed |= fuel == 0;
+            self.wobble.changed |= fuel == 0;
             fuel += FUEL_PER_ITEM;
         }
         if fuel > 0 {

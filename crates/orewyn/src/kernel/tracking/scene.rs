@@ -102,6 +102,7 @@ impl State {
         self.add_npcs(players, &mut scenes);
         self.add_falls(&mut scenes);
         self.add_carts(&mut scenes);
+        self.add_boats(&mut scenes);
         self.add_placed(&mut scenes);
         self.add_others(&mut scenes);
         self.mark_stances(&mut scenes);
@@ -138,6 +139,9 @@ impl State {
                 p.position.pitch,
             );
             i.flags = flags(p.body.on_ground);
+            if self.entities.riding.vehicle_of(p.entity).is_some() {
+                i.flags = i.flags | Flags::RIDING;
+            }
             scene.add(i, Source::Player(p.uuid, p.body.stance));
         }
     }

@@ -69,19 +69,15 @@ impl Entity {
 }
 
 impl State {
-    /// `summon goat` with `IsScreamingGoat`. Returns whether there is a goat now.
-    pub(crate) fn summon_goat(&mut self, world: &str, at: [f64; 3], screams: bool) -> bool {
-        let goat = self.add_lasting(world, "goat", at, 0.0);
-        let Some(e) = goat.and_then(|id| self.entities.all.get_mut(&id)) else {
-            return false;
-        };
-        // Vanilla gives one summoned with data both horns.
-        e.describe(vec![
-            (SCREAMING, MetadataValue::Bool(screams)),
-            (LEFT_HORN, MetadataValue::Bool(true)),
-            (RIGHT_HORN, MetadataValue::Bool(true)),
-        ]);
-        true
+    /// Gives a goat summoned with data both horns, as vanilla does; the rest of the data,
+    /// such as its voice, is [`Self::wear`]'s.
+    pub(crate) fn horn_goat(&mut self, id: EntityId) {
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.describe(vec![
+                (LEFT_HORN, MetadataValue::Bool(true)),
+                (RIGHT_HORN, MetadataValue::Bool(true)),
+            ]);
+        }
     }
 
     /// A goat that takes its food is heard eating it.

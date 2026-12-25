@@ -1,0 +1,67 @@
+//! The boats between the chunk data and the running world.
+
+use orewyn_shared::world::{Chunk, ChunkPos, SavedBoat};
+
+use super::{Boat, HEIGHT, WIDTH};
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::vehicle::{Vehicle, chunk_at};
+use crate::model::item::{ContainerData, ItemData};
+
+impl Vehicle for Boat {
+    type Saved = SavedBoat;
+    const FAMILY: &'static str = "boat";
+    const SIZE: [f64; 2] = [WIDTH, HEIGHT];
+
+    fn position(&self) -> [f64; 3] {
+        self.position
+    }
+
+    fn saved(&self) -> SavedBoat {
+        SavedBoat {
+            kind: self.kind,
+            position: self.position,
+            motion: self.velocity,
+            rotation: [self.yaw, self.pitch],
+            nbt: self.nbt.clone(),
+        }
+    }
+
+    fn restored(saved: &SavedBoat) -> Self {
+        let [yaw, pitch] = saved.rotation;
+        Self {
+            velocity: saved.motion,
+            pitch,
+            nbt: saved.nbt.clone(),
+            ..Self::at(saved.kind, saved.position, yaw)
+        }
+    }
+
+    fn saved_position(saved: &SavedBoat) -> [f64; 3] {
+        saved.position
+    }
+
+    fn list(chunk: &mut Chunk) -> &mut Option<Vec<SavedBoat>> {
+        &mut chunk.boats
+    }
+}
+
+impl WorldChunks {
+    /// Takes up the boats of a chunk that reached `full`.
+    pub(crate) fn open_boats(&mut self, pos: ChunkPos) {
+        if let Some(chunk) = self.full(pos)
+            && let Some(boats) = &chunk.boats
+        {
+            self.boats.open(pos, boats);
+        }
+    }
+
+    /// Keeps the new contents of a chest boat, so that the next save of its chunk has them.
+    pub(crate) fn set_boat_contents(&mut self, id: u64, items: &ItemData, data: &ContainerData) {
+        let Some(boat) = self.boats.get_mut(id) else {
+            return;
+        };
+        boat.set_contents(items, data);
+        let chunk = chunk_at(boat.position);
+        self.touch(chunk);
+    }
+}

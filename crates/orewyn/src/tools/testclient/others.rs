@@ -156,6 +156,8 @@ pub enum Other {
         /// Its riders, in seat order.
         riders: Vec<i32>,
     },
+    /// The instance put the client's vehicle somewhere else than the client said.
+    VehicleMoved((f64, f64, f64)),
 }
 
 impl TestClient {
