@@ -15,6 +15,8 @@ const TEMPLATE: &str = "test:arena";
 const AT: [i32; 3] = [1, 70, 1];
 /// Where the schematic test puts its copy.
 const PASTE_AT: [i32; 3] = [10, 63, 1];
+/// The tag of the entities that `undo` takes away.
+const UNDO_TAG: u32 = 7;
 /// Where the far-write test writes, and the spawn point beside it.
 const FAR: [i32; 3] = [4000, 70, 1];
 const BY_FAR: &str = "4000.5 71 0.5";
@@ -82,8 +84,8 @@ impl Templates {
     }
 
     /// For the schematic test: places the schematic of the `paste` setting, in hex, with its
-    /// origin at [`PASTE_AT`].
-    fn paste(ctx: &mut Ctx, hex: &str) -> Result<(), Error> {
+    /// origin at [`PASTE_AT`]. With a `tag`, `undo` takes its entities away.
+    fn paste(ctx: &mut Ctx, hex: &str, tag: Option<u32>) -> Result<(), Error> {
         let bytes: Vec<u8> = (0..hex.len() / 2)
             .filter_map(|i| u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok())
             .collect();
@@ -95,7 +97,12 @@ impl Templates {
             blocks.push((shift([pos.x, pos.y, pos.z]), ctx.block_state(name)?));
         }
         ctx.build(world, blocks, Vec::new(), false)?;
-        ctx.restore_entities(world, PASTE_AT, &schematic.entities)
+        match tag {
+            Some(tag) => {
+                ctx.restore_entities_tagged(world, PASTE_AT, &schematic.entities, tag)
+            }
+            None => ctx.restore_entities(world, PASTE_AT, &schematic.entities),
+        }
     }
 
     /// For the far-write test: makes a void world and a generated one, writes into both while
@@ -205,13 +212,18 @@ impl Templates {
 
     #[orewyn::react("orewyn:player/chat")]
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
-        if r.event.message != "paste" {
-            return;
-        }
         let Some(hex) = ctx.setting("paste") else {
             return;
         };
-        if let Err(e) = Self::paste(ctx, &hex) {
+        let done = match r.event.message.as_str() {
+            "paste" => Self::paste(ctx, &hex, None),
+            "paste tagged" => Self::paste(ctx, &hex, Some(UNDO_TAG)),
+            "undo" => ctx
+                .world("orewyn:world")
+                .and_then(|w| ctx.remove_restored_entities(w, UNDO_TAG)),
+            _ => return,
+        };
+        if let Err(e) = done {
             let _ = ctx.tell(r.event.player, &format!("failed: {e}"));
         }
     }
