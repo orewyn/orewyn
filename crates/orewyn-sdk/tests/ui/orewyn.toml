@@ -1,5 +1,5 @@
 # The manifest of the compile-fail tests, and of the examples of the guides: one plugin that
-# handles pings and the spawn of an entity.
+# handles pings, the spawn of an entity and a generated chunk.
 [[plugin]]
 id = "acme:fail"
 version = "1.0.0"
@@ -9,3 +9,5 @@ kind = "extension"
 sets = ["motd"]
 
 [plugin.events."orewyn:world/entity-spawned"]
+
+[plugin.events."orewyn:world/chunk-generated"]

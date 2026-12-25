@@ -178,6 +178,8 @@ pub enum Op {
     },
     /// A value to store on a chunk or a block, from `host:data/write`.
     Data(super::DataWrite),
+    /// Sets or removes one value that a plugin stores on a world.
+    WorldData(super::WorldWrite),
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
     /// A change of one player's fake blocks, from `host:display/write`.

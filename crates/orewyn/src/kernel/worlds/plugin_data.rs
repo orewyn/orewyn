@@ -33,8 +33,27 @@ pub struct DataWrite {
 /// what each plugin has used of its limits.
 #[derive(Debug, Default)]
 pub(super) struct Waiting {
+    /// The values of each written world.
+    pub(super) worlds: BTreeMap<String, Vec<u8>>,
     chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
     used: BTreeMap<String, (usize, usize)>,
+}
+
+impl Waiting {
+    /// Counts one write of `bytes` against the limits of a plugin's tick, unless it passes them.
+    pub(super) fn spend(&self, plugin: &str, bytes: usize) -> Result<(usize, usize), String> {
+        let (writes, used) = self.used.get(plugin).copied().unwrap_or_default();
+        if writes >= MAX_WRITES || used + bytes > MAX_BYTES {
+            return Err(format!(
+                "a plugin writes at most {MAX_WRITES} values and {MAX_BYTES} bytes in one tick"
+            ));
+        }
+        Ok((writes + 1, used + bytes))
+    }
+
+    pub(super) fn record(&mut self, plugin: &str, used: (usize, usize)) {
+        self.used.insert(plugin.to_owned(), used);
+    }
 }
 
 /// What holds values: a chunk, or one of its blocks.
@@ -116,12 +135,7 @@ impl Worlds {
         owner.check(&chunk)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let waiting = &mut q.data;
-        let (writes, bytes) = waiting.used.get(by.plugin).copied().unwrap_or_default();
-        if writes >= MAX_WRITES || bytes + entry.len() > MAX_BYTES {
-            return Err(format!(
-                "a plugin writes at most {MAX_WRITES} values and {MAX_BYTES} bytes in one tick"
-            ));
-        }
+        let used = waiting.spend(by.plugin, entry.len())?;
         let owners = waiting
             .chunks
             .entry((world.clone(), owner.chunk))
@@ -135,8 +149,7 @@ impl Worlds {
             return Err(format!("a chunk holds at most {MAX_CHUNK} bytes"));
         }
         owners.insert(owner.block, next);
-        let used = (writes + 1, bytes + entry.len());
-        waiting.used.insert(by.plugin.to_owned(), used);
+        waiting.record(by.plugin, used);
         let write = DataWrite {
             world,
             owner,

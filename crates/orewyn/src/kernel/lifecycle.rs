@@ -42,6 +42,7 @@ impl State {
     /// Loads a world, then starts the copies of the plugins enabled in it.
     pub(crate) fn load_world(&mut self, info: &WorldInfo, persistent: bool) {
         self.worlds.add_world(&info.id, info.spawn, persistent);
+        self.load_values(&info.id);
         self.store.touch_layout();
         let handle = self.handles.ensure_world(&info.id);
         let context = ScopeContext {

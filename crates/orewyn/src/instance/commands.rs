@@ -13,8 +13,10 @@ use crate::model::access::{Access, AccessFiles};
 use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
+use crate::model::values::SavedValues;
 use crate::storage::anvil::{
-    AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilWeather, END_CLOCK, OVERWORLD_CLOCK,
+    AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather, END_CLOCK,
+    OVERWORLD_CLOCK,
 };
 use crate::vanilla::worldgen::features::Tags;
 use anyhow::Context as _;
@@ -167,6 +169,26 @@ fn tickets(config: &Config) -> BTreeMap<String, Arc<dyn SavedTickets>> {
         .collect()
 }
 
+/// Where the plugin values of each saved world are kept.
+fn world_values(config: &Config) -> BTreeMap<String, Arc<dyn SavedValues>> {
+    // Only an Anvil save is a folder that can hold the file.
+    let saved = config
+        .worlds
+        .worlds
+        .iter()
+        .filter(|w| w.storage.as_deref() == Some("vanilla:anvil"));
+    saved
+        .map(|world| {
+            let saved: Arc<dyn SavedValues> = Arc::new(AnvilValues {
+                folder: Path::new(&world.path).components().collect(),
+                dimension: world.dimension.clone(),
+                read_only: world.read_only,
+            });
+            (world.id.clone(), saved)
+        })
+        .collect()
+}
+
 /// The names of the dialog registry in the order the client numbers them, for `/dialog`.
 pub(crate) fn dialogs(sync: &RegistrySync) -> Arc<[String]> {
     let found = sync
@@ -196,6 +218,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         borders: borders(config),
         weather: weather(config),
         tickets: tickets(config),
+        world_values: world_values(config),
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),

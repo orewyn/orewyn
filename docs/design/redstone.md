@@ -51,6 +51,7 @@ behaviour is not built:
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
 | Splash and lingering potions, bottle o' enchanting | Flies out and bursts as a thrown one | Always flies |
 | Wind charge | Flies straight out and bursts as a thrown one | Always flies |
+| Fire charge | Flies out as a small fireball that speeds up. It does 5 damage to a player and sets them alight for 5 seconds. On a block it lights TNT, a campfire or a candle, and the air at the face it met; it sets off a TNT minecart | Always flies |
 | Firework rocket | Flies straight the way the dispenser faces and bursts when its time is over | Always flies |
 
 The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a test holds it to
