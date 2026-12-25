@@ -6,6 +6,7 @@
 
 mod fly;
 mod gear;
+mod trading;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
