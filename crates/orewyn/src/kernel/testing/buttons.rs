@@ -1,13 +1,11 @@
 //! The buttons of a test instance block, as vanilla's `TestInstanceBlockEntity`.
 
-use std::sync::Arc;
-
 use orewyn_shared::world::behaviour::Pos;
 
-use super::run::{TestRun, translated};
+use super::run::translated;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{PlayerCommand, TestAction, TestDefinition, TestInstance, TestProgress};
+use crate::model::{PlayerCommand, TestAction, TestDefinition, TestInstance};
 
 impl State {
     pub(super) fn test_instance_action(
@@ -66,57 +64,18 @@ impl State {
         let Some(test) = self.test_to_place(player, pos, data) else {
             return;
         };
-        // A run of another block goes on, as in vanilla.
-        self.stop_test(world, Some(pos));
-        if let Some(structure) = &test.structure {
-            self.place_test(world, pos, structure);
-        }
         // `ponytail:` not green, since a translated message carries no colour here.
         let key = "test_instance_block.reset_success";
-        self.send_command(player, translated(key, vec![test.id]));
-        let status = TestProgress::Cleared;
-        self.write_test_instance(
-            world,
-            pos,
-            &TestInstance {
-                status,
-                ..data.clone()
-            },
-        );
+        self.send_command(player, translated(key, vec![test.id.clone()]));
+        self.reload_test(world, pos, data, &test);
     }
 
     fn run_test(&mut self, player: EntityId, world: &str, pos: Pos, data: &TestInstance) {
         let Some(test) = self.test_to_place(player, pos, data) else {
             return;
         };
-        let Some(structure) = &test.structure else {
-            return;
-        };
-        // A new run stops every other one, as vanilla's ticker is cleared.
-        self.chunks
-            .values_mut()
-            .for_each(|c| c.live.test_run = None);
-        self.place_test(world, pos, structure);
-        if !test.sky_access {
-            self.encase_test(world, pos, structure.size);
-        }
         let key = "test_instance_block.starting";
         self.send_command(player, translated(key, vec![test.id.clone()]));
-        let status = TestProgress::Running;
-        self.write_test_instance(
-            world,
-            pos,
-            &TestInstance {
-                status,
-                ..data.clone()
-            },
-        );
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks.live.test_run = Some(TestRun {
-                at: pos,
-                tick: -test.setup_ticks.saturating_add(1),
-                test: Arc::new(test),
-            });
-        }
+        self.start_run(world, pos, data, test);
     }
 }
