@@ -60,6 +60,7 @@ mod day_cycle;
 mod death;
 mod dispensed_equipment;
 mod dispensed_fireballs;
+mod dispensed_minecarts;
 mod dispensers;
 mod displays;
 mod drops;
