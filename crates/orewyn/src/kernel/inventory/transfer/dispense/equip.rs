@@ -20,8 +20,6 @@ fn size(flags: u8) -> (f64, f64) {
 
 /// Puts one of `stack` on the first armour stand in the block at `pos` that has the slot
 /// free. Returns whether one did.
-///
-/// `ponytail:` mobs take nothing. Upgrade path: dispensing gear onto them (issue 1330).
 pub(in super::super) fn dress_stand<S: Store + ?Sized>(
     store: &mut S,
     pos: Pos,

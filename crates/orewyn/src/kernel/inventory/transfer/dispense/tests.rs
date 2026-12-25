@@ -9,11 +9,13 @@ use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
 /// water, lava and powder snow and lets the mobs of buckets out.
-const BUILT: [&str; 24] = [
+const BUILT: [&str; 26] = [
     "armor_stand",
+    "boat",
     "bone_meal",
     "brush",
     "carved_pumpkin",
+    "chest",
     "default",
     "default_projectile",
     "empty_bucket",
@@ -36,9 +38,8 @@ const BUILT: [&str; 24] = [
     "wither_skeleton_skull",
 ];
 
-/// Those whose items are thrown out until they are built
-/// (<https://github.com/orewyn/orewyn/issues/680>). `dropper` is the dropper's own.
-const PENDING: [&str; 3] = ["boat", "chest", "dropper"];
+/// Not a behaviour of the dispenser: `dropper` is the dropper's own.
+const PENDING: [&str; 1] = ["dropper"];
 
 fn data(path: &str) -> PathBuf {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");

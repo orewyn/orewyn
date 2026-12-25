@@ -119,7 +119,7 @@ impl Stance {
     }
 }
 
-/// A place on a player's body that others see.
+/// A place on a body that others see.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum EquipmentSlot {
     /// The held item.
@@ -134,6 +134,10 @@ pub enum EquipmentSlot {
     Chest,
     /// A helmet or whatever else is on the head.
     Head,
+    /// The armour or cloth of an animal.
+    Body,
+    /// A saddle.
+    Saddle,
 }
 
 /// What a slot holds now.

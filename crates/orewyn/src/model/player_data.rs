@@ -54,9 +54,24 @@ pub struct SavedPlayer {
     /// The fire, air and cold of the player.
     #[serde(default)]
     pub exposure: SavedExposure,
+    /// The player's tags.
+    #[serde(default)]
+    pub tags: Vec<String>,
     /// The player's own respawn point.
     #[serde(default)]
     pub respawn: Option<Box<RespawnPoint>>,
+    /// Where the player last died, where a recovery compass points.
+    #[serde(default)]
+    pub last_death: Option<Box<BlockPlace>>,
+}
+
+/// A block of a world, as vanilla's `GlobalPos`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlockPlace {
+    /// The world ID.
+    pub dimension: String,
+    /// `[x, y, z]`.
+    pub pos: [i32; 3],
 }
 
 /// The health of a player that nothing has hurt.

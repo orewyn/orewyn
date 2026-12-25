@@ -3,7 +3,7 @@
 //! ([ADR 0035](../../../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
 
 use crate::model::Steering;
-use crate::model::{Text, WorldInfo};
+use crate::model::{BlockPlace, Text, WorldInfo};
 use crate::protocol::generated::play::clientbound::{
     CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, Respawn,
     SetDefaultSpawnPosition, SystemChat, TabList,
@@ -41,7 +41,11 @@ pub(super) fn identifier(id: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(id).map_err(|e| setup(&e))
 }
 
-fn spawn_info(ctx: &EdgeContext, world: &WorldInfo) -> Result<PlayerSpawnInfo, EdgeError> {
+fn spawn_info(
+    ctx: &EdgeContext,
+    world: &WorldInfo,
+    died: Option<&BlockPlace>,
+) -> Result<PlayerSpawnInfo, EdgeError> {
     let (type_id, sea_level) = dimension_type(ctx, world)?;
     Ok(PlayerSpawnInfo {
         dimension_type: VarInt(type_id),
@@ -49,9 +53,17 @@ fn spawn_info(ctx: &EdgeContext, world: &WorldInfo) -> Result<PlayerSpawnInfo, E
         game_type: GameType::Spectator,
         previous_game_type: VarInt(0),
         is_flat: false,
-        last_death_location: None,
+        last_death_location: died.map(global_pos).transpose()?,
         portal_cooldown: VarInt(0),
         sea_level: VarInt(sea_level),
+    })
+}
+
+fn global_pos(at: &BlockPlace) -> Result<GlobalPos, EdgeError> {
+    let [x, y, z] = at.pos;
+    Ok(GlobalPos {
+        dimension: identifier(&at.dimension)?,
+        pos: Position::new(x, y, z).map_err(|e| setup(&e))?,
     })
 }
 
@@ -61,6 +73,7 @@ pub(crate) async fn join(
     ctx: &EdgeContext,
     entity_id: i32,
     first: &WorldInfo,
+    died: Option<&BlockPlace>,
 ) -> Result<(), EdgeError> {
     let names = ctx
         .settings
@@ -83,7 +96,7 @@ pub(crate) async fn join(
         reduced_debug_info: false,
         show_death_screen: true,
         do_limited_crafting: false,
-        spawn: spawn_info(ctx, first)?,
+        spawn: spawn_info(ctx, first, died)?,
         online_mode: matches!(ctx.auth, Auth::Online(_) | Auth::Forwarded(_)),
         enforces_secure_chat: false,
     })
@@ -160,10 +173,11 @@ pub(crate) async fn respawn(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     world: &WorldInfo,
+    died: Option<&BlockPlace>,
     teleports: &mut i32,
 ) -> Result<(), EdgeError> {
     io.send(&Respawn {
-        spawn: spawn_info(ctx, world)?,
+        spawn: spawn_info(ctx, world, died)?,
         data_to_keep: 0,
     })
     .await?;

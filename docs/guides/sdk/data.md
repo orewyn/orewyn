@@ -461,7 +461,7 @@ fn pet(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 # let _ = pet;
 ```
 
-Any other entity but a player, such as a zombie of the spawn cycle, a dropped item or a placed armour stand, is named by `EntityName::Uuid`. The UUID is in `entity-spawned`, `entity-removed`, `attack` and `interact-entity`, and in what rays and sensors answer. An entity can be written in the handler of its `entity-spawned`. The values go with the entity: a mob that despawns or dies, an item that is picked up, a stand or frame that is broken. Dropped stacks with different values do not merge. NPCs, minecarts, falling blocks and primed TNT hold none ([ADR i1140](../../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
+Any other entity but a player, such as a zombie of the spawn cycle, a dropped item or a placed armour stand, is named by `EntityName::Uuid`. The UUID is in `entity-spawned`, `entity-removed`, `attack` and `interact-entity`, and in what rays and sensors answer. An entity can be written in the handler of its `entity-spawned`. The values go with the entity: a mob that despawns or dies, an item that is picked up, a stand or frame that is broken. Dropped stacks with different values do not merge. NPCs, minecarts, boats, falling blocks and primed TNT hold none ([ADR i1140](../../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 
 ```rust
 use orewyn::data::EntityName;

@@ -51,6 +51,9 @@ pub struct TestClient {
     pub(crate) merchant: Option<crate::protocol::generated::play::clientbound::MerchantOffers>,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
+    /// Where the last join or respawn said that the player last died: the dimension and
+    /// the block.
+    pub last_death: Option<(String, [i32; 3])>,
     /// The entity ID that the instance gave this player.
     pub(crate) entity_id: Option<i32>,
     /// The operator level that the instance last told this player.
@@ -113,6 +116,7 @@ impl TestClient {
             message_click: None,
             merchant: None,
             entity_id: None,
+            last_death: None,
             operator_level: None,
             tree: Vec::new(),
             restricted: Vec::new(),

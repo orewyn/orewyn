@@ -3,7 +3,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Dispensed, Held, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::{CartKind, PlacedBody, SavedPlaced};
+use orewyn_shared::world::{BoatKind, CartKind, PlacedBody, SavedPlaced};
 use uuid::Uuid;
 
 use super::super::Store;
@@ -30,6 +30,8 @@ pub(super) fn act<S: Store>(
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
         Behaviour::Tnt => store.prime(front),
         Behaviour::Equipment => store.equip(front, stack),
+        Behaviour::Chest => store.load_chest(front),
+        Behaviour::Boat => boat(store, pos, facing, stack),
         // Else it is put on, as armour is.
         Behaviour::CarvedPumpkin | Behaviour::WitherSkeletonSkull => {
             store.build(front, facing, stack) || store.equip(front, stack)
@@ -173,6 +175,13 @@ fn cart<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> b
         return false;
     };
     chunks.dispense_cart(pos, facing, kind)
+}
+
+fn boat<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
+    let (Some(kind), Some(chunks)) = (BoatKind::of(&stack.kind.name), store.chunks()) else {
+        return false;
+    };
+    chunks.dispense_boat(pos, facing, kind, yaw(facing))
 }
 
 /// Gives the placed shulker box what the item kept, such as its contents and its name.

@@ -5,10 +5,11 @@ use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
-use super::{Cart, HEIGHT, Harm, WIDTH, rail};
+use super::{Cart, HEIGHT, WIDTH, rail};
 use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
 

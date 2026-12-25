@@ -35,6 +35,8 @@ const fn number(slot: EquipmentSlot) -> u8 {
         EquipmentSlot::Legs => 3,
         EquipmentSlot::Chest => 4,
         EquipmentSlot::Head => 5,
+        EquipmentSlot::Body => 6,
+        EquipmentSlot::Saddle => 7,
     }
 }
 

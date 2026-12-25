@@ -3,10 +3,11 @@
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::HeightmapKind;
-use orewyn_shared::world::spawning::{Cycle, NewMob, SpawnView};
+use orewyn_shared::world::spawning::{Cycle, Group, NewMob, SpawnView, Spawning};
 
 use super::data::{Entry, Kind};
 use super::kinds::Placement;
+use super::looks::roll;
 use super::place::Place;
 use super::{Category, VanillaSpawning};
 use crate::vanilla::worldgen::math::java::{d2f, d2i};
@@ -110,9 +111,10 @@ impl Herds<'_> {
             z0 + self.random.next_int_bounded(16),
         ];
         let [mut x, mut z] = start;
+        let mut group = Group::default();
         for _ in 0..count {
             for _ in 0..ATTEMPTS {
-                let done = match self.attempt(kind, x, z) {
+                let done = match self.attempt(kind, x, z, &mut group) {
                     Attempt::Refused => continue,
                     Attempt::Missed => false,
                     Attempt::Spawned => true,
@@ -135,7 +137,7 @@ impl Herds<'_> {
         self.random.next_int_bounded(5) - self.random.next_int_bounded(5)
     }
 
-    fn attempt(&mut self, kind: &Kind, x: i32, z: i32) -> Attempt {
+    fn attempt(&mut self, kind: &Kind, x: i32, z: i32, group: &mut Group) -> Attempt {
         let Some(y) = self.height(kind, x, z) else {
             return Attempt::Missed;
         };
@@ -162,6 +164,10 @@ impl Herds<'_> {
         if !place.liked(kind) || !place.fits(kind, feet) {
             return Attempt::Missed;
         }
+        let roll = roll(self.cycle, feet);
+        let looks = self
+            .spawning
+            .looks(self.view, &kind.name, block, roll, group);
         self.spawned.push(NewMob {
             kind: kind.name.clone(),
             position: feet,
@@ -169,6 +175,7 @@ impl Herds<'_> {
             width: kind.width,
             height: kind.height,
             rule: None,
+            looks: Some(looks),
         });
         Attempt::Spawned
     }

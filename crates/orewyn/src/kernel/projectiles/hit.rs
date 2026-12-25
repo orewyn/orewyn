@@ -9,9 +9,9 @@ use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::melee::Projectile;
-use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 use crate::model::MetadataValue;
 
 /// The entity event of a snowball or an egg that bursts.
@@ -49,9 +49,8 @@ impl State {
             self.projectile_hit(target, &thrown);
         }
         // A thrown thing does a cart no damage, but it wobbles.
-        let cart = target.and_then(|t| self.tracking.cart_number(&world, t.0));
-        if let Some(number) = cart.filter(|_| bumps) {
-            self.damage_cart(&world, number, Harm::hit(0.0, shot.owner));
+        if let Some(target) = target.filter(|_| bumps) {
+            self.harm_vehicle(&world, target, Harm::hit(0.0, shot.owner));
         }
         if let Some(target) = target.filter(|_| bumps) {
             self.hit_crystal(&world, target, shot.owner);

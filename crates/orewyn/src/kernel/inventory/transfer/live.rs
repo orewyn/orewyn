@@ -48,14 +48,12 @@ impl Store for Running<'_> {
         self.state.read_container(self.world, pos)
     }
 
-    fn unpack_cart(&mut self, cart: u64) {
-        self.state
-            .unpack_vehicle_loot(self.world, Holding::Cart(cart));
+    fn unpack_vehicle(&mut self, held: Holding) {
+        self.state.unpack_vehicle_loot(self.world, held);
     }
 
-    fn cart_changed(&mut self, cart: u64) {
-        self.state
-            .show_vehicle_viewers(self.world, Holding::Cart(cart), None);
+    fn vehicle_changed(&mut self, held: Holding) {
+        self.state.show_vehicle_viewers(self.world, held, None);
     }
 
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {
@@ -99,12 +97,18 @@ impl Store for Running<'_> {
         self.state.brush_mobs(self.world, pos)
     }
 
+    fn load_chest(&mut self, pos: Pos) -> bool {
+        self.state.chest_mob(self.world, pos)
+    }
+
     fn occupied(&mut self, pos: Pos) -> bool {
         self.state.body_in(self.world, pos)
     }
 
     fn equip(&mut self, pos: Pos, stack: &ItemStack) -> bool {
-        self.state.dress_player(self.world, pos, stack) || dispense::dress_stand(self, pos, stack)
+        self.state.dress_player(self.world, pos, stack)
+            || self.state.dress_mob(self.world, pos, stack)
+            || dispense::dress_stand(self, pos, stack)
     }
 
     fn dressed(&mut self, stand: [u8; 16], slot: usize, worn: &[u8]) {

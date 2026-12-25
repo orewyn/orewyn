@@ -163,11 +163,12 @@ impl State {
         let (world, kind, position) = (first.world.clone(), first.kind, first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
         if random.next_below(20) == 0
-            && let Some(name) = kind.info().map(|k| k.name)
-            && let Some(coat) = self.coat_at(&world, name, position, random.next_u64())
+            && let Some(name @ "rabbit") = kind.info().map(|k| k.name)
         {
-            metadata.retain(|(index, _)| *index != coat.0);
-            metadata.push(coat);
+            for coat in self.coat_at(&world, name, position, random.next_u64()) {
+                metadata.retain(|(index, _)| *index != coat.0);
+                metadata.push(coat);
+            }
         }
         let lover = first.lover.or(other_lover);
         let hash = first.uuid.as_u64_pair().1 ^ self.tick.rotate_left(32) ^ SALT;

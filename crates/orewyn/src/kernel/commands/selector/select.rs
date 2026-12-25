@@ -135,8 +135,10 @@ impl State {
             }
             Filter::Pitch(range) => range.holds_angle(f64::from(wrap(f64::from(seen.rotation[1])))),
             Filter::Yaw(range) => range.holds_angle(f64::from(wrap(f64::from(seen.rotation[0])))),
-            // No entity has a tag or a team, so `tag=` and `team=` hold, and a name does not.
-            Filter::Untagged(tag) => tag.is_empty(),
+            Filter::Tag(tag) if tag.is_empty() => self.entities.tags.of(seen.id).next().is_none(),
+            Filter::Tag(tag) => self.entities.tags.has(seen.id, tag),
+            // No entity has a team, so `team=` holds, and a named one does not.
+            Filter::Untagged(team) => team.is_empty(),
         })
     }
 

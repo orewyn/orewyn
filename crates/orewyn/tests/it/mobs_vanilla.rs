@@ -13,6 +13,7 @@ use common::building::{HOTBAR, item, joined, registry_id, start, world};
 
 use crate::mobs_hurt::{next, spawned};
 
+mod looks;
 mod rabbit;
 
 async fn cow_and_player(extra: &str) -> (Instance, TestClient, i32) {

@@ -51,7 +51,9 @@ pub enum Filter {
     Pitch(Range),
     /// `y_rotation=`: the yaw.
     Yaw(Range),
-    /// `tag=` and `team=`: orewyn gives no entity one yet, so this holds only for none.
+    /// `tag=`: an empty one holds for an entity without tags.
+    Tag(String),
+    /// `team=`: orewyn gives no entity one yet, so this holds only for none.
     Untagged(String),
 }
 
