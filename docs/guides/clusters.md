@@ -96,7 +96,15 @@ Every server that has the secret can log in as any player on the others, so give
 
 There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
 
-A player moves to and from an external instance on the same connection, as between game instances ([ADR i0273](../adr/i0273-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server cannot move a player yet.
+A player moves to and from an external instance on the same connection, as between game instances ([ADR i0273](../adr/i0273-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR i1192](../adr/i1192-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
+
+```java
+ByteArrayDataOutput out = ByteStreams.newDataOutput();
+out.writeUTF("Connect");
+out.writeUTF("game-1");
+getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
+player.sendPluginMessage(this, "BungeeCord", out.toByteArray());
+```
 
 The external instance logs the player in again at each move, so its own data for the player is what it saved last. What that instance refuses, such as a ban or a full server, is told to the player, who stays where they are.
 
