@@ -77,7 +77,26 @@ Each game instance names it, with the name of its certificate:
 store-1 = "10.0.0.10:25566"
 ```
 
-`service.path` is one SQLite file, created when missing, with `-wal` and `-shm` files beside it. A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it while the instance runs. On one machine, give the service and a game instance different `listen` ports.
+`service.path` is one SQLite file, created when missing, with `-wal` and `-shm` files beside it. A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it with other tools while the instance runs. On one machine, give the service and a game instance different `listen` ports.
+
+### Back up the service instance
+
+The service instance copies its storage on the schedule of its own config. It has no console, so there is no `backup` command for it:
+
+```toml
+[backup]
+folder   = "backups"
+interval = 72000     # an hour, at 50 ms a tick; 0, the default, makes none
+keep     = 10        # the oldest are removed
+```
+
+It keeps answering while it copies, and each backup is one consistent state of the storage. To restore, stop the service and the game instances, and run on the machine of the service:
+
+```sh
+orewyn restore <name> --config orewyn.toml
+```
+
+The name is that of a folder in `backup.folder`, such as `2026-12-25_03-00-00`. The database that was there is renamed to `<path>.before-restore-<name>`, with its `-wal` and `-shm` files. Nothing can tell whether the service still runs: stop it first, or what it writes goes into the renamed file. A game instance keeps the writes that have not arrived in its outbox, and they are applied to the restored storage when it links again.
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 

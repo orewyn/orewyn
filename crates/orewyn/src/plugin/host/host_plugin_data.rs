@@ -33,6 +33,11 @@ pub(crate) fn call(
         return Err(bad(function));
     };
     let world = *world;
+    // An empty plugin ID is the calling one.
+    let of = |plugin: &str, number: u32| {
+        let plugin = if plugin.is_empty() { by.plugin } else { plugin };
+        (plugin.to_owned(), number)
+    };
     let read = |owner| {
         worlds
             .plugin_data(world, owner)
@@ -46,6 +51,22 @@ pub(crate) fn call(
             .map_err(failed)
     };
     match (function, rest) {
+        ("entity", [Value::Str(plugin), Value::U32(number)]) => worlds
+            .entity_plugin_data(world, &of(plugin, *number))
+            .map(Value::Bytes)
+            .map_err(failed),
+        (
+            "set-entity",
+            [
+                Value::Str(plugin),
+                Value::U32(number),
+                Value::Str(key),
+                Value::Bytes(entry),
+            ],
+        ) => worlds
+            .set_entity_plugin_data(by, world, &of(plugin, *number), key, entry)
+            .map(|()| Value::Unit)
+            .map_err(failed),
         ("world", []) => worlds.world_data(world).map(Value::Bytes).map_err(failed),
         ("set-world", [Value::Str(key), Value::Bytes(entry)]) => worlds
             .set_world_data(by, world, key, entry)

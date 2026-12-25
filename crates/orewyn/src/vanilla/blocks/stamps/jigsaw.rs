@@ -1,18 +1,20 @@
 //! What a jigsaw block generates into the running world.
 //!
-//! `ponytail:` only the pools and templates of the vanilla data, a column's free height is
-//! that of the world as it is and not of the noise, and pieces keep no entities. Upgrade
-//! paths: data packs as a whole, the world's generator, and the entity codec.
+//! Pools, processor lists and templates of the world's data packs win over the vanilla data.
+//! `ponytail:` a column's free height is that of the world as it is and not of the noise, and
+//! pieces keep no entities. Upgrade paths: the world's generator, and the entity codec.
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, JigsawBuild, JigsawStart};
 
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::stamps::plot::{Plot, full_first};
-use crate::vanilla::worldgen::data::DataError;
+use crate::vanilla::worldgen::data::{DataError, WorldgenData};
+use crate::vanilla::worldgen::features::Library as Features;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::vanilla::worldgen::random::WorldgenRandom;
@@ -62,12 +64,7 @@ fn reach(world: World<'_>, pieces: &[Piece]) -> Option<BBox> {
 }
 
 /// The copy that holds all the pieces: only the chunks that one of them meets.
-fn plot(
-    world: World<'_>,
-    lib: &crate::vanilla::worldgen::features::Library,
-    pieces: &[Piece],
-    all: BBox,
-) -> Plot {
+fn plot(world: World<'_>, lib: &Features, pieces: &[Piece], all: BBox) -> Plot {
     let mut chunks = BTreeSet::new();
     for BBox { min, max } in pieces.iter().map(|p| p.bbox) {
         let low = ChunkPos::of_block(min[0], min[2]);
@@ -89,17 +86,27 @@ fn plot(
 
 fn build(
     world: World<'_>,
-    lib: &crate::vanilla::worldgen::features::Library,
+    lib: &Features,
     data: &Path,
     start: &JigsawStart<'_>,
 ) -> Result<JigsawBuild, DataError> {
-    // The data holds vanilla's own namespace only.
-    if !start.pool.starts_with("minecraft:") {
+    let root = data.join("data/minecraft");
+    let library = match start.packs {
+        Some(packs) => Library::new(root).with_packs(Arc::clone(packs)),
+        None => Library::new(root),
+    };
+    // What the packs hold may change between two presses, so nothing of it is kept.
+    let of_packs = start.packs.map(|packs| {
+        let data = WorldgenData::new(data).with_packs(Arc::clone(packs));
+        Features::new(Arc::clone(&lib.shared), data)
+    });
+    let lib = of_packs.as_ref().unwrap_or(lib);
+    if library.pool(start.pool)?.is_none() {
         return Ok(JigsawBuild::default());
     }
     let live = Live {
         view: world.view,
-        library: Library::new(data.join("data/minecraft")),
+        library,
         at: start.at[1],
     };
     let [x, _, z] = start.at;
@@ -147,7 +154,7 @@ fn build(
 /// The blocks of the pieces, or `None` when the data cannot be read.
 pub(super) fn generate(
     world: World<'_>,
-    lib: &crate::vanilla::worldgen::features::Library,
+    lib: &Features,
     data: &Path,
     start: &JigsawStart<'_>,
 ) -> Option<JigsawBuild> {

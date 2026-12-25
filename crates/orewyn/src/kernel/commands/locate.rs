@@ -2,6 +2,7 @@
 //! its own, so the tick goes on; standard input and RCON wait for the answer, which they collect
 //! at once.
 
+use crate::kernel::commands::Heard;
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 
 use crate::model::command::Invocation;
@@ -105,6 +106,10 @@ pub(super) fn locate(st: &mut State, by: &Source, i: &Invocation) {
 
 impl State {
     fn start_locating(&mut self, by: &Source, i: &Invocation) -> Result<(), String> {
+        // It only tells what it found.
+        if by.heard == Heard::Nothing {
+            return Ok(());
+        }
         let (what, arg) = [
             (What::Structure, "structure"),
             (What::Biome, "biome"),

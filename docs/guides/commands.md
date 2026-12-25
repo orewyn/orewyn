@@ -152,9 +152,9 @@ As vanilla, but `modify` takes only a player who is online, and no other selecto
 
 ## Game tests
 
-`test run acme:door` sets a test instance block on the ground three blocks south of you and runs that [test of a data pack](run.md) there. Every player hears whether it passed or failed, and the console's log has the same line. `test runclosest` runs the test instance block nearest you again, and `test resetclosest` places its structure anew; both look 15 blocks around. `test stop` stops the run without a result. `test clearall` takes away every test instance block within 250 blocks, or the radius given (at most 1024), with its barriers and structure.
+`test run acme:door` sets a test instance block on the ground three blocks south of you and runs that [test of a data pack](run.md) there. Every player hears whether it passed or failed, and the console's log has the same line. `test runclosest` runs the test instance block nearest you again, and `test resetclosest` places its structure anew; both look 15 blocks around. `test stop` stops the run without a result. `test clearall` takes away every test instance block within 250 blocks, or the radius given (at most 1024), with its barriers, structure and the entities in its box.
 
-Not yet as in vanilla: one test runs at a time, `run` takes one test by its full name (without a namespace it means `minecraft:`), only loaded chunks are searched, a clear leaves entities behind, and the other sub-commands of vanilla are missing.
+Not yet as in vanilla: one test runs at a time, `run` takes one test by its full name (without a namespace it means `minecraft:`), only loaded chunks are searched, and the other sub-commands of vanilla are missing.
 
 ## What operators hear
 

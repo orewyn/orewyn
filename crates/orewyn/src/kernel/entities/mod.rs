@@ -21,6 +21,7 @@ mod plugins;
 mod saving;
 pub(crate) mod sizes;
 mod spawning;
+mod values;
 mod walkers;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -69,6 +70,8 @@ pub(crate) struct Entity {
     pub loose: Option<Loose>,
     /// The plugin's name for it, when a plugin spawned it.
     pub owner: Option<EntityKey>,
+    /// What plugins store on it, as `host:data` answers it.
+    pub values: Vec<u8>,
     /// What flies, when it was thrown.
     pub shot: Option<Box<crate::kernel::projectiles::Shot>>,
     /// What physics keeps of a mob that walks.
@@ -144,6 +147,7 @@ impl Entity {
             loose: None,
             shot: None,
             owner: None,
+            values: Vec::new(),
             living: kind
                 .info()
                 .and_then(|k| walker(k.name, position))
