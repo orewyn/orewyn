@@ -42,3 +42,16 @@ fn a_service_instance_and_its_games_need_their_keys() {
     assert!(refused(&format!("mode = \"service\"\n{NAME}{ONE}")));
     assert!(refused(&format!("mode = \"standalone\"\n{ONE}")));
 }
+
+#[test]
+fn an_external_instance_is_a_proxy_s_and_has_its_own_name() {
+    const PROXY: &str = "mode = \"proxy\"\n[cluster]\nname = \"a\"\n[cluster.games]\ng = \"h:1\"\n";
+    let external = |name: &str| format!("[cluster.external.{name}]\naddress = \"h:2\"\n");
+    assert!(!refused(&format!("{PROXY}{}", external("lobby"))));
+    assert!(refused(&format!("{PROXY}{}", external("g"))));
+    assert!(refused(&format!("{PROXY}[cluster.external.lobby]\n")));
+    assert!(refused(&format!(
+        "mode = \"standalone\"\n{}",
+        external("lobby")
+    )));
+}
