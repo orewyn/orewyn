@@ -151,6 +151,24 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
 }
 
 #[tokio::test]
+async fn a_launch_is_heard_as_a_push_before_the_next_move() {
+    let (_instance, _dir, mut ann) = start().await;
+    let said = async |ann: &mut TestClient| -> Vec<String> {
+        let got = seen(ann, 700).await.into_iter();
+        got.filter_map(|s| match s {
+            Seen::Message(m) if m.starts_with("push ") || m == "move" => Some(m),
+            _ => None,
+        })
+        .collect()
+    };
+
+    ann.command("body launch").await.unwrap();
+    assert_eq!(said(&mut ann).await, ["push set 0.50 1.50 0.00"]);
+    ann.move_to(0.95, 65.5, 0.5).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["move"]);
+}
+
+#[tokio::test]
 async fn a_launch_is_not_set_back() {
     let (_instance, _dir, mut ann) = start().await;
 
