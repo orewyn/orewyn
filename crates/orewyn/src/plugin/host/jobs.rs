@@ -14,6 +14,7 @@ use crate::model::{EdgeLink, HostReply};
 use orewyn_shared::world::images::{decode_rendered, encode_rendered};
 
 use crate::plugin::host::copy::{Copy, Shared};
+use crate::plugin::host::host_vanilla::VanillaFiles;
 
 /// Threads that run jobs.
 // ponytail: two for the whole instance; make it a config key when jobs queue up.
@@ -43,6 +44,8 @@ pub(crate) struct Work {
     pub(crate) context: ScopeContext,
     pub(crate) input: Vec<u8>,
     pub(crate) reply: HostReply,
+    /// `host:vanilla-data`, the one contract besides the log and the telemetry.
+    pub(crate) files: Arc<VanillaFiles>,
 }
 
 /// The way to the job threads. The default has none.
@@ -111,8 +114,9 @@ fn work(waiting: &Mutex<Receiver<Work>>, link: &EdgeLink) {
 fn run(job: &Work) -> Result<Vec<u8>, String> {
     let code = &job.shared;
     let plugin = code.manifest.id.to_string();
-    let linker = crate::plugin::host::linker::build_job(&code.engine, &code.component, &plugin)
-        .map_err(|e| format!("linking the job: {e}"))?;
+    let linker =
+        crate::plugin::host::linker::build_job(&code.engine, &code.component, &plugin, &job.files)
+            .map_err(|e| format!("linking the job: {e}"))?;
     let shared = code.for_job(linker);
     let mut copy = Copy::unstarted(&shared, &job.context)?;
     let input = TickInput {

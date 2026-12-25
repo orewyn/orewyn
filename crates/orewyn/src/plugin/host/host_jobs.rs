@@ -47,6 +47,7 @@ fn start(
         context: ScopeContext::instance(),
         input: input.clone(),
         reply,
+        files: Arc::clone(&services.vanilla),
     };
     services.jobs.submit(work).map_err(|e| {
         worlds.end_job(&caller.plugin, Job::Compute);

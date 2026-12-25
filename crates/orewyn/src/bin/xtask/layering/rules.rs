@@ -83,6 +83,7 @@ pub(super) const MODULES: [ModuleRule; 38] = [
         "plugin::host",
         &[
             "config",
+            "extraction",
             "kernel",
             "model",
             "plugin",

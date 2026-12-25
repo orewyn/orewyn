@@ -1,0 +1,23 @@
+package host:vanilla-data@0.1.0;
+
+/// The vanilla data that the instance has, the files of `data/vanilla/<version>`:
+/// tags, noise settings, structure templates, loot tables and reports. Needs the
+/// permission `host:vanilla-data/read`.
+///
+/// A path is relative to that folder, with `/` between names, such as
+/// `data/minecraft/loot_table/blocks/stone.json`. A path that would leave the folder
+/// is refused. It works in a generator copy and in a job.
+///
+/// orewyn:contract host
+interface files {
+  /// The names in `folder`, one on each line and sorted. A folder ends with `/`.
+  /// The empty string is the folder of the data itself.
+  %list: func(folder: string) -> result<string, string>;
+
+  /// The bytes in the file `path`.
+  size: func(path: string) -> result<u64, string>;
+
+  /// The bytes of the file `path` from `offset`, at most 1 MiB of them. It is empty
+  /// at and after the end.
+  read: func(path: string, offset: u64) -> result<list<u8>, string>;
+}

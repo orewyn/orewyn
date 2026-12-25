@@ -1,0 +1,170 @@
+//! The host contract `host:vanilla-data/files`: a plugin reads the extracted vanilla data
+//! ([ADR i1528](../../../docs/adr/i1528-plugins-read-the-vanilla-data.md)).
+//!
+//! It needs no world, so a job has it too.
+
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::{Read as _, Seek as _, SeekFrom};
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+
+use wasmtime::component::LinkerInstance;
+
+use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::ctx::Ctx;
+use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::val::{self, result_val, to_value};
+
+/// The most bytes that one `read` answers with.
+const PART: u64 = 1 << 20;
+/// The most bytes of files that the host keeps.
+///
+/// `ponytail:` nothing leaves the cache; a file that no longer fits is read from disk for
+/// each part. Upgrade path: drop the file that was read longest ago.
+const CACHE: u64 = 128 << 20;
+
+/// The vanilla data of one instance, shared by all its plugins.
+#[derive(Default)]
+pub struct VanillaFiles {
+    /// `data/vanilla/<version>`; `None` when the instance has no data folder.
+    dir: Option<PathBuf>,
+    /// `dir` with its links resolved, once the data is known to be current.
+    root: OnceLock<PathBuf>,
+    cache: Mutex<Cache>,
+}
+
+#[derive(Default)]
+struct Cache {
+    files: BTreeMap<PathBuf, Arc<[u8]>>,
+    bytes: u64,
+}
+
+impl VanillaFiles {
+    /// The data under `data_dir`, the config's `data-dir`.
+    #[must_use]
+    pub fn new(data_dir: &Path) -> Arc<Self> {
+        Arc::new(Self {
+            dir: Some(data_dir.join(crate::version::VERSION_NAME)),
+            ..Self::default()
+        })
+    }
+
+    fn root(&self) -> Result<&Path, String> {
+        if let Some(root) = self.root.get() {
+            return Ok(root);
+        }
+        let none = || "this instance has no vanilla data".to_owned();
+        let dir = self.dir.as_ref().ok_or_else(none)?;
+        crate::extraction::check(dir).map_err(|e| e.to_string())?;
+        if !dir.join("version.json").is_file() {
+            return Err(none());
+        }
+        let root = dir.canonicalize().map_err(|_| none())?;
+        Ok(self.root.get_or_init(|| root))
+    }
+
+    /// The file or folder `path` of the data. Nothing outside the data folder, by `..`, an
+    /// absolute path or a link.
+    fn resolve(&self, path: &str) -> Result<PathBuf, String> {
+        let outside = || format!("`{path}` is not a path inside the vanilla data");
+        let plain = Path::new(path)
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)));
+        if !plain {
+            return Err(outside());
+        }
+        let root = self.root()?;
+        let found = root.join(path).canonicalize();
+        let found = found.map_err(|_| format!("the vanilla data has no `{path}`"))?;
+        if !found.starts_with(root) {
+            return Err(outside());
+        }
+        Ok(found)
+    }
+
+    fn file(&self, path: &str) -> Result<(PathBuf, u64), String> {
+        let found = self.resolve(path)?;
+        let meta = found.metadata().map_err(|e| format!("`{path}`: {e}"))?;
+        if !meta.is_file() {
+            return Err(format!("`{path}` is not a file"));
+        }
+        Ok((found, meta.len()))
+    }
+
+    fn list(&self, folder: &str) -> Result<String, String> {
+        let why = |e: std::io::Error| format!("`{folder}`: {e}");
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(self.resolve(folder)?).map_err(why)? {
+            let entry = entry.map_err(why)?;
+            let slash = if entry.path().is_dir() { "/" } else { "" };
+            names.push(format!("{}{slash}", entry.file_name().to_string_lossy()));
+        }
+        names.sort_unstable();
+        Ok(names.join("\n"))
+    }
+
+    fn read(&self, path: &str, offset: u64) -> Result<Vec<u8>, String> {
+        let why = |e: std::io::Error| format!("`{path}`: {e}");
+        let (found, size) = self.file(path)?;
+        let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(bytes) = cache.files.get(&found) {
+            return Ok(part(bytes, offset));
+        }
+        if cache.bytes.saturating_add(size) <= CACHE {
+            let bytes: Arc<[u8]> = std::fs::read(&found).map_err(why)?.into();
+            let answer = part(&bytes, offset);
+            cache.bytes += bytes.len() as u64;
+            cache.files.insert(found, bytes);
+            return Ok(answer);
+        }
+        drop(cache);
+        let mut file = File::open(found).map_err(why)?;
+        file.seek(SeekFrom::Start(offset)).map_err(why)?;
+        let mut answer = Vec::new();
+        file.take(PART).read_to_end(&mut answer).map_err(why)?;
+        Ok(answer)
+    }
+
+    fn call(&self, function: &str, args: &[Value]) -> Result<Value, ContractError> {
+        match (function, args) {
+            ("list", [Value::Str(folder)]) => self.list(folder).map(Value::Str),
+            ("size", [Value::Str(path)]) => self.file(path).map(|(_, size)| Value::U64(size)),
+            ("read", [Value::Str(path), Value::U64(offset)]) => {
+                self.read(path, *offset).map(Value::Bytes)
+            }
+            _ => return Err(bad(function)),
+        }
+        .map_err(failed)
+    }
+}
+
+/// The part of `bytes` that starts at `offset`.
+fn part(bytes: &[u8], offset: u64) -> Vec<u8> {
+    let start = usize::try_from(offset).unwrap_or(usize::MAX);
+    let rest = bytes.get(start..).unwrap_or_default();
+    let length = usize::try_from(PART).unwrap_or(usize::MAX);
+    rest.get(..length).unwrap_or(rest).to_vec()
+}
+
+/// Defines `function` for one plugin. It only reads, so a decide handler may call it.
+pub(crate) fn link(
+    def: &mut LinkerInstance<'_, Ctx>,
+    function: &str,
+    files: &Arc<VanillaFiles>,
+) -> wasmtime::Result<()> {
+    let (files, name) = (Arc::clone(files), function.to_owned());
+    def.func_new(function, move |_, _, params, results| {
+        let answered = params
+            .iter()
+            .map(to_value)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(ContractError::BadCall)
+            .and_then(|args| files.call(&name, &args));
+        val::answer(results, result_val(answered));
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+mod tests;

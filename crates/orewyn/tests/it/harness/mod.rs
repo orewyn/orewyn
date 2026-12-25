@@ -15,4 +15,5 @@ mod sensors;
 mod structures;
 mod timers;
 mod timing;
+mod vanilla_data;
 mod world_events;

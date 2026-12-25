@@ -34,6 +34,7 @@
 //! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
 //! | [`loot`], [`recipe`] | Loot tables and recipes |
+//! | `vanilla_data` | The extracted vanilla data: tags, structures, loot tables |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
@@ -130,6 +131,8 @@ pub mod structures;
 #[cfg(orewyn_log)]
 pub mod telemetry;
 pub mod temporary;
+#[cfg(orewyn_worlds)]
+pub mod vanilla_data;
 pub mod world_settings;
 /// The plugin test harness: scenarios, observations and scope comparison.
 #[cfg(feature = "test")]
