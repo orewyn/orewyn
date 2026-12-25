@@ -1,8 +1,9 @@
 //! Beehives and bee nests: full of honey, they give combs to shears and honey to a bottle
 //! (`BeehiveBlock`).
 //!
-//! `ponytail:` there are no bees, so nothing fills a hive and nothing stings. Upgrade path: the
-//! bee mob.
+//! The bees inside are the kernel's (`kernel/hives`).
+//!
+//! `ponytail:` a harvest angers no bee, with smoke or without. Upgrade path: issue 810.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};
 use orewyn_shared::world::ticks::Reaction;

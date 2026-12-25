@@ -143,6 +143,7 @@ mod mobs;
 mod mobs_anger;
 mod mobs_breeding;
 mod mobs_graze;
+mod mobs_hives;
 mod mobs_hurt;
 mod mobs_leash;
 mod mobs_shot;

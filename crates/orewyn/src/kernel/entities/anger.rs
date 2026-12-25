@@ -5,6 +5,9 @@
 //! `ponytail:` kept in memory only, so a restart calms every mob. Upgrade path: vanilla's
 //! `anger_end_time` and `angry_at` of the entity.
 
+use std::collections::BTreeMap;
+
+use orewyn_shared::world::mobs::MobPlayer;
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::combat::{Cause, Difficulty, Source};
@@ -143,6 +146,22 @@ impl State {
                 e.describe(vec![(ANGER_END, MetadataValue::Long(CALM))]);
             }
         }
+    }
+
+    /// The feet of whom each angry mob goes for, when mobs notice them.
+    pub(super) fn targets_in_sight(
+        &self,
+        ids: &[EntityId],
+        players: &[MobPlayer],
+    ) -> BTreeMap<EntityId, [f64; 3]> {
+        ids.iter()
+            .filter_map(|&id| {
+                let at = self.entities.all.get(&id)?.anger?.at;
+                let (uuid, _) = self.players.iter().find(|(_, e)| **e == at)?;
+                let player = players.iter().find(|p| p.id == uuid.as_u128())?;
+                Some((id, player.feet))
+            })
+            .collect()
     }
 
     /// The bite of the mob `id` on whom it is angry at.

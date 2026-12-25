@@ -11,6 +11,7 @@ Purpose: developer tasks, run with `cargo xtask <task>`.
 - `anvil-record --accept-eula`: work the cases of `crates/orewyn/tests/vanilla/anvil` on a vanilla anvil and record the results and costs ([the anvil](../../../../../docs/adr/i1222-the-anvil.md)).
 - `food-record --accept-eula`: play the hunger, eating and healing cases of `crates/orewyn/tests/vanilla/food` on a vanilla player on each difficulty ([combat rules](../../../../../docs/adr/0220-pure-combat-rules.md)).
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
+- `slime-tool`: fetch the library of AdvancedSlimePaper that the tests of `slime:storage` check against ([ADR i0305](../../../../../docs/adr/i0305-the-slime-format-checked-against-the-tool.md)).
 - `client-check --accept-eula`: drive the real Minecraft client on an instance ([guide](../../../../../docs/guides/client-check.md)).
 - `screenshot --accept-eula`: join a running instance with the real client and save screenshots ([guide](../../../../../docs/guides/screenshot.md)).
 - `docs [--check]`: generate `docs/reference/`.

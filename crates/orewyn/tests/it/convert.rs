@@ -3,63 +3,18 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use crate::common;
+use crate::common::flat::{config, visit};
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 
-use orewyn::config::Config;
 use orewyn::instance::convert::{End, convert};
-use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use orewyn_shared::world::DimensionType;
 
-const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 const ANVIL: &str = "vanilla:anvil";
 const SLIME: &str = "slime:storage";
 const POLAR: &str = "polar:storage";
 const LINEAR: &str = "linear:storage";
-
-fn config(storage: &str, path: &Path, generator: &str) -> Config {
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {DATA:?}\n\
-         [worlds]\nview-distance = 2\n\
-         [worlds.\"orewyn:world\"]\ngenerator = \"{generator}\"\nstorage = \"{storage}\"\n\
-         path = {:?}\n",
-        path.display()
-    );
-    Config::from_toml(&text).expect("test config")
-}
-
-/// Runs the world with a flat generator of these blocks, and returns the blocks that a client
-/// sees at the two layers that the generators fill.
-async fn visit(storage: &str, path: &Path, flat: common::flat::Flat) -> [Option<u32>; 2] {
-    let providers = WorldProviders::default().generator("test:flat", Arc::new(flat));
-    let instance = Instance::start_full(
-        &config(storage, path, "test:flat"),
-        Vec::new(),
-        None,
-        &providers,
-    )
-    .await
-    .expect("instance starts");
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    assert!(matches!(
-        client.login("Steve", |_, _| {}).await.unwrap(),
-        LoginOutcome::Finished(_)
-    ));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    let got = client
-        .wait_for_chunks(25, Duration::from_secs(30))
-        .await
-        .unwrap();
-    assert!(got, "{:#?}", common::logs::lines());
-    let seen = [client.block_at(5, -64, 5), client.block_at(5, 0, 5)];
-    drop(client);
-    instance.shutdown().await;
-    seen
-}
 
 /// Saves a flat world with `from`, converts it to `to`, and checks that a client of the copy sees
 /// the same blocks although its generator would give others.
@@ -74,14 +29,14 @@ async fn round_trip(from: (&str, &str), to: (&str, &str)) {
         stone: flat.bedrock,
         glowstone: flat.glowstone,
     };
-    let seen = visit(from.0, &source, common::flat::Flat { ..*flat }).await;
+    let seen = visit(from.0, &source, common::flat::flat()).await;
     let end = |storage: &str, path: &Path| End {
         storage: storage.to_owned(),
         path: path.display().to_string(),
     };
     let convert = |progress: &mut Vec<usize>| {
         convert(
-            &config(from.0, &source, "test:flat"),
+            &config(from.0, &source),
             &end(from.0, &source),
             &end(to.0, &target),
             DimensionType::OVERWORLD,
@@ -97,7 +52,7 @@ async fn round_trip(from: (&str, &str), to: (&str, &str)) {
     // A second run finds every chunk there.
     let again = convert(&mut Vec::new());
     assert_eq!((again.written, again.skipped), (0, report.written));
-    assert_eq!(visit(to.0, &target, other).await, seen);
+    assert_eq!(visit(to.0, &target, Arc::new(other)).await, seen);
 }
 
 #[tokio::test]

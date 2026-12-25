@@ -22,6 +22,7 @@ const ANIMAL: Animal = Animal {
     feeds: &["minecraft:wheat"],
     lays: false,
     tamed_by: None,
+    hive: false,
     grazes: false,
 };
 
@@ -76,6 +77,7 @@ fn alone() -> MobSenses<'static> {
         sitting: false,
         owner: None,
         target: None,
+        forage: None,
     }
 }
 

@@ -11,6 +11,7 @@ pub(super) const SHEEP: Animal = Animal {
     stroll: 1.0,
     tempt: 1.1,
     tamed_by: None,
+    hive: false,
     follow_parent: 1.1,
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],

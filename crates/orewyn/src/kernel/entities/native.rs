@@ -17,6 +17,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
 
+mod act;
+
 /// The nodes that the mobs of one world visit in one tick, as the paths of plugins do.
 const NODES_PER_TICK: u64 = 5_000;
 
@@ -146,6 +148,7 @@ impl State {
     }
 
     fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
+        let forage = self.foraging(world, ids);
         let players = self.noticed(world);
         let physics = self
             .chunks
@@ -170,11 +173,7 @@ impl State {
                 Some((id, self.holder_feet(e.leash?, world)?))
             })
             .collect();
-        let uuids: BTreeMap<EntityId, u128> = self
-            .players
-            .iter()
-            .map(|(uuid, &entity)| (entity, uuid.as_u128()))
-            .collect();
+        let targets = self.targets_in_sight(ids, &players);
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
         let grazeable = |block| chunks.is_some_and(|c| grazing::food(c, tags, block).is_some());
@@ -213,10 +212,8 @@ impl State {
                     hurt: e.wounds.panics(),
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
-                    target: e.anger.and_then(|a| {
-                        let uuid = uuids.get(&a.at)?;
-                        players.iter().find(|p| p.id == *uuid).map(|p| p.feet)
-                    }),
+                    target: targets.get(&id).copied(),
+                    forage: forage.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }
@@ -224,34 +221,6 @@ impl State {
         });
         for (id, action) in actions.unwrap_or_default() {
             self.act(id, action);
-        }
-    }
-
-    /// Does what the mind of `id` chose in this tick.
-    fn act(&mut self, id: EntityId, action: MobAction) {
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return;
-        };
-        if let Some(to) = action.teleport {
-            (e.position, e.velocity) = (to, [0.0; 3]);
-        }
-        e.rotation = [action.yaw, action.head[1]];
-        e.head = Some(action.head[0]);
-        if let Some(body) = &mut e.living {
-            body.drive = Some(action.drive);
-            body.flight = action.flight;
-        }
-        if let Some(mate) = action.mate {
-            self.breed(id, mate);
-        }
-        if let Some(step) = action.graze {
-            self.graze(id, step);
-        }
-        if action.lays {
-            self.lay_egg(id);
-        }
-        if action.bites {
-            self.mob_bite(id);
         }
     }
 }
