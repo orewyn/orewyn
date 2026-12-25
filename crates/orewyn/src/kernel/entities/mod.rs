@@ -65,6 +65,10 @@ use crate::kernel::worlds::EntityKey;
 
 /// One entity.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 pub(crate) struct Entity {
     pub world: String,
     pub uuid: Uuid,

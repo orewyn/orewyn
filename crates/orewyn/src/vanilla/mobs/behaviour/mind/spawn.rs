@@ -95,7 +95,7 @@ impl Mind {
         goals: GoalSelector<Body, dyn Goal<Body> + Send>,
         random: TickRandom,
         speed: f32,
-        seed: u64,
+        spread_by: u64,
     ) -> Self {
         Self {
             grazes: false,
@@ -112,7 +112,7 @@ impl Mind {
             follow_range: FOLLOW_RANGE,
             baby_speed: 1.0,
             age: 0,
-            spread: u32::from(seed.is_multiple_of(2)),
+            spread: u32::from(spread_by.is_multiple_of(2)),
         }
     }
 }
