@@ -28,18 +28,19 @@ impl Step<'_> {
 
     /// `moveRelative`: adds the input, turned to the yaw.
     fn push(&mut self, speed: f32, [side, ahead]: [f32; 2]) {
-        let mut input = [f64::from(side), 0.0, f64::from(ahead)];
-        let length = input[0] * input[0] + input[2] * input[2];
+        let up = f64::from(self.body.flight.unwrap_or(0.0));
+        let mut input = [f64::from(side), up, f64::from(ahead)];
+        let length: f64 = input.iter().map(|v| v * v).sum();
         if length < 1.0e-7 {
             return;
         }
         if length > 1.0 {
             input = input.map(|v| v / length.sqrt());
         }
-        let [x, _, z] = input.map(|v| v * f64::from(speed));
+        let [x, y, z] = input.map(|v| v * f64::from(speed));
         let turn = self.body.yaw * DEGREE;
         let (s, c) = (f64::from(sin(turn)), f64::from(cos(turn)));
-        self.body.velocity = add(self.body.velocity, [x * c - z * s, 0.0, z * c + x * s]);
+        self.body.velocity = add(self.body.velocity, [x * c - z * s, y, z * c + x * s]);
     }
 
     pub(super) fn jump(&mut self) {
@@ -85,9 +86,16 @@ impl Step<'_> {
         if (self.body.wall || self.body.keys.jump) && self.climbing() {
             y = 0.2;
         }
-        y = self.pulled(y);
+        // A flying mob has no gravity, and the air slows it up and down as it does across.
+        let down = if self.body.flight.is_some() {
+            self.body.fall = 0.0;
+            0.91
+        } else {
+            y = self.pulled(y);
+            0.98
+        };
         let across = f64::from(friction * drag(0.91));
-        self.body.velocity = [x * across, y * f64::from(drag(0.98)), z * across];
+        self.body.velocity = [x * across, y * f64::from(drag(down)), z * across];
     }
 
     /// The pull of a fluid on a body that does not sprint.

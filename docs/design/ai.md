@@ -156,7 +156,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each cow, mooshroom, pig and sheep in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, cow, mooshroom, pig and sheep in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -167,6 +167,12 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 | Stroll | Now and then walks to a block within 10 to each side that it can stand on and that holds no water | `WaterAvoidingRandomStrollGoal` |
 | Look at a player | Turns its head to a player within 6 blocks | `LookAtPlayerGoal` |
 | Look around | Turns its head somewhere | `RandomLookAroundGoal` |
+
+### Bees
+
+A bee flies ([ADR i1206](../adr/i1206-a-mob-s-flight-is-kept-beside-its-drive.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
+
+Not yet as in vanilla: no hive, pollination, crop growth or sting; a wither rose does not wither it; it heads any way, not mostly where it looks; and it does not tilt its body as it climbs.
 
 ### Hits
 

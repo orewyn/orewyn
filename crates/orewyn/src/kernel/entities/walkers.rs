@@ -1,15 +1,17 @@
-//! The living entities that walk as vanilla's `travel` moves them, of version
+//! The living entities that move as vanilla's `travel` moves them, of version
 //! 26.4.1, from the server jar: the step height attribute. Their sizes are in [`super::sizes`].
 //!
 //! `ponytail:` copied by hand, so a version change means reading the jar
 //! again; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: those that fly, those that swim or walk on lava their own way, the
+//! where they are: those that fly but the bee, those that swim or walk on lava their own way, the
 //! chicken and the parrot with their slow fall, slimes with their sizes, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// Name and step height.
 pub(super) const WALKERS: &[(&str, f32)] = &[
     ("armadillo", 0.6),
+    // Flies, by the vertical input of its mind.
+    ("bee", 0.6),
     ("bogged", 0.6),
     ("camel", 1.5),
     ("camel_husk", 1.5),

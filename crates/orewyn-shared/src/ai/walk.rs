@@ -69,6 +69,23 @@ impl Walk {
         })
     }
 
+    /// Which way a mob at `position` that flies heads up or down for the node ahead: 1,
+    /// -1 or 0, as vanilla's `FlyingMoveControl`. Call it after [`Walk::steer`].
+    #[must_use]
+    pub fn climb(&self, position: [f64; 3]) -> f32 {
+        let Some(node) = self.nodes.get(self.next) else {
+            return 0.0;
+        };
+        let up = f64::from(node[1]) - position[1];
+        if up.abs() < 1.0e-5 {
+            0.0
+        } else if up > 0.0 {
+            1.0
+        } else {
+            -1.0
+        }
+    }
+
     /// The yaw and the inputs for a mob at `position` that walks at `speed`, its movement
     /// speed attribute. `None` once the path is walked: stop the mob with a default
     /// [`Drive`]. Call it in every tick that the mob moves.
@@ -129,6 +146,14 @@ mod tests {
         let mut path = walk(&[[1, 1, 0]]);
         let (yaw, drive) = path.steer([0.7, 0.0, 0.5], 0.6, 0.25).unwrap_or_default();
         assert!((yaw + 90.0).abs() < 0.001 && drive.jump, "{yaw} {drive:?}");
+    }
+
+    #[test]
+    fn a_flier_heads_up_or_down_to_the_next_node() {
+        let path = walk(&[[0, 2, 0]]);
+        let ways = [0.0, 3.0, 2.0].map(|y| path.climb([0.5, y, 0.5]));
+        assert_eq!(ways, [1.0, -1.0, 0.0]);
+        assert_eq!(walk(&[]).climb([0.0; 3]).to_bits(), 0);
     }
 
     #[test]
