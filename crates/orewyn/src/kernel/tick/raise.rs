@@ -16,6 +16,7 @@ impl State {
             self.portal_events(),
             self.lightning_events(),
             self.rest_events(),
+            self.life_events(),
             self.change_events(),
             self.damage_events(),
             self.effect_events(),

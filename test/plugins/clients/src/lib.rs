@@ -21,6 +21,7 @@ mod hide;
 mod hits;
 mod interaction;
 mod items;
+mod life;
 mod lightning;
 mod links;
 mod menu;
@@ -53,6 +54,7 @@ use hits::Hits;
 use interaction::Hands;
 use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use items::{KeepItems, SeeItems, UnwornItems};
+use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
@@ -410,7 +412,11 @@ orewyn::export!(
     Actor,
     Packs,
     Hits,
-    Buttons
+    Buttons,
+    NoDeath,
+    KeepAtDeath,
+    NotYet,
+    ToTheEnd
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.
