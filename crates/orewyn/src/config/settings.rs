@@ -46,6 +46,8 @@ pub struct Config {
     pub mode: Mode,
     /// The `mode` key and the `[cluster]` table.
     pub cluster: crate::config::cluster::Cluster,
+    /// `cluster.name` as written, in every mode; empty when unset.
+    pub instance_name: String,
     /// The `[service]` table.
     pub service: crate::config::service::ServiceSettings,
     pub compression: Compression,
@@ -149,6 +151,7 @@ impl Config {
         let backup = crate::config::backup::settings(&f.backup, &worlds)?;
         Ok(Self {
             cluster: crate::config::cluster::settings(&f)?,
+            instance_name: f.cluster.name.clone(),
             bind: SocketAddr::new(ip, f.port),
             motd: f.motd,
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),

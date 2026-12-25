@@ -16,6 +16,8 @@ use crate::plugin::host::render::Renderer;
 pub struct HostServices {
     /// `host:instance`: players join without an account.
     pub offline_mode: bool,
+    /// `host:instance`: `cluster.name`, empty when unset.
+    pub instance_name: String,
     /// `host:instance`: what the kernel says about the running instance.
     pub facts: std::sync::Arc<crate::model::InstanceFacts>,
     /// `host:database`.
@@ -37,9 +39,10 @@ pub struct HostServices {
 
 impl HostServices {
     /// For a replay: the services that answer later stay off, the config's facts do not.
-    pub(crate) fn unanswered(offline_mode: bool) -> std::sync::Arc<Self> {
+    pub(crate) fn unanswered(config: &crate::config::Config) -> std::sync::Arc<Self> {
         std::sync::Arc::new(Self {
-            offline_mode,
+            offline_mode: config.offline_mode(),
+            instance_name: config.instance_name.clone(),
             ..Self::default()
         })
     }

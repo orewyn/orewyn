@@ -212,6 +212,8 @@ Version 0.1.0; implemented by the host.
 - `tick-time-micros() -> u64`
 - `max-players() -> u32`
 - `plugins() -> String`
+- `plugin-versions() -> String`
+- `instance-name() -> String`
 
 ## `host:inventory/read`
 
