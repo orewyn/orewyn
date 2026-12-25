@@ -173,9 +173,10 @@ async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others()
     let bytes = export(&source, out).await;
     std::fs::remove_dir_all(out).unwrap();
     let mut schematic = Schematic::read(&bytes).unwrap();
-    // A cart is kept apart from the mobs and from the placed entities.
+    // Carts and boats are kept apart from the mobs and from the placed entities.
     let cart = bare("minecraft:chest_minecart", [3.5, 0.0, 0.5]);
-    schematic.entities.push(cart);
+    let boat = bare("minecraft:oak_boat", [0.5, 0.0, 0.5]);
+    schematic.entities.extend([cart, boat]);
     let mut hex = String::new();
     for byte in &schematic.write().unwrap() {
         write!(hex, "{byte:02x}").unwrap();
@@ -192,17 +193,17 @@ async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others()
     let instance = start().await.unwrap();
     let mut ann = joined(&instance, "Ann").await;
     ann.say("paste").await.unwrap();
-    let before = left(&mut ann, 4).await;
+    let before = left(&mut ann, 5).await;
     ann.say("paste tagged").await.unwrap();
-    shown(&mut ann, 8).await;
+    shown(&mut ann, 10).await;
     drop(ann);
     instance.shutdown().await;
 
     // The note is saved with each entity.
     let instance = start().await.unwrap();
     let mut ann = joined(&instance, "Ann").await;
-    shown(&mut ann, 8).await;
+    shown(&mut ann, 10).await;
     ann.say("undo").await.unwrap();
-    assert_eq!(left(&mut ann, 4).await, before);
+    assert_eq!(left(&mut ann, 5).await, before);
     instance.shutdown().await;
 }

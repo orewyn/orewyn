@@ -8,14 +8,13 @@
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::mobs::{MobAction, MobPeer, MobPlayer, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobPeer, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::grazing;
 use crate::kernel::path::{PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{GameMode, Hand};
 
 mod act;
 
@@ -103,47 +102,6 @@ impl State {
                 minds.contains_key(&id)
             })
             .map(|(id, ..)| id)
-            .collect()
-    }
-
-    /// The players of a world whom mobs notice.
-    fn noticed(&self, world: &str) -> Vec<MobPlayer> {
-        let mut players = Vec::new();
-        for (&uuid, &entity) in &self.players {
-            let mode = self.worlds.client_of(entity).map(|c| c.mode);
-            if self.members.get(&entity).is_none_or(|w| w != world)
-                || mode == Some(GameMode::Spectator)
-                || self.deaths.is_gone(entity, self.tick)
-            {
-                continue;
-            }
-            let Some(at) = self.parts.positions.get(&entity) else {
-                continue;
-            };
-            let held = |hand| self.in_hand(entity, hand).map(|(_, item)| item);
-            players.push(MobPlayer {
-                id: uuid.as_u128(),
-                feet: at.block(),
-                eye_y: at.y + 1.62,
-                held: [held(Hand::Main), held(Hand::Off)],
-            });
-        }
-        players.sort_by_key(|p| p.id);
-        players
-    }
-
-    /// The feet of the owner of each tamed mob whose owner is noticed.
-    fn owners_in_sight(
-        &self,
-        ids: &[EntityId],
-        players: &[MobPlayer],
-    ) -> BTreeMap<EntityId, [f64; 3]> {
-        ids.iter()
-            .filter_map(|&id| {
-                let owner = u128::from_be_bytes(self.entities.all.get(&id)?.tame?.owner);
-                let player = players.iter().find(|p| p.id == owner)?;
-                Some((id, player.feet))
-            })
             .collect()
     }
 

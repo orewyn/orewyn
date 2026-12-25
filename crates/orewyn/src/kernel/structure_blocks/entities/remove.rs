@@ -5,6 +5,7 @@ use orewyn_shared::world::{ChunkPos, SavedEntity};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Vehicle;
 
 impl State {
     /// Takes away the entities of a world that carry `mark`, in the running world and in
@@ -44,7 +45,9 @@ impl State {
         for pos in populated {
             chunks.retain_dormant(pos, other);
         }
-        for pos in chunks.carts.discard_if(|nbt| marked(nbt)) {
+        let mut emptied = chunks.carts.take_where(|c| marked(c.nbt()));
+        emptied.extend(chunks.boats.take_where(|b| marked(b.nbt())));
+        for pos in emptied {
             chunks.touch(pos);
         }
     }

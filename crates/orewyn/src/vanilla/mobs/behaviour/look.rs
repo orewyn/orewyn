@@ -6,16 +6,26 @@ use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 
 use super::Body;
 
-/// The blocks within which a player draws its eyes.
-const RANGE: f64 = 6.0;
+/// The blocks within which a player draws the eyes of most mobs.
+pub(super) const RANGE: f64 = 6.0;
 /// One chance in this many ticks, for both goals.
 const ONE_IN: u32 = 50;
 
 /// At a player near, for 40 to 80 ticks.
-#[derive(Default)]
 pub(super) struct AtPlayer {
+    range: f64,
     who: Option<u128>,
     ticks: u32,
+}
+
+impl AtPlayer {
+    pub(super) const fn new(range: f64) -> Self {
+        Self {
+            range,
+            who: None,
+            ticks: 0,
+        }
+    }
 }
 
 impl Goal<Body> for AtPlayer {
@@ -27,13 +37,13 @@ impl Goal<Body> for AtPlayer {
         if !body.chance(ONE_IN) {
             return false;
         }
-        self.who = body.nearest(RANGE, |_| true).map(|p| p.id);
+        self.who = body.nearest(self.range, |_| true).map(|p| p.id);
         self.who.is_some()
     }
 
     fn can_continue(&mut self, body: &mut Body) -> bool {
         let near = self.who.and_then(|id| body.player(id));
-        self.ticks > 0 && near.is_some_and(|p| body.distance_sq(p.feet) <= RANGE * RANGE)
+        self.ticks > 0 && near.is_some_and(|p| body.distance_sq(p.feet) <= self.range * self.range)
     }
 
     fn start(&mut self, body: &mut Body) {

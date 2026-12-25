@@ -28,7 +28,7 @@ const ITEM_FLOW: &str = "orewyn:world/item-flow";
 pub(crate) enum Holder {
     /// A player: inventory, ender chest, cursor, open station and plugin menu.
     Player(Uuid),
-    /// A dropped item, a projectile, a minecart, an armour stand or a frame.
+    /// A dropped item, a projectile, a minecart, a boat, an armour stand or a frame.
     Entity(Uuid),
     /// A block that holds items.
     Block(String, Pos),

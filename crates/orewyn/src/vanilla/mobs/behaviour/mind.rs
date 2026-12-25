@@ -8,11 +8,13 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::anger::{Attack, Jaws};
 use super::breed::Breed;
+use super::flee::Flee;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
 use super::graze::Graze;
 use super::head::Head;
 use super::home::Home;
+use super::hop::Hop;
 use super::hover::Hover;
 use super::lay::Lay;
 use super::leash;
@@ -33,6 +35,8 @@ pub struct Mind {
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.
     lay: Option<Lay>,
+    /// The hops of one that hops.
+    hop: Option<Hop>,
     head: Head,
     jaws: Jaws,
     age: u32,
@@ -56,9 +60,14 @@ impl Mind {
         if animal.fights.is_some() {
             goals.add_boxed(3, Box::new(Attack));
         }
-        goals.add_boxed(3, Box::new(Breed::default()));
+        let breed = animal.hare.map_or(1.0, |h| h.breed);
+        goals.add_boxed(3, Box::new(Breed::new(breed)));
         goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
-        goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+        if let Some(hare) = animal.hare {
+            goals.add_boxed(5, Box::new(Flee::new(hare.flee)));
+        } else {
+            goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+        }
         if animal.hive {
             goals.add_boxed(5, Box::new(Pollinate::default()));
             goals.add_boxed(5, Box::new(Home));
@@ -73,8 +82,12 @@ impl Mind {
                 goals.add_boxed(7, Box::new(Graze::default()));
             }
             goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
-            goals.add_boxed(9, Box::new(look::AtPlayer::default()));
-            goals.add_boxed(10, Box::new(look::Around::default()));
+            let range = animal.hare.map_or(look::RANGE, |h| h.look);
+            goals.add_boxed(9, Box::new(look::AtPlayer::new(range)));
+            // `Rabbit` has no `RandomLookAroundGoal`.
+            if animal.hare.is_none() {
+                goals.add_boxed(10, Box::new(look::Around::default()));
+            }
         }
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
@@ -86,6 +99,7 @@ impl Mind {
             body: Body::new(random),
             path: None,
             lay,
+            hop: animal.hare.map(|_| Hop::default()),
             head: Head::default(),
             jaws: Jaws::default(),
             age: 0,
@@ -155,6 +169,10 @@ impl MobMind for Mind {
         let walks = step.is_some();
         let (yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
         drive.floats = true;
+        let hop = self.hop.as_mut().and_then(|hop| {
+            let pace = self.path.as_ref().map_or(0.0, |p| p.speed);
+            hop.step(senses.on_ground, walks, pace, &mut drive)
+        });
         // A flier goes up by its vertical input and never jumps.
         let flight = self.flight.map(|_| {
             drive.jump = false;
@@ -179,6 +197,7 @@ impl MobMind for Mind {
             flight,
             mate,
             lays,
+            hop,
             teleport,
             enter: self.body.hive.enter.take(),
             gathered: std::mem::take(&mut self.body.hive.gathered),

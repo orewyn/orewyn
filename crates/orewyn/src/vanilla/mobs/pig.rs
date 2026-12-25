@@ -22,4 +22,5 @@ pub(super) const PIG: Animal = Animal {
     ],
     grazes: false,
     lays: false,
+    hare: None,
 };

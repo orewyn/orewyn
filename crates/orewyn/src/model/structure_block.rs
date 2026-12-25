@@ -2,7 +2,9 @@
 
 use super::StructureEntity;
 use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
-use orewyn_shared::world::{BlockRegistry, SavedCart, SavedEntity, SavedFall, SavedPlaced};
+use orewyn_shared::world::{
+    BlockRegistry, SavedBoat, SavedCart, SavedEntity, SavedFall, SavedPlaced,
+};
 
 /// An entity of a structure, as the list of a chunk that holds its kind has it.
 #[derive(Debug, Clone, PartialEq)]
@@ -11,6 +13,8 @@ pub enum StructureThing {
     Placed(SavedPlaced),
     /// A minecart.
     Cart(SavedCart),
+    /// A boat or raft.
+    Boat(SavedBoat),
     /// A falling block or primed TNT.
     Fall(SavedFall),
     /// A mob, a loose item or orb, or an entity of a plugin or a command, with its riders.
@@ -24,6 +28,7 @@ impl StructureThing {
         match self {
             Self::Placed(e) => e.position,
             Self::Cart(e) => e.position,
+            Self::Boat(e) => e.position,
             Self::Fall(e) => e.position,
             Self::Entity(e) => e.position,
         }
@@ -48,6 +53,7 @@ impl StructureThing {
         match self {
             Self::Placed(e) => e.position = to(e.position),
             Self::Cart(e) => e.position = to(e.position),
+            Self::Boat(e) => e.position = to(e.position),
             Self::Fall(e) => e.position = to(e.position),
             Self::Entity(e) => each_rider(e, &mut |e| e.position = to(e.position)),
         }

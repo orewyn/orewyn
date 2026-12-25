@@ -1,5 +1,6 @@
 //! Whether an open screen still counts.
 
+use super::Holding;
 use super::container::Kind;
 use super::layout::Open;
 use crate::kernel::store::EntityId;
@@ -18,10 +19,10 @@ impl State {
             .iter()
             .filter(|(player, inventory)| {
                 inventory.open.as_ref().is_some_and(|open| {
-                    // The screen of a cart closes once it is gone, too.
+                    // The screen of a vehicle closes once it is gone, too.
                     let lid = self.chunks.get(&open.world);
                     // As the screen of a lectern closes once its book is gone.
-                    let counted = open.cart.is_some()
+                    let counted = open.vehicle.is_some()
                         || open.kind == Kind::Lectern
                         || lid.is_some_and(|c| c.counts_openers(open.used));
                     counted && !self.still_valid(**player, open)
@@ -36,8 +37,11 @@ impl State {
 
     /// Whether the open screen still shows what is there and the player still stands by it.
     pub(super) fn still_valid(&self, player: EntityId, open: &Open) -> bool {
-        if let Some(cart) = open.cart {
-            return self.cart_in_reach(player, &open.world, cart);
+        if let Some(held) = open.vehicle {
+            return match held {
+                Holding::Cart(n) => self.cart_in_reach(player, &open.world, n),
+                Holding::Boat(n) => self.boat_in_reach(player, &open.world, n),
+            };
         }
         if open.free {
             return self.members.get(&player) == Some(&open.world);

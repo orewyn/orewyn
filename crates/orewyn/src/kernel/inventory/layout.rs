@@ -8,6 +8,7 @@ pub(crate) use menu::menu;
 pub(crate) use targets::targets;
 pub(in crate::kernel::inventory) use targets::worn_slot;
 
+use super::Holding;
 use crate::model::item::Equip;
 use orewyn_shared::world::behaviour::Pos;
 
@@ -41,7 +42,7 @@ pub(crate) struct Open {
     /// The blocks whose slots show, in order.
     pub at: Vec<Pos>,
     /// The minecart whose screen it is, which has no blocks.
-    pub cart: Option<u64>,
+    pub(crate) vehicle: Option<Holding>,
     /// A plugin opened it, so no block stands behind it.
     pub free: bool,
     /// The recipe that the player chose on a stonecutter, or the pattern on a loom.
@@ -162,7 +163,7 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
                 Kind::Shulker => Rule::NoShulker,
                 _ => Rule::Any,
             };
-            if open.cart.is_some() {
+            if open.vehicle.is_some() {
                 return (0..size).map(|i| (SlotRef::Cart(i), rule(i))).collect();
             }
             open.at

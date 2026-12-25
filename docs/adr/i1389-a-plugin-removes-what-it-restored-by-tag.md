@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin places saved entities with `restore` ([ADR i0660](i0660-schematics-hold-entities.md)) and learns nothing about them, so an undone paste leaves them behind. They are placed at the end of the tick, over several ticks for a large list, and are of three kinds that the kernel keeps apart: mobs and other running entities, placed entities (stands, frames, paintings) and carts.
+A plugin places saved entities with `restore` ([ADR i0660](i0660-schematics-hold-entities.md)) and learns nothing about them, so an undone paste leaves them behind. They are placed at the end of the tick, over several ticks for a large list, and are of three kinds that the kernel keeps apart: mobs and other running entities, placed entities (stands, frames, paintings), and carts and boats.
 
 ## Decision
 
