@@ -74,13 +74,12 @@ impl State {
             .get(&used.world)
             .and_then(|c| c.providers.mobs.as_ref())
             .and_then(|m| m.tamed_by(used.kind));
-        if used
-            .item
-            .as_deref()
-            .is_none_or(|item| Some(item) != taming_item)
-        {
+        let held = used
+            .held
+            .filter(|(_, item)| Some(item.as_str()) == taming_item);
+        let Some((slot, item)) = held else {
             return false;
-        }
+        };
         let mut random = TickRandom::new(&[self.tick, SALT, target.0]);
         let tamed = random.next_below(ONE_IN) == 0;
         if tamed {
@@ -97,10 +96,8 @@ impl State {
         }
         let status = if tamed { HEARTS } else { SMOKE };
         self.tracking.status(used.world, target, status);
-        if self.mode_of(player) != GameMode::Creative
-            && let Some(item) = &used.item
-        {
-            self.use_up(player, used.slot, item);
+        if self.mode_of(player) != GameMode::Creative {
+            self.use_up(player, slot, &item);
         }
         true
     }

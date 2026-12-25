@@ -57,17 +57,13 @@ impl State {
         if holder.is_some_and(|h| !self.entities.knots.contains(&h)) {
             return false;
         }
-        self.sync_held(player);
-        let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(selected),
-            Hand::Off => 45,
+        let lead = self
+            .used_item(player, hand, queued)
+            .filter(|(_, item)| item == LEAD);
+        let Some((slot, _)) = lead else {
+            return false;
         };
-        let held = self.inventory(player).own.get(slot);
-        let lead = held
-            .and_then(Option::as_ref)
-            .is_some_and(|s| *s.kind.name == *LEAD);
-        if !lead || self.leash_length(target, player).is_none_or(|d| d > SNAP) {
+        if self.leash_length(target, player).is_none_or(|d| d > SNAP) {
             return false;
         }
         if holder.is_some() {

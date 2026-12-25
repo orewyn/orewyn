@@ -33,6 +33,8 @@ pub(crate) struct Shared {
     proxy: OnceLock<EdgeLink>,
     /// On a proxy, its external instances, by name.
     external: OnceLock<BTreeMap<String, Target>>,
+    /// On a proxy, where a player of a lost game instance goes, in order.
+    fallback: OnceLock<Vec<String>>,
 }
 
 impl Shared {
@@ -46,6 +48,7 @@ impl Shared {
             directory: Directory::default(),
             proxy: OnceLock::new(),
             external: OnceLock::new(),
+            fallback: OnceLock::new(),
         }
     }
 
@@ -68,6 +71,20 @@ impl Shared {
     /// The external instance `name`.
     pub(crate) fn external(&self, name: &str) -> Option<&Target> {
         self.external.get()?.get(name)
+    }
+
+    /// Sets `cluster.fallback` of a proxy, once, before the first connection.
+    pub(crate) fn set_fallback(&self, order: Vec<String>) {
+        let _ = self.fallback.set(order);
+    }
+
+    /// The instances for a player of a lost game instance, in the order to try
+    /// them: `cluster.fallback`, or else every linked game instance by name.
+    pub(crate) fn fallbacks(&self) -> Vec<String> {
+        match self.fallback.get() {
+            Some(order) if !order.is_empty() => order.clone(),
+            _ => self.games().keys().cloned().collect(),
+        }
     }
 
     fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {

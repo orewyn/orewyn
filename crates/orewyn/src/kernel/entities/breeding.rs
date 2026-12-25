@@ -56,8 +56,9 @@ fn inherited(like: &Entity) -> Vec<Metadata> {
 }
 
 impl State {
-    /// A player uses an entity with `hand`: a water bucket scoops a fish up, an animal takes
-    /// its food, and a cart does what its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
+    /// A player uses an entity with `hand`: shears, a brush, a bucket or a bowl take what it
+    /// gives, a water bucket scoops a fish up, an animal takes its food, and a cart does what
+    /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
     pub(crate) fn use_entity(
         &mut self,
         player: EntityId,
@@ -66,7 +67,9 @@ impl State {
         queued: Option<u8>,
     ) {
         self.note_click(player, target, false);
-        if !self.use_leash(player, EntityId(target), hand, queued)
+        if !self.snip(player, EntityId(target), hand, queued)
+            && !self.use_leash(player, EntityId(target), hand, queued)
+            && !self.handwork(player, EntityId(target), hand, queued)
             && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
@@ -84,10 +87,10 @@ impl State {
             .chunks
             .get(&used.world)
             .and_then(|c| c.providers.mobs.as_ref());
-        let item = used
-            .item
-            .filter(|i| mobs.is_some_and(|m| m.eats(used.kind, i)));
-        let Some(item) = item else {
+        let held = used
+            .held
+            .filter(|(_, i)| mobs.is_some_and(|m| m.eats(used.kind, i)));
+        let Some((slot, item)) = held else {
             return false;
         };
         let mode = self.mode_of(player);
@@ -105,7 +108,7 @@ impl State {
             self.tracking.status(world, target, HEARTS);
         }
         if mode != GameMode::Creative {
-            self.use_up(player, used.slot, &item);
+            self.use_up(player, slot, &item);
         }
         true
     }

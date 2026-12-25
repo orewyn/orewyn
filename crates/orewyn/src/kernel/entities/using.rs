@@ -1,4 +1,4 @@
-//! What a player holds when they use a mob that they can reach.
+//! A use of a mob that the player can reach, and what they hold.
 
 use super::living_size;
 use crate::kernel::store::EntityId;
@@ -10,9 +10,8 @@ pub(super) struct Used {
     pub world: String,
     /// Its type, without `minecraft:`.
     pub kind: &'static str,
-    /// The inventory slot of the hand, and what is in it.
-    pub slot: usize,
-    pub item: Option<String>,
+    /// The inventory slot of the hand and the item in it; `None` for an empty hand.
+    pub held: Option<(usize, String)>,
 }
 
 impl State {
@@ -27,14 +26,7 @@ impl State {
         if self.mode_of(player) == GameMode::Spectator {
             return None;
         }
-        self.sync_held(player);
-        let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(selected),
-            Hand::Off => 45,
-        };
-        let held = self.inventory(player).own.get(slot);
-        let item = held.and_then(Option::as_ref).map(|s| s.kind.name.clone());
+        let held = self.used_item(player, hand, queued);
         let e = self.entities.all.get(&target)?;
         let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
         if self.members.get(&player) != Some(&e.world) || own {
@@ -46,11 +38,6 @@ impl State {
         let [width, height] = [width, height].map(|v| f64::from(v) * scale);
         let world = e.world.clone();
         self.reaches_box(player, e.position, width, height)
-            .then_some(Used {
-                world,
-                kind,
-                slot,
-                item,
-            })
+            .then_some(Used { world, kind, held })
     }
 }

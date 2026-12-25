@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 use super::Error;
 
 /// Wraps `data` in one gzip member.
+#[must_use]
 pub fn deflate(data: &[u8]) -> Vec<u8> {
     let mut out = alloc::vec![0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255];
     out.extend(miniz_oxide::deflate::compress_to_vec(data, 6));
@@ -18,6 +19,9 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
 
 /// Inflates one gzip member, at most `limit` bytes, and checks its CRC
 /// and length.
+///
+/// # Errors
+/// [`Error::Gzip`] for anything else, also when the data is larger than `limit`.
 pub fn inflate(bytes: &[u8], limit: usize) -> Result<Vec<u8>, Error> {
     let body = body(bytes).ok_or(Error::Gzip("not a gzip stream"))?;
     let trailer = body.len().checked_sub(8).ok_or(Error::Gzip("no trailer"))?;
@@ -59,8 +63,8 @@ fn body(b: &[u8]) -> Option<&[u8]> {
     b.get(at..)
 }
 
-/// CRC-32 (IEEE), bit by bit: schematics are small and read once.
-pub fn crc32(data: &[u8]) -> u32 {
+// CRC-32 (IEEE), bit by bit: the files are small and read once.
+fn crc32(data: &[u8]) -> u32 {
     let mut crc = !0u32;
     for byte in data {
         crc ^= u32::from(*byte);
