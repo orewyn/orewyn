@@ -85,6 +85,7 @@ impl Run<'_> {
             view: self.view,
             cycle: self.cycle,
             pos,
+            spawner: false,
         }
     }
 

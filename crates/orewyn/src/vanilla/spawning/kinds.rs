@@ -59,6 +59,8 @@ pub(super) enum Likes {
     Mycelium,
     /// Ocelots: grass or leaves at sea level or above.
     Jungle,
+    /// Silverfish keep to the dark too, but like any block that they can hide in.
+    HostBlock,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -159,6 +161,7 @@ fn likes(name: &str, category: Category) -> Likes {
     match name {
         "mooshroom" => Likes::Mycelium,
         "ocelot" => Likes::Jungle,
+        "silverfish" => Likes::HostBlock,
         // Animals by their class, whatever their category.
         "zombie_horse" => Likes::Grass,
         "enderman" | "creaking" | "pillager" | "warden" | "ghast" | "slime" | "magma_cube"

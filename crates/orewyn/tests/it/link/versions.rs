@@ -1,4 +1,5 @@
-//! Two protocol versions interoperate, so instances upgrade one at a time.
+//! Instances whose version ranges overlap interoperate, so instances upgrade
+//! one at a time.
 //!
 //! No release has a second version yet, so this test builds one: version 2 of
 //! a `hello` message adds a field that version 1 does not know.
@@ -7,8 +8,8 @@
 
 use crate::link::common;
 
-use common::{Cluster, listener, open};
-use orewyn::net::link::{Limits, LinkError, Role, Version};
+use common::{Cluster, listener, open, range, speaking};
+use orewyn::net::link::{Limits, Link, LinkError, Role, Version, Versions};
 
 #[derive(Debug, PartialEq)]
 struct Hello {
@@ -45,8 +46,15 @@ async fn the_current_and_previous_version_interoperate() {
     let proxy = cluster.identity("proxy-1", Role::Proxy);
     // Old proxy and new game, then new proxy and old game, then both new.
     for (dialer, accepter, used) in [(1, 2, 1), (2, 1, 1), (2, 2, 2)] {
-        let listener = listener(&game, accepter, Limits::default()).await;
-        let (dialed, accepted) = open(&listener, &proxy, &game, dialer, Limits::default()).await;
+        let listener = listener(&game, speaking(accepter), Limits::default()).await;
+        let (dialed, accepted) = open(
+            &listener,
+            &proxy,
+            &game,
+            speaking(dialer),
+            Limits::default(),
+        )
+        .await;
         let (dialed, accepted) = (dialed.unwrap(), accepted.unwrap());
         assert_eq!(dialed.version(), Version(used));
         assert_eq!(accepted.version(), Version(used));
@@ -69,18 +77,37 @@ async fn the_current_and_previous_version_interoperate() {
 }
 
 #[tokio::test]
-async fn versions_two_apart_are_refused_on_both_sides() {
+async fn every_version_back_to_the_oldest_interoperates() {
     let cluster = Cluster::new();
     let game = cluster.identity("game-1", Role::Game);
     let proxy = cluster.identity("proxy-1", Role::Proxy);
-    let listener = listener(&game, 3, Limits::default()).await;
-    let (dialed, accepted) = open(&listener, &proxy, &game, 1, Limits::default()).await;
-    assert!(matches!(
-        dialed,
-        Err(LinkError::Version { ours: 1, theirs: 3 })
-    ));
-    assert!(matches!(
-        accepted,
-        Err(LinkError::Version { ours: 3, theirs: 1 })
-    ));
+    // Two versions apart, in both directions.
+    for (dialer, accepter) in [(range(1, 3), range(1, 1)), (range(1, 1), range(1, 3))] {
+        let listener = listener(&game, accepter, Limits::default()).await;
+        let (dialed, accepted) = open(&listener, &proxy, &game, dialer, Limits::default()).await;
+        assert_eq!(dialed.unwrap().version(), Version(1));
+        assert_eq!(accepted.unwrap().version(), Version(1));
+    }
+}
+
+#[tokio::test]
+async fn ranges_without_overlap_are_refused_on_both_sides() {
+    let cluster = Cluster::new();
+    let game = cluster.identity("game-1", Role::Game);
+    let proxy = cluster.identity("proxy-1", Role::Proxy);
+    for (dialer, accepter) in [(range(1, 1), range(2, 3)), (range(2, 3), range(1, 1))] {
+        let listener = listener(&game, accepter, Limits::default()).await;
+        let (dialed, accepted) = open(&listener, &proxy, &game, dialer, Limits::default()).await;
+        assert!(refused(dialed, dialer, accepter));
+        assert!(refused(accepted, accepter, dialer));
+    }
+}
+
+/// Whether `link` failed with an error that names both ranges.
+fn refused(link: Result<Link, LinkError>, we: Versions, they: Versions) -> bool {
+    let Err(error) = link else { return false };
+    let text = error.to_string();
+    matches!(error, LinkError::Version { ours, theirs } if ours == we && theirs == they)
+        && text.contains(&we.to_string())
+        && text.contains(&they.to_string())
 }

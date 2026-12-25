@@ -15,25 +15,25 @@ use tokio_rustls::{TlsAcceptor, TlsConnector, TlsStream};
 use crate::net::link::connection::Link;
 use crate::net::link::error::LinkError;
 use crate::net::link::frame;
-use crate::net::link::handshake::{self, MAX_HELLO, Reply, Version};
+use crate::net::link::handshake::{self, MAX_HELLO, Reply, Versions};
 use crate::net::link::identity::Identity;
 use crate::net::link::limits::Limits;
 use crate::net::link::name::{InstanceName, Peer, Role, dns_name};
 
 /// Dials `addr` and opens a link to the instance `name` with `role`. The
 /// certificate of the other side must be from this cluster's CA and name
-/// exactly that instance. `current` is this side's message version.
+/// exactly that instance. `versions` are this side's message versions.
 ///
 /// # Errors
 ///
 /// Fails if the other side cannot be reached, a certificate is refused, the
-/// versions are too far apart, the listener is full or time runs out.
+/// version ranges give no common version, the listener is full or time runs out.
 pub async fn connect(
     addr: SocketAddr,
     identity: &Identity,
     name: &InstanceName,
     role: Role,
-    current: Version,
+    versions: Versions,
     limits: Limits,
 ) -> Result<Link, LinkError> {
     let limits = limits.clamped();
@@ -45,16 +45,19 @@ pub async fn connect(
         let connector = TlsConnector::from(Arc::clone(&identity.client));
         let mut tls = TlsStream::from(connector.connect(server, tcp).await?);
         let mut buf = BytesMut::new();
-        write_hello(&mut tls, &handshake::encode_hello(current)).await?;
+        write_hello(&mut tls, &handshake::encode_hello(versions)).await?;
         let answer = read_hello(&mut tls, &mut buf).await?;
         let reply = handshake::decode_reply(&answer)?;
+        // Both sides work the version out from the same two ranges.
         let version = match reply {
-            // The listener picks; check that it picked one we speak.
-            Reply::Accepted(v) if current.negotiate(v) == Some(v) => v,
-            Reply::Accepted(v) | Reply::WrongVersion(v) => {
+            Reply::Accepted(theirs) => versions.negotiate(theirs).ok_or(LinkError::Version {
+                ours: versions,
+                theirs,
+            })?,
+            Reply::WrongVersion(theirs) => {
                 return Err(LinkError::Version {
-                    ours: current.0,
-                    theirs: v.0,
+                    ours: versions,
+                    theirs,
                 });
             }
             Reply::Full => return Err(LinkError::Full),
@@ -70,7 +73,7 @@ pub struct Listener {
     tcp: TcpListener,
     acceptor: TlsAcceptor,
     accept: Vec<Role>,
-    current: Version,
+    versions: Versions,
     limits: Limits,
     pending: Arc<Semaphore>,
     open: Arc<Semaphore>,
@@ -87,7 +90,7 @@ impl Listener {
         addr: SocketAddr,
         identity: &Identity,
         accept: &[Role],
-        current: Version,
+        versions: Versions,
         limits: Limits,
     ) -> io::Result<Self> {
         let limits = limits.clamped();
@@ -95,7 +98,7 @@ impl Listener {
             tcp: TcpListener::bind(addr).await?,
             acceptor: TlsAcceptor::from(Arc::clone(&identity.server)),
             accept: accept.to_vec(),
-            current,
+            versions,
             limits,
             pending: Arc::new(Semaphore::new(limits.max_pending)),
             open: Arc::new(Semaphore::new(limits.max_links)),
@@ -129,7 +132,7 @@ impl Listener {
             address,
             acceptor: self.acceptor.clone(),
             accept: self.accept.clone(),
-            current: self.current,
+            versions: self.versions,
             limits: self.limits,
             open: Arc::clone(&self.open),
             _pending: pending,
@@ -143,7 +146,7 @@ pub struct Incoming {
     address: SocketAddr,
     acceptor: TlsAcceptor,
     accept: Vec<Role>,
-    current: Version,
+    versions: Versions,
     limits: Limits,
     open: Arc<Semaphore>,
     _pending: OwnedSemaphorePermit,
@@ -177,16 +180,14 @@ impl Incoming {
             let mut buf = BytesMut::new();
             let theirs = handshake::decode_hello(&read_hello(&mut tls, &mut buf).await?)?;
             let permit = self.open.try_acquire_owned().ok();
-            let (reply, result) = match (self.current.negotiate(theirs), permit) {
+            let ours = self.versions;
+            let (reply, result) = match (ours.negotiate(theirs), permit) {
                 (None, _) => (
-                    Reply::WrongVersion(self.current),
-                    Err(LinkError::Version {
-                        ours: self.current.0,
-                        theirs: theirs.0,
-                    }),
+                    Reply::WrongVersion(ours),
+                    Err(LinkError::Version { ours, theirs }),
                 ),
                 (Some(_), None) => (Reply::Full, Err(LinkError::Full)),
-                (Some(v), Some(permit)) => (Reply::Accepted(v), Ok((v, permit))),
+                (Some(v), Some(permit)) => (Reply::Accepted(ours), Ok((v, permit))),
             };
             write_hello(&mut tls, &handshake::encode_reply(reply)).await?;
             match result {

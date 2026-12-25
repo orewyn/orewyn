@@ -37,6 +37,10 @@ pub(super) struct Body {
     pub(super) sitting: bool,
     /// The feet of its owner, when it can follow them.
     pub(super) owner: Option<[f64; 3]>,
+    /// The feet of whom it is angry at.
+    pub(super) target: Option<[f64; 3]>,
+    /// It runs after its target and bites what it reaches.
+    pub(super) attacking: bool,
     /// There is grass to eat where it stands.
     pub(super) grazeable: bool,
     /// The step of eating that it takes in this tick.
@@ -79,6 +83,8 @@ impl Body {
             mate: None,
             sitting: false,
             owner: None,
+            target: None,
+            attacking: false,
             hive: HiveLife::default(),
             grazeable: false,
             graze: None,
