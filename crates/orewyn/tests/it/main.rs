@@ -42,6 +42,7 @@ mod command_feedback;
 mod commands;
 mod commands_block_data;
 mod commands_blocks;
+mod commands_messages;
 mod commands_typed;
 mod common;
 mod composters;

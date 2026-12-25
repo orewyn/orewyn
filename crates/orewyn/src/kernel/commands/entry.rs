@@ -1,0 +1,53 @@
+//! One built-in command and the macro that writes the table of them.
+
+use crate::model::command::{CommandSpec, parse_syntax};
+
+use super::Run;
+
+/// One built-in command.
+pub(super) struct Builtin {
+    pub name: &'static str,
+    pub(super) aliases: &'static [&'static str],
+    pub(super) level: u8,
+    pub(super) description: &'static str,
+    pub(super) syntaxes: &'static [&'static str],
+    pub run: Run,
+}
+
+impl Builtin {
+    #[cfg(test)]
+    pub(super) const fn syntax_count(&self) -> usize {
+        self.syntaxes.len()
+    }
+
+    pub(super) fn spec(&self) -> CommandSpec {
+        CommandSpec {
+            name: self.name.to_owned(),
+            aliases: self.aliases.iter().map(|a| (*a).to_owned()).collect(),
+            level: self.level,
+            description: self.description.to_owned(),
+            // The table is checked by a test.
+            syntaxes: self
+                .syntaxes
+                .iter()
+                .filter_map(|s| parse_syntax(s).ok())
+                .collect(),
+        }
+    }
+}
+
+macro_rules! builtins {
+    ($($name:literal $aliases:tt $level:literal $run:path, $description:literal, $syntaxes:tt;)*) => {
+        /// Every built-in command.
+        pub(super) const ALL: &[Builtin] = &[$(Builtin {
+            name: $name,
+            aliases: &$aliases,
+            level: $level,
+            description: $description,
+            syntaxes: &$syntaxes,
+            run: $run,
+        }),*];
+    };
+}
+
+pub(super) use builtins;
