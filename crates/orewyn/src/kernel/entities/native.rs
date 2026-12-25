@@ -130,6 +130,7 @@ impl State {
             }
         }
         let owners = self.owners_in_sight(ids, &players);
+        let threats = self.threats(ids);
         let undead = self.undead(world);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
             .iter()
@@ -181,6 +182,7 @@ impl State {
                     undead: &undead,
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    threat: threats.get(&id).copied(),
                     target: targets.get(&id).copied(),
                     forage: forage.get(&id).copied(),
                     breaks_doors: hard && e.breaks_doors,

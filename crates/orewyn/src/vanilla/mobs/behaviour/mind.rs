@@ -133,6 +133,7 @@ impl Mind {
             gathered: false,
             graze: None,
             bites: false,
+            jet: None,
             curl,
             door: None,
         }
@@ -198,6 +199,7 @@ impl MobMind for Mind {
             enter: self.body.hive.enter.take(),
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
+            jet: None,
             curl,
         }
     }

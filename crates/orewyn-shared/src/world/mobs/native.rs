@@ -106,6 +106,8 @@ pub struct MobSenses<'a> {
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
     pub owner: Option<[f64; 3]>,
+    /// The feet of the player who hurt it a moment ago.
+    pub threat: Option<[f64; 3]>,
     /// The feet of whom it is angry at.
     pub target: Option<[f64; 3]>,
     /// For a mob that lives in a hive.
@@ -165,6 +167,17 @@ pub struct Monster {
     pub burns: bool,
 }
 
+/// A step of a squid's stroke, as `Squid.aiStep` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Jet {
+    /// Its tentacles start a new stroke, which its clients must hear of.
+    Starts,
+    /// It pushes off with this velocity.
+    Push([f64; 3]),
+    /// It glides and slows down.
+    Glide,
+}
+
 /// A change of a mob that rolls up, as the states of `Armadillo` of 26.4.1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Curl {
@@ -210,6 +223,8 @@ pub struct MobAction {
     pub graze: Option<Graze>,
     /// What it does to a door in this tick.
     pub door: Option<DoorStrike>,
+    /// The step of its stroke, for a mob that moves by jets.
+    pub jet: Option<Jet>,
     /// What it does with its shell now.
     pub curl: Option<Curl>,
 }

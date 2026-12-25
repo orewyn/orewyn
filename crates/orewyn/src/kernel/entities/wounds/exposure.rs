@@ -104,14 +104,17 @@ impl State {
         Some(at)
     }
 
-    /// A fish holds its breath out of water, not in it (`WaterAnimal.handleAirSupply`),
-    /// and flops about on the floor (`AbstractFish.aiStep`).
+    /// A fish or a squid holds its breath out of water, not in it
+    /// (`WaterAnimal.handleAirSupply`), and a fish flops about on the floor (`AbstractFish.aiStep`).
     fn out_of_water(&mut self, id: EntityId, at: &mut Surroundings) {
         let tick = self.tick;
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
-        if !e.living.as_ref().is_some_and(|body| body.swims) {
+        let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
+            return;
+        };
+        if !(swims || drifts) {
             return;
         }
         at.eyes_in_water = !at.water;
@@ -119,7 +122,7 @@ impl State {
             e.wounds.exposure.air = MAX_AIR;
             return;
         }
-        if !e.on_ground || e.wounds.is_dying() {
+        if !swims || !e.on_ground || e.wounds.is_dying() {
             return;
         }
         let (high, low) = e.uuid.as_u64_pair();
