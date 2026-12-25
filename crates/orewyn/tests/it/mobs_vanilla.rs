@@ -94,6 +94,11 @@ async fn a_pig_comes_for_a_carrot_on_a_stick() {
 }
 
 #[tokio::test]
+async fn a_goat_comes_for_wheat() {
+    comes_for("goat", "wheat", 1.2).await;
+}
+
+#[tokio::test]
 async fn a_bee_comes_for_a_flower() {
     // It glides on in the air after it stops flying, so it comes closer.
     comes_for("bee", "poppy", 0.3).await;

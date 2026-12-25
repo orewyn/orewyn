@@ -1,8 +1,8 @@
 //! What a player takes from a mob with the item in hand: shears, a brush, a bucket or a bowl
 //! (the `mobInteract` of each in 26.4.1, and the shears of `Entity.interact`).
 //!
-//! `ponytail:` a brown mooshroom eats no flower, so its stew is never suspicious, and a goat
-//! never screams. Upgrade path: the food of a mooshroom and the kind of a goat.
+//! `ponytail:` a brown mooshroom eats no flower, so its stew is never suspicious. Upgrade path:
+//! the food of a mooshroom.
 
 use super::sizes::living_size;
 use crate::kernel::store::EntityId;
@@ -144,8 +144,11 @@ impl State {
             }
             BUCKET => {
                 // The player's own sound, which their client played already.
-                let cow = if kind == "goat" { "goat" } else { "cow" };
-                let name = format!("entity.{cow}.milk");
+                let goat = (kind == "goat")
+                    .then(|| self.entities.all.get(&target))
+                    .flatten();
+                let name =
+                    goat.map_or_else(|| "entity.cow.milk".to_owned(), |g| g.goat_sound("milk").0);
                 let category = SoundCategory::Player;
                 self.sound_near_but(Some(player), &world, at, &name, category, (1.0, 1.0));
                 // Creative mode gets one bucket of milk, not one for every click.

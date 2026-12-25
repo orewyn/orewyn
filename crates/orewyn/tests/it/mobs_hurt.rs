@@ -52,12 +52,17 @@ pub(crate) async fn ranch(config: &str) -> (Instance, TestClient, i32) {
 
 /// Swings at the cow once, where it is now, after her cooldown.
 async fn hit(instance: &Instance, ann: &mut TestClient, cow: i32) -> Vec<Other> {
+    hit_a("cow", instance, ann, cow).await
+}
+
+/// [`hit`] on the only animal of `kind`.
+async fn hit_a(kind: &str, instance: &Instance, ann: &mut TestClient, id: i32) -> Vec<Other> {
     let mut seen = ann.others_for(BETWEEN_SWINGS).await.unwrap();
     // It runs, so she goes after it.
-    instance.command("tp Ann @e[type=cow,limit=1]");
+    instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
     seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
-    ann.attack(cow).await.unwrap();
-    seen.extend(next(ann, |s| s.contains(&Other::Damaged(cow))).await);
+    ann.attack(id).await.unwrap();
+    seen.extend(next(ann, |s| s.contains(&Other::Damaged(id))).await);
     seen
 }
 
@@ -128,6 +133,24 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
     let mut seen = hit(&instance, &mut ann, cow).await;
     seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_dead_goat_leaves_experience_and_no_items() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann iron_sword");
+    instance.command("summon goat 1.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "goat").is_empty()).await;
+    let goat = spawned(&seen, "goat")[0];
+    // It has 10 health, as a cow has, so two swings of the sword kill it.
+    let mut seen = hit_a("goat", &instance, &mut ann, goat).await;
+    seen.extend(hit_a("goat", &instance, &mut ann, goat).await);
+    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    assert!(seen.contains(&Other::Signalled(goat, 3)), "{seen:#?}");
+    assert!(!spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
+    assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
     instance.shutdown().await;
 }
 

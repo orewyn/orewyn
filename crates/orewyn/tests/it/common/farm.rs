@@ -43,12 +43,23 @@ fn sounds(seen: &[Seen]) -> Vec<String> {
 
 /// A mob of `kind` in a pen two blocks from Ann, who holds `tool` in a world of `mode`.
 pub async fn farm(kind: &str, tool: &str, mode: &str) -> Farm {
+    // One goat in fifty screams on its own, which a test must not leave to chance.
+    let data = if kind == "goat" {
+        "{IsScreamingGoat:0b}"
+    } else {
+        ""
+    };
+    farm_with(kind, data, tool, mode).await
+}
+
+/// [`farm`] with a mob summoned with `data`.
+pub async fn farm_with(kind: &str, data: &str, tool: &str, mode: &str) -> Farm {
     // Boxed: the setup of three players is a large future.
-    Box::pin(farm_in(kind, tool, &world(mode, 0.5, None))).await
+    Box::pin(farm_in(kind, data, tool, &world(mode, 0.5, None))).await
 }
 
 /// [`farm`] with the world of `config`.
-async fn farm_in(kind: &str, tool: &str, config: &str) -> Farm {
+async fn farm_in(kind: &str, data: &str, tool: &str, config: &str) -> Farm {
     let instance = start(config, "stone").await;
     let ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
@@ -58,7 +69,7 @@ async fn farm_in(kind: &str, tool: &str, config: &str) -> Farm {
     for (x, z) in [(1, 0), (3, 0), (2, -1), (2, 1)] {
         instance.command(&format!("setblock {x} 63 {z} oak_fence"));
     }
-    instance.command(&format!("summon {kind} 2.5 63 0.5"));
+    instance.command(&format!("summon {kind} 2.5 63 0.5 {data}"));
     let wanted = entity_kind(kind);
     let of = |o: &Other| match o {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
@@ -104,12 +115,16 @@ pub fn has(sounds: &[String], sound: &str) -> bool {
     sounds.iter().any(|s| s == sound)
 }
 
-/// A farm whose mob Ann leads, and who then holds `tool`.
-pub async fn led(kind: &str, tool: &str) -> Farm {
-    // Only mobs that act can be led, which needs physics.
+/// [`farm_with`] in a world with physics, which mobs need to act.
+pub async fn acting_farm(kind: &str, data: &str, tool: &str) -> Farm {
     let config = world("survival", 0.5, None)
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
-    let mut farm = Box::pin(farm_in(kind, "lead", &config)).await;
+    Box::pin(farm_in(kind, data, tool, &config)).await
+}
+
+/// A farm whose mob Ann leads, and who then holds `tool`.
+pub async fn led(kind: &str, tool: &str) -> Farm {
+    let mut farm = acting_farm(kind, "", "lead").await;
     let linked = |o: &Other| matches!(o, Other::Linked { dest, .. } if *dest != 0);
     farm.ann
         .use_entity(farm.mob, InteractionHand::MainHand)

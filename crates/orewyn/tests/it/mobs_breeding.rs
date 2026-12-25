@@ -51,8 +51,48 @@ async fn two_cows_that_are_fed_have_a_calf() {
 }
 
 #[tokio::test]
+async fn two_goats_that_are_fed_have_a_kid() {
+    have_a_baby("goat", "wheat").await;
+}
+
+#[tokio::test]
 async fn two_bees_that_are_fed_have_a_baby() {
     have_a_baby("bee", "poppy").await;
+}
+
+/// The index of the flag of a goat that screams.
+const SCREAMING: u8 = 18;
+
+#[tokio::test]
+async fn two_screaming_goats_have_a_screaming_kid() {
+    let config = world("survival", 0.5, None)
+        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann wheat 8");
+    instance.command("summon goat 2.5 63 1.5 {IsScreamingGoat:1b}");
+    instance.command("summon goat 2.5 63 -0.5 {IsScreamingGoat:1b}");
+    let goat = registry_id("entity_type", "goat");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| spawned(s, goat).len() == 2).await;
+
+    for parent in spawned(&seen, goat) {
+        ann.use_entity(parent, InteractionHand::MainHand)
+            .await
+            .unwrap();
+    }
+    until(&mut ann, &mut seen, |s| spawned(s, goat).len() == 3).await;
+    let kid = spawned(&seen, goat)[2];
+    let screams = (SCREAMING, EntityDataValue::Boolean { value: true });
+    until(&mut ann, &mut seen, |s| {
+        is_baby(s, kid)
+            && s.iter().any(|o| {
+                matches!(o, Other::Described { id, values }
+                    if *id == kid && values.contains(&screams))
+            })
+    })
+    .await;
+    instance.shutdown().await;
 }
 
 async fn have_a_baby(animal: &str, food: &str) {

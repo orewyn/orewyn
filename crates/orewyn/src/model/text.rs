@@ -1,5 +1,6 @@
 //! Text components, reduced to what the server list and messages need.
 
+mod component;
 mod extra;
 mod inside;
 mod wire;
