@@ -1,0 +1,13 @@
+# The plugin of the harness test that keeps players: it reads, stores and removes a value of a
+# player, and holds nothing of its own, so every scope and a reload give the same answers.
+[[plugin]]
+id = "test:keeper"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:data/read", "host:data/write", "host:display/write"]

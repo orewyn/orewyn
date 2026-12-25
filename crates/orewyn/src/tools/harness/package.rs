@@ -12,6 +12,9 @@ static NEXT: AtomicU32 = AtomicU32::new(0);
 pub struct Staged {
     /// The folder that is `plugins.dir`.
     pub dir: PathBuf,
+    /// Where the default world is saved when the scenario keeps its players. It goes away
+    /// with `dir`, and is not in it: that is the plugin folder of the instance.
+    pub save: PathBuf,
     /// The ID of every plugin of every package.
     pub ids: Vec<String>,
     /// The ID of every plugin of the package under test.
@@ -25,6 +28,7 @@ pub struct Staged {
 impl Drop for Staged {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.dir);
+        let _ = fs::remove_dir_all(&self.save);
     }
 }
 
@@ -79,6 +83,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
     declared.sort();
     declared.dedup();
     Ok(Staged {
+        save: dir.with_extension("save"),
         dir,
         ids,
         test_ids,
