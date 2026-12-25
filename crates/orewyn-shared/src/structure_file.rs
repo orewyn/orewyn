@@ -18,7 +18,8 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::schematic::{MAX_BYTES, MAX_VOLUME, gzip, nbt, nbt::Tag};
+use crate::nbt::{self, Tag, gzip};
+use crate::schematic::{MAX_BYTES, MAX_VOLUME};
 
 /// Why a structure file could not be read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +48,14 @@ impl core::fmt::Display for Error {
 }
 
 impl core::error::Error for Error {}
+
+impl From<nbt::Error> for Error {
+    fn from(e: nbt::Error) -> Self {
+        match e {
+            nbt::Error::Gzip(why) | nbt::Error::Nbt(why) => Self::Format(why),
+        }
+    }
+}
 
 impl From<crate::schematic::Error> for Error {
     fn from(e: crate::schematic::Error) -> Self {
