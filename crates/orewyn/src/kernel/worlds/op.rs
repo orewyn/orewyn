@@ -86,6 +86,17 @@ pub enum Op {
     Cause(String, crate::kernel::Deed),
     /// Block entities to set, from `host:blocks/write`: the world, positions with NBT.
     SetBlockEntities(String, Vec<([i32; 3], Vec<u8>)>),
+    /// Saved entities to place, from `host:entities/write.restore`.
+    RestoreEntities {
+        /// The world ID.
+        world: String,
+        /// The block that their positions count from.
+        at: [i32; 3],
+        /// The entities.
+        entities: Vec<crate::model::StructureEntity>,
+        /// The plugin that asked.
+        plugin: String,
+    },
     /// A change of what a player carries, from `host:inventory/write`.
     Inventory {
         /// The player.

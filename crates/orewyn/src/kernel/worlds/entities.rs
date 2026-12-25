@@ -1,12 +1,16 @@
 //! `host:blocks/write.set-block-entities` and `wake`
 //! ([ADR 0560](../../../../docs/adr/0560-large-builds-by-plugins.md)).
 
+use crate::model::StructureEntity;
 use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
 
-/// The most bytes of block entities that one plugin writes in one tick.
+/// The most bytes of block entities that one plugin writes in one tick, and of saved
+/// entities that it places.
 const MAX_WRITE: usize = 4 << 20;
+/// The most saved entities that one plugin places in one tick.
+const MAX_RESTORED: usize = 4096;
 
 impl Worlds {
     /// Asks to set block entities of a world at the end of the tick.
@@ -45,6 +49,44 @@ impl Worlds {
             .map(|(at, nbt)| Ok((at, format.check(&nbt)?)))
             .collect::<Result<_, String>>()?;
         Self::push_locked(&mut q, by, Op::SetBlockEntities(world, entities));
+        Ok(())
+    }
+
+    /// Asks to place saved entities with `at` as their origin, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, or more entities or bytes than a plugin may place in one
+    /// tick.
+    pub fn restore_entities(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        at: [i32; 3],
+        entities: Vec<StructureEntity>,
+    ) -> Result<(), String> {
+        let world = self.known(world)?;
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let bytes = |list: &[StructureEntity]| list.iter().map(|e| e.nbt.len()).sum::<usize>();
+        let (mut count, mut size) = (entities.len(), bytes(&entities));
+        for (_, op) in q.ops.iter().filter(|(k, _)| k.0 == by.plugin) {
+            if let Op::RestoreEntities { entities, .. } = op {
+                count += entities.len();
+                size += bytes(entities);
+            }
+        }
+        if count > MAX_RESTORED || size > MAX_WRITE {
+            return Err(format!(
+                "a plugin places at most {MAX_RESTORED} entities and {MAX_WRITE} bytes of them in one tick"
+            ));
+        }
+        let restore = Op::RestoreEntities {
+            world,
+            at,
+            entities,
+            plugin: by.plugin.to_owned(),
+        };
+        Self::push_locked(&mut q, by, restore);
         Ok(())
     }
 

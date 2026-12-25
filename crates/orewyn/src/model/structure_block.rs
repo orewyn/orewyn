@@ -16,6 +16,51 @@ pub enum StructureThing {
     Entity(Box<SavedEntity>),
 }
 
+impl StructureThing {
+    /// Where it is saved.
+    #[must_use]
+    pub fn position(&self) -> [f64; 3] {
+        match self {
+            Self::Placed(e) => e.position,
+            Self::Cart(e) => e.position,
+            Self::Fall(e) => e.position,
+            Self::Entity(e) => e.position,
+        }
+    }
+
+    /// The block that it is in: the one that it occupies, for one that hangs.
+    #[must_use]
+    pub fn block(&self) -> [i32; 3] {
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let floor = self.position().map(|v| v.floor() as i32);
+        match self {
+            Self::Placed(e) => e.hangs().map_or(floor, |(block, _)| block),
+            _ => floor,
+        }
+    }
+
+    /// Moves it, and those that ride it, by `to`. The block that one hangs on stays.
+    pub fn moved(&mut self, to: impl Fn([f64; 3]) -> [f64; 3]) {
+        match self {
+            Self::Placed(e) => e.position = to(e.position),
+            Self::Cart(e) => e.position = to(e.position),
+            Self::Fall(e) => e.position = to(e.position),
+            Self::Entity(e) => each_rider(e, &mut |e| e.position = to(e.position)),
+        }
+    }
+}
+
+/// Does `change` to an entity and to those that ride it.
+pub fn each_rider(entity: &mut SavedEntity, change: &mut impl FnMut(&mut SavedEntity)) {
+    change(entity);
+    for rider in &mut entity.passengers {
+        each_rider(rider, change);
+    }
+}
+
 /// What a structure block does, vanilla's `StructureMode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum StructureMode {
