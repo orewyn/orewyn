@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::model::appearance::DYES;
 use crate::model::item::{Equip, Food, ItemKind, ItemTable, Tool, ToolRule};
 use anyhow::Context as _;
 use serde_json::Value;
@@ -53,26 +54,6 @@ fn number(value: Option<&Value>) -> Option<u32> {
 fn speed(value: Option<&Value>) -> Option<f32> {
     Some(value?.as_f64()? as f32)
 }
-
-/// The names of the dyes, in the order of vanilla's `DyeColor`.
-const DYES: [&str; 16] = [
-    "white",
-    "orange",
-    "magenta",
-    "light_blue",
-    "yellow",
-    "lime",
-    "pink",
-    "gray",
-    "light_gray",
-    "cyan",
-    "purple",
-    "blue",
-    "brown",
-    "green",
-    "red",
-    "black",
-];
 
 fn dye(components: &Value) -> Option<u8> {
     let name = components.get("minecraft:dye")?.as_str()?;

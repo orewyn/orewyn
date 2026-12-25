@@ -24,7 +24,7 @@ const MARK: &str = "// complexity: ";
 /// Reports each function above [`MAX_SCORE`], or above the score of its mark,
 /// and each mark that is too high.
 pub(super) fn check(sources: &[Source], problems: &mut Vec<String>) -> Result<()> {
-    for Source { path, text } in sources {
+    for Source { path, text } in sources.iter().filter(|s| s.is_hand_written()) {
         let lines: Vec<&str> = text.lines().collect();
         for f in scores(text).with_context(|| format!("parsing {path}"))? {
             let above = f.line.checked_sub(2).and_then(|i| lines.get(i));

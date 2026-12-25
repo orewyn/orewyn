@@ -3,16 +3,16 @@
 //! ([ADR i0528](../../../../docs/adr/i0528-plugins-send-http-requests.md)).
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use orewyn_shared::world::fetch::{MAX_SENT_BODY, Outcome, Outgoing, encode};
 use wasmtime::component::LinkerInstance;
 
-use crate::kernel::{Job, Sender, Worlds};
+use crate::kernel::{Job, Worlds};
 use crate::model::{EdgeLink, Fetcher, HostReply};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::later;
 use crate::plugin::host::services::HostServices;
 
 /// The sending of requests as plugins reach it. The default sends nothing: a request gets
@@ -43,11 +43,7 @@ impl PluginFetch {
             request,
             Box::new(move |outcome: Outcome| {
                 reply.bytes = encode(&outcome);
-                // A plugin waits for the reply, so a full queue is tried again.
-                while let Err(back) = link.fetched(reply) {
-                    reply = back;
-                    std::thread::sleep(Duration::from_millis(5));
-                }
+                later::deliver(reply, |reply| link.fetched(reply));
             }),
         );
     }
@@ -65,27 +61,12 @@ pub(crate) fn link(
         Arc::clone(worlds),
         function.to_owned(),
     );
-    crate::plugin::host::later::link(def, function, "send a request", move |data, args| {
+    later::link(def, function, "send a request", move |data, args| {
         let request = outgoing(&f, args)?;
         let caller = &data.caller;
-        let ticket = worlds
-            .open_job(
-                &Sender {
-                    plugin: &caller.plugin,
-                    world: caller.world.as_deref(),
-                    region: caller.region,
-                },
-                Job::Fetch,
-            )
-            .map_err(failed)?;
-        let reply = Box::new(HostReply {
-            plugin: caller.plugin.clone(),
-            world: caller.world.clone().unwrap_or_default(),
-            region: caller.region,
-            ticket,
-            bytes: Vec::new(),
-        });
-        services.fetch.submit(request, reply);
+        let reply = later::open(&worlds, caller, Job::Fetch)?;
+        let ticket = reply.ticket;
+        services.fetch.submit(request, Box::new(reply));
         Ok(Value::U64(ticket))
     })
 }

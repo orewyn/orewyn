@@ -8,8 +8,6 @@ pub const REPLACEABLE: u64 = 1 << 1;
 pub const SOLID: u64 = 1 << 2;
 /// `liquid` (the legacy flag).
 pub const LIQUID: u64 = 1 << 3;
-/// `canOcclude`.
-pub const OCCLUDES: u64 = 1 << 5;
 /// `isSolidRender`.
 pub const SOLID_RENDER: u64 = 1 << 6;
 /// `isCollisionShapeFullBlock`.

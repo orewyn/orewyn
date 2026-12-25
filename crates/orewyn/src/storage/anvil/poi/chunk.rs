@@ -7,7 +7,7 @@ use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::BlockPos;
 
 use crate::storage::anvil::compression::Compression;
-use crate::storage::anvil::error::AnvilError;
+use crate::storage::anvil::error::{AnvilError, same_version};
 use crate::storage::anvil::world::Regions;
 
 /// One point of interest.
@@ -73,15 +73,8 @@ impl PoiChunk {
             return Ok(None);
         };
         let chunk = Self::decode(&nbt, &format!("poi chunk ({x}, {z})"))?;
-        match chunk.data_version {
-            Some(found) if found != data_version => Err(AnvilError::DataVersion {
-                x,
-                z,
-                found,
-                expected: data_version,
-            }),
-            _ => Ok(Some(chunk)),
-        }
+        same_version(x, z, chunk.data_version, data_version)?;
+        Ok(Some(chunk))
     }
 
     /// Writes the chunk at `(x, z)`.

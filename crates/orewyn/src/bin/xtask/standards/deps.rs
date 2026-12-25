@@ -9,6 +9,18 @@ const SECTIONS: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependen
 
 /// One problem for each dependency of `member` that states its own source.
 pub(super) fn problems(member: &str, manifest: &Table) -> Vec<String> {
+    all(manifest)
+        .filter(|(_, spec)| !is_shared(spec))
+        .map(|(name, _)| {
+            format!(
+                "{member}: take {name} from [workspace.dependencies] with `{name}.workspace = true`"
+            )
+        })
+        .collect()
+}
+
+/// Every dependency of a manifest, of any kind and for any target.
+pub(super) fn all(manifest: &Table) -> impl Iterator<Item = (&String, &Value)> {
     let targets = manifest
         .get("target")
         .and_then(Value::as_table)
@@ -19,13 +31,6 @@ pub(super) fn problems(member: &str, manifest: &Table) -> Vec<String> {
         .chain(targets)
         .flat_map(|table| SECTIONS.iter().filter_map(|s| table.get(*s)?.as_table()))
         .flat_map(Table::iter)
-        .filter(|(_, spec)| !is_shared(spec))
-        .map(|(name, _)| {
-            format!(
-                "{member}: take {name} from [workspace.dependencies] with `{name}.workspace = true`"
-            )
-        })
-        .collect()
 }
 
 fn is_shared(spec: &Value) -> bool {

@@ -17,7 +17,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::extract_data::light::classpath;
 use crate::reference::server::Server;
-use crate::{flag_value, workspace_root};
+use crate::{flag_value, vanilla, workspace_root};
 
 /// A flat world keeps the air above y = -60 free for the circuits, and nothing pauses the
 /// server while no player is on it.
@@ -72,14 +72,8 @@ pub fn path(args: &[String]) -> Result<()> {
 /// Records what vanilla's clip says of rays among blocks. It needs no server, so no EULA.
 pub fn rays(args: &[String]) -> Result<()> {
     let root = workspace_root();
-    let version = flag_value(args, "--version").map_or_else(
-        || crate::reference::target_version(&root),
-        |v| Ok(v.to_owned()),
-    )?;
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
+    let version = vanilla::version(args, &root)?;
+    let java = vanilla::java(args);
     let tests = root.join("crates/orewyn/tests/rays");
     let status = Command::new(&java)
         .arg("-cp")
@@ -133,21 +127,10 @@ pub fn movement(args: &[String]) -> Result<()> {
 /// its `recordings`. The movement, combat and food oracles take one directory, as its `cases`
 /// and `recordings`.
 fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
+    vanilla::accept_eula(args, "vanilla server")?;
     let root = workspace_root();
-    let version = flag_value(args, "--version").map_or_else(
-        || crate::reference::target_version(&root),
-        |v| Ok(v.to_owned()),
-    )?;
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
+    let version = vanilla::version(args, &root)?;
+    let java = vanilla::java(args);
     let tests: Vec<_> = tests.iter().map(|t| root.join(t)).collect();
     // The path and AI oracles read one file of cases and write one recording.
     let one_file = matches!(oracle, "PathOracle" | "AiOracle");
@@ -158,10 +141,7 @@ fn record(args: &[String], oracle: &str, tests: &[&str]) -> Result<()> {
     }
     let cache = root.join(".cache");
     let dir = cache.join(format!("{oracle}-{version}"));
-    // A fresh world: nothing of an earlier run is left.
-    if dir.exists() {
-        fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
-    }
+    vanilla::remove(&dir)?;
     let mut command = Command::new(&java);
     command
         .args(["--add-opens", "java.base/java.lang=ALL-UNNAMED", "-cp"])

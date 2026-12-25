@@ -4,7 +4,6 @@
 //! `ponytail:` the first block that will do, where vanilla takes the one that the mob likes
 //! best (grass and light). Upgrade path: the walk target values, with the block tags.
 
-use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 
 use super::{Body, Wanted};
@@ -13,7 +12,6 @@ use super::{Body, Wanted};
 const INTERVAL: u32 = 120;
 /// The blocks to each side, and up and down.
 const RADIUS: [i32; 2] = [10, 7];
-const TRIES: usize = 10;
 
 pub(super) struct Stroll {
     speed: f32,
@@ -48,16 +46,7 @@ impl Goal<Body> for Stroll {
     }
 
     fn start(&mut self, body: &mut Body) {
-        let [x, y, z] = block_of(body.feet);
-        let [side, height] = RADIUS;
-        let targets = (0..TRIES)
-            .map(|_| {
-                let mut near = |r: i32| body.random.next_between(-r, r);
-                [x + near(side), y + near(height), z + near(side)]
-            })
-            .collect();
-        body.wanted = Some(Wanted::Stroll(targets, self.speed));
-        body.walking = true;
+        body.walk_near(RADIUS, self.speed);
     }
 
     fn stop(&mut self, body: &mut Body) {

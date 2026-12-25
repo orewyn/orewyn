@@ -1,7 +1,5 @@
 //! The host contracts that there are, the permission of each and which only read.
 
-use crate::plugin::contracts::generated::CONTRACTS;
-
 /// The contract of the facts of blocks and items.
 pub(crate) const REGISTRY: &str = "host:registry/read";
 
@@ -17,7 +15,7 @@ pub(crate) const JOBS: &str = "host:jobs/run";
 
 /// The contract that the linker answers with the link to the service instance. Its
 /// permission is the manifest's `cluster-services`, not an entry of [`HOST_CONTRACTS`].
-pub(crate) const CLUSTER: &str = "host:cluster/services";
+pub const CLUSTER: &str = "host:cluster/services";
 
 /// The contract that the linker answers with the profile service.
 pub(crate) const PROFILES: &str = "host:profiles/lookup";
@@ -78,15 +76,6 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:placeholders/read", "host:placeholders/read"),
     ("host:placeholders/write", "host:placeholders/write"),
 ];
-
-/// Whether a contract has a function of this name. A component declares the functions of
-/// each import itself, so the name alone says nothing about the contract it came under.
-pub(crate) fn declares(contract: &str, function: &str) -> bool {
-    CONTRACTS
-        .iter()
-        .find(|c| c.id == contract)
-        .is_some_and(|c| c.functions.iter().any(|(name, _)| *name == function))
-}
 
 /// Whether a host contract function only reads. Decide may call these.
 #[must_use]
