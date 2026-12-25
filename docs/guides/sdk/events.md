@@ -280,6 +280,10 @@ The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:
 `PlayerConnection` (`orewyn:player/connection`) says what a player's connection did, at most once a tick. There is nothing to decide: react to it, with `react = true` under `[plugin.events."orewyn:player/connection"]`.
 
 ```rust
+# use orewyn::prelude::*;
+# struct Figures;
+# #[orewyn::handlers]
+# impl Figures {
 #[orewyn::react("orewyn:player/connection")]
 fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
     let c = &r.event;
@@ -287,6 +291,7 @@ fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
         // Look closer at c.player.
     }
 }
+# }
 ```
 
 | Figure | Meaning |

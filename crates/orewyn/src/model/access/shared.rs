@@ -39,7 +39,9 @@ pub struct NotShared(String);
 
 fn value(entry: &impl Serialize) -> Option<Vec<u8>> {
     serde_json::to_vec(entry)
-        .inspect_err(|e| tracing::warn!("an access list entry is not shared: {e}"))
+        .inspect_err(
+            |e| tracing::warn!(exception.message = %e, "an access list entry is not shared"),
+        )
         .ok()
 }
 
@@ -136,7 +138,7 @@ impl Access {
         if let Some(files) = &self.files
             && let Err(e) = files.write(&lists)
         {
-            tracing::warn!("an access list was not saved: {e}");
+            tracing::warn!(exception.message = %e, "an access list was not saved");
         }
         out
     }
@@ -156,7 +158,10 @@ impl Access {
         self.write(false, |lists| {
             for (key, value) in taken {
                 if let Err(e) = apply(lists, key, value) {
-                    tracing::warn!("{e}");
+                    tracing::warn!(
+                        exception.message = %e,
+                        "a shared entry of an access list was skipped"
+                    );
                 }
             }
         });

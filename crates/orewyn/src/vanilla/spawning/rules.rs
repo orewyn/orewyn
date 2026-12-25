@@ -10,6 +10,7 @@ use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 impl Place<'_> {
     /// `SpawnPlacements.checkSpawnRules` for the natural cycle, or for a spawner.
+    // complexity: 22, from before the limit (#1446)
     pub(super) fn allows(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
         let below = self.below();
         // `Mob.checkMobSpawnRules` asks nothing of the block below for a spawner.

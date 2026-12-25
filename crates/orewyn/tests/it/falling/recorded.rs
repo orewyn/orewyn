@@ -86,6 +86,7 @@ impl Vanilla {
     }
 
     /// The first tick where a case differs from the recording.
+    // complexity: 26, from before the limit (#1446)
     fn run(&self, case: &Value, recording: &Value) -> Option<String> {
         let mut sim = self.sim(case);
         for block in list(case, "blocks") {

@@ -5,7 +5,9 @@
 //! Fish and squids have minds of their own, [`behaviour::FishMind`] and
 //! [`behaviour::SquidMind`].
 //!
-//! `ponytail:` of the goals that fight, they have only the turn on whoever hurts them.
+//! Monsters go for players on sight ([`behaviour::Hunter`]).
+//!
+//! `ponytail:` of the goals that fight, the animals have only the turn on whoever hurts them.
 //! Upgrade path: issue 212.
 
 mod armadillo;
@@ -21,10 +23,11 @@ mod rabbit;
 mod sheep;
 mod squid;
 mod wolf;
+mod zombie;
 
-use orewyn_shared::world::mobs::{MobMind, NativeMobs};
+use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs};
 
-use behaviour::{Animal, FishMind, Mind, SquidMind};
+use behaviour::{Animal, FishMind, Hunter, Mind, SquidMind};
 
 /// Every mob that acts: its type name and what it is.
 const MOBS: [(&str, Animal); 10] = [
@@ -40,12 +43,17 @@ const MOBS: [(&str, Animal); 10] = [
     ("wolf", wolf::WOLF),
 ];
 
+/// Every monster: its type name and what it is.
+const MONSTERS: [(&str, Hunter); 1] = [("zombie", zombie::ZOMBIE)];
+
 /// The type names of the mobs that act, for the toggles.
 pub fn names() -> impl Iterator<Item = &'static str> {
+    let monsters = MONSTERS.iter().map(|(name, _)| *name);
     MOBS.iter()
         .map(|(name, _)| *name)
         .chain(fish::FISH)
         .chain(squid::SQUIDS)
+        .chain(monsters)
 }
 
 /// The mobs that are on.
@@ -53,6 +61,7 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 pub struct VanillaMobs {
     on: Vec<(&'static str, Animal)>,
     fish: Vec<&'static str>,
+    monsters: Vec<(&'static str, Hunter)>,
     squids: Vec<&'static str>,
 }
 
@@ -62,13 +71,23 @@ impl VanillaMobs {
     pub fn new(on: impl Fn(&str) -> bool) -> Self {
         let fish = fish::FISH.into_iter().filter(|name| on(name)).collect();
         let squids = squid::SQUIDS.into_iter().filter(|name| on(name)).collect();
-        let on = MOBS.into_iter().filter(|(name, _)| on(name)).collect();
-        Self { on, fish, squids }
+        let monsters = MONSTERS.into_iter().filter(|(name, _)| on(name));
+        Self {
+            fish,
+            squids,
+            monsters: monsters.collect(),
+            on: MOBS.into_iter().filter(|(name, _)| on(name)).collect(),
+        }
     }
 
     fn animal(&self, kind: &str) -> Option<&Animal> {
         let on = self.on.iter().find(|(name, _)| *name == kind);
         on.map(|(_, animal)| animal)
+    }
+
+    fn hunter(&self, kind: &str) -> Option<&Hunter> {
+        let on = self.monsters.iter().find(|(name, _)| *name == kind);
+        on.map(|(_, hunter)| hunter)
     }
 }
 
@@ -79,6 +98,9 @@ impl NativeMobs for VanillaMobs {
         }
         if self.squids.contains(&kind) {
             return Some(Box::new(SquidMind::new(seed)));
+        }
+        if let Some(&hunter) = self.hunter(kind) {
+            return Some(Box::new(Mind::hunter(hunter, seed)));
         }
         let animal = self.animal(kind)?;
         Some(Box::new(Mind::new(*animal, seed)))
@@ -95,13 +117,21 @@ impl NativeMobs for VanillaMobs {
         if self.squids.contains(&kind) {
             return Some(squid::HEALTH);
         }
+        if let Some(hunter) = self.hunter(kind) {
+            return Some(hunter.health);
+        }
         let animal = self.animal(kind)?;
         let tamed = animal.fights.filter(|_| tamed);
         tamed.map_or(animal.health, |f| Some(f.tamed_health))
     }
 
     fn bite(&self, kind: &str) -> Option<f32> {
-        Some(self.animal(kind)?.fights?.damage)
+        let hunts = self.hunter(kind).map(|h| h.damage);
+        hunts.or_else(|| Some(self.animal(kind)?.fights?.damage))
+    }
+
+    fn monster(&self, kind: &str) -> Option<Monster> {
+        Some(self.hunter(kind)?.monster)
     }
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {

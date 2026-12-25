@@ -6,6 +6,7 @@
 //!
 //! `ponytail:` owned chunks. Upgrade path: borrowed sections when benchmarks ask for them.
 
+use crate::world::behaviour::{BlockView, Built};
 use crate::world::chunk::Chunk;
 use crate::world::dimension::DimensionType;
 use crate::world::prelude::*;
@@ -124,6 +125,23 @@ pub trait WorldGenerator: Send + Sync {
         _from: [i32; 3],
     ) -> Result<Option<Found>, String> {
         Err("the generator of this world cannot be searched".into())
+    }
+
+    /// The blocks of a start of `structure` (`namespace:name`) in the chunk of `at`, placed
+    /// into the running world, whatever its biome is, as `/place structure` does; `None`
+    /// where the structure does not start there.
+    ///
+    /// # Errors
+    ///
+    /// There is no such structure, or the generator builds none.
+    fn place_structure(
+        &self,
+        _world: &WorldCtx,
+        _structure: &str,
+        _at: [i32; 3],
+        _view: &dyn BlockView,
+    ) -> Result<Option<Built>, String> {
+        Err("The generator of this world has no structures".into())
     }
 
     /// The IDs of the dimension types that the generator can fill. The default is the overworld.

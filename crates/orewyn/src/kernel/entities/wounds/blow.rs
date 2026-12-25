@@ -74,8 +74,10 @@ impl State {
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
         let name = e.kind.info()?.name;
         let max = mobs.health(name, e.tame.is_some())?;
+        let monster = mobs.monster(name);
         let traits = Traits {
             inverted_heal_and_harm: undead(name),
+            sensitive_to_smite: monster.is_some_and(|m| m.undead),
             ..Traits::default()
         };
         let mut living = Living::new(max, traits);
@@ -87,6 +89,7 @@ impl State {
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
         living.equipment = self.mob_protection(e);
+        living.equipment.armor += monster.map_or(0.0, |m| m.armor);
         Some(Target {
             world: e.world.clone(),
             living,

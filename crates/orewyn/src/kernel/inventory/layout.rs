@@ -93,6 +93,7 @@ fn own() -> Layout {
 }
 
 /// The slots of a container, above the player's own.
+// complexity: 22, from before the limit (#1446)
 fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
     match open.kind {
         Kind::Ender => (0..27).map(|i| (SlotRef::Ender(i), Rule::Any)).collect(),
@@ -122,7 +123,7 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
         Kind::Beacon => vec![(SlotRef::Table(PAYMENT), Rule::Payment)],
-        Kind::Anvil => [1, 2, 0]
+        Kind::Anvil | Kind::Merchant(_) => [1, 2, 0]
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
                 (SlotRef::Table(i), rule)
@@ -183,6 +184,7 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Grindstone => (2, 0, Make::Grind),
         Kind::Loom => (3, 0, Make::Weave(open.choice)),
         Kind::Anvil => (2, 0, Make::Anvil),
+        Kind::Merchant(_) => (2, 0, Make::Trade),
         _ => return None,
     };
     Some(Grid {

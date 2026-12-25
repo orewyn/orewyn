@@ -14,6 +14,7 @@ use crate::protocol::generated::types::{
 pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<ClientAction> {
     Some(match packet {
         Serverbound::Punch(_) => ClientAction::Swing,
+        Serverbound::SelectTrade(s) => ClientAction::SelectTrade(u32::try_from(s.index.0).ok()?),
         Serverbound::SetBeacon(b) => ClientAction::SetBeacon {
             primary: b.primary.and_then(|id| effect(id.0)),
             secondary: b.secondary.and_then(|id| effect(id.0)),

@@ -119,6 +119,8 @@ pub enum ClientAction {
         /// Which button.
         button: i32,
     },
+    /// The offer picked in a villager's list, from 0. Not an event.
+    SelectTrade(u32),
     /// The text of the name field of an anvil block. Not an event.
     AnvilName(String),
     /// The powers chosen on a beacon's screen. Not an event.

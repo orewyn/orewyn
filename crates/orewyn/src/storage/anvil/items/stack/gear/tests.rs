@@ -5,10 +5,6 @@ fn table() -> ItemTable {
     ItemTable::new([ItemKind::plain("minecraft:iron_helmet", 1, 1)])
 }
 
-fn bytes(entity: &NbtCompound) -> Vec<u8> {
-    encode_to_vec(entity)
-}
-
 fn decoded(mut bytes: &[u8]) -> NbtCompound {
     NbtCompound::decode_stored(&mut bytes).unwrap_or_default()
 }
@@ -18,23 +14,20 @@ fn helmet() -> ItemStack {
 }
 
 #[test]
-fn gear_round_trips_and_keeps_the_slots_that_orewyn_does_not_run() {
-    let saddle = NbtCompound::new().with("id", Nbt::String("minecraft:saddle".into()));
-    let old = NbtCompound::new().with(
-        EQUIPMENT,
-        Nbt::Compound(NbtCompound::new().with("saddle", Nbt::Compound(saddle.clone()))),
-    );
+fn gear_round_trips_with_the_body_and_the_saddle() {
     let mut gear = Gear {
         picks_up: true,
         ..Gear::default()
     };
-    gear.items[5] = Some(helmet());
-    gear.chances[5] = KEPT_CHANCE;
-    let written = write(&bytes(&old), &gear);
+    for index in [5, 6, 7] {
+        gear.items[index] = Some(helmet());
+        gear.chances[index] = KEPT_CHANCE;
+    }
+    let written = write(&[], &gear);
     let entity = decoded(&written);
     assert_eq!(read(&table(), &entity), Some(gear.clone()));
     let equipment = entity.get(EQUIPMENT).and_then(Nbt::as_compound).unwrap();
-    assert_eq!(equipment.get("saddle"), Some(&Nbt::Compound(saddle)));
+    assert!(equipment.get("body").is_some() && equipment.get("saddle").is_some());
 
     gear.items[5] = None;
     let entity = decoded(&write(&written, &gear));

@@ -6,7 +6,7 @@ sources = ["docs/guides/sdk/testing.md", "crates/orewyn/src/tools/harness/**", "
 [fingerprint]
 "crates/orewyn/src/tools/harness/README.md" = "82238486855caaaa"
 "crates/orewyn/src/tools/harness/act.rs" = "9572599bd67824fc"
-"crates/orewyn/src/tools/harness/client.rs" = "9d31d4802c80cf4c"
+"crates/orewyn/src/tools/harness/client.rs" = "5fa9dcae955513ff"
 "crates/orewyn/src/tools/harness/clock.rs" = "20170c268290e279"
 "crates/orewyn/src/tools/harness/compare.rs" = "3ab48c013d6687e8"
 "crates/orewyn/src/tools/harness/config.rs" = "4281153f443c94cd"

@@ -1,6 +1,6 @@
 # i0428. Log files that rotate
 
-Status: accepted
+Status: accepted; the text format of the lines is replaced by logfmt ([ADR i1457](i1457-opentelemetry-for-logs-metrics-and-traces.md))
 
 ## Context
 

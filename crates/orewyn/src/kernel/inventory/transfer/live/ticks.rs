@@ -49,24 +49,28 @@ impl State {
             .collect()
     }
 
+    /// The store of the block at `pos`, if its chunk is loaded and a player keeps it active.
+    fn active<'a>(&'a mut self, world: &'a str, pos: Pos) -> Option<Running<'a>> {
+        let [x, _, z] = pos;
+        let chunks = self.chunks.get(world)?;
+        chunks.full(ChunkPos::of_block(x, z))?;
+        if !self.parts.in_footprint(world, x, z) {
+            return None;
+        }
+        let items = Arc::clone(&self.inventories.data);
+        Some(Running {
+            state: self,
+            world,
+            items,
+        })
+    }
+
     /// One tick of the jukeboxes in loaded chunks.
     fn tick_jukeboxes(&mut self, playing: Vec<(String, Pos)>) {
         for (world, pos) in playing {
-            let [x, _, z] = pos;
-            let loaded = self
-                .chunks
-                .get(&world)
-                .is_some_and(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-            if !loaded || !self.parts.in_footprint(&world, x, z) {
-                continue;
+            if let Some(mut store) = self.active(&world, pos) {
+                jukebox::advance(&mut store, pos);
             }
-            let items = Arc::clone(&self.inventories.data);
-            let mut store = Running {
-                state: self,
-                world: &world,
-                items,
-            };
-            jukebox::advance(&mut store, pos);
         }
     }
 
@@ -85,21 +89,9 @@ impl State {
             .collect();
         for (world, hoppers) in worlds {
             for pos in hoppers {
-                let [x, _, z] = pos;
-                let loaded = self
-                    .chunks
-                    .get(&world)
-                    .is_some_and(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-                if !loaded || !self.parts.in_footprint(&world, x, z) {
-                    continue;
+                if let Some(mut store) = self.active(&world, pos) {
+                    hopper::tick(&mut store, pos);
                 }
-                let items = Arc::clone(&self.inventories.data);
-                let mut store = Running {
-                    state: self,
-                    world: &world,
-                    items,
-                };
-                hopper::tick(&mut store, pos);
             }
         }
         self.tick_jukeboxes(playing);

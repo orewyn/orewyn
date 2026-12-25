@@ -57,6 +57,7 @@ fn one(syntax: &Syntax, line: &str) -> Result<BTreeMap<String, String>, Stop> {
 }
 
 /// The arguments at the start of a line and the words that they took.
+// complexity: 21, from before the limit (#1446)
 fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize), Stop> {
     let words = words(line);
     let mut args = BTreeMap::new();

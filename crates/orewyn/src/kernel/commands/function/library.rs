@@ -38,7 +38,12 @@ impl Library {
                 if let FunctionLine::Command(command) = line
                     && let Err(why) = check(specs, command)
                 {
-                    tracing::warn!("function {id} is left out: `{command}`: {why}");
+                    tracing::warn!(
+                        minecraft.function.id = %id,
+                        minecraft.command.line = %command,
+                        exception.message = %why,
+                        "a function is left out"
+                    );
                     continue 'next;
                 }
             }
@@ -54,7 +59,10 @@ impl Library {
         }
         let has = |id: &str| out.functions.contains_key(id);
         out.tags = resolve_tags(&found.tags, &has, |tag, entry| {
-            tracing::warn!("function tag {tag} is left out: nothing has {entry}");
+            tracing::warn!(
+                minecraft.function.id = %tag,
+                "a function tag is left out: nothing has {entry}"
+            );
         })
         .into_iter()
         .map(|(n, list)| (n.to_owned(), list.into_iter().map(str::to_owned).collect()))

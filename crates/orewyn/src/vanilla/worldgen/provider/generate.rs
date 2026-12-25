@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use orewyn_shared::world::behaviour::{BlockView, Built};
 use orewyn_shared::world::provider::{
     Found, NeighbourRef, OldChunks, Sought, WorldCtx, WorldGenerator,
 };
@@ -77,6 +78,19 @@ impl WorldGenerator for VanillaGenerator {
             return other.locate_structure(world, structure, from, radius);
         }
         self.locate(world, structure, from, radius)
+    }
+
+    fn place_structure(
+        &self,
+        world: &WorldCtx,
+        structure: &str,
+        at: [i32; 3],
+        view: &dyn BlockView,
+    ) -> Result<Option<Built>, String> {
+        if let Some(other) = self.of(world) {
+            return other.place_structure(world, structure, at, view);
+        }
+        self.place(world, structure, at, view)
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {

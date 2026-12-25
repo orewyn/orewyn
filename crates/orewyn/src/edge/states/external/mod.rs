@@ -102,11 +102,20 @@ pub(crate) async fn log_in(
             name,
         }),
         Ok(Err(e)) => {
-            tracing::warn!(name = %player.name, instance = %name, "cannot join: {e}");
+            tracing::warn!(
+                user.name = %player.name,
+                service.peer.name = %name,
+                exception.message = %e,
+                "cannot join"
+            );
             Err(e.told(&name))
         }
         Err(_) => {
-            tracing::warn!(name = %player.name, instance = %name, "cannot join: no answer in {timeout:?}");
+            tracing::warn!(
+                user.name = %player.name,
+                service.peer.name = %name,
+                "cannot join: no answer in {timeout:?}"
+            );
             Err(Text::plain(format!("The instance {name} does not answer.")))
         }
     }
@@ -126,12 +135,21 @@ pub(crate) async fn join(
     let joined = match logged_in {
         Ok(Ok(joined)) => joined,
         Ok(Err(e)) => {
-            tracing::warn!(name = %player.profile.name, instance = %to.name, "cannot join: {e}");
+            tracing::warn!(
+                user.name = %player.profile.name,
+                service.peer.name = %to.name,
+                exception.message = %e,
+                "cannot join"
+            );
             let reason = e.shown(&to.name);
             return Err(disconnect(&mut io, reason).await);
         }
         Err(_) => {
-            tracing::warn!(name = %player.profile.name, instance = %to.name, "cannot join: no answer in {timeout:?}");
+            tracing::warn!(
+                user.name = %player.profile.name,
+                service.peer.name = %to.name,
+                "cannot join: no answer in {timeout:?}"
+            );
             let reason = plain(&format!("The instance {} does not answer.", to.name));
             return Err(disconnect(&mut io, reason).await);
         }
@@ -139,7 +157,11 @@ pub(crate) async fn join(
     let client = finish(io, joined.profile, joined.session_id, ctx).await?;
     // The instance starts its configuration only now, when the client can take it.
     let instance = joined.pending.acknowledge().await?;
-    tracing::info!(name = %player.profile.name, instance = %to.name, "joined an external instance");
+    tracing::info!(
+        user.name = %player.profile.name,
+        service.peer.name = %to.name,
+        "joined an external instance"
+    );
     Ok(Relayed {
         client: client.into_connection(frame_limit::PLAY),
         instance,

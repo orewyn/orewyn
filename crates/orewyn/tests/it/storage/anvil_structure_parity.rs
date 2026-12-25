@@ -71,6 +71,7 @@ fn vanilla_dir() -> Option<PathBuf> {
 }
 
 /// The chunks of one recorded seed, compared.
+// complexity: 24, from before the limit (#1446)
 fn compare(
     (dir, catalog): (&Path, &Arc<Catalog>),
     (name, stem, id, _): (&str, Stem, &str, &str),

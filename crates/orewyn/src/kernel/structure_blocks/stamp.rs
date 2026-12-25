@@ -2,13 +2,14 @@
 
 use std::collections::BTreeSet;
 
+use orewyn_shared::world::Compound;
 use orewyn_shared::world::behaviour::{
-    BlockView, Flags, Pos, Side, StructureMirror, StructureRotation,
+    BlockView, Built, Flags, Pos, Side, StructureMirror, StructureRotation,
 };
 
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
-use crate::model::Structure;
+use crate::model::{Structure, StructureEntity};
 
 /// How a structure is placed.
 #[derive(Debug, Clone, Copy)]
@@ -109,8 +110,28 @@ impl State {
         }
     }
 
+    /// Writes what the world's providers built: the blocks, which keep their shapes and
+    /// hear of nothing as in worldgen, then their block entities and the entities.
+    pub(in crate::kernel) fn place_generated(&mut self, world: &str, built: &Built) {
+        let Some(format) = self.container_format(world) else {
+            return;
+        };
+        let encoded = |all: &[(Pos, Compound)]| {
+            let all = all.iter();
+            all.map(|(at, data)| (*at, format.generated_block_entity(data)))
+                .collect::<Vec<_>>()
+        };
+        let entities: Vec<StructureEntity> = encoded(&built.entities)
+            .into_iter()
+            .map(|(block, nbt)| StructureEntity { block, nbt })
+            .collect();
+        let block_entities = encoded(&built.block_entities);
+        self.place_built(world, &built.blocks, block_entities, Flags::QUIET);
+        self.stamp_entities(world, [0; 3], &entities, &Stamp::default(), false);
+    }
+
     /// Writes blocks that were made together, then their block entities.
-    pub(super) fn place_built(
+    pub(in crate::kernel) fn place_built(
         &mut self,
         world: &str,
         blocks: &[(Pos, u32)],

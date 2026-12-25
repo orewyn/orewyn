@@ -4,6 +4,7 @@ use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Encode, Nbt, NbtCompound};
 
 mod gear;
+mod trades;
 
 const DAMAGE: &str = "minecraft:damage";
 
@@ -21,7 +22,7 @@ pub(super) fn int(nbt: Option<&Nbt>) -> Option<i64> {
 pub(crate) fn read_stack(table: &ItemTable, c: &NbtCompound) -> Option<ItemStack> {
     let name = c.get("id")?.as_str()?;
     let Some(kind) = table.get(name) else {
-        tracing::warn!(item = name, "an unknown item is left out");
+        tracing::warn!(minecraft.item.id = name, "an unknown item is left out");
         return None;
     };
     // Vanilla leaves a count of 1 out.

@@ -4,9 +4,9 @@ pub(super) use super::entry::Builtin;
 use super::entry::builtins;
 use super::{
     backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
-    gamerule, info, items, lists, locate, message, moderation, operations, players, pregenerate,
-    profiler, recipes, sound, summon, switch, talk, transfer, waypoint, weather, world,
-    worldborder,
+    gamerule, info, items, lists, locate, message, moderation, operations, place, players,
+    pregenerate, profiler, recipes, sound, summon, switch, tag, talk, transfer, waypoint, weather,
+    world, worldborder,
 };
 
 builtins! {
@@ -31,6 +31,11 @@ builtins! {
     ];
     "return" [] 2 function::return_, "Ends a function with a value", [
         "fail", "run <command:text>", "<value:int>"
+    ];
+    "tag" [] 2 tag::tag, "Adds, removes and lists tags", [
+        "<targets:entities> add <name:word>",
+        "<targets:entities> remove <name:word>",
+        "<targets:entities> list"
     ];
     "gamemode" [] 2 players::gamemode, "Sets the game mode", [
         "<mode:survival|creative|adventure|spectator>",
@@ -86,6 +91,21 @@ builtins! {
         "<from:block_pos> <to:block_pos> <block:block> replace",
         "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate>",
         "<from:block_pos> <to:block_pos> <block:block> replace <filter:block_predicate> <mode:destroy|hollow|outline|strict>"
+    ];
+    "place" [] 2 place::place, "Places a feature, a structure, jigsaws or a template", [
+        "feature <feature:word>",
+        "feature <feature:word> <pos:block_pos>",
+        "jigsaw <pool:word> <target:word> <max-depth:int(1..20)>",
+        "jigsaw <pool:word> <target:word> <max-depth:int(1..20)> <pos:block_pos>",
+        "structure <structure:structure>",
+        "structure <structure:structure> <pos:block_pos>",
+        "template <template:word>",
+        "template <template:word> <pos:block_pos>",
+        "template <template:word> <pos:block_pos> <rotation:none|clockwise_90|180|counterclockwise_90>",
+        "template <template:word> <pos:block_pos> <rotation:none|clockwise_90|180|counterclockwise_90> <mirror:none|left_right|front_back>",
+        "template <template:word> <pos:block_pos> <rotation:none|clockwise_90|180|counterclockwise_90> <mirror:none|left_right|front_back> <integrity:decimal(0..1)>",
+        "template <template:word> <pos:block_pos> <rotation:none|clockwise_90|180|counterclockwise_90> <mirror:none|left_right|front_back> <integrity:decimal(0..1)> <seed:int(-2147483648..2147483647)>",
+        "template <template:word> <pos:block_pos> <rotation:none|clockwise_90|180|counterclockwise_90> <mirror:none|left_right|front_back> <integrity:decimal(0..1)> <seed:int(-2147483648..2147483647)> strict"
     ];
     "forceload" [] 2 forceload::forceload, "Keeps chunks loaded", [
         "add <x:word> <z:word>",

@@ -89,9 +89,10 @@ pub fn load(
         };
         let started = match src.origins.get(id) {
             Some(Origin::Wasm(n)) => {
-                let c = compiled
-                    .entry(*n)
-                    .or_insert_with(|| compile(engine, &src.packages[*n]));
+                let c = compiled.entry(*n).or_insert_with(|| {
+                    let package = src.packages.get(*n).ok_or("its package is gone")?;
+                    compile(engine, package)
+                });
                 let placement = src.placements.get(id);
                 match c {
                     Ok(c) => crate::plugin::host::start::wasm(&env, c, m, placement).map(|w| {
@@ -113,7 +114,11 @@ pub fn load(
             Ok(Started::Slot(slot)) => slots.push(slot),
             Ok(Started::World(wp)) => world_plugins.push(wp),
             Err(reason) => {
-                tracing::error!(plugin = %id, "the plugin did not start: {reason}");
+                tracing::error!(
+                    plugin.id = %id,
+                    exception.message = %reason,
+                    "the plugin did not start"
+                );
                 failed.push((id.clone(), reason));
             }
         }
@@ -137,7 +142,10 @@ fn drop_failed(
     for (id, _) in failed {
         for dep in graph.disabling(id) {
             if dep != *id {
-                tracing::error!(plugin = %dep, "the plugin stays off because {id} did not start");
+                tracing::error!(
+                    plugin.id = %dep,
+                    "the plugin stays off because {id} did not start"
+                );
             }
             registry.remove_plugin(&dep.to_string());
             if let Some(i) = slots.iter().position(|s| s.id() == &dep) {
@@ -163,12 +171,28 @@ pub(crate) fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, S
         engine.cache_dir().map(crate::plugin::host::cache::entries),
     ) {
         (Some(a), Some(b)) if a == b => {
-            tracing::info!(package = %pkg.file, cache = %dir, ?took, "package loaded from the cache, nothing compiled");
+            tracing::info!(
+                plugin.package = %pkg.file,
+                file.path = %dir,
+                minecraft.operation.duration = took.as_secs_f64(),
+                "package loaded from the cache, nothing compiled"
+            );
         }
         (Some(_), _) => {
-            tracing::info!(package = %pkg.file, cache = %dir, ?took, "package compiled and cached");
+            tracing::info!(
+                plugin.package = %pkg.file,
+                file.path = %dir,
+                minecraft.operation.duration = took.as_secs_f64(),
+                "package compiled and cached"
+            );
         }
-        _ => tracing::info!(package = %pkg.file, ?took, "package compiled"),
+        _ => {
+            tracing::info!(
+                plugin.package = %pkg.file,
+                minecraft.operation.duration = took.as_secs_f64(),
+                "package compiled"
+            );
+        }
     }
     Ok(c)
 }

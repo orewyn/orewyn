@@ -97,21 +97,21 @@ impl<D: Driver> Chain<'_, D> {
         for r in raised {
             if r.payload.len() > super::MAX_PAYLOAD {
                 tracing::warn!(
-                    event = r.event,
+                    plugin.event.id = r.event,
                     "an event raised in react is over the payload limit; dropped"
                 );
                 continue;
             }
             let Some(def) = self.driver.catalog().get(&r.event) else {
                 tracing::warn!(
-                    event = r.event,
+                    plugin.event.id = r.event,
                     "react raised an event that nobody defines; dropped"
                 );
                 continue;
             };
             if self.driver.catalog().definer(&def.id).is_none() {
                 tracing::warn!(
-                    event = r.event,
+                    plugin.event.id = r.event,
                     "react raised an event of the host; dropped"
                 );
                 continue;

@@ -63,6 +63,7 @@ impl State {
         name.is_some_and(|n| CLIMBABLE.contains(&n))
     }
 
+    // complexity: 21, from before the limit (#1446)
     pub(crate) fn count_move(&mut self, player: EntityId, step: &Step) {
         let [fx, fy, fz] = step.from.block();
         let [x, y, z] = step.to.block();

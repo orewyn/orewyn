@@ -9,12 +9,13 @@ use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use wasmtime::Engine;
 use wasmtime::component::types::{ComponentFunc, ComponentItem};
-use wasmtime::component::{Component, Linker, Val};
+use wasmtime::component::{Component, Linker, Type, Val};
 
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::services::HostServices;
+use crate::plugin::host::val::answer;
 
 mod imports;
 
@@ -26,6 +27,7 @@ const LOG: &str = "host:log/log";
 /// # Errors
 ///
 /// A reason that names the import that the plugin may not use.
+// complexity: 21, from before the limit (#1446)
 pub fn build(
     engine: &Engine,
     component: &Component,
@@ -56,6 +58,7 @@ pub fn build(
             .instance(name)
             .map_err(|e| format!("linking `{name}`: {e}"))?;
         for (f, ty) in funcs {
+            returns_result(&ty).map_err(|why| format!("it imports `{f}` of `{name}` {why}"))?;
             let f = f.to_owned();
             let result = if contract == LOG {
                 let plugin = manifest.id.to_string();
@@ -91,6 +94,16 @@ pub fn build(
     Ok(linker)
 }
 
+/// Refuses an import that does not answer with the one `result` of every contract
+/// function (CWE-248): the host function would have nowhere to put its answer.
+fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
+    let mut results = ty.results();
+    match (results.next(), results.next()) {
+        (Some(Type::Result(_)), None) => Ok(()),
+        _ => Err("with a signature that is not the contract's: it must return one `result`"),
+    }
+}
+
 /// The imports of a job: the log, and a trap for everything else, so that a job sees no
 /// world and changes nothing
 /// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
@@ -120,11 +133,12 @@ pub(crate) fn build_job(
 
 fn log(plugin: &str, params: &[Val], results: &mut [Val]) {
     let (Some(Val::U8(level)), Some(Val::String(msg))) = (params.first(), params.get(1)) else {
-        results[0] = Val::Result(Err(Some(Box::new(Val::String("bad log call".into())))));
+        let why = Val::String("bad log call".into());
+        answer(results, Val::Result(Err(Some(Box::new(why)))));
         return;
     };
     crate::plugin::logs::line(plugin, *level, msg);
-    results[0] = Val::Result(Ok(None));
+    answer(results, Val::Result(Ok(None)));
 }
 
 #[cfg(test)]

@@ -100,7 +100,11 @@ impl Listeners {
         let rcon = self.rcon.as_ref().and_then(|(l, _)| l.local_addr().ok());
         if let Some(listener) = self.metrics {
             if let Some(addr) = metrics {
-                tracing::info!(%addr, "serving metrics");
+                tracing::info!(
+                    server.address = %addr.ip(),
+                    server.port = addr.port(),
+                    "serving metrics"
+                );
             }
             tasks.spawn(http::serve(
                 listener,
@@ -112,7 +116,11 @@ impl Listeners {
         }
         let http = self.http.as_ref().and_then(|l| l.local_addr().ok());
         if let (Some(listener), Some(addr)) = (self.http, http) {
-            tracing::info!(%addr, "serving HTTP for plugins");
+            tracing::info!(
+                server.address = %addr.ip(),
+                server.port = addr.port(),
+                "serving HTTP for plugins"
+            );
             tasks.spawn(plugin_http::serve(
                 listener,
                 addr,
@@ -123,7 +131,11 @@ impl Listeners {
         }
         if let Some((listener, password)) = self.rcon {
             if let Some(addr) = rcon {
-                tracing::info!(%addr, "RCON listening");
+                tracing::info!(
+                    server.address = %addr.ip(),
+                    server.port = addr.port(),
+                    "RCON listening"
+                );
             }
             crate::instance::redact::protect(&password);
             tasks.spawn(rcon::serve(
@@ -136,7 +148,11 @@ impl Listeners {
         }
         let query = self.query.as_ref().and_then(|s| s.local_addr().ok());
         if let (Some(socket), Some(addr), Some(answer)) = (self.query, query, answer_query) {
-            tracing::info!(%addr, "answering Query");
+            tracing::info!(
+                server.address = %addr.ip(),
+                server.port = addr.port(),
+                "answering Query"
+            );
             tasks.spawn(answer(socket, stop.clone()));
         }
         Admin {

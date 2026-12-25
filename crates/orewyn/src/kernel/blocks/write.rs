@@ -87,7 +87,10 @@ impl<'a> Editor<'a> {
         }
         let dropped = self.queue.finish();
         if dropped > 0 {
-            tracing::error!(dropped, "a chain of neighbour updates was cut");
+            tracing::error!(
+                minecraft.operation.dropped = dropped,
+                "a chain of neighbour updates was cut"
+            );
         }
     }
 

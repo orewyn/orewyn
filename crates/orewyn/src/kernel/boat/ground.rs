@@ -7,6 +7,7 @@ use super::float::{Sea, ceil, floor};
 
 impl Sea<'_> {
     /// The mean friction of the blocks right under the box; 0 with none (`getGroundFriction`).
+    // complexity: 21, from before the limit (#1446)
     pub(super) fn friction(&self, body: Aabb) -> f32 {
         let slab = Aabb {
             min: [body.min[0], body.min[1] - 0.001, body.min[2]],

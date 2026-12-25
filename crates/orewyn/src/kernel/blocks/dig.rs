@@ -76,7 +76,9 @@ impl State {
     /// Who digs what in survival mode, and how far it is: vanilla's stages 0 to 9.
     pub(crate) fn crack_stages(&self) -> impl Iterator<Item = (EntityId, Pos, u8)> + '_ {
         let digging = self.blocks.digging.iter();
-        digging.filter_map(|(&player, &(pos, since))| {
+        let doors = self.entities.doors.iter();
+        let doors = doors.map(|(&mob, &(pos, stage))| (mob, pos, stage));
+        let dug = digging.filter_map(|(&player, &(pos, since))| {
             let traits = self.breakable(player, pos).ok()?;
             let (tool_speed, correct) = self.mining(player, pos);
             let speed = per_tick(traits, tool_speed, correct)?;
@@ -88,7 +90,8 @@ impl State {
             )]
             let stage = (speed * (self.tick - since + 1) as f64 * 10.0).min(9.0) as u8;
             Some((player, pos, stage))
-        })
+        });
+        dug.chain(doors)
     }
 
     /// The mining speed of the held item against a block, and whether it is the right tool.

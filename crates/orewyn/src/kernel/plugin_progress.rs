@@ -95,7 +95,7 @@ impl State {
             let completed = progress.lock().grant(id, criterion);
             match completed {
                 Ok(completed) => completed.into_iter().for_each(|e| self.pay(player, e)),
-                Err(why) => tracing::warn!("cannot grant an advancement: {why}"),
+                Err(why) => tracing::warn!(exception.message = %why, "cannot grant an advancement"),
             }
             return;
         }
@@ -105,7 +105,7 @@ impl State {
                 self.news.revoked.push((player, id.to_owned()));
             }
             Ok(_) => {}
-            Err(why) => tracing::warn!("cannot revoke an advancement: {why}"),
+            Err(why) => tracing::warn!(exception.message = %why, "cannot revoke an advancement"),
         }
     }
 

@@ -90,6 +90,7 @@ fn holes(ctx: &Ctx, origin: [i32; 3], size: Size) -> Option<i32> {
     Some(count)
 }
 
+// complexity: 28, from before the limit (#1446)
 fn walls(ctx: &mut Ctx, origin: [i32; 3], size: Size) {
     let cave_air = state_of(ctx, "minecraft:cave_air");
     let cobble = state_of(ctx, "minecraft:cobblestone");

@@ -50,7 +50,7 @@ pub(crate) async fn accept_proxies(
     .await
     .with_context(|| format!("binding {listen}"))?;
     let addr = listener.local_addr()?;
-    tracing::info!(%addr, "listening for proxies");
+    tracing::info!(server.address = %addr.ip(), server.port = addr.port(), "listening for proxies");
     let owners = Owners::default();
     if let Some(players) = &kernel.2 {
         let (owners, edge) = (owners.clone(), kernel.0.clone());
@@ -76,7 +76,7 @@ pub(crate) async fn accept_proxies(
                     tasks.spawn(hold(incoming, kernel.clone(), shutdown.clone()));
                 }
                 Err(e) => {
-                    tracing::warn!("accepting a link failed: {e}");
+                    tracing::warn!(exception.message = %e, "accepting a link failed");
                     tokio::time::sleep(ACCEPT_RETRY).await;
                 }
             }
@@ -109,18 +109,20 @@ async fn hold(incoming: Incoming, kernel: Kernel, shutdown: CancellationToken) {
     let link = match link {
         Ok(link) => link,
         // Debug: anyone who reaches the port can cause this as often as they like.
-        Err(e) => return tracing::debug!(%address, "link refused: {e}"),
+        Err(e) => {
+            return tracing::debug!(network.peer.address = %address.ip(), network.peer.port = address.port(), exception.message = %e, "link refused");
+        }
     };
     let peer = link.peer().clone();
     let proxy = peer.name.clone();
-    tracing::info!(%proxy, "proxy linked");
+    tracing::info!(service.peer.name = %proxy, "proxy linked");
     let (sender, receiver) = link.split();
     let ended = tokio::select! {
         () = shutdown.cancelled() => return,
         ended = serve::serve(peer, sender, receiver, kernel) => ended,
     };
     match ended {
-        Ok(()) => tracing::info!(%proxy, "proxy unlinked"),
-        Err(e) => tracing::warn!(%proxy, "link lost: {e}"),
+        Ok(()) => tracing::info!(service.peer.name = %proxy, "proxy unlinked"),
+        Err(e) => tracing::warn!(service.peer.name = %proxy, exception.message = %e, "link lost"),
     }
 }

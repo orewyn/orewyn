@@ -128,24 +128,8 @@ const SIMPLE_ROOM_12: &[Op] = &[
     (LIGHT, [3, 3, 3, 4, 3, 4]),
 ];
 
-const SIMPLE_TOP_ROOM_1: &[Op] = &[
-    (LIGHT, [0, 1, 0, 0, 1, 7]),
-    (LIGHT, [7, 1, 0, 7, 1, 7]),
-    (LIGHT, [1, 1, 0, 6, 1, 0]),
-    (LIGHT, [1, 1, 7, 6, 1, 7]),
-    (BLACK, [0, 2, 0, 0, 2, 7]),
-    (BLACK, [7, 2, 0, 7, 2, 7]),
-    (BLACK, [1, 2, 0, 6, 2, 0]),
-    (BLACK, [1, 2, 7, 6, 2, 7]),
-    (LIGHT, [0, 3, 0, 0, 3, 7]),
-    (LIGHT, [7, 3, 0, 7, 3, 7]),
-    (LIGHT, [1, 3, 0, 6, 3, 0]),
-    (LIGHT, [1, 3, 7, 6, 3, 7]),
-    (BLACK, [0, 1, 3, 0, 2, 4]),
-    (BLACK, [7, 1, 3, 7, 2, 4]),
-    (BLACK, [3, 1, 0, 4, 2, 0]),
-    (BLACK, [3, 1, 7, 4, 2, 7]),
-];
+/// Vanilla draws the walls of the last design again.
+const SIMPLE_TOP_ROOM_1: &[Op] = SIMPLE_ROOM_11;
 
 /// The first design: four lamps in the corners, with a wall where there is no door.
 fn corners(p: &mut Painter<'_, '_>, cell: Node<'_>) {

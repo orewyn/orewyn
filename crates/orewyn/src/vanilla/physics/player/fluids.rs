@@ -139,6 +139,7 @@ impl Step<'_> {
     }
 
     /// `EntityFluidInteraction.update`.
+    // complexity: 24, from before the limit (#1446)
     fn survey(&self) -> Wet {
         let feet = self.bounds().min[1];
         let area = self.bounds().shrunk(0.001);

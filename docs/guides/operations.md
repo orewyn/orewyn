@@ -15,11 +15,23 @@ When standard input or output is a pipe or a file, or the terminal cannot be dra
 
 ## Logs
 
+The log is [logfmt](https://brandur.org/logfmt): one line for each event, made of `key=value` pairs. `time` is UTC, `level` is `error`, `warn`, `info`, `debug` or `trace`, `target` is the part of orewyn that speaks, and `msg` says what happened. The attributes that follow say to whom or what, and have the same names wherever they occur ([list](../reference/telemetry.md)). A value with spaces is quoted, and a line break in a value is written `\n`.
+
+```text
+time=2026-12-25T18:03:11.204511Z level=info target=orewyn::edge::driver msg="logged in" user.name=Alex user.id=… network.peer.address=<ip>
+time=2026-12-25T18:03:42.918220Z level=warn target=orewyn::kernel::weather msg="the weather was not saved" minecraft.world.id=orewyn:world exception.message="No space left on device (os error 28)"
+```
+
+So `grep 'plugin.id=acme:arena'` finds all that concerns one plugin, and `level=error` all that needs you. Tools such as Loki (`| logfmt`), Vector and `lnav` read the format as it is.
+
+On a terminal the level and the keys have colours. `log.color = "always"` keeps them in a pipe, `"never"` drops them, as does the variable `NO_COLOR`. The files have none.
+
 The log goes to standard output and to `logs/latest.log` (`log.dir`; empty writes no file). Before `latest.log` grows over `log.max-size-kib` (10240), and at the first line of a new day, it is renamed to `YYYY-MM-DD-N.log`; `N` counts up within a day, and days are UTC. The oldest rotated files over `log.max-files` (30) are deleted, so the directory holds about `max-size-kib` × (`max-files` + 1) at most. Other files in it are left alone. A restart goes on with `latest.log`.
 
 ```toml
 [log]
 level = "info" # off, error, warn, info, debug or trace
+# color = "auto" # auto, always or never
 # player-addresses = false
 
 [plugins."acme:arena"]

@@ -21,19 +21,30 @@ impl WorldFolder {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Statistics::default(),
             Err(e) => {
-                tracing::error!("cannot read {}: {e}", path.display());
+                tracing::error!(
+                    file.path = %path.display(),
+                    exception.message = %e,
+                    "statistics were not read"
+                );
                 return Statistics::default();
             }
         };
         match Statistics::from_json(&text) {
             Ok((statistics, dropped)) => {
                 if !dropped.is_empty() {
-                    tracing::warn!("{}: unknown types {dropped:?}", path.display());
+                    tracing::warn!(
+                        file.path = %path.display(),
+                        "statistics of unknown types are left out: {dropped:?}"
+                    );
                 }
                 statistics
             }
             Err(e) => {
-                tracing::error!("{}: {e}", path.display());
+                tracing::error!(
+                    file.path = %path.display(),
+                    exception.message = %e,
+                    "statistics are not valid"
+                );
                 Statistics::default()
             }
         }

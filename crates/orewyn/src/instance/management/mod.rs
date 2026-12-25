@@ -154,7 +154,7 @@ impl Management {
         match opened {
             Ok(Ok(Client::Plain(socket))) => connection::serve(*socket, links, stop).await,
             Ok(Ok(Client::Tls(socket))) => connection::serve(*socket, links, stop).await,
-            Ok(Err(e)) => tracing::debug!("management handshake failed: {e}"),
+            Ok(Err(e)) => tracing::debug!(exception.message = %e, "management handshake failed"),
             Err(_) => tracing::debug!("management handshake took too long"),
         }
     }
@@ -180,9 +180,16 @@ impl Management {
             }
             // Only guesses are loud, and the guard ends those.
             if why == Refusal::InvalidKey {
-                tracing::warn!(%address, "management client with a wrong secret refused");
+                tracing::warn!(
+                    network.peer.address = %address,
+                    "management client with a wrong secret refused"
+                );
             } else {
-                tracing::debug!(%address, ?why, "management client refused");
+                tracing::debug!(
+                    network.peer.address = %address,
+                    exception.message = ?why,
+                    "management client refused"
+                );
             }
         }
         socket.map_err(std::io::Error::other)

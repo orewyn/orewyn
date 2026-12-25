@@ -183,7 +183,7 @@ An operator in creative mode sets a jigsaw block on its screen. **Generate** gro
 
 **Data packs**: a pool of `<world>/datapacks/<pack>/data/<namespace>/worldgen/template_pool/` of the default world grows as a vanilla one does, and one with the name of a vanilla pool wins over it. So do processor lists in `worldgen/processor_list/` and structures in `structure/`. A structure that a structure block saved, in `<world>/generated` or by redstone only until the next restart, wins over a pack's. A change to these files counts from the next press. A structure of a pack is at most 48 blocks a side, with 256 jigsaws and 16 palettes, and a pool at most 4096 entries, counted by weight.
 
-Unlike vanilla ([ADR i1106](../adr/i1106-jigsaw-blocks-read-the-data-packs.md)): the placed features of data packs are not read, so a feature element can name a vanilla one only; a structure of an older game version is not upgraded; world generation reads no pools of data packs; a piece that follows the terrain follows the world as it is; pieces bring no entities; and only chunks that are loaded are written.
+Unlike vanilla ([ADR i1106](../adr/i1106-jigsaw-blocks-read-the-data-packs.md)): the placed features of data packs are not read, so a feature element can name a vanilla one only; a structure of an older game version is not upgraded; world generation reads no pools of data packs; a piece that follows the terrain follows the world as it is; and only chunks that are loaded are written.
 
 **Functions**: the `function` and `tags/function` folders of the default world's data packs [run as commands](commands.md#functions).
 

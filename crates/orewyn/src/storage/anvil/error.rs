@@ -73,3 +73,21 @@ impl AnvilError {
         }
     }
 }
+
+/// Fails if the chunk at `(x, z)` states another `DataVersion` than `expected`.
+pub(crate) fn same_version(
+    x: i32,
+    z: i32,
+    found: Option<i32>,
+    expected: i32,
+) -> Result<(), AnvilError> {
+    match found {
+        Some(found) if found != expected => Err(AnvilError::DataVersion {
+            x,
+            z,
+            found,
+            expected,
+        }),
+        _ => Ok(()),
+    }
+}

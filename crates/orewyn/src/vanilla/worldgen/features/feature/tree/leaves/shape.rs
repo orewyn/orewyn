@@ -39,6 +39,7 @@ impl Shape {
 
     /// Calls `face` with each filled cell that has an empty side, and that side: first the sides
     /// along Z, then along Y, then along X, each line from its low end.
+    // complexity: 22, from before the limit (#1446)
     pub(super) fn for_all_faces(&self, mut face: impl FnMut(Pos, Dir)) {
         // The axes of each pass, as `AxisCycle` turns them: outer, inner, along.
         for [a, b, c] in [[0, 1, 2], [2, 0, 1], [1, 2, 0]] {

@@ -32,6 +32,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
 | `function <name or #tag> [<arguments>]` | 2 | Runs [functions](#functions) of the world's data packs |
 | `return <value>`, `return fail`, `return run <command>` | 2 | Ends a [function](#functions); outside one, `return run` only runs the command |
+| `tag <targets> add|remove <name>`, `tag <targets> list` | 2 | Adds, removes and lists [tags](#tags) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md) until the instance stops; with `force-gamemode` the players online take it too |
 | `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
@@ -39,6 +40,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
 | `fill <from> <to> <block> replace [<filter> [destroy|hollow|outline|strict]]` | 2 | Changes the blocks of a box that the filter names |
+| `place feature <feature> [<x y z>]`, `place structure <structure> [<x y z>]`, `place jigsaw <pool> <target> <max depth> [<x y z>]`, `place template <template> [<x y z> [<rotation> [<mirror> [<integrity> [<seed> [strict]]]]]]` | 2 | [Places parts of a world](#place) |
 | `locate structure <structure or #tag>`, `locate biome <biome or #tag>`, `locate poi <type or #tag>` | 2 | Finds the nearest one |
 | `seed` | 2 | Shows the seed of the world |
 | `dialog show <targets> <dialog>`, `dialog clear <targets>` | 2 | Shows a dialog of the vanilla data, such as `server_links`, or closes the one shown. A dialog definition in the command is not taken |
@@ -49,7 +51,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `weather clear|rain|thunder [<time>]` | 2 | The [weather](#weather) of your world |
-| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse` |
+| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse`, `{IsBaby:1b}` and `{CanBreakDoors:1b}` on a `zombie` |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |
@@ -108,9 +110,13 @@ As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector 
 Where orewyn differs:
 
 - `scores`, `advancements`, `nbt` and `predicate` are refused.
-- No entity has a tag or a team yet, so `tag=` and `team=` match everything and a named one nothing.
+- No entity has a team yet, so `team=` matches everything and a named team nothing.
 - Falling blocks and the NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
+
+## Tags
+
+A tag marks a player or an entity, and the selector option `tag=` picks by it: `@e[tag=farm]` has the tag, `@e[tag=!farm]` does not, `@e[tag=]` has no tag and `@e[tag=!]` has one. An entity takes at most 1024 tags. They are saved with players and entities as vanilla's `Tags`, so the tags of a vanilla world are there too.
 
 ## Execute
 
@@ -174,6 +180,20 @@ Where orewyn differs:
 `locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR i0168](../adr/i0168-a-span-suggests-a-command.md)); `y` is `~` for a structure and a point of interest.
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
+
+## Place
+
+`place` puts into the running world what world generation would, at a position or where the sender is. It refuses a position whose chunks are not loaded, and for `feature` also the chunks around it.
+
+- `feature` places a feature of the vanilla data, such as `oak` or `end_platform`. Which of its random shapes comes out differs from call to call, as in vanilla.
+- `structure` places one start of a structure in the chunk of the position, whatever the biome there. It needs a world of the `vanilla` generators.
+- `jigsaw` grows pieces from a template pool, as a jigsaw block's Generate button does.
+- `template` loads a structure of the vanilla data, of a data pack or one that a structure block saved, as a structure block does. `rotation` is `none`, `clockwise_90`, `180` or `counterclockwise_90`, `mirror` is `none`, `left_right` or `front_back`, `integrity` is the share of blocks placed, from 0 to 1, and `strict` leaves the blocks as saved.
+
+What differs from vanilla ([ADR i1354](../adr/i1354-the-place-command.md)):
+
+- `structure` and `jigsaw` bring the entities of their templates and the item frames, chest minecarts and end crystals of their pieces, as new entities each time. Mobs that vanilla spawns from piece code and not from a template, such as the witch of a swamp hut, the drowned of an ocean ruin and the illagers of a mansion, are not spawned ([ADR i1479](../adr/i1479-placed-pieces-bring-their-entities.md)).
+- `feature` sees plains as the biome, and features of data packs are not placed.
 
 ## Force loading
 

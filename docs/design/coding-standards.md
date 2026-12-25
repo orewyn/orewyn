@@ -39,10 +39,14 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR i0313](../adr/i0313-four-crates.md)) |
 | Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR i0550](../adr/i0550-game-build.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
+| Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR i1440](../adr/i1440-limit-the-complexity-of-a-function.md)) |
+| Copies | `cargo xtask check`, step "coding standards" | No block of 12 or more equal lines of code in two places of a crate ([Simplicity](#simplicity), [ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)) |
+| Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names ([Simplicity](#simplicity), [ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)) |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
+| Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
 | Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests of its files; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i0479](../adr/i0479-test-only-the-changed-files.md)) |
@@ -66,6 +70,14 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **lint** (`trivial_casts`, `trivial_numeric_casts`, pedantic's `cast_*`): no `as` cast that can lose data or does nothing. Use `From`, `TryFrom` or a typed binding.
 - **lint** (`pub_without_shorthand`, `unused_qualifications`, `redundant_imports`, `unused_lifetimes`, `redundant_lifetimes`): no noise in paths, imports and lifetimes.
 
+## Simplicity
+
+- **`cargo xtask check`**: a function has a complexity of at most 20. Each `if`, `else`, `match`, loop and run of `&&` or `||` costs one, and an `if`, a `match` or a loop costs one more for each level it is nested in. A flat `match` costs one, however many arms it has. Return early, or move the nested part into a function with a name that says what it does; do not split a function into parts that only make sense together.
+- A function that has to score more, such as one that copies the order of Java's checks, says so on the line above it: `// complexity: 24, <reason>`. The number is its score, so it can only go down.
+- **`cargo xtask check`**: code is written once. Twelve or more equal lines in two places of a crate move to a function that both call. Tests may repeat their setup. A copy that has to stay says why on the line above it: `// copy: <reason>`.
+- **`cargo xtask check`**: nothing stands in the code that nothing uses. The compiler warns of unused private items; the check finds a `pub` item whose name stands nowhere else, and a dependency that the crate never names. Remove it: git keeps it. A crate for plugin authors has `public-api = true` in `[package.metadata.standards]`, and `unnamed-dependencies` in the same table gives the reason for a dependency that no code names.
+- **review**: the simplest design that meets the need ([principles](principles.md#principles)): no option, trait, layer or parameter for a use that does not exist yet.
+
 ## Errors and panics
 
 - **lint** (`unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `unreachable`, `get_unwrap`, `panic_in_result_fn`): no panic outside tests.
@@ -81,7 +93,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
 - **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`, and `indexing_slicing` in `orewyn::plugin::host`): the code that reads bytes from outside, or answers a plugin, cannot panic on an index ([security.md](security.md)).
 - **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
 - **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
 - **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `orewyn::kernel::spawn_thread` (**lint** in `orewyn::kernel` and `orewyn::plugin::host`).
@@ -98,7 +110,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 Which signal to use, names, levels, cost and privacy are in [telemetry.md](telemetry.md).
 
-- **review**: the message of a log line is a constant; what varies is an attribute with a name of the semantic conventions or `orewyn.*`.
+- **review**: the message of a log line is a constant; what varies is an attribute with a name of the semantic conventions, or one of our namespaces (`minecraft`, `player`, `plugin`, `cluster`).
 - **review**: a metric has no attribute whose values grow with players, worlds or time.
 - **review**: a span is an operation, not a function, and none lives as long as a connection.
 
@@ -130,7 +142,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
-| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`, `orewyn::plugin::host`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `crates/orewyn/src/bin/xtask/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |

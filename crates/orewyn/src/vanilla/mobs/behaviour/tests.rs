@@ -11,6 +11,7 @@ mod family;
 mod graze;
 mod hare;
 mod hover;
+mod hunter;
 
 const ANIMAL: Animal = Animal {
     flight: None,
@@ -63,6 +64,10 @@ impl MobWorld for Floor {
     fn grazeable(&self, _: [i32; 3]) -> bool {
         self.grassy
     }
+
+    fn wooden_door(&self, _: [i32; 3]) -> bool {
+        false
+    }
 }
 
 /// A grown animal at the middle of the floor, with no other.
@@ -87,6 +92,7 @@ fn alone() -> MobSenses<'static> {
         threat: None,
         target: None,
         forage: None,
+        breaks_doors: false,
     }
 }
 

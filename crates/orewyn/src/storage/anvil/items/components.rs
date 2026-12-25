@@ -22,7 +22,7 @@ pub(crate) fn decode(nbt: &[u8]) -> NbtCompound {
         return NbtCompound::new();
     }
     NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-        tracing::error!("bad block entity: {e}");
+        tracing::error!(exception.message = %e, "bad block entity");
         NbtCompound::new()
     })
 }

@@ -81,6 +81,8 @@ pub struct Window {
     /// The items that the three places of a smithing table take, which the client needs to
     /// let a player put them there.
     pub smithing: Option<[Ingredient; 3]>,
+    /// The list of a villager's screen.
+    pub merchant: Option<MerchantScreen>,
     /// The page of the book on a lectern.
     pub page: Option<i16>,
     /// The pattern that a loom marks, -1 for none.
@@ -91,6 +93,17 @@ pub struct Window {
     /// same menu and not another one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin_menu: Option<crate::model::menu::MenuId>,
+}
+
+/// What a villager's screen shows beside its slots.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct MerchantScreen {
+    /// Its offers, in list order.
+    pub offers: Vec<super::Offer>,
+    /// The level of the villager, 1 to 5.
+    pub level: u32,
+    /// Its experience.
+    pub xp: i32,
 }
 
 /// What a crafter screen shows beside its slots.

@@ -31,7 +31,7 @@ pub fn discover(dir: &Path) -> Result<Vec<Package>, BootError> {
         reason: e.to_string(),
     };
     if !dir.exists() {
-        tracing::info!(dir = %dir.display(), "no plugin directory; no plugins start");
+        tracing::info!(file.path = %dir.display(), "no plugin directory; no plugins start");
         return Ok(Vec::new());
     }
     let mut files: Vec<_> = std::fs::read_dir(dir)

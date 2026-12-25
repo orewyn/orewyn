@@ -108,6 +108,7 @@ impl Redstone {
 
     /// `TripWireHookBlock.calculateState`: reads the line from the hook `state` at `pos` and
     /// sets both hooks and the tripwires between them.
+    // complexity: 27, from before the limit (#1446)
     pub(crate) fn calculate_line<H: Host>(
         &self,
         h: &mut H,

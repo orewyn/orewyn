@@ -152,6 +152,11 @@ pub(crate) trait Store {
         false
     }
 
+    /// Puts a chest on a tamed donkey, mule or llama in the block at `pos`.
+    fn load_chest(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
     /// Puts one of `stack` on a player or an armour stand in the block at `pos`, into its
     /// free slot. Returns whether one took it.
     fn equip(&mut self, pos: Pos, stack: &ItemStack) -> bool {

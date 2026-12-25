@@ -67,11 +67,12 @@ fn shade(colour: [u8; 3], by: u16) -> [u8; 3] {
 
 /// `over` of 256 of `top` on `under`.
 fn blend(under: [u8; 3], top: [u8; 3], over: u16) -> [u8; 3] {
-    std::array::from_fn(|i| {
-        let mixed =
-            u32::from(under[i]) * u32::from(256 - over) + u32::from(top[i]) * u32::from(over);
+    let mix = |under: u8, top: u8| {
+        let mixed = u32::from(under) * u32::from(256 - over) + u32::from(top) * u32::from(over);
         u8::try_from(mixed >> 8).unwrap_or(u8::MAX)
-    })
+    };
+    let ([r, g, b], [tr, tg, tb]) = (under, top);
+    [mix(r, tr), mix(g, tg), mix(b, tb)]
 }
 
 #[allow(
@@ -83,6 +84,11 @@ fn cell_of(at: Vector) -> [i32; 3] {
 }
 
 /// The colour that one ray sees.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "every index is an axis, 0 to 2, of an array of 3"
+)]
+// complexity: 25, from before the limit (#1446)
 fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: Vector) -> [u8; 3] {
     let mut cell = cell_of(from);
     let step = towards.map(|d| if d < 0.0 { -1 } else { 1 });

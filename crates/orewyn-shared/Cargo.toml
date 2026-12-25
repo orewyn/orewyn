@@ -8,6 +8,10 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+# Plugin authors use what the repository itself does not name.
+[package.metadata.standards]
+public-api = true
+
 [features]
 default = ["report"]
 # Reads the vanilla block report (`BlockRegistry::from_report`). A guest plugin leaves it off.

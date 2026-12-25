@@ -2,31 +2,12 @@
 //! ([ADR i0518](../../../../../docs/adr/i0518-plugins-show-fake-blocks.md)).
 
 use crate::kernel::{ClientOp, FakeChange, Sender, Worlds};
+use crate::model::appearance::DYES;
 use crate::model::{Fake, FakeSign, PlayerCommand, SignSide};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use super::{failed, texts};
 use crate::plugin::host::host_blocks::ints;
-
-/// The dye colours of a sign, in the order of the vanilla dye IDs.
-const DYES: [&str; 16] = [
-    "white",
-    "orange",
-    "magenta",
-    "light_blue",
-    "yellow",
-    "lime",
-    "pink",
-    "gray",
-    "light_gray",
-    "cyan",
-    "purple",
-    "blue",
-    "brown",
-    "green",
-    "red",
-    "black",
-];
 
 /// The longest line of a sign, which the client has to read again with each chunk.
 const MAX_LINE: usize = 1024;

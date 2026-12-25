@@ -10,6 +10,7 @@ use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::promote::update_shape;
 
 /// Sets the leaf distances of the tree in `p` and updates the shapes at its edge.
+// complexity: 23, from before the limit (#1446)
 pub(super) fn update(p: &mut Placer) {
     let all: Vec<Pos> = [&p.roots, &p.trunks, &p.foliage, &p.decorations]
         .iter()

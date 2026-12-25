@@ -18,6 +18,7 @@ mod files;
 mod graph;
 #[cfg(feature = "instance")]
 pub mod host;
+pub mod host_contracts;
 mod id;
 #[cfg(feature = "instance")]
 pub(crate) mod logs;

@@ -87,16 +87,17 @@ impl State {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key, id);
         }
-        for (name, _, row) in saved
-            .state
-            .iter()
-            .flat_map(|s| &s.owner)
-            .flat_map(|o| &o.components)
-        {
+        let owner = saved.state.iter().flat_map(|s| &s.owner);
+        for (name, _, row) in owner.flat_map(|o| &o.components) {
             if let Err(e) = self.store.set(id, name, row) {
-                tracing::warn!(component = name, "a saved component is not restored: {e}");
+                tracing::warn!(
+                    minecraft.entity.component = name,
+                    exception.message = %e,
+                    "a saved component is not restored"
+                );
             }
         }
+        self.entities.tags.load(id, &saved.tags);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         if let Some(fence) = saved.leash {

@@ -16,7 +16,7 @@ pub(crate) fn world_seed(world: &str, configured: &str, kept: Option<i64>) -> i6
         && kept != set
     {
         tracing::warn!(
-            world,
+            minecraft.world.id = world,
             "the config seed {set} differs from the seed {kept} that storage keeps; the stored seed wins"
         );
     }

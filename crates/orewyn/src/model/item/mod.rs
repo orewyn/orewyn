@@ -29,6 +29,7 @@ mod recipe;
 mod spawner;
 mod station;
 mod tool;
+mod trade;
 mod window;
 
 pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
@@ -41,7 +42,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use food::Food;
-pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, index_of, slot_for};
+pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, ItemKind, Song};
@@ -52,8 +53,10 @@ pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shape
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use tool::{Tool, ToolRule};
+pub use trade::{Merchant, Offer, Trade, TradeBook, TradeFormat, TradeSet, is_cost};
 pub use window::{
-    ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Timers, Window,
+    ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, SlotClick, Stonecutter, Timers,
+    Window,
 };
 
 /// The slots of a campfire.
@@ -90,7 +93,11 @@ impl ItemStack {
             NbtCompound::new()
         } else {
             NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-                tracing::error!(item = self.kind.name, "bad item components: {e}");
+                tracing::error!(
+                    minecraft.item.id = self.kind.name,
+                    exception.message = %e,
+                    "bad item components"
+                );
                 NbtCompound::new()
             })
         };
@@ -210,6 +217,8 @@ pub struct ItemData {
     /// What the pick key gives for a block, by block name. A block that is not here gives
     /// nothing.
     pub picks: BTreeMap<String, Pick>,
+    /// What villagers offer.
+    pub trades: TradeBook,
 }
 
 /// What the pick key gives for one block: vanilla's `getCloneItemStack`.

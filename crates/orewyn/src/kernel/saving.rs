@@ -25,7 +25,11 @@ impl State {
         match self.player_settings.store.as_ref()?.load(uuid) {
             Ok(saved) => saved,
             Err(e) => {
-                tracing::error!(%uuid, "cannot read the player data: {e}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %e,
+                    "cannot read the player data"
+                );
                 None
             }
         }
@@ -61,7 +65,11 @@ impl State {
                 store.set_plugin_data(uuid, &now)
             });
             if let Err(e) = kept {
-                tracing::error!(%uuid, "cannot save what plugins stored on a player: {e}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %e,
+                    "cannot save what plugins stored on a player"
+                );
             }
         }
     }
@@ -102,6 +110,7 @@ impl State {
                 .unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
+            tags: self.entities.tags.saved(entity),
             last_death: self.deaths.last(entity).cloned().map(Box::new),
             effects,
             absorption,
@@ -110,7 +119,7 @@ impl State {
         };
         let kept = store.save(uuid, &saved);
         if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
-            tracing::error!(%uuid, "cannot save the player data: {e}");
+            tracing::error!(user.id = %uuid, exception.message = %e, "cannot save the player data");
             self.health.players.insert(uuid);
             self.save_failed(1);
         } else {
@@ -205,6 +214,7 @@ impl State {
             self.send_command(entity, PlayerCommand::Respawn(info));
         }
         self.set_waypoint_icon(entity, saved.waypoint.clone());
+        self.entities.tags.load(entity, &saved.tags);
         self.restore_effects(entity, &saved.effects, saved.absorption);
         // After the effects, which may raise the maximum.
         self.restore_health(entity, saved.health);

@@ -91,7 +91,7 @@ impl SavedWorlds {
                 .any(|t| t.starts_with(&dir) || dir.starts_with(t))
             {
                 tracing::warn!(
-                    world = id,
+                    minecraft.world.id = id,
                     "not listed: its folder is used by the config too"
                 );
                 continue;
@@ -100,7 +100,9 @@ impl SavedWorlds {
                 Ok(record) => {
                     saved.worlds.insert(id, record);
                 }
-                Err(why) => tracing::warn!(world = id, "not listed: {why}"),
+                Err(why) => {
+                    tracing::warn!(minecraft.world.id = id, exception.message = %why, "not listed");
+                }
             }
         }
         saved

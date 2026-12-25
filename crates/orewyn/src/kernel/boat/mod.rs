@@ -6,6 +6,7 @@
 //! entities of the kernel's entity store.
 
 mod crowd;
+mod dispenser;
 mod drive;
 mod float;
 mod ground;

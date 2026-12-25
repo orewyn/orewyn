@@ -136,6 +136,7 @@ impl<H: Host> Resolver<'_, H> {
 
     /// `addBlockLine`: the line through `start`, with what sticks behind it and what it
     /// pushes ahead. False if the piston cannot move.
+    // complexity: 24, from before the limit (#1446)
     fn line(&mut self, start: BlockPos, connection: Direction) -> bool {
         let mut state = self.h.state(start);
         if state == self.engine.air

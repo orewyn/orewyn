@@ -109,7 +109,7 @@ impl Copy {
             }
             cx.data_mut().overrun = true;
             cx.data_mut().deadline_at += extra.max(1);
-            tracing::warn!(plugin = %id, "a call passed the soft deadline");
+            tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
         let mut copy = Self::arm_new(shared, store)?;
@@ -210,10 +210,11 @@ impl Copy {
         }
         crate::plugin::host::val::fits(&func.ty(&self.store), args)?;
         let params: Vec<Val> = args.iter().map(to_val).collect();
-        let mut results = vec![Val::Bool(false)];
+        let mut results = [Val::Bool(false)];
         func.call(&mut self.store, &params, &mut results)
             .map_err(|e| ContractError::Trapped(format!("{e:#}")))?;
-        from_result_val(&results[0])
+        let [result] = &results;
+        from_result_val(result)
     }
 
     fn export(

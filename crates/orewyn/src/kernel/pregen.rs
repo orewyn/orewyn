@@ -144,7 +144,9 @@ impl State {
                     self.pregeneration.all.insert(world, Active::new(run));
                 }
             }
-            Err(e) => tracing::warn!("the pre-generation runs were not read: {e}"),
+            Err(e) => {
+                tracing::warn!(exception.message = %e, "the pre-generation runs were not read");
+            }
         }
     }
 
@@ -166,14 +168,25 @@ impl State {
             }
             active.advance(chunks);
             if active.finished() {
-                tracing::info!(target: "orewyn::console", "Finished pregenerating {world}: {}", active.progress());
+                tracing::info!(
+                    target: "orewyn::console",
+                    "Finished pregenerating {world}: {}",
+                    active.progress()
+                );
             } else if active.idle >= STUCK && chunks.any_failed() {
-                tracing::error!(%world, "pre-generation is paused: chunks that failed hold it up");
+                tracing::error!(
+                    minecraft.world.id = %world,
+                    "pre-generation is paused: chunks that failed hold it up"
+                );
                 active.withdraw(chunks);
                 active.run.paused = true;
                 stuck = true;
             } else if log {
-                tracing::info!(target: "orewyn::console", "Pregenerating {world}: {}", active.progress());
+                tracing::info!(
+                    target: "orewyn::console",
+                    "Pregenerating {world}: {}",
+                    active.progress()
+                );
             }
         }
         if stuck {
@@ -209,7 +222,7 @@ impl State {
         match saved.write(&runs) {
             Ok(()) => Vec::new(),
             Err(e) => {
-                tracing::warn!("the pre-generation runs were not saved: {e}");
+                tracing::warn!(exception.message = %e, "the pre-generation runs were not saved");
                 vec!["the pre-generation runs".to_owned()]
             }
         }

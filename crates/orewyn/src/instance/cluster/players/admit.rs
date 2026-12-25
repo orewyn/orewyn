@@ -98,7 +98,11 @@ impl PlayerHolds {
     async fn take(&self, uuid: Uuid) -> Result<(), &'static str> {
         // A hold that is not on disk would outlast a crash.
         if let Err(e) = self.0.outbox.note_hold(&key(uuid)).await {
-            tracing::error!(%uuid, "cannot note a held player: {e:#}");
+            tracing::error!(
+                user.id = %uuid,
+                exception.message = %format_args!("{e:#}"),
+                "cannot note a held player"
+            );
             return Err(AWAY);
         }
         let deadline = Instant::now() + WAIT;
@@ -107,12 +111,20 @@ impl PlayerHolds {
             match self.0.outbox.claim_to_join(&key(uuid)).await {
                 Ok(Claim::Taken { epoch, value }) => return self.keep(uuid, epoch, value),
                 Ok(Claim::Held { by }) if Instant::now() >= deadline => {
-                    tracing::warn!(%uuid, holder = %by, "a player is held and cannot join");
+                    tracing::warn!(
+                        user.id = %uuid,
+                        service.peer.name = %by,
+                        "a player is held and cannot join"
+                    );
                     return Err(ELSEWHERE);
                 }
                 Ok(Claim::Held { .. }) => tokio::time::sleep(wait).await,
                 Err(e) => {
-                    tracing::warn!(%uuid, "cannot claim a player: {e:#}");
+                    tracing::warn!(
+                        user.id = %uuid,
+                        exception.message = %format_args!("{e:#}"),
+                        "cannot claim a player"
+                    );
                     return Err(AWAY);
                 }
             }
@@ -124,7 +136,7 @@ impl PlayerHolds {
         if let Some(check) = self.0.check.get()
             && let Err(e) = check(uuid, &mut data)
         {
-            tracing::error!(%uuid, "cannot read the player data: {e}");
+            tracing::error!(user.id = %uuid, exception.message = %e, "cannot read the player data");
             return Err(UNREADABLE);
         }
         let hold = Hold {
@@ -143,7 +155,9 @@ impl PlayerHolds {
     pub(super) async fn recover_all(&self) {
         let noted = match self.0.outbox.noted_holds().await {
             Ok(noted) => noted,
-            Err(e) => return tracing::error!("cannot read the held players: {e:#}"),
+            Err(e) => {
+                return tracing::error!(exception.message = %format_args!("{e:#}"), "cannot read the held players");
+            }
         };
         for key in noted {
             if let Some(uuid) = player(&key) {
@@ -166,7 +180,13 @@ impl PlayerHolds {
                 }
                 match self.give_back(uuid).await {
                     Ok(()) => return,
-                    Err(e) => tracing::debug!(%uuid, "a player is not given back yet: {e:#}"),
+                    Err(e) => {
+                        tracing::debug!(
+                            user.id = %uuid,
+                            exception.message = %format_args!("{e:#}"),
+                            "a player is not given back yet"
+                        );
+                    }
                 }
             }
             tokio::time::sleep(wait).await;

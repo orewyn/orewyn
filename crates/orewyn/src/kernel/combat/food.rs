@@ -104,6 +104,7 @@ impl FoodData {
 
     /// One tick: spends exhaustion, then heals or starves `living`.
     /// `natural_regeneration` is the game rule.
+    // complexity: 21, from before the limit (#1446)
     pub fn tick(
         &mut self,
         living: &mut Living,

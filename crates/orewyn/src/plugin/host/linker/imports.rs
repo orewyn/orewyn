@@ -13,7 +13,7 @@ use wasmtime::{AsContextMut, StoreContextMut};
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api;
 use crate::plugin::host::typed;
-use crate::plugin::host::val::{result_val, to_value};
+use crate::plugin::host::val::{answer, result_val, to_value};
 
 /// Defines a function of a host contract: with static types when its signature has them, else
 /// with dynamic values.
@@ -35,14 +35,15 @@ pub(super) fn link_host(
         worlds.want_named_entities();
     }
     let (worlds, c, f) = (Arc::clone(worlds), contract.to_owned(), function.to_owned());
-    let answer = move |cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
+    let ask = move |cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
         host_api::checked(&worlds, cx.data(), &c, &f, args)
     };
-    if let Some(linked) = typed::link(def, function, ty, answer.clone()) {
+    if let Some(linked) = typed::link(def, function, ty, ask.clone()) {
         return linked;
     }
     def.func_new(function, move |mut cx, _, p, r| {
-        r[0] = result_val(values(p).and_then(|a| answer(cx.as_context_mut(), &a)));
+        let answered = values(p).and_then(|a| ask(cx.as_context_mut(), &a));
+        answer(r, result_val(answered));
         Ok(())
     })
 }
@@ -63,17 +64,18 @@ pub(super) fn link_contract(
         function.to_owned(),
     );
     let worlds = Arc::clone(worlds);
-    let answer = move |mut cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
+    let ask = move |mut cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
         if cx.data().deciding && !read_only {
             return Err(host_api::read_only_error(&c, &f));
         }
         call(&reg, &worlds, &mut cx, &c, &f, args)
     };
-    if let Some(linked) = typed::link(def, function, ty, answer.clone()) {
+    if let Some(linked) = typed::link(def, function, ty, ask.clone()) {
         return linked;
     }
     def.func_new(function, move |mut cx, _, p, r| {
-        r[0] = result_val(values(p).and_then(|a| answer(cx.as_context_mut(), &a)));
+        let answered = values(p).and_then(|a| ask(cx.as_context_mut(), &a));
+        answer(r, result_val(answered));
         Ok(())
     })
 }
@@ -119,7 +121,7 @@ fn call(
     data.queued += 1;
     if data.queued > data.max_rounds {
         tracing::warn!(
-            plugin = %data.caller.plugin,
+            plugin.id = %data.caller.plugin,
             "a call made more than {} queued calls (`tick.max-call-rounds`); the rest return an error",
             data.max_rounds
         );

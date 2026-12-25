@@ -54,6 +54,9 @@ pub struct SavedPlayer {
     /// The fire, air and cold of the player.
     #[serde(default)]
     pub exposure: SavedExposure,
+    /// The player's tags.
+    #[serde(default)]
+    pub tags: Vec<String>,
     /// The player's own respawn point.
     #[serde(default)]
     pub respawn: Option<Box<RespawnPoint>>,

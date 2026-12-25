@@ -17,6 +17,8 @@ pub(crate) enum Make {
     Weave(Option<u16>),
     /// An anvil.
     Anvil,
+    /// A villager's screen.
+    Trade,
 }
 
 impl Make {
@@ -25,7 +27,7 @@ impl Make {
         match self {
             Self::Craft(width) => width * width,
             Self::Cut(_) => 1,
-            Self::Chart | Self::Grind | Self::Anvil => 2,
+            Self::Chart | Self::Grind | Self::Anvil | Self::Trade => 2,
             Self::Smith | Self::Weave(_) => 3,
         }
     }

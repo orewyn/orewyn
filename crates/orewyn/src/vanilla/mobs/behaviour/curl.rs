@@ -1,8 +1,12 @@
 //! Rolling up, as `ArmadilloScareDetected` and `ArmadilloBallUp` of 26.4.1: danger is
 //! remembered for a while, and the mob rolls up, hides and unrolls as that memory fades.
 
-use orewyn_shared::world::mobs::{Curl, MobSenses};
+use orewyn_shared::ai::block_of;
+use orewyn_shared::world::mobs::{Curl, MobAction, MobSenses, MobWorld};
+use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
+
+use super::Mind;
 
 /// The ticks for which danger is remembered.
 const MEMORY: u32 = 80;
@@ -108,5 +112,46 @@ impl Curling {
         }
         self.peek = PEEK + random.next_below(PEEK_SPREAD);
         Some(Curl::Peeks)
+    }
+}
+
+impl Mind {
+    /// Moves the shell of one that rolls up.
+    pub(super) fn curl(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) -> Option<Curl> {
+        let panics = senses.hurt && !senses.attacked;
+        let calm = !panics && senses.leash.is_none() && !world.water(block_of(senses.feet));
+        self.curling
+            .as_mut()?
+            .tick(senses, calm, &mut self.body.random)
+    }
+
+    /// What a mob does that is curled up: nothing, but what grows in it still does.
+    pub(super) fn lie(&mut self, senses: &MobSenses<'_>, curl: Option<Curl>) -> MobAction {
+        (self.path, self.body.wanted) = (None, None);
+        MobAction {
+            yaw: senses.yaw,
+            head: [senses.yaw, 0.0],
+            drive: Drive {
+                floats: true,
+                ..Drive::default()
+            },
+            mate: None,
+            lays: self.shed(senses),
+            hop: None,
+            teleport: None,
+            enter: None,
+            gathered: false,
+            graze: None,
+            door: None,
+            bites: false,
+            jet: None,
+            curl,
+        }
+    }
+
+    /// Whether a grown one lays an egg or sheds now.
+    pub(super) fn shed(&mut self, senses: &MobSenses<'_>) -> bool {
+        let grown = self.lay.as_mut().filter(|_| !senses.baby);
+        grown.is_some_and(|lay| lay.tick(&mut self.body.random))
     }
 }

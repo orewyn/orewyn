@@ -75,6 +75,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
     }
 
     /// The set of cell types inside the mob's box at `pos`, as bits.
+    // complexity: 26, from before the limit (#1446)
     fn kinds_in_box(&mut self, pos: BlockPos) -> u32 {
         let (width, height) = self.size;
         let mut set = 0u32;

@@ -12,6 +12,7 @@ use super::line::Line;
 use super::{FORMAT, InspectorSettings};
 
 /// Starts the writer. `None` if the file cannot be opened.
+// complexity: 25, from before the limit (#1446)
 pub(super) fn spawn(
     settings: &InspectorSettings,
     dropped: Arc<AtomicU64>,
@@ -19,7 +20,11 @@ pub(super) fn spawn(
 ) -> Option<SyncSender<Line<Arc<str>>>> {
     let dir = settings.path.parent().filter(|d| !d.as_os_str().is_empty());
     if let Some((dir, e)) = dir.and_then(|d| std::fs::create_dir_all(d).err().map(|e| (d, e))) {
-        tracing::error!("the inspector cannot create {}: {e}", dir.display());
+        tracing::error!(
+            file.path = %dir.display(),
+            exception.message = %e,
+            "the inspector cannot create its folder"
+        );
         return None;
     }
     let file = match OpenOptions::new()
@@ -29,7 +34,11 @@ pub(super) fn spawn(
     {
         Ok(f) => f,
         Err(e) => {
-            tracing::error!("the inspector cannot open {}: {e}", settings.path.display());
+            tracing::error!(
+                file.path = %settings.path.display(),
+                exception.message = %e,
+                "the inspector cannot open its file"
+            );
             return None;
         }
     };
@@ -65,7 +74,7 @@ pub(super) fn spawn(
     match spawned {
         Ok(_) => Some(tx),
         Err(e) => {
-            tracing::error!("the inspector writer did not start: {e}");
+            tracing::error!(exception.message = %e, "the inspector writer did not start");
             None
         }
     }

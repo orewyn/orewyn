@@ -1,13 +1,17 @@
 //! Which of vanilla's dispense behaviours an item has, of those that are built. Every other
 //! item is thrown out.
 
+use orewyn_shared::world::BoatKind;
+
 /// A behaviour of `data/minecraft/dispense_behavior`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Behaviour {
     ArmorStand,
+    Boat,
     BoneMeal,
     Brush,
     CarvedPumpkin,
+    Chest,
     DefaultProjectile,
     EmptyBucket,
     Equipment,
@@ -47,7 +51,9 @@ impl Behaviour {
     pub(super) const fn throws(self) -> bool {
         matches!(
             self,
-            Self::EmptyBucket
+            Self::Boat
+                | Self::Chest
+                | Self::EmptyBucket
                 | Self::Equipment
                 | Self::FilledBucket
                 | Self::GlassBottle
@@ -64,6 +70,8 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
     Some(match item.strip_prefix("minecraft:")? {
         "armor_stand" => Behaviour::ArmorStand,
         "bone_meal" => Behaviour::BoneMeal,
+        "chest" => Behaviour::Chest,
+        _ if BoatKind::of(item).is_some() => Behaviour::Boat,
         "brush" => Behaviour::Brush,
         "arrow" | "tipped_arrow" | "spectral_arrow" | "snowball" | "ice_ball" | "egg"
         | "blue_egg" | "brown_egg" => Behaviour::DefaultProjectile,

@@ -19,7 +19,8 @@ pub(super) struct Camera {
 }
 
 fn add(a: Vector, b: Vector, times: f64) -> Vector {
-    std::array::from_fn(|i| a[i] + b[i] * times)
+    let ([ax, ay, az], [bx, by, bz]) = (a, b);
+    [ax + bx * times, ay + by * times, az + bz * times]
 }
 
 impl Camera {

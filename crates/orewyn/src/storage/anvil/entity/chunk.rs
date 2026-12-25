@@ -6,7 +6,7 @@ use crate::wire::{Nbt, NbtCompound, NbtList};
 use super::Entity;
 use super::fields::{Field, Fields, put};
 use crate::storage::anvil::compression::Compression;
-use crate::storage::anvil::error::AnvilError;
+use crate::storage::anvil::error::{AnvilError, same_version};
 use crate::storage::anvil::world::Regions;
 
 /// The entities of one chunk.
@@ -37,15 +37,8 @@ impl EntityChunk {
         };
         let chunk = Self::decode(&nbt, &format!("entity chunk ({x}, {z})"))?;
         // Older entities are upgraded as their chunk loads (`anvil::sidecar`), not here.
-        match chunk.data_version {
-            Some(found) if found != data_version => Err(AnvilError::DataVersion {
-                x,
-                z,
-                found,
-                expected: data_version,
-            }),
-            _ => Ok(Some(chunk)),
-        }
+        same_version(x, z, chunk.data_version, data_version)?;
+        Ok(Some(chunk))
     }
 
     /// Writes the chunk at `(x, z)`. A chunk with no entities is removed, as vanilla does.

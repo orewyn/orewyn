@@ -31,7 +31,8 @@ pub(crate) fn targets(
             | Kind::Smithing
             | Kind::Grindstone
             | Kind::Loom
-            | Kind::Anvil => from + 1 < upper,
+            | Kind::Anvil
+            | Kind::Merchant(_) => from + 1 < upper,
             _ => false,
         };
         return if input {
@@ -87,7 +88,8 @@ pub(crate) fn targets(
         | Kind::Furnace(_)
         | Kind::Stonecutter
         | Kind::Cartography
-        | Kind::Grindstone => other,
+        | Kind::Grindstone
+        | Kind::Merchant(_) => other,
         _ => (0..upper).collect(),
     }
 }

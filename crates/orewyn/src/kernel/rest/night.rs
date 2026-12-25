@@ -67,6 +67,7 @@ impl State {
         (!self.is_bed(&asleep.world, asleep.bed)).then_some(WakeReason::BedGone)
     }
 
+    // complexity: 21, from before the limit (#1446)
     fn count_sleepers(&mut self) {
         if self.rest.asleep.is_empty() && self.rest.told.is_empty() {
             return;

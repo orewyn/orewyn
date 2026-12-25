@@ -1,5 +1,6 @@
 //! The kinds of blocks that hold items or open a screen.
 
+use crate::kernel::store::EntityId;
 use crate::model::OpenSlots;
 use crate::model::item::{CAMPFIRE_SLOTS, CookingKind};
 
@@ -38,6 +39,8 @@ pub(crate) enum Kind {
     Jukebox,
     /// A lectern: one book, which its screen reads and no hopper moves.
     Lectern,
+    /// The screen of a villager; no block.
+    Merchant(EntityId),
     /// A menu of a plugin with slots that the player may fill; no block.
     Menu {
         slots: u8,
@@ -127,6 +130,7 @@ impl Kind {
             | Self::Grindstone
             | Self::Loom
             | Self::Anvil
+            | Self::Merchant(_)
             | Self::Menu { .. } => None,
         }
     }

@@ -29,7 +29,10 @@ impl State {
                 && s.region.map_or(0, |r| r.0) == region
         });
         if !live {
-            tracing::warn!(plugin = %reply.plugin, "a reply of {sender} was dropped: the copy that asked is gone");
+            tracing::warn!(
+                plugin.id = %reply.plugin,
+                "a reply of {sender} was dropped: the copy that asked is gone"
+            );
             return;
         }
         self.inboxes

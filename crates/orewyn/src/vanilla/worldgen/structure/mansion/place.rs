@@ -124,6 +124,7 @@ fn outside(
 }
 
 /// The floors and carpets of the corridors of a floor.
+// complexity: 23, from before the limit (#1446)
 fn corridors(
     pieces: &mut Pieces<'_>,
     plan: &Plan,

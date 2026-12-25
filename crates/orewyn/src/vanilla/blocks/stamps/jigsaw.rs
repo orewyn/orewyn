@@ -1,22 +1,22 @@
 //! What a jigsaw block generates into the running world.
 //!
 //! Pools, processor lists and templates of the world's data packs win over the vanilla data.
-//! `ponytail:` a column's free height is that of the world as it is and not of the noise, and
-//! pieces keep no entities. Upgrade paths: the world's generator, and the entity codec.
+//! `ponytail:` a column's free height is that of the world as it is and not of the noise.
+//! Upgrade path: the world's generator.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::behaviour::{BlockView, JigsawBuild, JigsawStart};
+use orewyn_shared::world::behaviour::{BlockView, Built, JigsawStart};
 
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::blocks::stamps::plot::{Plot, full_first};
 use crate::vanilla::worldgen::data::{DataError, WorldgenData};
 use crate::vanilla::worldgen::features::Library as Features;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::jigsaw::JigsawStructurePiece;
+use crate::vanilla::worldgen::features::plot::Plot;
 use crate::vanilla::worldgen::random::WorldgenRandom;
 use crate::vanilla::worldgen::structure::{
     BBox, Ground, Library, Piece, Site, StructurePiece, Surface, from_block, large_feature_random,
@@ -76,7 +76,7 @@ fn plot(world: World<'_>, lib: &Features, pieces: &[Piece], all: BBox) -> Plot {
     let bottom = all.min[1] - MARGIN;
     let height = all.max[1] + MARGIN - bottom + 1;
     Plot::copy(
-        world,
+        world.view,
         lib,
         (bottom, height),
         (centre, chunks),
@@ -89,7 +89,7 @@ fn build(
     lib: &Features,
     data: &Path,
     start: &JigsawStart<'_>,
-) -> Result<JigsawBuild, DataError> {
+) -> Result<Built, DataError> {
     let root = data.join("data/minecraft");
     let library = match start.packs {
         Some(packs) => Library::new(root).with_packs(Arc::clone(packs)),
@@ -102,7 +102,7 @@ fn build(
     });
     let lib = of_packs.as_ref().unwrap_or(lib);
     if library.pool(start.pool)?.is_none() {
-        return Ok(JigsawBuild::default());
+        return Ok(Built::default());
     }
     let live = Live {
         view: world.view,
@@ -114,7 +114,7 @@ fn build(
     let pool = (start.pool, start.target);
     let pieces: Vec<Piece> = from_block(&live, pool, start.levels, start.at, random)?;
     let Some(all) = reach(world, &pieces) else {
-        return Ok(JigsawBuild::default());
+        return Ok(Built::default());
     };
     let mut plot = plot(world, lib, &pieces, all);
     plot.region.write_anywhere();
@@ -140,15 +140,7 @@ fn build(
         };
         piece.post_process(&mut ctx, &site)?;
     }
-    let (mut blocks, _) = plot.changes(world);
-    full_first(world, &mut blocks);
-    let loaded = plot
-        .block_entities()
-        .filter(|(pos, _)| world.view.state(*pos).is_some());
-    Ok(JigsawBuild {
-        block_entities: loaded.map(|(pos, data)| (pos, data.clone())).collect(),
-        blocks,
-    })
+    Ok(plot.built(world.view))
 }
 
 /// The blocks of the pieces, or `None` when the data cannot be read.
@@ -157,8 +149,13 @@ pub(super) fn generate(
     lib: &Features,
     data: &Path,
     start: &JigsawStart<'_>,
-) -> Option<JigsawBuild> {
+) -> Option<Built> {
     build(world, lib, data, start)
-        .inspect_err(|e| tracing::warn!("jigsaw pool `{}`: {e}", start.pool))
+        .inspect_err(|e| {
+            tracing::warn!(
+            minecraft.structure.id = %start.pool,
+            exception.message = %e,
+            "a jigsaw pool was not built");
+        })
         .ok()
 }

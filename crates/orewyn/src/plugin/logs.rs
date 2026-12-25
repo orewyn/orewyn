@@ -9,10 +9,10 @@ pub(crate) const TARGET: &str = "orewyn::plugin";
 /// Writes a line. Level: 0 trace, 1 debug, 2 info, 3 warn, 4 error.
 pub fn line(plugin: impl Display, level: u8, message: &str) {
     match level {
-        0 => tracing::trace!(target: TARGET, %plugin, "{message}"),
-        1 => tracing::debug!(target: TARGET, %plugin, "{message}"),
-        2 => tracing::info!(target: TARGET, %plugin, "{message}"),
-        3 => tracing::warn!(target: TARGET, %plugin, "{message}"),
-        _ => tracing::error!(target: TARGET, %plugin, "{message}"),
+        0 => tracing::trace!(target: TARGET, { plugin.id = %plugin }, "{message}"),
+        1 => tracing::debug!(target: TARGET, { plugin.id = %plugin }, "{message}"),
+        2 => tracing::info!(target: TARGET, { plugin.id = %plugin }, "{message}"),
+        3 => tracing::warn!(target: TARGET, { plugin.id = %plugin }, "{message}"),
+        _ => tracing::error!(target: TARGET, { plugin.id = %plugin }, "{message}"),
     }
 }

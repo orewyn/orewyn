@@ -19,7 +19,10 @@ pub(super) fn load_patch(stored: &NbtCompound, regs: &Registries) -> ComponentPa
         } else if let Some(component) = table::load(key, value, regs) {
             changes.added.push(component);
         } else {
-            tracing::debug!(component = key, "a stored component is not sent");
+            tracing::debug!(
+                minecraft.item.component = key,
+                "a stored component is not sent"
+            );
         }
     }
     ComponentPatch { changes }

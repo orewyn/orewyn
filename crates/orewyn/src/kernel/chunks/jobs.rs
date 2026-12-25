@@ -193,7 +193,12 @@ impl WorldChunks {
                     e.version += 1;
                 }
                 Some(Err(why)) => {
-                    tracing::error!(world = %self.ctx.world, chunk = ?job.pos, "a chunk step failed: {why}");
+                    tracing::error!(
+                        minecraft.world.id = %self.ctx.world,
+                        minecraft.world.chunk.position = ?job.pos,
+                        exception.message = %why,
+                        "a chunk step failed"
+                    );
                     e.failed = true;
                 }
                 None => {}

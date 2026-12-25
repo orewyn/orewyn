@@ -36,7 +36,7 @@ impl State {
                 // holds the player, so the moves behind it are dropped.
                 self.catch_up(last, player);
                 if let Err(why) = self.checked_move(player, &m) {
-                    tracing::debug!("a move was refused: {why}");
+                    tracing::debug!(exception.message = %why, "a move was refused");
                 }
                 return;
             }

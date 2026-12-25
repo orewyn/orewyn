@@ -12,7 +12,11 @@ pub(in crate::storage::anvil) fn components(stack: &ItemStack) -> NbtCompound {
         return NbtCompound::new();
     }
     NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-        tracing::error!(item = stack.kind.name, "bad item components: {e}");
+        tracing::error!(
+            minecraft.item.id = stack.kind.name,
+            exception.message = %e,
+            "bad item components"
+        );
         NbtCompound::new()
     })
 }

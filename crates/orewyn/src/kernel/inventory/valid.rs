@@ -23,7 +23,7 @@ impl State {
                     let lid = self.chunks.get(&open.world);
                     // As the screen of a lectern closes once its book is gone.
                     let counted = open.vehicle.is_some()
-                        || open.kind == Kind::Lectern
+                        || matches!(open.kind, Kind::Lectern | Kind::Merchant(_))
                         || lid.is_some_and(|c| c.counts_openers(open.used));
                     counted && !self.still_valid(**player, open)
                 })
@@ -42,6 +42,9 @@ impl State {
                 Holding::Cart(n) => self.cart_in_reach(player, &open.world, n),
                 Holding::Boat(n) => self.boat_in_reach(player, &open.world, n),
             };
+        }
+        if let Kind::Merchant(villager) = open.kind {
+            return self.merchant_in_reach(player, &open.world, villager);
         }
         if open.free {
             return self.members.get(&player) == Some(&open.world);

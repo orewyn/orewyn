@@ -52,6 +52,7 @@ pub struct ConvertReport {
 /// # Errors
 ///
 /// Fails when a provider cannot list, read or write.
+// complexity: 21, from before the limit (#1446)
 pub fn convert(
     source: &dyn WorldStorage,
     target: &dyn WorldStorage,

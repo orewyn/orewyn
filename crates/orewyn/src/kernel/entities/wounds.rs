@@ -3,6 +3,7 @@
 
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::game_rules::MOB_DROPS;
+use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 mod blow;
@@ -85,11 +86,19 @@ impl State {
             return;
         };
         if let Some(body) = &mut e.living {
-            body.drive = None;
+            // No inputs, but a flier or a swimmer stays held up as before.
+            body.drive = body.drive.map(|d| Drive {
+                flight: d.flight,
+                ..Drive::default()
+            });
         }
         let (world, position, baby) = (e.world.clone(), e.position, e.life.is_baby());
         let riders = e.riders.clone();
         let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
+        let monster = self.monster_of(id);
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
         let credited = e.wounds.credit > 0;
         self.tracking.status(world.clone(), id, DIES);
         if let Some((killer, kind)) = killer.zip(kind) {
@@ -104,8 +113,8 @@ impl State {
             return;
         }
         self.drop_gear(id, killer, credited, baby);
-        // Babies leave nothing else.
-        if baby {
+        // Baby animals leave nothing else.
+        if baby && monster.is_none() {
             return;
         }
         for stack in self.mob_loot(&world, id, killer) {
@@ -113,7 +122,11 @@ impl State {
         }
         if credited {
             let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
-            self.award_experience(&world, position, 1 + random.next_below(3));
+            let experience = monster.map_or_else(
+                || 1 + random.next_below(3),
+                |m| m.experience[usize::from(baby)],
+            );
+            self.award_experience(&world, position, experience);
         }
     }
 
