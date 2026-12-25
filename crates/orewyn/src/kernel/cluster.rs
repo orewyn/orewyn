@@ -13,7 +13,7 @@ impl State {
             ClusterSaid::Whisper(whisper) => self.hear_whisper(whisper),
             ClusterSaid::Whispered { whisper, found } => self.whispered(whisper, *found),
         }
-        self.note(|| Input::Cluster(said));
+        self.note(|| Input::Said(said));
     }
 
     fn hear_whisper(&mut self, whisper: &Whisper) {

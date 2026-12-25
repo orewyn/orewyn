@@ -1,10 +1,10 @@
 //! Copies a world from one storage provider to another through the chunk model. A new format
 //! adds a provider and no converter code.
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::sync::mpsc::sync_channel;
 
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
 /// Region batches that the reader may hold ahead of the writer. It bounds the memory.

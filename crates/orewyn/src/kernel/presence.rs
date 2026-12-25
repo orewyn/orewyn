@@ -80,7 +80,7 @@ impl State {
                     self.turn_away(uuid);
                 }
                 EdgeEvent::Console { line, answer } => self.console_event(&line, answer),
-                EdgeEvent::Cluster(said) => self.hear_cluster(said),
+                EdgeEvent::Said(said) => self.hear_cluster(said),
                 EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
                 EdgeEvent::Manage { call, answer } => {
                     self.note(|| Input::Management(call.clone()));

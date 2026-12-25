@@ -111,7 +111,7 @@ pub fn replay(tick: &mut TickRecord) {
                 *line = text(line);
                 continue;
             }
-            Input::Cluster(said) => {
+            Input::Said(said) => {
                 cluster::redact(said);
                 continue;
             }

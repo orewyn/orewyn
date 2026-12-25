@@ -1,8 +1,8 @@
 //! The storage provider: save, close, open again; and a world of another version.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use orewyn::storage::anvil::{AnvilStorage, ChunkCodec, Registries, WorldFolder};
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, SectionLight, Status,
 };

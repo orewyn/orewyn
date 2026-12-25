@@ -122,7 +122,7 @@ impl State {
 
     /// The living players of a world, but spectators, whose box meets the box from `low` to
     /// `high`.
-    fn players_in(&self, world: &str, low: [f64; 3], high: [f64; 3]) -> Vec<EntityId> {
+    pub(crate) fn players_in(&self, world: &str, low: [f64; 3], high: [f64; 3]) -> Vec<EntityId> {
         let players = self.players.values().copied();
         players
             .filter(|p| {

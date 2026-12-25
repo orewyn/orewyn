@@ -27,7 +27,7 @@ impl EdgeLink {
 
     /// Gives the kernel what came from the cluster.
     pub fn cluster(&self, said: ClusterSaid) {
-        self.presence_event(EdgeEvent::Cluster(said));
+        self.presence_event(EdgeEvent::Said(said));
     }
 
     /// Gives the kernel a call of the management protocol. The receiver ends

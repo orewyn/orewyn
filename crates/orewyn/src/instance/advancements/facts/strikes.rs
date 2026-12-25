@@ -1,4 +1,4 @@
-//! The facts of blows and bolts.
+//! The facts of blows, kills, built creatures and bolts.
 
 use super::{distance, id};
 use crate::model::{Deed, Doer};
@@ -51,7 +51,7 @@ fn lightning(
     events
 }
 
-/// The events of a blow or a bolt.
+/// The events of a blow, a kill, a built creature or a bolt.
 pub(super) fn events(
     event: &impl Fn(Trigger) -> TriggerEvent,
     doer: &Doer,
@@ -63,6 +63,16 @@ pub(super) fn events(
             dealt,
             taken,
         } => vec![hit(event, *struck, *dealt, *taken)],
+        Deed::Killed(kind) => {
+            vec![event(Trigger::PlayerKilledEntity).with("entity", entity(kind))]
+        }
+        Deed::KilledByPlayer => {
+            let killer = entity("minecraft:player");
+            vec![event(Trigger::EntityKilledPlayer).with("entity", killer)]
+        }
+        Deed::Summoned(kind) => {
+            vec![event(Trigger::SummonedEntity).with("entity", entity(kind))]
+        }
         Deed::LightningStrike {
             bolt,
             blocks_set_on_fire,

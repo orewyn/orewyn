@@ -2,10 +2,10 @@
 //! its chunks are shared, never changed
 //! ([ADR 0224](../../../../docs/adr/0224-copy-on-write-chunks.md)).
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset, SectionLight, Status};
 
 use super::jobs::default_light;

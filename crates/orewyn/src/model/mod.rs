@@ -89,6 +89,7 @@ mod weather;
 mod world;
 mod world_info;
 mod world_set;
+pub mod world_storage;
 
 mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};

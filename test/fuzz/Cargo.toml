@@ -256,3 +256,9 @@ path = "fuzz_targets/proxy_protocol.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "nbt_file"
+path = "fuzz_targets/nbt_file.rs"
+test = false
+doc = false

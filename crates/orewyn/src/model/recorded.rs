@@ -81,7 +81,7 @@ pub enum Input {
     /// An HTTP request that reached a plugin, its secret headers redacted.
     Http(Box<orewyn_shared::world::http::Request>),
     /// What the cluster said; a replay links to none.
-    Cluster(crate::model::ClusterSaid),
+    Said(crate::model::ClusterSaid),
     /// A call of a management client.
     Management(crate::model::management::ManagementCall),
 }
@@ -157,7 +157,7 @@ impl EdgeLink {
             Input::Fetched(reply) => answered(&self.fetched(reply), "HTTP answer"),
             Input::Rendered(reply) => answered(&self.rendered(reply), "picture"),
             Input::Computed(reply) => answered(&self.computed(reply), "job result"),
-            Input::Cluster(said) => {
+            Input::Said(said) => {
                 self.cluster(said);
                 Fed::Nothing
             }

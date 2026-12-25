@@ -2,13 +2,13 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use orewyn::model::world_storage::{WorldMeta, WorldStorage};
+use orewyn_shared::world::provider::OldChunks;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
-use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
 
 use crate::common::building::{plain, providers};
@@ -20,6 +20,8 @@ struct Broken {
     refuses: AtomicBool,
     space: AtomicU64,
 }
+
+impl OldChunks for Broken {}
 
 impl WorldStorage for Broken {
     fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {

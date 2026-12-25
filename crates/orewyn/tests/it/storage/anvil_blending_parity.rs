@@ -5,6 +5,7 @@
 //! `OREWYN_PARITY_REQUIRE` is set.
 #![allow(clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -12,7 +13,7 @@ use std::sync::Arc;
 use orewyn::storage::anvil::{AnvilStorage, Regions, WorldFolder};
 use orewyn::vanilla::worldgen::stem::Stem;
 use orewyn::wire::{Nbt, NbtCompound};
-use orewyn_shared::world::provider::{OldChunk, WorldStorage};
+use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use crate::common::recordings;

@@ -1,11 +1,11 @@
 //! The template of a scenario that sets `instance.template-chunks`: a square of flat chunks,
 //! written as an Anvil world into the run folder.
 
+use crate::model::world_storage::WorldStorage;
 use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, DimensionType, Formats, Status,
     Strategy,

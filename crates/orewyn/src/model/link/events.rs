@@ -109,7 +109,7 @@ pub enum EdgeEvent {
         answer: Option<oneshot::Sender<String>>,
     },
     /// What another game instance or the service instance sent.
-    Cluster(crate::model::ClusterSaid),
+    Said(crate::model::ClusterSaid),
     /// A call of a management client.
     Manage {
         /// What it asks.
