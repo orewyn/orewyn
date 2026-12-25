@@ -2,6 +2,7 @@
 
 mod certs;
 mod chat;
+mod contracts;
 mod crashes;
 mod external;
 mod identity;
@@ -15,6 +16,7 @@ mod play;
 mod player_list;
 mod players;
 mod plugins;
+mod progress;
 mod proxies;
 mod service;
 mod storage;

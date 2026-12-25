@@ -6,6 +6,7 @@
 pub(super) enum Behaviour {
     ArmorStand,
     BoneMeal,
+    Brush,
     CarvedPumpkin,
     DefaultProjectile,
     EmptyBucket,
@@ -63,6 +64,7 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
     Some(match item.strip_prefix("minecraft:")? {
         "armor_stand" => Behaviour::ArmorStand,
         "bone_meal" => Behaviour::BoneMeal,
+        "brush" => Behaviour::Brush,
         "arrow" | "tipped_arrow" | "spectral_arrow" | "snowball" | "ice_ball" | "egg"
         | "blue_egg" | "brown_egg" => Behaviour::DefaultProjectile,
         "splash_potion" | "lingering_potion" | "experience_bottle" => Behaviour::ThrownPotion,
@@ -87,7 +89,6 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "glowstone" => Behaviour::Glowstone,
         "honeycomb" => Behaviour::Honeycomb,
         "potion" => Behaviour::Potion,
-        // ponytail: shears cut a full hive only. Upgrade path: shearing of mobs (#680).
         "shears" => Behaviour::Shears,
         "tnt" => Behaviour::Tnt,
         // ponytail: a command block minecart is thrown out, and a cart takes no name or data

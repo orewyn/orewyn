@@ -1,8 +1,10 @@
 //! `cargo orewyn test`: build the packages, then run each plugin crate's own tests.
 
+use std::path::{Path, PathBuf};
+
 use anyhow::{Context, Result};
 
-use crate::{bindings, package, project, run};
+use crate::{bindings, data, package, project, run};
 
 /// Builds, then runs `cargo test` for each crate with the harness pointed at its package.
 pub fn run(args: &[String]) -> Result<()> {
@@ -21,6 +23,11 @@ pub fn run(args: &[String]) -> Result<()> {
             ("OREWYN_PACKAGE", package.display().to_string()),
             ("OREWYN_PACKAGE_DIR", dir),
         ];
+        let sdk = krate.platform_wit.as_deref().and_then(Path::parent);
+        let named = std::env::var_os(data::VARIABLE).map(PathBuf::from);
+        if let Some(found) = data::folder(named, sdk, &own_checkout())? {
+            env.push((data::VARIABLE, found.display().to_string()));
+        }
         // A crate with its own WIT needs the same bindings for the host build of its tests.
         let (_, _, manifests) = package::read_manifests(krate)?;
         for (key, value) in bindings::environment(krate, &manifests)? {
@@ -30,6 +37,11 @@ pub fn run(args: &[String]) -> Result<()> {
         run::cargo(&krate.dir, &test, &env)?;
     }
     Ok(())
+}
+
+/// The checkout of orewyn that built this binary.
+fn own_checkout() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// Plays a recording that a failed test saved, with the config saved next to it
@@ -42,7 +54,7 @@ fn replay(file: Option<&String>) -> Result<()> {
         .find_map(|c| c.platform_wit)
         .context("this crate does not depend on orewyn-sdk")?;
     let root = platform.parent().context("the checkout of orewyn")?;
-    let config = std::path::Path::new(file).with_extension("toml");
+    let config = Path::new(file).with_extension("toml");
     run::cargo(
         root,
         &[

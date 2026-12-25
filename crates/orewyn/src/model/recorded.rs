@@ -76,6 +76,8 @@ pub enum Input {
     Profiled(Box<HostReply>),
     /// An HTTP request of a plugin was answered; a replay sends nothing.
     Fetched(Box<HostReply>),
+    /// A cluster call of a plugin was answered; a replay calls nothing.
+    Cluster(Box<HostReply>),
     /// An HTTP request that reached a plugin, its secret headers redacted.
     Http(Box<orewyn_shared::world::http::Request>),
     /// A chat line of another game instance; a replay links to none.
@@ -159,6 +161,7 @@ impl EdgeLink {
                 self.cluster_chat(line);
                 Fed::Nothing
             }
+            Input::Cluster(reply) => answered(&self.called(reply), "cluster answer"),
             Input::Management(call) => {
                 // Nobody waits for the reply of a replay.
                 drop(self.manage(call));

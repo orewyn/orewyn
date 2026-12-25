@@ -211,6 +211,13 @@ impl DynContract for WasmProvider {
             Err(TryLockError::Poisoned(_)) => Err(ContractError::Trapped("poisoned".to_owned())),
         }
     }
+
+    fn call_waiting(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
+        match self.cell.lock() {
+            Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),
+            Err(_) => Err(ContractError::Trapped("poisoned".to_owned())),
+        }
+    }
 }
 
 /// The interface of the hooks, and its version.

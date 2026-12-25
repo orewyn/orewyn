@@ -17,4 +17,4 @@ Status: accepted
 ## Consequences
 
 - Arrows, tridents and the rest add their numbers and their hit, not a second flight.
-- `ponytail:` projectiles are not saved, water currents do not push them, portals do not take them, only players are hurt by them, bows and crossbows take only plain arrows, and they and tridents ignore enchantments.
+- `ponytail:` projectiles were not saved until [ADR i1124](i1124-shots-are-saved-with-their-chunk.md), water currents do not push them, portals do not take them, only players are hurt by them, bows and crossbows take only plain arrows, and they and tridents ignore enchantments.

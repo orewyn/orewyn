@@ -19,11 +19,11 @@ use super::switch::{ask, switch};
 use crate::common;
 use common::lists::{Lists, offline, run};
 
-struct Cluster {
+pub(super) struct Cluster {
     service: Option<Service>,
     service_address: String,
     games: Vec<Instance>,
-    proxy: Proxy,
+    pub(super) proxy: Proxy,
 }
 
 pub(super) fn certificates(dir: &Path) {
@@ -66,7 +66,7 @@ pub(super) async fn proxy_of(dir: &Path, games: &[(&str, &Instance)]) -> Proxy {
 }
 
 /// A service, `game-1`, `game-2` and a proxy, on which `Ann` is an operator.
-async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
+pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
     certificates(dir);
     let service = Service::start(&service_config(dir, "127.0.0.1:0"))
         .await
@@ -89,7 +89,7 @@ async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
 }
 
 impl Cluster {
-    async fn stop(self) {
+    pub(super) async fn stop(self) {
         self.proxy.shutdown().await;
         for game in self.games {
             game.shutdown().await;

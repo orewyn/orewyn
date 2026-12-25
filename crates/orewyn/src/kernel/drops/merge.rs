@@ -57,14 +57,16 @@ impl State {
             let Content::Item(stack) = &loose.content else {
                 return None;
             };
-            Some((e.position, stack, loose.age, loose.delay))
+            Some((e.position, stack, loose.age, loose.delay, &e.values))
         };
         let (Some(one), Some(two)) = (part(a), part(b)) else {
             return;
         };
         let [dx, dy, dz] = [0, 1, 2].map(|i| (one.0[i] - two.0[i]).abs());
         let room = one.1.kind.max_stack;
+        // Stacks on which plugins store different values stay apart.
         let fits = one.1.same_as(two.1)
+            && one.4 == two.4
             && u16::from(one.1.count) + u16::from(two.1.count) <= u16::from(room);
         if a == b || !fits || dx >= ITEM + 0.5 || dz >= ITEM + 0.5 || dy >= ITEM {
             return;

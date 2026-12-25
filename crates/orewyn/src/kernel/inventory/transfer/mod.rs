@@ -23,6 +23,7 @@ use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
+use crate::model::item::ItemEntity;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 pub(crate) use hopper::Hoppers;
@@ -111,7 +112,13 @@ pub(crate) trait Store {
     }
 
     /// Lets a mob of `kind`, without `minecraft:`, appear at `at`. Returns whether it did.
-    fn spawn_mob(&mut self, _kind: &str, _at: [f64; 3], _yaw: f32) -> bool {
+    fn spawn_mob(
+        &mut self,
+        _kind: &str,
+        _at: [f64; 3],
+        _yaw: f32,
+        _data: Option<&ItemEntity>,
+    ) -> bool {
         false
     }
 
@@ -123,6 +130,16 @@ pub(crate) trait Store {
     /// Lets the head of `stack` build a golem or the wither in the block at `pos`, or sets it
     /// on a wither's body. Returns whether it did.
     fn build(&mut self, _pos: Pos, _facing: Side, _stack: &ItemStack) -> bool {
+        false
+    }
+
+    /// Lets shears cut what a mob in the block at `pos` gives. Returns whether they did.
+    fn shear(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
+    /// Lets a brush brush a mob in the block at `pos`. Returns whether it did.
+    fn brush(&mut self, _pos: Pos) -> bool {
         false
     }
 

@@ -41,7 +41,12 @@ pub fn packages_of(names: &[&str]) -> Dir {
                 .map(|m| {
                     (
                         m.id.to_string(),
-                        m.permissions.request.iter().cloned().collect(),
+                        m.permissions
+                            .request
+                            .iter()
+                            .chain(&m.permissions.cluster_services)
+                            .cloned()
+                            .collect(),
                     )
                 }),
         );

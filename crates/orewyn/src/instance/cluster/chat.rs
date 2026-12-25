@@ -4,6 +4,7 @@
 
 use tokio::sync::mpsc;
 
+use super::calls::Calls;
 use super::service::messages::FromService;
 use super::shared_lists::Incoming;
 use crate::model::{EdgeLink, Text};
@@ -35,20 +36,22 @@ impl Chat {
 pub(super) struct Peers<'a> {
     lists: Incoming<'a>,
     pub(super) chat: &'a mut Chat,
+    pub(super) calls: &'a mut Calls,
 }
 
 impl<'a> Peers<'a> {
-    pub(super) const fn new(lists: Incoming<'a>, chat: &'a mut Chat) -> Self {
-        Self { lists, chat }
+    pub(super) const fn new(lists: Incoming<'a>, chat: &'a mut Chat, calls: &'a mut Calls) -> Self {
+        Self { lists, chat, calls }
     }
 
     /// Takes a message that answers no write and no claim.
-    pub(super) fn take(&mut self, message: FromService) {
+    pub(super) async fn take(&mut self, message: FromService) {
         match message {
             FromService::Shared { key, value } => self.lists.entry(key, value),
             FromService::AllShared => self.lists.all_sent(),
             FromService::Chat { line } => self.chat.kernel.cluster_chat(line),
             FromService::Wanted { key } => self.lists.wanted(&key),
+            FromService::Answered { id, answer } => self.calls.answered(id, answer).await,
             FromService::Written { .. } | FromService::Claimed { .. } => {}
         }
     }

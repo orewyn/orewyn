@@ -6,6 +6,7 @@ mod backup;
 mod client;
 mod link;
 pub(super) mod messages;
+mod providers;
 mod sqlite;
 mod storage;
 
@@ -30,6 +31,8 @@ use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
 use crate::model::Text;
 use crate::net::link::{Incoming, Limits, Listener, Role};
+use crate::plugin::host::{Host, LoadReport};
+use providers::Calls;
 
 /// The wait after a failed accept, such as when no file handle is free.
 const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -55,13 +58,16 @@ type Linked = watch::Sender<Vec<String>>;
 pub struct Service {
     addr: SocketAddr,
     storage: Arc<dyn ServiceStorage>,
+    /// The providers of the cluster-scope contracts.
+    host: Host,
     linked: watch::Receiver<Vec<String>>,
     shutdown: CancellationToken,
     tasks: TaskTracker,
 }
 
 impl Service {
-    /// Loads the certificate, opens the storage and listens for the game instances.
+    /// Loads the certificate and the plugins of the role `service`, opens the
+    /// storage and listens for the game instances.
     ///
     /// # Errors
     ///
@@ -75,6 +81,9 @@ impl Service {
         // Opened before the port, so that a game instance never links to a
         // service that cannot keep its data.
         let storage = open_service_storage(&config.service).await?;
+        let shutdown = CancellationToken::new();
+        let tasks = TaskTracker::new();
+        let (host, calls) = providers::start(config, &tasks)?;
         let listener = Listener::bind(
             *listen,
             &identity,
@@ -87,14 +96,13 @@ impl Service {
         let addr = listener.local_addr()?;
         tracing::info!(%addr, "listening for game instances");
         let (set, linked) = watch::channel(Vec::new());
-        let shutdown = CancellationToken::new();
-        let tasks = TaskTracker::new();
         let held = Held {
             linked: set,
             storage: Arc::clone(&storage),
             started: Instant::now(),
             lost: Arc::default(),
             changed: broadcast::channel(CHANGES).0,
+            calls,
             wanted: broadcast::channel(WANTED).0,
             chat: broadcast::channel(CHAT).0,
         };
@@ -109,6 +117,7 @@ impl Service {
         Ok(Self {
             addr,
             storage,
+            host,
             linked,
             shutdown,
             tasks,
@@ -127,12 +136,19 @@ impl Service {
         self.linked.clone()
     }
 
-    /// Ends every link and closes the storage.
+    /// Which plugins provide contracts here, and which are off.
+    #[must_use]
+    pub fn load_report(&self) -> &LoadReport {
+        self.host.report()
+    }
+
+    /// Ends every link, stops the plugins and closes the storage.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
+        crate::instance::running::off_the_runtime(|| self.host.shutdown());
         if let Err(e) = self.storage.close().await {
             tracing::warn!("closing the storage failed: {e:#}");
         }
@@ -149,6 +165,7 @@ struct Held {
     lost: Arc<Mutex<BTreeMap<String, Instant>>>,
     /// The shared keys that were written, for every link.
     changed: broadcast::Sender<String>,
+    calls: Calls,
     /// The holder and key of each claim of a joining player that is held.
     wanted: broadcast::Sender<(String, String)>,
     /// The chat lines, each with the game instance that sent it, for every

@@ -20,6 +20,13 @@ pub(in crate::instance::cluster) enum ToService {
         epoch: u64,
         value: Vec<u8>,
     },
+    /// A call of a cluster-scope contract; `id` names its answer.
+    Call {
+        id: u64,
+        contract: String,
+        function: String,
+        args: Vec<u8>,
+    },
     /// A claim of a key, as [`super::ServiceStorage::claim`] takes it.
     Claim {
         id: u64,
@@ -42,6 +49,8 @@ pub(in crate::instance::cluster) enum ToService {
 pub(in crate::instance::cluster) enum FromService {
     /// The answer to a write, in the order of the writes.
     Written { seq: u64, written: bool },
+    /// The answer to a call, as `orewyn_shared::world::cluster` writes it.
+    Answered { id: u64, answer: Vec<u8> },
     /// The answer to the claim `id`.
     Claimed { id: u64, claim: Claim },
     /// A shared entry of the access lists, as it is now.

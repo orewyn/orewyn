@@ -57,6 +57,8 @@ pub(super) fn read(c: &NbtCompound) -> SavedState {
             idle: count(n, "idle"),
         }),
         owner: owner.and_then(read_owner),
+        // Those of an entity of a plugin are with its owner.
+        values: bytes(owner.unwrap_or(c), "values"),
     }
 }
 
@@ -77,7 +79,6 @@ fn read_owner(c: &NbtCompound) -> Option<SavedOwner> {
                 Some((name, count(c, "version"), bytes(c, "row")))
             })
             .collect(),
-        values: bytes(c, "values"),
     })
 }
 
@@ -118,10 +119,12 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
             .with("plugin", Nbt::String(owner.plugin.clone()))
             .with("number", Nbt::Int(owner.number.cast_signed()))
             .with("components", Nbt::List(list));
-        if !owner.values.is_empty() {
-            plugin.insert("values", array(&owner.values));
+        if !state.values.is_empty() {
+            plugin.insert("values", array(&state.values));
         }
         out.insert("owner", Nbt::Compound(plugin));
+    } else if !state.values.is_empty() {
+        out.insert("values", array(&state.values));
     }
     Ok(out)
 }

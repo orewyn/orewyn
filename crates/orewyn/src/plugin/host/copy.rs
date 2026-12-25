@@ -195,6 +195,7 @@ impl Copy {
         args: &[Value],
     ) -> Result<Value, ContractError> {
         let func = self.func(contract, version, function)?;
+        crate::plugin::host::val::fits(&func.ty(&self.store), args)?;
         let _running = arm(&mut self.store, &self.shared);
         if let Some(result) = byte_calls::call(func, &mut self.store, args) {
             return result;

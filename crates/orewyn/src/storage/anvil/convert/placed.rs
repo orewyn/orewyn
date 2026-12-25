@@ -14,6 +14,9 @@ const STAND: &str = "minecraft:armor_stand";
 const FRAME: &str = "minecraft:item_frame";
 const GLOW_FRAME: &str = "minecraft:glow_item_frame";
 const PAINTING: &str = "minecraft:painting";
+/// The key of what plugins store on one. Not the `orewyn` compound, which marks the entities
+/// that the kernel runs.
+const VALUES: &str = "orewyn:data";
 
 /// The keys of `Pose`, in the order of [`Stand::pose`].
 const LIMBS: [&str; 6] = ["Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"];
@@ -75,6 +78,21 @@ pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
     Some(entity.encode())
 }
 
+/// The stand `placed`, which the running world made, with the keys of `data` on it. Where
+/// and which it is stays.
+pub(in crate::storage::anvil) fn stand_with(
+    placed: &SavedPlaced,
+    data: &NbtCompound,
+) -> Option<SavedPlaced> {
+    let mut entity = compound(placed, "a stand").ok()?;
+    for (key, value) in data.iter() {
+        if !matches!(key, "id" | "UUID" | "Pos" | "Rotation") {
+            entity.insert(key.to_owned(), value.clone());
+        }
+    }
+    one(&entity)
+}
+
 fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
     let mut out = [0; 4];
     for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {
@@ -118,6 +136,10 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
         rotation: entity.base.rotation.unwrap_or_default(),
         body,
         nbt: encode_to_vec(nbt),
+        values: match nbt.get(VALUES) {
+            Some(Nbt::ByteArray(v)) => v.iter().map(|b| b.cast_unsigned()).collect(),
+            _ => Vec::new(),
+        },
     })
 }
 
@@ -171,8 +193,20 @@ pub(super) fn write(
     Ok(())
 }
 
-/// The loaded compound as it was, or that of an entity the running world made.
+/// The loaded compound as it was, or that of an entity the running world made, with what
+/// plugins store on it now.
 fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
+    let mut out = unmarked(placed, what)?;
+    if placed.values.is_empty() {
+        out.remove(VALUES);
+    } else {
+        let bytes = placed.values.iter().map(|b| b.cast_signed()).collect();
+        out.insert(VALUES, Nbt::ByteArray(bytes));
+    }
+    Ok(out)
+}
+
+fn unmarked(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
     if !placed.nbt.is_empty() {
         return NbtCompound::decode_stored(&mut placed.nbt.as_slice())
             .map_err(|e| bad(what, format!("a placed entity: {e}")));

@@ -13,7 +13,7 @@ use crate::model::{EquipmentSlot, GameMode, Hand, MetadataValue, SoundCategory};
 
 /// The metadata index and the bit of the flag of an arrow that does more damage.
 pub(super) const FLAGS: u8 = 8;
-const CRITICAL: i8 = 1;
+pub(super) const CRITICAL: i8 = 1;
 /// Ticks of a full draw, and the speed of an arrow of one.
 const FULL_DRAW: f32 = 20.0;
 const FULL_SPEED: f64 = 3.0;
@@ -155,6 +155,7 @@ impl State {
                 rocket: None,
                 arrow: Some(Arrow {
                     item: item.clone().filter(|_| turn == 0.0),
+                    tipped: ammo.tipped.clone(),
                     critical,
                     stuck_for: 0,
                     shakes: 0,
