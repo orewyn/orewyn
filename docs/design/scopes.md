@@ -42,7 +42,7 @@ Parallelism:
 
 - Regions tick in parallel on a work-stealing thread pool. With 1 core, there is 1 worker and no lock cost.
 - Different plugins run in parallel.
-- Heavy jobs run as pool jobs: generation, lighting, compression, pathfinding, saving.
+- Heavy jobs run as pool jobs: compression, pathfinding, loading, saving. Generation and lighting run on threads beside the ticks ([ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md)).
 - I/O threads encode and compress packets.
 - Plugins cannot start threads. The job API for pure jobs is a later step ([ADR 0074](../adr/0074-no-copy-sharing-and-no-job-api.md)).
 - Global work (chat, player list, scoreboards) runs as one global task. Regions send it async messages. There are no shared locks.

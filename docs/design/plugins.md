@@ -33,6 +33,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - A click that a plugin puts in a message is the `message-click` event: the client gets a number, and what it stands for stays with the connection ([ADR i0510](../adr/i0510-message-clicks.md)).
 - A `custom` click event of a sign, or of a dialog or text that is none of the instance's own, is the `custom-click` event, and a plugin command that a sign runs is the `command` event with the sign ([ADR i1129](../adr/i1129-signs-reach-plugins.md)).
 - `host:dialogs/write` shows any vanilla dialog; a click that answers is the `dialog-answer` event, taken only for a dialog that was shown. A button that runs a command runs it as the player and needs no permission of its own: the client asks first when the command needs an operator level ([ADR i0443](../adr/i0443-plugin-dialogs.md), [ADR i0561](../adr/i0561-every-kind-of-dialog.md), [ADR i0979](../adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)).
+- `host:vanilla-data/read` gives a plugin the files of the extracted vanilla data, in a call, a generator and a job ([ADR i1528](../adr/i1528-plugins-read-the-vanilla-data.md)).
 - `host:dialogs/write` also opens a written book and a sign editor with nothing in the world; what is typed is the `sign-answer` event ([ADR i0532](../adr/i0532-books-and-sign-editors-with-nothing-in-the-world.md)).
 - `host:resource-packs/write` offers a player resource packs in play and removes them; the client's status is the `resource-pack` event ([ADR i0442](../adr/i0442-plugin-resource-packs.md)).
 - 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
@@ -193,6 +194,7 @@ interface api {
 
 - Each plugin call has a soft deadline and a hard deadline. Defaults: soft 5 ms, hard 20 ms. Operators can change both. The hard deadline must be less than half a tick (25 ms). The host uses Wasmtime epoch interruption, with a 1 ms epoch that stands still between calls.
 - A plugin can ask in `[plugin.limits]` for a higher hard deadline (up to 1000 ms) and more memory (up to 4096 MiB). It gets them only when the config sets `raise-limits` for it, which is off by default ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)). The half-tick bound applies to the instance-wide key only.
+- No tick waits for `generate` of `orewyn:world-gen/api`, so it has the deadline of a job, `plugin-limits.job-deadline-ms`, unless the plugin has state hooks ([ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md)).
 - At the soft deadline, the host records an overrun. The call continues.
 - At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.

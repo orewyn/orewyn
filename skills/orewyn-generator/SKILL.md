@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Write a world generator
 
-A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on pool workers. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `test/plugins/flat`; `test/plugins/islands` shows a block with properties, heightmaps from the blocks and a chest with items as a block entity.
+A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on threads beside the ticks. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `test/plugins/flat`; `test/plugins/islands` shows a block with properties, heightmaps from the blocks and a chest with items as a block entity.
 
 ## Steps
 
@@ -42,7 +42,7 @@ impl Flat {
 
 - `dimension_types` returns the IDs that the generator fills, one on each line (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`). A world with another `type` stops the start. Read the height from `chunk.dimension` (`min_y`, `height`, `sky_light`); the Nether and the End start at y 0.
 - A plan lists steps with the neighbour radius each reads; the kernel loads those neighbours and the generator never asks for a chunk. A flat world needs radius 0.
-- Each pool worker that generates at once gets its own copy of the plugin, so `generate` sees nothing that an event handler or an earlier call left in memory. A plugin with state hooks keeps one copy and makes one chunk at a time. At world or region scope these copies are separate from the per-world or per-region ones and share no memory with them.
+- `generate` runs beside the ticks, on copies of the plugin that are there for it, one for each call at the same time, so it sees nothing that an event handler or an earlier call left in memory. A plugin with state hooks keeps one copy, makes one chunk at a time under the hard deadline, and holds up a tick that calls it meanwhile. At world or region scope these copies are separate from the per-world or per-region ones and share no memory with them.
 - The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.
 - A world that names a generator no plugin provides stops the start.
 

@@ -11,7 +11,7 @@ use crate::kernel::tick::pool::Pool;
 
 const AT: [i32; 3] = [1, -40, 1];
 
-const REPORT: &str = r#"{
+pub const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},
   "minecraft:stone": {"states": [{"id": 1, "default": true}]}
 }"#;

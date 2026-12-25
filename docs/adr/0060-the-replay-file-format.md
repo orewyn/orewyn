@@ -1,6 +1,6 @@
 # 0060. The replay file format
 
-Status: accepted
+Status: accepted (the magic is `OREWRPL2` since [i1505](i1505-chunks-are-made-beside-the-ticks.md))
 
 ## Context
 

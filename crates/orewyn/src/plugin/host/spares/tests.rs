@@ -1,4 +1,4 @@
-//! A generator plugin whose own copy is locked still generates, on a spare.
+//! A generator plugin makes chunks on spare copies, also while its own copy is locked.
 #![expect(clippy::indexing_slicing, reason = "a test")]
 
 use std::path::Path;
@@ -10,8 +10,9 @@ use orewyn_shared::world::codec::{encode_chunk, encode_neighbours};
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
 use wasmtime::component::Component;
 
-use crate::plugin::host::cell::{Cell, WasmProvider};
+use crate::plugin::host::cell::Cell;
 use crate::plugin::host::engine::HostEngine;
+use crate::plugin::host::provider::WasmProvider;
 use crate::plugin::host::start::{Env, code};
 
 const CONTRACT: &str = "orewyn:world-gen/api";
@@ -92,20 +93,15 @@ fn generate_args(world: &Value) -> Vec<Value> {
 }
 
 #[test]
-fn a_generate_call_that_finds_the_copy_busy_runs_on_a_spare_with_the_same_bytes() {
+fn spares_answer_generate_and_leave_the_own_copy_to_the_ticks() {
     let (provider, world) = flat();
-    let free = provider
-        .call("generate", generate_args(&world))
-        .expect("the own copy answers");
-    assert_eq!(provider.spares.idle(), 0, "a free plugin needs no spare");
-
+    // As a tick that is calling the plugin does.
     let held = provider.cell.lock().expect("the cell");
-    for _ in 0..2 {
-        let spare = provider
-            .call("generate", generate_args(&world))
-            .expect("a spare answers");
-        assert_eq!(spare, free);
-    }
+    let made = provider
+        .call("generate", generate_args(&world))
+        .expect("a spare answers");
+    let again = provider.call("generate", generate_args(&world));
+    assert_eq!(again.as_ref(), Ok(&made));
     assert_eq!(provider.spares.idle(), 1, "the spare is used again");
     // Only `generate` is pure: every other call waits for the plugin's own copy.
     let other = provider.call("statuses", vec![world.clone()]);
@@ -117,6 +113,9 @@ fn a_generate_call_that_finds_the_copy_busy_runs_on_a_spare_with_the_same_bytes(
     let closed = provider.call("generate", generate_args(&world));
     assert!(closed.is_err(), "no spare after the plugin is off");
     drop(held);
+    let own = provider.call("generate", generate_args(&world));
+    assert_eq!(own.as_ref(), Ok(&made), "the own copy makes the same bytes");
+    assert_eq!(provider.spares.idle(), 0);
 
     // The reload of a world-scope generator puts a new cell in place of its own copy
     // (ADR 0351). A provider that a world holds must see the spares of the new code.
@@ -131,5 +130,6 @@ fn a_generate_call_that_finds_the_copy_busy_runs_on_a_spare_with_the_same_bytes(
     let after = provider
         .call("generate", generate_args(&world))
         .expect("a spare of the new copy answers");
-    assert_eq!(after, free);
+    assert_eq!(after, made);
+    assert_eq!(provider.spares.idle(), 1);
 }

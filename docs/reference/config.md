@@ -6,7 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
-| `config-version` | `1` | The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused. |
+| `config-version` | `2` | The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused. |
 | `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster), `game` (runs worlds and plugins behind a proxy) or `service` (keeps the data that a cluster shares). `bind` and `port`, where players connect, are used by `standalone` and `proxy`. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
@@ -60,7 +60,6 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `worlds.view-distance` | `10` | Chunks around a player that the client sees and the instance loads, 2 to 32. It is the view distance in the join packet. The management method `serversettings/view_distance/set` changes it until the instance stops. |
 | `worlds.keep-upgrade-backup` | `true` | An upgrade of a world from an older version keeps the originals of the files it changes in `<world>/upgrade-backup/<DataVersion>/`. `false` removes that folder when `orewyn upgrade` has upgraded the whole world. |
 | `worlds.save-interval` | `6000` | Ticks between saves of changed chunks (vanilla: 6000). Chunks also save at shutdown. |
-| `worlds.job-share` | `50` | The share of each tick, in percent, that generation and lighting jobs may use on each worker. |
 | `worlds.unload-delay` | `600` | Ticks that a chunk with no player near it stays loaded before it saves and unloads. |
 | `worlds.saved-folder` | `"worlds/saved"` | The folder of the saved worlds that plugins with `host:saved-worlds/manage` create, one folder `<namespace>/<name>` each. |
 | `worlds.max-saved` | `64` | Most saved worlds that the folder holds, loaded or not; a plugin cannot create or copy past it. 0 turns saved worlds off. Loaded ones also count toward `worlds.max`. |
@@ -81,6 +80,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `regions.split-delay-ticks` | `600` | Ticks that a gap inside a region must last before the region splits (600 is 30 seconds). A gap that closes first resets the timer. |
 | `regions.simulation-distance-chunks` | `10` | Chunks around a player that tick, vanilla's `simulation-distance`; the sections of a player's square are its footprint, which regions are made of. The management method `serversettings/simulation_distance/set` changes it until the instance stops. |
 | `tick.workers` | `0` | Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number. |
+| `tick.generation-threads` | `0` | Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux they run at a lower priority than the ticks. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number. |
 | `tick.max-call-rounds` | `8` | Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins. |
 | `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096. |
 | `backup.folder` | `"backups"` | The folder that `/backup` and the schedule write backups into. It may not be inside the `path` of a world or `worlds.saved-folder`, or hold one. |
@@ -106,7 +106,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
 | `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins."<id>"]` table. |
 | `plugin-limits.memory-mib` | `64` | Memory for each plugin copy, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`. |
-| `plugin-limits.job-deadline-ms` | `10000` | A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. 1 to 60000. |
+| `plugin-limits.job-deadline-ms` | `10000` | A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000. |
 | `plugin-limits.traps-before-disable` | `3` | Traps before the host disables the plugin and the plugins that need it. |
 | `plugin-limits.max-copies` | `256` | Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit. |
 | `plugin-limits.bus-payload-bytes` | `65536` | Largest payload of one message on the message bus, in bytes. |

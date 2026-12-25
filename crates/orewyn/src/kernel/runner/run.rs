@@ -21,6 +21,8 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
     }
     // The state may be inconsistent after a panic, so the save may panic too.
     let saved = catch_unwind(AssertUnwindSafe(|| {
+        // No tick takes in another chunk, and the save has the cores for itself.
+        state.pool.stop_beside();
         state.stow_all();
         state.count_leaves();
         let failed = state.save_all();

@@ -1,3 +1,5 @@
+mod beside;
+mod beside_light;
 mod kept;
 mod mock;
 mod points;
@@ -34,7 +36,7 @@ fn settings() -> Settings {
         save_interval: 0,
         read_only: false,
         lights_portals: true,
-        job_budget: None,
+        beside_ticks: false,
     }
 }
 
@@ -130,23 +132,6 @@ fn the_result_is_the_same_on_one_worker_and_four() {
             .collect::<Vec<_>>()
     };
     assert_eq!(build(1), build(4));
-}
-
-#[test]
-fn nearest_chunks_get_the_budget_first() {
-    let (generator, mem) = (
-        Arc::new(Test { calls: 0.into() }),
-        Arc::new(Memory::default()),
-    );
-    let mut s = settings();
-    s.job_budget = Some(std::time::Duration::ZERO);
-    s.view_distance = 3;
-    let mut w = world(providers(&generator, &mem), s);
-    // One wave of one job each tick on one worker: the first job is the viewer's own chunk.
-    w.tick(&Pool::single(), &origin());
-    let ahead = w.get(ChunkPos { x: 0, z: 0 }).map(|c| c.status);
-    assert_eq!(ahead, Some(Status::Noise));
-    assert_eq!(generator.calls.load(Ordering::Relaxed), 2);
 }
 
 #[test]

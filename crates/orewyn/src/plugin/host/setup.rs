@@ -99,6 +99,7 @@ pub(crate) fn kernel_config(
         simulation_distance: pipeline.regions.simulation_distance_chunks,
         random_tick_speed: pipeline.regions.random_tick_speed,
         workers: pipeline.regions.workers as usize,
+        generation_threads: pipeline.regions.generation_threads as usize,
         max_call_rounds: pipeline.regions.max_call_rounds,
         reload_budget: Some(pipeline.reload.budget),
         save_interval: pipeline.reload.save_interval_ticks,

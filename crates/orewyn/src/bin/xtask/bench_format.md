@@ -16,8 +16,9 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `[instance]` | `config` (an instance config), `inspector` (event inspector on), `worlds` (count of extra worlds `bench:w0`...), `[[instance.plugins]]` |
 | `[[instance.plugins]]` | `package` (cargo package), `id` (`{i}` is the copy's index), `copies`, `manifest` (after `id`, `version`, `kind`), `config` (lines for the plugin's config table; `{worlds}` is the list of worlds). With no `manifest`, the package's built-in manifests are used. |
 | `[[group]]` | `count`, `arrive`, `behaviour`, `burst` |
+| `[[console]]` | Commands typed over RCON while the players play, in the order of `at`: `at` (tick), `run` (the command; `{i}` is the index of the copy, `{col}` and `{row}` lay the copies out 32 to a row), `times` (copies, default 1). A player of group `g`, index `i`, is named `b{g}p{i}c0`. |
 
-`count`, `copies`, `worlds` and `burst` are a number or an expression of `size`: integers, `size`, `+` and `*`. `arrive` is `{ pattern = "at-once" }`, `{ pattern = "ramp", over-ticks = N }` or `{ pattern = "seeded-jitter", window-ticks = N }`.
+`count`, `copies`, `worlds`, `times` and `burst` are a number or an expression of `size`: integers, `size`, `+` and `*`. `arrive` is `{ pattern = "at-once" }`, `{ pattern = "ramp", over-ticks = N }` or `{ pattern = "seeded-jitter", window-ticks = N }`.
 
 ## Behaviour (`bench/behaviours/*.toml`)
 

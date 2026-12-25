@@ -8,6 +8,7 @@ use crate::plugin::host::db::PluginDb;
 use crate::plugin::host::host_cluster::ClusterCalls;
 use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
+use crate::plugin::host::host_vanilla::VanillaFiles;
 use crate::plugin::host::jobs::JobPool;
 use crate::plugin::host::locate::Locator;
 use crate::plugin::host::render::Renderer;
@@ -26,6 +27,8 @@ pub struct HostServices {
     pub database: PluginDb,
     /// `host:structures`.
     pub structures: Locator,
+    /// `host:vanilla-data`.
+    pub vanilla: std::sync::Arc<VanillaFiles>,
     /// `host:images`.
     pub images: Renderer,
     /// `host:jobs`.
@@ -49,6 +52,7 @@ impl HostServices {
         std::sync::Arc::new(Self {
             offline_mode: config.offline_mode(),
             instance_name: config.instance_name.clone(),
+            vanilla: VanillaFiles::new(&config.data_dir),
             ..Self::default()
         })
     }

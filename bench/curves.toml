@@ -129,32 +129,20 @@ default = "linear"
 # Worlds (0.1.0): chunks are made by `test:flat`, a copy of it for each pool worker
 # ([ADR 0400](docs/adr/0400-a-generator-copy-for-each-worker.md)). New chunks per second grow with
 # the players, so the cost is linear; shared chunks at spawn keep a join burst under that.
-# The median tick of `world:explore` is a step at the gate sizes: a tick with chunks to make lasts
-# a wave of jobs, and the share of such ticks grows with the players (exponent 2.3 at 2, 4 and 8).
+# No tick waits for a chunk (docs/adr/i1505-chunks-are-made-beside-the-ticks.md).
 [scenario."world:explore"]
 default = "linear"
-tick-median-ms = "quadratic"
 
-# The same flight on `vanilla:overworld`. A tick with terrain to make lasts one wave of
-# generation (tens of milliseconds) and the players ask for more than the tick's budget makes, so
-# the median tick and the time to join are steps at the gate sizes, not the cost of one player.
+# The same flight on `vanilla:overworld`. More than a few players ask for more than 4 cores make;
+# that holds back the chunks and not the ticks.
 [scenario."world:explore-vanilla"]
 default = "linear"
-tick-median-ms = "quadratic"
-join-latency-ms = "quadratic"
 
 [scenario."world:join-burst"]
 default = "linear"
 
-# The median tick of `world:explore-nether` is a step at the gate sizes: 0.04 ms with one player,
-# 16 ms with two and 30 ms with four. A tick with chunks to make lasts one wave of generation
-# (about 13 ms for a Nether chunk), and from two players on more than half of the ticks have one.
-# Before light cost 0.1 ms in place of 4 ms for a chunk the median was that long at every size, so
-# it read as constant. The expected class says what is seen; it goes back to linear when a tick no
-# longer waits for a wave.
 [scenario."world:explore-nether"]
 default = "linear"
-tick-median-ms = "quadratic"
 
 # A save writes each changed chunk once, so its cost follows the changed chunks.
 [scenario."world:save"]
@@ -180,3 +168,9 @@ default = "linear"
 # The players cross near the spawn point, so each is shown to all the others (ADR 0200).
 packets-out = "quadratic"
 bytes-out = "quadratic"
+
+[scenario."world:pen"]
+default = "linear"
+
+[scenario."world:survival"]
+default = "linear"

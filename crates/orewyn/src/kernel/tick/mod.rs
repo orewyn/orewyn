@@ -1,6 +1,7 @@
 //! One tick: drain the edge queues, raise the events, run them through the
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
+mod beside;
 mod gauges;
 mod names;
 mod phases;

@@ -189,7 +189,7 @@ impl Vanilla {
             save_interval: 0,
             read_only: false,
             lights_portals: true,
-            job_budget: None,
+            beside_ticks: false,
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],

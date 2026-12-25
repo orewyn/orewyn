@@ -3,40 +3,17 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::config::PluginLimits;
 use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
-use wasmtime::component::{Component, Instance, Linker};
-use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
+use wasmtime::component::Instance;
+use wasmtime::{Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::plugin::host::bindings::Extension;
-use crate::plugin::host::clock::Clock;
 use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
 use crate::plugin::host::copy_calls::Export;
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::deadline::{arm, millis};
-use crate::plugin::host::telemetry::{OpenSpans, PluginTelemetry};
-
-/// What every copy of one plugin ID shares.
-pub struct Shared {
-    /// The engine.
-    pub engine: Engine,
-    /// The compiled package.
-    pub component: Component,
-    /// The imports, already checked.
-    pub linker: Linker<Ctx>,
-    /// The plugin's manifest.
-    pub manifest: crate::plugin::Manifest,
-    /// Time and memory limits.
-    pub limits: PluginLimits,
-    /// Most calls to another scope in one call.
-    pub max_rounds: u32,
-    /// What the copies record.
-    pub telemetry: Arc<PluginTelemetry>,
-    /// The clock of the engine.
-    pub clock: Arc<Clock>,
-    /// Most bytes that one save may return.
-    pub state_max: usize,
-}
+pub use crate::plugin::host::shared::Shared;
+use crate::plugin::host::telemetry::OpenSpans;
 
 /// A live copy.
 pub struct Copy {

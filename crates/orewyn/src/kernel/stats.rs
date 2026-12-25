@@ -20,6 +20,8 @@ pub struct Gauges {
     pub chunks: u64,
     /// Entities in the store.
     pub entities: u64,
+    /// Living mobs among them.
+    pub mobs: u64,
 }
 
 /// What one plugin's tick calls cost so far.
@@ -42,6 +44,7 @@ pub struct KernelStats {
     instruments: OnceLock<Instruments>,
     chunks: AtomicU64,
     entities: AtomicU64,
+    mobs: AtomicU64,
     plugin_time: Mutex<BTreeMap<String, PluginTime>>,
     plugins: Mutex<Vec<String>>,
     disabled: Mutex<Vec<(String, String)>>,
@@ -92,6 +95,7 @@ impl KernelStats {
         self.players.store(g.players, Ordering::Relaxed);
         self.chunks.store(g.chunks, Ordering::Relaxed);
         self.entities.store(g.entities, Ordering::Relaxed);
+        self.mobs.store(g.mobs, Ordering::Relaxed);
     }
 
     /// The sizes of the instance after the last tick.
@@ -101,6 +105,7 @@ impl KernelStats {
             players: self.players.load(Ordering::Relaxed),
             chunks: self.chunks.load(Ordering::Relaxed),
             entities: self.entities.load(Ordering::Relaxed),
+            mobs: self.mobs.load(Ordering::Relaxed),
         }
     }
 

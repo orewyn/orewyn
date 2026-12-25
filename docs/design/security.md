@@ -159,12 +159,22 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 - **review**: off by default: nothing is copied until a command or `backup.interval` asks.
 - **review**: a service instance takes its backups on the schedule only ([ADR i1127](../adr/i1127-the-service-instance-backs-up-its-storage.md)): no peer of a link can start, list or restore one.
 
+### Chunks made beside the ticks
+
+The threads that generate and light chunks, and the queue in front of them ([ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`kernel/chunks/tests/beside.rs`): the queue has a bound. A world has at most 32 steps for each thread out, one for each chunk, and starts from 2 for each thread. What it can be asked for is bounded by the tickets: the view of each player.
+- **test** (the same file): a tick waits for no step, so a player who flies as fast as the move check lets them costs the instance the cores that generation may use (`tick.generation-threads`) and not its tick rate. The threads stand back for the ticks on Linux.
+- **review**: chunks are handed out by the distance to the nearest player, so one who flies takes chunks from the others only where they are as near; every player's own surroundings go first.
+- **review**: a step reads no input of a client but the position of the chunk. A generator plugin runs in its sandbox with the deadline of a job, and a provider that panics fails one chunk, which is logged with its world and position.
+- **review**: nothing weaker is on by default, and no secret is involved.
+
 ### Pre-generation
 
 `pregenerate` and its file ([ADR i0431](../adr/i0431-pregeneration.md)). The [six questions](#before-you-merge-a-change):
 
 - **test** (`crates/orewyn/tests/it/pregenerate.rs`): a run holds 64 chunks and their neighbours, whatever the area; the radius is at most 1,000,000 blocks.
-- **review**: it works in the job budget of a tick, behind the chunks of players, and only an operator of level 4 starts one. It fills the disk as far as the area reaches, which is the operator's choice; a failing save and low disk space are reported as for any chunk.
+- **review**: it works on the threads that make chunks, behind the chunks of players, and only an operator of level 4 starts one. It fills the disk as far as the area reaches, which is the operator's choice; a failing save and low disk space are reported as for any chunk.
 - **review**: the file is the instance's own, read once; one that does not parse is logged and ignored.
 
 ### Names of players who are away
@@ -363,3 +373,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-25 | `host:entities/write.restore`, a new host import that places saved entities | The list is at most 4 MiB and 4096 entities, riders counted and stacked at most 4 deep, a tick for each plugin, checked before it is queued; a cut or bad entry refuses the call; orewyn's own keys (owner, components, values, synced data) are taken off, non-finite numbers and far hanging blocks are not used, and falling blocks, primed TNT and loose items and orbs are left out; each entity is read by the reader of chunk data, gets a new UUID and is placed only in a loaded chunk; it needs `host:entities/write`; no listener or config key. |
 | 2026-12-25 | `host:entities/write.restore-tagged` and `remove-restored`, two new host imports | `restore-tagged` has the limits of `restore` and adds one short string to each entity, under a key that is taken off the plugin's data first, so a file cannot name another plugin; `remove-restored` needs `host:entities/write`, queues one operation and takes away only entities whose note holds the calling plugin and the tag, in the loaded chunks of a world that the plugin holds a handle of, without drops; no listener or config key. |
 | 2026-12-25 | `open-book` and `open-sign-editor` of `host:dialogs/write`, two new host imports, and `sign_update` answering a plugin's editor | A book is at most 100 pages and 256 KiB and a line at most 384 bytes, checked before the text is read; a player has one editor, kept with its fake blocks and dropped when it leaves; only the sign position of that editor answers it, once; nothing waits on the peer; the readers return an error on bad bytes (`host_dialogs/screens.rs` has a test); no config key; neither the pages nor the lines are logged. |
+| 2026-12-25 | `host:vanilla-data/files`, a new host import and file reader | A plugin names a path of plain names only, resolved with its links and refused outside `data/vanilla/<version>` (`host_vanilla/tests.rs`); an answer is at most 1 MiB, the host keeps at most 128 MiB of files for all plugins, and data of another extraction is refused; only the admin writes the files; it needs `host:vanilla-data/read`; no queue, listener or config key. |

@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 use orewyn_shared::world::ChunkPos;
 
+use super::plan;
 use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
 
@@ -58,20 +59,17 @@ impl WorldChunks {
         for &pos in &wanted {
             self.pin(pos);
         }
-        // The count of jobs that a replay gives is for the tick, not for this.
-        let (counted, ran) = (self.counted.take(), self.ran);
-        loop {
-            let asked = !self.unloaded.is_empty();
-            self.load(pool);
-            self.advance(pool);
-            let settled = |p: &ChunkPos| self.full(*p).is_some() || self.failed(*p);
-            if wanted.iter().all(settled) || (!asked && self.ran == 0) {
-                break;
-            }
-        }
-        (self.counted, self.ran) = (counted, ran);
+        self.settle(pool, &wanted);
         for pos in wanted {
             self.unpin(pos);
         }
+    }
+
+    /// Takes chunks to `full` before it returns, as far as they can get there.
+    fn settle(&mut self, pool: &Pool, wanted: &[ChunkPos]) {
+        self.load(pool);
+        let needs = plan::required(&self.pipeline, wanted.iter().copied());
+        // A step that is out for one of them is dropped when it comes in.
+        while self.advance_now(pool, Some(&needs)) {}
     }
 }

@@ -7,7 +7,6 @@ pub use set::WorldProviders;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::Duration;
 
 use crate::config::Config;
 use crate::instance::seed::world_seed;
@@ -75,7 +74,6 @@ pub(crate) fn chunked(
     config: &Config,
     sync: &RegistrySync,
     p: &WorldProviders,
-    tick: Duration,
     replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<Chunked> {
     let loads = |w: &crate::config::WorldDef| {
@@ -111,7 +109,6 @@ pub(crate) fn chunked(
         blocks: &blocks,
         biomes: &biomes,
         formats,
-        tick,
     };
     // Overworlds open first, so that a save that they share with another dimension gets its
     // seed and spawn point from them.
@@ -156,7 +153,6 @@ pub(crate) struct Shared<'a> {
     pub(crate) blocks: &'a Arc<BlockRegistry>,
     pub(crate) biomes: &'a BiomeRegistry,
     pub(crate) formats: Formats,
-    pub(crate) tick: Duration,
 }
 
 type Spawn = Option<(f64, f64, f64)>;

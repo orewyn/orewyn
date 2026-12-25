@@ -40,13 +40,8 @@ fn old_configs_keep_their_void_worlds_and_the_new_defaults_apply() {
     assert_eq!(w.dimension, "minecraft:overworld");
     let s = &c.worlds;
     assert_eq!(
-        (
-            s.view_distance,
-            s.save_interval,
-            s.job_share,
-            s.unload_delay
-        ),
-        (10, 6000, 50, 600)
+        (s.view_distance, s.save_interval, s.unload_delay),
+        (10, 6000, 600)
     );
 }
 
@@ -60,7 +55,6 @@ fn bad_world_keys_are_refused_with_a_reason() {
     assert!(worlds_error("[worlds.\"a:b\"]\nstorage = \"vanilla:anvil\"\n").contains("path"));
     assert!(worlds_error("[worlds]\nview-distance = 1\n").contains("view-distance"));
     assert!(worlds_error("[worlds]\nview-distance = 33\n").contains("view-distance"));
-    assert!(worlds_error("[worlds]\njob-share = 0\n").contains("job-share"));
 }
 
 #[test]

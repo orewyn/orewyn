@@ -3,9 +3,10 @@
 //!
 //! The kernel owns the chunks of a world in a [`WorldChunks`]. Players hold tickets (a square of
 //! `view-distance` chunks around them); a ticketed chunk is taken to `full` through the steps that
-//! the generator's plan gives, and the lighting provider. Generation, lighting, loading and saving
-//! run as jobs on the pool; their results are applied at the end of the tick in chunk position
-//! order, so the chunks are the same on one worker and on sixteen.
+//! the generator's plan gives, and the lighting provider. Generation and lighting run beside the
+//! ticks, loading and saving as jobs on the pool of the tick; results are applied in chunk
+//! position order, and a step is a pure function of what it reads, so the chunks are the same on
+//! one thread and on sixteen.
 
 mod block_entities;
 mod circuits;
@@ -17,6 +18,7 @@ mod entities;
 mod entry;
 mod export;
 mod factory;
+mod flights;
 mod heights;
 mod held;
 mod jobs;

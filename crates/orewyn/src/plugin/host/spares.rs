@@ -1,11 +1,15 @@
-//! Spare copies of an instance-scope world generator, so that the pool workers that call it do
-//! not wait for each other
-//! ([ADR 0400](../../docs/adr/0400-a-generator-copy-for-each-worker.md)).
+//! Spare copies of a world generator, so that the threads that call it do not wait for each
+//! other ([ADR 0400](../../docs/adr/0400-a-generator-copy-for-each-worker.md)), and a tick that
+//! calls the plugin does not wait for a chunk
+//! ([ADR i1505](../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
 //!
 //! `generate` is a pure function of its arguments, so which copy answers cannot change a chunk.
-//! A call takes the plugin's own copy when it is free and a spare one when it is not. There are
-//! never more spares than calls that ran at the same time, which the pool bounds by its workers.
+//! A spare answers every call of it, with the deadline of a job: no tick waits. There are never
+//! more spares than calls that ran at the same time, which the counts of threads bound.
 //! A plugin with state hooks keeps its one copy: a spare would not have its state.
+//!
+//! `ponytail:` a tick that calls such a plugin still waits for the chunk that its copy makes, at
+//! most the hard deadline. Upgrade path: restore the last save into each spare.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -17,23 +21,31 @@ use crate::plugin::{Manifest, PluginId};
 
 use crate::plugin::host::copy::{Copy, Shared};
 
-/// The room that the engine keeps for spare copies: one for each pool worker of each generator
-/// plugin. `workers` 0 is the number of cores, as for the pool.
-pub(crate) fn room(manifests: &[Manifest], enabled: &[PluginId], workers: u32) -> usize {
-    let workers = match workers {
+/// The room that the engine keeps for spare copies: for each generator plugin one for each
+/// thread that may call it, of the pool and beside the ticks.
+pub(crate) fn room(
+    manifests: &[Manifest],
+    enabled: &[PluginId],
+    threads: &crate::config::RegionSettings,
+) -> usize {
+    let workers = match threads.workers {
         0 => std::thread::available_parallelism().map_or(1, usize::from),
+        n => n as usize,
+    };
+    let beside = match threads.generation_threads {
+        0 => workers,
         n => n as usize,
     };
     let generators = manifests
         .iter()
         .filter(|m| enabled.contains(&m.id) && m.provides.contains_key(world_gen_api::INFO.id))
         .count();
-    generators * workers
+    generators * (workers + beside)
 }
 
 #[derive(Default)]
 struct State {
-    /// The code to copy. `None`: the plugin takes no spares.
+    /// The code to copy, with the limits of a job. `None`: the plugin takes no spares.
     code: Option<Arc<Shared>>,
     idle: Vec<Copy>,
 }
@@ -62,7 +74,7 @@ impl Spares {
     /// Takes the code of the plugin's own copy, at the start and after a reload, and drops the
     /// spares of the old code.
     pub(crate) fn follow(&self, own: &mut Copy) {
-        let code = (!own.has_state()).then(|| Arc::clone(&own.shared));
+        let code = (!own.has_state()).then(|| own.shared.for_job(own.shared.linker.clone()));
         let old = std::mem::replace(
             &mut *self.lock(),
             State {
@@ -79,8 +91,7 @@ impl Spares {
         drop(old);
     }
 
-    /// Answers a call that found the plugin's own copy busy. `None`: the call is not one that a
-    /// spare may answer.
+    /// Answers a call to `generate`. `None`: the call is not one that a spare may answer.
     pub(crate) fn call(
         &self,
         contract: &str,

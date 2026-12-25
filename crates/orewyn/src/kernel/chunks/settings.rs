@@ -1,7 +1,6 @@
 //! How a world loads its chunks.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use orewyn_shared::world::{Dimension, Formats};
 
@@ -30,6 +29,7 @@ pub struct Settings {
     pub read_only: bool,
     /// A fire in an obsidian frame fills it with a portal.
     pub lights_portals: bool,
-    /// How long the jobs of one tick may run; `None` runs every job that is ready.
-    pub job_budget: Option<Duration>,
+    /// Whether chunks are generated and lit beside the ticks. If not, each tick runs one step for
+    /// every chunk that is ready and waits for it, so what a tick does depends on no clock.
+    pub beside_ticks: bool,
 }

@@ -25,6 +25,8 @@ pub struct KernelConfig {
     pub random_tick_speed: u32,
     /// Threads of the pool; 0 is the number of cores.
     pub workers: usize,
+    /// Threads beside the ticks that generate and light chunks; 0 is as many as the workers.
+    pub generation_threads: usize,
     /// Most rounds of queued contract calls in one tick.
     pub max_call_rounds: u32,
     /// Time for step 4 of a reload; `None` for no limit, as in a replay.
@@ -47,6 +49,7 @@ impl Default for KernelConfig {
             simulation_distance: 2,
             random_tick_speed: 3,
             workers: 1,
+            generation_threads: 0,
             max_call_rounds: 8,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,

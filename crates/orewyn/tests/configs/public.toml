@@ -1,5 +1,5 @@
 # Connection limits, permissions approved one by one and no hot reload.
-config-version = 1
+config-version = 2
 bind = "0.0.0.0"
 online-mode = true
 motd = "A public orewyn instance"

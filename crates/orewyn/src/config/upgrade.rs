@@ -8,17 +8,25 @@ use crate::config::{ConfigError, ConfigFile};
 
 /// The schema that this build reads. Raise it when a key is renamed, removed or
 /// changes its meaning or default, and add the step from the version before.
-pub const CONFIG_VERSION: u32 = 1;
+pub const CONFIG_VERSION: u32 = 2;
 
 const KEY: &str = "config-version";
 
 /// `STEPS[n]` turns a file of version `n` into one of version `n + 1`; the
 /// array length makes a new version without its step a compile error.
-const STEPS: [fn(&mut Table); CONFIG_VERSION as usize] = [unversioned];
+const STEPS: [fn(&mut Table); CONFIG_VERSION as usize] = [unversioned, chunks_left_the_tick];
 
 /// Version 0 is a file without the version key. Every key added since was
 /// optional, so nothing changes.
 fn unversioned(_: &mut Table) {}
+
+/// `worlds.job-share` was the share of a tick that made chunks. No tick makes them now
+/// ([ADR i1505](../../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+fn chunks_left_the_tick(file: &mut Table) {
+    if let Some(Value::Table(worlds)) = file.get_mut("worlds") {
+        worlds.remove("job-share");
+    }
+}
 
 /// Parses the text of a config file of any version up to this one. Also returns
 /// the version of the file when it is older.
@@ -75,9 +83,18 @@ mod tests {
 
     #[test]
     fn a_newer_file_is_refused_by_its_version_before_its_keys() {
-        let text = "config-version = 2\nkey-of-the-future = true";
+        let text = "config-version = 1000\nkey-of-the-future = true";
         let error = Config::from_toml(text).unwrap_err().to_string();
         assert!(error.contains("`config-version`"), "{error}");
+    }
+
+    #[test]
+    fn a_key_that_is_gone_is_left_out_of_an_older_file_and_refused_in_a_current_one() {
+        let text = "[worlds]\njob-share = 50\nunload-delay = 7";
+        let (file, from) = read(text).unwrap();
+        assert_eq!((file.worlds.unload_delay, from), (7, Some(0)));
+        let current = format!("config-version = {CONFIG_VERSION}\n{text}");
+        assert!(read(&current).is_err());
     }
 
     #[test]

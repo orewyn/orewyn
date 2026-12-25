@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, RwLock, TryLockError};
+use std::sync::{Arc, Mutex, RwLock};
 
 use crate::kernel::reload::StateEntry;
 use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
-use crate::plugin::contracts::{ContractError, DynContract, Value};
+use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::copy::{Copy, Shared};
 use crate::plugin::host::spares::Spares;
@@ -21,7 +21,7 @@ pub struct Cell {
     traps: Arc<AtomicU32>,
     /// The last good save: the version that saved, and the entries.
     pub(crate) saved: Option<(String, Vec<StateEntry>)>,
-    /// Spare copies for the calls of a world generator that find the cell locked.
+    /// Spare copies for the calls that make chunks.
     pub(crate) spares: Arc<Spares>,
 }
 
@@ -195,38 +195,6 @@ impl Routes {
     pub(crate) fn remove(&self, world: &str) {
         if let Ok(mut m) = self.0.write() {
             m.remove(world);
-        }
-    }
-}
-
-/// A WebAssembly plugin as the provider of one contract.
-pub struct WasmProvider {
-    /// The plugin's cell.
-    pub cell: Arc<Mutex<Cell>>,
-    /// The spares of the cell, outside its lock.
-    pub(crate) spares: Arc<Spares>,
-    /// The contract ID.
-    pub contract: String,
-    /// The contract version.
-    pub version: String,
-}
-
-impl DynContract for WasmProvider {
-    fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
-        match self.cell.try_lock() {
-            Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),
-            Err(TryLockError::WouldBlock) => self
-                .spares
-                .call(&self.contract, &self.version, function, &args)
-                .unwrap_or_else(|| Err(ContractError::Busy(self.contract.clone()))),
-            Err(TryLockError::Poisoned(_)) => Err(ContractError::Trapped("poisoned".to_owned())),
-        }
-    }
-
-    fn call_waiting(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
-        match self.cell.lock() {
-            Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),
-            Err(_) => Err(ContractError::Trapped("poisoned".to_owned())),
         }
     }
 }
