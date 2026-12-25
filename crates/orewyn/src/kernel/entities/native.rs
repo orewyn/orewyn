@@ -111,13 +111,8 @@ impl State {
             .collect()
     }
 
-    fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
-        let forage = self.foraging(world, ids);
-        let players = self.noticed(world);
-        let physics = self
-            .chunks
-            .get(world)
-            .and_then(|c| c.providers.physics.clone());
+    /// The mobs of `ids` by kind, as the others of a kind see them.
+    fn peers_of(&self, ids: &[EntityId]) -> BTreeMap<&'static str, Vec<MobPeer>> {
         let mut peers: BTreeMap<&str, Vec<MobPeer>> = BTreeMap::new();
         for e in ids.iter().filter_map(|id| self.entities.all.get(id)) {
             if let Some(kind) = e.kind.info() {
@@ -129,6 +124,17 @@ impl State {
                 });
             }
         }
+        peers
+    }
+
+    fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
+        let forage = self.foraging(world, ids);
+        let players = self.noticed(world);
+        let physics = self
+            .chunks
+            .get(world)
+            .and_then(|c| c.providers.physics.clone());
+        let peers = self.peers_of(ids);
         let owners = self.owners_in_sight(ids, &players);
         let threats = self.threats(ids);
         let undead = self.undead(world);
