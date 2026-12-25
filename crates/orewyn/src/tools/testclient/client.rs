@@ -52,6 +52,7 @@ pub struct TestClient {
     pub(crate) operator_level: Option<u8>,
     /// The lines of the last command tree.
     pub(crate) tree: Vec<String>,
+    pub(crate) restricted: Vec<String>,
     /// The last `(game time, day time)`.
     pub(crate) time: Option<(i64, i64)>,
     /// Whether the recipe book packets are among what is seen. Every join sends them, so a
@@ -107,6 +108,7 @@ impl TestClient {
             entity_id: None,
             operator_level: None,
             tree: Vec::new(),
+            restricted: Vec::new(),
             time: None,
             border: None,
             sky: Sky::default(),

@@ -185,8 +185,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When the handle is stale, a part is over its limit or does not fit, such
-    /// as a key that is used twice, or a button runs a command and the
-    /// manifest does not ask for `host:dialogs/commands`.
+    /// as a key that is used twice.
     pub fn show_dialog(
         &mut self,
         player: PlayerHandle,
