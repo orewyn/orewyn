@@ -155,6 +155,18 @@ async fn the_instance_refuses_no_move_of_a_recorded_course() {
     assert!(refused.is_empty(), "{refused:#?}");
 }
 
+/// A recorder that keeps old block contacts throws the walker up where it
+/// stands, far past the columns.
+#[test]
+fn the_bubbles_course_is_lifted_only_by_its_columns() {
+    let moves = Trace::read("bubbles").moves;
+    assert!(moves.iter().any(|m| m.pos[0] > 12.0 && m.pos[1] < 101.0));
+    let thrown = moves
+        .windows(2)
+        .any(|w| w[0].pos[0] > 21.0 && w[1].pos[1] - w[0].pos[1] > 0.2);
+    assert!(!thrown);
+}
+
 #[test]
 fn every_recorded_course_is_walked_as_vanilla_walks_it() {
     let physics = physics();
