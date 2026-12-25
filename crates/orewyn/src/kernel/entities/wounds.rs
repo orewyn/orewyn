@@ -66,6 +66,10 @@ impl State {
         let (world, position, baby) = (e.world.clone(), e.position, e.life.is_baby());
         let riders = e.riders.clone();
         let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
+        let monster = self.monster_of(id);
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
         let credited = e.wounds.credit > 0;
         self.tracking.status(world.clone(), id, DIES);
         if let Some((killer, kind)) = killer.zip(kind) {
@@ -76,8 +80,8 @@ impl State {
         for rider in riders {
             self.entities.get_off(rider);
         }
-        // Babies leave nothing.
-        if baby || !self.rules_of(&world).bool(MOB_DROPS) {
+        // Baby animals leave nothing.
+        if (baby && monster.is_none()) || !self.rules_of(&world).bool(MOB_DROPS) {
             return;
         }
         for stack in self.mob_loot(&world, id, killer) {
@@ -85,7 +89,11 @@ impl State {
         }
         if credited {
             let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
-            self.award_experience(&world, position, 1 + random.next_below(3));
+            let experience = monster.map_or_else(
+                || 1 + random.next_below(3),
+                |m| m.experience[usize::from(baby)],
+            );
+            self.award_experience(&world, position, experience);
         }
     }
 

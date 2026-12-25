@@ -8,6 +8,7 @@ use super::{Animal, Mind};
 mod eggs;
 mod family;
 mod graze;
+mod hunter;
 mod hover;
 
 const ANIMAL: Animal = Animal {
@@ -59,6 +60,10 @@ impl MobWorld for Floor {
     fn grazeable(&self, _: [i32; 3]) -> bool {
         self.grassy
     }
+
+    fn wooden_door(&self, _: [i32; 3]) -> bool {
+        false
+    }
 }
 
 /// A grown animal at the middle of the floor, with no other.
@@ -79,6 +84,7 @@ fn alone() -> MobSenses<'static> {
         owner: None,
         target: None,
         forage: None,
+        breaks_doors: false,
     }
 }
 

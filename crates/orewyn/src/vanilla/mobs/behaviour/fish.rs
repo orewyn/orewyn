@@ -200,6 +200,7 @@ impl MobMind for FishMind {
             enter: None,
             gathered: false,
             graze: None,
+            door: None,
         }
     }
 }

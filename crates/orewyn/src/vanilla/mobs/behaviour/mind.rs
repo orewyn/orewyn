@@ -7,6 +7,7 @@ use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::anger::{Attack, Jaws};
+use super::breach::Breach;
 use super::breed::Breed;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
@@ -20,8 +21,8 @@ use super::look;
 use super::panic::Panic;
 use super::pollinate::Pollinate;
 use super::sit::Sit;
-use super::way::Path;
-use super::{Animal, Body, SEEN, stroll::Stroll, tempt::Tempt};
+use super::way::{FOLLOW_RANGE, Path};
+use super::{Animal, Body, Hunter, SEEN, stroll::Stroll, tempt::Tempt};
 
 /// The mind of one animal.
 pub struct Mind {
@@ -35,6 +36,11 @@ pub struct Mind {
     lay: Option<Lay>,
     head: Head,
     jaws: Jaws,
+    breach: Breach,
+    /// How far its paths reach: the `follow_range` attribute.
+    pub(super) follow_range: f32,
+    /// How much faster a baby of it is.
+    baby_speed: f32,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
     spread: u32,
@@ -80,14 +86,51 @@ impl Mind {
         let lay = animal.lays.then(|| Lay::new(&mut random));
         Self {
             grazes: animal.grazes,
-            speed: animal.speed,
             flight: animal.flight,
+            lay,
+            ..Self::with(goals, random, animal.speed, seed)
+        }
+    }
+
+    /// The mind of a new monster.
+    #[must_use]
+    pub fn hunter(hunter: Hunter, seed: u64) -> Self {
+        let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
+        goals.add_boxed(2, Box::new(Attack));
+        goals.add_boxed(7, Box::new(Stroll::new(1.0)));
+        goals.add_boxed(8, Box::new(look::AtPlayer::default()));
+        goals.add_boxed(8, Box::new(look::Around::default()));
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a follow range is a few blocks"
+        )]
+        let follow_range = hunter.monster.follow_range as f32;
+        Self {
+            follow_range,
+            baby_speed: hunter.baby_speed,
+            ..Self::with(goals, TickRandom::new(&[seed]), hunter.speed, seed)
+        }
+    }
+
+    fn with(
+        goals: GoalSelector<Body, dyn Goal<Body> + Send>,
+        random: TickRandom,
+        speed: f32,
+        seed: u64,
+    ) -> Self {
+        Self {
+            grazes: false,
+            speed,
+            flight: None,
             goals,
             body: Body::new(random),
             path: None,
-            lay,
+            lay: None,
             head: Head::default(),
             jaws: Jaws::default(),
+            breach: Breach::default(),
+            follow_range: FOLLOW_RANGE,
+            baby_speed: 1.0,
             age: 0,
             spread: u32::from(seed.is_multiple_of(2)),
         }
@@ -104,6 +147,7 @@ impl Mind {
         self.body.hurt = senses.hurt;
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.target = senses.target;
+        self.body.breaks_doors = senses.breaks_doors;
         self.body.mate = None;
         self.body.peers.clear();
         let feet = senses.feet;
@@ -171,7 +215,12 @@ impl MobMind for Mind {
         let grown = self.lay.as_mut().filter(|_| !senses.baby);
         let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
         let bites = self.jaws.tick(&self.body, senses.size);
+        if senses.baby {
+            drive.speed *= self.baby_speed;
+        }
+        let door = self.breach.tick(&senses, world, yaw, walks);
         MobAction {
+            door,
             bites,
             yaw,
             head,

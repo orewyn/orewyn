@@ -19,6 +19,7 @@ mod goats;
 mod grazing;
 mod grids;
 mod handwork;
+mod hunting;
 mod laying;
 mod leash;
 mod living;
@@ -29,17 +30,20 @@ mod saving;
 mod shearing;
 pub(crate) mod sizes;
 mod spawning;
+mod sunburn;
 mod taming;
 mod using;
 mod values;
 mod walkers;
 pub(crate) mod wounds;
+mod zombies;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use crate::model::Metadata;
 pub(crate) use grids::Grids;
+pub(crate) use zombies::Doors;
 pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::SavedEntity;
@@ -103,6 +107,10 @@ pub(crate) struct Entity {
     pub wounds: wounds::Wounds,
     /// Whom it is angry at.
     pub anger: Option<anger::Anger>,
+    /// A zombie that breaks wooden doors in a hard world.
+    ///
+    /// `ponytail:` not saved, as no vanilla tag of a mob is yet. Upgrade path: `CanBreakDoors`.
+    pub breaks_doors: bool,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,
     /// Who holds its leash: a player, or a knot of [`Entities::knots`].
@@ -178,6 +186,7 @@ impl Entity {
             wounds: wounds::Wounds::default(),
             lover: None,
             anger: None,
+            breaks_doors: false,
             leash: None,
         }
     }
@@ -200,6 +209,8 @@ pub(crate) struct Entities {
     pub knots: BTreeSet<EntityId>,
     /// The mobs whose leash changed since the last tracking.
     pub leashes_changed: BTreeSet<EntityId>,
+    /// The doors that monsters are breaking.
+    pub doors: Doors,
     /// What is kept about the loose items and orbs among them.
     pub drops: crate::kernel::drops::Drops,
 }

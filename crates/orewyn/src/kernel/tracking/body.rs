@@ -202,9 +202,11 @@ impl State {
 
     /// The players who see `miner` and are near `block`.
     fn near(&self, players: &[Player], miner: EntityId, block: Pos) -> Vec<EntityId> {
+        let mob = || self.entities.all.get(&miner).map(|e| &e.world);
         let Some(tracker) = self
             .members
             .get(&miner)
+            .or_else(mob)
             .and_then(|w| self.tracking.trackers.get(w))
         else {
             return Vec::new();

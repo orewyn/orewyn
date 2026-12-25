@@ -3,6 +3,7 @@
 
 mod anger;
 mod body;
+mod breach;
 mod breed;
 mod fish;
 mod follow_owner;
@@ -29,6 +30,7 @@ pub use fish::FishMind;
 pub use mind::Mind;
 
 use body::{Body, SEEN};
+use orewyn_shared::world::mobs::Monster;
 
 /// What differs between the animals.
 #[derive(Debug, Clone, Copy)]
@@ -62,6 +64,21 @@ pub struct Animal {
     pub grazes: bool,
     /// Whether a grown one lays an egg from time to time.
     pub lays: bool,
+}
+
+/// What differs between the monsters.
+#[derive(Debug, Clone, Copy)]
+pub struct Hunter {
+    /// The `max_health` attribute.
+    pub health: f32,
+    /// The `attack_damage` attribute.
+    pub damage: f32,
+    /// The `movement_speed` attribute.
+    pub speed: f32,
+    /// How much faster a baby is.
+    pub baby_speed: f32,
+    /// What the kernel needs to know of it.
+    pub monster: Monster,
 }
 
 /// The numbers of a mob that turns on whoever hurts it.

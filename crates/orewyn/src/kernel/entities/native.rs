@@ -12,7 +12,8 @@ use orewyn_shared::world::mobs::{MobAction, MobPeer, MobPlayer, MobSenses, MobWo
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::grazing;
-use crate::kernel::path::{PathWorld, Scratch, query};
+use crate::kernel::path::{PathType, PathWorld, Scratch, query};
+use crate::kernel::combat::Difficulty;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
@@ -46,6 +47,10 @@ impl MobWorld for Ground<'_> {
 
     fn water(&self, [x, y, z]: [i32; 3]) -> bool {
         self.blocks.block(BlockPos { x, y, z }).water
+    }
+
+    fn wooden_door(&self, [x, y, z]: [i32; 3]) -> bool {
+        self.blocks.block(BlockPos { x, y, z }).kind == PathType::DoorWoodClosed
     }
 
     fn grazeable(&self, block: [i32; 3]) -> bool {
@@ -174,6 +179,7 @@ impl State {
             })
             .collect();
         let targets = self.targets_in_sight(ids, &players);
+        let hard = self.difficulty_of(world) == Difficulty::Hard;
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
         let grazeable = |block| chunks.is_some_and(|c| grazing::food(c, tags, block).is_some());
@@ -214,6 +220,7 @@ impl State {
                     owner: owners.get(&id).copied(),
                     target: targets.get(&id).copied(),
                     forage: forage.get(&id).copied(),
+                    breaks_doors: hard && e.breaks_doors,
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }

@@ -16,7 +16,7 @@ pub(super) struct Ground<'a> {
 }
 
 impl Ground<'_> {
-    fn open(&self, from: [f64; 3], to: [f64; 3]) -> bool {
+    pub(super) fn open(&self, from: [f64; 3], to: [f64; 3]) -> bool {
         let blocks: &dyn BlockReader = &self.blocks;
         rules::in_sight(from, to)
             && self

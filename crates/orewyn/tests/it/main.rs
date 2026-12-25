@@ -151,6 +151,7 @@ mod mobs_leash;
 mod mobs_shot;
 mod mobs_surroundings;
 mod mobs_taming;
+mod mobs_zombies;
 mod mobs_vanilla;
 mod model;
 mod movement;

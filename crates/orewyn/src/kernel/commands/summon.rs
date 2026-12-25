@@ -1,7 +1,7 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
-//! `ponytail:` only mobs and lightning, and of the data only `{SkeletonTrap:1b}` and
-//! `IsScreamingGoat` of a goat. Upgrade path: the other entity types and the rest of the data of
+//! `ponytail:` only mobs and lightning, and of the data only `{SkeletonTrap:1b}`,
+//! `IsScreamingGoat` of a goat and `IsBaby` and `CanBreakDoors` of a zombie. Upgrade path: the other entity types and the rest of the data of
 //! `summon`.
 
 use crate::model::command::Invocation;
@@ -35,6 +35,10 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
         if !st.summon_goat(&world, at, screams) {
             return st.reply(by, "Unable to summon entity");
         }
+    } else if let ("zombie", Some([baby, breaker])) = (kind, zombie(&data)) {
+        if !st.summon_zombie(&world, at, baby, breaker) {
+            return st.reply(by, "Unable to summon entity");
+        }
     } else if !data.is_empty() {
         return st.reply(by, "Unable to summon entity: its data is not supported");
     } else if kind == "lightning_bolt" {
@@ -52,6 +56,22 @@ fn screaming(data: &str) -> Option<bool> {
         "{IsScreamingGoat:0b}" => Some(false),
         _ => None,
     }
+}
+
+/// `IsBaby` and `CanBreakDoors`, when the data says nothing else.
+fn zombie(data: &str) -> Option<[bool; 2]> {
+    let fields = data.strip_prefix('{')?.strip_suffix('}')?;
+    let mut said = [false; 2];
+    for field in fields.split(',') {
+        let (key, value) = field.split_once(':')?;
+        let at = ["IsBaby", "CanBreakDoors"].iter().position(|k| *k == key)?;
+        *said.get_mut(at)? = match value {
+            "1b" => true,
+            "0b" => false,
+            _ => return None,
+        };
+    }
+    Some(said)
 }
 
 /// Whether vanilla lets an entity be summoned at `at`.
@@ -78,6 +98,14 @@ mod tests {
     fn an_entity_is_named_after_its_id() {
         assert_eq!(title("lightning_bolt"), "Lightning Bolt");
         assert_eq!(title("pig"), "Pig");
+    }
+
+    #[test]
+    fn zombie_data_names_babies_and_door_breakers() {
+        assert_eq!(zombie("{CanBreakDoors:1b,IsBaby:0b}"), Some([false, true]));
+        assert_eq!(zombie("{IsBaby:1b}"), Some([true, false]));
+        assert_eq!(zombie("{Health:1f}"), None);
+        assert_eq!(zombie(""), None);
     }
 
     #[test]

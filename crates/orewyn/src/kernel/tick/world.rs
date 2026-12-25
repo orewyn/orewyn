@@ -50,6 +50,7 @@ impl State {
         self.tick_spawning();
         self.tick_wounds();
         self.tick_leashes();
+        self.tick_hunting();
         self.tick_anger();
         self.tick_native_mobs();
         self.tick_life();
@@ -60,6 +61,7 @@ impl State {
         self.tick_hoppers();
         self.count_time();
         self.tick_contacts();
+        self.tick_sunburn();
         self.tick_environment();
         self.tick_status_effects();
         self.tick_hunger();

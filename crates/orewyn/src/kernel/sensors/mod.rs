@@ -123,6 +123,30 @@ impl State {
         crowd
     }
 
+    /// Whether the mob `id` sees `player`, who is within `range` blocks as far as they show.
+    pub(crate) fn mob_sees(&self, id: EntityId, player: EntityId, range: f64) -> bool {
+        let Some(mob) = self.entities.all.get(&id) else {
+            return false;
+        };
+        let size = mob.kind.info().and_then(|k| Some((k.name, living_size(k.name)?)));
+        let (Some((kind, (.., eyes))), Some((at, _, eye))) = (size, self.box_of(player)) else {
+            return false;
+        };
+        let feet = mob.position;
+        let shows = self.player_looks(player).visibility(kind);
+        let chunks = self.chunks.get(&mob.world);
+        let ground = Ground {
+            physics: chunks.and_then(|c| c.providers.physics.as_deref()),
+            blocks: Loaded(chunks),
+        };
+        let at = at.block();
+        rules::in_range(rules::squared(feet, at), range, Some(shows))
+            && ground.open(
+                [feet[0], feet[1] + f64::from(eyes), feet[2]],
+                [at[0], at[1] + eye, at[2]],
+            )
+    }
+
     fn player_looks(&self, player: EntityId) -> Looks {
         let worn = |slot| {
             self.item_in(player, slot)

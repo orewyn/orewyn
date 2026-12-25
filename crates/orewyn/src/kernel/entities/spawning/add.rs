@@ -7,6 +7,7 @@ use orewyn_shared::world::spawning::{Category, NewMob, SpawnRule};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::{NATURAL_NUMBERS, SALT};
+use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::{Entity, Natural, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
@@ -66,6 +67,7 @@ impl State {
         }
         entity.rotation = [mob.yaw, 0.0];
         entity.new_goat(&mut random);
+        entity.new_zombie(&mut random, self.difficulty_of(world) == Difficulty::Hard);
         entity.natural = Some(Natural {
             width: mob.width,
             height: mob.height,

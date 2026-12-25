@@ -100,6 +100,8 @@ pub struct MobSenses<'a> {
     pub target: Option<[f64; 3]>,
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
+    /// It breaks wooden doors now: one that can, in a hard world.
+    pub breaks_doors: bool,
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -110,6 +112,8 @@ pub trait MobWorld {
     fn solid(&self, block: [i32; 3]) -> bool;
     /// Whether the block holds water.
     fn water(&self, block: [i32; 3]) -> bool;
+    /// Whether the block is part of a closed wooden door.
+    fn wooden_door(&self, block: [i32; 3]) -> bool;
     /// Whether a mob whose feet are in the block finds grass to eat: a plant of the tag
     /// `edible_for_sheep` in it, or a grass block below it.
     fn grazeable(&self, block: [i32; 3]) -> bool;
@@ -122,6 +126,33 @@ pub enum Graze {
     Starts,
     /// It takes the bite.
     Bites,
+}
+
+/// The ticks of work that break a wooden door.
+pub const DOOR_BREAKS_IN: u32 = 240;
+
+/// A mob that works at breaking a door.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoorStrike {
+    /// The half of the door that it hits.
+    pub at: [i32; 3],
+    /// The ticks that it has hit it for; 0 when it gives up.
+    pub ticks: u32,
+}
+
+/// What sets a monster, which goes for players on sight, apart from an animal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Monster {
+    /// The `follow_range` attribute: how far it sees a player and calls its kind.
+    pub follow_range: f64,
+    /// The `armor` attribute.
+    pub armor: f64,
+    /// The experience of a grown one and of a baby.
+    pub experience: [u32; 2],
+    /// The undead take damage from healing and from Smite.
+    pub undead: bool,
+    /// Daylight sets it on fire.
+    pub burns: bool,
 }
 
 /// How a mob moves and looks until its next tick.
@@ -150,6 +181,8 @@ pub struct MobAction {
     pub gathered: bool,
     /// The step of eating grass that it takes in this tick.
     pub graze: Option<Graze>,
+    /// What it does to a door in this tick.
+    pub door: Option<DoorStrike>,
 }
 
 /// What one mob keeps from tick to tick.
@@ -171,6 +204,8 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     /// The `attack_damage` of a mob that turns on whoever hurts it; `None` for one that
     /// does not.
     fn bite(&self, kind: &str) -> Option<f32>;
+    /// What a mob of the type has as a monster; `None` for one that is none.
+    fn monster(&self, kind: &str) -> Option<Monster>;
     /// The item that tames a mob of the type; `None` for one that cannot be tamed.
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.
