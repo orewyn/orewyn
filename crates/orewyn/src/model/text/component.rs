@@ -1,8 +1,12 @@
 //! A text component as vanilla's commands take it: a string, a list or a compound,
 //! read from its NBT ([ADR i1249](../../../../../docs/adr/i1249-message-and-sound-commands.md)).
 
-use super::{Click, Content, Extra, Hover, KnownItem, Span, Style, Text, wire};
-use crate::wire::{Nbt, NbtCompound};
+mod events;
+
+use events::{click, hover};
+
+use super::{Content, Extra, KnownItem, Span, Style, Text, wire};
+use crate::wire::{Nbt, NbtCompound, snbt};
 
 /// How deep components nest.
 const MAX_DEPTH: u8 = 16;
@@ -16,6 +20,20 @@ struct Inherited {
 }
 
 impl Text {
+    /// Reads a component as it is typed after a command.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::from_component`], or a text that is no component.
+    pub fn from_typed(typed: &str, known: KnownItem<'_>) -> Result<Self, String> {
+        // The reader takes a compound, so the component goes in as its only value.
+        let held = snbt::parse(&format!("{{v:{typed}}}")).ok();
+        let held = held.filter(|c| c.iter().count() == 1);
+        let nbt = held.as_ref().and_then(|c| c.get("v"));
+        let nbt = nbt.ok_or_else(|| format!("Invalid text component: {typed}"))?;
+        Self::from_component(nbt, known)
+    }
+
     /// Reads a component.
     ///
     /// # Errors
@@ -206,39 +224,4 @@ fn style(
 fn is_color(color: &str) -> bool {
     let hex = |h: &str| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit());
     crate::model::TEAM_COLORS.contains(&color) || color.strip_prefix('#').is_some_and(hex)
-}
-
-fn click(event: &Nbt) -> Result<Click, String> {
-    let c = event.as_compound().ok_or("`click_event` is a compound")?;
-    let text = |key| string(c, key).map(str::as_bytes);
-    Ok(match string(c, "action")? {
-        "run_command" => Click::Run(wire::chat_string(text("command")?)?),
-        "suggest_command" => Click::Suggest(wire::chat_string(text("command")?)?),
-        "open_url" => Click::Url(wire::url(text("url")?)?),
-        "copy_to_clipboard" => Click::Copy(string(c, "value")?.to_owned()),
-        other => return Err(format!("The click action `{other}` is not read yet")),
-    })
-}
-
-fn hover(event: &Nbt, known: KnownItem<'_>, depth: u8) -> Result<Hover, String> {
-    let c = event.as_compound().ok_or("`hover_event` is a compound")?;
-    Ok(match string(c, "action")? {
-        "show_text" => {
-            let value = c.get("value").ok_or("`show_text` needs a `value`")?;
-            let mut spans = Vec::new();
-            read(value, &Inherited::default(), known, depth + 1, &mut spans)?;
-            Hover::Text(Text { spans })
-        }
-        "show_item" => {
-            let count = match c.get("count") {
-                None => 1,
-                Some(Nbt::Byte(n)) => i32::from(*n),
-                Some(Nbt::Int(n)) => *n,
-                Some(_) => return Err("`count` is a whole number".to_owned()),
-            };
-            let count = u8::try_from(count).map_err(|_| "Too many items to show")?;
-            wire::item(&[&[count], string(c, "id")?.as_bytes()].concat(), known)?
-        }
-        other => return Err(format!("The hover action `{other}` is not read yet")),
-    })
 }

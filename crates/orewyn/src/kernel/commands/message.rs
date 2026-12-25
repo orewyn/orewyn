@@ -6,18 +6,12 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::{Invocation, ticks};
 use crate::model::{PlayerCommand, Text, TitlePart};
-use crate::wire::snbt;
 
 impl State {
     /// The component that `word` writes.
     fn component(&self, word: &str) -> Result<Text, String> {
-        // The reader takes a compound, so the component goes in as its only value.
-        let held = snbt::parse(&format!("{{v:{word}}}")).ok();
-        let held = held.filter(|c| c.iter().count() == 1);
-        let nbt = held.as_ref().and_then(|c| c.get("v"));
-        let nbt = nbt.ok_or_else(|| format!("Invalid text component: {word}"))?;
         let table = &self.inventories.data.table;
-        Text::from_component(nbt, &|id| table.get(id).is_some())
+        Text::from_typed(word, &|id| table.get(id).is_some())
     }
 
     /// How a message about a change to `who` names them.
