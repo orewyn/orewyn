@@ -6,7 +6,7 @@ mod command;
 mod screen;
 mod target;
 
-use answers::{dialog_answer, menu_closed, message_click};
+use answers::{dialog_answer, menu_closed, menu_text, message_click};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use screen::screen;
@@ -113,6 +113,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
         ClientAction::MenuClosed(m) => menu_closed(m),
+        ClientAction::MenuText(t) => menu_text(t),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),

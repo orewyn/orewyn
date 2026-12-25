@@ -2,7 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Side, StructureMirror, StructureRotation};
+use orewyn_shared::world::behaviour::{
+    BlockView, Flags, Pos, Side, StructureMirror, StructureRotation,
+};
 
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
@@ -16,10 +18,10 @@ pub(crate) struct Stamp {
     /// The share of the blocks that is placed.
     pub(crate) integrity: f32,
     pub(crate) seed: i64,
-    /// The blocks do not hear of each other, so they keep the shapes that were saved.
-    /// `ponytail:` their own placement hooks still run, so floating sand falls. Upgrade
-    /// path: a write that skips them, as vanilla's `UPDATE_SKIP_ON_PLACE` does.
+    /// The blocks do not hear of being placed or of each other, so they stay as saved.
     pub(crate) strict: bool,
+    /// Whether the entities of the structure are placed too.
+    pub(crate) entities: bool,
 }
 
 impl Default for Stamp {
@@ -30,6 +32,7 @@ impl Default for Stamp {
             integrity: 1.0,
             seed: 0,
             strict: false,
+            entities: false,
         }
     }
 }
@@ -92,23 +95,30 @@ impl State {
             let chunks = self.chunks.get(world);
             (carries, !chunks.is_some_and(|c| c.conducts(state)))
         });
-        self.place_built(world, &blocks, entities, how.strict);
+        let flags = if how.strict {
+            Flags::STRICT
+        } else {
+            Flags::QUIET
+        };
+        self.place_built(world, &blocks, entities, flags);
+        if !how.strict {
+            self.join_placed(world, &blocks);
+        }
+        if how.entities {
+            self.stamp_entities(world, origin, structure, how);
+        }
     }
 
-    /// Writes blocks that were made together, then their block entities; unless `strict`,
-    /// they then take the shapes that fit each other.
+    /// Writes blocks that were made together, then their block entities.
     pub(super) fn place_built(
         &mut self,
         world: &str,
         blocks: &[(Pos, u32)],
         entities: Vec<(Pos, Vec<u8>)>,
-        strict: bool,
+        flags: Flags,
     ) {
-        self.write_blocks(world, blocks, false);
+        self.write_flagged(world, blocks, flags);
         self.write_block_entities(world, entities);
-        if !strict {
-            self.join_placed(world, blocks);
-        }
     }
 
     /// The placed blocks and those around them take the shapes that fit each other, and

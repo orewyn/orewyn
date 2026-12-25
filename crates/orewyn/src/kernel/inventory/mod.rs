@@ -42,6 +42,7 @@ mod record;
 mod screen;
 pub(crate) mod signal;
 mod spots;
+mod station;
 pub(crate) mod transfer;
 mod valid;
 mod view;

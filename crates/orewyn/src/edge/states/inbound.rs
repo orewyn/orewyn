@@ -13,7 +13,7 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::chat::{ChatGate, Screened};
-use crate::edge::states::clicks::clicked;
+use crate::edge::states::clicks::{clicked, typed};
 use crate::edge::states::client_info;
 use crate::edge::states::control::Control;
 use crate::edge::states::interact;
@@ -47,6 +47,9 @@ pub(super) async fn answer(
     // A click on a menu needs an answer at once too: it is undone.
     if let Serverbound::ContainerClick(c) = packet {
         clicked(io, ctx, profile, control, c).await?;
+    }
+    if let Serverbound::RenameItem(r) = packet {
+        typed(io, ctx, profile, control, r).await?;
     }
     Ok(None)
 }

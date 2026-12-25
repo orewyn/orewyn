@@ -220,7 +220,7 @@ StandingSignBlock StandingSignBlock
 StemBlock StemBlock
 StonecutterBlock plain
 StrawBedBlock AbstractBedBlock
-StructureBlock plain 0.5.2 redstone signals and entities; the kernel saves and loads
+StructureBlock plain 0.5.2 the kernel saves and loads; vanilla::redstone hears the signal
 StructureVoidBlock plain
 SugarCaneBlock plain
 SulfurSpikeBlock SpeleothemBlock

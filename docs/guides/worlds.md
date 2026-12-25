@@ -99,6 +99,38 @@ pregenerate cancel
 - A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
 - A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.
 
+## Back up and restore
+
+```text
+backup          # back up what is saved now
+backup list     # the backups that there are, the oldest first
+```
+
+`backup` needs operator level 4. At the end of the tick the instance saves everything, as `save-all` does, and then copies the worlds and the database beside the ticks. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
+
+```toml
+[backup]
+folder   = "backups"
+interval = 72000     # ticks, an hour; 0, the default, makes none
+keep     = 10        # the oldest are removed
+```
+
+- A backup holds the whole `path` of each world of the config that is saved by `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage` and is not `read-only`. That includes entities, points of interest, what plugins stored on the world, and the player data in the default world's folder. 
+- It holds the [saved worlds](#saved-worlds) that plugins created: all of `worlds.saved-folder`.
+- It holds the plugin database if `[database] url` is a `sqlite:` file, with the `<schema>.db` files beside it. Each file is one consistent state, which can be a little newer than the chunks. Back up a MySQL or PostgreSQL database with its own tools. The schema of a disabled plugin is held only if the config names it in `[plugins."<id>".database]`.
+- It does not include plugin state in memory or the cluster storage.
+- Players play on while the files are copied. No chunk of the copied worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. The other small files, such as a player who leaves, are still written, so they can be a moment newer than the chunks.
+- A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
+- Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
+
+To restore, stop the instance and run:
+
+```sh
+orewyn restore <name> --config orewyn.toml
+```
+
+Each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
+
 ## Hardcore worlds
 
 ```toml
@@ -136,10 +168,12 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between orewyn and vanilla with them.
 
 - **Save** writes the box that the block shows, with its air and without structure voids, to `<world>/generated/<namespace>/structure/<path>.nbt`. A name without a namespace is `minecraft:`. A read-only world, or one that is not kept in a folder, saves nothing.
-- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** keeps the shapes of the blocks as saved (unlike vanilla, floating sand and water still move). Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
+- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** places the blocks as saved: they do not hear of being placed, so floating sand stays and held water does not flow until something next to it changes. Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
 - **Detect** takes the size from the structure blocks in corner mode with the same name within 80 blocks along x and z, in loaded chunks. With one corner, the box lies between it and the save block.
 
-A side is at most 48 blocks. Entities are neither saved nor loaded, and a redstone signal does not press the buttons ([ADR i1029](../adr/i1029-structure-blocks.md)).
+A redstone signal that arrives presses the button of the block's mode once: a save block keeps the structure in memory until the instance stops and writes no file, a load block places it at once whatever size it shows, and a corner block drops what a save kept in memory.
+
+A side is at most 48 blocks. With **Include entities** on, a save takes the armour stands, item frames and paintings of the box and a load places new copies of them, mirrored and turned with the blocks. Other entities are neither saved nor loaded ([ADR i1029](../adr/i1029-structure-blocks.md)).
 
 ### Jigsaw blocks
 

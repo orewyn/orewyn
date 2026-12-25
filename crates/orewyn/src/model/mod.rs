@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+pub mod backup;
 pub mod board;
 mod body;
 mod chunk_bytes;
@@ -36,6 +37,7 @@ mod link;
 mod live;
 mod live_world;
 mod login;
+mod look;
 mod management;
 mod marks;
 mod menu;
@@ -106,8 +108,7 @@ pub use earned::{
 };
 pub use effect::WorldEffect;
 pub use entity::{
-    EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry,
-    pack_degrees,
+    EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
@@ -121,13 +122,16 @@ pub use jigsaw_block::{JigsawBlockFormat, JigsawScreen, JigsawSettings};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
 pub use login::{LoginDecision, LoginRequest};
+pub use look::{EntityLook, Hooked};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, RuleData, RuleState,
     SystemMessage,
 };
 pub use marks::{marked_tick, tick_mark};
-pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
+pub use menu::{
+    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, Station,
+};
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
@@ -156,9 +160,9 @@ pub use structure_block::{
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
-    GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
-    TestCondition, TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress,
-    TestWeather,
+    GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, StructureEntity, TestAction,
+    TestBlockMode, TestCondition, TestDefinition, TestDescription, TestFormat, TestInstance,
+    TestProgress, TestWeather,
 };
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,

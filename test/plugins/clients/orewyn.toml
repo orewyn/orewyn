@@ -289,6 +289,51 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 read = ["host:player/profile"]
 
 [[plugin]]
+id = "test:kinds"
+version = "0.6.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:player/menu-click"]
+[plugin.events."orewyn:world/player-entered"]
+
+[[plugin]]
+id = "test:anvil"
+version = "0.6.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:player/menu-text"]
+[plugin.events."orewyn:world/player-entered"]
+
+[[plugin]]
+id = "test:station"
+version = "0.6.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+
+[plugin.events."orewyn:player/held-slot"]
+react = true
+
+[[plugin]]
 id = "test:moves"
 version = "0.0.12"
 kind = "extension"

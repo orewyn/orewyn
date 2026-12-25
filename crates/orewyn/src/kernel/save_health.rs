@@ -52,6 +52,8 @@ impl SaveStats {
 /// What the kernel remembers about saves.
 #[derive(Default)]
 pub(crate) struct SaveHealth {
+    /// The backup that is asked for or running.
+    pub(crate) backups: crate::kernel::backup::Backups,
     /// Something went wrong since the last warning.
     trouble: bool,
     warned_at: Option<u64>,

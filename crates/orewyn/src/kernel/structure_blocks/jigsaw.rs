@@ -1,7 +1,7 @@
 //! Jigsaw blocks: an operator sets one on its screen and generates from it, as vanilla's
 //! `JigsawBlockEntity` does.
 
-use orewyn_shared::world::behaviour::{BlockView as _, JigsawStart, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView as _, Flags, JigsawStart, Pos, Side};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -99,6 +99,6 @@ impl State {
             .map(|(at, data)| (*at, format.generated_block_entity(data)))
             .collect();
         // As vanilla: the blocks keep their saved shapes and hear of nothing.
-        self.place_built(world, &built.blocks, entities, true);
+        self.place_built(world, &built.blocks, entities, Flags::QUIET);
     }
 }

@@ -20,8 +20,15 @@ impl Instance {
         let micros = ctx.tick_time().as_micros();
         let rate = ctx.tick_rate();
         let plugins = ctx.running_plugins().join(",");
+        let versions: alloc::vec::Vec<_> = ctx
+            .running_plugin_versions()
+            .iter()
+            .map(|(id, version)| alloc::format!("{id} {version}"))
+            .collect();
+        let versions = versions.join(",");
+        let name = ctx.instance_name();
         Decisions::new().set_motd(text!(
-            "offline mode: {offline};{ours};{game};{max};{micros};{rate:.1};{plugins};"
+            "offline mode: {offline};{ours};{game};{max};{micros};{rate:.1};{plugins};{versions};{name};"
         ))
     }
 }

@@ -17,4 +17,4 @@ Vanilla gives the experience of an ore from the code of its block, not from a lo
 - A new Minecraft version that adds such a block needs a new row; nothing fails on its own.
 - The `break-request` record has a new field, so a plugin built before this change must be built again.
 - A plugin's points now drop as orbs, where they went straight to the player before.
-- A broken furnace still pays nothing for what it cooked.
+- A broken furnace drops what it owes for what it cooked ([#1076](https://github.com/orewyn/orewyn/issues/1076)).

@@ -188,6 +188,11 @@ pub(crate) fn folder_format(id: &str) -> Option<RegionFormat> {
     }
 }
 
+/// Whether a built-in storage, whose `path` names files, has this ID.
+pub(crate) fn stores_files(id: &str) -> bool {
+    STORAGES.contains(&id)
+}
+
 /// `vanilla:anvil` for the extracted version, with `vanilla:upgrade` for older worlds.
 pub(crate) fn anvil_storage(
     data_dir: &Path,
