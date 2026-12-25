@@ -23,7 +23,7 @@ impl State {
             |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud" | "fishing_bobber");
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
-            && e.shot.is_none()
+            && e.shot.as_ref().is_none_or(|s| s.is_saved())
             && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
     }
 
@@ -46,6 +46,7 @@ impl State {
             leash: self.tied_to(e),
             life: e.life,
             loose: e.loose.as_ref().map(record_loose),
+            shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),
             state: Some(Box::new(self.record_state(id, e))),
             passengers,
             nbt: kept.nbt,
