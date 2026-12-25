@@ -128,7 +128,8 @@ pub use management::{
 };
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{
-    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, Station,
+    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, OpenSlots,
+    Station,
 };
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};

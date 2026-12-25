@@ -1,7 +1,7 @@
 package host:menus@0.2.0;
 
 /// Shows a player a menu: a chest or other vanilla screen with named items that
-/// the player cannot take, and opens working stations with no block. Needs the permission `host:menus/write`. Each call applies
+/// the player cannot take, with slots that the player may fill, and opens working stations with no block. Needs the permission `host:menus/write`. Each call applies
 /// after the plugin calls of this tick, in the order asked.
 ///
 /// orewyn:contract host
@@ -23,6 +23,17 @@ interface write {
   /// `loom` (4), `cartography_table` (3) or `beacon` (1). What the player types
   /// in the text field of an anvil raises `orewyn:player/menu-text`.
   open-screen: func(player: player-handle, menu: u32, screen: string, title: list<u8>, items: list<u8>) -> result<_, string>;
+
+  /// The same as `open-screen`, with slots that the player may fill and empty;
+  /// `open-slots` holds their numbers, one byte each, and no item may be in
+  /// one. `screen` is also `generic_9x1` to `generic_9x6` for a chest of 1 to 6
+  /// rows. An anvil has no open slots. What lies in the open slots goes back to
+  /// the player when the menu closes.
+  open-with-slots: func(player: player-handle, menu: u32, screen: string, title: list<u8>, items: list<u8>, open-slots: list<u8>) -> result<_, string>;
+
+  /// What the open slots of the menu with this number hold, as
+  /// `host:inventory` packs items; empty when the player does not have it open.
+  slot-items: func(player: player-handle, menu: u32) -> result<list<u8>, string>;
 
   /// Opens a working station with no block: `crafting`, `stonecutter`,
   /// `cartography_table`, `smithing` or `ender_chest`, which is the player's

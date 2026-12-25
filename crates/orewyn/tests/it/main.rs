@@ -48,6 +48,7 @@ mod console;
 mod containers;
 mod containers_enchanting;
 mod containers_experience;
+mod containers_menu_slots;
 mod containers_plugins;
 mod containers_safety;
 mod containers_station_events;

@@ -262,6 +262,8 @@ Version 0.2.0; implemented by the host.
 
 - `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
 - `open-screen(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `open-with-slots(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>, open_slots: Vec<u8>) -> ()`
+- `slot-items(player: Handle, menu: u32) -> Vec<u8>`
 - `open-station(player: Handle, station: String) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 

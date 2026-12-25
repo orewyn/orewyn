@@ -1,0 +1,84 @@
+//! The calls that open, read and close menus.
+
+use alloc::format;
+use alloc::vec::Vec;
+
+use super::{Menu, MenuItem, Station};
+use crate::ctx::Ctx;
+use crate::error::Error;
+use crate::handles::PlayerHandle;
+use crate::items::{pack, unpack};
+use crate::world::host::menus::write;
+
+impl Ctx {
+    /// Opens a menu, or changes the one with this number that the player
+    /// has open; each plugin numbers its own menus. A player sees one menu
+    /// at a time: the last call wins.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale, a chest menu does not have 1 to 6 rows, a
+    /// slot is outside it, a count is not 1 to 99, an item does not exist
+    /// or lies in an open slot, or an anvil has an open slot.
+    pub fn open_menu(
+        &mut self,
+        player: PlayerHandle,
+        number: u32,
+        menu: &Menu,
+    ) -> Result<(), Error> {
+        let mut items = Vec::new();
+        for (slot, item) in &menu.items {
+            pack(&mut items, *slot, Some(item))?;
+        }
+        let title = menu.title.to_wire();
+        let player = player.to_wit();
+        Ok(match menu.screen {
+            _ if !menu.open.is_empty() => {
+                let screen = menu.screen.map_or_else(
+                    || format!("generic_9x{}", menu.rows),
+                    |screen| screen.name().into(),
+                );
+                write::open_with_slots(player, number, &screen, &title, &items, &menu.open)
+            }
+            Some(screen) => write::open_screen(player, number, screen.name(), &title, &items),
+            None => write::open(player, number, menu.rows, &title, &items),
+        }?)
+    }
+
+    /// What the player put into the open slots of the menu with this number,
+    /// as it is now, by slot. Empty when the player does not have it open.
+    ///
+    /// Read it on a click in the menu, such as on a button: the items go
+    /// back to the player when the menu closes.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn menu_items(
+        &mut self,
+        player: PlayerHandle,
+        number: u32,
+    ) -> Result<Vec<(u8, MenuItem)>, Error> {
+        unpack(&write::slot_items(player.to_wit(), number)?)
+    }
+
+    /// Opens a working station with no block. What lies in it goes back to
+    /// the player when it closes. A click in it raises
+    /// `orewyn:player/container-click` with no block.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn open_station(&mut self, player: PlayerHandle, station: Station) -> Result<(), Error> {
+        Ok(write::open_station(player.to_wit(), station.name())?)
+    }
+
+    /// Closes the menu with this number, if the player has it open.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn close_menu(&mut self, player: PlayerHandle, number: u32) -> Result<(), Error> {
+        Ok(write::close(player.to_wit(), number)?)
+    }
+}

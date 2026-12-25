@@ -727,7 +727,7 @@ A plugin defines an event in its manifest and raises it with `ctx.raise("acme:sh
 
 ## Menus and stations
 
-A menu shows items that no click moves (`host:menus/write`). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
+A menu shows items that no click moves (`host:menus/write`), and can have [slots that the player fills](#slots-that-the-player-fills). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
 
 ```rust
 use orewyn::prelude::*;
@@ -742,5 +742,33 @@ fn workbench(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 }
 # let _ = (rename, workbench);
 ```
+
+### Slots that the player fills
+
+`Menu::open_slot` lets the player put items into a slot and take them out, with every click that a chest takes. The slot holds no item of the menu; all other slots stay locked. `ctx.menu_items` reads what lies in the open slots, such as when the player clicks a button of the menu.
+
+```rust
+use orewyn::prelude::*;
+
+fn recycler() -> Menu {
+    let button = MenuItem::new("lime_dye").name(text!("Recycle"));
+    Menu::new(1, text!("Recycler")).open_slot(0).item(8, button)
+}
+
+fn clicked(ctx: &mut Ctx, click: &PlayerMenuClick) -> Result<(), Error> {
+    if click.slot == 8 {
+        let items = ctx.menu_items(click.player, click.menu)?;
+        ctx.tell(click.player, &format!("{} stacks", items.len()))?;
+    }
+    Ok(())
+}
+```
+
+- What lies in the slots goes back to the player when the menu closes: by the player, by `close_menu`, by another screen, at death or on a change of worlds. It is dropped if the inventory is full. Read it before you close the menu.
+- Opening the same number again keeps what lies in the slots that stay open and gives back the rest.
+- A click in the player's own inventory raises no `menu-click`, also when a shift click moves a stack into the menu.
+- An anvil has no open slots, and a dead player gets no menu with them.
+
+## Stations with no block
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.

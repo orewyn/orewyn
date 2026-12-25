@@ -117,6 +117,7 @@ impl State {
             &slots,
             (spill, thrown),
         );
+        self.menu_clicked(player, click);
     }
 
     /// Whether a click on the own window takes off armour with the curse of binding.
